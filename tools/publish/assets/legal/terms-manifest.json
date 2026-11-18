@@ -1,0 +1,21 @@
+{
+ "schema": "ccs-legal-terms/1",
+ "document": "CCS-INSTALLATION-TERMS",
+ "version": "1.3",
+ "source": "tools/publish/assets/legal/INSTALLATION-TERMS.md",
+ "source_sha256": "283bfc59c6467a89fae626f849826780d9cea0106f4b662f7de7b60f4d1a5b07",
+ "text_identity_sha256": "1be425b168cae1babae3e74f3ad2e16f787ab1ebdbf51eb8e904e0c342fd35f1",
+ "copies": {
+  "installer_and_release_txt": {
+   "path": "tools/publish/assets/legal/INSTALLATION-TERMS.txt",
+   "sha256": "0697dd98a669f1f9e70518cee1663c7639af30e304b533f36f49cac964694644",
+   "text_identity_sha256": "1be425b168cae1babae3e74f3ad2e16f787ab1ebdbf51eb8e904e0c342fd35f1"
+  },
+  "help_chapter": {
+   "path": "tools/rom-pipeline/studio/guide.html (between its markers)",
+   "sha256": "18144d53748dd74573efcec65a4f74024c867a8f75bb19d8b1e36e31ea2e86a4",
+   "text_identity_sha256": "1be425b168cae1babae3e74f3ad2e16f787ab1ebdbf51eb8e904e0c342fd35f1"
+  }
+ },
+ "normalization": "Markdown marks removed (**, `, heading #); Help adds <b>, <code>, links on https addresses and <h4> headings; whitespace collapsed for the text identity"
+}
