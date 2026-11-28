@@ -1,0 +1,95 @@
+/* ccs-play.css: the game player's picture, menus and touch controls (ccs-play.js). One file for every place the player runs: the website
+   and the installed web app (the site build adds it after tv.css) and the fixed-game apps (tools/game-app). It uses the page's --pixel
+   font, --red3 and the --tvl-v* visible-area variables (the --tvl-v* ones fall back to the whole window). */
+/* the website's game player (ccs-play.js): the picture with its proportions on black; the menus at 2560 x 1440, smooth; X opens the
+   game menu; touch controls only on touch screens (black around the picture, the controls outside it, CCS at the top left) */
+.cpsurf{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.cpsurf.on{display:flex}
+.cpsurf canvas{display:block;image-rendering:pixelated;max-width:100%;max-height:100%}
+.cpsurf canvas.cpmenu{image-rendering:auto}
+.cpsurf canvas[hidden]{display:none}
+.cpsurf.nocursor canvas.cpgame{cursor:none}
+.cpsurf .cpx{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,20,26,.72);color:#fff;font-size:18px;cursor:pointer}
+.cpsurf .cpx:focus-visible{outline:2px solid var(--red3);outline-offset:2px}
+.cpsurf .cpbrand{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:3;flex-direction:column;align-items:center;gap:4px;font-family:var(--pixel);font-weight:400;font-size:8px;line-height:1;letter-spacing:0;color:#f5f6fc;pointer-events:none;opacity:.9}
+.cpsurf .cpbrand span{font-size:10px;color:#ff344b}
+.cpsurf .cptouch{display:none}
+.cpsurf .cpsound{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4}
+.cpsurf .cpsound[hidden]{display:none}
+@media (pointer:coarse){
+ .cpsurf .cptouch{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}
+ .cpsurf .cpdpad{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:min(150px,34vh);height:min(150px,34vh);border-radius:50%;background:rgba(255,255,255,.07);pointer-events:auto;touch-action:none}
+ .cpsurf .cpdpad i{position:absolute;background:rgba(255,255,255,.22);border-radius:6px}
+ .cpsurf .cpdpad i.u,.cpsurf .cpdpad i.d{left:36%;width:28%;height:36%}.cpsurf .cpdpad i.u{top:4%}.cpsurf .cpdpad i.d{bottom:4%}
+ .cpsurf .cpdpad i.l,.cpsurf .cpdpad i.r{top:36%;height:28%;width:36%}.cpsurf .cpdpad i.l{left:4%}.cpsurf .cpdpad i.r{right:4%}
+ .cpsurf .cpdpad[data-on~=up] i.u,.cpsurf .cpdpad[data-on~=down] i.d,.cpsurf .cpdpad[data-on~=left] i.l,.cpsurf .cpdpad[data-on~=right] i.r{background:#e4000f}
+ .cpsurf .cpab{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:14px;pointer-events:auto;touch-action:none}
+ .cpsurf .cpab b{display:grid;place-content:center;width:min(66px,15vh);height:min(66px,15vh);border-radius:50%;background:#b0000c;color:#fff;font-size:22px;font-weight:800;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+ .cpsurf .cpab b:first-child{margin-top:22px}
+ .cpsurf .cpss{position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;touch-action:none}
+ .cpsurf .cpss b{display:grid;place-content:center;min-width:72px;height:44px;padding:0 10px;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;font-size:11px;letter-spacing:1px}
+ .cpsurf .cptouch b.on{background:#e4000f}
+}
+/* W1: a phone plays on its whole visible screen. The surround is black; the game keeps its proportions in the middle; the D-pad and
+   SELECT stand in the left column, A/B and START in the right one (outside the picture, inside the safe areas); the Studio's name small at
+   the top left (not a button) and X (the game menu) at the top right. The rotate screen stays above it */
+.cpsurf.cpfull{position:fixed;inset:auto;left:var(--tvl-vx,0px);top:var(--tvl-vy,0px);width:var(--tvl-vw,100vw);height:var(--tvl-vh,100dvh);z-index:15;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}
+.cpsurf .cpsafe{position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.cpsurf .cpbrand{display:none}
+.cpsurf.cpfull .cpbrand{display:flex}
+@media (pointer:coarse){
+ .cpsurf.cpfull .cpdpad{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - min(150px,34vh)) / 2);top:50%;bottom:auto;transform:translateY(-50%)}
+ .cpsurf.cpfull .cpab{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 2 * min(66px,15vh) - 14px) / 2);top:50%;bottom:auto;transform:translateY(-50%)}
+ .cpsurf.cpfull .cpss{inset:0;left:0;transform:none;display:block;pointer-events:none}
+ .cpsurf.cpfull .cpss b{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));pointer-events:auto}
+ .cpsurf.cpfull .cpss b[data-k=select]{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - 72px) / 2)}
+ .cpsurf.cpfull .cpss b[data-k=start]{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 72px) / 2)}
+}
+/* the note over the running game (SELECT + START held: the game keeps going) and the button prompts under the player's own menus; the
+   CCS mark, when the page has the information screen, opens it */
+.cpsurf canvas.cpover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1;image-rendering:auto}
+.cpsurf .cpprompts{position:absolute;z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:1.3em;color:#c9c5d8;font-family:"Segoe UI",system-ui,sans-serif}
+.cpsurf .cpprompts[hidden]{display:none}
+.cpsurf .cpbrand.cpbrand-on{pointer-events:auto;cursor:pointer}
+/* the shared screens (ccs-play-ui.js): every one by controller, keyboard or touch; at 1280 x 800 the smallest words are 13 px */
+.cpui{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,5,12,.95);color:#f5f6fc;font-family:"Segoe UI",system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));box-sizing:border-box}
+.cpui-box{width:min(780px,100%);max-height:calc(100% - 84px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 10px 12px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#4a4560 transparent}
+.cpui h1{font-size:28px;line-height:1.2;margin:0 0 4px}
+.cpui h2{font-size:18px;margin:14px 0 4px;color:#ffd23f;letter-spacing:.4px}
+.cpui-sec{display:flex;flex-direction:column;gap:8px}
+.cpui-text,.cpui-line,.cpui-read{font-size:17px;line-height:1.45;margin:0;max-width:44em}
+.cpui-read{outline:none;border-radius:8px;padding:4px 8px;border:2px solid transparent}
+.cpui-read.focus{border-color:#ffd23f}
+.cpui-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;font:inherit;font-size:18px;font-weight:700;letter-spacing:.3px;padding:12px 18px 12px 42px;min-height:52px;border-radius:10px;border:2px solid #4a4560;background:#1d1a29;color:#f5f6fc;cursor:pointer;box-sizing:border-box}
+.cpui-btn .cpui-sub{font-size:15px;font-weight:400;color:#c9c5d8;letter-spacing:0}
+.cpui-btn.focus,.cpui-btn:focus-visible{outline:4px solid #ffd23f;outline-offset:3px;border-color:#ffd23f}
+.cpui-btn.focus::before{content:"\25B6";position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:14px}
+.cpui-btn.off{opacity:.6}
+.cpui-btn.cpui-radio.on{border-color:#e4000f}
+.cpui-btn.cpui-radio.on::after{content:"\2713  Chosen";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:400;font-size:16px;color:#a8e6a8}
+.cpui-choice{align-items:center;text-align:center;padding-left:18px}
+.cpui-on{color:#a8e6a8;font-weight:700}
+.cpui-usage{color:#c9c5d8;font-size:15px}
+.cpui-now{font-weight:700}
+.cpui-prompts{display:flex;gap:26px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:56px;padding:10px 0 max(12px,env(safe-area-inset-bottom));font-size:16px;color:#c9c5d8}
+.cpui-prompts[hidden]{display:none}
+.cpui-mark{height:40px;image-rendering:pixelated;align-self:center;margin:4px 0 8px}
+.cpui-preview{flex-direction:row;flex-wrap:wrap;gap:18px;align-items:center;padding:6px 0}
+/* a prompt: the picture of the actual control, then its words. Until the approved pictures are supplied each control is a labeled badge
+   in its profile's style (a dashed blank badge where that profile has no such control) */
+.cpprompt{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.cpic{display:inline-grid;place-content:center;box-sizing:border-box;font:700 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3px;color:#fff;background:#2b2838;border:2px solid #8c88a3;min-width:32px;height:32px;image-rendering:pixelated}
+.cpic-round{width:32px;border-radius:50%}
+.cpic-wide,.cpic-key{min-width:64px;padding:0 8px;border-radius:9px}
+.cpic-dpad{width:32px;min-width:32px;border:none;background:transparent;position:relative}
+.cpic-dpad::before,.cpic-dpad::after{content:"";position:absolute;background:#8c88a3;border-radius:3px}
+.cpic-dpad::before{left:11px;top:1px;width:10px;height:30px}
+.cpic-dpad::after{left:1px;top:11px;width:30px;height:10px}
+.cpic-nes.cpic-round{background:#b0000c;border-color:#e4000f}
+.cpic-nes.cpic-wide{background:#3a3746;border-radius:16px}
+.cpic-blank{background:transparent;border-style:dashed}
+.cpic-unknown{opacity:.75}
+.cpic-art{width:auto;height:32px;background:none;border:none}
+.cpui-reader{font:15px/1.45 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;word-break:break-word;max-height:min(46vh,420px);overflow:auto;margin:0;padding:10px 12px;border-radius:8px;border:2px solid #3a3550;background:#110f19;color:#e8e6f0;outline:none}
+.cpui-reader.focus{border-color:#ffd23f}
+.cpui-lic-title{font-weight:700}

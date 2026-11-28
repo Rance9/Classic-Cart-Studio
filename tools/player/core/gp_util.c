@@ -109,9 +109,131 @@ int gp_remove(const char *path) { return js_fs_remove(path); }
 int gp_rename_new(const char *from, const char *to) { if (gp_fail_writes) return -1; return js_fs_rename_new(from, to); }
 int gp_io_pending(void) { return js_io_pending(); }
 int gp_io_failed(char *why, size_t n) { return js_io_failed(why, (int)n); }
+int gp_remote_on(const char *prefix) { (void)prefix; return -1; }   /* the browser's own store is this page's (ccs-play.js) */
+int gp_remote_active(void) { return 0; }
+int gp_remote_prepare(const char *id, const char *sha, const char *title) { (void)id; (void)sha; (void)title; return 0; }
+int gp_remote_choice(const char *choice) { (void)choice; return -1; }
+int gp_remote_reply(char *why, size_t n) { (void)why; (void)n; return 3; }
+void gp_remote_poll(void) { }
+uint64_t gp_remote_clock(void) { return (uint64_t)js_now_ms(); }
+void gp_remote_wait(void) { }
 #else
-int gp_io_pending(void) { return 0; }   /* every write here is complete when it returns */
-int gp_io_failed(char *why, size_t n) { (void)why; (void)n; return 0; }
+/* ---- remote saves (Classic Cart Studio's own game player, for its Preview and HOME): this session's saved games belong to the app's
+   shared saved-games model (ccs-saves.js), which the app's page runs over the app's own store. This program sees exactly the per-build
+   files that model presents for the game being played: they arrive before the game starts (the page's "file" lines, then "ready"), are
+   kept here in memory, and every write is sent as a request that is done only when the model has stored it (gp_io_pending and
+   gp_io_failed, as with the browser's storage). Nothing under the remote folder is read from or written to this computer's disk by this
+   program. The messages are JSON lines on this program's standard input and output; the backend that started it relays them. ---- */
+#include "../../console-simulator/core/ccs_sim.h"
+#define RF_MAX 64
+static struct { int on, gone, pending, seq, prep_seq, prep; char prefix[40], fail[400], prep_why[400]; struct { char path[200]; uint8_t *b; size_t n; } f[RF_MAX]; int nf; char *in; size_t inl, inc; } RS;
+static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+static char *b64_enc(const uint8_t *b, size_t n) { char *o = malloc(4 * ((n + 2) / 3) + 1), *p = o; if (!o) return NULL;
+    for (size_t i = 0; i < n; i += 3) { uint32_t v = (uint32_t)b[i] << 16 | (i + 1 < n ? (uint32_t)b[i + 1] << 8 : 0) | (i + 2 < n ? b[i + 2] : 0);
+        *p++ = B64[v >> 18 & 63]; *p++ = B64[v >> 12 & 63]; *p++ = i + 1 < n ? B64[v >> 6 & 63] : '='; *p++ = i + 2 < n ? B64[v & 63] : '='; }
+    *p = 0; return o; }
+static int b64_val(int c) { return c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1; }
+static uint8_t *b64_dec(const char *s, size_t *n) { size_t L = strlen(s); uint8_t *o = malloc(L / 4 * 3 + 3); size_t k = 0; uint32_t v = 0; int q = 0; if (!o) return NULL;
+    for (size_t i = 0; i < L; i++) { if (s[i] == '=') break; int d = b64_val((unsigned char)s[i]); if (d < 0) { free(o); return NULL; } v = v << 6 | (uint32_t)d; if (++q == 4) { o[k++] = (uint8_t)(v >> 16); o[k++] = (uint8_t)(v >> 8); o[k++] = (uint8_t)v; q = 0; v = 0; } }
+    if (q == 2) o[k++] = (uint8_t)(v >> 4); else if (q == 3) { o[k++] = (uint8_t)(v >> 10); o[k++] = (uint8_t)(v >> 2); } else if (q == 1) { free(o); return NULL; }
+    *n = k; return o; }
+/* a path under the remote folder, with forward slashes (gp_path joins with the platform's separator), or 0 */
+static int rkey(const char *path, char *out, size_t n) { if (!RS.on || !path) return 0; size_t L = strlen(path); if (L + 1 > n) return 0;
+    for (size_t i = 0; i <= L; i++) out[i] = path[i] == '\\' ? '/' : path[i];
+    size_t pl = strlen(RS.prefix); return !strncmp(out, RS.prefix, pl) || (!strncmp(out, RS.prefix, pl - 1) && out[pl - 1] == 0); }
+static int rfind(const char *k) { for (int i = 0; i < RS.nf; i++) if (!strcmp(RS.f[i].path, k)) return i; return -1; }
+static int rset(const char *k, const uint8_t *b, size_t n) { int i = rfind(k); if (i < 0) { if (RS.nf >= RF_MAX || strlen(k) >= sizeof RS.f[0].path) return -1; i = RS.nf++; snprintf(RS.f[i].path, sizeof RS.f[i].path, "%s", k); RS.f[i].b = NULL; }
+    uint8_t *c = malloc(n ? n : 1); if (!c) return -1; if (n) memcpy(c, b, n); free(RS.f[i].b); RS.f[i].b = c; RS.f[i].n = n; return 0; }
+static void rdel(const char *k) { int i = rfind(k); if (i < 0) return; free(RS.f[i].b); RS.f[i] = RS.f[--RS.nf]; }
+#ifdef _WIN32
+static HANDLE r_in, r_out;
+static int r_write(const char *s, size_t n) { DWORD w; size_t d = 0; while (d < n) { if (!WriteFile(r_out, s + d, (DWORD)(n - d), &w, NULL) || !w) return -1; d += w; } return 0; }
+static void r_read(void) { DWORD avail = 0, got = 0;
+    while (!RS.gone) { if (!PeekNamedPipe(r_in, NULL, 0, NULL, &avail, NULL)) { RS.gone = 1; break; } if (!avail) break;
+        if (RS.inl + avail + 1 > RS.inc) { size_t c = (RS.inl + avail + 1) * 2; char *m = realloc(RS.in, c); if (!m) { RS.gone = 1; break; } RS.in = m; RS.inc = c; }
+        if (!ReadFile(r_in, RS.in + RS.inl, avail, &got, NULL) || !got) { RS.gone = 1; break; } RS.inl += got; } }
+#else
+static int r_write(const char *s, size_t n) { (void)s; (void)n; return -1; }
+static void r_read(void) { }
+#endif
+static int r_send(const char *line) { if (RS.gone) return -1; size_t n = strlen(line); if (r_write(line, n) || r_write("\n", 1)) { RS.gone = 1; return -1; } return 0; }
+/* the writes sent and not answered yet, each with what it replaced: a write the model refused puts the file back as it was here too */
+#define RJ_MAX 64
+static struct rjob { int seq, had; char op[8], key[200], to[200]; uint8_t *prev; size_t prevn; } RJ[RJ_MAX]; static int nrj;
+static void r_settle(int seq, const char *fail) {
+    for (int i = 0; i < nrj; i++) { if (RJ[i].seq != seq) continue; struct rjob *J = &RJ[i];
+        if (fail) { snprintf(RS.fail, sizeof RS.fail, "%s", fail);
+            if (!strcmp(J->op, "move")) { int t = rfind(J->to); if (t >= 0) { rset(J->key, RS.f[t].b, RS.f[t].n); rdel(J->to); } }
+            else if (J->had) rset(J->key, J->prev, J->prevn); else rdel(J->key); }
+        free(J->prev); RJ[i] = RJ[--nrj]; RS.pending = nrj; return; } }
+static void r_gone(void) {   /* the app's side ended: every unanswered write failed, each file put back */
+    while (nrj) r_settle(RJ[0].seq, "Classic Cart Studio's saved games could not be reached, so this save was not stored."); }
+static void r_line(const char *s, size_t n) {
+    char err[80]; jval *j = json_parse(s, n, err, sizeof err); if (!j || j->t != J_OBJ) { json_free(j); return; }
+    const jval *k = json_get(j, "saves"), *q = json_get(j, "seq"), *p = json_get(j, "p"), *b = json_get(j, "b64"), *w = json_get(j, "why");
+    const char *kind = k && k->t == J_STR ? k->s : ""; int seq = q && q->t == J_NUM ? (int)q->num : -1; const char *why = w && w->t == J_STR ? w->s : "";
+    if (!strcmp(kind, "file") && seq == RS.prep_seq && p && p->t == J_STR && b && b->t == J_STR) { char key[220]; size_t len = 0; uint8_t *d = b64_dec(b->s, &len);
+        if (d && rkey(p->s, key, sizeof key)) rset(key, d, len); free(d); }
+    else if ((!strcmp(kind, "ready") || !strcmp(kind, "ask") || !strcmp(kind, "refused")) && seq == RS.prep_seq) { RS.prep = !strcmp(kind, "ready") ? 1 : !strcmp(kind, "ask") ? 2 : 3; snprintf(RS.prep_why, sizeof RS.prep_why, "%s", why); }
+    else if (!strcmp(kind, "done") || !strcmp(kind, "failed")) r_settle(seq, !strcmp(kind, "failed") ? (why[0] ? why : "This save could not be stored.") : NULL);
+    json_free(j); }
+void gp_remote_poll(void) { if (!RS.on) return; r_read(); size_t st = 0;
+    for (size_t i = 0; i < RS.inl; i++) if (RS.in[i] == '\n') { r_line(RS.in + st, i - st); st = i + 1; }
+    if (st) { memmove(RS.in, RS.in + st, RS.inl - st); RS.inl -= st; }
+    if (RS.gone && nrj) r_gone();
+    if (RS.gone && RS.prep_seq && !RS.prep) { RS.prep = 3; snprintf(RS.prep_why, sizeof RS.prep_why, "Classic Cart Studio's saved games could not be reached, so this game did not start."); } }
+int gp_remote_on(const char *prefix) {
+#ifdef _WIN32
+    r_in = GetStdHandle(STD_INPUT_HANDLE); r_out = GetStdHandle(STD_OUTPUT_HANDLE); if (!r_in || r_in == INVALID_HANDLE_VALUE || !r_out || r_out == INVALID_HANDLE_VALUE) return -1;
+    if (!prefix || strlen(prefix) + 2 > sizeof RS.prefix) return -1; snprintf(RS.prefix, sizeof RS.prefix, "%s%s", prefix, prefix[strlen(prefix) - 1] == '/' ? "" : "/"); RS.on = 1; return 0;
+#else
+    (void)prefix; return -1;   /* only Classic Cart Studio for Windows runs its player this way */
+#endif
+}
+int gp_remote_active(void) { return RS.on; }
+/* waiting for the app's answers takes the computer's real time, also in a test's virtual time (which then stands still while it waits) */
+uint64_t gp_remote_clock(void) {
+#ifdef _WIN32
+    return GetTickCount64();
+#else
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
+#endif
+}
+void gp_remote_wait(void) {
+#ifdef _WIN32
+    Sleep(3);
+#else
+    struct timespec ts = { 0, 3000000L }; nanosleep(&ts, NULL);
+#endif
+}
+/* a game's saved games, opened by the page for this game (its earlier files caught up, the approved question when needed): the files
+   that game reads replace any of an earlier game. The answer arrives through gp_remote_reply */
+int gp_remote_prepare(const char *id, const char *sha, const char *title) {
+    for (int i = 0; i < RS.nf; i++) free(RS.f[i].b); RS.nf = 0; RS.prep = 0; RS.prep_why[0] = 0; RS.prep_seq = ++RS.seq;
+    char a[220], b[100], c[400], l[800]; json_escape(id ? id : "", a, sizeof a); json_escape(sha ? sha : "", b, sizeof b); json_escape(title ? title : "", c, sizeof c);
+    snprintf(l, sizeof l, "{\"saves\":\"prepare\",\"seq\":%d,\"id\":%s,\"sha\":%s,\"title\":%s}", RS.prep_seq, a, b, c); r_send(l); return RS.prep_seq; }
+int gp_remote_choice(const char *choice) { RS.prep = 0; RS.prep_why[0] = 0; char l[160]; snprintf(l, sizeof l, "{\"saves\":\"choice\",\"seq\":%d,\"choice\":\"%s\"}", RS.prep_seq, choice); return r_send(l); }
+int gp_remote_reply(char *why, size_t n) { gp_remote_poll(); if (RS.prep && why) snprintf(why, n, "%s", RS.prep_why); return RS.prep; }
+/* a write sent to the model; the file here already shows it (as the browser's store does), and is put back if the model refuses it */
+static int r_job(const char *op, const char *key, const char *to, const uint8_t *b, size_t n) {
+    if (RS.gone || nrj >= RJ_MAX) return -1;
+    char *e = b ? b64_enc(b, n) : NULL; if (b && !e) return -1; size_t L = (e ? strlen(e) : 0) + 1024; char *l = malloc(L); if (!l) { free(e); return -1; }
+    char pk[440], tk[440]; json_escape(key, pk, sizeof pk); json_escape(to ? to : "", tk, sizeof tk); int seq = ++RS.seq;
+    size_t k = (size_t)snprintf(l, L, "{\"saves\":\"%s\",\"seq\":%d,\"p\":%s", op, seq, pk);
+    if (to) k += (size_t)snprintf(l + k, L - k, ",\"to\":%s", tk);
+    if (e) k += (size_t)snprintf(l + k, L - k, ",\"b64\":\"%s\"", e);
+    snprintf(l + k, L - k, "}");
+    struct rjob *J = &RJ[nrj]; memset(J, 0, sizeof *J); J->seq = seq; snprintf(J->op, sizeof J->op, "%s", op); snprintf(J->key, sizeof J->key, "%s", key); if (to) snprintf(J->to, sizeof J->to, "%s", to);
+    int i = rfind(key); if (i >= 0 && strcmp(op, "move")) { J->had = 1; J->prevn = RS.f[i].n; J->prev = malloc(J->prevn ? J->prevn : 1); if (!J->prev) { free(l); free(e); return -1; } memcpy(J->prev, RS.f[i].b, J->prevn); }
+    int r = r_send(l); free(l); free(e); if (r) { free(J->prev); return -1; }
+    nrj++; RS.pending = nrj; return 0; }
+/* the file layer's remote calls (0 ok; the file here changes at once, the write is done when the model stored it) */
+static int r_put(const char *k, const void *data, size_t len) { if (r_job("put", k, NULL, data, len)) return -1; return rset(k, data, len); }
+static int r_del(const char *k) { if (rfind(k) < 0) return -1; if (r_job("del", k, NULL, NULL, 0)) return -1; rdel(k); return 0; }
+static int r_move(const char *a, const char *b) { int i = rfind(a); if (i < 0 || rfind(b) >= 0) return -1; if (r_job("move", a, b, NULL, 0)) return -1;
+    if (rset(b, RS.f[i].b, RS.f[i].n)) return -1; rdel(a); return 0; }
+int gp_io_pending(void) { if (!RS.on) return 0; gp_remote_poll(); return RS.pending; }   /* elsewhere every write is complete when it returns */
+int gp_io_failed(char *why, size_t n) { if (!RS.on) return 0; gp_remote_poll(); if (!RS.fail[0]) return 0; snprintf(why, n, "%s", RS.fail); RS.fail[0] = 0; return 1; }
 static int mkdirs_plain(const char *dir) {
     char p[1100]; size_t n = strlen(dir); if (!n || n >= sizeof p) return -1; memcpy(p, dir, n + 1);
     for (size_t i = 1; i <= n; i++) if (p[i] == '/' || p[i] == '\\' || p[i] == 0) {
@@ -213,6 +335,8 @@ int gp_open_file(const char *path, int truncate) {
 #endif
 int gp_read_file(const char *path, uint8_t **buf, size_t *len, size_t max_len) {
     *buf = NULL; *len = 0;
+    { char k[220]; if (rkey(path, k, sizeof k)) { int i = rfind(k); if (i < 0) return -1; if (RS.f[i].n > max_len) return -2;
+        uint8_t *b = malloc(RS.f[i].n + 1); if (!b) return -1; memcpy(b, RS.f[i].b, RS.f[i].n); *buf = b; *len = RS.f[i].n; return 0; } }
 #ifdef _WIN32
     wchar_t *w = wpath(path); if (!w) return -1;
     HANDLE f = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL); free(w);
@@ -231,6 +355,7 @@ int gp_read_file(const char *path, uint8_t **buf, size_t *len, size_t max_len) {
 }
 int gp_write_atomic(const char *path, const void *data, size_t len) {
     if (gp_fail_writes || GP_CHECK(path, 0)) return -1;
+    { char k[220]; if (rkey(path, k, sizeof k)) return r_put(k, data, len); }
 #ifdef _WIN32
     char tmp[1200];   /* this process's own temporary name: the Studio's backend saves some of the same files (HOME Music, Game Settings) with "<file>.tmp" */
     snprintf(tmp, sizeof tmp, "%s.%lu.tmp", path, (unsigned long)GetCurrentProcessId());
@@ -252,6 +377,7 @@ int gp_write_atomic(const char *path, const void *data, size_t len) {
 #endif
 }
 int gp_mkdirs(const char *dir) {
+    { char k[220]; if (rkey(dir, k, sizeof k)) return 0; }   /* the remote saves have no folders: a path is a name */
     size_t n = strlen(dir); if (!n || n >= 1100 || GP_CHECK(dir, 1)) return -1;
 #ifdef _WIN32
     return mkdirs_plain(dir);
@@ -260,6 +386,7 @@ int gp_mkdirs(const char *dir) {
 #endif
 }
 int gp_exists(const char *path) {
+    { char k[220]; if (rkey(path, k, sizeof k)) return rfind(k) >= 0; }
 #ifdef _WIN32
     wchar_t *w = wpath(path); if (!w) return 0; DWORD a = GetFileAttributesW(w); free(w); return a != INVALID_FILE_ATTRIBUTES;
 #elif defined(GP_OLD_KERNEL)
@@ -270,6 +397,7 @@ int gp_exists(const char *path) {
 }
 int gp_remove(const char *path) {
     if (GP_CHECK(path, 3)) return -1;
+    { char k[220]; if (rkey(path, k, sizeof k)) return r_del(k); }
 #ifdef _WIN32
     wchar_t *w = wpath(path); int ok = w && DeleteFileW(w); free(w); return ok ? 0 : -1;
 #else
@@ -280,6 +408,7 @@ int gp_remove(const char *path) {
 }
 int gp_rename_new(const char *from, const char *to) {   /* a rename that never replaces an existing file */
     if (gp_fail_writes || GP_CHECK(from, 3) || GP_CHECK(to, 2)) return -1;
+    { char a[220], b[220]; int ra = rkey(from, a, sizeof a), rb = rkey(to, b, sizeof b); if (ra || rb) return ra && rb ? r_move(a, b) : -1; }
 #ifdef _WIN32
     wchar_t *a = wpath(from), *b = wpath(to); int ok = a && b && MoveFileExW(a, b, MOVEFILE_WRITE_THROUGH); free(a); free(b); return ok ? 0 : -1;
 #else

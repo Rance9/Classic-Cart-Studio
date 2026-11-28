@@ -1,0 +1,112 @@
+# Saved games, schema `ccs-game-saves/2`
+
+One model of saved games for every place the game player runs, implemented once in
+`tools/rom-pipeline/studio/ccs-saves.js`. Each host supplies only a store of plain files under `/data/` with its own folder rules: the
+fixed-game apps on Windows and Steam (`host/electron/save-store.js`), Classic Cart Studio for Windows (`tools/companion/ccs_save_store.py`,
+its own data folder, which honors `CCS_STUDIO_DATA`), and later the phone shells and the website's browser storage. A store offers `list`
+(names and sizes only; it reads no save), `limits` (the most it holds), `get` and `apply` (put, delete, move). The game player itself (`tools/player`) is unchanged: for
+each play session the model presents exactly the per-build files the player has always written and turns its writes into the records below.
+
+## Layout of a store root
+
+| Path | What it is |
+|---|---|
+| `ccs-root.json` | the root record (`ccs-save-root/1`): `kind` `game` (one fixed game: its permanent game ID, region and storage key) or `library` (Classic Cart Studio), and the `edition` (`local`, a Steam account, Guest, `ccs`). |
+| `games/<game key>/identity.json` | binds the game's folder to its identity (`ccs-save-identity/1`). The game key is the package's permanent game ID, or `c-<content SHA-256>` for a game file known only by its exact content. |
+| `games/<game key>/cart/<save family>/gNNNNNN.json` | a cartridge-save generation's record (`ccs-cart-generation/2`): its generation ID, layout, the build that started it, its committed version with that version's SHA-256 and length, the version before it, where it came from, and any progress kept beside it |
+| `games/<game key>/cart/<save family>/gNNNNNN.vNNNNNN.sav` | a version of that generation's cartridge save; `gNNNNNN.hNNNNNN.sav` is progress an import kept beside it |
+| `games/<game key>/cart/<save family>/active.json` | which generation the family plays from (`ccs-cart-active/1`) |
+| `games/<game key>/builds/<content SHA-256>/slotN.json` | one save slot of one exact ROM build (`ccs-state-slot/1`): its state generations, each with its own identity (the build, core, core version and platform its header names, its size and check, and where it came from), and which one is active. `continue` is the earlier players' automatic continuation, kept the same way. |
+| `games/<game key>/builds/<content SHA-256>/slotN.sNNNNNN.ccsstate` | a state generation, exactly as the game player wrote it |
+| `games/<game key>/builds/<content SHA-256>/` (other files) | that build's slot names, last-used note and title note, and cartridge saves the player set aside |
+| `prefs/` | the player's settings: controllers, keys, picture, per-game settings |
+| `journal/` | adoption journals and transfer receipts |
+
+## Rules
+
+- **Identity first.** Every step checks the root record, then the game's own record, before any save is read. A root or game bound to
+  another game, region or storage key is refused, never read, shared or adopted. A record that cannot be read is refused; it is never
+  replaced as though it were missing. A root holding new-style saves without its record is refused, unless those files are exactly the
+  planned copies of an interrupted adoption of this same root (below). Different regional releases are different games: they never share
+  progress, even with equal titles or save sizes.
+- **Generations, not overwrites.** A build writes into its own generation. Playing a revision from another build's progress starts a new
+  generation from those bytes; the earlier one stays exactly as it was. Compatibility comes only from the package's declared cartridge save
+  layouts (`save_family.cart_layout`, `reads_cart_layouts`); otherwise the person chooses ("Use your existing progress?"), and either answer
+  keeps the existing progress.
+- **Committed versions.** Each write of a generation is a new version file; it counts only once the generation's record names it with its
+  SHA-256 and length. An interruption at any point leaves the earlier committed version or the new one, never a save that disagrees with its
+  record. The record keeps the version before the current one; a generation's older versions are removed after a later commit, by their own
+  names only. Nothing else in the folder is ever removed, except a save the person removes in Saved Progress (below).
+- **States belong to their exact build.** A save state stays with the build its own header names and is never shown to another build.
+  Saving to a slot adds a state generation; earlier ones stay, reachable, in the export and in transfers. Emptying a slot keeps its states.
+  A state being stored or transferred does not make it loadable: the game player decides that for its exact build, core version and
+  platform. A state whose header names another build, or that is not a Classic Cart Studio state, is refused.
+- **Earlier saves are adopted, never moved.** A root that still holds earlier (version 1) files is adopted only after the earlier folders'
+  names show they are this game's (anything else refuses the whole adoption before any of them is read) and the files' own identities agree
+  (a save state's header must name the build its folder names). The journal plans every copy and record, with their checksums, before
+  anything is copied; each copy is read back; the root record comes last. The earlier files stay byte-identical. An interrupted adoption is
+  resumed exactly as its journal planned; if the earlier files changed since, its own copies are removed (each checked against the plan
+  first) and it starts over.
+- **Imports and transfers never replace active progress.** A version 2 bundle (`ccs-game-saves.json` plus members) or an earlier Game Saves
+  file (`ccs-game-saves/1`) is checked completely before anything is written (names, sizes, SHA-256, the game and region, every family's
+  pointer, the states' builds). Every save family of a game travels with its generations, versions, generation IDs and active choice; a
+  family or slot with no active progress takes the file's choice, one with active progress keeps its own. A generation already here with the
+  same bytes is a duplicate; with other bytes, the incoming progress is kept beside it, not made active. Two generations with the same bytes
+  stay two generations. A state already in its slot is not stored again. Every import and transfer writes a receipt; a retry after an
+  interruption completes it and the earlier receipt says so; a transfer between editions also records it at its source, which keeps
+  everything.
+- **Room.** A store holds at most 4000 files and 256 MiB. Listing refuses more, and the store refuses any write that would leave more (a
+  replaced file counts at its new size), so no write can make a store unreadable. Before any write, the model checks that a step fits.
+  A step that adds history (a save state, a cartridge-save generation, progress kept beside one, an import, an adoption) must fit
+  completely, with room to spare: 1/250 of the files (at least 4) and 1/16 of the bytes. That spare room keeps the game's own saves,
+  notes and settings, and the recovery of an interrupted write, possible after history has filled the store. A step that does not fit
+  is refused before anything is written ("This game's save folder has no room for this, so it was not saved. Your earlier progress is
+  kept."), and everything earlier stays loadable and exportable. The only things ever removed to make room are a step's own leftovers:
+  versions an earlier commit already replaced, and copies an interrupted write left that no record names. Committed history and other
+  files are never removed to make room, and no history is pruned by itself: only the person removes a save (below). An export does not
+  free room; it copies.
+- **One writer per root.** A host holds its save root exclusively before anything in it is read and until it ends (the Windows game apps:
+  `writer.lock` beside `data\`; Classic Cart Studio: `saves-writer.lock` in its data folder). Windows lets go of the hold when the program
+  ends, also after a crash, so a crashed run never blocks the next one; a second program on the same root is refused while the first runs.
+  Whether a root is in use is the hold itself, never a file's age or contents. The stores' size bookkeeping relies on it. In Classic
+  Cart Studio every change of the data folder's saved games takes the same hold for its whole run, from what it reads first to its last
+  write, its undo and its Try Again: a game in any player, a Full Studio Backup restore, a Game Saves import and a change of the player's
+  settings. Whichever holds it first goes ahead; the other is refused at once, with nothing read or changed. Data folders are
+  independent of each other.
+- **A library root (Classic Cart Studio's data folder).** Every way of playing a game in the app uses it, through this one model: the
+  shared player's own window (`ClassicCartStudio.exe --play`, which the app's Play on PC opens with the game's file) and the Preview's HOME,
+  whose native player (kept for the HOME's own presentation) holds no saves of its own: before a game starts, the page opens its saves with
+  this model and gives the player exactly the files it presents (the approved question when one is needed); every write the player makes
+  is sent to the page, stored by the model and confirmed, or refused and put back. Games are known by their content. The player's settings files
+  (`player-*.json`, `game-settings/`) stay where the app keeps and edits them; they are read and written in place, never copied, so every
+  way of playing a game there uses the same ones. When a game is opened, its earlier per-build files are caught up: a game whose earlier
+  files were never copied gets them, in use; earlier files whose bytes are not among its kept saves (progress the app's other player made
+  since) are added beside the saves in use, a cartridge save as a generation that is not active and a state as a generation of its slot
+  that is not active. Nothing kept is replaced, and the earlier files never change. Everything is checked before anything is written:
+  every earlier file's name, the lock, every file read and within its size, every state's header naming this build, every note's build,
+  the game's own record and room for the whole copy. The copy is then planned exactly in `journal/catchup-<id>.json` (each file and record
+  with its checksum, and what each record replaces) and written in order: the game's record, the saves, their records, a new pointer last.
+  An interrupted copy is finished the next time the game opens when the earlier files are still the ones it planned; otherwise only its
+  own outputs are undone (each checked against the plan) and it is planned again. A refusal before writing says that nothing changed; a
+  copy stopped after writing says that some saves were copied and that it is finished the next time.
+- **An earlier native player's lock.** An earlier saves folder may hold that player's `session.lock`. A store that can tell decides: held
+  by a program, that game's saves may be changing, so nothing is copied and the step stops with a plain reason; abandoned, the store holds
+  the lock itself until it ends (no native player can open that game meanwhile) and the lock is skipped. The lock file is never copied,
+  changed or removed. A store that cannot tell never takes a lock as abandoned.
+- **Choosing a kept save (Saved Progress).** Another generation of the build's own save family can become the cartridge save in use; a
+  copy kept beside a generation becomes a new generation of its own when chosen; an earlier state of a slot can be put back in the slot.
+  The choice is a record naming the save in use: nothing kept is deleted, overwritten or converted, and the chosen copy must still match
+  its record. The cartridge save is read when a game starts, so the page closes the game (its own save written as at any exit) and starts
+  it again from the chosen save. A state of another build is shown as kept, never offered to this build.
+- **Removing a kept save (Saved Progress).** Only the person removes a save, one at a time, after a question that names it and says it
+  cannot be undone (its focus starts on Back): a cartridge-save generation (its record, every version and every copy kept beside it), one
+  copy kept beside a generation, or one state of a slot (`removeCart`, `removeHeld`, `removeState`). Exactly that save goes, with the
+  files only it owns; every other save, game and family stays as it is. The save in use is never removed from under the game: the
+  cartridge save in use is refused, with what to do instead (choose another save with Play From This Save first), and a slot's state in
+  use goes only when the person chooses Remove and Empty Slot, which leaves the slot empty. The record changes first (from then on the
+  save is no longer kept), then its files are deleted; an interruption leaves only files that no record names, which are never read and
+  which the next removal of the game deletes, with everything kept still readable and exportable. A removal needs no room; the room it
+  frees is there for the next save. It takes the same one-writer hold as every change, and a host refuses it while a save of the game is
+  still being stored. States of another build are shown as kept and are not offered for removal there.
+- **Preferences of a root.** `prefs/button-pictures.json` keeps the Button Pictures choice for everyone using the root (`prefGet`,
+  `prefSet`), after the root's record is checked; only known preference names are kept.

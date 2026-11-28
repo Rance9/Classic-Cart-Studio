@@ -205,53 +205,9 @@ html.vp-short .tvt>div{min-width:0}html.vp-short #tvSub{display:block;white-spac
 .tvtools .tvdrop button.tvtheme.active{background:rgba(228,0,15,.14);color:#fff;border:0}
 .tvtools .tvdrop hr{border:0;border-top:1px solid var(--line2);margin:4px 2px}
 #tv.tvmax .tvtools .tvdrop{position:static;box-shadow:none;margin-top:4px}
-/* the website's game player (ccs-play.js): the picture with its proportions on black; the menus at 2560 x 1440, smooth; X opens the
-   game menu; touch controls only on touch screens (black around the picture, the controls outside it, CCS at the top left) */
-.cpsurf{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
-.cpsurf.on{display:flex}
-.cpsurf canvas{display:block;image-rendering:pixelated;max-width:100%;max-height:100%}
-.cpsurf canvas.cpmenu{image-rendering:auto}
-.cpsurf canvas[hidden]{display:none}
-.cpsurf.nocursor canvas.cpgame{cursor:none}
-.cpsurf .cpx{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,20,26,.72);color:#fff;font-size:18px;cursor:pointer}
-.cpsurf .cpx:focus-visible{outline:2px solid var(--red3);outline-offset:2px}
-.cpsurf .cpbrand{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:3;flex-direction:column;align-items:center;gap:4px;font-family:var(--pixel);font-weight:400;font-size:8px;line-height:1;letter-spacing:0;color:#f5f6fc;pointer-events:none;opacity:.9}
-.cpsurf .cpbrand span{font-size:10px;color:#ff344b}
-.cpsurf .cptouch{display:none}
-.cpsurf .cpsound{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4}
-.cpsurf .cpsound[hidden]{display:none}
-@media (pointer:coarse){
- .cpsurf .cptouch{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}
- .cpsurf .cpdpad{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:min(150px,34vh);height:min(150px,34vh);border-radius:50%;background:rgba(255,255,255,.07);pointer-events:auto;touch-action:none}
- .cpsurf .cpdpad i{position:absolute;background:rgba(255,255,255,.22);border-radius:6px}
- .cpsurf .cpdpad i.u,.cpsurf .cpdpad i.d{left:36%;width:28%;height:36%}.cpsurf .cpdpad i.u{top:4%}.cpsurf .cpdpad i.d{bottom:4%}
- .cpsurf .cpdpad i.l,.cpsurf .cpdpad i.r{top:36%;height:28%;width:36%}.cpsurf .cpdpad i.l{left:4%}.cpsurf .cpdpad i.r{right:4%}
- .cpsurf .cpdpad[data-on~=up] i.u,.cpsurf .cpdpad[data-on~=down] i.d,.cpsurf .cpdpad[data-on~=left] i.l,.cpsurf .cpdpad[data-on~=right] i.r{background:#e4000f}
- .cpsurf .cpab{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:14px;pointer-events:auto;touch-action:none}
- .cpsurf .cpab b{display:grid;place-content:center;width:min(66px,15vh);height:min(66px,15vh);border-radius:50%;background:#b0000c;color:#fff;font-size:22px;font-weight:800;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
- .cpsurf .cpab b:first-child{margin-top:22px}
- .cpsurf .cpss{position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;touch-action:none}
- .cpsurf .cpss b{display:grid;place-content:center;min-width:72px;height:44px;padding:0 10px;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;font-size:11px;letter-spacing:1px}
- .cpsurf .cptouch b.on{background:#e4000f}
-}
 /* the separate window (Pop Out, website): the HOME and the game fill it */
 body.tppopbody{margin:0;background:#000;overflow:hidden}
 body.tppopbody .tppopstage{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border-radius:0;margin:0;box-shadow:none}
-/* W1: a phone plays on its whole visible screen. The surround is black; the game keeps its proportions in the middle; the D-pad and
-   SELECT stand in the left column, A/B and START in the right one (outside the picture, inside the safe areas); the Studio's name small at
-   the top left (not a button) and X (the game menu) at the top right. The rotate screen stays above it */
-.cpsurf.cpfull{position:fixed;inset:auto;left:var(--tvl-vx,0px);top:var(--tvl-vy,0px);width:var(--tvl-vw,100vw);height:var(--tvl-vh,100dvh);z-index:15;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}
-.cpsurf .cpsafe{position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.cpsurf .cpbrand{display:none}
-.cpsurf.cpfull .cpbrand{display:flex}
-@media (pointer:coarse){
- .cpsurf.cpfull .cpdpad{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - min(150px,34vh)) / 2);top:50%;bottom:auto;transform:translateY(-50%)}
- .cpsurf.cpfull .cpab{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 2 * min(66px,15vh) - 14px) / 2);top:50%;bottom:auto;transform:translateY(-50%)}
- .cpsurf.cpfull .cpss{inset:0;left:0;transform:none;display:block;pointer-events:none}
- .cpsurf.cpfull .cpss b{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));pointer-events:auto}
- .cpsurf.cpfull .cpss b[data-k=select]{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - 72px) / 2)}
- .cpsurf.cpfull .cpss b[data-k=start]{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 72px) / 2)}
-}
 /* every popup over the Preview stands out from the TV picture: what is behind it is blurred and dimmed, and its box
    has a red border; the dialogs opened over the Preview, and the Preview's own panels (loading, errors, notices, the separate-window note) */
 body.tv-open .modal.open{background:rgba(0,0,0,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}

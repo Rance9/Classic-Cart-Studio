@@ -7,6 +7,15 @@
 #include "../../console-simulator/core/ccs_sim.h"
 typedef struct host host;
 extern void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h);   /* set by a host that can show one changed rectangle (the console's) */
+extern void (*gp_host_overlay)(host *H, const framebuffer *fb, int x, int y, int w, int h);   /* set by a host that can show a note OVER the game's own
+    picture (the browser's): that rectangle of fb (stage pixels; BAR_KEY pixels left out), until it is called again; fb NULL hides it */
+enum { GP_PANEL_INFO = 1, GP_PANEL_PICTURES = 2, GP_PANEL_SAVES = 4, GP_PANEL_LICENSES = 8 };   /* the screens a host shows itself over a paused game (the browser's shared screens) */
+extern int (*gp_host_panels)(host *H);                            /* which of them this host has (0: none, and their menu items are not shown) */
+extern void (*gp_host_panel_open)(host *H, int which, int from_play);   /* shown now over the menu; host_events.panel_closed answers:
+    1 it closed (the menu is shown again), 2 it closed and the game goes on (it was opened over the game: Keep Playing), 3 it closed and the
+    game is left (Exit Without Saving: no slot written, the game's own save written as at any exit; the page starts it again) */
+extern void (*gp_host_prompts)(host *H, const char *spec, int x, int y, int w, int h);   /* a host that draws the button prompts itself (pictures of the
+    actual controls): "dpad=Choose;a=Select;b=Back" for this screen, in that rectangle of the stage; "" hides them */
 typedef uint32_t (*gp_audio_fill)(void *ctx, int16_t *st, uint32_t frames);   /* the next frames of a sound source; fewer (0) at a failure */
 extern int (*gp_host_audio_source)(host *H, gp_audio_fill fill, void *ctx, size_t lead);   /* set by a host with a sound thread of its own (the console's): that
     thread keeps `lead` frames queued from fill, whatever the session's thread is doing; NULL stops it (once it returns, fill neither runs nor will run) */
@@ -15,7 +24,7 @@ typedef struct { const char *title, *settings_path, *display_path, *script_path,
 enum { PT_MOVE, PT_CLICK, PT_DOUBLE, PT_BACK, PT_WHEEL };   /* the mouse (the same numbers as home.h's HP_*) */
 typedef struct { int kind, x, y, delta; } host_pointer;     /* x, y in stage pixels (-1, -1: outside the picture); delta: wheel notches, +1 away */
 typedef struct { int close_requested, menu_key, focus_lost, focus_gained, fullscreen_toggled, layout; host_pointer pt[16]; int npt; char text[32]; int ntext;
-                 int studio_exit, preview_close; char theme[48]; int music; char select[200]; char reload[1100]; } host_events;   /* from the Studio (embedded): studio_exit 1 asked, 2 forced, 3 the Studio is gone; preview_close: the Preview's own Close (the pop-out window's X is close_requested); music -1 none */   /* text: typed characters while text input is on ("\b" Backspace, "\n" Enter) */
+                 int studio_exit, preview_close; char theme[48]; int music; char select[200]; char reload[1100]; int panel_closed; } host_events;   /* from the Studio (embedded): studio_exit 1 asked, 2 forced, 3 the Studio is gone; preview_close: the Preview's own Close (the pop-out window's X is close_requested); music -1 none */   /* text: typed characters while text input is on ("\b" Backspace, "\n" Enter) */
 host *host_open(const host_config *cfg, const gp_settings *s, char *err, size_t errlen);
 void host_close(host *H);
 void host_poll(host *H, gp_pad *pad, host_events *ev);          /* window messages and devices; pad = what is held now (keyboard + controllers) */
@@ -49,6 +58,7 @@ int host_pad_configured(host *H, int id);                         /* 1 when it h
 uint64_t host_now(host *H);                                      /* milliseconds; the headless host advances it by the frame */
 void host_trace(host *H, const char *fmt, ...);                  /* one JSON line to the trace file (tests); nothing without one */
 int gp_open(const char *session_path, const host_config *hc);   /* gp_session.c: 0 ok; 2 session file, 3 host, 4 HOME */
+int host_carry_pads(const char *pads_path);   /* the controller setups this host made, written by model too (the shared player's name); 0, or 1 when it has none (only Windows' does) */
 /* embedded in the Studio's Preview: the picture goes to the Studio until Pop Out shows this player's own window */
 int host_embedded(host *H);
 int host_popped(host *H);

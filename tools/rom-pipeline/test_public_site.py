@@ -40,7 +40,11 @@ def main(site: str):
     ok("hero_sprites_exist", all(os.path.exists(os.path.join(site, p)) for p in expected))
     ok("no_console_software_or_community_sprites", "brand/oem/" not in page and "brand/web/" not in page and not os.path.exists(os.path.join(site, "brand", "oem")) and not os.path.exists(os.path.join(site, "brand", "web")))
     ok("interface_icons_are_ccs", page.count("brand/ccs/icon-") >= 8 and all(os.path.exists(os.path.join(site, "brand", "ccs", n)) for n in ("icon-a.png", "icon-b.png", "icon-cartridge.png", "icon-disk.png", "icon-warning.png", "icon-start.png")))
-    ok("footer_roster_is_the_ccs_cast", page.count('src="brand/ccs/') >= 40, page.count('src="brand/ccs/'))
+    fi = page.index("<footer>"); footer = page[fi:page.index("</footer>", fi)]
+    ok("footer_has_no_cast_strip", "The Classic Cart Studio cast" not in page and 'class="castwrap"' not in page and "brand/ccs/" not in footer and "footer .castwrap" not in page, footer[:300])
+    lg = footer[footer.index('<p class="legal">'):]
+    ok("footer_small_print_starts_with_the_publisher_and_copyright", lg.startswith('<p class="legal"><span class="copyright">© 2026 <a href="https://Rance9.com" target="_blank" rel="noopener">Rance9 LLC</a>, the publisher of Classic Cart Studio.</span>'), lg[:300])
+    ok("footer_support_line_unchanged", 'class="legallink">Legal &amp; Privacy</a>' in footer and 'class="merchlink"' in footer and "Support this project</a>" in footer and footer.index("legallink") < footer.index('<p class="legal">'), footer[:400])
     ok("no_unexpected_public_folder_art", page.replace("brand/public/as-seen-on-tv.png", "").count("brand/public/") == 0 and page.count("brand/help/") >= 20)
     refs = set(re.findall(r'(?:src|href)="([^"]+)"', page)) | set(re.findall(r'url\("([^"]+)"\)', page))
     refs = {r for r in refs if not r.startswith(("data:", "#", "blob:", "mailto:")) and "${" not in r}
@@ -95,9 +99,8 @@ def main(site: str):
     src = open(os.path.join(site, "source", "index.html"), encoding="utf-8").read() if os.path.exists(os.path.join(site, "source", "index.html")) else ""
     ok("source_shortlink_redirects_to_repo", src.count("https://github.com/Rance9/Classic-Cart-Studio") >= 3 and 'location.replace("https://github.com/Rance9/Classic-Cart-Studio")' in src and 'http-equiv="refresh" content="0; url=https://github.com/Rance9/Classic-Cart-Studio"' in src and "<title>Classic Cart Studio | Source Code</title>" in src and "releases/latest" not in src, len(src))
     ok("footer_links_branded_source", 'Source code, releases and how to verify a download: <a href="https://ClassicCartStudio.com/source" rel="noopener">ClassicCartStudio.com/source</a>' in page and "download: <a href=\"https://github.com/Rance9/Classic-Cart-Studio\"" not in page)
-    ok("footer_cast_pauses_on_hover", "footer .castwrap:hover .cast,footer .castwrap:focus-within .cast{animation-play-state:paused}" in page)
     ok("app_download_page_is_first_party", 'http-equiv="refresh"' not in app and "location.replace(" not in app and "<title>Classic Cart Studio | Windows Downloads</title>" in app and 'href="https://classiccartstudio.com/app/"' in app and 'name="robots" content="noindex,follow"' in app)
-    ok("app_download_page_separates_preview_products", "/releases/download/v0.11.12/ClassicCartStudio-Setup-0.11.12.exe" in app and "/releases/download/workbench-v0.11.12/CCS-Console-Workbench-0.11.12.exe" in app and "Development previews" in app and "unsigned" in app and "CCS Console Workbench and Classic Cart Studio work with a real console: each change is backed up first, reviewed and confirmed before anything is written." in app and "/releases/latest" not in app and 'href="https://github.com/Rance9/Classic-Cart-Studio"' not in app)
+    ok("app_download_page_separates_preview_products", "/releases/download/v0.12.0/ClassicCartStudio-Setup-0.12.0.exe" in app and "/releases/download/workbench-v0.12.0/CCS-Console-Workbench-0.12.0.exe" in app and "Development previews" in app and "unsigned" in app and "CCS Console Workbench and Classic Cart Studio work with a real console: each change is backed up first, reviewed and confirmed before anything is written." in app and "/releases/latest" not in app and 'href="https://github.com/Rance9/Classic-Cart-Studio"' not in app)
     bad = [c for c in checks if "=false" in c]; print("\n".join(checks)); print(f"RESULT: {'PASS' if not bad else 'FAIL '+str(bad)} ({len(checks)} checks)"); sys.exit(1 if bad else 0)
 
 SITE_URL = "https://classiccartstudio.com"

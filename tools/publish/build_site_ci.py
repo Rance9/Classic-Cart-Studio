@@ -92,17 +92,9 @@ def main(out: str, public: str | None = None):
     # build/web-player, its sound worklet and its menu fonts (baked from the site's own HOME fonts, as the Windows player's); engine.json
     # names the engine's SHA-256 so a page never mixes an engine with another build's runtime
     wp = os.environ.get("CCS_WEB_PLAYER") or os.path.join(REPO, "build", "web-player", "ccs-player.wasm")
-    if os.path.isfile(wp):
-        import hashlib
-        pd = os.path.join(out, "play"); os.makedirs(pd, exist_ok=True); shutil.copy2(wp, os.path.join(pd, "ccs-player.wasm"))
-        shutil.copy2(os.path.join(REPO, "tools", "rom-pipeline", "studio", "ccs-play-worklet.js"), pd)
-        shutil.copy2(os.path.join(REPO, "tools", "player", "third_party", "sdl_gamecontrollerdb", "pad-db.json"), pd)   # known controllers (F17), the Windows player's table
-        subprocess.run([sys.executable, os.path.join(REPO, "tools", "player", "bake_fonts.py"), os.path.join(out, "brand", "home"), os.path.join(pd, "fonts")], check=True, stdout=subprocess.DEVNULL)
-        import re
-        gh = open(os.path.join(REPO, "tools", "player", "core", "gp.h"), encoding="utf-8").read(); core = " ".join(re.search(rf'#define {k} "([^"]+)"', gh).group(1) for k in ("GP_CORE_ID", "GP_CORE_VERSION"))
-        core_build = re.search(r'#define GP_CORE_BUILD "([^"]+)"', gh).group(1)   # the built core: the pin with its recorded patches (VENDORED.md)
-        zig = json.load(open(os.path.join(REPO, "tools", "console-simulator", "toolchain.lock.json"), encoding="utf-8"))["zig"]["version"]   # the pinned toolchain that built it
-        h = hashlib.sha256(open(wp, "rb").read()).hexdigest(); json.dump({"schema": "ccs-web-player/1", "engine_sha256": h, "core": core, "core_build": core_build, "toolchain": f"zig {zig} wasm32-wasi"}, open(os.path.join(pd, "engine.json"), "w"))
+    if os.path.isfile(wp):   # the same files every fixed-game app carries (player_bundle.py)
+        sys.path.insert(0, HERE); import player_bundle
+        h = player_bundle.write(os.path.join(out, "play"), wp)["engine_sha256"]
         print("browser player:", os.path.getsize(wp), "bytes, sha256", h[:16])
     elif os.environ.get("CCS_REQUIRE_WEB_PLAYER") == "1": raise SystemExit("the browser player engine is missing (build_player.sh <repo>/build/web-player web)")
     entry = None

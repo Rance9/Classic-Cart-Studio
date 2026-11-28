@@ -158,3 +158,4 @@ void host_trace(host *H, const char *fmt, ...) { if (!H || !H->trace) return; ch
     fprintf(H->trace, "{\"t\":%llu,%s\n", (unsigned long long)gp_ms(), b[0] == '{' ? b + 1 : b); fflush(H->trace); }
 int host_fullscreen(host *H) { return H->fs; }
 void host_toggle_fullscreen(host *H) { H->fs ^= 1; host_trace(H, "{\"ev\":\"fullscreen\",\"on\":%d}", H->fs); }
+int host_carry_pads(const char *pads_path) { (void)pads_path; return 1; }   /* no DirectInput here: nothing to carry */

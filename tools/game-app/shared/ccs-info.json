@@ -1,0 +1,22 @@
+{
+ "schema": "ccs-info-page/1",
+ "title": "Classic Cart Studio",
+ "sections": [
+  {
+   "heading": "The game player",
+   "text": "This game runs in the Classic Cart Studio game player, an open-source NES game player by Rance9. The player emulates the NES with FCEUmm. Your progress is saved on this device, and the player itself makes no internet connections."
+  },
+  {
+   "heading": "Licenses & Source",
+   "text": "The player is free software under the GNU General Public License, version 3 or later. The game itself, its pictures and its music keep their own licenses. Every license is on the Licenses & Source page in this game's menu."
+  },
+  {
+   "heading": "Not made by Nintendo",
+   "text": "Classic Cart Studio is an independent project and is not produced, licensed, sponsored, approved or endorsed by Nintendo. Nintendo Entertainment System and NES are trademarks of Nintendo."
+  },
+  {
+   "heading": "On the web",
+   "text": "classiccartstudio.com"
+  }
+ ]
+}

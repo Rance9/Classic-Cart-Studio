@@ -12,7 +12,7 @@ own module (tools/companion/saves_transfer.py, throwaway folders) making and rea
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, sys, tempfile, threading, time, types, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); CO = os.path.normpath(os.path.join(HERE, "..", "companion")); sys.path.insert(0, CO)
-PLAY = types.ModuleType("play"); PLAY.RUN = types.SimpleNamespace(lock=threading.RLock()); PLAY._running = lambda: False; sys.modules["play"] = PLAY
+PLAY = types.ModuleType("play"); PLAY.RUN = types.SimpleNamespace(lock=threading.RLock()); PLAY._running = lambda: False; PLAY.player_busy = lambda: False; sys.modules["play"] = PLAY
 import saves_transfer as ST
 from studio_harness import EdgeSession, READY, CALM, serve
 
