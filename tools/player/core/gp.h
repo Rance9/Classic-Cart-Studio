@@ -64,6 +64,18 @@ uint64_t gp_ms(void);
 void gp_sleep_ms(int ms);
 int gp_io_pending(void);                   /* writes not yet confirmed by the storage (the browser; 0 elsewhere: a write is done when it returns) */
 int gp_io_failed(char *why, size_t n);     /* 1 when a write since the last call failed after all (its file is as it was before) */
+/* remote saves (Classic Cart Studio for Windows' own player): the session's saved games are the app's shared model's, through standard
+   input and output (gp_util.c). gp_remote_on: 0 when this session's files under prefix are remote; gp_remote_prepare asks for a game's
+   files; gp_remote_reply: 0 waiting, 1 ready, 2 the person's choice is needed (the approved question), 3 refused (why; empty: the person
+   went back); gp_remote_choice answers the question ("use", "fresh", "back") */
+int gp_remote_on(const char *prefix);
+int gp_remote_active(void);
+int gp_remote_prepare(const char *id, const char *sha, const char *title);
+int gp_remote_choice(const char *choice);
+int gp_remote_reply(char *why, size_t n);
+void gp_remote_poll(void);
+uint64_t gp_remote_clock(void);   /* the computer's real milliseconds (waiting for the app's answers; a test's virtual time stands still meanwhile) */
+void gp_remote_wait(void);        /* a short real wait */
 extern int gp_fail_writes;                 /* tests: every save write fails (the controlled failed-write path) */
 extern int gp_virtual;                     /* tests: virtual time (host_headless.c) */
 extern int gp_home_on_change;              /* set by a host: the HOME is drawn only when its picture can differ (the console: an idle pass costs almost nothing) */

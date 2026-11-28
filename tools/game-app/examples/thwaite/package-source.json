@@ -1,0 +1,25 @@
+{
+ "schema": "ccs-game-package-source/1",
+ "package": {"revision": 1},
+ "game": {"id": "78540f9f-501e-4cbd-b7cc-32ea961e3bed", "region": "world", "tv_system": "ntsc", "title": "Thwaite", "version": "0.03", "storage_key": "thwaite"},
+ "save_family": {"id": "11e0e42f-8717-4763-b2a2-f26803aa0390", "cart_layout": 0, "reads_cart_layouts": []},
+ "rom": {"from": "site-data/included/thwaite.nes", "path": "rom/thwaite.nes", "ccsgame": "absent"},
+ "files": [
+  {"from": "site-data/included/art/thwaite-cover.png", "path": "art/title.png", "kind": "image"}
+ ],
+ "presentation": {
+  "splash": {"image": "art/title.png", "lines": ["Thwaite", "by Damian Yerrick"]},
+  "about": [
+   {"heading": "Thwaite", "text": "Defend the villages of Thwaite from falling missiles: aim and fire your own to burst them in the air, alone or with a friend. An original game by Damian Yerrick (2011), version 0.03."},
+   {"heading": "Controls", "text": "The Control Pad moves the aiming cursor, the B and A Buttons fire, START pauses, SELECT ends a practice game. A 2-player game needs two controllers."}
+  ]
+ },
+ "licenses": [
+  {"title": "Thwaite: GNU General Public License, version 3 or later", "covers": "Thwaite (the game program and its title screen), by Damian Yerrick", "from": "site-data/included/source/thwaite/gpl-3.0.txt", "path": "licenses/thwaite-gpl-3.0.txt"}
+ ],
+ "notices": [
+  {"covers": "Thwaite", "text": "Thwaite, copyright 2011 Damian Yerrick. Free software under the GNU General Public License, version 3 or later. Its complete source is published by its author and kept beside this package's source.", "source": "https://pineight.com/nes/"}
+ ],
+ "distribution": {"modes": ["local"]},
+ "platforms": {"windows": {"exe_name": "Thwaite"}}
+}

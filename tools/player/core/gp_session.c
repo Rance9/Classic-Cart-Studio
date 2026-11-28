@@ -3,8 +3,9 @@
  *   HOME      (HOME mode) the configured HOME, drawn by the native HOME core; A on a game asks gp_launch()
  *   START     every launch, before the game runs: Load Last Used Save (the slot and its time) / Load a Save Slot / Start New Game /
  *             back (and, when an earlier test version left one, Recover an Earlier Automatic Save). Starting a new game writes nothing
- *   PLAY      the game runs; holding SELECT+START for 3 seconds (any player) opens the menu, so does Esc or closing the window; while
- *             both are held the game waits (frozen), and goes on if they are released sooner
+ *   PLAY      the game runs; holding SELECT+START for 3 seconds (any player) opens the menu, so does Esc or closing the window. The
+ *             game gets SELECT and START at once, like every other button, also while they are held for the menu: it keeps running
+ *             (a note over it says so) until the 3 seconds are reached
  *   MENU      paused: Keep Playing / Save to a Slot (then keep playing or leave) / Load a Save Slot / Exit Without Saving (HOME mode:
  *             Return to HOME Without Saving), then Controllers, Full Screen. Nothing saves by itself: the four slots are the only
  *             emulator saves, each written only when the person chooses it (the game's own cartridge save works as on the console)
@@ -37,18 +38,20 @@
 #define HOLD_SHOW_MS 300
 #define SETUP_HOLD_MS 3000   /* a button that does nothing on a controller not set up yet, held this long: its setup opens */
 #define NOTE_MS 9000         /* how long the note about it stays */
-#define COMBO_GRACE_MS 100   /* SELECT or START alone reaches the game this late: time for the other to join (see gate_input) */
-typedef struct { int down, sent; uint64_t at, until; } ss_gate;   /* one player's SELECT or START on its way to the game */
+#define COMBO_GRACE_MS 100   /* the HOME only (never a game): SELECT or START alone reaches the HOME this late, time for the other to join */
+#define BAR_EVERY_MS 50      /* the hold note over a running game is drawn again at most this often (a host's overlay) */
+typedef struct { int down, sent; uint64_t at, until; } ss_gate;   /* one player's SELECT or START on its way to the HOME */
 typedef struct { char id[200], title[200], version[200], rom[1024], header[40], sha[65], why[400]; int available; } gp_game;
 typedef struct { char mode[8], saves[1024], fonts[1024], scratch[1024], result[1024], settings[1024], display[1024], pack[1024], state[1024], design_root[1024], direct[200], gset[1024], music[1100], music_pref[1100], embed[300], select[200];
-                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session) */
-enum { ST_HOME, ST_START, ST_PLAY, ST_MENU, ST_SLOTS, ST_CONFIRM, ST_MESSAGE, ST_PADS, ST_LEARN, ST_HOMEMENU, ST_QUIT, ST_PICK, ST_GSET, ST_HSET, ST_GDEF, ST_WAIT, ST_NAME };
+                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid, saves_remote; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session); saves_remote: the app's shared saved-games model (gp_remote_*) */
+enum { ST_HOME, ST_START, ST_PLAY, ST_MENU, ST_SLOTS, ST_CONFIRM, ST_MESSAGE, ST_PADS, ST_LEARN, ST_HOMEMENU, ST_QUIT, ST_PICK, ST_GSET, ST_HSET, ST_GDEF, ST_WAIT, ST_NAME, ST_PREP, ST_MORE };
 enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXIT_NOSAVE, A_SAVESLOTS, A_PADS, A_FULLSCREEN, A_SLOT1, A_SLOT4 = A_SLOT1 + 3,
        A_YES, A_NO, A_RETRY, A_OK, A_SWAP, A_LEARN, A_CLOSE_HOME, A_KEEP_BROWSING,
        A_CART_PLAY, A_CART_ASIDE, A_CART_CLOSE, A_CART_PROMPT, A_CART_RETRY, A_EXIT_ANYWAY, A_START_CHOICE, A_GAME_MENU, A_PICK1, A_PICK2, A_PICK_NONE, A_PICK_AUTO, A_PICK_DEV /* + the controller (0..4) */, A_PICK_END = A_PICK_DEV + 5,
        A_LEGACY, A_RETRY_SLOT, A_GSET, A_GSET_SAVE, A_GSET_RESET, A_GSET_RESET_YES, A_GSET_CANCEL, A_GSET_PAGE, A_GSET_FIELD /* + the field (0..15) */,
        A_GSET_FIELD_END = A_GSET_FIELD + 16, A_HSET, A_HSET_PADS, A_HSET_DEFAULTS, A_HSET_GAME, A_GDEF_SAVE, A_GDEF_BUILTIN, A_GDEF_CANCEL, A_HSET_MUSIC,
-       A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES };   /* numbered as before: tests read the chosen action numbers */
+       A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES, A_PANEL_INFO, A_PANEL_PICTURES, A_PANEL_SAVES, A_PANEL_LICENSES,
+       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK };   /* numbered as before: tests read the chosen action numbers */
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
@@ -86,14 +89,17 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
 #define TX_LEAVE_SET_SUB "Closes this HOME; Classic Cart Studio stays open"
 #endif
 typedef struct { char label[96], sub[160]; int act, enabled; } item;
-typedef struct { char title[96], text[600], hint[160]; item it[12]; int n, focus; } menu;
+typedef struct { char title[96], text[600], hint[160], prompt[160]; item it[12]; int n, focus; } menu;   /* prompt: the button prompts a host draws (gp_host_prompts) */
 
 static struct {
     gp_cfg c; gp_settings s; host *H; framebuffer fb; font f_lab, f_title, f_item, f_sub; int fonts_ok; home *hm;
     int st, prev_st, slot_mode; menu m; gp_game *cur; gp_library L; int lib_open; gp_rom rom; int game_on;
     gp_pad pad, prevpad; uint8_t mask[GP_PLAYERS][GA_COUNT]; input_state hin;
-    uint8_t gin[GP_PLAYERS][GA_COUNT], gprev[GP_PLAYERS][GA_COUNT]; ss_gate ssg[GP_PLAYERS][2];   /* what the game or HOME gets */
-    uint64_t hold_t0; int holding, hold_frozen; uint64_t last_sram; uint32_t sram_crc; int focus_modal; uint64_t au_frames; int au_peak, au_n;
+    uint8_t gin[GP_PLAYERS][GA_COUNT], gprev[GP_PLAYERS][GA_COUNT]; ss_gate ssg[GP_PLAYERS][2];   /* what the HOME and the menus get */
+    uint8_t gmask[GP_PLAYERS][GA_COUNT], ggame[GP_PLAYERS][GA_COUNT], gsent[GP_PLAYERS][GA_COUNT];   /* what the game gets: everything held, at once,
+                                                                         except what was already held when a screen changed (until its release); gsent: what the game was last given */
+    uint64_t bar_at; int bar_on;                                          /* the hold note in a host's overlay: last drawn, shown */
+    uint64_t hold_t0; int holding; uint64_t last_sram; uint32_t sram_crc; int focus_modal; uint64_t au_frames; int au_peak, au_n;
     char result_games[8192]; size_t rg; int pending_slot, pending_load; char msg_ret; int confirm_act; int msg_back_st;
     int learn_action, learn_uid, learn_map[GA_COUNT], learn_uids[8], learn_n; gp_learn learn[8]; char learn_hint[160]; int audio_ok, audio_rate; double rate; uint64_t t_next; char err[400];
     int cart_refused, cart_failed, cart_fail_shown, exit_pending; char cart_why[300], cart_fail_why[300];   /* the cartridge save: see sram_flush */
@@ -129,6 +135,7 @@ static int load_cfg(const char *path, char *why, size_t n) {
     snprintf(P.c.settings, sizeof P.c.settings, "%s", js(j, "settings_path")); snprintf(P.c.display, sizeof P.c.display, "%s", js(j, "display_path"));
     snprintf(P.c.direct, sizeof P.c.direct, "%s", js(j, "direct_id")); const jval *sp = json_get(j, "studio_pid"); P.c.studio_pid = sp && sp->t == J_NUM ? (int)sp->num : 0;
     snprintf(P.c.gset, sizeof P.c.gset, "%s", js(j, "game_settings_dir"));
+    { const jval *sr = json_get(j, "saves_remote"); P.c.saves_remote = sr && sr->t == J_BOOL && sr->b; }   /* the app's own store, through the page's saved-games model */
     { const jval *em = json_get(j, "embed"); if (em && em->t == J_OBJ) snprintf(P.c.embed, sizeof P.c.embed, "%s", js(em, "pipe")); }   /* the Studio's Preview */
     const jval *h = json_get(j, "home"); if (h && h->t == J_OBJ) { snprintf(P.c.pack, sizeof P.c.pack, "%s", js(h, "pack")); snprintf(P.c.state, sizeof P.c.state, "%s", js(h, "state_dir"));
         snprintf(P.c.design_root, sizeof P.c.design_root, "%s", js(h, "design_root"));   /* the console's HOME designs; "" none */
@@ -221,14 +228,34 @@ static void draw_menu(void) {
         int cmp = ih < 58 ? (58 - ih) / 2 : 0; txt_fit(&P.f_item, x + 44, fy + (it->sub[0] ? 25 - cmp / 2 : 33 - cmp), W - 100, it->label, col, 255);
         if (it->sub[0]) txt_fit(&P.f_sub, x + 44, fy + 44 - cmp, W - 100, it->sub, it->enabled ? 0xB9B6C8 : 0x6E6A80, 255); }
     { uint64_t now = host_now(P.H); int su = setup_drawn(now) && P.st != ST_LEARN && P.st != ST_MESSAGE && (P.su_uid >= 0 || P.st != ST_START);   /* a controller not set up: the note (the start choices say it in their text), or the hold's progress */
-      txt_fit(&P.f_sub, x + 36, y + H - 26, W - 72, su ? (P.su_uid >= 0 ? "Keep holding to set up this controller" : "A controller is not set up yet: press one of its buttons to set it up")
-              : m->hint[0] ? m->hint : b_acts() ? "D-pad: choose  ·  A: select  ·  B: back" : "D-pad: choose  ·  A: select", su ? 0xFFFFFF : 0x9A96AC, 255); }
+      /* the button prompts: a host that draws them as pictures of the actual controls gets them (with this screen's words), else they are text */
+      int pr = gp_host_prompts && !su && P.st != ST_LEARN && P.st != ST_WAIT && (!m->hint[0] || m->prompt[0]);
+      if (pr) gp_host_prompts(P.H, m->prompt[0] ? m->prompt : b_acts() ? "dpad=Choose;a=Select;b=Back" : "dpad=Choose;a=Select", x + 30, y + H - 50, W - 60, 40);
+      else { if (gp_host_prompts) gp_host_prompts(P.H, "", 0, 0, 0, 0);
+        txt_fit(&P.f_sub, x + 36, y + H - 26, W - 72, su ? (P.su_uid >= 0 ? "Keep holding to set up this controller" : "A controller is not set up yet: press one of its buttons to set it up")
+              : m->hint[0] ? m->hint : b_acts() ? "D-pad: choose  ·  A: select  ·  B: back" : "D-pad: choose  ·  A: select", su ? 0xFFFFFF : 0x9A96AC, 255); } }
     host_present_canvas(P.H, &P.fb); }
-static void hold_bar(int ms) {   /* holding SELECT+START: the game waits (the HOME keeps running); a bar shows how long is left */
-    rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W = 520, x = (CCS_FB_W - W) / 2, y = CCS_FB_H - 130;
-    gfx_rrect(&P.fb, clip, x, y, W, 92, 14, RGBA(0x15131F, 230)); txt(&P.f_item, x + 24, y + 36, "Keep holding SELECT + START for the menu", 0xFFFFFF, 255);
-    gfx_rrect(&P.fb, clip, x + 24, y + 56, W - 48, 12, 6, RGBA(0x3A3550, 255)); int fw = (W - 48) * (ms > HOLD_MS ? HOLD_MS : ms) / HOLD_MS; if (fw > 12) gfx_rrect(&P.fb, clip, x + 24, y + 56, fw, 12, 6, RGBA(0xE4000F, 255)); }
-static void draw_hold(int ms) { draw_game_frame(0); hold_bar(ms); host_present_canvas(P.H, &P.fb); }
+static void present_play(void);
+/* holding SELECT+START: a note shows how long is left. Over a game (game 1) it also says that the game gets those buttons too: the game
+   keeps running and reacts to them as it would to any press. Over the HOME (game 0) only the first line */
+#define BAR_W 640
+#define BAR_KEY 0x010203   /* a host's overlay: pixels of exactly this color around the note are not drawn */
+static void bar_rect(int game, int *x, int *y, int *w, int *h) { *w = game ? BAR_W : 520; *h = game ? 118 : 92; *x = (CCS_FB_W - *w) / 2; *y = CCS_FB_H - 38 - *h; }
+static void hold_bar(int ms, int game) {
+    rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W, H, x, y; bar_rect(game, &x, &y, &W, &H); int by = y + H - 36;
+    gfx_rrect(&P.fb, clip, x, y, W, H, 14, RGBA(0x15131F, 236)); txt(&P.f_item, x + 24, y + 36, "Keep holding SELECT + START for the menu", 0xFFFFFF, 255);
+    if (game) txt_fit(&P.f_sub, x + 24, y + 66, W - 48, "The game gets SELECT and START too, so it may react to them.", 0xC9C5D8, 255);
+    gfx_rrect(&P.fb, clip, x + 24, by, W - 48, 12, 6, RGBA(0x3A3550, 255)); int fw = (W - 48) * (ms > HOLD_MS ? HOLD_MS : ms) / HOLD_MS; if (fw > 12) gfx_rrect(&P.fb, clip, x + 24, by, fw, 12, 6, RGBA(0xE4000F, 255)); }
+static void bar_off(void) { if (P.bar_on && gp_host_overlay) gp_host_overlay(P.H, NULL, 0, 0, 0, 0); if (P.bar_on) host_trace(P.H, "{\"ev\":\"hold_note\",\"on\":0}"); P.bar_on = 0; }
+/* the note over the running game: a host with an overlay (the browser) shows the game's own picture and the note above it, drawn again at
+   most every BAR_EVERY_MS; any other host gets the game's frame and the note as one picture */
+static void bar_show(uint64_t now) {
+    int ms = (int)(now - P.hold_t0); if (!P.bar_on) host_trace(P.H, "{\"ev\":\"hold_note\",\"on\":1,\"ms\":%d,\"overlay\":%d}", ms, gp_host_overlay != NULL);
+    if (!gp_host_overlay) { draw_game_frame(0); hold_bar(ms, 1); host_present_canvas(P.H, &P.fb); P.bar_on = 1; return; }
+    present_play();
+    if (P.bar_on && now - P.bar_at < BAR_EVERY_MS) return;
+    rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int x, y, w, h; bar_rect(1, &x, &y, &w, &h);
+    gfx_fill(&P.fb, clip, x, y, w, h, RGBA(BAR_KEY, 255)); hold_bar(ms, 1); gp_host_overlay(P.H, &P.fb, x, y, w, h); P.bar_on = 1; P.bar_at = now; }
 static int setup_drawn(uint64_t now) { return P.su_uid >= 0 ? now - P.su_t0 >= HOLD_SHOW_MS : now < P.note_until; }
 static void setup_bar(uint64_t now) {   /* a controller that is not set up: how to set it up, or how long to keep holding */
     if (!setup_drawn(now) || !P.fonts_ok) return; rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W = 860, x = (CCS_FB_W - W) / 2, y = 28, holding = P.su_uid >= 0;
@@ -243,12 +270,17 @@ static void kb_take(void) { X.kb_owner = 1; X.ref_x = X.pt_x; X.ref_y = X.pt_y; 
 static void m_begin(const char *title, const char *text) { g_dirty = 1; kb_take(); memset(&P.m, 0, sizeof P.m); snprintf(P.m.title, sizeof P.m.title, "%s", title); snprintf(P.m.text, sizeof P.m.text, "%s", text ? text : "");
     if (P.H) { char a[200], b[1300]; json_escape(P.m.title, a, sizeof a); json_escape(P.m.text, b, sizeof b); host_trace(P.H, "{\"ev\":\"menu\",\"title\":%s,\"text\":%s}", a, b); } }   /* tests read what each screen says */
 static void m_add(const char *label, const char *sub, int act, int enabled) { if (P.m.n >= 12) return; item *i = &P.m.it[P.m.n++]; snprintf(i->label, sizeof i->label, "%s", label); snprintf(i->sub, sizeof i->sub, "%s", sub ? sub : ""); i->act = act; i->enabled = enabled; }
-static void m_focus(int act) { for (int i = 0; i < P.m.n; i++) if (P.m.it[i].act == act) { P.m.focus = i; return; } }
-static void settle(void) { memcpy(P.mask, P.pad.down, sizeof P.mask); memset(P.ssg, 0, sizeof P.ssg); memset(P.rf, 0, sizeof P.rf); }   /* everything held now counts only after release (rapid fire starts over) */
+/* the highlight moved to an item (tests read it: a menu that opened first and then moved its highlight reports where it is now) */
+static void m_focus(int act) { for (int i = 0; i < P.m.n; i++) if (P.m.it[i].act == act) { P.m.focus = i; if (P.H) host_trace(P.H, "{\"ev\":\"menu_focus\",\"state\":%d,\"focus\":%d}", P.st, i); return; } }
+static void settle(void) { memcpy(P.mask, P.pad.down, sizeof P.mask); memcpy(P.gmask, P.pad.down, sizeof P.gmask); memset(P.ssg, 0, sizeof P.ssg); memset(P.rf, 0, sizeof P.rf); }   /* everything held now counts only after release (rapid fire starts over) */
 static void home_cb(void *ctx, button b, in_kind k, uint64_t clock);
 static void go(int st) { g_dirty = 1; g_back_st = -1;   /* a new screen: its own blurred picture behind */
     if (P.st == ST_HOME && st != ST_HOME && P.hm) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); }   /* the HOME stops listening: a button pressed there (the A that opened Settings) is released there, or the HOME would take its next press for the same one */
-    P.prev_st = P.st; P.st = st; settle(); P.holding = P.hold_frozen = P.focus_modal = 0; host_trace(P.H, "{\"ev\":\"state\",\"to\":%d}", st);
+    P.prev_st = P.st; P.st = st; settle(); P.holding = P.focus_modal = 0; bar_off();
+    if (P.H && P.m.n && st != ST_PLAY && st != ST_HOME && st != ST_QUIT) {   /* tests read which choices a screen has, in order, and which is highlighted */
+        char b[1600]; size_t k = (size_t)snprintf(b, sizeof b, "{\"ev\":\"menu_items\",\"state\":%d,\"focus\":%d,\"items\":[", st, P.m.focus);
+        for (int i = 0; i < P.m.n && k < sizeof b - 160; i++) { char e[200]; json_escape(P.m.it[i].label, e, sizeof e); k += (size_t)snprintf(b + k, sizeof b - k, "%s[%s,%d,%d]", i ? "," : "", e, P.m.it[i].act, P.m.it[i].enabled); }
+        snprintf(b + k, sizeof b - k, "]}"); host_trace(P.H, "%s", b); } if (gp_host_prompts && (st == ST_PLAY || st == ST_HOME || st == ST_QUIT || st == ST_NAME || st == ST_LEARN)) gp_host_prompts(P.H, "", 0, 0, 0, 0); host_trace(P.H, "{\"ev\":\"state\",\"to\":%d}", st);
     if (P.H && host_embedded(P.H)) { char l[64]; snprintf(l, sizeof l, "state %d %d", st, P.game_on); host_send(P.H, l); } }   /* the Preview's toolbar knows whether a game is open */
 /* a save's time as people read it (F4): the date with its year, the time with seconds and the time zone as an offset from UTC, in
    this device's local time ("Nov 6, 2026, 4:38:16 AM UTC-6"); stored in UTC as the moment the save was written. gp_local_time (gp_util.c)
@@ -264,6 +296,20 @@ static void show_message(const char *title, const char *text, int back_st) { m_b
 static const char *slot_n(int k) { static char n[GP_SLOTS][8]; snprintf(n[k - 1], 8, "slot%d", k); return n[k - 1]; }
 static int slots_valid(void) { int v = 0; for (int k = 1; k <= GP_SLOTS; k++) { gp_state_info i; gp_state_info_read(&P.L, slot_n(k), &i); v += i.st == GS_OK; } return v; }
 /* every launch, before any game frame: the person chooses. Nothing here writes a save; Start New Game boots the game as switched on */
+/* the host's own screens (the browser's shared screens: gp_host_panels), listed only where the host has them */
+/* the host's own screens (gp_host_panels): Saved Progress directly; Button Pictures, About and Licenses & Source under More */
+static int more_from = ST_MENU;   /* the menu More was opened from (the start choices or the Game Menu): its Back returns there */
+static void panel_items(void) {
+    int has = gp_host_panels ? gp_host_panels(P.H) : 0;
+    if (has & GP_PANEL_SAVES) m_add("Saved Progress\xE2\x80\xA6", "Every kept save of this game; export, import and remove", A_PANEL_SAVES, 1);
+    if (has & (GP_PANEL_PICTURES | GP_PANEL_INFO | GP_PANEL_LICENSES)) m_add("More\xE2\x80\xA6", "Button pictures, about Classic Cart Studio, licenses", A_MORE, 1); }
+static void open_more(int from) {
+    int has = gp_host_panels ? gp_host_panels(P.H) : 0; more_from = from; m_begin("More", "");
+    if (has & GP_PANEL_PICTURES) m_add("Button Pictures\xE2\x80\xA6", "How the buttons are drawn on these screens", A_PANEL_PICTURES, 1);
+    if (has & GP_PANEL_INFO) m_add("About Classic Cart Studio", "The player this game runs in", A_PANEL_INFO, 1);
+    if (has & GP_PANEL_LICENSES) m_add("Licenses & Source", "The licenses of this game and of the player", A_PANEL_LICENSES, 1);
+    m_add("Back", "", A_MORE_BACK, 1); go(ST_MORE); }
+static void open_panel(int which) { host_trace(P.H, "{\"ev\":\"panel_open\",\"which\":%d,\"state\":%d}", which, P.st); if (gp_host_panel_open) gp_host_panel_open(P.H, which, 0); }
 static void open_start(void) {
     gp_last lu; gp_last_read(&P.L, &lu); int valid = slots_valid(), any = gp_any_slot(&P.L); gp_state_info li; gp_state_info_read(&P.L, GP_LEGACY, &li);
     char sub[200], w[48];
@@ -282,6 +328,7 @@ static void open_start(void) {
     if (li.st != GS_EMPTY) { when(li.created, w, sizeof w); if (li.st == GS_OK) snprintf(sub, sizeof sub, "From %s \xC2\xB7 copy it into a slot you choose", w); else snprintf(sub, sizeof sub, "Cannot be used: %s (the file is kept)", li.why);
         m_add("Recover an Earlier Automatic Save\xE2\x80\xA6", sub, A_LEGACY, li.st == GS_OK); }
     m_add("Game Settings\xE2\x80\xA6", "Rapid fire, controls and picture for this game, before it starts", A_GSET, 1);   /* F8: the same record and screens as in the game menu */
+    panel_items();
     m_add(home_mode() ? "Back to HOME" : "Close Game", "Nothing is changed", A_BACK, 1);
     m_focus(lu.st == LU_OK ? A_LAST : A_TITLE); go(ST_START);
     host_trace(P.H, "{\"ev\":\"start_menu\",\"last\":%d,\"last_slot\":%d,\"valid\":%d,\"legacy\":%d}", (int)lu.st, lu.slot, valid, (int)li.st); }
@@ -295,6 +342,7 @@ static void open_menu(void) {
     m_add("Game Settings\xE2\x80\xA6", "Rapid fire, controls and picture for this game", A_GSET, 1);
     m_add("Controllers\xE2\x80\xA6", "Players 1 and 2, controller setup", A_PADS, 1);
     if (TX_WINDOW) m_add(host_fullscreen(P.H) ? "Window" : "Full Screen", "Alt+Enter also switches", A_FULLSCREEN, 1);
+    panel_items();
     m_focus(A_KEEP); go(ST_MENU); host_trace(P.H, "{\"ev\":\"menu_open\",\"frames\":%llu}", (unsigned long long)emu_frames()); }
 /* mode 0 load, 1 save, 2 copy the earlier automatic save into a slot */
 static void open_slots(int mode) {
@@ -407,6 +455,7 @@ static void open_gset(void) {
         m_add("Back to Game Settings", "Your changes wait there for Save Settings", A_GSET_FIELD + 15, 1);
     }
     if (keep < P.m.n) P.m.focus = keep; snprintf(P.m.hint, sizeof P.m.hint, "D-pad: choose  \xC2\xB7  A: select or change  \xC2\xB7  B: %s", P.gs_page != GP_TOP ? "back (not saved yet)" : gs_changed() ? "discard changes" : "back");
+    snprintf(P.m.prompt, sizeof P.m.prompt, "dpad=Choose;a=Select or change;b=%s", P.gs_page != GP_TOP ? "Back (not saved yet)" : gs_changed() ? "Discard changes" : "Back");
     if (P.st != ST_GSET) go(ST_GSET); else g_dirty = 1;
     char id[400]; json_escape(g->id, id, sizeof id); host_trace(P.H, "{\"ev\":\"game_settings\",\"id\":%s,\"page\":%d,\"from\":%d}", id, P.gs_page, P.gs_from); }
 static void gset_begin(gp_game *g, int from) {   /* a fresh draft from the game's record on disk */
@@ -542,6 +591,7 @@ static void open_gdef(void) {
     m_add("Restore Built-In Defaults", "Rapid fire off, Medium (Save Defaults keeps it)", A_GDEF_BUILTIN, 1);
     m_add(ch ? "Discard Changes" : "Back", ch ? "Go back with the defaults saved before" : "Nothing was changed", A_GDEF_CANCEL, 1);
     if (keep < P.m.n) P.m.focus = keep; snprintf(P.m.hint, sizeof P.m.hint, "D-pad: choose  \xC2\xB7  A: select or change  \xC2\xB7  B: %s", ch ? "discard changes" : "back");
+    snprintf(P.m.prompt, sizeof P.m.prompt, "dpad=Choose;a=Select or change;b=%s", ch ? "Discard changes" : "Back");
     if (P.st != ST_GDEF) go(ST_GDEF); else g_dirty = 1; host_trace(P.H, "{\"ev\":\"gameplay_defaults\"}"); }
 static void gdef_field(int f, int dir) {
     if (f >= 3 && f <= 6) P.gd_draft.rapid[(f - 3) / 2][(f - 3) % 2] = !P.gd_draft.rapid[(f - 3) / 2][(f - 3) % 2];
@@ -603,6 +653,7 @@ static void leave_game(void) {
     if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); go(ST_HOME); if (XA.popin) { XA.popin = 0; host_popout(P.H, 0); } if (XA.reload) reload_home(); } else go(ST_QUIT); }
 /* 1: started (START or PLAY); 0: refused (why) */
 static int start_game(gp_game *g, char *why, size_t n) {
+    memset(P.gsent, 0, sizeof P.gsent);   /* a new game has been given nothing yet */
     if (!g->available) { snprintf(why, n, "%s", g->why[0] ? g->why : "The game file for this game is not on " TX_HERE "."); return 0; }
     if (gp_rom_load(g->rom, g->header, g->sha, &P.rom, why, n)) return 0;
     if (gp_lib_open(&P.L, P.c.saves, g->sha, g->title, why, n)) { gp_rom_free(&P.rom); return 0; }
@@ -636,10 +687,43 @@ static void home_trace(const char *j) {
     if (strlen(j) < 1900) { host_trace(P.H, "{\"ev\":\"home_event\",\"e\":%s}", j); return; }
     const char *x = strstr(j, "\"notice\":");
     if (x) { x += 9; x += *x == 't' ? 4 : 5; host_trace(P.H, "{\"ev\":\"home_event\",\"e\":%.*s}}", (int)(x - j), j); } }
+/* ---- remote saves (Classic Cart Studio for Windows' own player): before a game starts, the app's page opens its saved games in the
+   shared saved-games model (an earlier player's files caught up, the approved question when this version may not be able to use the
+   existing progress); the player waits meanwhile (ST_PREP) and starts the game with exactly the files the model presents ---- */
+static struct { gp_game *g; uint64_t t0; int asked; } PR;
+static void prep_wait(gp_game *g) { char t[300]; snprintf(t, sizeof t, "Opening the saved games of %s.", g->title[0] ? g->title : "this game");
+    m_begin("Opening the Game", t); snprintf(P.m.hint, sizeof P.m.hint, "One moment"); PR.t0 = gp_remote_clock(); go(ST_PREP); }
+static int launch_game(gp_game *g, char *why, size_t n) {
+    if (!P.c.saves_remote) return start_game(g, why, n);
+    if (!g->available) { snprintf(why, n, "%s", g->why[0] ? g->why : "The game file for this game is not on " TX_HERE "."); return 0; }
+    PR.g = g; PR.asked = 0; gp_remote_prepare(g->id, g->sha, g->title); char t[400]; json_escape(g->id, t, sizeof t);
+    host_trace(P.H, "{\"ev\":\"saves_prepare\",\"id\":%s}", t); prep_wait(g); return 1; }
+/* the game did not start: said, then back to the HOME (or the session ends: a direct game); the person's own Back says nothing */
+static void prep_failed(const char *why) {
+    int back = home_mode() ? ST_HOME : ST_QUIT; char e[500]; json_escape(why, e, sizeof e); host_trace(P.H, "{\"ev\":\"saves_refused\",\"why\":%s}", e); PR.g = NULL;
+    if (!why[0]) { if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); } go(back); return; }
+    if (!home_mode()) snprintf(P.err, sizeof P.err, "%s", why);
+    show_message("This Game Cannot Start", why, back); }
+/* the approved question: this version of the game may not be able to use the existing progress */
+static void prep_ask(void) {
+    char t[500]; snprintf(t, sizeof t, "This version of %s may not be able to use your existing progress. Your existing progress stays saved either way.", PR.g && PR.g->title[0] ? PR.g->title : "this game");
+    m_begin("Use your existing progress?", t); m_add("USE MY PROGRESS", "", A_PROG_USE, 1); m_add("START WITHOUT IT", "", A_PROG_FRESH, 1); m_add("BACK", "", A_PROG_BACK, 1);
+    m_focus(A_PROG_USE); P.msg_back_st = -1; PR.asked = 1; host_trace(P.H, "{\"ev\":\"saves_ask\"}"); go(ST_MESSAGE); }
+static void prep_choice(const char *choice) { host_trace(P.H, "{\"ev\":\"saves_choice\",\"choice\":\"%s\"}", choice); PR.asked = 0;
+    if (gp_remote_choice(choice)) { prep_failed("Classic Cart Studio's saved games could not be reached, so this game did not start."); return; }
+    if (PR.g) prep_wait(PR.g); }
+static void prep_step(void) {
+    char why[400]; int r = gp_remote_reply(why, sizeof why);
+    if (r == 1 && PR.g) { gp_game *g = PR.g; PR.g = NULL; char w2[400]; host_trace(P.H, "{\"ev\":\"saves_ready\"}");
+        if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); }
+        if (!start_game(g, w2, sizeof w2)) prep_failed(w2); return; }
+    if (r == 2) { prep_ask(); return; }
+    if (r == 3) { prep_failed(why); return; }
+    if (gp_remote_clock() - PR.t0 > 60000) prep_failed("The saved games of this game did not open in time, so it did not start. Nothing was changed."); }
 static int on_launch(void *ctx, const char *id, const char *title, char *why, size_t whylen) {
     (void)ctx; (void)title; gp_game *g = game_by_id(id); char t[400]; json_escape(id, t, sizeof t);
     if (!g) { snprintf(why, whylen, "This game is not part of this HOME's game list."); host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
-    if (!start_game(g, why, whylen)) { host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
+    if (!launch_game(g, why, whylen)) { host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
     return 1; }
 
 /* ---------------- generic controller setup ----------------
@@ -792,6 +876,12 @@ static void act(int a) {
     case A_SAVESLOTS: open_slots(1); return;
     case A_KEEP: if (XA.popin || XA.quit || XA.studio) { if (XA.studio) host_send(P.H, "exit-canceled"); XA.popin = XA.quit = XA.studio = 0; } go(ST_PLAY); host_audio_pause(P.H, 0); return;   /* a close that asked first was canceled */
     case A_PADS: P.pads_from_settings = 0; P.pads_from_start = 0; open_pads(); return;
+    case A_PANEL_INFO: open_panel(GP_PANEL_INFO); return;
+    case A_PANEL_PICTURES: open_panel(GP_PANEL_PICTURES); return;
+    case A_PANEL_SAVES: open_panel(GP_PANEL_SAVES); return;
+    case A_PANEL_LICENSES: open_panel(GP_PANEL_LICENSES); return;
+    case A_MORE: open_more(P.st == ST_START ? ST_START : ST_MENU); return;
+    case A_MORE_BACK: if (more_from == ST_START && P.game_on) open_start(); else open_menu(); m_focus(A_MORE); return;
     case A_PICK1: open_pick(0); return;
     case A_PICK2: open_pick(1); return;
     case A_PICK_NONE: host_pad_choose(P.H, P.pick_player, GP_PICK_NONE); P.settle_next = 1; open_pads(); return;
@@ -836,6 +926,9 @@ static void act(int a) {
     case A_LEAVE_YES: host_trace(P.H, "{\"ev\":\"leave_home\"}"); go(ST_QUIT); return;
 #endif
         if (host_embedded(P.H)) host_send(P.H, "close-preview"); go(ST_QUIT); return;   /* embedded: the Preview closes with it */
+    case A_PROG_USE: prep_choice("use"); return;
+    case A_PROG_FRESH: prep_choice("fresh"); return;
+    case A_PROG_BACK: prep_choice("back"); return;
     case A_KEEP_BROWSING: go(ST_HOME); return;
     case A_OK: if (P.msg_back_st == ST_START) open_start(); else if (P.msg_back_st == ST_MENU) open_menu(); else if (P.msg_back_st == ST_HOME) go(ST_HOME); else if (P.msg_back_st == ST_QUIT) go(ST_QUIT); else if (P.msg_back_st == ST_HSET) open_hset();
         else if (P.msg_back_st == ST_PLAY) { go(ST_PLAY); host_audio_pause(P.H, 0); } else if (P.msg_back_st == ST_PADS) open_pads(); else open_menu(); return;
@@ -903,12 +996,17 @@ static void act(int a) {
 /* ---------------- input ---------------- */
 static int pressed(int p, int a) { return P.pad.down[p][a] && !P.prevpad.down[p][a] && !P.mask[p][a]; }
 static int any_pressed(int a) { for (int p = 0; p < GP_PLAYERS; p++) if (pressed(p, a)) return 1; return 0; }
-static void unmask(void) { for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) if (!P.pad.down[p][a]) P.mask[p][a] = 0; }
-/* P.gin: what the game or the HOME gets. SELECT + START is the player's own menu combination, so it never reaches them: once one player
-   holds both, neither counts there until each is released (the mask). To tell the combination from a single press, SELECT or START
-   alone arrives COMBO_GRACE_MS late and is released as late, so the game sees it for as long as it was held; a tap shorter than the
-   grace still arrives, for its own length (at least 50 ms). When the other joins, the first one ends at once and neither counts. */
+static void unmask(void) { for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) if (!P.pad.down[p][a]) P.mask[p][a] = P.gmask[p][a] = 0; }
+/* P.ggame: what a GAME gets. Every button as it is held now, at this step (the next time the game reads its controllers), SELECT and START
+   too and also both together: no delay, no shortest press, nothing held back while SELECT + START is held for the menu. The one exception
+   is a button that was already held when the screen changed (settle): it counts after its release, so the A that chose Start New Game
+   never reaches the game.
+   P.gin: what the HOME (not a game) and the menus get. SELECT + START is the menu combination there, so it never reaches the HOME: once one
+   player holds both, neither counts there until each is released (the mask). To tell the combination from a single press in the HOME,
+   SELECT or START alone arrives COMBO_GRACE_MS late and is released as late; a tap shorter than the grace still arrives, for its own
+   length (at least 50 ms). When the other joins, the first one ends at once and neither counts. */
 static void gate_input(uint64_t now) {
+    for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) P.ggame[p][a] = P.pad.down[p][a] && !P.gmask[p][a];
     static const int SS[2] = { GA_SELECT, GA_START }; memcpy(P.gprev, P.gin, sizeof P.gin);
     for (int p = 0; p < GP_PLAYERS; p++) {
         if (P.pad.down[p][GA_SELECT] && P.pad.down[p][GA_START]) {
@@ -918,10 +1016,12 @@ static void gate_input(uint64_t now) {
         for (int k = 0; k < 2; k++) { int a = SS[k]; ss_gate *g = &P.ssg[p][k];
             if (P.gin[p][a]) { if (!g->down) { g->down = 1; g->sent = 0; g->at = now; } if (now - g->at >= COMBO_GRACE_MS) g->sent = 1; P.gin[p][a] = g->sent; }
             else { if (g->down) { uint64_t len = now - g->at; g->until = now + (g->sent ? COMBO_GRACE_MS : len < 50 ? 50 : len); } g->down = 0; P.gin[p][a] = now < g->until; }
-            if (P.gin[p][a] != P.gprev[p][a]) host_trace(P.H, "{\"ev\":\"game_input\",\"player\":%d,\"button\":\"%s\",\"down\":%d}", p + 1, k ? "start" : "select", P.gin[p][a]); } } }
+            if (P.gin[p][a] != P.gprev[p][a] && P.st == ST_HOME) host_trace(P.H, "{\"ev\":\"home_input\",\"player\":%d,\"button\":\"%s\",\"down\":%d}", p + 1, k ? "start" : "select", P.gin[p][a]); } } }
 static void menu_step(int dir) { menu *m = &P.m; g_dirty = 1; for (int k = 0; k < m->n; k++) { m->focus = (m->focus + m->n + dir) % m->n; if (m->it[m->focus].enabled) break; } }
 static void menu_choose(int i) { item *it = &P.m.it[i]; if (it->enabled) { host_trace(P.H, "{\"ev\":\"choose\",\"act\":%d}", it->act); act(it->act); } }
 static void menu_back(void) { int st = P.st; host_trace(P.H, "{\"ev\":\"back\",\"state\":%d}", st);
+    if (st == ST_MESSAGE && PR.asked) { act(A_PROG_BACK); return; }   /* the progress question: B is its BACK */
+    if (st == ST_MORE) { act(A_MORE_BACK); return; }                  /* More: back to the menu it was opened from */
     if (st == ST_MENU) act(A_KEEP); else if (st == ST_START) act(A_BACK); else if (st == ST_SLOTS || st == ST_PADS || st == ST_PICK || st == ST_GSET || st == ST_HSET || st == ST_GDEF) act(A_BACK); else if (st == ST_CONFIRM) act(A_NO); else if (st == ST_MESSAGE && P.m.n == 1) act(P.m.it[0].act); else if (st == ST_HOMEMENU) act(A_KEEP_BROWSING); }
 static void menu_input(void) {
     menu *m = &P.m; if (!m->n) return;
@@ -971,7 +1071,7 @@ static void home_feed(void) {   /* both players drive HOME (the console's two co
         if (nq[a]) gp_hs.extra_taps += (uint64_t)(nq[a] - (d && !pd ? 1 : 0));   /* the presses read as states alone would have lost */
         if (d && !pd && !nq[a]) input_press(&P.hin, HB[a], home_cb, NULL); else if (!d && pd) input_release(&P.hin, HB[a], home_cb, NULL); } }
 static int hold_step(uint64_t now) {   /* SELECT + START held by any player: 1 when the 3 seconds are reached (the menu then opens) */
-    int hold = 0; for (int p = 0; p < GP_PLAYERS; p++) hold |= P.pad.down[p][GA_SELECT] && P.pad.down[p][GA_START];
+    int hold = 0; for (int p = 0; p < GP_PLAYERS; p++) hold |= P.pad.down[p][GA_SELECT] && P.pad.down[p][GA_START] && !P.gmask[p][GA_SELECT] && !P.gmask[p][GA_START];   /* a hold carried over from another screen counts after release */
     unsigned long long fr = (unsigned long long)(P.game_on ? emu_frames() : 0);
     if (hold) { if (!P.holding) { P.holding = 1; P.hold_t0 = now; host_trace(P.H, "{\"ev\":\"hold_start\",\"frames\":%llu}", fr); } } else if (P.holding) { P.holding = 0; host_trace(P.H, "{\"ev\":\"hold_cancel\",\"ms\":%llu,\"frames\":%llu}", (unsigned long long)(now - P.hold_t0), fr); }
     if (P.holding && now - P.hold_t0 >= HOLD_MS) { P.holding = 0; host_trace(P.H, "{\"ev\":\"hold_menu\",\"ms\":%llu,\"frames\":%llu}", (unsigned long long)(now - P.hold_t0), fr); return 1; }
@@ -997,12 +1097,13 @@ static void present_play(void) { int w, h; const uint16_t *px = emu_frame(&w, &h
    calls gp_step itself, once per frame it wants; gp_coop tells the session never to wait inside a step */
 int gp_coop = 0;
 static uint64_t g_next;
-int gp_home_on_change = 0, gp_home_pass_delay_ms = 0, gp_home_check_titles = 0; gp_home_stats gp_hs; void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; int (*gp_host_audio_source)(host *H, gp_audio_fill fill, void *ctx, size_t lead) = NULL;
+int gp_home_on_change = 0, gp_home_pass_delay_ms = 0, gp_home_check_titles = 0; gp_home_stats gp_hs; void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; void (*gp_host_overlay)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; int (*gp_host_panels)(host *H) = NULL; void (*gp_host_panel_open)(host *H, int which, int from_play) = NULL; void (*gp_host_prompts)(host *H, const char *spec, int x, int y, int w, int h) = NULL; int (*gp_host_audio_source)(host *H, gp_audio_fill fill, void *ctx, size_t lead) = NULL;
 #define HOME_REFRESH_MS 3000   /* a HOME drawn only on change is drawn again at least this often anyway */
 static struct { int drawn, bars; unsigned gen; uint64_t at, resp_t0, last, rn, pn; double rsum, pmax, resp_max; } HL;   /* bars: the last full picture had the hold or setup bar */   /* the HOME's loop: the last picture and this second's measurements */
 int gp_open(const char *session_path, const host_config *hc_in) {
     char why[400]; P.su_uid = -1;
     if (load_cfg(session_path, why, sizeof why)) { fprintf(stderr, "ccs-player: %s\n", why); return 2; }
+    if (P.c.saves_remote && gp_remote_on(P.c.saves)) { fprintf(stderr, "ccs-player: this session's saved games are the app's own, and this program cannot reach them\n"); return 2; }
     gp_settings_default(&P.s); if (P.c.settings[0]) gp_settings_load(&P.s, P.c.settings); if (P.c.display[0]) gp_settings_load(&P.s, P.c.display);
     gp_defaults_builtin(&P.gdef); gp_prefs_none(&P.gpref); gp_resolve(&P.gdef, &P.gpref, &P.s, &P.eff);
     host_config hc = *hc_in; hc.session_path = session_path; hc.settings_path = P.c.settings; hc.display_path = P.c.display; hc.studio_pid = P.c.studio_pid; if (P.c.embed[0]) hc.embed_pipe = P.c.embed; if (!hc.title) hc.title = home_mode() ? "Classic Cart Studio · HOME" : "Classic Cart Studio";
@@ -1018,7 +1119,7 @@ int gp_open(const char *session_path, const host_config *hc_in) {
         if (P.c.select[0]) for (int i = 0; i < P.c.ng; i++) if (!strcmp(P.c.g[i].id, P.c.select)) { home_select(P.hm, i); break; }
     } else {
         gp_game *g = game_by_id(P.c.direct);
-        if (!g || !start_game(g, why, sizeof why)) { snprintf(P.err, sizeof P.err, "%s", g ? why : "The game is not in the session."); m_begin("This Game Cannot Start", P.err); m_add("Close", "", A_OK, 1); P.msg_back_st = ST_QUIT; go(ST_MESSAGE); }
+        if (!g || !launch_game(g, why, sizeof why)) { snprintf(P.err, sizeof P.err, "%s", g ? why : "The game is not in the session."); m_begin("This Game Cannot Start", P.err); m_add("Close", "", A_OK, 1); P.msg_back_st = ST_QUIT; go(ST_MESSAGE); }
     }
     g_next = host_now(P.H); return 0; }
 /* one pass: the window, input, the state; 1 while the session runs, 0 once it ended */
@@ -1027,6 +1128,11 @@ int gp_step(void) {
     unmask(); gate_input(host_now(P.H)); { int was = P.st; uint64_t sw = host_now(P.H); int vis = setup_drawn(sw); setup_watch(sw); if (P.st != was || vis != setup_drawn(sw)) g_dirty = 1; }
     if (ev.focus_lost && P.st == ST_PLAY) open_focus_paused();   /* at once, with a message that stays until the person chooses */
     if (ev.focus_gained) settle();                                /* keys held while away count only after release */
+    if (ev.panel_closed) {   /* the host's screen closed: its menu again (the button that closed it counts after release), or the game goes on */
+        host_trace(P.H, "{\"ev\":\"panel_closed\",\"how\":%d,\"state\":%d,\"focus\":%d}", ev.panel_closed, P.st, P.m.focus);
+        if (ev.panel_closed == 2 && P.st == ST_MENU) { act(A_KEEP); settle(); memset(P.ggame, 0, sizeof P.ggame); }   /* back to the game: the button that closed the screen (still held) reaches it only after release */
+        else if (ev.panel_closed == 3) { if (P.game_on) act(A_EXIT_NOSAVE); else go(ST_QUIT); }   /* the screen closes the game (its own save written as at any exit), e.g. to start it again from another kept save */
+        else { settle(); g_dirty = 1; } }
     if (ev.focus_lost) MU.focused = 0; if (ev.focus_gained) { MU.focused = 1; mu_pref_reload(); }   /* HOME Music pauses while the window is not in front */
     for (int i = 0; i < ev.npt; i++) {   /* the mouse: the HOME and the menus, never the game */
         if (P.st == ST_HOME && P.hm) home_pointer(P.hm, ev.pt[i].kind, ev.pt[i].x, ev.pt[i].y, ev.pt[i].delta, host_now(P.H));
@@ -1042,6 +1148,10 @@ int gp_step(void) {
     if (ev.studio_exit) {   /* F6: the Studio closes (1, 2 forced) or is gone (3): the game's own save is written; no slot is ever written */
         host_trace(P.H, "{\"ev\":\"studio_exit\",\"kind\":%d,\"state\":%d,\"game\":%d}", ev.studio_exit, P.st, P.game_on);
         if (P.game_on) { int cr = sram_flush(1);
+            if (!cr && P.c.saves_remote) {   /* remote saves: the cartridge save counts as written only once the app's model stored it */
+                uint64_t t0 = gp_remote_clock(); while (gp_io_pending() && gp_remote_clock() - t0 < 8000) gp_remote_wait();
+                char fw[300]; if (gp_io_pending()) { cr = -1; snprintf(fw, sizeof fw, "Classic Cart Studio did not confirm that it stored it."); } else if (!gp_io_failed(fw, sizeof fw)) fw[0] = 0; else cr = -1;
+                if (cr < 0) { P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", fw); } }
             if (cr < 0 && ev.studio_exit == 1) { char e2[400], l[600]; json_escape(P.cart_fail_why, e2, sizeof e2); snprintf(l, sizeof l, "exit-failed %s", e2); host_send(P.H, l); XA.studio = 1; open_cart_failed(1, P.saved_slot); }
             else { stop_game(cr < 0 ? "studio_closed_without_cartridge_save" : "studio_closed"); go(ST_QUIT); } }
         else go(ST_QUIT);
@@ -1065,10 +1175,11 @@ int gp_step(void) {
         else if (P.st == ST_MESSAGE && P.focus_modal) open_menu();
         else if (P.st == ST_START) act(A_BACK);
         else if (P.st == ST_LEARN) learn_cancel("Nothing was changed.");
+        else if (P.st == ST_PREP || (P.st == ST_MESSAGE && PR.asked)) go(ST_QUIT);   /* closed while the game's saved games were opening: no game started */
     }
     if (ev.menu_key && P.st == ST_NAME) { name_key(NK_CANCEL); ev.menu_key = 0; }
     if (ev.close_requested && P.st == ST_NAME) name_key(NK_CANCEL);
-    if (ev.menu_key) { if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_HOME) open_home_menu(); else if (P.st == ST_MENU) act(A_KEEP); else if (P.st == ST_GSET || P.st == ST_HSET || P.st == ST_GDEF) menu_back(); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel("Nothing was changed."); }
+    if (ev.menu_key) { if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_HOME) open_home_menu(); else if (P.st == ST_MENU) act(A_KEEP); else if (P.st == ST_MORE) act(A_MORE_BACK); else if (P.st == ST_GSET || P.st == ST_HSET || P.st == ST_GDEF) menu_back(); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel("Nothing was changed."); }
     mu_badge(); mu_tick();   /* HOME Music: the badge's choice, then plays, pauses or goes on, as the HOME's state says */
     if (P.st == ST_QUIT) return 0;
     switch (P.st) {
@@ -1092,7 +1203,7 @@ int gp_step(void) {
             gp_host_present_region(P.H, &P.fb, box[0], box[1], box[2], box[3]); double ms = (double)(host_now(P.H) - r0); gp_hs.titles++; gp_hs.title_ms_sum += ms; if (ms > gp_hs.title_ms_max) gp_hs.title_ms_max = ms;
             if (gp_home_check_titles) { framebuffer t; if (!fb_init(&t, P.fb.w, P.fb.h)) { home_render(P.hm, &t, r0); size_t nb = (size_t)t.w * t.h * 3; if (memcmp(t.rgb, P.fb.rgb, nb)) { gp_hs.title_mismatch++; host_trace(P.H, "{\"ev\":\"title_mismatch\",\"t\":%llu}", (unsigned long long)r0); } fb_free(&t); } }
             due = 0; }
-        if (due) { home_render(P.hm, &P.fb, r0); int bar = P.holding && r0 - P.hold_t0 >= HOLD_SHOW_MS; if (bar) hold_bar((int)(r0 - P.hold_t0)); setup_bar(r0); host_present_canvas(P.H, &P.fb);
+        if (due) { home_render(P.hm, &P.fb, r0); int bar = P.holding && r0 - P.hold_t0 >= HOLD_SHOW_MS; if (bar) hold_bar((int)(r0 - P.hold_t0), 0); setup_bar(r0); host_present_canvas(P.H, &P.fb);
             uint64_t r1 = host_now(P.H); double ms = (double)(r1 - r0); if (P.st == ST_HOME) g_dirty = 0;   /* a screen the mouse opened while the HOME was drawn keeps its own redraw (K3D1-F1) */
             HL.drawn = 1; HL.bars = bar || setup_drawn(r0); HL.gen = home_frame_gen(P.hm); HL.at = r1; HL.rn++; HL.rsum += ms; gp_hs.renders++; gp_hs.render_ms_sum += ms; if (ms > gp_hs.render_ms_max) gp_hs.render_ms_max = ms;
             if (HL.resp_t0) { double rs = (double)(r1 - HL.resp_t0); gp_hs.responses++; gp_hs.resp_ms_sum += rs; if (rs > gp_hs.resp_ms_max) gp_hs.resp_ms_max = rs; if (rs > HL.resp_max) HL.resp_max = rs; HL.resp_t0 = 0; } }
@@ -1101,18 +1212,18 @@ int gp_step(void) {
             HL.rsum = 0; HL.rn = HL.pn = 0; HL.pmax = HL.resp_max = 0; HL.last = e; } }
         uint64_t now = host_now(P.H); g_next += 33; if (g_next > now) gp_sleep_ms((int)(g_next - now)); else g_next = now; break; }
     case ST_PLAY: {
-        uint8_t in[GP_PLAYERS][GA_COUNT]; memcpy(in, P.gin, sizeof in);   /* SELECT + START held together never reach the game (gate_input) */
+        uint8_t in[GP_PLAYERS][GA_COUNT]; memcpy(in, P.ggame, sizeof in);   /* every button at once, SELECT and START too, also while held for the menu (gate_input) */
         uint64_t now = host_now(P.H);
-        if (hold_step(now)) { open_menu(); break; }
-        if (P.holding) {   /* SELECT + START held: the game waits, frozen and silent, with the hold bar after HOLD_SHOW_MS */
-            if (!P.hold_frozen) { P.hold_frozen = 1; host_audio_pause(P.H, 1); }
-            if (now - P.hold_t0 >= HOLD_SHOW_MS) draw_hold((int)(now - P.hold_t0)); else present_play();
-            gp_sleep_ms(16); g_next = host_now(P.H); break; }
-        if (P.hold_frozen) { P.hold_frozen = 0; host_audio_pause(P.H, 0); }   /* released sooner: the game goes on */
-        game_policy(in); emu_run(in); size_t af; const int16_t *au = emu_audio(&af); if (P.audio_ok == 1) host_audio_push(P.H, au, af);
+        if (hold_step(now)) { open_menu(); break; }   /* 3 seconds of SELECT + START: the game pauses only now */
+        if (!P.holding && P.bar_on) bar_off();      /* released sooner: the note goes; the game never stopped */
+        game_policy(in);
+        for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) if (in[p][a] != P.gsent[p][a])   /* exactly what the game is given, from this frame on */
+            host_trace(P.H, "{\"ev\":\"game_input\",\"player\":%d,\"button\":\"%s\",\"down\":%d,\"frame\":%llu,\"t\":%llu}", p + 1, gp_action_name(a), in[p][a], (unsigned long long)emu_frames(), (unsigned long long)now);
+        memcpy(P.gsent, in, sizeof in); emu_run(in); size_t af; const int16_t *au = emu_audio(&af); if (P.audio_ok == 1) host_audio_push(P.H, au, af);
         P.au_frames += af; for (size_t i = 0; i < af * 2; i++) { int v = au[i] < 0 ? -au[i] : au[i]; if (v > P.au_peak) P.au_peak = v; }   /* what the core produced, per second */
         if (++P.au_n >= 60) { host_trace(P.H, "{\"ev\":\"second\",\"frames\":%llu,\"audio_frames\":%llu,\"peak\":%d,\"queued\":%zu}", (unsigned long long)emu_frames(), (unsigned long long)P.au_frames, P.au_peak, host_audio_queued(P.H)); P.au_n = 0; P.au_frames = 0; P.au_peak = 0; }
-        if (setup_drawn(now)) { draw_game_frame(0); setup_bar(now); host_present_canvas(P.H, &P.fb); } else present_play();   /* the note over the game */
+        if (P.holding && now - P.hold_t0 >= HOLD_SHOW_MS) bar_show(now);   /* SELECT + START held a moment: the note over the running game */
+        else if (setup_drawn(now)) { draw_game_frame(0); setup_bar(now); host_present_canvas(P.H, &P.fb); } else present_play();   /* the note over the game */
         if (now - P.last_sram > 5000) { P.last_sram = now; if (sram_flush(0) < 0 && !P.cart_fail_shown) { P.cart_fail_shown = 1; open_cart_failed(0, 0); break; } }
         /* pacing: by the sound device's clock when it plays (no drift, no crackle), else by the frame clock */
         if (gp_coop) { }   /* the host paces the steps (the browser: by its sound clock) */
@@ -1120,7 +1231,8 @@ int gp_step(void) {
         else { double ft = 1000.0 / emu_fps(); static double acc; acc += ft; g_next += (uint64_t)acc; acc -= (uint64_t)acc; now = host_now(P.H); if (g_next > now) gp_sleep_ms((int)(g_next - now)); else g_next = now; }
         break; }
     case ST_LEARN: learn_step(); if (P.st == ST_LEARN && g_dirty) { draw_menu(); g_dirty = 0; } gp_sleep_ms(16); g_next = host_now(P.H); break;   /* Esc or closing cancels (above) */
-    case ST_WAIT: if (!gp_io_pending()) wait_done(); if (P.st == ST_WAIT && g_dirty) { draw_menu(); g_dirty = 0; } else if (P.st != ST_WAIT && P.st != ST_QUIT && P.st != ST_PLAY && P.st != ST_HOME) { draw_menu(); g_dirty = 0; } gp_sleep_ms(16); g_next = host_now(P.H); break;
+    case ST_WAIT: if (!gp_io_pending()) wait_done(); if (P.st == ST_WAIT && g_dirty) { draw_menu(); g_dirty = 0; } else if (P.st != ST_WAIT && P.st != ST_QUIT && P.st != ST_PLAY && P.st != ST_HOME) { draw_menu(); g_dirty = 0; } if (P.c.saves_remote) gp_remote_wait(); else gp_sleep_ms(16); g_next = host_now(P.H); break;
+    case ST_PREP: prep_step(); if (P.st != ST_QUIT && P.st != ST_PLAY && P.st != ST_HOME && g_dirty) { draw_menu(); g_dirty = 0; } gp_remote_wait(); g_next = host_now(P.H); break;   /* the app answers in real time */
     case ST_NAME: {
         if (any_pressed(GA_UP)) name_move(0, -1); if (any_pressed(GA_DOWN)) name_move(0, 1); if (any_pressed(GA_LEFT)) name_move(-1, 0); if (any_pressed(GA_RIGHT)) name_move(1, 0);
         if (any_pressed(GA_A)) name_key(X.name_focus); else if (any_pressed(GA_B)) name_key(NK_DEL); else if (any_pressed(GA_START)) name_key(NK_DONE); else if (any_pressed(GA_SELECT)) name_key(NK_CASE);
@@ -1132,6 +1244,10 @@ int gp_step(void) {
 int gp_close(void) {
     int quit_kind = 0;
     if (P.game_on) { int cr = sram_flush(1); stop_game(cr < 0 ? "window_closed_without_cartridge_save" : "window_closed"); quit_kind = 1; }
+    if (P.c.saves_remote) {   /* the last writes (the cartridge save at exit) reach the app's saved games before this program ends; a refusal is reported */
+        uint64_t t0 = gp_remote_clock(); while (gp_io_pending() && gp_remote_clock() - t0 < 15000) gp_remote_wait();
+        char why[400]; if (gp_io_pending()) host_trace(P.H, "{\"ev\":\"saves_unconfirmed\",\"pending\":%d}", gp_io_pending());
+        if (gp_io_failed(why, sizeof why)) { char e[500]; json_escape(why, e, sizeof e); host_trace(P.H, "{\"ev\":\"saves_failed_at_close\",\"why\":%s}", e); if (!P.err[0]) snprintf(P.err, sizeof P.err, "%s", why); } }
     write_result(P.err[0] && !P.rg ? "error" : "normal");
     if (host_embedded(P.H)) { char l[600], e2[500]; json_escape(P.result_games, e2, sizeof e2); snprintf(l, sizeof l, "bye %s", e2); host_send(P.H, l); }
     if (MU.playing) { mu_take_back(); host_audio_pause(P.H, 1); MU.playing = 0; mu_trace("music_pause"); } if (MU.f) { fclose(MU.f); MU.f = NULL; }   /* HOME Music ends with the window */

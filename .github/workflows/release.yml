@@ -270,6 +270,7 @@ jobs:
           CCS_SITE_DIR: ${{ github.workspace }}\build\site
           CCS_NATIVE_HOME_RUNTIME: ${{ github.workspace }}\build\native\arm-musl-device\ccs-home-armv7
           CCS_NATIVE_PREVIEW_CORE: ${{ github.workspace }}\build\native\windows-x86_64\ccs-sim-core.exe
+          CCS_PLAYER_WEB_WASM: ${{ github.workspace }}\build\web-player\ccs-player.wasm
           CCS_REQUIRE_NATIVE: "1"
           CCS_RELEASE_BUILD: "1"
         run: python tools/publish/write_version_info.py tools/companion/version_info.txt; pyinstaller tools/companion/companion.spec --distpath build/dist --workpath build/work --noconfirm

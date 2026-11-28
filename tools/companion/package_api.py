@@ -459,7 +459,8 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
         ids = list(dict.fromkeys(str(g.get("version_id")) for g in games if isinstance(g, dict) and g.get("version_id")))
         titles = {str(g.get("version_id")): str(g.get("title") or "")[:120] for g in games if isinstance(g, dict)}
         import studio_backup as sb
-        fields, extra = sb.app_parts(data_path, ids)
+        try: fields, extra = sb.app_parts(data_path, ids)
+        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": f"The backup was not created, because {e}. Nothing was saved."})
         summary = {"name": "Full Studio Backup", "collections": len(sd.get("collections") or []), **sb.summary_of(fields)}
         personal = fields.pop("personal", {})   # the listed personal games' details from this computer's own games (their artwork: art/ entries)
         studio = {"schema": cp.STUDIO_SCHEMA, "games": ids, "titles": titles, "studio_data": sd, "personal": personal, "app": fields, "platform": "windows", "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -471,8 +472,9 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
     if path == "/api/studio/contents":   # what Back Up Everything would hold (counts), before the ROM check and the Save dialog
         import studio_backup as sb
         ids = [str(x) for x in (body.get("ids") or []) if isinstance(x, str)]
-        fields, extra = sb.app_parts(data_path, ids)
-        return handler._json(200, {"ok": True, "summary": sb.summary_of(fields), "progress_bytes": sum(os.path.getsize(src) for n, k, src in extra if k == "progress" and isinstance(src, str)),
+        try: fields, extra = sb.app_parts(data_path, ids)
+        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": f"The saved games could not be read, because {e}."})
+        return handler._json(200, {"ok": True, "summary": sb.summary_of(fields), "progress_bytes": sum(len(src) if isinstance(src, (bytes, bytearray)) else os.path.getsize(src) for n, k, src in extra if k == "progress"),
                                    "orphaned": [{"sha": x["sha"][:16], "title": x["title"]} for x in fields["progress"] if x.get("orphaned")][:50]})
     if path == "/api/studio/restore":   # a staged Full Studio Backup: its settings, saved games and custom content (the ROMs: import-roms)
         p = _path_for(d, str(body.get("id") or ""))

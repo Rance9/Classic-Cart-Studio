@@ -1,6 +1,6 @@
 # CCS Console Workbench
 
-Current preview: **0.11.12**, aligned with Classic Cart Studio and the shared engine; Classic Cart Studio 0.11.12 installs this same program. Earlier previews (0.11.11, 0.11.10, 0.11.9, 0.11.8, 0.11.7, 0.11.6, 0.11.5, 0.11.4, 0.11.3, 0.11.2, 0.11.1 and 0.11.0) are superseded and stay available.
+Current preview: **0.12.0**, aligned with Classic Cart Studio and the shared engine; Classic Cart Studio 0.12.0 installs this same program. Earlier previews (0.11.12, 0.11.11, 0.11.10, 0.11.9, 0.11.8, 0.11.7, 0.11.6, 0.11.5, 0.11.4, 0.11.3, 0.11.2, 0.11.1 and 0.11.0) are superseded and stay available.
 
 > **Unsigned development preview:** every console task works with a real console. Each change is backed up first, reviewed and confirmed before anything is written; the tasks that change a console have not all been tried on real consoles yet. PC/offline features are available.
 

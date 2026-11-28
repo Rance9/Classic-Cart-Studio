@@ -65,11 +65,23 @@ def collect(data_path, shas=None) -> tuple[list, list]:
     (saves the player would not load, with the reason). Only a saves folder that does not exist yet means no saves: a folder, game folder
     or save file that cannot be listed or read raises ReadFailed (Codex v1p4 F3), so an export never leaves out what it could not see."""
     root = data_path("saves"); games, skipped = [], []
+    # the games the shared saved-games layout holds: their saves in use, as the game player is given them (studio_backup.library_in_use)
+    try: lib = sb.library_in_use(data_path)
+    except sb.LibraryReadError as e: raise ReadFailed(f"This computer's saved games could not be read, because {e}. Nothing was written.")
+    for sha, have in sorted(lib.items()):
+        if shas is not None and sha not in shas: continue
+        files = []
+        for name in FILES:
+            if name not in have: continue
+            st, why, _ = sb.file_check(name, have[name], sha)
+            if st != "ok": skipped.append({"sha": sha, "name": name, "why": why}); continue
+            files.append((name, have[name], time.time()))
+        if any(n == "cart.sav" or n in SLOTS for n, _, _ in files): games.append({"sha": sha, "title": _title(have.get("game.json")), "files": files})
     try: dirs = sorted(os.listdir(root))
-    except FileNotFoundError: return [], []   # nothing has been saved on this computer yet
+    except FileNotFoundError: return games, skipped   # no earlier per-game folder on this computer
     except OSError as e: raise _read_failed(e, "the saved games folder")
     for sha in dirs:
-        if not sb.SHA.match(sha) or (shas is not None and sha not in shas): continue
+        if not sb.SHA.match(sha) or (shas is not None and sha not in shas) or sha in lib: continue
         d = os.path.join(root, sha); files = []
         try: here = set(os.listdir(d))
         except NotADirectoryError: continue   # a file with a game's name is not a game's saves
@@ -247,7 +259,7 @@ def _decide(sha: str, ok: dict, cur: dict, choice: dict) -> tuple[list, list]:
 def apply(data_path, path: str, token: str, choices: dict, player_open: bool = False) -> dict:
     """one verified import of a staged Game Saves file with the person's choices ({sha: {file: choice}}); refused while a game window is open
     or an earlier restore is unfinished; the file must be the one the person looked at (token)"""
-    with sb.player_state() as st:
+    with sb.player_state(data_path()) as st:
         player = "open" if player_open else st
         pend = sb.pending(data_path)
         if pend: return {"ok": False, "nothing_changed": True, "pending": pend, "error": "An earlier restore did not finish putting everything back, so nothing was imported. Choose Try Again on that restore first. Nothing was changed."}

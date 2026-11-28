@@ -153,7 +153,7 @@ class T(unittest.TestCase):
         self.assertIn(f'<img class="t" alt="Classic Cart Studio" src="{uri}">', loading); self.assertIn(f"href='{uri}'", rd(os.path.join(REPO, "tools", "publish", "assets", "help", "laptop-studio.svg")))
         self.assertIn('<Image Source="pack://application:,,,/brand-wordmark.png"', xaml); self.assertIn('<Resource Include="..\\..\\publish\\assets\\brand-wordmark.png" Link="brand-wordmark.png" />', rd(os.path.join(app, "ClassicCartStudio.csproj")))
         for doc, name in ((loading, "Loading.html"), (xaml, "MainWindow.xaml"), (rd(os.path.join(REPO, "tools", "publish", "assets", "help", "laptop-studio.svg")), "laptop-studio.svg")): self.assertNotIn("CLASSIC CART", doc, name)
-        tv = rd(os.path.join(REPO, "tools", "rom-pipeline", "studio", "tv.css"))
+        tv = rd(os.path.join(REPO, "tools", "rom-pipeline", "studio", "ccs-play.css"))   # the player's own styles (the site and the game apps)
         self.assertIn("font-family:var(--pixel);font-weight:400;font-size:8px;line-height:1;letter-spacing:0;color:#f5f6fc;", tv); self.assertIn(".cpsurf .cpbrand span{font-size:10px;color:#ff344b}", tv)
         css = rd(os.path.join(REPO, "tools", "rom-pipeline", "studio", "studio.css"))
         self.assertIn(".hero h1 .wmark .wm1{font-size:16px;color:#f5f6fc}", css); self.assertIn(".hero h1 .wmark .wm2{font-size:20px;color:#ff344b}", css)   # the same as the site's

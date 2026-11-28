@@ -32,6 +32,10 @@ IMP("pad_name") void js_pad_name(int id, char *out, int n);
 IMP("pad_saved") void js_pad_saved(int id, int ok);
 IMP("pad_key") void js_pad_key(int id, char *out, int n);
 IMP("text_input") void js_text_input(int on);
+IMP("overlay") void js_overlay(const void *px, int x, int y, int w, int h, int stride);   /* a note over the game picture (canvas pixels); w 0 hides it */
+IMP("panels") int js_panels(void);                                                 /* the shared screens this page has (GP_PANEL_*), and 16: it draws the button prompts */
+IMP("panel_open") void js_panel_open(int which, int from_play);
+IMP("prompts") void js_prompts(const char *spec, int len, int x, int y, int w, int h);   /* the button prompts of this screen (stage pixels) */
 
 /* what the runtime writes before each step */
 #define WP 4
@@ -43,6 +47,7 @@ typedef struct {
     int32_t npads; web_pad pads[WP];                  /* every connected controller, in connection order */
     int32_t pads_changed;                             /* a controller was connected or removed */
     int32_t ntext; char text[32];                     /* typed while text input is on */
+    int32_t panel_closed;                             /* a shared screen closed: 1 back to its menu, 2 and the game goes on, 3 and the game is left */
 } web_in;
 static web_in IN;
 struct host { int fs, cursor_hidden, swap; char pick[GP_PLAYERS][64]; uint8_t pact[WP][GA_COUNT], pbtn[WP][32]; int hit[WP]; char pads_path[1100], assign_path[1100]; int ever[WP]; uint32_t rgba_n; };
@@ -51,7 +56,15 @@ static uint8_t ROUTED[GP_PLAYERS][GA_COUNT];   /* tests: what each player held a
 EXP("web_input") web_in *web_input(void) { return &IN; }
 EXP("web_malloc") void *web_malloc(int n) { return malloc((size_t)(n > 0 ? n : 1)); }
 EXP("web_free") void web_free(void *p) { free(p); }
-EXP("web_open") int web_open(const char *session_path) { gp_coop = 1; host_config hc; memset(&hc, 0, sizeof hc); return gp_open(session_path, &hc); }
+static void web_overlay(host *H, const framebuffer *fb, int x, int y, int w, int h) { (void)H; int s = ccs_scale;
+    if (!fb || w <= 0 || h <= 0) { js_overlay(NULL, 0, 0, 0, 0, 0); return; }
+    js_overlay(fb->rgb + ((size_t)y * s * fb->w + (size_t)x * s) * 3, x * s, y * s, w * s, h * s, fb->w * 3); }
+static int web_panels(host *H) { (void)H; return js_panels() & 15; }
+static void web_panel_open(host *H, int which, int from_play) { (void)H; js_panel_open(which, from_play); }
+static void web_prompts(host *H, const char *spec, int x, int y, int w, int h) { (void)H; js_prompts(spec, (int)strlen(spec), x, y, w, h); }
+EXP("web_open") int web_open(const char *session_path) { gp_coop = 1; gp_host_overlay = web_overlay; gp_host_panels = web_panels; gp_host_panel_open = web_panel_open;
+    gp_host_prompts = (js_panels() & 16) ? web_prompts : NULL;   /* the page draws the button prompts itself (pictures) only when it has the shared screens' prompts */
+    host_config hc; memset(&hc, 0, sizeof hc); return gp_open(session_path, &hc); }
 EXP("web_step") int web_step(void) { return gp_step(); }
 EXP("web_close") int web_close(void) { return gp_close(); }
 EXP("web_view") int web_view(void) { return gp_view(); }
@@ -102,7 +115,8 @@ void host_poll(host *H, gp_pad *pad, host_events *ev) {
     memset(ev, 0, sizeof *ev); ev->music = -1; ev->close_requested = IN.close_requested; ev->menu_key = IN.menu_key; ev->focus_lost = IN.focus_lost; ev->focus_gained = IN.focus_gained; ev->layout = IN.layout;
     ev->npt = IN.npt > 16 ? 16 : IN.npt; for (int i = 0; i < ev->npt; i++) ev->pt[i] = (host_pointer){ IN.pt[i][0], IN.pt[i][1], IN.pt[i][2], IN.pt[i][3] };
     if (IN.ntext > 0) { int k = IN.ntext < 31 ? IN.ntext : 31; memcpy(ev->text, IN.text, (size_t)k); ev->text[k] = 0; ev->ntext = k; }
-    IN.close_requested = IN.menu_key = IN.focus_lost = IN.focus_gained = IN.layout = 0; IN.npt = 0; IN.ntext = 0; }
+    ev->panel_closed = IN.panel_closed;
+    IN.close_requested = IN.menu_key = IN.focus_lost = IN.focus_gained = IN.layout = 0; IN.npt = 0; IN.ntext = 0; IN.panel_closed = 0; }
 /* the picture: the game frame as RGB565 (row stride 256) or the canvas as RGB; the runtime converts and scales it */
 void host_present_nes(host *H, const uint16_t *px, int w, int h) { (void)H; js_present(1, px, w, h, 256); }
 int host_canvas_scale(void) { return 2; }   /* the menus at twice the stage (2560 x 1440), drawn with the computer's smooth fonts */

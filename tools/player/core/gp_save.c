@@ -50,6 +50,7 @@ int gp_lib_open(gp_library *L, const char *root, const char *rom_sha, const char
     gp_path(L->dir, sizeof L->dir, root, rom_sha);
     if (gp_mkdirs(L->dir)) { snprintf(why, whylen, "The folder for saved games could not be created. Check that the disk is not full or read-only."); return -1; }
     gp_path(L->lock_path, sizeof L->lock_path, L->dir, "session.lock");
+    if (gp_remote_active()) goto locked;   /* remote saves: the app's store holds this session's saved games (their one writer); no lock file */
 #ifdef _WIN32
     int n = MultiByteToWideChar(CP_UTF8, 0, L->lock_path, -1, NULL, 0); wchar_t *w = malloc((size_t)n * sizeof *w); MultiByteToWideChar(CP_UTF8, 0, L->lock_path, -1, w, n);
     HANDLE h = CreateFileW(w, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, NULL); free(w);
@@ -64,6 +65,7 @@ int gp_lib_open(gp_library *L, const char *root, const char *rom_sha, const char
     if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { if (fd >= 0) close(fd); snprintf(why, whylen, "This game is already open in another player, so its saves are in use."); return -2; }
     L->lock = (void *)(intptr_t)(fd + 1);
 #endif
+locked:;
     char p[1200], t[400], buf[800], now[32]; gp_path(p, sizeof p, L->dir, "game.json"); gp_now_iso(now); jstr_into(title, t, sizeof t);
     int len = snprintf(buf, sizeof buf, "{\"schema\":\"ccs-save-game/1\",\"rom_content_sha256\":\"%s\",\"last_title\":%s,\"updated\":\"%s\"}\n", rom_sha, t, now);
     gp_write_atomic(p, buf, (size_t)len);   /* informational only: a failure here never blocks play */
