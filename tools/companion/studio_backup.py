@@ -145,6 +145,64 @@ def personal_parts(ids) -> tuple[dict, list]:
         except OSError: pass
     return recs, extra
 
+# ---------------- the saves in use of the games in this data folder's shared saved-games layout (ccs-saves.js, schema ccs-game-saves/2) ----
+# Every way of playing a game in Classic Cart Studio keeps its saves in that layout (games/c-<content>/: the app's library, games known by
+# their content). A Full Studio Backup and a Game Saves export carry each game's saves IN USE, as the game player is given them for that
+# build: the active cartridge-save generation's committed version, each slot's active state and the notes, each checked against its record
+# (one being written meanwhile is read again). A game the layout holds is taken from it; a game only the earlier per-game folder holds
+# (saves/<content>/) keeps that folder's files. The other generations stay in the game's Saved Progress, whose export carries them. Read only.
+LIB_GAME = re.compile(r"^c-([0-9a-f]{64})$")
+class LibraryReadError(Exception): pass
+class _Changed(Exception): pass
+def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
+def _in_use(g: str, gk: str, sha: str) -> dict:
+    files = {}; cdir = os.path.join(g, "cart", gk); ap = os.path.join(cdir, "active.json")
+    if os.path.exists(ap):
+        act = _read_json(ap); gen = act.get("generation") if isinstance(act, dict) and act.get("schema") == "ccs-cart-active/1" else None
+        if not isinstance(gen, str) or not re.fullmatch(r"g[0-9]{6}", gen): raise LibraryReadError("a cartridge save's pointer cannot be read")
+        rec = _read_json(os.path.join(cdir, gen + ".json"))
+        if not isinstance(rec, dict) or rec.get("schema") != "ccs-cart-generation/2" or not re.fullmatch(rf"{gen}\.v[0-9]{{6}}\.sav", str(rec.get("file") or "")): raise _Changed()
+        try: b = _read(os.path.join(cdir, rec["file"]))
+        except FileNotFoundError: raise _Changed()
+        if _sha(b) != rec.get("sha256") or len(b) != rec.get("length"): raise _Changed()
+        files["cart.sav"] = b
+    bdir = os.path.join(g, "builds", sha)
+    for slot in ("slot1", "slot2", "slot3", "slot4", "continue"):
+        sp = os.path.join(bdir, slot + ".json")
+        if not os.path.exists(sp): continue
+        r = _read_json(sp)
+        if not isinstance(r, dict) or r.get("schema") != "ccs-state-slot/1" or not isinstance(r.get("generations"), list): raise _Changed()
+        if not r.get("active"): continue
+        e = next((x for x in r["generations"] if isinstance(x, dict) and x.get("state") == r["active"]), None)
+        if not e or not re.fullmatch(rf"{slot}\.s[0-9]{{6}}\.ccsstate", str(e.get("file") or "")): raise _Changed()
+        try: b = _read(os.path.join(bdir, e["file"]))
+        except FileNotFoundError: raise _Changed()
+        if _sha(b) != e.get("sha256") or len(b) != e.get("length"): raise _Changed()
+        files[slot + ".ccsstate"] = b
+    for n in ("slot-names.json", "last-used.json", "game.json"):
+        p = os.path.join(bdir, n)
+        if os.path.isfile(p): files[n] = _read(p)
+    return files
+def library_in_use(data_path) -> dict:
+    """{content sha: {file name: bytes}} for every game of the shared layout (only those whose own record names them); raises
+    LibraryReadError when a game's saves cannot be read (never a silent gap)"""
+    root = data_path("games"); out = {}
+    try: names = sorted(os.listdir(root))
+    except FileNotFoundError: return {}
+    except OSError as e: raise LibraryReadError(f"the saved games could not be listed ({e.strerror or e})")
+    for gk in names:
+        m = LIB_GAME.match(gk)
+        if not m: continue
+        sha = m.group(1); g = os.path.join(root, gk); ident = _read_json(os.path.join(g, "identity.json"))
+        if not isinstance(ident, dict) or ident.get("game_key") != gk or ident.get("content_sha256") != sha: continue
+        for attempt in range(4):
+            try: out[sha] = _in_use(g, gk, sha); break
+            except _Changed:
+                if attempt == 3: raise LibraryReadError("a saved game kept changing while it was read (a game is being played): close the game and try again")
+                time.sleep(0.2)
+            except OSError as e: raise LibraryReadError(f"a saved game could not be read ({e.strerror or e})")
+    return out
+
 def app_parts(data_path, ids: list) -> tuple[dict, list]:
     """the Windows app's own part of a Full Studio Backup: fields for studio.json and the extra archive entries"""
     ids_l = list(ids or []); ids = set(ids_l); extra: list = []; fields: dict = {}
@@ -159,16 +217,22 @@ def app_parts(data_path, ids: list) -> tuple[dict, list]:
     fields["player_settings"] = _read_json(data_path("player-settings.json"))
     fields["controllers"] = {"pads": _read_json(data_path("player-pads.json")), "assign": _read_json(data_path("player-assign.json"))}
     progress = []; root = data_path("saves")
+    lib = library_in_use(data_path)   # the saves in use of the games the shared layout holds (it raises when one cannot be read: no silent gap)
     if os.path.isdir(root):
         for sha in sorted(os.listdir(root)):
             d2 = os.path.join(root, sha)
-            if not SHA.match(sha) or not os.path.isdir(d2): continue
+            if not SHA.match(sha) or not os.path.isdir(d2) or sha in lib: continue
             files = [f for f in sorted(os.listdir(d2)) if PROG_FILE.match(f) and os.path.isfile(os.path.join(d2, f))]
             if not files: continue
             g = _read_json(os.path.join(d2, "game.json")) or {}
             progress.append({"sha": sha, "title": str(g.get("last_title") or "")[:200], "files": files, "orphaned": not _in_collections(sha, ids)})
             for f in files: extra.append((f"progress/{sha}/{f}", "progress", os.path.join(d2, f)))
-    fields["progress"] = progress
+    for sha, files in sorted(lib.items()):
+        if not files: continue
+        g = _loads(files.get("game.json")) if files.get("game.json") else {}
+        progress.append({"sha": sha, "title": str((g or {}).get("last_title") or "")[:200], "files": sorted(files), "orphaned": not _in_collections(sha, ids)})
+        for f in sorted(files): extra.append((f"progress/{sha}/{f}", "progress", files[f]))
+    fields["progress"] = sorted(progress, key=lambda x: x["sha"])
     try:
         import overrides as ov
         st = ov.load(); n = 0
@@ -497,28 +561,44 @@ def _cleanup_staged(items):
             except OSError: pass
 
 @contextlib.contextmanager
-def player_state():
-    """Whether a game window is open, with the game player's own lock held for the whole block (play.RUN.lock: no game window can open
-    while a restore or its Try Again runs): "closed" | "open" | "unknown" (the player could not be asked; saved progress is then not written)"""
+def player_state(data_root: str | None = None):
+    """Whether this data folder's saved games may be written now, held so for the whole block: "closed" | "open" | "unknown" (they could
+    not be checked; saved progress is then not written).
+    "closed" holds two things until the block ends, in this order: this program's own game player lock (play.RUN.lock: no game window of
+    this app opens meanwhile) and the data folder's ONE writer (ccs_save_store.hold_writer: no game player of any program, and no other
+    restore or import, writes these saved games meanwhile). Whichever comes first wins in either order: a game started meanwhile is refused
+    by the hold, and a game already holding it makes this "open". The hold ends with the block, or with this program (never guessed from a
+    lock file's age). Another data folder's games and restores are independent of this one."""
     try:
-        import play as pl
+        import play as pl, ccs_save_store as SS
         lock = pl.RUN.lock
-    except Exception: lock = None
-    if lock is None:
+        if data_root is None: from common import DATA_ROOT as data_root
+    except Exception:
         yield "unknown"; return
+    root = data_root
     with lock:
-        try: st = "open" if pl._running() else "closed"
-        except Exception: st = "unknown"
-        yield st
+        try: running = pl._running()
+        except Exception: running = None
+        if running is None: yield "unknown"; return
+        if running: yield "open"; return
+        try:
+            os.makedirs(root, exist_ok=True)
+            hold = SS.hold_writer(SS.anchor(root, "This app's data folder"))
+        except SS.StoreError as e:
+            yield "open" if e.code == "busy" else "unknown"; return
+        except OSError:
+            yield "unknown"; return
+        try: yield "closed"
+        finally: hold.release()
 
 def _player_refusal(st: str, retry: str) -> str:
-    return (("A game window is open" if st == "open" else "Classic Cart Studio could not check whether a game window is open") + ", so saved games can't be "
-            + retry + " now. Close the game window, then " + ("restore again" if retry == "restored" else "choose Try Again") + ".")
+    return (("A game is open, or this app's saved games are being changed right now" if st == "open" else "Classic Cart Studio could not check whether a game is open") + ", so saved games can't be "
+            + retry + " now. Close the game (or wait until the other change has finished), then " + ("restore again" if retry == "restored" else "choose Try Again" if retry == "put back" else "import again") + ".")
 
 def restore(data_path, path: str, info: dict, replace: bool = False, controllers: bool = False, player_open: bool = False, check_only: bool = False) -> dict:
     """One verified restore (module notes). Saved progress is written only when the game player says no game window is open, and its lock
     is held throughout (player_open=True: the caller knows one is open). Refused while an earlier restore is unfinished (Try Again first)."""
-    with player_state() as st:
+    with player_state(data_path()) as st:
         return _restore(data_path, path, info, replace, controllers, "open" if player_open else st, check_only)
 
 def _restore(data_path, path, info, replace, controllers, player, check_only) -> dict:
@@ -609,7 +689,7 @@ def recover(data_path, tx: str, player_open: bool = False) -> dict:
     while the game player says no game window is open (its lock held throughout); otherwise nothing is touched (current files, kept
     originals, staged files and the journal stay exactly as they are) and the result says to close the game window."""
     if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{8}", tx or ""): return {"ok": False, "error": "That restore is not known."}
-    with player_state() as st:
+    with player_state(data_path()) as st:
         return _recover(data_path, tx, "open" if player_open else st)
 
 def _recover(data_path, tx, player) -> dict:

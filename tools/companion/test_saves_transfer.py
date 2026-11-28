@@ -15,7 +15,7 @@ import hashlib, json, os, shutil, sys, tempfile, unittest, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import threading, types
 # the game player's lock and "is a game window open" as the app's play.py provides them (studio_backup.player_state imports play)
-PLAY = types.ModuleType("play"); PLAY.RUN = types.SimpleNamespace(lock=threading.RLock()); PLAY.OPEN = False; PLAY._running = lambda: PLAY.OPEN; sys.modules["play"] = PLAY
+PLAY = types.ModuleType("play"); PLAY.RUN = types.SimpleNamespace(lock=threading.RLock()); PLAY.OPEN = False; PLAY._running = lambda: PLAY.OPEN; PLAY.player_busy = lambda: False; sys.modules["play"] = PLAY
 import saves_transfer as st, studio_backup as sb
 
 A = hashlib.sha256(b"game a").hexdigest(); B = hashlib.sha256(b"game b").hexdigest()
@@ -136,7 +136,7 @@ class T(unittest.TestCase):
     def test_6_game_open_pending_restore_and_changed_file(self):
         self.export(); d = self.dst; p = st.plan(d, self.file)
         PLAY.OPEN = True
-        try: r = st.apply(d, self.file, p["token"], {}); self.assertFalse(r["ok"]); self.assertIn("A game window is open", r["error"]); self.assertFalse(os.path.exists(d("saves")))
+        try: r = st.apply(d, self.file, p["token"], {}); self.assertFalse(r["ok"]); self.assertIn("A game is open", r["error"]); self.assertFalse(os.path.exists(d("saves")))
         finally: PLAY.OPEN = False
         open(d("restore-20261113-101010-abcdef01.journal.json"), "w").write("{}")
         r = st.apply(d, self.file, p["token"], {}); self.assertFalse(r["ok"]); self.assertIn("earlier restore", r["error"]); os.remove(d("restore-20261113-101010-abcdef01.journal.json"))
@@ -174,6 +174,33 @@ class T(unittest.TestCase):
         self.assertTrue(r.get("read_error"), r); self.assertIn("a saved game (slot2.ccsstate)", r["error"]); self.assertTrue(unchanged())
         r = st.export(self.src, out); self.assertTrue(r["ok"], r); self.assertEqual((r["games"], r["files"]), (2, 7), "Try Again: the same export, complete")
         self.assertEqual([x["name"] for x in r["skipped"]], ["slot3.ccsstate"], "a save the player would not load is still listed apart")
+
+    def shared(self, d, sha, cart, slot1, gen="g000001", state="s000001"):
+        """a game in the shared saved-games layout (ccs-saves.js writes it so): its record, a cartridge-save generation in use, Slot 1's state"""
+        g = d("games", "c-" + sha); fam = os.path.join(g, "cart", "c-" + sha); b = os.path.join(g, "builds", sha); os.makedirs(fam, exist_ok=True); os.makedirs(b, exist_ok=True)
+        w = lambda p, x: open(p, "wb").write(x if isinstance(x, bytes) else json.dumps(x).encode())
+        w(os.path.join(g, "identity.json"), {"schema": "ccs-save-identity/1", "game_key": "c-" + sha, "game_id": None, "region": None, "content_sha256": sha})
+        w(os.path.join(fam, gen + ".v000001.sav"), cart); w(os.path.join(fam, gen + ".json"), {"schema": "ccs-cart-generation/2", "generation": gen, "file": gen + ".v000001.sav", "sha256": hashlib.sha256(cart).hexdigest(), "length": len(cart)})
+        w(os.path.join(fam, "active.json"), {"schema": "ccs-cart-active/1", "generation": gen})
+        f = f"slot1.{state}.ccsstate"; w(os.path.join(b, f), slot1)
+        w(os.path.join(b, "slot1.json"), {"schema": "ccs-state-slot/1", "build": sha, "slot": "slot1", "active": state, "generations": [{"state": state, "file": f, "sha256": hashlib.sha256(slot1).hexdigest(), "length": len(slot1)}]})
+        return fam
+    def test_9_shared_layout(self):
+        """the saves IN USE of a game the shared layout holds are what a Game Saves export and a Full Studio Backup carry (the earlier per-game
+        folder of that game is not taken over them); a game only that folder holds keeps its files; a save that does not match its record
+        stops the export (never a silent gap)"""
+        s = self.src; newer = state(A, b"\x77" * 64, created="2026-11-27T10:00:00Z"); fam = self.shared(s, A, b"\xCC" * 8192, newer)
+        games, skipped = st.collect(s); ga = next(g for g in games if g["sha"] == A); gb = next(g for g in games if g["sha"] == B)
+        fa = {n: b for n, b, _ in ga["files"]}
+        self.assertEqual(fa.get("cart.sav"), b"\xCC" * 8192, "the cartridge save in use, from the shared layout"); self.assertEqual(fa.get("slot1.ccsstate"), newer)
+        self.assertNotIn("slot2.ccsstate", fa, "the earlier folder's files of a game the shared layout holds are not taken over it")
+        self.assertIn("slot1.ccsstate", {n for n, _, _ in gb["files"]}, "a game only the earlier folder holds keeps its files")
+        fields, extra = sb.app_parts(s, [])
+        self.assertEqual({n: src for n, k, src in extra if k == "progress" and n.startswith(f"progress/{A}/")}, {f"progress/{A}/cart.sav": b"\xCC" * 8192, f"progress/{A}/slot1.ccsstate": newer})
+        open(os.path.join(fam, "g000001.v000001.sav"), "wb").write(b"\x00" * 8192)   # changed under its record (and stays so)
+        with self.assertRaises(st.ReadFailed): st.collect(s)
+        with self.assertRaises(sb.LibraryReadError): sb.app_parts(s, [])
+        r = st.export(s, self.file); self.assertFalse(r["ok"]); self.assertTrue(r.get("read_error"), r)
 
 if __name__ == "__main__":
     r = unittest.main(exit=False, verbosity=2).result; print(f"RESULT {r.testsRun - len(r.failures) - len(r.errors)} / {r.testsRun}"); sys.exit(0 if r.wasSuccessful() else 1)

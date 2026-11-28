@@ -40,6 +40,7 @@ async function tpAppStart(){
  let r; try{ r=await capi('/api/play/home',{method:'POST',body:{manifest:tvnManifest(),home:tvnHome(),embed:{pipe:b.pipe},select:TV.focusId||null},timeout:180000}); }catch(e){ r={ok:false,error:String(e)}; }
  if(gen!==TP.gen||!TV.open) return;
  if(!r||!r.ok){ tpFail(r&&r.busy?'A game is already open':'The HOME could not start', (r&&r.error)||'Try again.'); tpPost('embed-dispose'); return; }
+ if(r.saves==='remote'&&r.session&&typeof psvRun==='function') psvRun(r.session);   // its games' saved games: the app's one model, answered by this page (play-saves.js)
  tpLoop(); }
 function tpFail(title, sub){ TP.err=sub||title; tpLoading(title, sub, {error:true}); tvSay(title+'. '+(sub||'')); }
 function tpCanvases(){ const st=tpStage(); if(!$('tpHome')){ const c=document.createElement('canvas'); c.id='tpHome'; c.className='tpcv'; c.width=2560; c.height=1440; c.setAttribute('aria-label','The HOME'); st.appendChild(c);

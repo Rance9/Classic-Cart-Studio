@@ -1,0 +1,19 @@
+/* The fixed-game page around the shared player (ccs-play.css styles the player itself). Copyright (C) 2026 Rance9, GPL-3.0-or-later. */
+:root{--pixel:monospace;--red3:#ff4d5a;color-scheme:dark}
+html,body{margin:0;height:100%;background:#000;color:#f5f6fc;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+/* the CCS mark over the game (left of the picture): the approved wordmark; selecting it pauses the game and opens the information page */
+.cpsurf .cpbrand{display:none!important}
+.cpsurf .cpbrand.cpbrand-on{display:block!important;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:96px;height:23px;font-size:0;color:transparent;background:url(brand-wordmark.png) no-repeat center/contain;image-rendering:pixelated;opacity:.85;border-radius:4px}
+.cpsurf .cpbrand.cpbrand-on:hover{opacity:1}
+.panel{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000;text-align:center;padding:24px;box-sizing:border-box}
+.panel[hidden]{display:none}
+#splash-art{max-width:min(46vw,420px);max-height:56vh;image-rendering:pixelated}
+#splash-art:not([src]){display:none}
+#splash-lines div{font-size:22px;line-height:1.4}
+#splash-lines div:first-child{font-size:30px;font-weight:700}
+.mark{height:36px;image-rendering:pixelated}
+.site{font-size:14px;color:#b9b6c8}
+#message h1{font-size:28px;margin:0}
+#message p{max-width:44em;font-size:18px;line-height:1.5;margin:0}
+#message .hint{color:#b9b6c8;font-size:15px}

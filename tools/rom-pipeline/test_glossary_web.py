@@ -53,7 +53,8 @@ def main() -> int:
             ok("words: each word is the glossary's own form, in its sentence", words and all(any(w["t"] in (f, f + "s") for t in GLOSSARY["terms"] if t["key"] == w["g"] for f in t["forms"]) for w in words), words[:6] if words else words)
             legal = ed.js("['legal','terms','credits','about'].map(k=>document.querySelectorAll('#guideArt section[data-ch=\"'+k+'\"] .gterm').length)")
             ok("words: legal text, the Installation Terms, Credits and About the Developer have no explained words", legal == [0, 0, 0, 0], legal)
-            ok("words: Classic Cart Studio is never explained on its own site", ed.js("document.querySelectorAll('.gterm[data-g=\"ccs\"]').length") == 0)
+            ok("words: their screen-reader description is never shown on the page (not below the footer either)", ed.js("(()=>{ const h=document.getElementById('gpopHint'); return !!h && h.hidden && h.getClientRects().length===0 && !document.body.innerText.includes('Explained word') && [...document.querySelectorAll('.gterm')].every(b=>b.getAttribute('aria-describedby')==='gpopHint'); })()") is True)
+            ok("words: Classic Cart Studio is never explained on its own site",ed.js("document.querySelectorAll('.gterm[data-g=\"ccs\"]').length") == 0)
             ok("words: no explained word sits inside a link, a button or a heading", ed.js("[...document.querySelectorAll('.gterm')].every(b=>!b.parentElement.closest('a,button,h1,h2,h3,h4,h5,h6,label'))") is True)
             # click: under the word, inside the window, focus on Close; Escape closes it and returns the focus; Help stays open
             y0 = ed.js("document.getElementById('guideArt').scrollTop")
