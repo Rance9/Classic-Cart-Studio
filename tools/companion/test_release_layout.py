@@ -55,6 +55,9 @@ def main(dist: str) -> int:
     pl = os.path.join(internal, "player", "ccs-player.exe"); pf = os.path.join(internal, "player", "fonts")   # M3: the game player and its menu fonts
     ok("game_player_bundled", os.path.isfile(pl) and open(pl, "rb").read(2) == b"MZ", pl)
     ok("game_player_fonts_bundled", all(os.path.isfile(os.path.join(pf, f + ".ccsf")) for f in ("silk17", "sans700_30", "sans600_22", "sans400_17")), pf)
+    pw = os.path.join(internal, "player", "web")   # the shared game player's page for ClassicCartStudio.exe --play and Play on PC
+    ok("shared_player_page_bundled", all(os.path.isfile(os.path.join(pw, f)) for f in ("play-file.html", "play-file.js", "ccs-play.js", "ccs-play-ui.js", "ccs-saves.js", "ccs-player.wasm", "engine.json"))
+       and open(os.path.join(pw, "ccs-player.wasm"), "rb").read(4) == b"\0asm", pw)
     ok("site_ships_extended_descriptions", os.path.isfile(os.path.join(site, "descriptions-library.json")), site)   # M2-2
     from hakchi_bridge import HAKCHI_PACKAGE, HAKCHI_REQUIRED
     hk = os.path.join(internal, "packages", HAKCHI_PACKAGE["name"])

@@ -299,10 +299,27 @@ static void bring_forward(host *H) {   /* only when the window in front belongs 
 
 /* ---- controllers ---- */
 static void pad_key(const pad_dev *d, char *g, size_t n) { snprintf(g, n, "%08lx-%04x-%04x", (unsigned long)d->guid.Data1, d->guid.Data2, d->guid.Data3); }
+/* the same setup by the controller's model, as the shared game player (the browser's, ClassicCartStudio.exe --play's) names it:
+   "web:<vendor>-<product>" from the USB ids its product GUID carries; written beside this player's own (by instance) so a controller set up
+   here works there too. Only when the model's own entry is not there yet (a setup made there is never replaced from here) */
+static void pads_carry(const char *pads_path, int vid, int pid, const int map[GA_COUNT]) {
+    if (!vid && !pid) return; char w[32]; snprintf(w, sizeof w, "web:%04x-%04x", vid & 0xffff, pid & 0xffff);
+    int have[GA_COUNT]; if (gp_pads_load(pads_path, w, have)) return; gp_pads_save(pads_path, w, map); }
 static void pads_load(host *H, pad_dev *d) {   /* the remembered setup of a DirectInput controller (player-pads.json: its id -> 8 input codes), else a known
     controller's layout (F17), else none: its directions work, its buttons open its setup (gp_session) instead of guessing A and B */
     char g[64]; pad_key(d, g, sizeof g); gp_map_default(d->map); d->known = NULL; d->configured = gp_pads_load(H->pads_path, g, d->map);
+    if (d->configured) pads_carry(H->pads_path, d->vid, d->pid, d->map);
     if (!d->configured && gp_known_map(d->vid, d->pid, d->map, &d->known)) d->configured = 1; }
+/* ccs-player --carry-pads <player-pads.json>: every connected DirectInput controller's setup made by this player is written by its model too
+   (pads_carry), then the program ends (no window, no game). The shared player's backend runs it before a game opens, so a controller set
+   up in the earlier Play on PC window works in the shared one. 0, or 1 when DirectInput is not there */
+typedef struct { const char *path; int n; } carry_ctx;
+static BOOL CALLBACK carry_cb(LPCDIDEVICEINSTANCEW inst, LPVOID p) { carry_ctx *c = p; pad_dev d; memset(&d, 0, sizeof d); d.guid = inst->guidInstance;
+    int vid = (int)LOWORD(inst->guidProduct.Data1), pid = (int)HIWORD(inst->guidProduct.Data1); char g[64]; pad_key(&d, g, sizeof g); int map[GA_COUNT];
+    if (gp_pads_load(c->path, g, map)) { pads_carry(c->path, vid, pid, map); c->n++; } return DIENUM_CONTINUE; }
+int host_carry_pads(const char *pads_path) {
+    LPDIRECTINPUT8W di = NULL; if (FAILED(DirectInput8Create(GetModuleHandleW(NULL), DIRECTINPUT_VERSION, &IID_IDirectInput8W, (void **)&di, NULL)) || !di) return 1;
+    carry_ctx c = { pads_path, 0 }; IDirectInput8_EnumDevices(di, DI8DEVCLASS_GAMECTRL, carry_cb, &c, DIEDFL_ATTACHEDONLY); IDirectInput8_Release(di); return 0; }
 /* what the person reads for a controller: how it connects and "game controller" (Windows' own word for the class), numbered when two
    read the same; never the product's own name or model code (that stays in the private trace) */
 static void dev_key(const pad_dev *d, char *out, size_t n) {   /* stays the same for the device in the same port: DirectInput's instance, the XInput slot */
@@ -404,6 +421,7 @@ void host_pad_name(host *H, int id, char *out, size_t n) { pad_dev *d = pad_by_u
 int host_pad_set_map(host *H, int id, const int map[GA_COUNT]) {
     pad_dev *d = pad_by_uid(H, id); if (!d || d->kind != 2) return -1; memcpy(d->map, map, sizeof d->map); d->configured = 1;
     char g[64]; pad_key(d, g, sizeof g); int r = gp_pads_save(H->pads_path, g, d->map);
+    if (!r && (d->vid || d->pid)) { char w[32]; snprintf(w, sizeof w, "web:%04x-%04x", d->vid & 0xffff, d->pid & 0xffff); gp_pads_save(H->pads_path, w, d->map); }   /* the shared player's name for this model too */
     host_trace(H, "{\"ev\":\"pad_map\",\"id\":%d,\"map\":[%d,%d,%d,%d,%d,%d,%d,%d],\"saved\":%d}", id, map[0], map[1], map[2], map[3], map[4], map[5], map[6], map[7], r == 0); return r; }
 
 /* ---- sound (waveOut) ---- */

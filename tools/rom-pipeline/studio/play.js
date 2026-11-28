@@ -39,6 +39,7 @@ async function playHome(){
  const home=tvnHome(); if(typeof TVN!=='undefined'&&TVN.on&&TVN.theme) home.theme=TVN.theme;   // the theme the preview shows (its theme buttons and START, Change Theme set TVN.theme)
  let r; try{ r=await capi('/api/play/home',{method:'POST',body:{manifest:tvnManifest(),home},timeout:300000}); }catch(e){ r={ok:false,error:String(e)}; }
  b.innerHTML=label; if(!r.ok){ b.disabled=false; toast(r.error||'The HOME could not start.'); return; }
+ if(r.saves==='remote'&&r.session&&typeof psvRun==='function') psvRun(r.session);   // its games' saved games: the app's one model, answered by this page (play-saves.js)
  playStarted(r);
  if(r.unavailable_count) toast(`${r.playable} of ${r.games} games can be played on this computer. The others stay in the HOME and say why when chosen.`); }
 // ---- while the game window is open ----

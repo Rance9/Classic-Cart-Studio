@@ -298,6 +298,7 @@ int host_pad_list(host *H, int *ids, int max) { (void)H; (void)ids; (void)max; r
 int host_pad_raw(host *H, int id, gp_raw *raw) { (void)H; (void)id; (void)raw; return 0; }
 void host_pad_name(host *H, int id, char *out, size_t n) { (void)H; (void)id; snprintf(out, n, "controller"); }
 int host_pad_set_map(host *H, int id, const int map[GA_COUNT]) { (void)H; (void)id; (void)map; return -1; }
+int host_carry_pads(const char *pads_path) { (void)pads_path; return 1; }   /* the console's controllers need no setup */
 int host_pad_configured(host *H, int id) { (void)H; (void)id; return 1; }
 
 /* ---------------- sound ---------------- */

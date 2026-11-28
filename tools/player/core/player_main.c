@@ -25,6 +25,7 @@ static int run(int argc, char **argv) {
     return gp_run(session, &hc);
 #endif
     for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--test-posted-input")) { hc.posted_input = 1; for (int k = i; k + 1 < argc; k++) argv[k] = argv[k + 1]; argc--; break; }   /* tests: keyboard messages posted to the window count without focus (labeled in the trace) */
+    if (argc == 3 && !strcmp(argv[1], "--carry-pads")) return host_carry_pads(argv[2]);   /* the controller setups made here, also by model (host.h) */
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--session")) session = argv[i + 1]; else if (!strcmp(argv[i], "--trace")) hc.trace_path = argv[i + 1];
         else if (!strcmp(argv[i], "--script")) hc.script_path = argv[i + 1]; else if (!strcmp(argv[i], "--shots")) hc.shot_dir = argv[i + 1];

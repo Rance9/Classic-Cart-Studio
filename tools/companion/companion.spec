@@ -28,9 +28,19 @@ if os.path.isfile(_pl) and os.path.isdir(os.path.join(SITE, "brand", "home")):
 if os.environ.get("CCS_REQUIRE_NATIVE") and not PLAYER:
     raise SystemExit(f"the game player is missing for a release build: {_pl!r} present={os.path.isfile(_pl)}")
 NATIVE += PLAYER
+# the shared game player's page for ClassicCartStudio.exe --play (tools/game-app/build_play_page.py from the same pinned browser player,
+# CCS_PLAYER_WEB_WASM): player/web. A release build never ships without it (the command would end with "not complete in this installation")
+_pw = os.environ.get("CCS_PLAYER_WEB_WASM")
+if _pw and os.path.isfile(_pw):
+    import subprocess as _sp2, sys as _sys2, tempfile as _tf2
+    _wd = os.path.join(_tf2.mkdtemp(prefix="ccs-player-web-"), "web")
+    _sp2.run([_sys2.executable, os.path.join(PROJECT, "tools", "game-app", "build_play_page.py"), _wd, "--wasm", _pw], check=True, stdout=_sp2.DEVNULL)
+    NATIVE += [(_wd, os.path.join("player", "web"))]
+elif os.environ.get("CCS_REQUIRE_NATIVE"):
+    raise SystemExit(f"the shared game player's page is missing for a release build: set CCS_PLAYER_WEB_WASM (now {_pw!r})")
 # a release build (CCS_REQUIRE_NATIVE, set by the release workflow) never ships without them: a distributed app would otherwise
 # report "Not ready: runtime missing" and fall back to the browser preview (N3.1)
-if os.environ.get("CCS_REQUIRE_NATIVE") and len(NATIVE) - len(PLAYER) != 3:
+if os.environ.get("CCS_REQUIRE_NATIVE") and sum(1 for _src, dest in NATIVE if dest == "native") != 3:   # the three in native/ (the players are counted above)
     raise SystemExit(f"native HOME binaries missing for a release build: runtime {_rt!r} present={os.path.isfile(_rt)}, console player {_cp!r} present={os.path.isfile(_cp)}, preview core {_pv!r} present={os.path.isfile(_pv)}")
 # the console transport worker (tools/console-worker: ccs-console-worker.exe, GPL-3.0-or-later, derived from Hakchi2 CE 3.9.3's clovershell
 # and SSH code; every real connection is closed in its own code, Gate G1) is REQUIRED in every build from this spec: CCS_CONSOLE_WORKER_DIR

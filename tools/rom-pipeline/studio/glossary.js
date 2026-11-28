@@ -130,7 +130,8 @@ addEventListener('scroll',e=>{ if(glOpenBtn&&!(e.target.closest&&e.target.closes
 addEventListener('resize',()=>{ if(glOpenBtn) glPlace(); });
 // the areas: explained when they appear and whenever their content changes
 (function(){
- const hint=document.createElement('span'); hint.id='gpopHint'; hint.className='sr'; hint.textContent='Explained word: opens a short explanation'; document.body.append(hint);
+ // what a screen reader says about an explained word (its description): never shown on the page
+ const hint=document.createElement('span'); hint.id='gpopHint'; hint.hidden=true; hint.textContent='Explained word: opens a short explanation'; document.body.append(hint);
  const pending=new Set(); let raf=0;
  const run=()=>{ raf=0; for(const r of pending) glApply(r); pending.clear(); };
  const add=r=>{ pending.add(r); if(!raf) raf=requestAnimationFrame(run); };

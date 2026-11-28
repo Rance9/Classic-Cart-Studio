@@ -86,26 +86,26 @@ def run_headless(port: int) -> int:
         LOG.info("headless backend stopped")
     return 0
 
-def play_file_main(argv: list[str]) -> int:
-    """ClassicCartStudio.exe --play FILE starts this (PlayFile.cs): one game file in the game player, no server, no window of its own, nothing
-    added to the library. The exit code and one line {"exit": N, "message": "..."} on the pipe the launcher gave it (play.play_file)."""
+def play_session_main(argv: list[str]) -> int:
+    """ClassicCartStudio.exe --play FILE on the shared player (PlayFile.cs): this backend reads and checks the file, holds the saved games and
+    serves them to the launcher's own window over its pipes (play.play_session). No server, no window of its own."""
     import io, play
-    try: out = io.TextIOWrapper(os.fdopen(1, "wb", closefd=False), encoding="utf-8", line_buffering=True)
-    except OSError: out = None
-    i = argv.index("--play-file")
-    if i + 1 >= len(argv): code, msg = play.PLAY_USAGE, "--play needs one game file."
-    else:
-        try: code, msg = play.play_file(argv[i + 1])
-        except Exception as e: LOG.exception("play file"); code, msg = play.PLAY_START, f"The game player could not start ({e})."
-    LOG.info("play file: exit %s %s", code, msg[:200])
-    if out:
-        try: out.write(json.dumps({"exit": code, "message": msg}) + "\n"); out.flush()
+    try:
+        inp = io.TextIOWrapper(os.fdopen(0, "rb", closefd=False), encoding="utf-8")
+        out = io.TextIOWrapper(os.fdopen(1, "wb", closefd=False), encoding="utf-8", line_buffering=True)
+    except OSError as e: LOG.error("play session: no pipes (%s)", e); return play.PLAY_START
+    i = argv.index("--play-session")
+    if i + 1 >= len(argv): out.write(json.dumps({"exit": play.PLAY_USAGE, "message": "--play needs one game file."}) + "\n"); out.flush(); return play.PLAY_USAGE
+    try: code = play.play_session(argv[i + 1], inp, out)
+    except Exception as e:
+        LOG.exception("play session"); code = play.PLAY_START
+        try: out.write(json.dumps({"exit": code, "message": f"The game player could not start ({e})."}) + "\n"); out.flush()
         except (OSError, ValueError): pass
-    return code
+    LOG.info("play session: exit %s", code); return code
 
 def main():
     os.makedirs(DATA_ROOT, exist_ok=True); setup_logging()
-    if "--play-file" in sys.argv[1:]: sys.exit(play_file_main(sys.argv[1:]))   # before anything else: no server, no window
+    if "--play-session" in sys.argv[1:]: sys.exit(play_session_main(sys.argv[1:]))   # the same command on the shared player
     port = int(nc.CFG.get("port", DEFAULT_PORT))
     if "--console-worker" in sys.argv[1:]:   # the console engine worker (simulation tier): line protocol on stdin/stdout, no window, no network
         import io

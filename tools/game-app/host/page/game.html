@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; worker-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Game</title>
+<link rel="stylesheet" href="ccs-play.css">
+<link rel="stylesheet" href="game-app.css">
+</head>
+<body>
+<!-- The fixed-game page: one game, the shared player (ccs-play.js). Copyright (C) 2026 Rance9, GPL-3.0-or-later. -->
+<div id="stage"></div>
+<div id="splash" class="panel" hidden>
+  <img id="splash-art" alt="">
+  <div id="splash-lines"></div>
+  <img id="splash-mark" class="mark" src="brand-wordmark.png" alt="Classic Cart Studio">
+  <div id="splash-site" class="site"></div>
+</div>
+<div id="message" class="panel" hidden role="alertdialog" aria-labelledby="message-title">
+  <h1 id="message-title"></h1>
+  <p id="message-text"></p>
+  <p class="hint">Press any button to close.</p>
+</div>
+<script src="ccs-play.js"></script>
+<script src="ccs-play-ui.js"></script>
+<script src="ccs-saves.js"></script>
+<script src="game-app.js"></script>
+</body>
+</html>
