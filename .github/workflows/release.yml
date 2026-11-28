@@ -201,6 +201,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: native-home, path: build/native }
       - uses: actions/download-artifact@v4
+        with: { name: web-player, path: build/web-player }   # the --play page is built from it (companion.spec, CCS_PLAYER_WEB_WASM)
+      - uses: actions/download-artifact@v4
         with: { name: site, path: build/site }
       - uses: actions/download-artifact@v4
         with: { name: workbench-payload, path: build/workbench-payload }
