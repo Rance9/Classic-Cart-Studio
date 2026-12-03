@@ -13,8 +13,8 @@ from __future__ import annotations
 import base64, gzip, hashlib, json, os, subprocess, sys, urllib.request, zipfile
 
 PACKAGES = {   # name: (version, SHA-512 of the .nupkg as NuGet's packageHash (base64), the file inside it)
-    "Microsoft.Windows.SDK.BuildTools": ("10.0.26100.4188", "", "bin/10.0.26100.0/x64/signtool.exe"),
-    "Microsoft.ArtifactSigning.Client": ("1.0.128", "", "bin/x64/Azure.CodeSigning.Dlib.dll"),
+    "Microsoft.Windows.SDK.BuildTools": ("10.0.26100.4188", "OkiRhdDr0ngD6+wm0Ezdu1mgV8ZuknXdHwjzeHVZjYSXi9bCkYkq9Ns/X/ab9BoHb+Tq/5/RmXbdNWtC0qHipQ==", "bin/10.0.26100.0/x64/signtool.exe"),
+    "Microsoft.ArtifactSigning.Client": ("1.0.128", "mPBqaR9Pwvoi8Z3PhVZzPphgf775GjEsRTubB5jMkIja4KyzbjibVSoRtNIyAyR4W4VBwrUQkackwFvF31y/lQ==", "bin/x64/Azure.CodeSigning.Dlib.dll"),
 }
 
 def _get(url: str) -> bytes:
