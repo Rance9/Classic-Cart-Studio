@@ -75,3 +75,4 @@ jobs:
           $env:CCS_SIGN_PUBLISHERS = "${{ vars.CCS_SIGN_PUBLISHERS }}"; python tools/publish/signing.py verify "$env:RUNNER_TEMP\check\unsigned.exe" *> $null
           if ($LASTEXITCODE -eq 0) { throw "an unsigned file was accepted" } else { "an unsigned file is refused" }
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\check"
+          exit 0   # every check above passed; the expected refusal's exit code must not become the step's result
