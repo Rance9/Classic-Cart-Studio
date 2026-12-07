@@ -81,12 +81,37 @@ function collectionReady(){ const n=sel.size; openColl('Collection Added','', `<
   <div class="acts"><button class="btn ghost" id="crLater">Later</button><button class="btn secondary" id="crReview">Review Collection</button><span class="sp"></span><button class="btn hk" id="crFind">Find Game Files…</button></div>`);
  $('crLater').onclick=closeColl; $('crReview').onclick=()=>{ closeColl(); $('trayBtn').click(); }; $('crFind').onclick=()=>importGames('folder'); }
 // ---- durable desktop state: the browser-side keys mirrored into desktop-state.json through the backend ----
-let DSTATE_T=null, DSTATE_LAST='';
+// Every write of the durable copy goes through one queue (desktopStateWrite): one at a time, its snapshot taken when its turn comes, each
+// naming the durable copy's revision it replaces (DSTATE_REV: from the startup read, then from each accepted write). The backend refuses a
+// write whose revision is no longer the current one, so a request that arrives late can never land over a newer copy. Nothing is written,
+// and no replaced game's earlier file is removed, before the startup read succeeded (window.__dstateReady, desktopStateStart).
+let DSTATE_T=null, DSTATE_LAST='', DSTATE_REV=null, DSTATE_Q=Promise.resolve(), DSTATE_FAILS=0, DSTATE_RETRY_T=null;
 function desktopStateSnapshot(){ const ls={}; DESKTOP_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!=null) ls[k]=v; }); return {ls, collection_name:COLL.name, count:sel.size, modified:COLL.modified||null, app:'classic-cart-studio', page:1}; }
 function desktopStateDirty(){ if(!CO.desktop) return; clearTimeout(DSTATE_T); DSTATE_T=setTimeout(desktopStatePush,1000); }
-async function desktopStatePush(){ if(!CO.desktop||!CO.ok) return; if(typeof CS_STATE!=='undefined'&&CS_STATE!=='ok') return;   /* collections that could not be read are never pushed over the durable copy */ if(!window.__dstateReady){ desktopStateDirty(); return; }   /* never before the durable copy was read back: an empty start must not overwrite it */ const st=desktopStateSnapshot(); const s=JSON.stringify(st.ls); if(s===DSTATE_LAST) return; const r=await capi('/api/desktop/state',{method:'POST',body:{state:st},timeout:10000}); if(r.ok) DSTATE_LAST=s; }
+async function desktopStatePush(){ if(!CO.desktop||!CO.ok) return; if(typeof CS_STATE!=='undefined'&&CS_STATE!=='ok') return;   /* collections that could not be read are never pushed over the durable copy */ if(!window.__dstateReady){ desktopStateDirty(); return; }   /* never before the durable copy was read back: an empty start must not overwrite it */ return desktopStateWrite(false); }
+function desktopStateWrite(force){ const run=DSTATE_Q.then(()=>desktopStateSend(force)); DSTATE_Q=run.catch(()=>false); return run; }
+// one write (its turn in the queue): true when the durable copy now holds this page's copy. A refusal because an earlier write of this page
+// landed meanwhile (the revision moved on) is written again over it, from the newer copy this page holds now
+async function desktopStateSend(force){ if(!CO.desktop) return true;
+ if(!CO.ok||(typeof CS_STATE!=='undefined'&&CS_STATE!=='ok')||!window.__dstateReady||!Number.isInteger(DSTATE_REV)) return false;
+ for(let i=0;i<3;i++){ const st=desktopStateSnapshot(), s=JSON.stringify(st.ls); if(!force&&s===DSTATE_LAST) return true;
+  let r; try{ r=await capi('/api/desktop/state',{method:'POST',body:{state:st, base_rev:DSTATE_REV},timeout:10000}); }catch(e){ return false; }
+  if(r&&r.ok&&Number.isInteger(r.rev)){ DSTATE_REV=r.rev; DSTATE_LAST=s; return true; }
+  if(!(r&&r.stale&&Number.isInteger(r.rev))) return false;
+  DSTATE_REV=r.rev; DSTATE_LAST=''; }
+ return false; }
+// the app's durable copy made equal to this page's now (the copy a lost WebView2 profile is reopened from): true only when the app saved it,
+// after every earlier write of this page was settled (the queue). Outside the app there is no durable copy (true); in the app, not before
+// that copy was read, nor while this page's own copy cannot be read
+async function desktopStateCommit(){ if(!CO.desktop) return true; clearTimeout(DSTATE_T); DSTATE_T=null; return desktopStateWrite(true); }
 function desktopApplyState(ls){ try{ if(ls[KEY]){ const ids=JSON.parse(ls[KEY]); sel.clear(); ids.forEach(i=>sel.add(i)); } if(ls[FKEY]){ const f=JSON.parse(ls[FKEY]); fav.clear(); f.forEach(i=>fav.add(i)); } if(ls[DKEY]){ const d=JSON.parse(ls[DKEY])||{}; Object.keys(decisions).forEach(k=>delete decisions[k]); Object.assign(decisions,d); } if(ls[CKEY]) COLL=Object.assign(COLL,JSON.parse(ls[CKEY])); if(ls[VKEY]) view=ls[VKEY]; if(ls[EKEY]!=null) setExt(ls[EKEY]==='1'); render(); updateStatusLine(); try{ hkLabelUpdate(); }catch(e){} return true; }catch(e){ hoLog('apply err '+e.message); return false; } }
-async function desktopStateRestore(){ if(!CO.desktop||!CO.ok) return false; const r=await capi('/api/desktop/state',{timeout:10000}); if(!r.ok||!r.state||!r.state.ls) return false; const ls=r.state.ls;
+// the startup read: {ok:true} when the durable copy was read (applied when it is the newer one), or when the app confirmed there is none
+// (a first start); {ok:false} when it could not be read or used: then nothing is applied and nothing is written
+async function desktopStateRestore(){ if(!CO.desktop||!CO.ok) return {ok:false, why:'not connected'}; const r=await capi('/api/desktop/state',{timeout:10000});
+ if(!r||!r.ok) return {ok:false, why:(r&&r.unreadable)?'unreadable':((r&&r.error)||'not read')};
+ if(r.absent===true&&r.state==null){ DSTATE_REV=Number.isInteger(r.rev)?r.rev:0; DSTATE_LAST=''; desktopStateDirty(); return {ok:true, absent:true}; }
+ if(!desktopStateUsable(r.state)) return {ok:false, why:'unusable'};
+ DSTATE_REV=Number.isInteger(r.rev)?r.rev:(Number.isInteger(r.state.rev)?r.state.rev:0); const ls=r.state.ls;
  const localColl=localStorage.getItem(CKEY); const localMod=(COLL.modified||''); const remoteMod=r.state.modified||''; const remoteHas=(r.state.count||0)>0||!!(r.state.collection_name&&r.state.collection_name!=='My Collection');
  // the durable copy holds collections (any of them, or a Studio the person emptied on purpose): it wins over a page that started with nothing
  // of the person's (a new WebView2 profile: CS_FRESH) or could not read its own copy (CS_STATE), so the Included Games are never set up over it
@@ -98,17 +123,32 @@ async function desktopStateRestore(){ if(!CO.desktop||!CO.ok) return false; cons
  const localSaved=savedOf(localStorage.getItem(CSKEY)), remoteSaved=savedOf(ls[CSKEY]);
  const remoteNewer=(localSaved&&remoteSaved)?remoteSaved>localSaved:(!!remoteMod&&remoteMod>localMod);
  const useRemote=(localFresh&&(remoteHas||remoteStore))||(!localColl&&remoteHas)||remoteNewer; hoLog('restore useRemote='+useRemote+' localColl='+!!localColl+' remoteHas='+remoteHas+' remoteSaved='+remoteSaved+' localSaved='+localSaved+' remoteMod='+remoteMod+' localMod='+localMod);
- if(!useRemote){ DSTATE_LAST=''; desktopStateDirty(); return false; }   /* (a page that could not read its own copy pushes nothing: desktopStatePush) */
+ if(!useRemote){ DSTATE_LAST=''; desktopStateDirty(); return {ok:true, applied:false}; }   /* (a page that could not read its own copy pushes nothing: desktopStatePush) */
  let changed=false; Object.keys(ls).forEach(k=>{ if(DESKTOP_KEYS.includes(k)&&localStorage.getItem(k)!==ls[k]){ localStorage.setItem(k,ls[k]); changed=true; } });
- DSTATE_LAST=JSON.stringify(ls); if(changed){ hoLog('restore applied in place'); desktopApplyState(ls); } return false; }
+ DSTATE_LAST=JSON.stringify(ls); if(changed){ hoLog('restore applied in place'); desktopApplyState(ls); } return {ok:true, applied:changed}; }
+// a durable copy this page can use: the page's own keys as text, and the collections store (when it has one) a collections store
+function desktopStateUsable(st){ if(!st||typeof st!=='object'||!st.ls||typeof st.ls!=='object'||Array.isArray(st.ls)||Object.values(st.ls).some(v=>typeof v!=='string')) return false;
+ const k=typeof CSKEY!=='undefined'?CSKEY:'studio-collections-v2'; if(st.ls[k]==null) return true;
+ try{ const c=JSON.parse(st.ls[k]); return !!(c&&typeof c==='object'&&c.items&&typeof c.items==='object'&&!Array.isArray(c.items)&&(typeof CS_SCHEMA==='undefined'||c.schema===CS_SCHEMA)); }catch(e){ return false; } }
 ['persist','saveColl','snapshotNow','setExt'].forEach(n=>{ const f=window[n]; if(typeof f==='function') window[n]=function(){ const r=f.apply(this,arguments); try{ desktopStateDirty(); }catch(e){} return r; }; });
 let DESK_CONN=false;
 // the app's durable copy has been read (and applied when it wins): a new Studio's Included Games wait for this (studio/included.js)
 let DSTATE_DONE=null; const DSTATE_SETTLED=new Promise(r=>{ DSTATE_DONE=r; });
 function desktopSettled(){ if(!(typeof CO!=='undefined'&&CO.desktop)||window.__dstateReady) return Promise.resolve(); return Promise.race([DSTATE_SETTLED, new Promise((_,no)=>setTimeout(()=>no(new Error('Classic Cart Studio did not finish starting; try again in a moment')), 90000))]); }
-async function onDesktopConnected(){ if(DESK_CONN) return; DESK_CONN=true; hoLog('onDesktopConnected'); try{ if(await desktopStateRestore()) return; }catch(e){ hoLog('restore err '+e.message); } window.__dstateReady=true; if(DSTATE_DONE) DSTATE_DONE(); desktopStateDirty();
+async function onDesktopConnected(){ if(DESK_CONN) return; DESK_CONN=true; hoLog('onDesktopConnected'); await desktopStateStart();
  if(window.__ccsPendingOffer){ const id=window.__ccsPendingOffer; window.__ccsPendingOffer=null; desktopOfferDialog(id); } else desktopCheckInbox();
  clearInterval(INBOX_T); INBOX_T=setInterval(desktopCheckInbox,15000); }
+// the startup read, until it succeeds: only then is the page ready (its writes, the Included Games' first setup and the removal of a replaced
+// game's earlier file all wait for it). A failure changes nothing, says so once and is tried again; a later success settles as a first
+// success would and then finishes what waited
+async function desktopStateStart(){ clearTimeout(DSTATE_RETRY_T); DSTATE_RETRY_T=null; if(window.__dstateReady) return true;
+ let r; try{ r=await desktopStateRestore(); }catch(e){ r={ok:false, why:String(e&&e.message||e)}; }
+ if(!r||!r.ok){ hoLog('durable copy not read: '+(r&&r.why)); if(!DSTATE_FAILS) toast('Classic Cart Studio could not read its saved copy of your collections. Nothing was changed; it tries again.');
+  DSTATE_FAILS++; DSTATE_RETRY_T=setTimeout(desktopStateStart, Math.min(30000, 2000*DSTATE_FAILS)); return false; }
+ const again=DSTATE_FAILS>0; DSTATE_FAILS=0; window.__dstateReady=true; if(DSTATE_DONE) DSTATE_DONE(); desktopStateDirty();
+ if(again){ toast('Classic Cart Studio read its saved copy of your collections.'); try{ if(typeof inclStarter==='function') inclStarter(false); }catch(e){} }
+ try{ if(typeof rrResume==='function') rrResume(); }catch(e){}
+ return true; }
 // ---- hooks into the existing flows ----
 if(typeof onDiagUpdate!=='function') window.onDiagUpdate=function(){};
 (function(){ const _status=companionStatusOnce; window.companionStatusOnce=async function(){ const was=CO.ok; const r=await _status.apply(this,arguments); if(CO.desktop&&CO.ok&&!was) onDesktopConnected(); return r; }; })();

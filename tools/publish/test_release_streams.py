@@ -276,6 +276,33 @@ if node:
     check(o and w and n and not any((w.get(k) or {}).get("sent") for k in w if isinstance(w.get(k), dict)) and not any((n.get(k) or {}).get("sent") for k in n if isinstance(n.get(k), dict)),
           "status bar: the website (not the app) and a page without the app's message channel send nothing")
 
+three = app("0.13.0", True, "2027", "ClassicCartStudio-Setup-0.13.0-x64.exe", "ClassicCartStudio-Setup-0.13.0-arm64.exe")
+d3 = RS.build([three], lambda r, n: {"product": "app", "channel": "preview", "version": "0.13.0"} if n == "build-info.json" else None, generated="t")
+e3 = next((e for st in d3["streams"] for e in st["releases"]), {})
+check(set((e3.get("setups") or {})) == {"offline", "x64", "arm64"} and e3["setups"]["arm64"]["url"] == DL + "v0.13.0/ClassicCartStudio-Setup-0.13.0-arm64.exe" and e3["asset"]["name"] == "ClassicCartStudio-Setup-0.13.0.exe",
+      "the release streams list a release's three Setups by edition; its main file stays the complete offline Setup")
+# ---- which Setup the app takes (app_update._assets): its own architecture's, else the complete offline one; the build information
+# describes each Setup by edition (from 0.13.0) or names the one installer (earlier releases)
+ent = {"files": three["assets"]}
+ax, aa = AU._assets(ent, "0.13.0", "x64"), AU._assets(ent, "0.13.0", "arm64")
+check(ax and ax["exe"]["name"] == "ClassicCartStudio-Setup-0.13.0-x64.exe" and aa and aa["exe"]["name"] == "ClassicCartStudio-Setup-0.13.0-arm64.exe",
+      "the app takes the Setup for its computer's own architecture (x64 or Arm64)")
+old = {"files": app("0.12.0", True, "2026")["assets"]}
+check(AU._assets(old, "0.12.0", "arm64")["exe"]["name"] == "ClassicCartStudio-Setup-0.12.0.exe", "a release with only the complete Setup: the app takes it on either architecture")
+only_x64 = {"files": app("0.13.0", True, "2027", "ClassicCartStudio-Setup-0.13.0-x64.exe")["assets"]}
+check(AU._assets(only_x64, "0.13.0", "arm64")["exe"]["name"] == "ClassicCartStudio-Setup-0.13.0.exe", "no Setup for this architecture: the complete offline Setup, never the other architecture's")
+check(AU._assets({"files": [a for a in three["assets"] if a["name"] != "build-info.json"]}, "0.13.0", "x64") is None, "without its build information a release is not prepared for Update Now")
+h = "%064x" % 7
+info = {"version": "0.13.0", "installer": "ClassicCartStudio-Setup-0.13.0.exe", "sha256": "%064x" % 1, "size": 9,
+        "setups": {"offline": {"name": "ClassicCartStudio-Setup-0.13.0.exe", "sha256": "%064x" % 1, "size": 9}, "x64": {"name": "ClassicCartStudio-Setup-0.13.0-x64.exe", "sha256": h, "size": 5},
+                   "arm64": {"name": "ClassicCartStudio-Setup-0.13.0-arm64.exe", "sha256": "%064x" % 8, "size": 6}}}
+check(AU._described(info, "0.13.0", "ClassicCartStudio-Setup-0.13.0-x64.exe", h, 5), "the build information's record for the x64 Setup describes it")
+check(not AU._described(info, "0.13.0", "ClassicCartStudio-Setup-0.13.0-x64.exe", h, 6) and not AU._described(info, "0.13.0", "ClassicCartStudio-Setup-0.13.0-arm64.exe", h, 5)
+      and not AU._described(info, "0.13.1", "ClassicCartStudio-Setup-0.13.0-x64.exe", h, 5), "another size, another edition's checksum or another version is refused")
+check(AU._described({"version": "0.12.0", "installer": "ClassicCartStudio-Setup-0.12.0.exe", "sha256": h, "size": 4}, "0.12.0", "ClassicCartStudio-Setup-0.12.0.exe", h, 4),
+      "an earlier release's single installer record still describes its installer")
+check(AU.native_arch() in ("x64", "arm64"), "this computer's architecture is known (x64 or arm64)")
+
 fails =[n for ok, n in results if not ok]
 print("RESULT %d/%d" % (len(results) - len(fails), len(results)))
 sys.exit(1 if fails else 0)

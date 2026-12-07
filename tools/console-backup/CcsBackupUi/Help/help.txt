@@ -388,7 +388,7 @@ The line at the bottom of the window says what Workbench is doing now: **No task
 
 ## The title bar
 
-The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.12.0 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
+The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.13.0 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
 
 ## The window buttons
 

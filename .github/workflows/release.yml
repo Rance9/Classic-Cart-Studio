@@ -185,27 +185,77 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: workbench-host, path: build/workbench-host, if-no-files-found: error }
 
-  build-windows:
-    needs: [build-native, test-recovery-images, build-workbench-payload, build-workbench-host]
+  sign-workbench-host:
+    # ONE canonical signed CCS Console Workbench per architecture, signed here once: Classic Cart Studio's Setups carry these bytes, and the
+    # Workbench's own release (workbench-release.yml) takes this artifact, checks each file is its own build with only a signature added,
+    # and publishes it. Unsigned (signing not configured) they pass through as built, recorded as unsigned.
+    name: Sign the single-file CCS Console Workbench (one canonical file per architecture)
+    needs: build-workbench-host
     runs-on: windows-latest
-    env:   # code signing (tools/publish/signing.py): repository variables, nothing secret; unset = an unsigned build, labeled unsigned
+    environment: ccs-signing   # the protected environment: release tags and main only; its secrets and variables configure signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
       CCS_SIGNING: ${{ vars.CCS_SIGNING }}
       CCS_SIGN_PUBLISHERS: ${{ vars.CCS_SIGN_PUBLISHERS }}
       CCS_REQUIRE_SIGNED: ${{ vars.CCS_REQUIRE_SIGNED }}
-      CCS_SIGN_ENDPOINT: ${{ vars.CCS_SIGN_ENDPOINT }}
-      CCS_SIGN_ACCOUNT: ${{ vars.CCS_SIGN_ACCOUNT }}
-      CCS_SIGN_PROFILE: ${{ vars.CCS_SIGN_PROFILE }}
+      # the ccs-signing environment's secrets when it has them (GitHub hides their values in logs), else its variables of the same names
+      CCS_SIGN_ENDPOINT: ${{ secrets.CCS_SIGN_ENDPOINT || vars.CCS_SIGN_ENDPOINT }}
+      CCS_SIGN_ACCOUNT: ${{ secrets.CCS_SIGN_ACCOUNT || vars.CCS_SIGN_ACCOUNT }}
+      CCS_SIGN_PROFILE: ${{ secrets.CCS_SIGN_PROFILE || vars.CCS_SIGN_PROFILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.source_ref || github.sha }}" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.17"
+      - uses: actions/download-artifact@v4
+        with: { name: workbench-host, path: build/workbench-host }
+      - name: Sign in to Azure for code signing (only when the environment's CCS_SIGNING is artifact-signing; short-lived OIDC, no stored secret)
+        if: vars.CCS_SIGNING == 'artifact-signing'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906   # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Signing tools (pinned Windows SDK build tools and Artifact Signing client; their recorded SHA-512 is checked)
+        if: vars.CCS_SIGNING == 'artifact-signing'
+        shell: pwsh
+        run: python tools/publish/signing_setup.py "$env:RUNNER_TEMP\ccs-signing"
+      - name: Sign both programs once (signature, publisher, RFC 3161 timestamp verified; each still its own build with only a signature added)
+        shell: pwsh
+        run: |
+          python tools/publish/sign_workbench.py build/workbench-host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: workbench-host-signed, path: build/workbench-host, if-no-files-found: error }
+
+  build-windows:
+    needs: [build-native, test-recovery-images, build-workbench-payload, build-workbench-host, sign-workbench-host]
+    runs-on: windows-latest
+    environment: ccs-signing   # the protected environment: release tags and main only; its secrets and variables configure signing
+    env:   # code signing (tools/publish/signing.py): unset = an unsigned build, labeled unsigned; CCS_REQUIRE_SIGNED=1 refuses anything unsigned
+      CCS_SIGNING: ${{ vars.CCS_SIGNING }}
+      CCS_SIGN_PUBLISHERS: ${{ vars.CCS_SIGN_PUBLISHERS }}
+      CCS_REQUIRE_SIGNED: ${{ vars.CCS_REQUIRE_SIGNED }}
+      # the ccs-signing environment's secrets when it has them (GitHub hides their values in logs), else its variables of the same names
+      CCS_SIGN_ENDPOINT: ${{ secrets.CCS_SIGN_ENDPOINT || vars.CCS_SIGN_ENDPOINT }}
+      CCS_SIGN_ACCOUNT: ${{ secrets.CCS_SIGN_ACCOUNT || vars.CCS_SIGN_ACCOUNT }}
+      CCS_SIGN_PROFILE: ${{ secrets.CCS_SIGN_PROFILE || vars.CCS_SIGN_PROFILE }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.source_ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { name: native-home, path: build/native }
       - uses: actions/download-artifact@v4
+        with: { name: web-player, path: build/web-player }   # the --play page is built from it (companion.spec, CCS_PLAYER_WEB_WASM)
+      - uses: actions/download-artifact@v4
         with: { name: site, path: build/site }
       - uses: actions/download-artifact@v4
         with: { name: workbench-payload, path: build/workbench-payload }
       - uses: actions/download-artifact@v4
-        with: { name: workbench-host, path: build/workbench-host }
+        with: { name: workbench-host-signed, path: build/workbench-host }   # the canonical (signed) files, the same bytes the Workbench's own release publishes
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13.17"   # the one build Python (tools/publish/requirements-build.txt), also the website's and the local builds'
@@ -242,13 +292,13 @@ jobs:
         run: |
           tools/console-worker/get-hakchi-source.ps1 -Dest build/hakchi-src
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Sign in to Azure for code signing (only when the repository variable CCS_SIGNING is artifact-signing; short-lived OIDC, no stored secret)
+      - name: Sign in to Azure for code signing (only when the environment's CCS_SIGNING is artifact-signing; short-lived OIDC, no stored secret)
         if: vars.CCS_SIGNING == 'artifact-signing'
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906   # v3.1.0
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
       - name: Signing tools (pinned Windows SDK build tools and Artifact Signing client; their recorded SHA-512 is checked)
         if: vars.CCS_SIGNING == 'artifact-signing'
         shell: pwsh
@@ -320,16 +370,29 @@ jobs:
           Copy-Item tools/publish/assets/app.ico build/dist/ClassicCartStudioBackend/ClassicCartStudio.ico -ErrorAction Stop
       - name: The Installation Terms (the copy the installer shows and installs is the one maintained source's)
         run: python tools/publish/legal_terms.py --check
-      - name: The Microsoft Edge WebView2 Runtime's offline installers (Microsoft's official links; kept only with a valid, timestamped Microsoft signature)
-        run: python tools/publish/webview2_prereq.py build/webview2
-      - name: Build the installer (Inno Setup, per-user)
+      - name: Microsoft's prerequisite installers for the three Setups (official links; each kept only with a valid, timestamped Microsoft signature)
+        shell: pwsh
+        run: |
+          # offline: the WebView2 Standalone installers (x64, ARM64) and the .NET Framework 4.8 (x64) and 4.8.1 (Windows 11 on Arm) offline
+          # installers; x64: the WebView2 bootstrapper and the .NET Framework 4.8 web installer; arm64: the WebView2 bootstrapper (the same file
+          # as x64's, not downloaded twice) and the .NET Framework 4.8.1 web installer
+          python tools/publish/setup_prereqs.py build/prereqs/offline --setup offline; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/publish/setup_prereqs.py build/prereqs/x64 --setup x64; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/publish/setup_prereqs.py build/prereqs/arm64 --setup arm64 --from "webview2-bootstrapper=build/prereqs/x64/MicrosoftEdgeWebview2Setup.exe"; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the three Setups (Inno Setup, per-user; the same Classic Cart Studio in each)
         shell: pwsh
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           $sign = @(python tools/publish/signing.py iscc-args | ConvertFrom-Json)   # empty for an unsigned build
-          & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$PWD\build\dist\ClassicCartStudioBackend" "/DOutDir=$PWD\build\release" "/DWebView2Dir=$PWD\build\webview2" "/DWorkbenchDir=$PWD\build\workbench-host" @sign tools\companion\installer.iss
+          foreach ($e in 'offline', 'x64', 'arm64') {   # ClassicCartStudio-Setup-<v>.exe, -x64.exe and -arm64.exe
+            & $iscc "/DAppVersion=$env:APP_VERSION" "/DEdition=$e" "/DSourceDir=$PWD\build\dist\ClassicCartStudioBackend" "/DOutDir=$PWD\build\release" "/DPrereqDir=$PWD\build\prereqs\$e" "/DWorkbenchDir=$PWD\build\workbench-host" @sign tools\companion\installer.iss
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Get-ChildItem build/release/ClassicCartStudio-Setup-*.exe | ForEach-Object { "$($_.Name) $($_.Length)" }
+          # what actually ships signed, verified on the final bytes (Classic Cart Studio's own programs and libraries, the bundled Workbench, the
+          # three Setups); the build information takes "signed" from this report, and CCS_REQUIRE_SIGNED=1 stops on anything unverified
+          python tools/publish/sign_report.py --dist build/dist/ClassicCartStudioBackend --release build/release --version $env:APP_VERSION --out build/release/signatures.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($env:CCS_SIGNING) { python tools/publish/signing.py verify (Get-ChildItem build/release/*.exe).FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
       - name: Scan the release folder and the frozen tree (no game files, images or secrets may ship)
         run: |
           python tools/publish/scan_prohibited.py build/dist --allow "**/*.pyd" --allow "**/*.dll" --allow "**/*.exe" --allow "**/base_library.zip" --allow "**/*.exe.config" --allow "**/native/ccs-home-armv7" --allow "**/native/ccs-player-armv7" --allow "**/packages/hakchi2-ce-3.9.3-portable.zip"
@@ -351,8 +414,16 @@ jobs:
         shell: pwsh
         run: |
           Set-Location build/release
-          $f = Get-Item "ClassicCartStudio-Setup-$env:APP_VERSION.exe" -ErrorAction Stop   # the installer, by name (CCS Console Workbench has its own release)
+          $f = Get-Item "ClassicCartStudio-Setup-$env:APP_VERSION.exe" -ErrorAction Stop   # the complete offline Setup, by name (CCS Console Workbench has its own release)
           $h = (Get-FileHash -Algorithm SHA256 $f.Name).Hash.ToLower()
+          # the three Setups by edition (app_update.py takes the one for its computer's architecture; release_streams.py lists them)
+          $setups = [ordered]@{}; $setupSums = @()
+          foreach ($e in 'offline', 'x64', 'arm64') {
+            $n = if ($e -eq 'offline') { "ClassicCartStudio-Setup-$env:APP_VERSION.exe" } else { "ClassicCartStudio-Setup-$env:APP_VERSION-$e.exe" }
+            $g = Get-Item $n -ErrorAction Stop; $gh = (Get-FileHash -Algorithm SHA256 $n).Hash.ToLower()
+            $setups[$e] = [ordered]@{ name = $n; sha256 = $gh; size = $g.Length; prerequisites = (Get-Content -Raw "../prereqs/$e/setup-prereqs.json" | ConvertFrom-Json).files }
+            $setupSums += "$gh  $n"
+          }
           # the console transport worker's corresponding source (GPL-3.0-or-later; it bundles the Hakchi2 CE files it is derived from) is published beside the installer
           Copy-Item ../console-worker/console-worker-source.zip . -ErrorAction Stop
           $zh = (Get-FileHash -Algorithm SHA256 console-worker-source.zip).Hash.ToLower()
@@ -362,8 +433,9 @@ jobs:
           Copy-Item ../../tools/publish/assets/legal/INSTALLATION-TERMS.txt ClassicCartStudio-Installation-Terms-1.3.txt -ErrorAction Stop
           $th = (Get-FileHash -Algorithm SHA256 ClassicCartStudio-Installation-Terms-1.3.txt).Hash.ToLower()
           $lh = (Get-FileHash -Algorithm SHA256 LibUsbDotNet-2.2.29-source-5dd91a2.tar -ErrorAction Stop).Hash.ToLower()
-          "$h  $($f.Name)", "$zh  console-worker-source.zip", "$th  ClassicCartStudio-Installation-Terms-1.3.txt", "$lh  LibUsbDotNet-2.2.29-source-5dd91a2.tar" | Out-File -Encoding ascii SHA256SUMS.txt
+          $setupSums + @("$zh  console-worker-source.zip", "$th  ClassicCartStudio-Installation-Terms-1.3.txt", "$lh  LibUsbDotNet-2.2.29-source-5dd91a2.tar") | Out-File -Encoding ascii SHA256SUMS.txt
           $wi = Get-Content -Raw ../console-worker/BUILD-INFO.json | ConvertFrom-Json
+          $sg = Get-Content -Raw signatures.json | ConvertFrom-Json   # sign_report.py: the verified state of the shipped files
           # the bundle: the Workbench program this installer carries (byte for byte its own release's files) and the source both were built from
           $se = Get-Content -Raw ../workbench/shared-engine.json | ConvertFrom-Json
           # (tools/publish/release_streams.py reads bundle.workbench's version, channel and assets list, and bundle.engine_source)
@@ -371,7 +443,7 @@ jobs:
                          [ordered]@{ arch = "x64"; name = "CCS-Console-Workbench-$env:WORKBENCH_VERSION.exe"; sha256 = $se.bundle.x64.sha256; size = $se.bundle.x64.bytes; installed_as = "workbench/CCS-Console-Workbench.exe" },
                          [ordered]@{ arch = "arm64"; name = "CCS-Console-Workbench-$env:WORKBENCH_VERSION-arm64.exe"; sha256 = $se.bundle.arm64.sha256; size = $se.bundle.arm64.bytes; installed_as = "workbench/CCS-Console-Workbench.exe" }) };
                        engine_source = [ordered]@{ commit = (git rev-parse HEAD).Trim(); tree = (git rev-parse 'HEAD^{tree}').Trim() } }
-          @{ product = "app"; channel = $env:APP_CHANNEL; bundle = $bundle; version = $env:APP_VERSION; installer = $f.Name; sha256 = $h; size = $f.Length; source_revision = "${{ inputs.source_ref || github.sha }}"; workflow_revision = "${{ github.sha }}"; native_artifacts_run = "${{ github.run_id }}"; workflow_run = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; built = (Get-Date).ToUniversalTime().ToString("o"); signed = [bool]$env:CCS_SIGNING; publisher = $(if ($env:CCS_SIGNING) { $env:CCS_SIGN_PUBLISHERS } else { $null }); console_worker = @{ version = $wi.version; exe_sha256 = $wi.files.'ccs-console-worker.exe'.sha256; source = "console-worker-source.zip"; source_sha256 = $zh }; recovery_images = (Get-Content -Raw ../workbench/shared-engine.json | ConvertFrom-Json).app.recovery_images; libusbdotnet_source = @{ name = "LibUsbDotNet-2.2.29-source-5dd91a2.tar"; repository = "https://github.com/LibUsbDotNet/LibUsbDotNet"; commit = "5dd91a2fda393cf11db2072f2b45c3aee2750388"; tree = "f9ad3eddc5d6b1dc7aceb4692e0852602cf46d2a"; sha256 = $lh } } | ConvertTo-Json -Depth 8 | Out-File -Encoding utf8 build-info.json
+          @{ product = "app"; channel = $env:APP_CHANNEL; bundle = $bundle; version = $env:APP_VERSION; installer = $f.Name; sha256 = $h; size = $f.Length; setups = $setups; source_revision = "${{ inputs.source_ref || github.sha }}"; workflow_revision = "${{ github.sha }}"; native_artifacts_run = "${{ github.run_id }}"; workflow_run = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; built = (Get-Date).ToUniversalTime().ToString("o"); signed = [bool]$sg.signed; publisher = $(if ($sg.signed) { $sg.expected_publisher -join '; ' } else { $null }); console_worker = @{ version = $wi.version; exe_sha256 = $wi.files.'ccs-console-worker.exe'.sha256; source = "console-worker-source.zip"; source_sha256 = $zh }; recovery_images = (Get-Content -Raw ../workbench/shared-engine.json | ConvertFrom-Json).app.recovery_images; libusbdotnet_source = @{ name = "LibUsbDotNet-2.2.29-source-5dd91a2.tar"; repository = "https://github.com/LibUsbDotNet/LibUsbDotNet"; commit = "5dd91a2fda393cf11db2072f2b45c3aee2750388"; tree = "f9ad3eddc5d6b1dc7aceb4692e0852602cf46d2a"; sha256 = $lh } } | ConvertTo-Json -Depth 8 | Out-File -Encoding utf8 build-info.json
           $ph = (Get-FileHash -Algorithm SHA256 par2cmdline-1.4.0.tar.gz).Hash.ToLower()
           "$ph  par2cmdline-1.4.0.tar.gz" | Add-Content -Encoding ascii SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
@@ -394,6 +466,7 @@ jobs:
             build/workbench/shared-engine.json
             build/release/SHA256SUMS.txt
             build/release/build-info.json
+            build/release/signatures.json
             build/release/console-worker-source.zip
             build/release/ClassicCartStudio-Installation-Terms-1.3.txt
             build/release/LibUsbDotNet-2.2.29-source-5dd91a2.tar
@@ -417,4 +490,4 @@ jobs:
           $title = if ($env:APP_CHANNEL -eq 'preview') { "Classic Cart Studio $env:APP_VERSION — Preview" } else { "Classic Cart Studio $env:APP_VERSION" }
           $notesArgs = @(if ($env:APP_CHANNEL -eq 'preview') { '--preview' })
           python tools/publish/release_notes.py --version $env:APP_VERSION --build-info build/release/build-info.json @notesArgs --out build/release/NOTES.md
-          gh release create "v$env:APP_VERSION" build/release/*.exe build/release/par2cmdline-1.4.0.tar.gz build/release/SHA256SUMS.txt build/release/build-info.json build/release/console-worker-source.zip build/release/ClassicCartStudio-Installation-Terms-1.3.txt build/release/LibUsbDotNet-2.2.29-source-5dd91a2.tar $src --verify-tag --draft @pre --title $title --notes-file build/release/NOTES.md
+          gh release create "v$env:APP_VERSION" build/release/*.exe build/release/par2cmdline-1.4.0.tar.gz build/release/SHA256SUMS.txt build/release/build-info.json build/release/signatures.json build/release/console-worker-source.zip build/release/ClassicCartStudio-Installation-Terms-1.3.txt build/release/LibUsbDotNet-2.2.29-source-5dd91a2.tar $src --verify-tag --draft @pre --title $title --notes-file build/release/NOTES.md

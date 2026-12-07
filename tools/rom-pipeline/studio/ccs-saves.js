@@ -527,8 +527,15 @@ async function useState(store, id, slot, state){
 // this game clears (sweep) with everything earlier still readable and exportable. A removal needs no room: it only frees it. ----
 const REMOVE_IN_USE='This save is in use, so it is not removed. To remove it, first choose another save with Play From This Save, then remove this one. Nothing was changed.';
 // files of this game that no record names (an interrupted removal's or write's leftovers of a save no longer kept): removed by name only
+// every save family and build of this game (a removal anywhere in it clears what a stopped removal left anywhere in it: an earlier
+// version's family may have nothing else left to remove later)
+async function sweepGame(s, gk){
+  const names=await s.list(), base=`${GAMES}${gk}/`, fams=new Set(), builds=new Set();
+  for(const p of names){ if(!p.startsWith(base)) continue; const r=p.slice(base.length).split('/');
+    if(r[0]==='cart'&&r.length===3&&FAM.test(r[1])) fams.add(r[1]); else if(r[0]==='builds'&&r.length===3&&SHA.test(r[1])) builds.add(r[1]); }
+  let n=0; for(const f of fams) n+=await sweep(s, gk, f, null); for(const b of builds) n+=await sweep(s, gk, null, b); return n; }
 async function sweep(s, gk, fam, build){
-  const names=await s.list(), dir=cartDir(gk, fam), gone=[];
+  const names=await s.list(), dir=fam?cartDir(gk, fam):'\u0000', gone=[];
   const recs=new Set(names.filter(p=>p.startsWith(dir)&&/^g[0-9]{6}\.json$/.test(p.slice(dir.length))).map(p=>p.slice(dir.length, dir.length+7))), heldOf=new Map();
   // a generation's versions are its own writes' business (commitCart); a copy kept beside a generation goes when its record no longer lists it
   const listedHeld=async g=>{ if(!heldOf.has(g)){ let r=null; try{ r=await readGen(s, dir, g, fam); }catch(e){ if(!(e instanceof SaveError)) throw e; } heldOf.set(g, r?new Set(r.held.map(h=>h.file)):null); } return heldOf.get(g); };
@@ -539,33 +546,56 @@ async function sweep(s, gk, fam, build){
       for(const p of names) if(p.startsWith(base)&&re.test(p.slice(base.length))&&!listed.has(p.slice(base.length))) gone.push(p); } }
   for(const p of gone) await s.del(p);
   return gone.length; }
-async function removeCart(store, id, generation){
-  const s=await openGame(store, id), gk=gameKey(id), fam=familyKey(id), dir=cartDir(gk, fam), rec=GEN.test(generation||'')?await readGen(s, dir, generation, fam):null;
+// The target of a removal is named explicitly: a save family of this game (family: another version's cartridge saves, which also take
+// room) or a build of this game (build: another version's save states). A target is only ever one of THIS game's own (its records name
+// the family or build they are kept under, checked when read: a state or generation ID alone says nothing, as the same IDs exist in every
+// family and build). Nothing of another version is loaded, converted or made playable by being listed or removed.
+function familyTarget(id, family){ const fam=family==null?familyKey(id):family; if(typeof fam!=='string'||!FAM.test(fam)) fail('This save is not one the player uses. Nothing was changed.', 'name'); return fam; }
+function buildTarget(id, build){ const b=build==null?id.build_content_sha256:build; if(typeof b!=='string'||!SHA.test(b)) fail('This save is not one the player uses. Nothing was changed.', 'name'); return b; }
+// the cartridge save in use (the running version's) is never removed; another version's save in use goes only when the person chose that
+// (otherVersionInUse), and that version then has no cartridge save in use (it starts without one, as a new game)
+async function removeCart(store, id, generation, {family=null, otherVersionInUse=false}={}){
+  const fam=familyTarget(id, family), s=await openGame(store, id), gk=gameKey(id), dir=cartDir(gk, fam), rec=GEN.test(generation||'')?await readGen(s, dir, generation, fam):null;
   if(!rec) fail('This save is not there any more. Nothing was changed.', 'missing');
-  if((await activeOf(s, dir))===generation) fail(REMOVE_IN_USE, 'in-use');
-  await sweep(s, gk, fam, id.build_content_sha256);
+  const inUse=(await activeOf(s, dir))===generation;
+  if(inUse&&(fam===familyKey(id)||!otherVersionInUse)) fail(fam===familyKey(id)?REMOVE_IN_USE:'This save is the one another version of this game uses, so it is not removed unless you choose that. Nothing was changed.', 'in-use');
+  await sweepGame(s, gk);
   const own=(await s.list()).filter(p=>p.startsWith(dir+generation+'.')&&p!==dir+generation+'.json');
+  if(inUse) await s.del(dir+'active.json');   // that version no longer uses it (from here on it is not in use, still kept)
   await s.del(dir+generation+'.json');   // from now on this save is no longer kept
   for(const p of own) await s.del(p);
-  return {removed:'cart', generation, files:own.length+1}; }
-async function removeHeld(store, id, generation, held){
-  const s=await openGame(store, id), gk=gameKey(id), fam=familyKey(id), dir=cartDir(gk, fam), rec=GEN.test(generation||'')?await readGen(s, dir, generation, fam):null;
+  return {removed:'cart', family:fam, generation, files:own.length+1+(inUse?1:0)}; }
+async function removeHeld(store, id, generation, held, {family=null}={}){
+  const fam=familyTarget(id, family), s=await openGame(store, id), gk=gameKey(id), dir=cartDir(gk, fam), rec=GEN.test(generation||'')?await readGen(s, dir, generation, fam):null;
   const h=rec&&rec.held.find(x=>x.held===held); if(!h) fail('This save is not there any more. Nothing was changed.', 'missing');
-  await sweep(s, gk, fam, id.build_content_sha256);
+  await sweepGame(s, gk);
   const rp=dir+generation+'.json', next=enc(Object.assign({}, rec, {held:rec.held.filter(x=>x.held!==held), updated:now()}));
   await admit(s, u=>({files:0, bytes:next.length-(u.size.get(rp)||0)})); await s.put(rp, next);
   try{ await s.del(dir+h.file); }catch(e){}   // a file no record names any more: the next removal clears it if this one did not
-  return {removed:'held', generation, held}; }
-async function removeState(store, id, slot, state, {emptySlot=false}={}){
-  const s=await openGame(store, id), build=id.build_content_sha256, gk=gameKey(id), base=`${GAMES}${gk}/builds/${build}/`;
+  return {removed:'held', family:fam, generation, held}; }
+// a state of a slot, of the running build or (build) of another build of this game: the slot's state in use goes only with that slot
+// emptied (emptySlot); a state of another build is never read or checked against the running build, only removed by its own record
+async function removeState(store, id, slot, state, {emptySlot=false, build=null}={}){
+  const b=buildTarget(id, build), s=await openGame(store, id), gk=gameKey(id), base=`${GAMES}${gk}/builds/${b}/`;
   if(!SLOTS.includes(slot)||!STATE.test(state||'')) fail('This save is not one the player uses. Nothing was changed.', 'name');
-  const rec=await readSlot(s, base, build, slot), e=rec&&rec.generations.find(x=>x.state===state); if(!e) fail('This save is not there any more. Nothing was changed.', 'missing');
+  const rec=await readSlot(s, base, b, slot), e=rec&&rec.generations.find(x=>x.state===state); if(!e) fail('This save is not there any more. Nothing was changed.', 'missing');
   if(rec.active===state&&!emptySlot) fail('This save is the one in its slot, so it is not removed unless the slot is emptied with it. Nothing was changed.', 'in-use');
-  await sweep(s, gk, familyKey(id), build);
+  await sweepGame(s, gk);
   const rp=base+slot+'.json', next=enc(Object.assign({}, rec, {generations:rec.generations.filter(x=>x.state!==state), active:rec.active===state?null:rec.active, updated:now()}));
   await admit(s, u=>({files:0, bytes:next.length-(u.size.get(rp)||0)})); await s.put(rp, next);
   try{ await s.del(base+e.file); }catch(e2){}
-  return {removed:'state', slot, state, emptied:rec.active===state}; }
+  return {removed:'state', build:b, slot, state, emptied:rec.active===state, current:b===id.build_content_sha256}; }
+
+// what a host's Saved Progress screen calls to remove a save (both Windows hosts use this one): the screen passes the family or build of
+// the entry the person chose, exactly as describe() listed it, and the model checks it against that entry's own record. before(): the
+// host's own check (a save still being stored refuses); emptied(slot): the running build's slot was emptied, so its game player reads it again
+function screenRemovals(store, id, {before=null, emptied=null}={}){
+  const pre=async()=>{ if(before) await before(); };
+  return {
+    removeCart: async (family, generation, o)=>{ await pre(); return removeCart(store, id, generation, {family, otherVersionInUse:!!(o&&o.otherVersionInUse)}); },
+    removeHeld: async (family, generation, held)=>{ await pre(); return removeHeld(store, id, generation, held, {family}); },
+    removeState: async (build, slot, state, o)=>{ await pre(); const r=await removeState(store, id, slot, state, {build, emptySlot:!!(o&&o.emptySlot)}); if(r.emptied&&r.current&&emptied) await emptied(slot); return r; },
+  }; }
 
 // the person's preferences that belong to this root (shared by everyone using it), by name; only after the root's own record is checked
 const PREF_NAMES=new Set(['button-pictures']);
@@ -869,6 +899,306 @@ async function planAdoption(items, want, ids){
   return {schema:SCHEMA.journal, id:jid, kind:'adopt-v1', root:want, started:t, state:'started',
     items:items.map(it=>({from:it.from, kind:it.kind, sha256:it.sha256, length:it.length, build:it.build||null, game_key:it.id?gameKey(it.id):'', family:it.id?familyKey(it.id):''})), outputs}; }
 
+
+// ---- moving a Steam edition's Guest progress into a confirmed Steam account ----
+// Two roots of the same game: the Guest root (edition 'guest', one per Windows user, never covered by Steam Cloud) and one account's root
+// (edition 'steam:<SteamID64>'). Each is checked (its record, its game, its edition) before anything in it is read; the account root
+// must be the account the move names. Nothing of another game, region or account is read or written.
+//   moveScan    what Guest holds, entry by entry: what can move (cartridge-save generations with their kept copies, slot states, set-aside
+//               cartridge saves; notes go with their build) and what stays, each with its plain reason code. Progress already moved by
+//               an earlier move whose copies passed verification (and not deleted yet) is not counted again; neither is progress an
+//               unfinished move into another account holds.
+//   offers      the Guest root's own record of offers, per account: a declined set (its digest) is not offered again until Guest holds
+//               new progress; a queued move (accepted during Guest play) is checked again after the next normal start from Steam.
+//   movePlan    the scan against the account: conflicts (both have active progress in the same family or slot, with other bytes), the
+//               slots and families that simply take Guest's progress, and the Button Pictures choices.
+//   moveRun     copy, verify, finish (activation, Button Pictures, the account's receipt) and delete, each step recorded first in a move
+//               journal in Guest (/data/journal/move-<id>.json), so an interruption anywhere is finished from the journal: copies are
+//               found again by their identity and checksum (never imported twice), a pointer is changed only where it is still what the
+//               plan saw, and a Guest entry is deleted only when its account copy reads back with the moved checksum and the Guest entry
+//               is still exactly what was moved (newer Guest progress under the same name is kept). No recovery archive is made.
+//               ok() is asked before every step and every write: a false answer (the confirmed account changed or was lost) stops it.
+const MOVE_SCHEMA='ccs-guest-move/1', OFFERS_SCHEMA='ccs-guest-offers/1', OFFERS=JOURNAL+'guest-offers.json', MOVE_J=/^\/data\/journal\/move-([0-9a-f-]{36})\.json$/;
+const STEAM_ID=/^[1-9][0-9]{16}$/;
+const MOVED_STATES=['verified', 'finished', 'deleting', 'done'];   // a move whose copies passed verification
+const accountEdition=steamId=>{ if(!STEAM_ID.test(steamId||'')) fail('This is not a Steam account the player uses.', 'identity'); return 'steam:'+steamId; };
+// a root opened for a move: its record must say this game and this edition; an empty Guest root (never played) has no record and nothing to move
+async function moveRoot(s, id, edition, {mayBeEmpty=false}={}){
+  const m=await readRec(s, ROOT, SCHEMA.root, 'This save folder\'s record');
+  if(!m){ if(mayBeEmpty&&!(await s.list()).length) return null; fail('This save folder has not been opened for a game yet, so nothing in it is read. Nothing was changed.', 'unbound'); }
+  if(m.kind!=='game'||(m.edition||'local')!==edition) fail('This save folder belongs to another kind of saves, so it is not opened. Nothing was changed.', 'root');
+  if(!sameGameOf(m.game, {game_id:id.game_id, region:id.region, storage_key:id.storage_key||(m.game&&m.game.storage_key)})) fail(CONFLICT_ROOT, 'conflict');
+  return m; }
+async function moveJournals(s){ const out=[];
+  for(const p of await s.list()){ const m=MOVE_J.exec(p); if(!m) continue; const j=json((await s.get(p))||new Uint8Array());
+    if(!isObj(j)||j.schema!==MOVE_SCHEMA||j.id!==m[1]||!STEAM_ID.test(j.account||'')||!Array.isArray(j.items)) fail(DAMAGED('A record of an earlier move'), 'record');
+    out.push(j); }
+  return out; }
+const entryKey=e=>e.kind==='cart'?`cart:${e.family}:${e.gen_id}`:e.kind==='state'?`state:${e.build}:${e.slot}:${e.sha256}`:e.kind==='aside'?`aside:${e.build}:${e.name}:${e.sha256}`:`note:${e.build}:${e.name}`;
+const entryShas=e=>[e.sha256, ...(e.held||[]).map(h=>h.sha256)];
+
+// every entry of Guest, as recorded (nothing converted): {entries, refused, notes, pictures}
+async function guestEntries(s, id){
+  const names=await s.list(), gk=gameKey(id), entries=[], refused=[], notes=[], title=id.title||'';
+  const stay=(slot, why, more)=>refused.push(Object.assign({slot, why}, more||{}));
+  const read=async p=>{ try{ return await s.get(p); }catch(e){ return undefined; } };
+  // other games or regions in this root (never this root's own): they stay
+  const other=new Set(); for(const p of names){ const m=/^\/data\/games\/([^/]+)\//.exec(p); if(m&&m[1]!==gk) other.add(m[1]); }
+  for(const k of other) stay(null, 'region', {game_key:k});
+  const mine=names.filter(p=>p.startsWith(`${GAMES}${gk}/`));
+  if(mine.length){ const cur=await readRec(s, `${GAMES}${gk}/identity.json`, SCHEMA.identity, 'This game\'s save record').catch(()=>null);
+    if(!cur||!sameIdentity(cur, identityOf(id))){ stay(null, 'region', {game_key:gk}); return {entries, refused, notes, pictures:await guestPictures(s)}; } }
+  // files this player did not write: they stay, unread
+  for(const p of mine) if(!OWN_GAME.test(p)&&!p.endsWith('.writing')) stay(null, 'format', {path:p.slice(6)});
+  // cartridge saves, per family
+  const fams=new Set(); for(const p of mine){ const m=/^\/data\/games\/[^/]+\/cart\/([^/]+)\//.exec(p); if(m) fams.add(m[1]); }
+  for(const fam of fams){ const dir=cartDir(gk, fam);
+    if(!FAM.test(fam)){ stay('cart', 'family', {family:fam}); continue; }
+    let act=null; try{ act=await activeOf(s, dir); }catch(e){ stay('cart', 'family', {family:fam}); continue; }
+    for(const p of names){ const m=/^(g[0-9]{6})\.json$/.exec(p.startsWith(dir)?p.slice(dir.length):''); if(!m) continue;
+      const rb=await read(p); if(rb===undefined||rb===null){ stay('cart', 'read', {family:fam, generation:m[1]}); continue; }
+      const r=json(rb); if(!isObj(r)||r.schema!==SCHEMA.gen||!validGen(r, m[1], fam)||r.game_key!==gk){ stay('cart', 'family', {family:fam, generation:m[1]}); continue; }
+      const b=await read(dir+r.file); if(!b){ stay('cart', 'read', {family:fam, generation:r.generation}); continue; }
+      if(b.length!==r.length||(await sha256(b))!==r.sha256){ stay('cart', 'integrity', {family:fam, generation:r.generation}); continue; }
+      const held=[]; let bad=null;
+      for(const h of r.held){ const hb=await read(dir+h.file); if(!hb){ bad='read'; break; } if(hb.length!==h.length||(await sha256(hb))!==h.sha256){ bad='integrity'; break; } held.push({held:h.held, file:h.file, sha256:h.sha256, length:h.length, from:h.from||null}); }
+      if(bad){ stay('cart', bad, {family:fam, generation:r.generation}); continue; }
+      entries.push({kind:'cart', family:fam, generation:r.generation, gen_id:r.gen_id, version:r.version, file:r.file, sha256:r.sha256, length:r.length, layout:r.layout, build:r.build.content_sha256,
+        recorded:r.updated||r.created||null, active:act===r.generation, held, rec_sha:await sha256(rb)}); } }
+  // slot states and per-build files, per build
+  const builds=new Set(); for(const p of mine){ const m=/^\/data\/games\/[^/]+\/builds\/([^/]+)\//.exec(p); if(m) builds.add(m[1]); }
+  for(const b of builds){ const base=`${GAMES}${gk}/builds/${b}/`;
+    if(!SHA.test(b)){ stay(null, 'state', {build:b}); continue; }
+    for(const slot of SLOTS){ const p=base+slot+'.json'; if(!names.includes(p)) continue;
+      const rb=await read(p); if(!rb){ stay(slot, 'read', {build:b}); continue; }
+      const r=json(rb); if(!isObj(r)||r.schema!==SCHEMA.slot||!validSlot(r, b, slot)){ stay(slot, 'state', {build:b}); continue; }
+      for(const x of r.generations){ const sb=await read(base+x.file); if(!sb){ stay(slot, 'read', {build:b, state:x.state}); continue; }
+        if(sb.length!==x.length||(await sha256(sb))!==x.sha256){ stay(slot, 'integrity', {build:b, state:x.state}); continue; }
+        try{ stateCheck(sb, b); }catch(e){ stay(slot, 'state', {build:b, state:x.state}); continue; }
+        entries.push({kind:'state', build:b, slot, state:x.state, file:x.file, sha256:x.sha256, length:x.length, recorded:x.written||(x.header&&x.header.created)||null, active:r.active===x.state}); } }
+    for(const p of names){ if(!p.startsWith(base)) continue; const n=p.slice(base.length);
+      if(ASIDE.test(n)){ const ab=await read(p); if(!ab){ stay('cart', 'read', {build:b, name:n}); continue; } entries.push({kind:'aside', build:b, name:n, sha256:await sha256(ab), length:ab.length, recorded:null}); }
+      else if(NOTE.test(n)){ const nb=await read(p); if(nb) notes.push({kind:'note', build:b, name:n, sha256:await sha256(nb), length:nb.length}); } } }
+  return {entries, refused, notes, pictures:await guestPictures(s)}; }
+async function guestPictures(s){ const p=PREFS+'button-pictures.json', b=await s.get(p); if(!b) return null; const r=json(b);
+  return isObj(r)&&r.schema==='ccs-pref/1'&&typeof r.value==='string'?{value:r.value, sha256:await sha256(b)}:null; }
+
+// what Guest holds for a move into steamId (or, without steamId, for any account): entries already moved by an earlier verified move
+// (and still here), or held by an unfinished move into another account, are left out; digest names the set
+async function moveScan(guestStore, id, {steamId=null}={}){
+  checkIdentity(id); const g=S(guestStore), root=await moveRoot(g, id, 'guest', {mayBeEmpty:true});
+  if(!root) return {empty:true, entries:[], refused:[], notes:[], pictures:null, digest:null, journals:[]};
+  const all=await guestEntries(g, id), journals=await moveJournals(g), taken=new Set();
+  for(const j of journals){ if(j.state==='done'||j.state==='abandoned') continue;
+    if(j.account!==steamId||MOVED_STATES.includes(j.state)) for(const it of j.items) if(it.deleted!=='yes') for(const sha of entryShas(it.from)) taken.add(entryKey(it.from)+'|'+sha); }
+  const entries=all.entries.filter(e=>!entryShas(e).every(sha=>taken.has(entryKey(e)+'|'+sha)));
+  const digest=entries.length?await sha256(enc(entries.map(e=>entryKey(e)+'|'+entryShas(e).join(',')).sort().join('\n'))):null;
+  return {empty:!all.entries.length&&!all.refused.length, entries, refused:all.refused, notes:all.notes, pictures:all.pictures, digest, journals}; }
+
+// ---- the offers record (Guest's own; one entry per account that Steam confirmed while Guest progress existed) ----
+async function offersRead(s){ const r=await readRec(s, OFFERS, OFFERS_SCHEMA, 'The record of move offers'); return r&&isObj(r.accounts)?r:{schema:OFFERS_SCHEMA, accounts:{}}; }
+async function offerState(guestStore, id, steamId){
+  checkIdentity(id); accountEdition(steamId); const g=S(guestStore); if(!(await moveRoot(g, id, 'guest', {mayBeEmpty:true}))) return {offer:false, queued:false, digest:null};
+  const scan=await moveScan(guestStore, id, {steamId}), o=(await offersRead(g)).accounts[steamId]||{};
+  const open=scan.journals.filter(j=>j.account===steamId&&j.state!=='done'&&j.state!=='abandoned').map(j=>j.id);
+  return {offer:!!scan.digest&&o.declined!==scan.digest&&!o.queued&&!open.length, queued:!!o.queued, digest:scan.digest, open}; }
+// what='declined' (the unchanged set is not offered again to this account), 'queued' (checked again after the next normal start from
+// Steam), 'clear' (the queued move was carried out or canceled)
+async function offerSet(guestStore, id, steamId, what, digest){
+  checkIdentity(id); accountEdition(steamId); const g=S(guestStore); await moveRoot(g, id, 'guest');
+  const r=await offersRead(g), o=Object.assign({}, r.accounts[steamId]||{});
+  if(what==='declined'){ o.declined=digest||null; delete o.queued; } else if(what==='queued'){ o.queued={digest:digest||null, at:now()}; } else if(what==='clear'){ delete o.queued; } else fail('Not an offer record.', 'name');
+  r.accounts=Object.assign({}, r.accounts, {[steamId]:Object.assign(o, {updated:now()})}); const b=enc(r);
+  await admit(g, u=>({files:u.size.has(OFFERS)?0:1, bytes:b.length-(u.size.get(OFFERS)||0)})); await g.put(OFFERS, b); return o; }
+
+// ---- the plan: Guest against the account ----
+async function movePlan(guestStore, accountStore, id, steamId){
+  checkIdentity(id); const ed=accountEdition(steamId), a=S(accountStore);
+  await moveRoot(a, id, ed);
+  const scan=await moveScan(guestStore, id, {steamId}), gk=gameKey(id);
+  const open=scan.journals.find(j=>j.account===steamId&&j.state!=='done'&&j.state!=='abandoned')||null;
+  const conflicts=[], fills=[];
+  for(const e of scan.entries){ if(!e.active) continue;
+    if(e.kind==='cart'){ const dir=cartDir(gk, e.family), cur=await activeOf(a, dir); let rec=cur?await readGen(a, dir, cur, e.family):null;
+      if(!rec){ fills.push({kind:'cart', family:e.family, key:entryKey(e), before:null}); continue; }
+      // the account's ACTIVE bytes decide: Guest's bytes kept beside it in history are not what the account plays from
+      if(rec.sha256===e.sha256) continue;   // the account already plays from these bytes: nothing to choose
+      conflicts.push({kind:'cart', family:e.family, key:entryKey(e), before:cartSnap(cur, rec), account:{generation:cur, recorded:rec.updated||rec.created||null}, guest:{generation:e.generation, recorded:e.recorded}}); }
+    else if(e.kind==='state'){ const base=`${GAMES}${gk}/builds/${e.build}/`, rec=await readSlot(a, base, e.build, e.slot), cur=rec&&rec.active?rec.generations.find(x=>x.state===rec.active):null;
+      if(!cur){ fills.push({kind:'state', build:e.build, slot:e.slot, key:entryKey(e), before:null}); continue; }
+      if(cur.sha256===e.sha256) continue;
+      conflicts.push({kind:'state', build:e.build, slot:e.slot, key:entryKey(e), before:{state:cur.state, sha256:cur.sha256}, account:{state:cur.state, recorded:cur.written||(cur.header&&cur.header.created)||null}, guest:{state:e.state, recorded:e.recorded}}); } }
+  const ap=await (async()=>{ const b=await a.get(PREFS+'button-pictures.json'); if(!b) return null; const r=json(b); return isObj(r)&&typeof r.value==='string'?r.value:null; })();
+  const gp=scan.pictures?scan.pictures.value:null;
+  const pictures={guest:gp, account:ap, question:gp!==null&&ap!==null&&gp!==ap, equal:gp!==null&&gp===ap};
+  return {account:steamId, game_key:gk, entries:scan.entries, notes:scan.notes, refused:scan.refused, empty:scan.empty, digest:scan.digest, conflicts, fills, pictures, open,
+    done:scan.journals.filter(j=>j.account===steamId&&j.state==='done').map(j=>j.id)}; }   // moves into this account that finished (a retry after an error that came once the move had finished finds it here)
+
+// ---- carrying it out ----
+// choices: {<conflict key>: 'guest' | 'account'} (the account's stays active unless 'guest'); pictures: 'guest' | 'account' (the question's
+// answer; without a question, Guest's choice moves only when the account has none, and an equal one is recorded as moved).
+// stage(name): 'copy' | 'verify' | 'finish' | 'delete'. Returns {state:'done'|'incomplete', journal, kept_newer, stayed}.
+// An error carries the move's journal ID (e.journal): a retry whose plan lists it in done finds that the move finished after all.
+// Every storage operation of a move, in Guest and in the account (the helpers below included: copies, verification, pointers, Button
+// Pictures, the receipt, deletions, cleanup, the journal and the offers record) first asks ok(): once the confirmed account is lost or
+// changed, the operation already running finishes and nothing after it is read, written or deleted; the move stops with 'account-changed'
+// and its journal stays as it was last written, for the same account to finish. A move is never reported done after such a loss.
+async function moveRun(guestStore, accountStore, id, plan, opts={}){
+  const ok=typeof opts.ok==='function'?opts.ok:()=>true, ctx={};
+  const lost=()=>fail('The account changed, so the move stopped.', 'account-changed');
+  const guarded=s=>{ if(!s) return s; const w={list:()=>{ if(!ok()) lost(); return s.list(); }, get:p=>{ if(!ok()) lost(); return s.get(p); }, apply:j=>{ if(!ok()) lost(); return s.apply(j); }};
+    if(typeof s.limits==='function') w.limits=()=>s.limits(); if(typeof s.lockState==='function') w.lockState=p=>s.lockState(p); return w; };
+  try{ const r=await moveRunIn(guarded(guestStore), guarded(accountStore), id, plan, Object.assign({}, opts, {ok}), ctx); if(!ok()) lost(); return r; }
+  catch(e){ if(e&&typeof e==='object'&&ctx.journal) try{ e.journal=ctx.journal; }catch(x){} throw e; } }
+const keepLost=e=>{ if(e&&e.code==='account-changed') throw e; };
+// what the account played from when the person chose: a cartridge save's pointer, its generation's ID, version and bytes
+const cartSnap=(cur, rec)=>cur&&rec?{generation:cur, gen_id:rec.gen_id, version:rec.version, sha256:rec.sha256}:null;
+async function moveRunIn(guestStore, accountStore, id, plan, {choices={}, pictures=null, ok=()=>true, stage=()=>{}}, ctx){
+  checkIdentity(id); const g=S(guestStore), a=S(accountStore), ed=accountEdition(plan.account), gk=gameKey(id);
+  const guard=()=>{ if(!ok()) fail('The account changed, so the move stopped.', 'account-changed'); };
+  guard(); await moveRoot(g, id, 'guest'); await moveRoot(a, id, ed);
+  let j=plan.open;
+  if(!j){
+    if(!plan.entries.length) fail('There is no guest progress to move.', 'empty');
+    const pic=plan.pictures, move=pic.guest!==null&&(pic.account===null||(pic.question&&pictures==='guest'));
+    j={schema:MOVE_SCHEMA, id:uuid(), account:plan.account, game_key:gk, started:now(), state:'copying',
+      items:plan.entries.concat(plan.notes.filter(n=>plan.entries.some(e=>e.kind==='state'&&e.build===n.build))).map(e=>({key:entryKey(e), from:e, to:null, deleted:null})),
+      targets:plan.fills.map(f=>Object.assign({}, f, {use:'guest'})).concat(plan.conflicts.map(c=>({kind:c.kind, family:c.family, build:c.build, slot:c.slot, key:c.key, before:c.before, use:choices[c.key]==='guest'?'guest':'account'}))),
+      pictures:{guest:pic.guest, guest_sha:null, account:pic.account, move, equal:pic.equal, result:null}};
+    ctx.journal=j.id; const gpb=pic.guest!==null?await g.get(PREFS+'button-pictures.json'):null; j.pictures.guest_sha=gpb?await sha256(gpb):null;
+    // room for the whole move in the account, with the reserve every addition of history keeps
+    const need={files:j.items.reduce((n, it)=>n+2+(it.from.held||[]).length, 0)+3, bytes:j.items.reduce((n, it)=>n+(it.from.length||0)+(it.from.held||[]).reduce((m, h)=>m+h.length, 0)+2048, 0)+8192};
+    await admit(a, need, {growth:true, why:'The account\'s save folder has no room for this guest progress, so nothing was moved. Your guest progress has not been deleted.'});
+    await journalPut(g, j); }
+  else if(j.account!==plan.account) fail('This move belongs to another account.', 'account-changed');
+  ctx.journal=j.id;
+  const save=()=>journalPut(g, j);
+  // 1. copy: each item into the account, found again by its identity and checksum when an earlier attempt already copied it
+  if(j.state==='copying'){ stage('copy');
+    for(const it of j.items){ guard(); await copyItem(g, a, id, gk, j, it); guard(); }
+    j.state='copied'; await save(); }
+  // 2. verify: every account copy read back with the moved checksum
+  if(j.state==='copied'){ stage('verify');
+    for(const it of j.items){ guard(); it.to=await findCopy(a, gk, it.from, true); if(!it.to&&it.from.kind!=='note') fail('An account copy did not pass verification, so the move stopped. Your guest progress has not been deleted.', 'verify'); }
+    guard(); j.state='verified'; j.verified=now(); await save(); }
+  // 3. finish: the active choices (only where the account's pointer is still what the plan saw), Button Pictures, the account's receipt
+  if(j.state==='verified'){ stage('finish');
+    for(const t of j.targets){ guard(); if(t.use!=='guest') continue; const it=j.items.find(x=>x.key===t.key); if(!it||!it.to) continue; t.result=await activate(a, id, gk, t, it); }
+    // Button Pictures: Guest's choice is written only while the account's own is still what the plan saw (none, or the one the person
+    // chose against); a choice the account made since stays, and Guest's then stays in Guest
+    if(j.pictures.move&&!j.pictures.result){ guard(); const p=PREFS+'button-pictures.json', b=enc({schema:'ccs-pref/1', name:'button-pictures', value:j.pictures.guest, updated:now()}), cur=await a.get(p);
+      const curV=cur?(json(cur)||{}).value:null;
+      if(curV===j.pictures.guest) j.pictures.result='moved';
+      else if((curV===undefined?null:curV)!==j.pictures.account) j.pictures.result='kept-account-changed';
+      else { await admit(a, u=>({files:u.size.has(p)?0:1, bytes:b.length-(u.size.get(p)||0)})); await a.put(p, b); j.pictures.result='moved'; } }
+    guard(); const rp=JOURNAL+'receipt-'+j.id+'.json';
+    if(!(await a.get(rp))){ const r=enc({schema:SCHEMA.receipt, id:j.id, kind:'guest-move', from:{edition:'guest'}, to:{edition:ed}, started:j.started, state:'done', done:now(),
+        items:j.items.filter(it=>it.to).map(it=>({key:it.key, kind:it.from.kind, sha256:it.from.sha256, to:it.to})), active:j.targets.map(t=>({key:t.key, use:t.use, result:t.result||null})), button_pictures:j.pictures.result==='moved'?j.pictures.guest:null});
+      await admit(a, {files:1, bytes:r.length}); await a.put(rp, r); }
+    j.state='finished'; j.finished=now(); await save(); }
+  // 4. delete: each Guest entry whose account copy reads back and which is still exactly what was moved
+  if(j.state==='finished'||j.state==='deleting'){ stage('delete'); if(j.state!=='deleting'){ j.state='deleting'; await save(); }
+    let left=0;
+    for(const it of j.items){ if(it.deleted) continue; guard();
+      try{ it.deleted=await deleteItem(g, a, gk, it, j); delete it.failed; }catch(e){ keepLost(e); it.failed=String((e&&e.code)||'error').slice(0,40); left++; } }   // the reason is kept in the journal for the next attempt's record
+    // Guest's choice goes only when the account now holds the same choice (moved, or equal and recorded as moved)
+    if(j.pictures.guest!==null&&!j.pictures.deleted&&(j.pictures.move||j.pictures.equal)){ guard();
+      try{ const p=PREFS+'button-pictures.json', cur=await g.get(p), acc=await a.get(p), accV=acc?(json(acc)||{}).value:null;
+        if(!cur) j.pictures.deleted='gone';
+        else if((await sha256(cur))!==j.pictures.guest_sha) j.pictures.deleted='kept-newer';
+        else if(j.pictures.result==='kept-account-changed'||accV!==j.pictures.guest) j.pictures.deleted='not-moved';
+        else { await g.del(p); j.pictures.deleted='yes'; } }catch(e){ keepLost(e); left++; } }
+    try{ await sweepGame(g, gk); }catch(e){ keepLost(e); }
+    if(!left){ j.state='done'; j.done=now(); }
+    await save();
+    if(left) return {state:'incomplete', journal:j.id, left}; }
+  try{ await offerSet(guestStore, id, j.account, 'clear'); }catch(e){ keepLost(e); }
+  return {state:'done', journal:j.id, kept_newer:j.items.filter(it=>it.deleted==='kept-newer').length+(j.pictures.deleted==='kept-newer'?1:0),
+    kept_account:j.targets.filter(t=>t.result==='kept-account-changed').length+(j.pictures.result==='kept-account-changed'?1:0)}; }
+async function journalPut(g, j){ const p=JOURNAL+'move-'+j.id+'.json', b=enc(j); await admit(g, u=>({files:u.size.has(p)?0:1, bytes:b.length-(u.size.get(p)||0)})); await g.put(p, b); }
+
+// one item into the account (history only: nothing is made active here)
+async function copyItem(g, a, id, gk, j, it){
+  const e=it.from, src={kind:'guest-move', move:j.id};
+  if(await findCopy(a, gk, e, false)) return;   // already there: an earlier attempt of this move, or this same generation (same ID) with these bytes
+  const bytesOf=async (p, sha)=>{ const b=await g.get(p); if(!b||(await sha256(b))!==sha) fail('A guest save changed or could not be read while it was being moved, so the move stopped. Your guest progress has not been deleted.', 'source'); return b; };
+  await checkGame(a, id, true);
+  if(e.kind==='cart'){ const dir=cartDir(gk, e.family), recs=await gensOf(a, await a.list(), dir, e.family); let r=recs.find(x=>x.gen_id===e.gen_id);
+    const main=await bytesOf(cartDir(gk, e.family)+e.file, e.sha256);
+    if(!r) r=await addGeneration(a, gk, e.family, main, {id, gen_id:e.gen_id, version:e.version, layout:e.layout, build:e.build, source:Object.assign({from_generation:e.generation, from_version:e.version}, src), activate:false, admitted:true});
+    else if(!knownShas(r).has(e.sha256)) r=(await addHeld(a, gk, e.family, r.generation, main, Object.assign({from:{generation:e.generation, version:e.version}, why:'differs'}, src), {admitted:true})).rec;
+    for(const h of e.held){ const hb=await bytesOf(cartDir(gk, e.family)+h.file, h.sha256); r=(await addHeld(a, gk, e.family, r.generation, hb, Object.assign({from:h.from, why:'held-at-source'}, src), {admitted:true})).rec; }
+    return; }
+  const base=`${GAMES}${gk}/builds/${e.build}/`, b=await bytesOf(base+(e.kind==='state'?e.file:e.name), e.sha256);
+  if(e.kind==='state'){ await commitState(a, base, e.build, e.slot, b, Object.assign({from_state:e.state}, src), {activate:false, admitted:true}); return; }
+  if(e.kind==='note'){ await putChecked(a, base+e.name, b, e.sha256); return; }
+  // a set-aside cartridge save: its own name, or the next free one
+  const names=new Set(await a.list()), stem=e.name.replace(/(-[0-9]{1,2})?\.sav$/,'');
+  for(const n of [e.name, ...Array.from({length:99}, (_, i)=>`${stem}-${i+1}.sav`)]) if(!names.has(base+n)){ await putChecked(a, base+n, b, e.sha256); return; }
+  fail('This game has too many set-aside cartridge saves to add another, so the move stopped. Your guest progress has not been deleted.', 'bounds'); }
+// where the account keeps an item's bytes, or null; read back (its checksum computed from the bytes) when check is set
+async function findCopy(a, gk, e, check){
+  const ok=async (p, sha)=>{ if(!check) return true; const b=await a.get(p); return !!b&&(await sha256(b))===sha; };
+  // a cartridge-save generation is found only under its own generation ID: another generation with equal bytes is not this one (both stay)
+  if(e.kind==='cart'){ const dir=cartDir(gk, e.family); let recs; try{ recs=await gensOf(a, await a.list(), dir, e.family); }catch(x){ keepLost(x); return null; }
+    const r=recs.find(x=>x.gen_id===e.gen_id); if(!r) return null;
+    const where=sha=>sha===r.sha256?r.file:((r.held.find(h=>h.sha256===sha)||{}).file)||null, main=where(e.sha256);
+    if(!main||!(await ok(dir+main, e.sha256))) return null;
+    for(const h of e.held){ const f=where(h.sha256); if(!f||!(await ok(dir+f, h.sha256))) return null; }
+    return {generation:r.generation, file:main}; }
+  const base=`${GAMES}${gk}/builds/${e.build}/`;
+  if(e.kind==='state'){ const rec=await readSlot(a, base, e.build, e.slot).catch(x=>{ keepLost(x); return null; }), x=rec&&rec.generations.find(y=>y.sha256===e.sha256&&y.length===e.length); return x&&await ok(base+x.file, e.sha256)?{state:x.state, file:x.file}:null; }
+  if(e.kind==='note'){ const b=await a.get(base+e.name); return b?{name:e.name, same:(await sha256(b))===e.sha256}:null; }
+  for(const p of await a.list()){ if(!p.startsWith(base)||!ASIDE.test(p.slice(base.length))) continue; const b=await a.get(p); if(b&&(await sha256(b))===e.sha256) return {name:p.slice(base.length)}; }
+  return null; }
+// a family's or slot's active choice: changed only where what the account plays from is still exactly what the plan saw when the person
+// chose (for a cartridge save: its pointer, generation ID, version and bytes; for a slot: its state and bytes). Anything the account
+// saved since stays in use, and the moved copy stays in history. Done when the account already plays from the moved bytes, so a retry
+// never acts twice. A precondition recorded as a bare name (journals written before the snapshot existed) says nothing about the bytes or
+// version the person saw, so it never authorizes replacing what the account plays from: the account's current choice stays (the moved copy
+// stays in history), unless the account already plays from the moved bytes.
+const sameCart=(b, cur, crec)=>b===null||b===undefined?!cur:typeof b==='string'?false:!!crec&&cur===b.generation&&crec.gen_id===b.gen_id&&crec.version===b.version&&crec.sha256===b.sha256;
+const sameSlot=(b, rec)=>{ const cur=rec&&rec.active?rec.generations.find(x=>x.state===rec.active):null; return b===null||b===undefined?!cur:typeof b==='string'?false:!!cur&&cur.state===b.state&&cur.sha256===b.sha256; };
+async function activate(a, id, gk, t, it){
+  const e=it.from;
+  if(t.kind==='cart'){ const dir=cartDir(gk, t.family), cur=await activeOf(a, dir), crec=cur?await readGen(a, dir, cur, t.family):null;
+    if(crec&&crec.sha256===e.sha256) return 'active';
+    if(!sameCart(t.before, cur, crec)) return 'kept-account-changed';
+    const r=await readGen(a, dir, it.to.generation, t.family); if(!r) fail('An account copy is not there now, so the move stopped. Your guest progress has not been deleted.', 'verify');
+    if(r.sha256===e.sha256){ const ptr=enc({schema:SCHEMA.active, generation:r.generation, updated:now()}); await admit(a, u=>({files:u.size.has(dir+'active.json')?0:1, bytes:ptr.length-(u.size.get(dir+'active.json')||0)})); await a.put(dir+'active.json', ptr); return 'active'; }
+    // the account keeps these bytes beside a generation of its own (same generation ID, other bytes): chosen, they become a generation of
+    // their own, as Play From This Save does with a kept copy; the generation and the copy stay as they are
+    const h=r.held.find(x=>x.sha256===e.sha256), hb=h?await a.get(dir+h.file):null;
+    if(!hb||(await sha256(hb))!==e.sha256) fail('An account copy did not pass verification, so the move stopped. Your guest progress has not been deleted.', 'verify');
+    await addGeneration(a, gk, t.family, hb, {id, layout:e.layout, build:e.build, source:{kind:'guest-move', from:{generation:r.generation, held:h.held}}, activate:true}); return 'active'; }
+  const base=`${GAMES}${gk}/builds/${t.build}/`, rp=base+t.slot+'.json', rec=await readSlot(a, base, t.build, t.slot); if(!rec) return 'missing';
+  const curE=rec.active?rec.generations.find(x=>x.state===rec.active):null; if(curE&&curE.sha256===e.sha256) return 'active'; if(!sameSlot(t.before, rec)) return 'kept-account-changed';
+  const next=enc(Object.assign({}, rec, {active:it.to.state, updated:now()})); await admit(a, u=>({files:0, bytes:next.length-(u.size.get(rp)||0)})); await a.put(rp, next); return 'active'; }
+// a moved Guest entry, deleted only when its account copy reads back and the Guest entry is still exactly what was moved
+async function deleteItem(g, a, gk, it, j){
+  const e=it.from;
+  if(e.kind!=='note'&&!(await findCopy(a, gk, e, true))) fail('An account copy is not readable now, so its guest entry was kept.', 'verify');
+  if(e.kind==='cart'){ const dir=cartDir(gk, e.family), rp=dir+e.generation+'.json', rb=await g.get(rp); if(!rb) return 'gone';
+    const r=json(rb); if(!isObj(r)||r.gen_id!==e.gen_id||r.sha256!==e.sha256||r.held.length!==e.held.length||r.held.some((h, i)=>h.sha256!==e.held[i].sha256)) return 'kept-newer';
+    const own=(await g.list()).filter(p=>p.startsWith(dir+e.generation+'.')&&p!==rp);
+    if((await activeOf(g, dir))===e.generation) await g.del(dir+'active.json');
+    await g.del(rp); for(const p of own) await g.del(p); return 'yes'; }
+  const base=`${GAMES}${gk}/builds/${e.build}/`;
+  if(e.kind==='state'){ const rp=base+e.slot+'.json', rec=await readSlot(g, base, e.build, e.slot); const x=rec&&rec.generations.find(y=>y.state===e.state);
+    if(!x) return 'gone'; if(x.sha256!==e.sha256) return 'kept-newer';
+    const rest=rec.generations.filter(y=>y.state!==e.state);
+    if(rest.length){ await g.put(rp, enc(Object.assign({}, rec, {generations:rest, active:rec.active===e.state?null:rec.active, updated:now()}))); } else await g.del(rp);
+    await g.del(base+e.file); return 'yes'; }
+  const p=base+e.name, b=await g.get(p); if(!b) return 'gone'; if((await sha256(b))!==e.sha256) return 'kept-newer';
+  if(e.kind==='note'){ if(!it.to||!it.to.same) return 'not-moved';   // the account kept its own note: this one stays
+    const states=(await g.list()).some(q=>q.startsWith(base)&&/^(slot[1-4]|continue)\.json$/.test(q.slice(base.length))); if(states) return 'kept-with-states'; }
+  await g.del(p); return 'yes'; }
+// an unfinished move into this account: its stage, for the screens ('copying'/'copied'/'verified': not finished, nothing deleted yet;
+// 'finished'/'deleting': the account's copies passed verification, some Guest entries were not deleted yet)
+async function moveOpen(guestStore, id, steamId){ checkIdentity(id); accountEdition(steamId); const g=S(guestStore); if(!(await moveRoot(g, id, 'guest', {mayBeEmpty:true}))) return null;
+  const j=(await moveJournals(g)).find(x=>x.account===steamId&&x.state!=='done'&&x.state!=='abandoned'); return j?{id:j.id, state:j.state, verified:MOVED_STATES.includes(j.state), journal:j}:null; }
+
 return {BUNDLE, BUNDLE_V1, SaveError, LIMITS, STORE_LIMITS, reserveOf, gameKey, familyKey, bindRoot, adoptLegacy, cartDecision, session, describe, exportBundle, importBundle, transfer,
-  useCart, useHeld, useState, removeCart, removeHeld, removeState, prefGet, prefSet, usage, catchUp, openLibraryGame, LIBRARY, zipRead, zipWrite, crc32, sha256, stateCheck};
+  moveScan, movePlan, moveRun, moveOpen, offerState, offerSet,
+  useCart, useHeld, useState, removeCart, removeHeld, removeState, screenRemovals, prefGet, prefSet, usage, catchUp, openLibraryGame, LIBRARY, zipRead, zipWrite, crc32, sha256, stateCheck};
 });

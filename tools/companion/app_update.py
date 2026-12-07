@@ -14,6 +14,12 @@ also holds (installed as workbench/CCS-Console-Workbench.exe), so both installed
 Cart Studio update. A bundle whose Workbench is older than the installed one, or a production bundle carrying a preview Workbench, is not
 offered. An answer that cannot be read, is incomplete or names another product or channel is "could not check", never "up to date".
 
+Which installer: a release has three Setups with the same Classic Cart Studio (installer.iss Edition): ClassicCartStudio-Setup-<v>-x64.exe
+(Intel/AMD Windows) and -arm64.exe (Windows on Arm), each a few hundred MB, and the complete offline ClassicCartStudio-Setup-<v>.exe for
+both (it also carries Microsoft's large prerequisite installers). An installed app already has those prerequisites, so it takes the Setup
+for this computer's own architecture (native_arch(): Windows on Arm runs this app as an x64 program, so the process's own architecture is
+not the answer), and the offline Setup only from a release that has no Setup for it.
+
 How it is installed: a production release (or a signed preview) is installed in place: the installer is kept in this app's data folder
 (never in the program folder, which the installer replaces); before it runs, its size and SHA-256 must equal what the release's
 SHA256SUMS.txt and build-info.json give for it, and it is read again at the moment it runs. It runs quietly with /CCSUPDATE=1: it waits
@@ -105,18 +111,53 @@ def _norm(b):
     return (b or b"").lstrip(b"\xef\xbb\xbf").replace(b"\r\n", b"\n").strip()
 
 
-def _assets(entry, vs):
-    """the release's own files for version vs (from its stream entry), each at its fixed download address, or None"""
-    want = {"exe": f"ClassicCartStudio-Setup-{vs}.exe", "sums": "SHA256SUMS.txt", "info": "build-info.json"}
-    out = {}
+def native_arch():
+    """this computer's own architecture: "arm64" on Windows on Arm (where this app runs as an x64 program), "x64" otherwise
+    (IsWow64Process2's native machine; "x64" when Windows cannot say)"""
+    if os.name != "nt": return "x64"
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        f = k.IsWow64Process2; f.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.USHORT), ctypes.POINTER(wintypes.USHORT)]; f.restype = wintypes.BOOL
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        pm, nm = wintypes.USHORT(), wintypes.USHORT()
+        if f(k.GetCurrentProcess(), ctypes.byref(pm), ctypes.byref(nm)): return "arm64" if nm.value == 0xAA64 else "x64"
+    except Exception: pass
+    return "x64"
+
+
+def _assets(entry, vs, arch=None):
+    """the release's own files for version vs (from its stream entry), each at its fixed download address, or None. "exe" is the Setup
+    for this computer's architecture when the release has one, else its complete offline Setup."""
+    arch = arch or native_arch()
+    want = {"sums": "SHA256SUMS.txt", "info": "build-info.json"}
+    setups = [f"ClassicCartStudio-Setup-{vs}-{arch}.exe", f"ClassicCartStudio-Setup-{vs}.exe"]
+    out, found = {}, {}
     for a in entry.get("files") or []:
         if not isinstance(a, dict): continue
         n, u = str(a.get("name") or ""), str(a.get("url") or "")
         if not u.startswith(f"{DL}v{vs}/"): continue
         for k, w in want.items():
             if n == w: out[k] = {"name": n, "url": u, "size": int(a.get("size") or 0)}
+        if n in setups: found[n] = {"name": n, "url": u, "size": int(a.get("size") or 0)}
         if re.fullmatch(r"ClassicCartStudio-Installation-Terms-\d+(\.\d+)*\.txt", n): out["terms"] = {"name": n, "url": u, "size": int(a.get("size") or 0)}
-    return out if all(k in out for k in want) else None
+    exe = next((found[n] for n in setups if n in found), None)
+    if exe is None or not all(k in out for k in want): return None
+    out["exe"] = exe
+    return out
+
+
+def _described(info, vs, name, want_sha, size):
+    """True when the release's build information describes this Setup exactly: its "setups" record for the edition the name says (from
+    0.13.0), or the single "installer" an earlier release names"""
+    if str(info.get("version")) != vs: return False
+    ups = info.get("setups")
+    if isinstance(ups, dict):
+        ed = next((k for k in ("x64", "arm64") if name == f"ClassicCartStudio-Setup-{vs}-{k}.exe"), "offline")
+        r = ups.get(ed)
+        return isinstance(r, dict) and r.get("name") == name and str(r.get("sha256", "")).lower() == want_sha and int(r.get("size") or -1) == size
+    return str(info.get("installer")) == name and str(info.get("sha256", "")).lower() == want_sha and int(info.get("size") or -1) == size
 
 
 def _file_version(path):
@@ -226,7 +267,7 @@ def _download(data_path):
         sums = _get(a["sums"]["url"], 30).decode("utf-8", "replace"); info = json.loads(_get(a["info"]["url"], 30).decode("utf-8"))
         line = re.search(r"(?m)^([0-9a-fA-F]{64})\s+\*?" + re.escape(a["exe"]["name"]) + r"\s*$", sums)
         want = line.group(1).lower() if line else ""
-        if not want or str(info.get("version")) != vs or str(info.get("installer")) != a["exe"]["name"] or str(info.get("sha256", "")).lower() != want or int(info.get("size") or -1) != a["exe"]["size"]:
+        if not want or not _described(info, vs, a["exe"]["name"], want, a["exe"]["size"]):
             raise ValueError("The release's checksums do not describe its installer.")
         part = os.path.join(d, a["exe"]["name"] + ".part")
         def prog(done, total):

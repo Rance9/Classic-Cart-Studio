@@ -2,7 +2,7 @@
 // covers the page, its dialogs or a wizard's buttons. Left: the open collection and its game count, as the page reports them; the middle
 // stays empty (progress belongs to the page's own windows); right: this program's running version (App.VersionLabel) and Check for Updates.
 //
-//   Collection: My Collection · Games: 23                                v0.12.0 (Preview) · Check for Updates
+//   Collection: My Collection · Games: 23                                v0.13.0 (Preview) · Check for Updates
 //
 // The name has no width limit of its own: the empty middle gives its room to the name first, and the name is shortened (an ellipsis; the full
 // name is the item's tooltip and its spoken name) only when "Collection: <name> · Games: N", the normal gap and "v<version> · Check for

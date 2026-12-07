@@ -155,7 +155,7 @@ function cpHat(gp){ for(let i=gp.axes.length-1;i>=4;i--){ const v=gp.axes[i]; if
 const CPI={keys:new Set(), touch:{}, pads:new Map(), map:null, nextId:1, saved:{}, savedSrc:null, active:{kind:'none'}, activeKey:'none:', activeListeners:[]};
 // the input the person used last: the button pictures' Automatic choice follows it (a controller by its own layout and model, the keyboard,
 // the touch controls); a new press anywhere changes it, never just being connected
-function cpSetActive(a){ const k=a.kind+':'+(a.id||''); if(CPI.activeKey===k) return; CPI.activeKey=k; CPI.active=a; cpTrace({ev:'active_input', kind:a.kind, id:a.id||0});
+function cpSetActive(a){ const k=a.kind+':'+(a.id||'')+(a.rev!=null?':'+a.rev:''); if(CPI.activeKey===k) return; CPI.activeKey=k; CPI.active=a; cpTrace({ev:'active_input', kind:a.kind, id:a.id||0});
   for(const f of CPI.activeListeners.slice()) try{ f(a); }catch(e){} }
 const CP_PAD_BYTES=4*4+32+4+6*4+8*4+8;   // one controller in web_in (host_web.c web_pad)
 function cpKeyMap(){ if(CPI.map) return CPI.map; let s=null; try{ const f=CPV.get('/data/player-settings.json'); if(f) s=JSON.parse(new TextDecoder().decode(f)); }catch(e){}
@@ -171,7 +171,8 @@ function cpPadMapsLoad(){ return CP_STORE.get('/data/player-pads.json').then(f=>
 //   kind 1  the standard layout (the browser knows it): its actions are read here, as Windows reads an Xbox-compatible controller; no setup
 //   kind 2  any other: its raw state (raw) and its mapping (map): the setup saved in this browser, else a known layout (CP_KNOWN, then the
 //           SDL table), else none (configured false: its directions work, a button press opens its setup in the game player)
-function cpPads(win){ let list=[]; try{ list=[...((win||window).navigator.getGamepads?(win||window).navigator.getGamepads():[])].filter(Boolean); }catch(e){}
+function cpPads(win){ const ext=CPI.ext?cpExtNow():null; if(ext) return cpExtPads(ext);
+  let list=[]; try{ list=[...((win||window).navigator.getGamepads?(win||window).navigator.getGamepads():[])].filter(Boolean); }catch(e){}
   const seen=new Set(), maps=cpPadMaps();
   for(const gp of list){ const k=gp.index+':'+gp.id; seen.add(k); let st=CPI.pads.get(k); if(!st){ st={id:CPI.nextId++}; CPI.pads.set(k,st); cpTrace({ev:'pad_connected', id:st.id, mapping:gp.mapping||'none'}); }
     const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>0.5)), vp=cpVidPid(gp.id); st.gp=gp;
@@ -185,7 +186,23 @@ function cpPads(win){ let list=[]; try{ list=[...((win||window).navigator.getGam
       st.raw={btn:Array.from({length:32},(_,i)=>b(i)?1:0), pov:cpHat(gp)??-1, axis:[0,1,2,3,4,5].map(i=>Math.round((gp.axes[i]||0)*1000))}; } }
   for(const [k,st] of CPI.pads) if(!seen.has(k)){ CPI.pads.delete(k); cpTrace({ev:'pad_disconnected', id:st.id}); }
   const out=[...CPI.pads.values()], n={};   // the person's word for each, numbered when two read the same (never the product's own name)
-  for(const p of out){ const w=p.kind===1&&cpXboxLike(p.gp)?'Xbox-compatible controller':'game controller'; n[w]=(n[w]||0)+1; p.name=n[w]>1?w+' '+n[w]:w; }
+  for(const p of out){ const w=p.kind===1&&p.gp&&cpXboxLike(p.gp)?'Xbox-compatible controller':'game controller'; n[w]=(n[w]||0)+1; p.name=n[w]>1?w+' '+n[w]:w; }
+  return out; }
+// controllers another program reads for this page: the Steam edition's helper, through its host (Steam Input: the actions held and the
+// controls bound to them). While it reports any controller with a bound action, those are the only controllers: the browser's own view
+// of controllers is set aside, so a press never arrives twice. When it reports none (or stops), the browser's controllers are read again,
+// and what the helper held is let go at once.
+function cpExtNow(){ let x=null; try{ x=CPI.ext(); }catch(e){} return x&&Array.isArray(x.list)&&x.list.some(p=>p&&p.bind&&Object.values(p.bind).some(v=>v&&v.length))?x:null; }
+function cpExtPads(x){ const seen=new Set(), out=[];
+  for(const e of x.list.slice(0,4)){ const k='steam:'+e.h; seen.add(k); let st=CPI.pads.get(k); if(!st){ st={id:CPI.nextId++}; CPI.pads.set(k,st); cpTrace({ev:'pad_connected', id:st.id, mapping:'steam'}); }
+    const a=e.act||{}; st.gp=null; st.kind=1; st.configured=true; st.setup='steam'; st.raw=null; st.map=null; st.key='steam:'+e.profile; st.menu=!!e.menu;
+    st.act={up:!!a.up, down:!!a.down, left:!!a.left, right:!!a.right, a:!!a.a, b:!!a.b, select:!!a.select, start:!!a.start}; st.steam={profile:e.profile, bindings:e.bind, rev:e.rev|0};
+    const now=CP_ACT.map(k=>st.act[k]).concat([st.menu]), was=st.held||[]; st.held=now;
+    if(now.some((v,i)=>v&&!was[i])){ cpSetActive({kind:'steam', id:st.id, profile:e.profile, bindings:e.bind, rev:st.steam.rev}); if(CPM.on&&CPL.s&&!CPL.s.pressAt){ CPL.s.pressAt=performance.now(); CPL.s.pressKind='pad'; } }
+    else if(CPI.active.kind==='steam'&&CPI.active.id===st.id&&CPI.active.rev!==st.steam.rev) cpSetActive({kind:'steam', id:st.id, profile:e.profile, bindings:e.bind, rev:st.steam.rev});   // a remap of the controller in use: its pictures follow
+    out.push(st); }
+  for(const [k,st] of CPI.pads) if(!seen.has(k)){ CPI.pads.delete(k); cpTrace({ev:'pad_disconnected', id:st.id}); }
+  const n={}; for(const p of out){ n.c=(n.c||0)+1; p.name=n.c>1?'game controller '+n.c:'game controller'; }
   return out; }
 // what a controller holds now as NES actions, for the HOME (gp_pads.c gp_raw_actions: the mapping's input for each action; the directions
 // always also from the hat and the stick; a controller that is not set up has no buttons here)
@@ -236,13 +253,17 @@ const CCSPLAY={
       try{ cpFeed(Object.assign(Object.create(S), {surface:{win:surface.win||window}})); }catch(e){}
       const sp=S.x.web_malloc(64); cpPutStr(S.mem, sp, 64, '/run/session.json'); const rc=S.x.web_open(sp); S.x.web_free(sp);
       if(rc){ throw new Error('The game player could not open this game ('+rc+').'); }
-      CPL.s=S; S.release=release; release=null; surface.attach(S); cpInputBind(S, surface.win||window);
+      CPL.s=S; S.release=release; release=null; surface.attach(S); cpInputBind(S, surface.win||window); if(CPL.holdWant) cpHold(S, true, {});
       return await new Promise(res=>{ S.done=res; cpLoop(S); });
     } finally { if(release) release(); } },
   // the X button / the menu key: the same paused game menu as SELECT + START (never saves or exits by itself)
   menu(){ const S=CPL.s; if(S&&(S.view===1||S.view===2)) S.menuKey=1; },   // only over a playing game (a menu that is open stays as it is)
-  // the phone turned to portrait (the rotate screen covers everything): the game pauses in its menu, nothing stays held, no input reaches it
-  hold(on){ const S=CPL.s; if(!S) return; S.blocked=!!on; if(on){ if(S.view===1||S.view===2) S.menuKey=1; CPI.keys.clear(); if(S.surface&&S.surface.releaseTouch) S.surface.releaseTouch(); } },
+  // the page holds the game still (a phone turned to portrait, the Steam edition's account pause): nothing stays held, no input reaches it,
+  // and a game that is playing pauses in its own menu (also one that starts playing while held). hold(false, {resume: true}) lets a game
+  // that was playing when it was held go on, as when a shared screen opened from play closes: its menu closes and a button held meanwhile
+  // counts only after it is released. A menu or screen that was already open stays as it was. A hold asked for before a game has started
+  // applies as soon as it starts.
+  hold(on, opts){ CPL.holdWant=!!on; const S=CPL.s; if(S) cpHold(S, !!on, opts||{}); },
   // Pop Out and back: the same session draws on another surface (another window): its frame loop and input move with it, nothing restarts
   retarget(ns){ const S=CPL.s; if(!S||!ns) return; const old=S.surface; try{ (old.win||window).cancelAnimationFrame(S.raf); }catch(e){} S.surface=ns; ns.attach(S); try{ old.detach(S); }catch(e){}
     cpInputMove(ns.win||window); try{ S.x.web_redraw(); }catch(e){} if(!S.ended&&S.tick) S.raf=(ns.win||window).requestAnimationFrame(S.tick); },
@@ -253,11 +274,16 @@ const CCSPLAY={
   focus(on){ const S=CPL.s; if(!S) return; if(on) S.focusGained=1; else { S.focusLost=1; cpClearHeld(); } S.focused=!!on; },
   view(){ const S=CPL.s; return S?S.view:-1; },
   // the page's shared screens and button prompts (ccs-play-ui.js): {panels: GP_PANEL_* bits (1 information, 2 button pictures, 4 saved
-  // progress, 8 licenses), open(which, {fromPlay, close(how)}), prompts(spec|null, surface)}; set between sessions
+  // progress, 8 licenses, 32 the page's own command), open(which, {fromPlay, close(how)}), prompts(spec|null, surface), label(which):
+  // the words the menu lists the page's own command under (no game name is part of the player); set between sessions
   setUI(ui){ if(CPL.s) throw new Error('A game is open.'); CPL.ui=ui||null; },
   // the CCS mark: the information screen inside the app. Over a running game the game pauses first (its menu) and goes on after it closes
   openInfo(){ const S=CPL.s; if(!S||!CPL.ui||!((CPL.ui.panels|0)&1)||S.panel) return false; if(S.view===1||S.view===2){ S.menuKey=1; S.pendingPanel={which:1, fromPlay:true}; } else if(S.view===0) cpPanelOpen(S, 1, false); return true; },
   panelOpen(){ const S=CPL.s; return S?S.panel|0:0; },
+  // one of the page's screens, opened by the page itself over the game's menu (the menu is open and no screen is): false otherwise
+  openPanel(which){ const S=CPL.s; if(!S||!CPL.ui||!((CPL.ui.panels|0)&which)||S.panel||S.pendingPanel||S.view!==0) return false; cpPanelOpen(S, which, false); return true; },
+  // f() each time the game's menu opens from play (the person paused); one listener, set between sessions or during one
+  onMenu(f){ CPL.onMenu=typeof f==='function'?f:null; },
   // a saved file the store's view now presents differently (Saved Progress put an earlier state back in a slot): the running session's copy
   // is read again, so the game player's next load uses it. Only while nothing is being written
   async refreshFile(p){ if(!CPL.s) return false; if(CPV.pending) throw Object.assign(new Error('A save is still being written. Try again in a moment.'),{ccsWhy:'A save is still being written. Try again in a moment.'});
@@ -271,11 +297,25 @@ const CCSPLAY={
   // every connected controller's NES actions now (for the shared screens: the same mapping the game player uses) and the menu button
   padNav(win){ const out={up:false,down:false,left:false,right:false,a:false,b:false,select:false,start:false,menu:false}; for(const p of cpPads(win)){ const a=cpPadActs(p); for(const k of CP_ACT) if(a[k]) out[k]=true; if(p.menu) out.menu=true; } return out; },
   // the controllers as the button pictures need them: kind, layout, model, mapping (input codes per NES action)
-  pads(win){ return cpPads(win).map(p=>({id:p.id, kind:p.kind, standard:p.kind===1, xbox:p.kind===1&&cpXboxLike(p.gp), vidpid:cpVidPid(p.gp.id), name:p.name, map:p.map?p.map.slice():null, configured:p.configured})); },
+  pads(win){ return cpPads(win).map(p=>({id:p.id, kind:p.kind, standard:p.kind===1, xbox:p.kind===1&&!!p.gp&&cpXboxLike(p.gp), vidpid:p.gp?cpVidPid(p.gp.id):null, name:p.name, map:p.map?p.map.slice():null, configured:p.configured, steam:p.steam||null})); },
+  // controllers read by another program (the Steam edition's helper): f() returns {list: [{h, profile, bind, act, menu, rev}]} or null
+  setExternalPads(f){ CPI.ext=typeof f==='function'?f:null; },
   keyBindings(){ const m=cpKeyMap(), out={p1:{}, p2:{}}; for(const [code,[pl,a]] of Object.entries(m)) (out[pl][a]=out[pl][a]||[]).push(code); return out; },
   debug(){ const S=CPL.s; return S?{frames:S.frames, view:S.view, crc:S.crc.slice(-8), aq:S.aq, stalled:!!S.audioStalled, pushed:S.pushed, used:S.used, peak:S.peak||0, audio:CPL.ac?CPL.ac.state:'none', audioReady:!!S.audioReady, lastMenu:S.lastMenu, pending:CPV.pending, fail:CPV.fail, trace:CP_TRACE.slice(-60)}:{trace:CP_TRACE.slice(-60)}; },
 };
 function cpClearHeld(){ CPI.keys.clear(); CPI.touch={}; }
+function cpHold(S, on, o){
+  if(on){ if(S.blocked) return;
+    const from=S.holdResume||(cpPlays(S.view)&&!S.panel&&!S.pendingPanel)?'play':'other';   // (held again before an earlier return went on: still the game that was playing)
+    S.blocked=true; S.holdFrom=from; S.holdMenu=false; S.holdResume=0; cpClearHeld(); if(S.surface&&S.surface.releaseTouch) S.surface.releaseTouch(); cpTrace({ev:'hold', from}); return; }
+  if(!S.blocked) return; S.blocked=false;
+  if(o.resume&&S.holdFrom==='play'){ if(S.holdMenu&&S.menuKey&&cpPlays(S.view)) S.menuKey=0;   // the menu was asked for but not opened yet: it is not opened
+    else S.holdResume=performance.now()+400; }
+  cpTrace({ev:'hold_off', resume:!!S.holdResume}); S.holdFrom=null; S.holdMenu=false; }
+// each frame: a held game never plays on (its menu opens), and a released one that was playing goes on once its menu is open
+function cpHoldTick(S){
+  if(S.blocked&&cpPlays(S.view)&&!S.holdMenu){ S.menuKey=1; S.holdMenu=true; if(!S.panel&&!S.pendingPanel) S.holdFrom='play'; }
+  if(S.holdResume){ if(!S.blocked&&S.view===0&&!S.panel&&!S.pendingPanel){ S.panelClosed=2; S.holdResume=0; cpTrace({ev:'hold_resumed'}); } else if(performance.now()>S.holdResume) S.holdResume=0; } }
 // a close the window asked: the game's own menu opened (the game left play); when the person goes back to playing, the window hears 'kept'
 function cpCloseWatch(S){ const c=S.closeAsk; if(!c) return; const plays=cpPlays(S.view)&&!S.closeReq;
   if(!plays){ c.left=true; return; } if(!c.left) return; S.closeAsk=null; cpTrace({ev:'close_kept'}); if(c.report) try{ c.report('kept'); }catch(e){} }
@@ -290,7 +330,8 @@ function cpImports(S){ const mem=()=>S.mem;
   return {
     present:(kind,ptr,w,h,stride)=>{ if(kind===1) S.picId=(S.frames||0)+1; S.surface.present(kind, new Uint8Array(mem().buffer), ptr, w, h, stride, S.picId); if(kind===1&&S.debugCrc) S.crc.push(cpCrc16(new Uint8Array(mem().buffer, ptr, 256*h*2))); },
     overlay:(ptr,x,y,w,h,stride)=>{ if(S.surface.overlay) S.surface.overlay(w>0?new Uint8Array(mem().buffer):null, ptr, x, y, w, h, stride); },
-    panels:()=>(CPL.ui?(CPL.ui.panels|0)&15:0)|(CPL.ui&&typeof CPL.ui.prompts==='function'?16:0),
+    panels:()=>(CPL.ui?(CPL.ui.panels|0)&47:0)|(CPL.ui&&typeof CPL.ui.prompts==='function'?16:0),
+    panel_label:(which,out,n)=>{ let t=''; try{ t=CPL.ui&&typeof CPL.ui.label==='function'?String(CPL.ui.label(which)||''):''; }catch(e){} if(!t) return 0; cpPutStr(mem(), out, n, t); return 1; },
     panel_open:(which,fromPlay)=>cpPanelOpen(S, which, !!fromPlay),
     prompts:(p,n,x,y,w,h)=>{ const spec=n>0?new TextDecoder().decode(new Uint8Array(mem().buffer,p,n)):''; S.prompts=spec?{spec,x,y,w,h}:null; cpTrace({ev:'prompts', spec});
       if(CPL.ui&&typeof CPL.ui.prompts==='function') try{ CPL.ui.prompts(S.prompts, S.surface); }catch(e){ cpTrace({ev:'prompts_error', why:String(e&&e.message||e)}); } },
@@ -334,7 +375,8 @@ function cpAudioClear(S){ if(!S.node) return; S.node.port.postMessage({type:'cle
 const cpPlays=v=>v===1||v===2;   // a game playing (2: with SELECT + START held for the menu: the game still runs)
 function cpLoop(S){ const tick=S.tick=(ts)=>{ if(S.ended) return;
     const x=S.x; let n=0, by='menu'; const now=performance.now(); cpFeed(S);
-    S.view=x.web_view(); const playing=cpPlays(S.view); cpSoundGate(S, playing, now);
+    { const was=S.view; S.view=x.web_view(); if(S.view===0&&cpPlays(was)&&!S.blocked&&CPL.onMenu){ const f=CPL.onMenu; setTimeout(()=>{ try{ f(); }catch(e){} }, 0); } }
+    cpHoldTick(S); const playing=cpPlays(S.view); cpSoundGate(S, playing, now);
     if(S.pendingPanel&&S.view===0){ const pp=S.pendingPanel; S.pendingPanel=null; cpPanelOpen(S, pp.which, pp.fromPlay); }
     if(playing){ const fps=60.0988, ahead=Math.round((S.rate||48000)/fps*3);
       if(S.audioReady&&CPL.ac&&CPL.ac.state==='running'&&!S.audioPaused&&!cpAudioStalled(S, now)){ by='sound'; while(S.pushed-S.used<ahead&&n<4){ if(!cpStep(S)) return; n++; cpFeed(S); if(!cpPlays(x.web_view())) break; } S.clockT=null; }
@@ -446,13 +488,20 @@ function cpSurface(host, opts={}){ const doc=host.ownerDocument, win=doc.default
     +'<div class="cpsound" hidden><button type="button" class="btn">Tap for game sound</button></div>';
   host.appendChild(el); const cg=el.querySelector('.cpgame'), cm=el.querySelector('.cpmenu'), co=el.querySelector('.cpover'), gx=cg.getContext('2d'), mx=cm.getContext('2d'), ox=co.getContext('2d'); const img=gx.createImageData(256,240), mimg=mx.createImageData(2560,1440);
   let tv=1, intg=0, last=0, pend=0, pendId=0, lastKind=0, oimg=null;
-  // a phone's whole screen (cpfull with touch controls): the game's picture keeps its proportions between the two control columns (D-pad and
-  // SELECT at the left, A/B and START at the right) and inside the safe areas, so no control covers it; the surround stays black
+  // a phone's whole screen (cpfull with touch controls): the game's picture keeps its proportions and no control covers it; the surround
+  // stays black. Held sideways, the picture stands between the two control columns (D-pad and SELECT at the left, A/B and START at the
+  // right). Held upright (cpport), the picture is at the top below the CCS mark and X, and the controls are in the band under it (D-pad
+  // at the left, A/B at the right, SELECT and START below them); the picture is made small enough for that band to fit
   const fit=()=>{ const r=el.getBoundingClientRect(); let W=r.width, H=r.height; if(!W||!H) return; const par=tv?8/7:1;
-      let gw=256*par, gh=240;
+      let gw=256*par, gh=240, port=false;
       if(opts.full&&win.matchMedia('(pointer:coarse)').matches){ const c=win.getComputedStyle(el.querySelector('.cpsafe')), sl=parseFloat(c.paddingLeft)||0, sr=parseFloat(c.paddingRight)||0, st=parseFloat(c.paddingTop)||0, sb=parseFloat(c.paddingBottom)||0;
-        const col=176, side=Math.max(sl,sr)+col; H=Math.max(1,H-st-sb); el.style.setProperty('--cp-col',col+'px'); if(W-2*side>=0.6*H*gw/gh) W=W-2*side; }
+        const col=176, side=Math.max(sl,sr)+col; el.style.setProperty('--cp-col',col+'px'); port=H>W;
+        if(port){ el.classList.add('cpport'); const pad=el.querySelector('.cpdpad').getBoundingClientRect().height||150, top=st+60;
+          W=Math.max(1,W-sl-sr); H=Math.max(1,H-top-Math.max(10,sb)-pad-78); el.style.setProperty('--cp-ptop',top+'px'); }
+        else { el.classList.remove('cpport'); H=Math.max(1,H-st-sb); if(W-2*side>=0.6*H*gw/gh) W=W-2*side; } }
+      else el.classList.remove('cpport');
       let s=Math.min(W/gw, H/gh); if(intg&&s>=1) s=Math.floor(s); cg.style.width=Math.round(gw*s)+'px'; cg.style.height=Math.round(gh*s)+'px';
+      if(port) el.style.setProperty('--cp-ph',Math.round(gh*s)+'px');
       const ms=Math.min(W/1280, H/720); cm.style.width=co.style.width=Math.round(1280*ms)+'px'; cm.style.height=co.style.height=Math.round(720*ms)+'px'; };
   const ro=new win.ResizeObserver(fit); ro.observe(el);
   const surf={el, win, doc,

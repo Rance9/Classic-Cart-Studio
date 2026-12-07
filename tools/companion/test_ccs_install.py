@@ -578,5 +578,63 @@ class EarlierCopiesAndMenus(Base):
         q = os.path.join(self.root, *own_path.strip("/").split("/")); wr(q, rd(q) + b"# changed\n")
         self.assertEqual(CI.menu_names(c, [name], rewritten=True)["named"], {name: "yes"}, "its own entry changed since: it counts")
 
+def game_rom(seed: int, flags6: int = 0) -> bytes:   # synthetic: an iNES header in front of made-up bytes, not a game
+    import random
+    return b"NES\x1a" + bytes([2, 1, flags6, 0]) + bytes(8) + random.Random(seed).randbytes(2 * 16384 + 8192)
+def games_package(d: str, tag: str, games: list) -> str:
+    """a package whose session.json and home/games.json list these games: ("file", id, title, rom bytes) or ("builtin", id, title, code)"""
+    extra, sess, meta = {}, [], []
+    for kind, gid, title, x in games:
+        if kind == "builtin":
+            sess.append({"id": gid, "title": title, "version_label": "", "rom": "", "header_hex": "", "content_sha256": "", "unavailable": ""})
+            meta.append({"id": gid, "title": title, "home_kind": "factory", "builtin_code": x})
+        else:
+            cs = sha(x[16:]); extra[f"roms/{cs}.nes"] = x
+            sess.append({"id": gid, "title": title, "version_label": "", "rom": f"/tmp/ccs/pkg/roms/{cs}.nes", "header_hex": x[:16].hex(), "content_sha256": cs, "unavailable": ""})
+            meta.append({"id": gid, "title": title})
+    extra["session.json"] = json.dumps({"schema": "ccs-play-session/1", "tag": tag, "games": sess}).encode()
+    extra["home/games.json"] = json.dumps({"games": meta}).encode()
+    return make_package(d, tag, extra=extra)
+
+class GameReview(Base):
+    """the review's games (game_changes in the preflight): what the console has from this program now and what the plan sends, game by game,
+    with each game file's exact bytes and SHA-256; a rebuilt game that Replace with Rebuilt File records is shown as replaced; then the install
+    reads every file back"""
+    def test_50_added_replaced_removed_unchanged_and_read_back(self):
+        r1, r2, r3, r7 = game_rom(1), game_rom(2), game_rom(3), game_rom(7)
+        pid = lambda b: "p_" + sha(b[16:])[:16]
+        a = games_package(os.path.join(self.t, "ga"), "ga", [("file", pid(r1), "One", r1), ("file", pid(r2), "Two", r2), ("file", pid(r3), "Three", r3),
+                                                            ("file", pid(r7), "Seven", r7), ("builtin", "b1", "Built-in One", "CLV-H-AAAAA")])
+        pa = CI.build_plan(a)
+        self.assertEqual([g["kind"] for g in pa["game_list"]], ["file"] * 4 + ["builtin"])
+        self.assertEqual(pa["game_list"][0]["rom"], {"path": f"roms/{sha(r1[16:])}.nes", "bytes": len(r1), "sha256": sha(r1)}, "the exact file sent")
+        first = CI.Installer(self.con(), pa, a, self.jnew()).preflight()["game_changes"]
+        self.assertEqual((first["source"], first["count"]["added"]), ("none", 5), "a console with nothing from this program: every game is added")
+        self.assertEqual(self.inst(plan=pa, pkg=a).run()["result"], "installed")
+        r2h = r2[:6] + bytes([0x01]) + r2[7:]   # the same game with another header (vertical mirroring)
+        r4 = game_rom(4); r5 = game_rom(5)       # r4: Three rebuilt (other program bytes, the same length)
+        self.assertEqual(len(r4), len(r3))
+        b = games_package(os.path.join(self.t, "gb"), "gb", [("file", pid(r1), "One", r1), ("file", pid(r2h), "Two", r2h), ("file", pid(r4), "Three", r4),
+                                                            ("file", pid(r5), "Five", r5), ("builtin", "b1", "Built-in One", "CLV-H-AAAAA")])
+        pb = CI.build_plan(b, lineage={pid(r4): [pid(r3)], "not-in-plan": ["x"]})
+        self.assertEqual(pb["lineage"], {pid(r4): [pid(r3)]}, "only this plan's games")
+        g = CI.Installer(self.con(), pb, b, self.jnew()).preflight()["game_changes"]
+        st = {r["title"]: (r["state"], r.get("change")) for r in g["rows"]}
+        self.assertEqual(g["source"], "home-copy")
+        self.assertEqual(st, {"One": ("unchanged", None), "Two": ("replaced", "header"), "Three": ("replaced", "game"), "Five": ("added", None), "Seven": ("removed", None), "Built-in One": ("unchanged", None)})
+        three = next(r for r in g["rows"] if r["title"] == "Three")
+        self.assertEqual((three["from"]["rom_sha256"], three["to"]["rom_sha256"], three["to"]["rom_bytes"]), (sha(r3), sha(r4), len(r4)), "both files by their bytes")
+        two = next(r for r in g["rows"] if r["title"] == "Two")
+        self.assertEqual((two["from"]["rom_sha256"], two["to"]["rom_sha256"]), (sha(r2), sha(r2h)))
+        self.assertEqual(g["count"], {"added": 1, "replaced": 2, "removed": 1, "unchanged": 2, "not compared": 0, "not sent": 0}); self.assertEqual(g["builtin_shown"], 1)
+        nolin = CI.Installer(self.con(), CI.build_plan(b), b, self.jnew()).preflight()["game_changes"]
+        self.assertEqual(sorted(r["state"] for r in nolin["rows"] if r["title"] == "Three"), ["added", "removed"], "without the app's record a rebuilt game is a new one, and the old one goes")
+        res = self.inst(plan=pb, pkg=b).run(); self.assertEqual((res["result"], res["verified"]), ("installed", True))
+        c = self.con(); v = CI.verify_installed(c, pb); self.assertTrue(v["verified"], v)
+        cp = f"{CI.PKG_DIR}/{v['copy']}"
+        self.assertEqual(c.sha256(f"{cp}/roms/{sha(r4[16:])}.nes"), sha(r4)); self.assertEqual(c.sha256(f"{cp}/roms/{sha(r2h[16:])}.nes"), sha(r2h), "the header change itself was delivered")
+        again = CI.Installer(self.con(), pb, b, self.jnew()).preflight()
+        self.assertTrue(again["already"]); self.assertEqual(again["game_changes"]["count"]["unchanged"], 5, "afterwards every game is as sent")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,0 +1,78 @@
+name: Signing check (publishes nothing)
+
+# Checks the release signing path without building or releasing anything. Started by hand on main only.
+#   tools: the pinned signing tools' packages: their SHA-512, NuGet's own published hash and Microsoft's signatures on them (no sign-in)
+#   sign:  in the ccs-signing environment: the identity token's issuer, audience and subject, Azure sign-in through it (no stored secret),
+#          the pinned tools, then a tiny throwaway program signed and timestamped, its signature, publisher and timestamp verified, and the
+#          checks that must refuse (a wrong publisher, an unsigned file) shown refusing. The program is never uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "tools or sign"
+        required: true
+        default: tools
+        type: choice
+        options: [tools, sign]
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    if: inputs.mode == 'tools'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13.17" }
+      - name: The signing tools' packages, as downloaded, against NuGet's record and Microsoft's signatures
+        run: python tools/publish/signing_setup.py --report "$env:RUNNER_TEMP\signing-tools"
+
+  sign:
+    if: inputs.mode == 'sign' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: ccs-signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CCS_SIGNING: artifact-signing
+      CCS_REQUIRE_SIGNED: "1"
+      CCS_SIGN_PUBLISHERS: ${{ vars.CCS_SIGN_PUBLISHERS }}
+      # the environment's secrets when it has them (GitHub hides their values in logs), else its variables of the same names
+      CCS_SIGN_ENDPOINT: ${{ secrets.CCS_SIGN_ENDPOINT || vars.CCS_SIGN_ENDPOINT }}
+      CCS_SIGN_ACCOUNT: ${{ secrets.CCS_SIGN_ACCOUNT || vars.CCS_SIGN_ACCOUNT }}
+      CCS_SIGN_PROFILE: ${{ secrets.CCS_SIGN_PROFILE || vars.CCS_SIGN_PROFILE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13.17" }
+      - name: The identity token is the one the signing identity trusts (only the result is shown)
+        run: python tools/publish/signing_check.py claims
+      - name: Sign in to Azure (short-lived, through that token; no stored secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906   # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Signing tools (pinned; their recorded SHA-512 is checked)
+        run: python tools/publish/signing_setup.py "$env:RUNNER_TEMP\ccs-signing"
+      - name: A throwaway program, signed and timestamped, then verified (publisher, chain, timestamp)
+        shell: pwsh
+        run: |
+          $t = "$env:RUNNER_TEMP\check\signing-check.exe"; New-Item -ItemType Directory -Force (Split-Path $t) | Out-Null
+          python tools/publish/signing_check.py make-test $t; if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item $t "$env:RUNNER_TEMP\check\unsigned.exe"
+          python tools/publish/signing.py sign $t | Out-Null; if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tools/publish/signing.py verify $t | Out-Null; if ($LASTEXITCODE -ne 0) { exit 1 }
+          $s = Get-AuthenticodeSignature $t
+          "status: $($s.Status); publisher name matches: $($s.SignerCertificate.Subject -match ('CN=' + [regex]::Escape($env:CCS_SIGN_PUBLISHERS) + '(,|$)')); timestamped: $($null -ne $s.TimeStamperCertificate)"
+          # the checks that must refuse (their error text is expected: PowerShell must not stop on it)
+          $ErrorActionPreference = 'Continue'
+          $env:CCS_SIGN_PUBLISHERS = "Someone Else LLC"; python tools/publish/signing.py verify $t *> $null
+          if ($LASTEXITCODE -eq 0) { throw "a wrong publisher was accepted" } else { "a wrong publisher is refused" }
+          $env:CCS_SIGN_PUBLISHERS = "${{ vars.CCS_SIGN_PUBLISHERS }}"; python tools/publish/signing.py verify "$env:RUNNER_TEMP\check\unsigned.exe" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "an unsigned file was accepted" } else { "an unsigned file is refused" }
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\check"
+          exit 0   # every check above passed; the expected refusal's exit code must not become the step's result

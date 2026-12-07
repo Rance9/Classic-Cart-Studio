@@ -20,6 +20,9 @@ async function rdyCheck(){ const gen=++rdyS().gen; const ids=[...sel]; const st=
  if(cvApp()){ let r=null; try{ r=await hkPost('/api/package/rom-check', {games:ids.map(id=>({version_id:id, title:cvTitle(id)}))}); }catch(e){ r=null; }
   if(!r||!r.ok){ store='unchecked'; why=(r&&r.error)||'Classic Cart Studio could not check its game files right now.'; ids.forEach(id=>st.set(id,'unknown')); }
   else { ids.forEach(id=>st.set(id,'missing')); (r.available||[]).forEach(g=>st.set(g.version_id,'ready')); (r.mismatched||[]).forEach(g=>st.set(g.version_id,'wrong')); (r.unreadable||[]).forEach(g=>st.set(g.version_id,'unknown')); if((r.unreadable||[]).length){ store='unreadable-files'; why='Some game files on this computer could not be read.'; } } }
+ // the app before its own service answered (at start, or while the connection is lost): the app keeps the games, not this browser, so no
+ // game is called missing yet; nothing opens until the check is made, and it is made again as soon as the service answers (rdyAppReady)
+ else if(typeof CO!=='undefined'&&CO.desktop){ store='starting'; why='it is not ready yet.'; ids.forEach(id=>st.set(id,'unknown')); }
  else if(typeof CCSROMS==='undefined'||typeof CCSPLAY==='undefined'||!CCSPLAY.supported()){ store='unsupported'; why='This browser cannot keep games for playing here.'; ids.forEach(id=>st.set(id,'unknown')); }
  else { let keys; try{ CCSROMS._have=null; keys=await CCSROMS.keys(true); }catch(e){ keys=null; store='unreadable'; why=String(e&&e.message||e); }
   if(!keys) ids.forEach(id=>st.set(id,'unknown'));
@@ -28,12 +31,14 @@ async function rdyCheck(){ const gen=++rdyS().gen; const ids=[...sel]; const st=
  rdyS().st=st; rdyS().store=store; rdyS().why=why; rdyS().at=Date.now(); return rdyS(); }
 // a check soon (the collection, its games or the files changed); the cards and the status line follow
 function rdyChanged(now){ clearTimeout(rdyChanged.t); rdyChanged.t=setTimeout(()=>{ rdyS().busy=rdyCheck().finally(()=>{ rdyS().busy=null; rdyS().sig=[...sel].sort().join('|'); try{ render(); }catch(e){} cvPanel(); cvDetailsRefresh(); }); }, now?0:120); }
+// the app's service answered (connect.js): a check made before it did is made again; a connection that stayed up checks nothing more
+function rdyAppReady(){ if(RDY&&RDY.store==='starting'&&CS_STATE==='ok'&&sel.size) rdyChanged(true); }
 // the person comes back to the page (files may have been removed meanwhile): checked again
 addEventListener('focus', ()=>{ if(CS_STATE==='ok'&&sel.size&&Date.now()-rdyS().at>4000) rdyChanged(); });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden&&CS_STATE==='ok'&&sel.size&&Date.now()-rdyS().at>4000) rdyChanged(); });
 // ---- the mark on a card or row, and what it explains (hover, keyboard focus and a tap or click all reach it) ----
 function rdyTexts(){ return {missing:['Game file missing','Its game file is no longer here.'], wrong:['Wrong game version','The file here is a different version of this game.'], unknown:['Not checked','Its game file could not be checked.']}; }   // a function: the start-up render reaches the marks before this file has run
-function rdyBadge(g){ if(CV_MODE!=='collection'||!sel.has(g.game_id)) return ''; const s=rdyS().st.get(g.game_id); const t=rdyTexts()[s]; if(!t) return '';
+function rdyBadge(g){ if(CV_MODE!=='collection'||!sel.has(g.game_id)||rdyS().store==='starting') return ''; const s=rdyS().st.get(g.game_id); const t=rdyTexts()[s]; if(!t) return '';
  return `<button type="button" class="rdyx rdy-${s}" data-rdy="${esc(g.game_id)}" title="${esc(t[0]+': '+t[1]+' Click for what to do.')}" aria-label="${esc(t[0]+': '+g.display_title+'. What to do')}"><span aria-hidden="true">${s==='unknown'?'?':'⚠'}</span> ${esc(t[0])}</button>`; }
 function rdyExplain(id){ const s=rdyS().st.get(id)||'missing', g=gameOf(id), title=g?g.display_title:id, app=cvApp();
  const what=s==='wrong'?`The game file Classic Cart Studio has for <b>${esc(title)}</b> is a different version of the game, so it cannot be used for this one.`
@@ -189,7 +194,7 @@ function cvPanel(){ const box=$('cvPanel'); if(!box) return; let h='';
    <div class="cvacts"><button type="button" class="btn hk" data-cv="add">Add Game Files…</button><button type="button" class="btn" data-cv="restore">Restore a Backup…</button><button type="button" class="btn" data-cv="new">New Collection…</button>${csList().length?'<button type="button" class="btn" data-cv="manage">Choose a Collection…</button>':''}</div></div>`; }
  else { const p=rdyProblems(), n=p.missing.length+p.wrong.length;
   if(n) h=`<div class="cvbar bad" role="status"><div><b>${n} game${n===1?' needs its':'s need their'} game file.</b><span class="small">HOME cannot open this collection until ${n===1?'it is':'they are'} added again or removed from the collection. Choose the mark on a game for what to do.</span></div></div>`;
-  else if(p.unknown.length&&rdyS().store!=='ok') h=`<div class="cvbar warn" role="status"><div><b>The game files could not be checked.</b><span class="small">${esc(rdyS().why||'')} Nothing was changed.</span></div><button type="button" class="btn" id="cvCheck">Check Again</button></div>`;
+  else if(p.unknown.length&&rdyS().store!=='ok'&&rdyS().store!=='starting') h=`<div class="cvbar warn" role="status"><div><b>The game files could not be checked.</b><span class="small">${esc(rdyS().why||'')} Nothing was changed.</span></div><button type="button" class="btn" id="cvCheck">Check Again</button></div>`;
   if(!sel.size) h+=`<div class="cvempty small1"><p><b>${esc(COLL.name)}</b> has no games yet. Add your game files to it, or open another collection.</p><div class="cvacts"><button type="button" class="btn hk" data-cv="add">Add Game Files…</button><button type="button" class="btn" data-cv="catalog">Look Up a Game…</button></div></div>`;
   else if(typeof inclIsStarterView==='function'&&inclIsStarterView()) h+=`<div class="cvintro small">These games are included with Classic Cart Studio. Choose <b>Play</b> on one to start, or add your own game files.</div>`; }
  box.innerHTML=h; box.hidden=!h; const lt=$('letters'); if(lt) lt.hidden=CV_MODE==='collection'&&sel.size<=60;   /* the A–Z jump bar helps a long list only */

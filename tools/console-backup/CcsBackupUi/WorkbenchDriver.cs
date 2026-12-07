@@ -54,14 +54,65 @@ namespace CcsBackup.Ui
             if (!string.IsNullOrEmpty(opt.SimulatedConsole) || driverReady) { go(); return; }
             var pv = new ProgressView(this, "Checking This PC's USB Driver", "Workbench reads Windows' list of drivers to find the one for your " + Con + ". Nothing is changed. This can take a few seconds.", null, null); Show(pv.Panel, "progress");
             var store = new WindowsDriverStore();
-            Task.Run(() => DriverSetup.Assess(store)).ContinueWith(t =>
+            ConnSnapshot snap = null; ConnAssessment conn = null;
+            Task.Run(() =>
+            {
+                try { snap = new WindowsConnectionReader().Read(false); conn = ConnectionDoctor.Assess(snap, connMemory); } catch (Exception) { snap = null; conn = null; }   // the device's own state; the driver list below decides when it cannot be read
+                return DriverSetup.Assess(store);
+            }).ContinueWith(t =>
             {
                 if (t.IsFaulted) { ShowDriverReadFailed(t.Exception.GetBaseException().Message); return; }
                 var a = t.Result; var ctx = DriverContext(store);
+                if (conn != null && NeedsAttention(conn)) { ShowConnectionAttention(conn, snap, go, null); return; }
                 if (a.Reusable) { try { driverRecord = DriverSetup.RecordReuse(ctx, a); } catch (Exception) { } driverReady = true; go(); return; }
                 if (a.SetupNeeded) { ShowDriverSetup(ctx, go); return; }
                 ShowDriverProblem(a);
             }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        readonly ConnMemory connMemory = new ConnMemory();   // this window's repair history for the console's USB device (Connection.cs)
+
+        /// <summary>the console's own USB device is turned off in Windows, fails to start, or waits for a restart: a console task would fail, so
+        /// Workbench says so first and offers the repair it can make</summary>
+        static bool NeedsAttention(ConnAssessment c) => c.Console != null && c.Console.Fel && (c.State == ConnState.Disabled || c.State == ConnState.FelDriverFailed || c.State == ConnState.RestartRequired);
+
+        static readonly Dictionary<ConnRepair, string> RepairButton = new Dictionary<ConnRepair, string>
+        { { ConnRepair.Enable, "Turn It On" }, { ConnRepair.RestartDevice, "Restart the Device" }, { ConnRepair.BindMicrosoftRndis, "Switch to Windows' Driver" }, { ConnRepair.AutomaticAddress, "Set the Address Automatically" } };
+
+        /// <summary>the console's USB device needs attention before a task: what Windows reports, the repair (with Windows' permission, only
+        /// this device), Check Again; a repair is called done only when the device is checked again and works</summary>
+        void ShowConnectionAttention(ConnAssessment c, ConnSnapshot snap, Action go, string outcome)
+        {
+            var sp = PageHead(c.Title, c.Detail + " The console task did not start, and nothing on the console was changed.");
+            var box = new StackPanel();
+            if (outcome != null) box.Children.Add(Note(outcome, "warn"));
+            foreach (var step in c.PersonSteps) box.Children.Add(T(step, Ty.Text, false, false, new Thickness(0, 4, 0, 0)));
+            if (c.Repair != ConnRepair.None)
+                box.Children.Add(T("Windows asks for an administrator's permission for this change. Only this console's USB device is changed; other devices and drivers stay as they are.", Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
+            var d = c.Console;
+            box.Children.Add(Details("Technical details", "State: " + c.State, "Device: " + d.InstanceId, "Service: " + (string.IsNullOrEmpty(d.Service) ? "none" : d.Service) + "; package: " + (string.IsNullOrEmpty(d.InfPath) ? "none" : d.InfPath) + "; provider: " + (string.IsNullOrEmpty(d.Provider) ? "none" : d.Provider),
+                "Windows' device problem code: " + d.ProblemCode + (d.NeedsRestart ? "; waiting for a restart" : "")));
+            sp.Children.Add(Card(box));
+            var again = B("Check Again", "Btn", () => WithDriver(go));
+            Button fix = null;
+            if (c.Repair != ConnRepair.None)
+                fix = B(RepairButton.TryGetValue(c.Repair, out var label) ? label : "Fix It", "Btn.Primary", () =>
+                {
+                    var pv = new ProgressView(this, "Changing the Console's USB Device", "Windows asks for permission, then Workbench makes the change and checks the device again.", null, null); Show(pv.Panel, "progress");
+                    Task.Run(() => ConnectionCli.Repair(c, snap, connMemory)).ContinueWith(t =>
+                    {
+                        if (t.IsFaulted) { ShowConnectionAttention(c, snap, go, "The change could not be made (" + t.Exception.GetBaseException().Message + "). Nothing was changed."); return; }
+                        var r = t.Result;
+                        if (r.Verified) { WithDriver(go); return; }
+                        var words = r.PermissionRefused ? "Nothing was changed: Windows did not give permission. Choose the button again to be asked again."
+                            : r.RestartRequired ? "Windows needs to restart to finish. Restart Windows, then open this task again; Workbench checks the device first."
+                            : "The change was made (" + r.StepWords + "), but the device does not work yet.";
+                        if (r.After != null && NeedsAttention(r.After)) ShowConnectionAttention(r.After, r.AfterSnapshot, go, words);
+                        else { driverReady = false; Show(Message(r.After?.Title ?? "Checked again", words + " " + (r.After?.Detail ?? ""), r.RestartRequired || r.PermissionRefused ? "warn" : "bad"), "msg"); }
+                    }, TaskScheduler.FromCurrentSynchronizationContext());
+                });
+            sp.Children.Add(Buttons(B("Back", "Btn", BackToSection), again, fix));
+            Show(sp, "driver");
         }
 
         /// <summary>Windows' driver list could not be read: the task did not start (Windows' own words under Technical details)</summary>

@@ -97,10 +97,21 @@ try {
   if (await js(`!document.getElementById('splash').hidden`)) { await shot('01-splash'); await sleep(600); await tap('a'); }
   await until(`typeof CCSPLAY!=='undefined'&&CCSPLAY.running()&&CP_TRACE.some(e=>e.ev==='menu_items'&&e.state===1)`, 60000, 'start choices');
   await sleep(500); await shot('02-start-choices');
+  // the outside-Steam edition has no Guest and no Steam account: no move command, no session label
+  ok('outside_steam_no_guest_move_command', !(await lastItems()).items.some(x => /GUEST/.test(x[0])) && await js(`!document.getElementById('session-label')||document.getElementById('session-label').hidden`), (await lastItems()).items.map(x => x[0]));
   { const p = await js(`(()=>{ const b=document.querySelector('.cpprompts'); return b&&!b.hidden?[...b.querySelectorAll('.cpprompt')].map(e=>({words:e.querySelector('.cpprompt-words').textContent, pics:[...e.querySelectorAll('.cpic')].map(x=>x.dataset.control+':'+x.textContent+':'+x.className)})):null; })()`);
     log.prompts_start = p; log.input_at_start = await js(`({active:CCSPLAY.activeInput(), cur:CCSUI.currentInput(), pads:CCSPLAY.pads(window), raw:navigator.getGamepads().length, coarse:matchMedia('(pointer:coarse)').matches})`);
     ok('prompts_shown_as_pictures_under_the_start_choices', p && p.length >= 2, p);
     ok('prompts_follow_the_controller_used', p && p.some(x => x.words === 'Select' && x.pics[0].startsWith('face-south:A:') && /cpic-xbox/.test(x.pics[0])), p); }
+  { // the prompt row sits where the player put it (the bottom of the start choices' panel), never in the page's flow over the menu; the
+    // CCS mark is the wordmark picture alone, with none of the player's own text mark showing through it
+    const pr = await js(`(()=>{ const b=document.querySelector('.cpprompts'), r=b.getBoundingClientRect(), s=document.querySelector('.cpmenu:not([hidden])')||document.querySelector('.cpgame'), q=s.getBoundingClientRect();
+      return {top:b.style.top, vis:getComputedStyle(b).visibility, rel:(r.top-q.top)/q.height, rb:r.bottom, qb:q.bottom}; })()`);
+    ok('prompts_placed_at_the_bottom_of_the_start_choices', pr.top !== '' && pr.vis !== 'hidden' && pr.rel > 0.6 && pr.rb <= pr.qb + 1, pr);
+    const mark = await js(`(()=>{ const m=document.querySelector('.cpbrand.cpbrand-on'); if(!m) return null; const r=m.getBoundingClientRect();
+      const cs=getComputedStyle(m), px=k=>parseFloat(cs[k])||0, pad=Math.min(px('paddingTop'),px('paddingRight'),px('paddingBottom'),px('paddingLeft'));
+      return {w:r.width-px('paddingLeft')-px('paddingRight'), h:r.height-px('paddingTop')-px('paddingBottom'), pad, radius:px('borderTopRightRadius'), clip:cs.backgroundClip, shownText:[...m.querySelectorAll('*')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent)}; })()`);
+    ok('ccs_mark_is_the_wordmark_alone', mark && mark.w === 96 && mark.h === 23 && mark.shownText.length === 0 && mark.radius <= mark.pad && mark.clip === 'content-box', mark); }
   // Start New Game
   await choose('Start New Game'); await until(`CCSPLAY.view()===1`, 20000, 'playing');
   await sleep(800);
@@ -274,6 +285,9 @@ try {
 fs.writeFileSync(path.join(OUT, 'page-log.json'), JSON.stringify(Object.assign(log, {trace_tail: await js('CP_TRACE.slice(-80)').catch(() => null)}), null, 1));
 // the whole browser closes (its own processes too), never any other Edge window
 if (!ATTACH) try { const v = await (await fetch(`http://127.0.0.1:${DBG}/json/version`)).json(); const bw = new WebSocket(v.webSocketDebuggerUrl); await new Promise(r => bw.addEventListener('open', r)); bw.send(JSON.stringify({id: 1, method: 'Browser.close'})); await sleep(1500); } catch (e) {}
+// the browser itself is closed (Edge's launcher detaches at once, so ending it alone would leave the browser running); never a running app's
+if (!ATTACH) try { const v = await (await fetch(`http://127.0.0.1:${DBG}/json/version`)).json(); const b = new WebSocket(v.webSocketDebuggerUrl);
+  await new Promise(r => b.addEventListener('open', r)); b.send(JSON.stringify({id: 1, method: 'Browser.close'})); await sleep(800); try { b.close(); } catch (e) {} } catch (e) {}
 try { ws.close(); } catch (e) {} edge.kill(); if (!ATTACH) srv.close();
 const n = checks.filter(c => c[1]).length; console.log(`RESULT: ${n === checks.length ? 'PASS' : 'FAIL'} (${n}/${checks.length} checks)`);
 fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({checks, pass: n === checks.length}, null, 1));

@@ -1,6 +1,6 @@
 {
   "schema": "ccs-sim-toolchain-lock/1",
-  "note": "Pinned developer toolchain for the Console Simulator. Nothing here needs root or administrator rights: zig is a user-space archive, the Debian packages are fetched with apt-get download (signed by the distribution's apt index) and extracted into a user prefix with dpkg-deb -x.",
+  "note": "Pinned developer toolchain for the Console Simulator. Nothing here needs root or administrator rights: zig is a user-space archive, the Debian packages are fetched with apt-get download from a package index the setup refreshes itself, under the user prefix, from the distribution's own signed sources, and extracted into that prefix with dpkg-deb -x.",
   "zig": {
     "version": "0.17.0",
     "linux_x86_64": {

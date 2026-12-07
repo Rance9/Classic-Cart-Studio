@@ -29,9 +29,13 @@ function csReadState(){ let raw; try{ raw=localStorage.getItem(CSKEY); }catch(e)
  try{ const s=JSON.parse(raw); if(s&&s.schema===CS_SCHEMA&&s.items&&typeof s.items==='object'&&!Array.isArray(s.items)) return {state:'ok', store:s}; }catch(e){}
  return {state:'unreadable', why:'content'}; }
 function csRead(){ const s=csReadState(); return s.state==='ok'?s.store:null; }
-function csWrite(){ if(CS_STATE!=='ok') return;   /* an unreadable store is never overwritten */
+// true only when the store now holds exactly this content (written and read back)
+function csWrite(){ if(CS_STATE!=='ok') return false;   /* an unreadable store is never overwritten */
  csMarkSaved();   /* `saved`: when the store's content last changed (desktop.js compares it with the app's durable copy at start) */
- try{ localStorage.setItem(CSKEY, JSON.stringify(CS)); }catch(e){ toast('Could not save collections (browser storage may be full). Choose Back Up All Collections now (Studio menu).'); } try{ if(typeof desktopStateDirty==='function') desktopStateDirty(); }catch(e){} }
+ let ok=false; try{ const t=JSON.stringify(CS); localStorage.setItem(CSKEY, t); ok=localStorage.getItem(CSKEY)===t; }catch(e){ ok=false; }
+ if(!ok) toast('Could not save collections (browser storage may be full). Choose Back Up All Collections now (Studio menu).');
+ try{ if(typeof desktopStateDirty==='function') desktopStateDirty(); }catch(e){}
+ return ok; }
 function csMarkSaved(){ const bare=o=>{ if(!o||typeof o!=='object') return ''; const c=Object.assign({}, o); delete c.saved; return JSON.stringify(c); };
  let old=null; try{ old=JSON.parse(localStorage.getItem(CSKEY)||'null'); }catch(e){}
  CS.saved=(old&&typeof old.saved==='string'&&bare(old)===bare(CS))?old.saved:csNow(); }   // an identical rewrite (a start, a redraw) keeps the time
