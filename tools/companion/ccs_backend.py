@@ -5,15 +5,22 @@ It serves reports/ (the catalog page, art and brand assets) from http://127.0.0.
 with the API, and exposes three JSON endpoints that only the served page can call:
   GET  /api/status            environment (hakchi path/hash check, running, console attached) — no secrets
   POST /api/preview           body {manifest} -> validates, saves reports/exports/<ts>-selection.json, returns the plan
-  POST /api/apply             body {manifest, manifest_file} -> transactional PC-side staging into hakchi, verify, launch
+  POST /api/apply             body {manifest, manifest_file} -> transactional PC-side staging into hakchi, verify (it never opens Hakchi2 CE)
   POST /api/install-hakchi    body {dry_run?} -> set up the pinned Hakchi2 CE 3.9.3 portable build from the verified package (only when absent):
                               starts the one setup at a time and answers at once {started, job}; a second request while it runs is refused
   GET  /api/install-hakchi/status  that setup's stage and outcome ({job}: running / done / failed, "changed") and what is on this computer now
-  POST /api/install-driver    body {dry_run?} -> run hakchi's bundled console driver installer elevated (UAC; only when the driver is absent)
+  POST /api/install-driver    refused: Hakchi2 CE's own driver installer is never run (Connect Console sets up and repairs the connection)
+  GET  /api/console/connection         the console's USB connection on this computer: its state and the repair Classic Cart Studio can make
+  POST /api/console/connection/repair  body {instance, repair} -> that repair, with Windows' permission, then the connection checked again
+  GET  /api/console/home/tasks, /api/console/home/task?id=  Task Details (console_tasks.py): each confirmed console operation and verification;
+                              POST /api/console/home/task-export {id} -> the app's Save dialog -> the record as a JSON file
   GET  /api/library/local     read-only view of the console-management library on this computer (factory + custom games, checked state, content matches)
   GET  /api/personal          the personal game entries (Add Your Own Game / adopted local games)
   POST /api/personal/pick     native file picker -> identify (exact content match or new personal entry with a managed copy)
   POST /api/personal/relink   body {id} -> picker; accepted only when the content hash matches the entry
+  POST /api/personal/replace-review  body {id} -> picker -> the chosen file read now and compared with the game's kept file ({token, kind,
+                              old, new, changes}; nothing changed); replace-apply {token} makes that change once; replace-finish {id}
+                              removes a replaced entry and its copy after the collections use the new one
   POST /api/personal/update   body {id, user:{title, version_label, description, year, publisher}}
   POST /api/personal/merge    body {id, meta:{title, version_label, description, year, publisher}, art?: data:image/jpeg|png, edited?, user?} (merge policy;
                               edited/user: a Studio backup's own edits kept with a collection, never over an edit or real value here)
@@ -179,18 +186,66 @@ def home_state_load() -> dict:
 def home_state_save(state: dict) -> dict:
     state = dict(state); state["saved_at"] = time.strftime("%Y-%m-%dT%H:%M:%S"); tmp = home_state_path() + ".tmp"
     json.dump(state, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, home_state_path()); return state
-def desktop_state_load() -> dict:
+# The app's durable copy of the page's own storage (desktop-state.json). It carries a revision number: a write names the revision it
+# replaces and is accepted only while that is still the current one, so a write that arrives late (an earlier request still on its way)
+# can never land over a newer one. Reads and writes hold DSTATE_LOCK (requests are answered on several threads). A copy that cannot be
+# read is never treated as missing: it is reported as unreadable and never written over.
+DSTATE_LOCK = threading.RLock()
+class DesktopStateUnreadable(Exception): pass
+class DesktopStateStale(Exception):
+    def __init__(self, rev: int): super().__init__("stale"); self.rev = rev
+def _dstate_valid(j) -> bool:
+    ls = j.get("ls") if isinstance(j, dict) else None
+    return isinstance(ls, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in ls.items()) and isinstance(j.get("rev", 0), int)
+def desktop_state_read() -> tuple[str, dict | None]:
+    """("absent", None) when no durable copy was ever written; ("ok", state) with its "rev" (0 for a copy written before revisions);
+    ("unreadable", None) when one exists but cannot be read or is not a durable copy. A save interrupted by an earlier version (its file
+    moved aside, its new one complete beside it) is read from the newest complete file it left."""
+    p = desktop_state_path(); cands = [p] if os.path.exists(p) else [q for q in (p + ".tmp", p + ".bak") if os.path.exists(q)]
+    if not cands: return "absent", None
+    for q in cands:
+        try:
+            with open(q, encoding="utf-8") as f: j = json.load(f)
+        except (OSError, ValueError): continue
+        if _dstate_valid(j): return "ok", dict(j, rev=int(j.get("rev", 0)))
+    return "unreadable", None
+DURABLE_GAME_KEYS = ("studio-collections-v2", "nes-classic-selection-v1", "nes-classic-decisions-v1", "studio-collection-v1", "nes-classic-favorites-v1")
+def desktop_state_uses(game_id: str) -> bool:
+    """the app's durable copy of the page's collections still names this game (or cannot be read: never taken to mean "not used")"""
+    q = json.dumps(game_id)
+    with DSTATE_LOCK:
+        st, j = desktop_state_read()
+    if st == "absent": return False
+    if st != "ok": return True
     try:
-        j = json.load(open(desktop_state_path(), encoding="utf-8")); return j if isinstance(j, dict) else {}
-    except Exception: return {}
-def desktop_state_save(state: dict) -> dict:
-    os.makedirs(DATA_ROOT, exist_ok=True); p = desktop_state_path(); tmp = p + ".tmp"
-    state = dict(state); state["saved_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-    json.dump(state, open(tmp, "w", encoding="utf-8"));
-    if os.path.exists(p):
-        try: os.replace(p, p + ".bak")
-        except Exception: pass
-    os.replace(tmp, p); return state
+        ls = j.get("ls") or {}
+        for k in DURABLE_GAME_KEYS:
+            v = ls.get(k)
+            if v is None: continue
+            o = json.loads(v)
+            for r in ((o.get("items") or {}).values() if k == "studio-collections-v2" and isinstance(o, dict) else [o]):
+                if isinstance(r, dict):
+                    r = dict(r); r.pop("personalCache", None)
+                    if isinstance(r.get("coll"), dict): r["coll"] = {a: b for a, b in r["coll"].items() if a != "personalCache"}
+                if q in json.dumps(r): return True
+        return False
+    except Exception: return True
+def desktop_state_save(state: dict, base_rev: int) -> dict:
+    """Write the durable copy when base_rev is the current revision (DesktopStateStale otherwise; DesktopStateUnreadable when the current
+    copy cannot be read: it is kept as it is). The new copy is complete on disk before it replaces the old one; the old one is kept beside
+    it as .bak. Returns the saved state with its new "rev"."""
+    import shutil
+    with DSTATE_LOCK:
+        cur, j = desktop_state_read()
+        if cur == "unreadable": raise DesktopStateUnreadable()
+        now = int(j["rev"]) if cur == "ok" else 0
+        if int(base_rev) != now: raise DesktopStateStale(now)
+        os.makedirs(DATA_ROOT, exist_ok=True); p = desktop_state_path(); tmp = p + ".tmp"
+        state = dict(state); state["saved_at"] = time.strftime("%Y-%m-%dT%H:%M:%S"); state["rev"] = now + 1
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f); f.flush(); os.fsync(f.fileno())
+        if os.path.exists(p): shutil.copyfile(p, p + ".bak")
+        os.replace(tmp, p); return state
 
 def host_watchdog():
     """When the desktop host that started us goes away, stop too (no orphaned backend holding the port)."""
@@ -461,7 +516,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/api/library/local":
             try: return self._json(200, {"ok": True, "library": ps.read_local_library(os.path.dirname(CFG["hakchi_exe"]))})
             except Exception as e: return self._json(500, {"ok": False, "error": f"Could not read the games set up in Hakchi on this computer ({e})."})
-        if path == "/api/personal": return self._json(200, {"ok": True, "entries": [ps.public(e) for e in ps.load_index()["entries"].values()]})
+        if path == "/api/personal":
+            try: ps.recover_replacements()   # a header replacement that stopped part way is settled first (personal.py)
+            except OSError: pass
+            return self._json(200, {"ok": True, "entries": [ps.public(e) for e in ps.load_index()["entries"].values()]})
         if path == "/api/handoff/pending":
             b = self._bearer()
             if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
@@ -475,7 +533,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/api/desktop/state":
             b = self._bearer()
             if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
-            return self._json(200, {"ok": True, "state": desktop_state_load()})
+            with DSTATE_LOCK: st, j = desktop_state_read()
+            if st == "unreadable": return self._json(503, {"ok": False, "unreadable": True, "error": "The app's saved copy of your collections could not be read. Nothing was changed; it is read again shortly."})
+            if st == "absent": return self._json(200, {"ok": True, "absent": True, "state": None, "rev": 0})   # nothing was ever saved here: a first start
+            return self._json(200, {"ok": True, "state": j, "rev": j["rev"]})
         if path == "/api/home/state":   # console HOME model extras (folders, favorites, history, sorts, theme, shortcuts): desktop application only
             b = self._bearer()
             if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
@@ -499,6 +560,16 @@ class H(http.server.BaseHTTPRequestHandler):
             if path == "/api/console/capabilities":
                 r = cr.call("capabilities", {}, timeout=60); return self._json(200 if r.get("event") == "result" else 500, {"ok": r.get("event") == "result", **({"capabilities": r.get("result")} if r.get("event") == "result" else {"error": r.get("text")})})
             if path == "/api/console/home/status": return self._json(200, console_home_status())
+            if path == "/api/console/home/tasks":   # Task Details: the confirmed operations and verifications this app ran, newest first
+                import console_tasks as ctk; return self._json(200, {"ok": True, "tasks": ctk.listing()})
+            if path == "/api/console/home/task":
+                import console_tasks as ctk
+                q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+                try: t = ctk.get(str((q.get("id") or [""])[0]))
+                except (OSError, ValueError): return self._json(404, {"ok": False, "error": "That task is not known."})
+                return self._json(200, {"ok": True, "task": t, "text": ctk.text(t)})
+            if path == "/api/console/connection":   # the console's USB connection on this computer (reads only; console_connection.py)
+                import console_connection as cc; return self._json(200, cc.check(data_path("connection-repair.json")))
             if path == "/api/console/run":
                 q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else ""); rid = (q.get("id") or [""])[0]
                 try: cur = int((q.get("cursor") or ["0"])[0])
@@ -592,7 +663,21 @@ class H(http.server.BaseHTTPRequestHandler):
                 # Console engine. Every call goes to an isolated worker process over the line protocol; the worker addresses plans by hash.
                 # The older plan's routes below open only its fake transport (the older game sync through hakchi is not part of Classic Cart
                 # Studio and has no route); only /api/console/home/* reaches a console.
+                if path == "/api/console/home/task-export":   # Save Task Details: to the file chosen in the app's own Save dialog
+                    import console_tasks as ctk
+                    out = self._chosen(body)
+                    if not out: return self._json(200, {"ok": False, "canceled": True})
+                    if not out.lower().endswith(".json"): out += ".json"
+                    try: return self._json(200, {"ok": True, **ctk.export(str(body.get("id") or ""), out)})
+                    except (OSError, ValueError) as e: return self._json(400, {"ok": False, "error": f"The task details were not saved: {e}"})
                 if path.startswith("/api/console/home/"): return console_home_post(self, path[len("/api/console/home/"):], body)
+                if path == "/api/console/connection/repair":   # the repair the person chose, with Windows' permission, then checked again
+                    import console_connection as cc, console_tasks as ctk
+                    rr = cc.repair(data_path("connection-repair.json"), body.get("instance"), str(body.get("repair") or ""))
+                    res = rr.get("result") if isinstance(rr.get("result"), dict) else {}
+                    if rr.get("ok"): ctk.note_connection({"repair": res.get("repair"), "verified": res.get("verified") is True, "restart_required": res.get("restart_required") is True, "denied": res.get("permission_refused") is True,
+                                                          "outcome": "verified" if res.get("verified") else "restart required" if res.get("restart_required") else "permission refused" if res.get("permission_refused") else "changed" if res.get("changed") else ((res.get("after") or {}).get("state") or "not verified")})
+                    return self._json(200, rr)
                 op = path[len("/api/console/"):]; prof = re.sub(r"[^a-z0-9-]", "", str(body.get("profile") or ""))[:40]
                 if op == "identify": r = cr.call("identify", {"profile": prof or "no-device"}); return self._json(200 if r.get("event") == "result" else 400, {"ok": r.get("event") == "result", "device": r.get("result"), "error": r.get("text")})
                 if op == "plan":
@@ -650,10 +735,14 @@ class H(http.server.BaseHTTPRequestHandler):
             if path == "/api/desktop/state":   # body was parsed above (bounded by _body)
                 st = body.get("state") if isinstance(body, dict) else None
                 if isinstance(st, dict) and len(json.dumps(st)) > 4_000_000: return self._json(413, {"ok": False, "error": "The app settings are too large to save (4 MB at most)."})
-                if not isinstance(st, dict): return self._json(400, {"ok": False, "error": "The app settings could not be read. Reload the page and try again."})
-                try: saved = desktop_state_save(st)
+                br = body.get("base_rev")
+                if not isinstance(st, dict) or not _dstate_valid(dict(st, rev=0)) or not isinstance(br, int) or isinstance(br, bool) or br < 0:
+                    return self._json(400, {"ok": False, "error": "The app settings could not be read. Reload the page and try again."})
+                try: saved = desktop_state_save(st, br)
+                except DesktopStateStale as e: return self._json(409, {"ok": False, "stale": True, "rev": e.rev, "error": "A newer copy of the app settings was saved meanwhile."})
+                except DesktopStateUnreadable: return self._json(503, {"ok": False, "unreadable": True, "error": "The app's saved copy of your collections could not be read, so it was not written over."})
                 except Exception as e: return self._json(500, {"ok": False, "error": f"Could not save the app settings on this computer ({e})."})
-                return self._json(200, {"ok": True, "saved_at": saved.get("saved_at")})
+                return self._json(200, {"ok": True, "saved_at": saved.get("saved_at"), "rev": saved["rev"]})
             oid = str(body.get("id") or "")
             with LOCK: item = HANDOFF.get(oid)
             if not item: return self._json(404, {"ok": False, "error": "That collection handoff was not found; it may have expired. Hand the collection over again from the website."})
@@ -684,6 +773,8 @@ class H(http.server.BaseHTTPRequestHandler):
             except ValueError as e: return self._json(409, {"ok": False, "error": str(e)})
             except Exception as e: return self._json(500, {"ok": False, "error": f"Could not complete this action ({e}). Try again."})
             return self._json(404, {"ok": False, "error": "unknown endpoint"})
+        if path == "/api/install-driver":   # Hakchi2 CE's own driver installer is never run: the console's connection is set up and repaired in Install on Console (Connect Console)
+            return self._json(410, {"ok": False, "changed": False, "error": "Classic Cart Studio sets up the console's connection itself: Install on Console, Connect Console."})
         if path in ("/api/install-hakchi", "/api/install-driver"):
             # explicit click in the catalog; same live guards as staging (never while hakchi runs or the console is attached)
             if path == "/api/install-hakchi":
@@ -739,6 +830,16 @@ class H(http.server.BaseHTTPRequestHandler):
                     want = str(body.get("content_sha256") or "")   # a game a collection names by its content, with no record here yet (Codex v1p4 F2)
                     if want and eid not in (ps.load_index().get("entries") or {}): return self._json(200, {"ok": True, **ps.locate_exact(eid, f, want)})
                     return self._json(200, {"ok": True, **ps.relink(eid, f)})
+                if path == "/api/personal/replace-review":   # Replace with Rebuilt File: the chosen file read now and compared (nothing changed yet)
+                    f = self._chosen(body)
+                    if not f: return self._json(200, {"ok": False, "canceled": True})
+                    return self._json(200, {"ok": True, **ps.replace_review(eid, f)})
+                if path == "/api/personal/replace-apply": return self._json(200, {"ok": True, **ps.replace_apply(str(body.get("token") or ""))})   # the confirmed review, once
+                if path == "/api/personal/replace-cancel": return self._json(200, {"ok": True, **ps.replace_cancel(str(body.get("token") or ""))})
+                if path == "/api/personal/replace-finish":   # the collections moved: the replaced entry and its copy go (never while the app's saved collections still name it)
+                    with DSTATE_LOCK:   # (no durable write lands between the check and the removal)
+                        if desktop_state_uses(eid): return self._json(409, {"ok": False, "error": "Your saved collections still use the earlier file, so it was kept."})
+                        return self._json(200, {"ok": True, **ps.finish_replacement(eid)})
                 if path == "/api/personal/update": return self._json(200, {"ok": True, **ps.update_user(eid, body.get("user") or {})})
                 if path == "/api/personal/merge":   # a collection's kept details (and artwork) for a game whose ROM file is now here (merge policy in personal.py)
                     art = None; a = str(body.get("art") or "")
@@ -804,7 +905,7 @@ class H(http.server.BaseHTTPRequestHandler):
             saved = json.load(open(full, encoding="utf-8")) if os.path.exists(full) else None
             if not saved or (saved.get("games") if saved.get("games") is not None else saved.get("selections")) != (man.get("games") if man.get("games") is not None else man.get("selections")): return self._json(409, {"ok": False, "error": "The collection changed after it was checked. Check it again, then apply it."})
             if conflict and not body.get("override_conflict"): return self._json(409, {"ok": False, "error": "The games set up in Hakchi on this computer changed since this collection was loaded. Review the differences first.", "conflict": conflict})
-            res = hb.apply(man, mf, CFG, approve_alternates=bool(CFG.get("approve_alternates", False)), launch=bool(body.get("launch", True)))   # the Studio prepares without launching; "Verify" launches and reads the window
+            res = hb.apply(man, mf, CFG, approve_alternates=bool(CFG.get("approve_alternates", False)), launch=False)   # never opens Hakchi2 CE: Classic Cart Studio installs on the console itself (Install on Console)
             if res.get("ok") and res.get("launched"):
                 try: res["ui_verification"] = ui_verify(res)
                 except Exception as e: res["ui_verification"] = f"unverified ({e})"

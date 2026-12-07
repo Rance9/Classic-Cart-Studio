@@ -39,6 +39,12 @@ class T(unittest.TestCase):
     def test_1_a_signed_timestamped_file_by_the_expected_publisher_passes(self):
         self.assertTrue(self.who, "the reference file has a signer")
         rec = S.verify([SIGNED], self.who)[0]; self.assertTrue(rec["ok"] and rec["timestamped"] and rec["status"] == "Valid", rec)
+    def test_1b_several_files_in_one_check_each_get_their_own_record_in_order(self):
+        recs = S.inspect([SIGNED, self.unsigned, SIGNED, self.tampered])
+        self.assertEqual([r["status"] == "Valid" for r in recs][:3], [True, False, True], recs)   # (the unsigned copy is a script: Windows says UnknownError)
+        self.assertNotEqual(recs[3]["status"], "Valid"); self.assertEqual([os.path.basename(r["path"]) for r in recs], [os.path.basename(x) for x in (SIGNED, self.unsigned, SIGNED, self.tampered)])
+        with self.assertRaises(SystemExit): S.verify([SIGNED, self.unsigned], self.who)   # one bad file of several stops the whole check
+        self.assertEqual(len(S.verify([SIGNED, SIGNED], self.who)), 2)
     def test_2_another_publisher_is_refused(self):
         with self.assertRaises(SystemExit) as e: S.verify([SIGNED], ["Classic Cart Studio Test Publisher"])
         self.assertIn("publisher", str(e.exception))

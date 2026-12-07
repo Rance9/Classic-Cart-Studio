@@ -44,6 +44,14 @@
  .cpsurf.cpfull .cpss b{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));pointer-events:auto}
  .cpsurf.cpfull .cpss b[data-k=select]{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - 72px) / 2)}
  .cpsurf.cpfull .cpss b[data-k=start]{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 72px) / 2)}
+ /* held upright: the picture at the top (below the CCS mark and X), the controls in the band under it, SELECT and START at the bottom */
+ .cpsurf.cpfull.cpport{align-items:flex-start;padding-top:var(--cp-ptop,68px)}
+ .cpsurf.cpfull.cpport .cpdpad{left:max(14px,env(safe-area-inset-left));top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px);transform:none}
+ .cpsurf.cpfull.cpport .cpab{right:max(14px,env(safe-area-inset-right));top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px + (min(150px,34vh) - min(66px,15vh) - 22px) / 2);transform:none}
+ .cpsurf.cpfull.cpport .cpss b[data-k=select]{left:calc(max(14px,env(safe-area-inset-left)) + (min(150px,34vh) - 72px) / 2)}
+ .cpsurf.cpfull.cpport .cpss b[data-k=start]{right:calc(max(14px,env(safe-area-inset-right)) + (2 * min(66px,15vh) + 14px - 72px) / 2)}
+ .cpsurf.cpfull.cpport canvas.cpover{top:calc(var(--cp-ptop,68px) + var(--cp-ph,0px) / 2)}
+ .cpsurf.cpfull.cpport .cpsound{top:calc(var(--cp-ptop,68px) + var(--cp-ph,0px) + 12px);bottom:auto}
 }
 /* the note over the running game (SELECT + START held: the game keeps going) and the button prompts under the player's own menus; the
    CCS mark, when the page has the information screen, opens it */

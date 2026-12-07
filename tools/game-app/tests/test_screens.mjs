@@ -58,18 +58,20 @@ const pad = async (btn, holdMs = 70) => { await js(`(()=>{window.__nav={${btn}:t
   const model = (opts = {}) => `(()=>{window.calls={useCart:0,useHeld:0,useState:0,exportNow:0,importFile:0,usage:0};window.done=[];const meta=(g,d)=>({generation:g,created:d,updated:d,source:{kind:'new'}});
     const st=(s,d)=>({state:s,file:'slot1.'+s+'.ccsstate',written:d,ok:true,header:{platform:'web-wasm32'}});
     window.API={build:'b'.repeat(64),family:'f',importWhere:'the import folder',
-      describe:async()=>({game:{families:{f:{family:'f',active:'g000002',generations:{g000001:{meta:meta('g000001','2026-11-20T00:00:00Z'),ok:true,held:[]},g000002:{meta:meta('g000002','2026-11-27T00:00:00Z'),ok:true,held:[]}}}},
-        builds:{['b'.repeat(64)]:{slots:{slot1:{active:'s000002',generations:[st('s000001','2026-11-20T00:00:00Z'),st('s000002','2026-11-27T00:00:00Z')]}}}}}}),
+      describe:async()=>({game:{families:Object.assign({f:{family:'f',active:'g000002',generations:{g000001:{meta:meta('g000001','2026-11-20T00:00:00Z'),ok:true,held:[]},g000002:{meta:meta('g000002','2026-11-27T00:00:00Z'),ok:true,held:[]}}}},
+          ${opts.versions ? "{old:{family:'old',active:'g000001',generations:{g000001:{meta:meta('g000001','2026-10-01T00:00:00Z'),ok:true,held:[]},g000002:{meta:meta('g000002','2026-10-02T00:00:00Z'),ok:true,held:[]}}}}" : '{}'}),
+        builds:Object.assign({['b'.repeat(64)]:{slots:{slot1:{active:'s000002',generations:[st('s000001','2026-11-20T00:00:00Z'),st('s000002','2026-11-27T00:00:00Z')]}}}},
+          ${opts.versions ? "{['c'.repeat(64)]:{slots:{slot1:{active:'s000002',generations:[st('s000001','2026-10-01T18:00:00Z'),st('s000002','2026-10-02T18:00:00Z')]}}}}" : '{}'})}}),
       usage:async()=>{calls.usage++;return{files:5,bytes:100,limits:{files:4000,bytes:268435456}};},
       useCart:async()=>{calls.useCart++;}, useHeld:async()=>{calls.useHeld++;},
       useState:async()=>{calls.useState++;${opts.stateFails ? "throw Object.assign(new Error('x'),{ccsWhy:'That save could not be put back. Nothing was changed.'});" : ''}},
       exportNow:async()=>{calls.exportNow++;await new Promise(r=>setTimeout(r,${opts.slowExport || 0}));${opts.exportFails ? "throw Object.assign(new Error('x'),{ccsWhy:'The export folder is full.'});" : ''}return{where:'the export folder'};},
       imports:async()=>[{name:'Saved progress 2026-11-27.zip',size:2048}],
       importFile:async()=>{calls.importFile++;return{summary:'1 save was added beside the ones here.'};},
-      removeCart:async(f,g)=>{calls.removed.push(['cart',g]);await new Promise(r=>setTimeout(r,${opts.slowRemove || 0}));${opts.removeFails ? "throw Object.assign(new Error('x'),{ccsWhy:'A save is still being stored. Try again in a moment; nothing was removed.'});" : ''}return{removed:'cart'};},
-      removeHeld:async(f,g,h)=>{calls.removed.push(['held',g,h]);return{removed:'held'};},
-      removeState:async(b,slot,s,o)=>{calls.removed.push(['state',slot,s,!!(o&&o.emptySlot)]);return{removed:'state',emptied:!!(o&&o.emptySlot)};}};
-    calls.removed=[];
+      removeCart:async(f,g,o)=>{calls.full.push(['cart',f,g,!!(o&&o.otherVersionInUse)]);calls.removed.push(['cart',g]);await new Promise(r=>setTimeout(r,${opts.slowRemove || 0}));${opts.removeFails ? "throw Object.assign(new Error('x'),{ccsWhy:'A save is still being stored. Try again in a moment; nothing was removed.'});" : ''}return{removed:'cart'};},
+      removeHeld:async(f,g,h)=>{calls.full.push(['held',f,g,h]);calls.removed.push(['held',g,h]);return{removed:'held'};},
+      removeState:async(b,slot,s,o)=>{calls.full.push(['state',b,slot,s,!!(o&&o.emptySlot)]);calls.removed.push(['state',slot,s,!!(o&&o.emptySlot)]);return{removed:'state',emptied:!!(o&&o.emptySlot)};}};
+    calls.removed=[];calls.full=[];
     CCSUI.savesScreen(API,r=>done.push(r||null));})()`;
   const waitOpen = async title => { for (let i = 0; i < 100; i++) { const o = await open(); if (o[o.length - 1] === title) return true; await sleep(30); } return false; };
   const focusTo = async (text, input) => { for (let i = 0; i < 30; i++) { if (await js(`(()=>{const t=document.activeElement;return !!t&&t.textContent.startsWith(${JSON.stringify(text)});})()`)) return true; if (input === 'controller') await pad('down'); else await key('ArrowDown'); } return false; };
@@ -149,6 +151,33 @@ const pad = async (btn, holdMs = 70) => { await js(`(()=>{window.__nav={${btn}:t
     await press(input, 'Remove and Empty Slot 1'); await waitOpen('Remove This Save and Empty Slot 1?'); await confirmRemove(input);
     await waitOpen('Save Removed'); s = await js(`({calls})`);
     check(`${input}: Remove and Empty Slot 1: the state in use goes only with its slot emptied`, JSON.stringify(s.calls.removed) === '[["state","slot1","s000002",true]]', s);
+    // another version's saves (its own family and build, with the SAME generation and state IDs as this version's): listed and removable,
+    // never played from; each removal passes that entry's own family or build
+    await load(); await js(model({versions: true})); await waitOpen('Saved Progress');
+    const lst = await js(`(()=>{const bs=[...document.querySelectorAll('.cpui:not([inert]) button')].map(b=>b.textContent);return {other:[...document.querySelectorAll('.cpui-saves h2,.cpui-saves h3')].map(h=>h.textContent),
+      play:bs.filter(t=>t.startsWith('Play From This Save')).length,putBack:bs.filter(t=>t.startsWith('Put Back')).length,
+      oldRemoves:bs.filter(t=>/another version/.test(t)&&/^Remove/.test(t)).length,emptyThat:bs.filter(t=>t.startsWith('Remove and Empty That Slot')).length};})()`);
+    check(`${input}: another version's saves are listed with Remove only (no Play From This Save, no Put Back)`, lst.play === 1 && lst.putBack === 1 && lst.oldRemoves === 4 && lst.emptyThat === 1, lst);
+    if (input === 'pointer') { await js(`(()=>{const h=[...document.querySelectorAll('.cpui-saves *')].find(e=>e.children.length===0&&e.textContent==='Other versions of this game');if(h)h.scrollIntoView({block:'start'});})()`); await sleep(200);
+      const pic = await cdp('Page.captureScreenshot', {format: 'png'}); fs.writeFileSync(path.join(OUT, 'saved-progress-other-versions.png'), Buffer.from(pic.data, 'base64')); }
+    const pressIncl = async (text) => { if (input === 'pointer') { const r = await js(`(()=>{const e=[...document.querySelectorAll('.cpui:not([inert]) button')].find(b=>b.textContent.includes(${JSON.stringify(text)}));if(!e)return null;e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2];})()`);
+        if (!r) return false; for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', {type, x: r[0], y: r[1], button: 'left', clickCount: 1}); await sleep(80); return true; }
+      for (let i = 0; i < 40; i++) { if (await js(`(()=>{const t=document.activeElement;return !!t&&t.textContent.includes(${JSON.stringify(text)});})()`)) { if (input === 'keyboard') await key('Enter'); else await pad('a'); return true; } if (input === 'controller') await pad('down'); else await key('ArrowDown'); } return false; };
+    // the earlier version's earlier Slot 1 save (state ID s000001, as this version's own earlier one)
+    await pressIncl('Slot 1 of another version of this game (its file cccccccc…), saved Oct 1'); await waitOpen('Remove This Save?'); await confirmRemove(input); await waitOpen('Save Removed');
+    s = await js(`({calls})`); await confirm(input, 'CLOSE'); await waitOpen('Saved Progress');
+    check(`${input}: another version's slot save: removed by its own build, with the state ID it shares with this version`, JSON.stringify(s.calls.full) === JSON.stringify([['state', 'c'.repeat(64), 'slot1', 's000001', false]]), s.calls.full);
+    // the cartridge save the earlier version uses (generation g000001, as this version's own earlier one): removed only as "the one that version uses"
+    await load(); await js(model({versions: true})); await waitOpen('Saved Progress');
+    await pressIncl('(the one that version uses)'); const qt = await js(`[...document.querySelectorAll('.cpui')].pop().textContent`); await confirmRemove(input); await waitOpen('Save Removed');
+    s = await js(`({calls})`);
+    check(`${input}: another version's cartridge save in use: asked as such, removed by its own family`, /That version then starts without a cartridge save/.test(qt) && JSON.stringify(s.calls.full) === JSON.stringify([['cart', 'old', 'g000001', true]]), {qt, full: s.calls.full});
+    // canceled: nothing
+    await load(); await js(model({versions: true})); await waitOpen('Saved Progress');
+    await pressIncl('Slot 1 of another version of this game (its file cccccccc…), saved Oct 2'); await waitOpen('Remove This Save and Empty Slot 1 of That Version?');
+    if (input === 'pointer') await tap('BACK'); else if (input === 'keyboard') await key('Escape'); else await pad('b');
+    await sleep(150); s = await js(`({calls,open:[...document.querySelectorAll('.cpui')].map(e=>e.querySelector('h1').textContent)})`);
+    check(`${input}: another version's removal canceled: nothing`, s.calls.full.length === 0 && JSON.stringify(s.open) === '["Saved Progress"]', s);
   }
   // Button Pictures: a profile chosen once is saved once; a failed save is said once and the earlier choice stays
   for (const input of ['keyboard', 'controller', 'pointer']) {
@@ -177,7 +206,11 @@ const pad = async (btn, holdMs = 70) => { await js(`(()=>{window.__nav={${btn}:t
   const shot = await cdp('Page.captureScreenshot', {format: 'png'}); fs.writeFileSync(path.join(OUT, 'last.png'), Buffer.from(shot.data, 'base64'));
   await cdp('Browser.close').catch(() => {});
 } catch (e) { check('the screens test ran', false, String(e && e.stack || e)); }
-finally { try { ws && ws.close(); } catch {} try { edge.kill(); } catch {} srv.close(); }
+finally {
+  // the browser itself is closed (Edge's launcher detaches at once, so ending it alone would leave the browser running)
+  try { const v = await (await fetch(`http://127.0.0.1:${dbg}/json/version`)).json(); const b = new WebSocket(v.webSocketDebuggerUrl);
+    await new Promise(r => b.addEventListener('open', r)); b.send(JSON.stringify({id: 1, method: 'Browser.close'})); await new Promise(r => setTimeout(r, 800)); try { b.close(); } catch {} } catch {}
+  try { ws && ws.close(); } catch {} try { edge.kill(); } catch {} srv.close(); }
 const failed = results.filter(r => !r.ok).length;
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
 console.log(`RESULT: ${failed ? 'FAIL' : 'PASS'} (${results.length - failed}/${results.length} checks)`); process.exit(failed ? 1 : 0);

@@ -6,7 +6,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), {spawn, spawnSync} = require('child_process');
 const M = require('../../rom-pipeline/studio/ccs-saves.js');
-const {gameRoots, createSaveStore, holdWriter} = require('../host/electron/save-store.js');
+const {gameRoots, createSaveStore, holdWriter, lockPlace} = require('../host/electron/save-store.js');
 const {snapshot} = require('./fixtures.js');
 const TMP = fs.mkdtempSync(path.join(process.env.CCS_TEST_TMP || os.tmpdir(), 'ccs-progress-'));
 const H = n => crypto.createHash('sha256').update('build ' + n).digest('hex');
@@ -123,7 +123,7 @@ test('a second program on the same save folder is refused while the first holds 
 test('a program that crashed while holding the folder does not block the next one (Windows releases the hold)', async () => {
   const a = root(); const first = await holder(a.r.anchor, a.r.saveChain); assert.equal(first.out, 'held');
   spawnSync('taskkill', ['/PID', String(first.p.pid), '/F']); await new Promise(r => first.p.on('exit', r));
-  assert.ok(fs.existsSync(path.join(a.r.saveRoot, 'writer.lock')));   // the file is still there; it is not what decides
+  assert.ok(fs.existsSync(path.join(a.r.anchor, 'CCS', 'test-game', 'Locks', 'Local.lock')));   // the file is still there; it is not what decides
   const next = await holder(a.r.anchor, a.r.saveChain); assert.equal(next.out, 'held'); next.p.kill();
 });
 
@@ -137,6 +137,31 @@ test('two games\' folders are held independently; the hold names its holder for 
 test('a writer lock behind a link is refused before anything is held or read', async () => {
   const a = root(), target = path.join(TMP, 'elsewhere' + (++n)); fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'sentinel.txt'), 'x');
   fs.rmSync(a.r.saveRoot, {recursive: true}); fs.symlinkSync(target, a.r.saveRoot, 'junction');
+  assert.throws(() => holdWriter(a.r.anchor, a.r.saveChain), e => e.code === 'redirect');
+  assert.deepEqual(fs.readdirSync(target), ['sentinel.txt']);
+});
+
+// ---- where the locks are: outside every save folder (a Steam account's folder is carried whole by Steam Auto-Cloud) ----
+test('each save area has its own lock outside every save folder: Local, Guest and each account, two games apart', async () => {
+  const base = path.join(TMP, 'locks' + (++n)); fs.mkdirSync(base);
+  const area = (key, a) => gameRoots(base, key, a), A1 = '76561198000000001', A2 = '76561198000000002';
+  const roots = [area('game-one', 'local'), area('game-one', 'guest'), area('game-one', {steam: A1}), area('game-one', {steam: A2}), area('game-two', {steam: A1})];
+  const holds = roots.map(r => holdWriter(r.anchor, r.saveChain)); assert.ok(holds.every(h => h.held()), 'five areas, five independent holds');
+  assert.deepStrictEqual(roots.map(r => lockPlace(r.saveChain).name), ['Local.lock', 'Guest.lock', `Steam-${A1}.lock`, `Steam-${A2}.lock`, `Steam-${A1}.lock`]);
+  assert.deepStrictEqual(fs.readdirSync(path.join(base, 'CCS', 'game-one', 'Locks')).sort(), ['Guest.lock', 'Local.lock', `Steam-${A1}.lock`, `Steam-${A2}.lock`]);
+  assert.deepStrictEqual(fs.readdirSync(path.join(base, 'CCS', 'game-two', 'Locks')), [`Steam-${A1}.lock`], 'the same account in another game: that game\'s own lock');
+  for (const r of roots) assert.ok(!fs.readdirSync(r.saveRoot).some(f => /lock/i.test(f)), 'no lock inside a save folder');
+  // the same area from another program: refused; another area of the same game: held
+  const other = await holder(base, roots[2].saveChain); assert.match(other.out, /^refused busy/);
+  holds[2].release(); const next = await holder(base, roots[2].saveChain); assert.equal(next.out, 'held'); next.p.kill(); await new Promise(r => next.p.on('exit', r));
+  for (const h of holds) h.release();
+  assert.throws(() => holdWriter(base, ['CCS', 'game-one', 'Engine']), e => e.code === 'name', 'only a save area has a writer lock');
+  assert.throws(() => holdWriter(base, ['CCS', 'game-one', 'Steam', '12345']), e => e.code === 'name');
+});
+
+test('a lock folder behind a link is refused before anything is held or read', async () => {
+  const a = root(), locks = path.join(a.r.anchor, 'CCS', 'test-game', 'Locks'), target = path.join(TMP, 'elsewhere' + (++n)); fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'sentinel.txt'), 'x');
+  fs.rmSync(locks, {recursive: true, force: true}); fs.symlinkSync(target, locks, 'junction');
   assert.throws(() => holdWriter(a.r.anchor, a.r.saveChain), e => e.code === 'redirect');
   assert.deepEqual(fs.readdirSync(target), ['sentinel.txt']);
 });

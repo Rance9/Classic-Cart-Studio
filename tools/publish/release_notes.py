@@ -53,10 +53,11 @@ def utility_note(bi: dict) -> str:
             "needs no installation (the Windows app has the same feature built in).\n\n")
 
 def notes(version: str, bi: dict, preview: bool = False) -> str:
-    warning = ("**Development preview — unsigned.** Classic Cart Studio and the included CCS Console Workbench work with a real console: "
+    signed = bi.get("signed") is True   # what the build recorded from its own verified signatures (signing.py), never assumed
+    warning = (f"**Development preview{'' if signed else ' — unsigned'}.** Classic Cart Studio and the included CCS Console Workbench work with a real console: "
                "each change is backed up first, reviewed and confirmed before anything is written. The tasks that change a console have not "
-               "all been tried on real consoles yet. Games prepared on this computer go on the console with Classic Cart Studio's own console "
-               "steps, or you transfer them in the included Hakchi2 CE 3.9.3 (Continue in Hakchi2 CE), under your control.\n\n") if preview else ""
+               "all been tried on real consoles yet. Classic Cart Studio installs a collection on the console with its own console steps; "
+               "Install on Console also checks the console's connection on this computer and repairs it with your permission.\n\n") if preview else ""
     return f"""# Classic Cart Studio for Windows {version}
 
 {warning}

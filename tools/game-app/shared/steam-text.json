@@ -1,0 +1,226 @@
+{
+ "schema": "ccs-steam-text/1",
+ "about": "The Steam edition's own screen text, shared by every game: {game} is the package's game title, {account} and {original account} the Steam display name and {steam_id} its Steam ID, {account choice}, {guest choice} and {resulting choice} Button Pictures names (pictures_question.names), {game title and region}, {slot name} and {reason} a Guest entry that stays (cannot_move.reasons); all filled in at run time (no game name is part of the player or the helper). approved: true is the exact approved text; false is a draft awaiting approval.",
+ "text": {
+  "account_message": {
+   "approved": true,
+   "title": "Steam Account Not Confirmed",
+   "title_approved": "from the approved menu-command screen",
+   "text": "Steam can't confirm who's playing. To play on your Steam account, open Steam and start {game} from your library."
+  },
+  "paused_unconfirmed": {
+   "approved": false,
+   "title": "Steam Account Not Confirmed",
+   "text": "Steam can no longer confirm {account} as the player, so {game} is paused.\n\nProgress that was not saved yet is kept while {game} stays open, and is saved as soon as Steam confirms {account} again."
+  },
+  "paused_other_account": {
+   "approved": false,
+   "title": "Steam Account Not Confirmed",
+   "text": "Steam now reports a different account than {account}, so {game} is paused. It does not open the other account's saves.\n\nTo play as that account, close {game} and start it again from your Steam library."
+  },
+  "account_line": {
+   "approved": false,
+   "text": "Steam ID {steam_id}"
+  },
+  "input_ready": {
+   "approved": false,
+   "text": "Steam Input: ready for this game."
+  },
+  "input_starting": {
+   "approved": false,
+   "text": "Steam Input: starting."
+  },
+  "input_unconfigured": {
+   "approved": false,
+   "text": "Steam Input: not set up for this game, so controllers are read directly."
+  },
+  "input_unavailable": {
+   "approved": false,
+   "text": "Steam Input: not available, so controllers are read directly."
+  },
+  "close_paused": {
+   "approved": false,
+   "title": "Close Without Saving?",
+   "text": "Steam can't confirm {account} right now, so progress made since then cannot be saved. If you close {game} now, that progress is lost. Progress saved before then stays saved.",
+   "close": "CLOSE WITHOUT SAVING",
+   "keep": "KEEP WAITING",
+   "button": "CLOSE GAME"
+  },
+  "held_full": {
+   "approved": false,
+   "text": "Steam can't confirm {account}, and no more progress can be kept until it does. This progress was not saved."
+  },
+  "not_saved": {
+   "approved": false,
+   "text": "This progress was not saved: the game closed before Steam confirmed {account} again."
+  },
+  "wrong_app": {
+   "approved": false,
+   "title": "Steam Account Not Confirmed",
+   "text": "This copy of {game} does not match its Steam entry, so it cannot use a Steam account."
+  },
+  "folder_refused": {
+   "approved": false,
+   "title": "This game cannot start",
+   "text": "{why}\n\nNothing was read or changed there."
+  },
+  "guest_button": {
+   "approved": true,
+   "text": "PLAY AS GUEST (NO ACCOUNT)"
+  },
+  "guest_warning": {
+   "approved": true,
+   "title": "Play as Guest",
+   "text": "Progress is saved on this device only. Steam Cloud won't back it up. When Steam confirms your account, you can move this progress into it.\n\nEveryone using this guest area shares the same progress and Button pictures choice.",
+   "confirm": "CONTINUE",
+   "back": "BACK"
+  },
+  "session_label": {
+   "approved": true,
+   "text": "GUEST (NO ACCOUNT)"
+  },
+  "move_offer": {
+   "approved": true,
+   "title": "Move Guest Progress?",
+   "text": "Steam recognizes {account}.\n\nMove this device’s shared guest progress into that account? Everything eligible moves together. If the account already has progress, both versions will be kept and you’ll choose which is active.\n\nYou can also move it later from the menu.",
+   "confirm": "MOVE PROGRESS",
+   "back": "KEEP PLAYING AS GUEST"
+  },
+  "finish_after_start": {
+   "approved": true,
+   "title": "Finish the Move After Starting from Steam",
+   "text": "Your guest progress is saved on this device.\n\nClose {game}, then start it from your Steam library. You’ll check the move again before anything is transferred.\n\nUntil the move finishes, guest play keeps saving to the guest area.",
+   "save_quit": "SAVE AND QUIT",
+   "keep": "KEEP PLAYING AS GUEST",
+   "cancel": "CANCEL MOVE"
+  },
+  "conflict": {
+   "approved": true,
+   "title": "Which Progress Should This Slot Use?",
+   "text": "Both versions will be kept in your Steam account. Choose which one this slot uses.",
+   "col_account": "Account version",
+   "col_guest": "Guest version",
+   "row_source": "Source",
+   "source_account": "Steam account: {account}",
+   "source_guest": "Guest: this device",
+   "row_game": "Game",
+   "row_slot": "Slot",
+   "row_recorded": "Recorded",
+   "missing_date": "Not recorded",
+   "keep": "KEEP ACCOUNT ACTIVE",
+   "use": "USE GUEST ACTIVE",
+   "cancel": "CANCEL MOVE",
+   "note": "The other version stays available in your saved history. The recorded dates do not choose the active version."
+  },
+  "pictures_question": {
+   "approved": true,
+   "title": "Button pictures",
+   "text": "Keep the account’s {account choice}, or use Guest’s {guest choice}?",
+   "keep": "KEEP ACCOUNT CHOICE",
+   "use": "USE GUEST CHOICE",
+   "cancel": "CANCEL MOVE",
+   "names": {
+    "automatic": "Automatic",
+    "nes": "NES",
+    "steam-deck": "Steam Deck",
+    "xbox": "Xbox",
+    "playstation": "PlayStation",
+    "switch-pro": "Switch Pro",
+    "generic": "Generic"
+   }
+  },
+  "final_check": {
+   "approved": true,
+   "title": "Move Guest Progress to This Account?",
+   "text": "Account: {account}\n\nAll eligible guest progress will move into this account, including its saved generations.",
+   "conflicts": "Both versions of conflicting progress will be kept. Your choices determine which versions are active.",
+   "always": "Button pictures: {resulting choice}\n\nAfter the account’s copies pass verification, the moved guest entries will be deleted. No guest recovery archive will be kept.\n\nAnything that cannot move will stay in Guest.\n\nVerification checks the files on this device. It does not confirm a Steam Cloud backup.",
+   "confirm": "MOVE PROGRESS",
+   "back": "CANCEL MOVE"
+  },
+  "cannot_move": {
+   "approved": true,
+   "title": "Staying in Guest",
+   "text": "These items cannot move. They will stay in Guest unchanged. Everything eligible will still move.",
+   "entry": "{game title and region} — {slot name}: {reason}",
+   "reasons": {
+    "region": "This save’s regional game ID could not be verified.",
+    "family": "This save’s save family could not be verified.",
+    "state": "This save state’s game-build or state-format information could not be verified.",
+    "format": "This player cannot safely transfer this save format.",
+    "integrity": "This item did not pass its integrity check.",
+    "read": "This item could not be read."
+   }
+  },
+  "nothing_eligible": {
+   "approved": true,
+   "title": "No Guest Progress Can Move",
+   "text": "None of this guest progress can move with this version of the player. It remains in Guest unchanged.",
+   "back": "BACK TO MENU"
+  },
+  "moving": {
+   "approved": true,
+   "title": "Moving Guest Progress",
+   "copy": "Copying progress into {account}…",
+   "verify": "Checking the account’s copies…",
+   "finish": "Finishing the move…",
+   "delete": "Deleting the verified guest copies…"
+  },
+  "success": {
+   "approved": true,
+   "title": "Guest Progress Moved",
+   "text": "Your eligible guest progress is now in {account}.\n\nThe account’s copies passed verification. The moved guest entries were deleted. No guest recovery archive was kept.",
+   "stayed": "Some progress remains in Guest. See “Staying in Guest” below.",
+   "play": "PLAY ON ACCOUNT",
+   "back": "BACK TO MENU"
+  },
+  "move_failed": {
+   "approved": true,
+   "title": "Move Not Finished",
+   "text": "The move could not be completed. Your guest progress has not been deleted.\n\nAny account copies already checked have been kept. You can try again from the menu.",
+   "retry": "TRY AGAIN",
+   "back": "BACK TO MENU"
+  },
+  "move_unfinished": {
+   "approved": true,
+   "title": "Move Needs Finishing",
+   "text": "The account’s copies passed verification, but some moved entries could not be deleted from Guest.\n\nThose entries remain on this device. Their completed transfers are recorded, so they will not be imported again.",
+   "finish": "FINISH MOVE",
+   "back": "BACK TO MENU"
+  },
+  "move_account_changed": {
+   "approved": true,
+   "title": "Move Stopped: Account Changed",
+   "text": "Steam can no longer confirm {original account} as the account for this move.\n\nNo further transfers or guest deletions will run. Any guest entries already deleted have checked copies in {original account}.\n\nStart {game} from Steam with that same account to finish.",
+   "back": "BACK TO MENU"
+  },
+  "guest_save_failure": {
+   "approved": true,
+   "title": "Guest Progress Could Not Be Saved",
+   "text": "{game} could not save your guest progress on this device.\n\nKeep the game open and try again.",
+   "retry": "TRY AGAIN",
+   "back": "BACK"
+  },
+  "menu_command": {
+   "approved": true,
+   "text": "MOVE GUEST PROGRESS TO STEAM ACCOUNT…"
+  },
+  "menu_no_account": {
+   "approved": true,
+   "title": "Steam Account Not Confirmed",
+   "text": "Steam can't confirm who's playing. To play on your Steam account, open Steam and start {game} from your library.\n\nYour guest progress stays saved on this device.",
+   "back": "BACK TO MENU"
+  },
+  "guest_empty": {
+   "approved": true,
+   "title": "No Guest Progress to Move",
+   "text": "There is no guest progress to move from this guest area.",
+   "back": "BACK TO MENU"
+  },
+  "guest_area": {
+   "approved": false,
+   "text": "All guest progress",
+   "use": "the slot name of a Staying in Guest entry when Guest as a whole cannot be read or verified"
+  }
+ }
+}

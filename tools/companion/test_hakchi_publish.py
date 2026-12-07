@@ -579,6 +579,62 @@ class GamesOnly(unittest.TestCase):
         r2 = self.run_plan(root); self.assertTrue(r2["ok"], r2); self.assertNotEqual(r2["copy"], copy); self.assertTrue(CI.verify_installed(CI.FakeConsole(root), self.p)["verified"])
         self.assertTrue(any(self.p["files"][1]["path"] in k for k in r2["kept_changed_or_unknown"]), r2["kept_changed_or_unknown"]); self.assertTrue(os.path.isfile(f0))
 
+    def test_15c_review_games_from_the_hakchi_games_this_program_added(self):
+        """the review's games without CCS Mod: what the console has is read from this program's index and games copy records; a game the
+        console's own emulator cannot run is "not sent" with why (never "added"); a game file whose header changed, under the same game id,
+        is a replacement; a game no longer in the collection is removed; Hakchi's own form of a file is what the review names as sent"""
+        root = self.console(); first = CI.Installer(CI.FakeConsole(root), self.p, self.pkg, self.jnew()).preflight()["game_changes"]
+        st = {r["title"]: r["state"] for r in first["rows"]}
+        self.assertEqual((first["source"], st["Gamma"], st["Missing"], st["Alpha Quest"]), ("none", "not sent", "not sent", "added"))
+        self.assertIn("not added as a Hakchi game", next(r["why"] for r in first["rows"] if r["title"] == "Gamma"))
+        eps = next(r for r in first["rows"] if r["title"] == "Epsilon"); self.assertEqual(eps["to"]["form"], "hakchi", "a NES 2.0 file: Hakchi stores its own form, and that is what is sent")
+        self.assertTrue(self.run_plan(root)["ok"])
+        g1h = GAMES[0]["rom"][:7] + bytes([GAMES[0]["rom"][7] | 0x01]) + GAMES[0]["rom"][8:]   # Alpha Quest with another header byte (VS System flag), same game content
+        games = [dict(GAMES[0], rom=g1h)] + [g for g in GAMES[2:]]   # Beta's 2nd Run left out of the collection
+        pkg2 = make_package(os.path.join(self.t, "pkg2"), games, [], []); p2 = CI.build_plan(pkg2, {"mod": False})
+        gc = CI.Installer(CI.FakeConsole(root), p2, pkg2, self.jnew()).preflight()["game_changes"]
+        st = {r["title"]: (r["state"], r.get("change")) for r in gc["rows"]}
+        self.assertEqual(gc["source"], "hakchi-index")
+        self.assertEqual(st["Alpha Quest"], ("replaced", "header")); self.assertEqual(st["Beta's 2nd Run"], ("removed", None)); self.assertEqual(st["Gamma"], ("not sent", None))
+        self.assertEqual(st["Epsilon"], ("unchanged", None)); self.assertEqual(st["A built-in game"], ("unchanged", None))
+        a = next(r for r in gc["rows"] if r["title"] == "Alpha Quest"); self.assertEqual(a["to"]["rom_sha256"], sha(g1h)); self.assertEqual(a["from"]["rom_sha256"], sha(GAMES[0]["rom"]))
+
+    def test_15d_review_compares_the_form_hakchi_stores(self):
+        """a game Hakchi stores in its own form is compared as that form: the earlier file is the one in its entry folder, as the console
+        program's own record lists it, read back now. A header change that form keeps (NES 2.0 mirroring; a headerless file's header) is a
+        replacement with both files' SHA-256; one that form leaves out (a NES 2.0 byte Hakchi drops) is unchanged, the same file; a game whose
+        file on the console cannot be identified is "not compared", never unchanged; a file changed on the console is compared as it is now"""
+        root = self.console(); self.assertTrue(self.run_plan(root)["ok"])
+        def flip(b, i, x): return b[:i] + bytes([b[i] ^ x]) + b[i + 1:]
+        eps, dl = GAMES[4]["rom"], GAMES[3]
+        def review(games, name):
+            pk = make_package(os.path.join(self.t, name), games, FOLDERS, ["g1"]); pl = CI.build_plan(pk, {"mod": False})
+            return {r["title"]: r for r in CI.Installer(CI.FakeConsole(root), pl, pk, self.jnew()).preflight()["game_changes"]["rows"]}
+        def ready(b, h=""): return sha(HP.nes_rom(b, h)["ready"])
+        # mirroring of the NES 2.0 game, and of the headerless game's header: both are kept in Hakchi's form
+        rows = review([dict(g, rom=flip(eps, 6, 1)) if g["id"] == "g5" else dict(g, header_hex=flip(bytes.fromhex(dl["header_hex"]), 6, 1).hex()) if g["id"] == "g4" else g for g in GAMES], "mirror")
+        e = rows["Epsilon"]; self.assertEqual((e["state"], e.get("change")), ("replaced", "header"), e)
+        self.assertEqual((e["from"]["rom_sha256"], e["to"]["rom_sha256"], e["from"].get("form"), e["to"]["form"]), (ready(eps), ready(flip(eps, 6, 1)), "hakchi", "hakchi"))
+        d = rows["Delta Headerless"]; self.assertEqual(d["state"], "replaced", d)
+        self.assertEqual((d["from"]["rom_sha256"], d["to"]["rom_sha256"]), (ready(dl["rom"], dl["header_hex"]), ready(dl["rom"], flip(bytes.fromhex(dl["header_hex"]), 6, 1).hex())))
+        self.assertEqual({rows[t]["state"] for t in ("Alpha Quest", "Beta's 2nd Run", "A built-in game")}, {"unchanged"}, "the other games are as they were")
+        self.assertEqual((rows["Gamma"]["state"], rows["Missing"]["state"]), ("not sent", "not sent"), "a game Hakchi games cannot use is still not sent")
+        # a NES 2.0 byte Hakchi's form leaves out (PRG-RAM size): the source differs, the file the console gets does not
+        rows = review([dict(g, rom=flip(eps, 10, 7)) if g["id"] == "g5" else g for g in GAMES], "dropped")
+        e = rows["Epsilon"]; self.assertEqual((e["state"], e.get("same_file")), ("unchanged", True), e); self.assertEqual(e["to"]["rom_sha256"], ready(eps))
+        # the file in Epsilon's entry folder changed on the console: compared as it is now
+        sp = HP.spec(self.pkg); code = next(x["code"] for x in sp["games"] if x["ccs_id"] == "g5")
+        hit = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(root, "var/lib/hakchi/games")) for f in fs if f == code + ".nes"]
+        self.assertEqual(len(hit), 1, hit); orig = rd(hit[0]); wr(hit[0], orig[:-1] + bytes([orig[-1] ^ 1]))
+        rows = review(GAMES, "same-again"); e = rows["Epsilon"]
+        self.assertEqual((e["state"], e["from"]["rom_sha256"], e["to"]["rom_sha256"]), ("replaced", sha(orig[:-1] + bytes([orig[-1] ^ 1])), ready(eps)), e)
+        wr(hit[0], orig)
+        # no record of what the program wrote: a game in Hakchi's form cannot be identified, so it is not called unchanged
+        os.remove(os.path.join(root, *HP.JOURNAL.strip("/").split("/")))
+        rows = review(GAMES, "no-record"); e = rows["Epsilon"]
+        self.assertEqual(e["state"], "not compared", e); self.assertIn("could not be identified", e["why"]); self.assertEqual(rows["Delta Headerless"]["state"], "not compared")
+        self.assertEqual(rows["A built-in game"]["state"], "unchanged", "built-in games are listed, never written")
+
     def test_16_adding_ccs_mod_later_moves_the_entries_into_ccs_homes_copy(self):
         root = self.console(); r = self.run_plan(root); self.assertTrue(r["ok"], r); gcopy = r["copy"]
         home = CI.build_plan(self.pkg, {"mod": True}, True); r2 = self.run_plan(root, home); self.assertTrue(r2["ok"], r2); self.assertEqual(r2["delivery"], "home")

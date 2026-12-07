@@ -2,6 +2,8 @@
 //   ccs-console-worker [--package FOLDER]      the protocol on stdin/stdout (CcsWorker.Protocol.WorkerServer); FOLDER: the console
 //                                              package the backend staged (put and module-install read sources only inside it)
 //   ccs-console-worker --admit-backup ...      the backup prerequisite for one maintenance operation (AdmitBackup below)
+//   ccs-console-worker --connection-check | --connection-repair | --connection-action ...
+//                                              the console's USB connection on this PC (CcsBackup/Driver/ConnectionCli.cs)
 // No other option exists: never a transport, host, port or device. Diagnostics go to stderr.
 using CcsWorker.Protocol;
 using System;
@@ -14,6 +16,7 @@ namespace CcsWorker.App
         static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--admit-backup") return AdmitBackup(args);
+            if (CcsBackup.Driver.ConnectionCli.Handles(args)) return CcsBackup.Driver.ConnectionCli.Run(args);
             string package = null;
             for (int i = 0; i < args.Length; i++)
             {

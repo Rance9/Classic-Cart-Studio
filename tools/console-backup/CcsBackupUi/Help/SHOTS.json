@@ -7,53 +7,53 @@
    "file": "00-dashboard.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50373,
-   "sha256": "185ede9fc890c7eda74ec16a22b3df8b693e9267741f0fbe1d472ee7d127a346",
-   "palette_error": 0.033
+   "bytes": 50797,
+   "sha256": "ac1eda16d59c3b82315f4c839c2c68d18692c47173d4a8c06406e7d8d9cdf305",
+   "palette_error": 0.032
   },
   {
    "name": "00b-dashboard-empty",
    "file": "00b-dashboard-empty.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50414,
-   "sha256": "90cd8f7e7fa085f6914fd4bc6404d5a8a641a1ae4823da948328ade4363acf74",
-   "palette_error": 0.03
+   "bytes": 50806,
+   "sha256": "6b44f16abaf41b4bcaa7a4be4879b5a104c312074d7c90f1033260847c357992",
+   "palette_error": 0.032
   },
   {
    "name": "00c-dashboard-missing-folder",
    "file": "00c-dashboard-missing-folder.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50406,
-   "sha256": "2dbc26f56e7a4dd3c7d88327c3cec1e33291740a69142a2c22dbec7318dc2e70",
-   "palette_error": 0.031
+   "bytes": 50802,
+   "sha256": "908188951db2bff7b395a45925fdb8f3b826b6cf30edaa41d164d405083730ea",
+   "palette_error": 0.032
   },
   {
    "name": "00d-dashboard-unreadable",
    "file": "00d-dashboard-unreadable.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50396,
-   "sha256": "7342ac4a27dbfac484ece7a3bce8a24d4213707c712aacd23795ed693f28c9f5",
-   "palette_error": 0.031
+   "bytes": 50795,
+   "sha256": "6835fc5e45e754a509dd4d5f89c614448f914020830a88bd6bd9b32d29306deb",
+   "palette_error": 0.032
   },
   {
    "name": "00e-dashboard-console-seen",
    "file": "00e-dashboard-console-seen.png",
    "width": 1160,
    "height": 760,
-   "bytes": 49946,
-   "sha256": "121822027f44fd8e1cd419619b351fb34c243e42ee9f9647e5b91c8224982530",
-   "palette_error": 0.034
+   "bytes": 50485,
+   "sha256": "faf42f6a601f0eb3ccb35e131adfffa681abd2e5c2cc2ca4ef0be9dda09b1f15",
+   "palette_error": 0.033
   },
   {
    "name": "00e2-dashboard-earlier-session",
    "file": "00e2-dashboard-earlier-session.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50231,
-   "sha256": "f66c1028411a5f3541e2b7c5a2a214a8449661719ac349ad5c9de920f247b91b",
+   "bytes": 50684,
+   "sha256": "90d4dc9a5da8b8b53dbf460c08decc55bee83a2e52f900755f8be016c0e0aed7",
    "palette_error": 0.032
   },
   {
@@ -70,18 +70,18 @@
    "file": "00f-hosted-dashboard.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50373,
-   "sha256": "185ede9fc890c7eda74ec16a22b3df8b693e9267741f0fbe1d472ee7d127a346",
-   "palette_error": 0.033
+   "bytes": 50797,
+   "sha256": "ac1eda16d59c3b82315f4c839c2c68d18692c47173d4a8c06406e7d8d9cdf305",
+   "palette_error": 0.032
   },
   {
    "name": "00g-dashboard-first-launch",
    "file": "00g-dashboard-first-launch.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50414,
-   "sha256": "90cd8f7e7fa085f6914fd4bc6404d5a8a641a1ae4823da948328ade4363acf74",
-   "palette_error": 0.03
+   "bytes": 50806,
+   "sha256": "6b44f16abaf41b4bcaa7a4be4879b5a104c312074d7c90f1033260847c357992",
+   "palette_error": 0.032
   },
   {
    "name": "00h-about-studio",
@@ -97,18 +97,18 @@
    "file": "00w-window.png",
    "width": 1160,
    "height": 760,
-   "bytes": 50373,
-   "sha256": "185ede9fc890c7eda74ec16a22b3df8b693e9267741f0fbe1d472ee7d127a346",
-   "palette_error": 0.033
+   "bytes": 50797,
+   "sha256": "ac1eda16d59c3b82315f4c839c2c68d18692c47173d4a8c06406e7d8d9cdf305",
+   "palette_error": 0.032
   },
   {
    "name": "00w2-return-to-task",
    "file": "00w2-return-to-task.png",
    "width": 1160,
    "height": 760,
-   "bytes": 51342,
-   "sha256": "36a0d27bb55304826c5e3b641031491257ee7df52ae25efc88857d8f2b0da8fa",
-   "palette_error": 0.037
+   "bytes": 51743,
+   "sha256": "608d1ecadaa8ec386e198bf75e1e660dd8b24b6579a9ee3e8a8da4aef4d45b1f",
+   "palette_error": 0.039
   },
   {
    "name": "01-backup-home",
