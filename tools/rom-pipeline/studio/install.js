@@ -144,6 +144,25 @@ const OUTCOME={installed:'Installed and checked', 'cleanup-stopped':'Installed a
  uninstalled:'Removed and checked', incomplete:'Not complete', complete:'Every file copied and checked', partial:'Copied, with files left out', empty:'No saves there', failed:'Failed'};
 function SCENARIO_NAME(s){ return ((CONSOLE.status&&CONSOLE.status.scenarios)||{})[s]||s||''; }
 function dataText(d){ return d.state==='kept'?'kept as they are':d.state==='kept-unidentified'?'kept as they are':'none there yet'; }
+// the review's games (the preflight's game_changes): what this collection sends compared with what the console has from Classic Cart Studio
+// now, game by game, with the exact file each game file is (its bytes and SHA-256); built-in games are the console's own and never written
+function gcSha(h){ return h?`<code title="${esc(h)}">${esc(h.slice(0,12))}…</code>`:'not recorded'; }
+function gcRow(r){ const t=esc(r.title||r.id||''), to=r.to||{}, fr=r.from||{};
+ if(r.kind==='builtin') return `<li>${t} <span class="small">(built-in game; the console's own, never written)</span></li>`;
+ if(r.state==='replaced') return `<li><b>${t}</b>: ${r.change==='header'?'same game, new header':'rebuilt game'}${fr.title&&fr.title!==r.title?` (was “${esc(fr.title)}”)`:''} · file ${gcSha(fr.rom_sha256)} → ${gcSha(to.rom_sha256)}, ${Number(to.rom_bytes||0).toLocaleString('en-US')} bytes</li>`;
+ if(r.state==='added') return `<li><b>${t}</b> · file ${gcSha(to.rom_sha256)}, ${Number(to.rom_bytes||0).toLocaleString('en-US')} bytes</li>`;
+ if(r.state==='removed') return `<li>${t}${fr.rom_sha256?' · file '+gcSha(fr.rom_sha256):''}</li>`;
+ if(r.state==='not sent') return `<li>${t}: ${esc(r.why||'')}</li>`;
+ if(r.state==='not compared') return `<li><b>${t}</b>: ${esc(r.why||'')} · file sent ${gcSha(to.rom_sha256)}, ${Number(to.rom_bytes||0).toLocaleString('en-US')} bytes</li>`;
+ if(r.kind==='file'&&to.rom_sha256) return `<li>${t} · file ${gcSha(to.rom_sha256)}, the same on the console${r.note?` (${esc(r.note)})`:''}</li>`;
+ return `<li>${t}</li>`; }
+function gamesReviewHtml(g){ if(!g||!Array.isArray(g.rows)) return ''; const by=s=>g.rows.filter(r=>r.state===s), c=g.count||{};
+ const src=g.source==='home-copy'?'the CCS HOME copy in use':g.source==='hakchi-index'?'the Hakchi games Classic Cart Studio added':g.source==='unreadable'?'nothing readable (the copy in use could not be read)':'nothing yet';
+ const grp=(s,label,open)=>{ const l=by(s); return l.length?`<details ${open?'open':''}><summary><b>${label}</b> (${l.length})</summary><ul>${l.map(gcRow).join('')}</ul></details>`:''; };
+ return `<div class="msg" id="cGames"><b>Games</b> <span class="small">compared with ${esc(src)} on this console</span>
+  <div class="small">${c.added||0} added · ${c.replaced||0} replaced · ${c.removed||0} removed · ${c.unchanged||0} unchanged${c['not compared']?` · ${c['not compared']} not compared`:''}${c['not sent']?` · ${c['not sent']} not sent`:''}${g.builtin_shown?` · ${g.builtin_shown} of the console's built-in games shown`:''}</div>
+  ${grp('replaced','Replaced',true)}${grp('added','Added',true)}${grp('removed','Removed from this collection',true)}${grp('not compared','Could not be compared',true)}${grp('not sent','Not sent',true)}${grp('unchanged','Unchanged',false)}
+  <div class="small">After the install every file sent is read back from the console and compared with these SHA-256 values.</div></div>`; }
 function planHtml(p,pf){ if(!p) return '';
  const games=p.delivery==='games', go=p.games_only||{}, hk=(pf&&pf.ok&&pf.hakchi)||{};
  const st=p.startup||{}; const sn=st.choice==='random'?'Random':/^custom-/.test(st.choice||'')?`Your picture${st.custom&&st.custom.name?' ('+st.custom.name+')':''}`:((typeof HOME_STARTUP!=='undefined'&&HOME_STARTUP.find(s=>s.id===st.choice))||{}).name||st.choice||'';
@@ -155,6 +174,7 @@ function planHtml(p,pf){ if(!p) return '';
      :same?'<li>Nothing new: this exact HOME is already on the console</li>':`<li>This HOME as a new copy (${p.file_count} files, ${fmtB(p.bytes)}), beside the one in use</li><li>Startup screen: ${esc(sn)}</li>`}${hk.action==='publish'?`<li>This collection’s games in Original Menu, as Hakchi games</li>`:''}${(pf&&pf.ok?(pf.add||[]):[]).map(x=>`<li>${esc(ADDON_LABEL[x]||x)}, through hakchi’s own package install</li>`).join('')}</ul></div>
    <div class="d"><b>Changed</b><ul>${(pf&&pf.ok?(pf.update||[]):[]).map(x=>`<li>${esc(ADDON_LABEL[x]||x)} updated to this version, through hakchi’s own package install</li>`).join('')}${pf&&pf.ok&&pf.start&&pf.start.change?`<li>${esc(pf.start.text||p.start_text||'')}</li>`:''}${hk.action==='unpublish'?'<li>The Hakchi games Classic Cart Studio added to Original Menu earlier are removed</li>':''}${same?'':games?'<li>Game files copied earlier for these Hakchi games are removed once the games use the new ones, and only their own unchanged files.</li>':'<li>An earlier copy of this HOME is removed only after the new one is checked, and only its own unchanged files.</li>'}</ul></div>
    <div class="d"><b>Kept as is</b><ul><li>The ${stockGames((pf&&pf.device&&pf.device.model)||(/^snes/.test(CONSOLE.profile)?'snes-classic-edition':''))} built-in games and their saves</li><li>Other hakchi modules</li>${pf&&pf.ok&&pf.home_kept?'<li>CCS HOME’s files already on this console</li>':''}${now&&now.nucleus&&now.nucleus!=='none'?'<li>Your own system images and CCS Nucleus’s other settings</li>':''}<li>Saves, slots and settings made on the console${pf&&pf.ok&&pf.data?` (${esc(dataText(pf.data))})`:''}</li>${keep.map(k=>`<li><code>${esc(k)}</code> (not made by this app)</li>`).join('')}</ul></div></div>
+  ${pf&&pf.ok?gamesReviewHtml(pf.game_changes):''}
   ${pf?(pf.ok?`<div class="msg ok"><b>Check against the simulated console: ready</b> ${simBadge()}<br>${pf.already?(games?'These games are already there: nothing would change.':'This exact HOME is already there: nothing would change.'):`${fmtB(pf.free_bytes)} free, ${fmtB(pf.needs_bytes)} needed.`} ${pf.changes_text?esc(pf.changes_text):''}${earlierHtml(pf.earlier)}</div>`
     :`<div class="msg bad"><b>Check against the simulated console: blocked</b> ${simBadge()}<br>${hakchiNotice(pf.why||pf.error||'')}<br><span class="small">Nothing would be changed.</span></div>`):''}
   <details class="small"><summary>Never Written</summary><ul>${(p.never_written||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
@@ -191,24 +211,44 @@ function physOutcome(){ const q=PHYS.result; if(!q) return ''; if(q.event==='err
  if((r.problems||[]).length&&!r.rolled_back) h+=`<ul>${r.problems.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
  if(PHYS.op==='export') h+=`<br>${r.files||0} file${r.files===1?'':'s'}, ${fmtB(r.bytes||0)}${r.folder?` · folder <code>${esc(r.folder)}</code>`:''}${(r.skipped||[]).length?`<br>Left out:<ul>${r.skipped.slice(0,12).map(s=>`<li><code>${esc(s.path)}</code>: ${esc(s.why)}</li>`).join('')}</ul>`:''}${r.interrupted?`<br>Interrupted: ${esc(r.interrupted)}`:''}`;
  if(r.after_restart) h+=`<br>${esc(r.after_restart)}`;
+ if(PHYS.task) h+=`<div class="acts" style="margin-top:6px"><span class="sp"></span><button class="btn sm secondary" id="pTask">Task Details</button></div>`;
  return h+'</div>'; }
+// Task Details (console_tasks.py): what this operation prepared, sent and read back game by game, the confirmation, the outcome and any
+// connection repair, from the app's own record; Save Task Details writes it to a file the person chooses
+async function taskDetails(id){ const r=await capi('/api/console/home/task?id='+encodeURIComponent(id)); if(!r.ok){ toast(r.error||'The task details are not available'); return; }
+ const t=r.task, o=t.outcome||{}, st={'read back':'okc','already there':'okc','sent':'mut','not delivered':'bad','not verified':'bad','unknown':'bad'};
+ const rows=(t.games||[]).map(g=>{ if(g.kind==='builtin') return `<tr><td>${esc(g.title)}</td><td colspan="2" class="small">built-in game: the console's own, never written</td></tr>`;
+  if(g.not_sent) return `<tr><td>${esc(g.title)}</td><td colspan="2" class="small">not sent: ${esc(g.not_sent)}</td></tr>`;
+  const p=g.prepared||{}, d=g.delivered||{};
+  return `<tr><td>${esc(g.title)}</td><td class="small">${Number(p.bytes||0).toLocaleString('en-US')} bytes<br><code title="${esc(p.sha256||'')}">${esc(String(p.sha256||'').slice(0,16))}…</code></td><td><span class="${st[d.stage]||'mut'}">${esc(d.stage||'not reached')}</span>${d.note?`<div class="small">${esc(d.note)}</div>`:''}</td></tr>`; }).join('');
+ openColl('Task Details', t.name+' · '+when(t.started), `<div class="msgbox ${o.ok||o.verified?'ok':o.result==='no-change'?'':'warn'}"><b>${esc(o.result||o.error||t.state)}</b>${o.verified!=null?` · verified: ${o.verified?'yes':'no'}`:''}${o.why?'<br>'+esc(o.why):''}${t.console&&t.console.simulated?' <span class="simtag">SIMULATION</span>':''}</div>
+  <dl class="kv"><dt>Versions</dt><dd>Classic Cart Studio ${esc(t.versions.classic_cart_studio||'?')} · console engine ${esc(t.versions.console_engine||'?')}</dd>
+  <dt>Console</dt><dd>${esc(t.console.model_name||t.console.model||'unknown')}${t.console.region?' ('+esc(t.console.region)+')':''} · console ${esc(t.console.code||'?')}</dd>
+  <dt>Confirmed</dt><dd>${t.confirmation.confirmed?'yes, '+esc(when(t.confirmation.at)):'no change was made (none needed)'}${t.confirmation.backup?` · backup ${t.confirmation.backup.ok?'verified':'not verified'}`:''}</dd>
+  ${t.plan?`<dt>Plan</dt><dd><code>${esc(String(t.plan.sha256||'').slice(0,16))}</code> · ${esc(t.plan.delivery||'')} · ${t.plan.files} files, ${fmtB(t.plan.bytes)}</dd>`:''}
+  ${(t.connection||[]).length?`<dt>Connection</dt><dd>${t.connection.map(e=>esc((CONN_FIX[e.repair]||'Connection repair')+': '+(e.outcome||''))).join('; ')}</dd>`:''}</dl>
+  ${rows?`<div class="list"><table><thead><tr><th>Game</th><th>Prepared file</th><th>Reached</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+  <div class="small">“Read back” means the file was read from the console after the install and matched its SHA-256. A stage not reached or not checked is shown as such.</div>
+  <div class="acts"><span class="sp"></span><button class="btn secondary" id="tdClose">Close</button><button class="btn hk" id="tdSave">Save Task Details…</button></div>`);
+ $('tdClose').onclick=closeColl;
+ $('tdSave').onclick=async()=>{ const nm='Classic Cart Studio Task '+t.id.slice(0,15)+'.json'; const s=await hkChoose('/api/console/home/task-export',{id:t.id},{mode:'save', title:'Save Task Details', name:nm, kinds:[{label:'Task details', ext:['.json']}], purpose:'task'}); if(s.canceled||s.cancelled) return; toast(s.ok?'Task details saved':(s.error||'The task details were not saved')); }; }
 function physHtml(){ const c=physConsole(); const p=CONSOLE.plan; const any=['inspect','install','recover','export'].some(physAvail);
  const prog=PHYS.busy&&PHYS.waitText?`<div class="msg">${esc(PHYS.waitText)}</div>`:PHYS.busy?(()=>{ const ev=PHYS.events.filter(e=>e.event==='progress'); const last=ev[ev.length-1]||{}; const st=[...ev].reverse().find(e=>(e.stage==='stage'||e.stage==='games')&&e.total); const pct=last.stage==='done'?100:st?Math.round(100*st.done/st.total):0;
    return `<div class="pbar"><i style="width:${pct}%"></i></div><span class="small">${esc(last.stage?stLabel(last.stage):'Working')}${st?` · ${st.done} of ${st.total} files`:''}</span>${['install','update'].includes(PHYS.op)?`<div class="acts"><span class="sp"></span><button class="btn sm secondary" id="pCancel">Cancel</button></div><span class="small">${(CONSOLE.plan||{}).delivery==='games'?'Cancel stops before the games are added; the console stays as it was.':'Cancel stops before the switch; the console keeps starting as before.'}</span>`:''}`; })():'';
  const conf=PHYS.confirm?`<div class="msg warn"><b>Confirm</b><br>${esc(PHYS.confirm.covers)}${PHYS.confirm.backup&&PHYS.confirm.backup.data_only?`<br><b>${esc(PHYS.confirm.backup.title||'')}</b><br>${esc(PHYS.confirm.backup.notice||'')}`:''}<div class="acts" style="margin-top:6px"><span class="sp"></span><button class="btn sm secondary" id="pConfNo">Cancel</button><button class="btn sm hk" id="pConfYes">${esc({install:'Confirm and Install',update:'Confirm and Update',uninstall:'Confirm Removal',recover:'Confirm Recovery'}[PHYS.confirm.operation])}</button></div></div>`:'';
  const rv=PHYS.review&&PHYS.review.ok?`<div class="msg"><b>Removal, as it would run</b><br><b>Removes:</b> ${PHYS.review.remove.map(esc).join('; ')||'nothing of this app'}<br><b>Keeps:</b> ${PHYS.review.keep.map(esc).join('; ')||'nothing else'}</div>`:PHYS.review?`<div class="msg warn">${esc(PHYS.review.why||'')}</div>`:'';
  const rc=PHYS.recovery&&PHYS.recovery.ok?`<div class="msg"><b>Interrupted attempts on this console</b>${(PHYS.recovery.attempts||[]).length?`<ul>${PHYS.recovery.attempts.map(a=>`<li><code>${esc(a.attempt)}</code> · ${a.changes} change${a.changes===1?'':'s'} recorded · switched: ${esc(a.switched)}${a.recoverable?` <button class="btn sm secondary pRecover" data-a="${esc(a.attempt)}" ${physAvail('recover')&&!PHYS.busy?'':'disabled'}>Recover</button>`:` · ${esc(a.why||'')}`}</li>`).join('')}</ul>`:'<br>None.'}</div>`:'';
- return `<div class="msg ${any?'':'na'}"><b>On your console</b>${any?'':` <span class="lv unknown">${esc(GATE_TEXT)}</span>`}<br><span class="small">${c?`Checked: ${esc(c.label)}, ${Math.round(c.checked_seconds_ago/60)} min ago${c.written_since?' (changed since: check it again before the next change)':''}.`:'Connect your NES Classic or Super NES Classic with Hakchi2 CE 3.9.3’s hakchi installed, then check it. Every change needs a verified backup of that console (Back Up Console in CCS Console Workbench) and your confirmation, made for exactly that plan and that console, once.'}</span>
+ return `<div class="msg ${any?'':'na'}"><b>On your console</b>${any?'':` <span class="lv unknown">${esc(GATE_TEXT)}</span>`}<br><span class="small">${c?`Checked: ${esc(c.label)}, ${Math.round(c.checked_seconds_ago/60)} min ago${c.written_since?' (changed since: check it again before the next change)':''}.`:'Connect your NES Classic or Super NES Classic, prepared with Prepare Console in CCS Console Workbench (a console already prepared with Hakchi2 CE 3.9.3 works too), then check it. Every change needs a verified backup of that console (Back Up Console in CCS Console Workbench) and your confirmation, made for exactly that plan and that console, once.'}</span>
   <div class="acts" style="margin-top:6px;flex-wrap:wrap">${pbtn('pInspect','Check the Console','inspect',true)}${pbtn('pCheck','Check This Plan','inspect',!!(c&&p))}${pbtn('hkPhys','Install on Console','install',!!(c&&p&&PHYS.check&&PHYS.check.ok&&PHYS.check.plan_hash===p.hash&&!c.written_since),'hk')}${pbtn('pVerify','Verify','inspect',!!(c&&p))}</div>
   <div class="acts" style="margin-top:6px;flex-wrap:wrap">${pbtn('pExport','Copy the Console’s Saves','export',!!c)}${pbtn('pReview','Review Removal','recover',!!c)}<label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="pKeep" ${PHYS.keepData?'checked':''} ${physAvail('recover')?'':'disabled'}> Keep the console's saves</label>${pbtn('pRemove','Remove from Console','recover',!!(c&&PHYS.review&&PHYS.review.ok&&!c.written_since))}${pbtn('pRecRev','Review Recovery','recover',!!c)}</div>
-  ${prog}${conf}${rv}${rc}${PHYS.check?(PHYS.check.ok?`<div class="small">This plan against the checked console: ready${PHYS.check.changes_text?' ('+esc(PHYS.check.changes_text)+')':''}${PHYS.check.already?' (already installed: nothing would change)':''}.${earlierHtml(PHYS.check.earlier)}</div>`:`<div class="msg warn"><b>This plan against the checked console: blocked</b><br>${hakchiNotice(PHYS.check.why||'')}</div>`):''}${physOutcome()}</div>`; }
+  ${prog}${conf}${rv}${rc}${PHYS.check?(PHYS.check.ok?`<div class="small">This plan against the checked console: ready${PHYS.check.changes_text?' ('+esc(PHYS.check.changes_text)+')':''}${PHYS.check.already?' (already installed: nothing would change)':''}.${earlierHtml(PHYS.check.earlier)}</div>${gamesReviewHtml(PHYS.check.game_changes)}`:`<div class="msg warn"><b>This plan against the checked console: blocked</b><br>${hakchiNotice(PHYS.check.why||'')}</div>`):''}${physOutcome()}</div>`; }
 function physWritten(){ return PHYS.written&&PHYS.written.plan===(CONSOLE.plan||{}).hash?PHYS.written:null; }
 function physDoneHtml(w){ const r=(w.result&&w.result.result)||{}; const k=r.result||r.status||'';
  const good=['installed','no-change','uninstalled','rolled-back'].includes(k);
  return `<div class="msg ${good?'ok':'warn'}"><b>${esc(PHYS_OUT[k]||k||'Not complete')}</b> on ${esc(w.console||'the checked console')}.${k==='installed'||k==='no-change'?' Every file was read back.':''}${r.why?`<br>${hakchiNotice(r.why)}`:''}</div>`; }
 async function physRun(op,body,after){ PHYS.busy=true; PHYS.op=op; PHYS.events=[]; PHYS.cursor=0; PHYS.result=null; PHYS.waitText=['install','update','uninstall','recover'].includes(op)?'Checking this console’s backups on this computer, then starting…':''; physDraw();
  const r=await hkPost('/api/console/home/'+op,body||{}); PHYS.waitText=''; if(!r.ok){ PHYS.busy=false; PHYS.result={event:'error',code:r.code,text:r.error}; physDraw(); return null; }
- PHYS.run=r.run; procSet('hkpanel','running');
+ PHYS.run=r.run; PHYS.task=r.task||null; procSet('hkpanel','running');
  return new Promise(res=>{ const t=setInterval(async()=>{ let q; try{ q=await capi(`/api/console/run?id=${encodeURIComponent(PHYS.run)}&cursor=${PHYS.cursor}`); }catch(e){ return; }
    if(!q.ok){ clearInterval(t); PHYS.busy=false; procSet('hkpanel',null); PHYS.result={event:'error',text:q.error||'The operation stopped answering.'}; physDraw(); res(null); return; }
    PHYS.events=PHYS.events.concat(q.events||[]); PHYS.cursor=q.cursor;
@@ -225,6 +265,7 @@ function physDraw(){ const el=$('cPhys'); if(!el) return; physTitle(); el.innerH
  on('pReview',()=>physRun('uninstall-review',{keep_data:PHYS.keepData},q=>{ PHYS.review=q&&q.event==='result'?q.result:null; }));
  on('pRemove',()=>physConfirm('uninstall',{review:PHYS.review.hash,keep_data:PHYS.keepData}));
  on('pRecRev',()=>physRun('recover-review',{},q=>{ PHYS.recovery=q&&q.event==='result'?q.result:null; }));
+ on('pTask',()=>taskDetails(PHYS.task));
  document.querySelectorAll('#cPhys .pRecover').forEach(b=>b.onclick=()=>physConfirm('recover',{attempt:b.dataset.a}));
  on('pCancel',async()=>{ const b=$('pCancel'); if(b){ b.disabled=true; b.textContent='Canceling…'; } await hkPost('/api/console/home/cancel',{run:PHYS.run}); });
  on('pConfNo',()=>{ PHYS.confirm=null; physDraw(); });
@@ -359,9 +400,66 @@ async function renderConsoleStep(){ const body=$('hkBody'); const step=INST.step
    +`<div class="msg"><b>On a console, later</b><ul><li>${i.delivery==='games'?'This collection’s games are in Original Menu, the console’s own menu, as Hakchi games beside its own games and saves. CCS HOME is not installed.':(r||{}).addons&&r.addons.mod===false?'Your console’s own menu stays as it is, with its own games and saves.':'CCS HOME is a tile in Original Menu, the console’s own menu, which stays as it is with its own games and saves.'}${(r||{}).start_text?' '+esc(r.start_text):''}</li><li>Removing this HOME shows exactly what it removes and keeps first; it keeps the console's saves unless you choose otherwise, and CCS HOME's entry then leaves the console's menu.</li><li>Installing on your own console: it needs Hakchi2 CE 3.9.3’s hakchi first (Prepare Console in CCS Console Workbench) and a verified backup of it (Back Up Console). Check it under On your console, check this plan against it, then confirm and install; every file is read back.</li></ul></div>`+nav('verify',null,'',false);
   wire('verify',null); return; }
 }
-(function(){ const _r=renderInstall; window.renderInstallBase=_r; renderInstall=async function(){ if(['inspect','review','install','verify','ready'].includes(INST.step)) return renderConsoleStep(); return _r.apply(this,arguments); };
+// ---- Classic Cart Studio for Windows: the first three steps without any other program. Check Collection reads the collection on this
+// computer; Prepare Games builds this collection's console package (the HOME menu, the game files, the game player) on this computer; Connect
+// Console checks the console's USB connection on this computer and repairs what Classic Cart Studio can, with Windows' permission
+// (CcsBackup/Driver/ConnectionCli.cs through the bundled console worker: /api/console/connection). Nothing is sent to the console in these
+// steps; Console State identifies the console itself, and every change waits for the review and its confirmation.
+const CONN={tok:0, last:null, busy:false, timer:null, note:null, repairResult:null};
+function nativeNav(back, next, label, ok){ return `<div class="acts">${back?'<button class="btn secondary" id="hkBack">Back</button>':''}<span class="sp"></span><button class="btn secondary" id="hkDone">Close</button>${next?`<button class="btn hk" id="hkNext" ${ok?'':'disabled'}>${esc(label)}</button>`:''}</div>`; }
+function nativeWire(back, next, stop){ $('hkDone').onclick=()=>{ if(stop) stop(); $('hkpanel').classList.remove('open'); }; if($('hkBack')) $('hkBack').onclick=()=>{ if(stop) stop(); INST.step=back; renderInstall(); };
+ if($('hkNext')) $('hkNext').onclick=()=>{ if(stop) stop(); INST.step=next; renderInstall(); }; }
+function connStop(){ clearInterval(CONN.timer); CONN.timer=null; CONN.tok++; }
+const CONN_FIX={BindMicrosoftRndis:'Switch to Windows’ Driver', Enable:'Turn It On', RestartDevice:'Restart the Device', AutomaticAddress:'Set the Address Automatically'};
+function connHtml(){ const r=CONN.last; const a=r&&r.assessment;
+ if(!r) return `<div class="msg">Checking the console’s connection on this computer…</div>`;
+ if(!r.ok) return `<div class="msg warn"><b>The connection could not be checked.</b> ${esc(r.error||'')} <button class="btn sm secondary" id="cnAgain">Check Again</button></div>`;
+ const good=a.usable, cls=good?'ok':a.state==='Starting'||a.state==='NotConnected'?'':'warn';
+ const steps=(a.person_steps||[]).length?`<ul>${a.person_steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'';
+ const ign=(a.ignored||[]).length?`<div class="small">${a.ignored.map(esc).join('<br>')}</div>`:'';
+ const fix=a.repair&&a.repair!=='None'&&!CONN.busy?`<div class="acts" style="margin-top:6px"><span class="small">Windows asks for an administrator’s permission for this change. Only this console’s device is changed.</span><span class="sp"></span><button class="btn sm hk" id="cnFix">${esc(CONN_FIX[a.repair]||'Fix It')}</button></div>`:'';
+ const c=a.console||{}; const tech=`<details class="small"><summary>Technical Details</summary>State: ${esc(a.state)}${c.service!==undefined?` · driver service: ${esc(c.service||'none')} · provider: ${esc(c.provider||'none')} · INF: ${esc(c.inf||'none')} · Windows problem code: ${c.problem_code||0}`:''}</details>`;
+ return (CONN.note?`<div class="msg ${CONN.note.cls}">${CONN.note.html}</div>`:'')+`<div class="msg ${cls}" id="cnStatus"><b>${esc(a.title)}</b>${r.simulated||CONN.sim?' '+simBadge():''} ${esc(a.detail)}${steps}${ign}${CONN.busy?'<br><b>Working…</b> Windows may ask for permission.':''}${fix}
+  <div class="acts" style="margin-top:6px"><span class="sp"></span><button class="btn sm secondary" id="cnAgain" ${CONN.busy?'disabled':''}>Check Again</button></div>${tech}</div>`; }
+async function connCheck(){ const tok=CONN.tok; let r; try{ r=await capi('/api/console/connection',{timeout:60000}); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
+ if(tok!==CONN.tok||INST.step!=='connect') return; CONN.last=r; connDraw(); }
+function connDraw(){ const el=$('cnConn'); if(!el) return; el.innerHTML=connHtml(); const a=CONN.last&&CONN.last.ok&&CONN.last.assessment;
+ const nx=$('hkNext'); if(nx) nx.disabled=!(a&&a.usable)||CONN.busy;
+ const ag=$('cnAgain'); if(ag) ag.onclick=()=>{ CONN.note=null; connCheck(); };
+ const fx=$('cnFix'); if(fx) fx.onclick=()=>connRepair(a); }
+async function connRepair(a){ if(!a||!a.console) return; CONN.busy=true; CONN.note=null; connDraw(); const tok=CONN.tok; let r;
+ try{ r=await hkPost('/api/console/connection/repair',{instance:a.console.instance_id, repair:a.repair}); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
+ CONN.busy=false; if(tok!==CONN.tok) return; const x=r.result||{};
+ if(r.ok&&x.changed) CONN.note={cls:'warn', html:'<b>The console’s connection changed before anything was done.</b> Here is what it is now.'};
+ else if(r.ok&&x.verified) CONN.note={cls:'ok', html:'<b>Fixed.</b> Classic Cart Studio checked the connection again, and it works.'};
+ else if(r.ok&&x.permission_refused) CONN.note={cls:'warn', html:'<b>Nothing was changed.</b> Windows did not give permission. Choose the button again to be asked again.'};
+ else if(r.ok&&x.restart_required) CONN.note=null;   // the connection's own state says it: Windows needs to restart to finish
+ else if(r.ok) CONN.note={cls:'warn', html:`<b>The change was made, but the connection does not work yet.</b> ${esc(x.step||'')}`};
+ else CONN.note={cls:'bad', html:`<b>The repair could not run.</b> ${esc(r.error||'')}`};
+ CONN.sim=!!(CONN.last&&CONN.last.simulated); CONN.last={ok:true, simulated:CONN.sim, assessment:(x.after||x.assessment||(CONN.last||{}).assessment)}; connDraw(); }
+async function renderNativeFirst(){ const body=$('hkBody'); const step=INST.step; physTitle();
+ if(step==='check'){ $('hkSub').textContent=`${sel.size} game${sel.size===1?'':'s'} in "${COLL.name}"`;
+  if(!(await confirmExportWarnings())){ $('hkpanel').classList.remove('open'); return; }
+  INST.manifest=buildManifest();
+  body.innerHTML=stepperHtml()+`<div class="acts" style="margin:0 0 8px"><span class="small">This check changes nothing.</span><span class="sp"></span><button class="btn sm" id="hkTv" title="See this collection's console menu">▶ Open HOME</button></div>
+   <div class="msg"><b>${sel.size} game${sel.size===1?'':'s'}</b> in “${esc(COLL.name)}”. Next, Classic Cart Studio prepares this collection for the console on this computer, then connects to your console and reads what it has. Nothing is sent to the console until you review the changes and confirm them.</div>`
+   +nativeNav(null,'prepare','Next: Prepare Games',sel.size>0);
+  nativeWire(null,'prepare'); if($('hkTv')) $('hkTv').onclick=()=>openTv(); return; }
+ if(step==='prepare'){ $('hkSub').textContent='On this computer';
+  const ok=()=>{ const r=NHP.result; return !!(r&&r.ok&&r.ready&&NHP.fp===nhFp()); };
+  body.innerHTML=stepperHtml()+`<div id="nhPkg"></div>`+nativeNav('check','connect','Next: Connect Console',ok()); nativeWire('check','connect'); nhDraw();
+  NHP.onDone=()=>{ if(INST.step==='prepare'&&$('hkNext')) $('hkNext').disabled=!ok(); };
+  if(!NHP.job&&(!NHP.result||NHP.fp!==nhFp())) nhStart(); return; }
+ if(step==='connect'){ $('hkSub').textContent='The console’s connection on this computer'; connStop(); CONN.last=null; CONN.note=null;
+  body.innerHTML=stepperHtml()+`<div class="msg"><b>Connect your NES Classic or Super NES Classic to this computer</b> with its micro-USB cable (small end into the console, large end into this computer) and switch the console <b>ON</b>. If you use a USB switch, choose the console’s position.</div>
+   <div id="cnConn"></div>
+   <div class="msg na"><b>Supported:</b> the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one, but it has not been tried. On a Super NES Classic, CCS HOME is installed; its games are not offered there as Hakchi games. Do not use it with other models or clones. A console that has never been set up is set up with CCS Console Workbench (Prepare Console), after a checked backup.</div>`
+   +nativeNav('prepare','inspect','Next: Console State',false);
+  nativeWire('prepare','inspect',connStop); connDraw(); await connCheck();
+  const tok=CONN.tok; CONN.timer=setInterval(()=>{ if(tok!==CONN.tok||INST.step!=='connect'||!$('hkpanel').classList.contains('open')){ clearInterval(CONN.timer); return; } if(!CONN.busy) connCheck(); },5000);
+  return; }
+}
+(function(){ const _r=renderInstall; window.renderInstallBase=_r; renderInstall=async function(){ if(['inspect','review','install','verify','ready'].includes(INST.step)) return renderConsoleStep(); if(consoleCapable()&&['check','prepare','connect'].includes(INST.step)) return renderNativeFirst(); return _r.apply(this,arguments); };
  try{ const lab={inspect:'Console State', ready:'Complete'}; STEPS.forEach(s=>{ if(lab[s[0]]) s[1]=lab[s[0]]; }); }catch(e){}
  const _s=stepperHtml; stepperHtml=function(){ const h=_s(); if(!consoleCapable()) return h; return h.replace(/ na"/g,'"').replace(/<br><span class="small">Windows app<\/span>/g,''); };
- // the Connect Console step hands over to Console State instead of jumping straight to the review
- document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#hkNext'); if(!b||INST.step!=='connect'||!consoleCapable()) return; e.stopImmediatePropagation(); e.preventDefault(); clearInterval(INST.pollTimer); INST.step='inspect'; renderInstall(); },true);
 })();

@@ -875,10 +875,12 @@ namespace CcsBackup.Tests
             // ---- the compiled code: nothing constructs the real functions or the runas launcher, nothing calls their factories, nothing else calls their Windows functions
             var asms = new List<Assembly> { typeof(DriverActionHost).Assembly };
             var ui = FindBuilt("CcsBackupUi", "CcsBackupUi.dll"); if (ui != null) asms.Add(Assembly.LoadFrom(ui));
-            var api = typeof(WindowsSystemDriverApi); var run = typeof(RunasLauncher);
+            var api = typeof(WindowsSystemDriverApi); var run = typeof(RunasLauncher); var conn = typeof(WindowsConnectionApi);
             var guarded = new HashSet<MethodBase>(api.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Concat<MethodBase>(run.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-                .Concat(new[] { api.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic), run.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic) }));
+                .Concat(conn.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                .Concat(new[] { api.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic), run.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic), conn.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic) }));
             var pinvokes = api.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Where(x => (x.Attributes & MethodAttributes.PinvokeImpl) != 0).ToList();
+            var connPinvokes = conn.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Where(x => (x.Attributes & MethodAttributes.PinvokeImpl) != 0).ToList(); var connOutside = new List<string>();
             var siteList = new List<string>(); var pinvokeOutside = new List<string>(); int methods = 0; var executeCallers = new List<string>();
             foreach (var a in asms)
                 foreach (var t in SafeTypes(a))
@@ -890,14 +892,18 @@ namespace CcsBackup.Tests
                         {
                             if (guarded.Contains(target) && !(target.DeclaringType == mb.DeclaringType && target.IsConstructor && mb.Name == "Open")) siteList.Add(t.Name + "." + mb.Name + " -> " + target.DeclaringType.Name + "." + target.Name);
                             if (pinvokes.Contains(target) && mb.DeclaringType != api) pinvokeOutside.Add(t.Name + "." + mb.Name + " -> " + target.Name);
+                            if (connPinvokes.Contains(target) && mb.DeclaringType != conn) connOutside.Add(t.Name + "." + mb.Name + " -> " + target.Name);
                             if (target.DeclaringType == typeof(DriverActionHost) && target.Name == "Execute" && mb.DeclaringType == typeof(DriverActionHost)) executeCallers.Add(mb.Name);
                         }
                     }
             var openIl = Calls(api.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic)).ToList(); var runIl = Calls(typeof(DriverActionHost).GetMethod("Run")).ToList();
-            var expectedSites = new[] { "DriverActionHost.Run -> WindowsSystemDriverApi.Open", "WindowsDriverActions.Install -> RunasLauncher.Open", "WindowsDriverActions.Remove -> RunasLauncher.Open", "WindowsDriverActions.CleanUp -> RunasLauncher.Open" };
+            var expectedSites = new[] { "DriverActionHost.Run -> WindowsSystemDriverApi.Open", "WindowsDriverActions.Install -> RunasLauncher.Open", "WindowsDriverActions.Remove -> RunasLauncher.Open", "WindowsDriverActions.CleanUp -> RunasLauncher.Open",
+                "ConnectionCli.Runner -> RunasLauncher.Open", "ConnectionCli.Api -> WindowsConnectionApi.Open" };
             Check(methods > 1000 && siteList.OrderBy(x => x).SequenceEqual(expectedSites.OrderBy(x => x)) && openIl.Count(x => x.IsConstructor && x.DeclaringType == api) == 1
                   && runIl.Count(x => x.Name == "Execute") == 1 && runIl.Count(x => x.Name == "Open" && x.DeclaringType == api) == 1 && executeCallers.SequenceEqual(new[] { "Run" }),
-                  "compiled code (" + methods + " methods in " + string.Join(", ", asms.Select(x => x.GetName().Name)) + "): the real functions and Windows' runas are reached in exactly the four places that make the elevated step and the three driver changes, and only the elevated mode's Run calls its Execute (" + string.Join("; ", siteList) + ")");
+                  "compiled code (" + methods + " methods in " + string.Join(", ", asms.Select(x => x.GetName().Name)) + "): the real functions and Windows' runas are reached in exactly the six places that make the elevated steps (driver, connection) and the driver and connection changes, and only the elevated mode's Run calls its Execute (" + string.Join("; ", siteList) + ")");
+            Check(connPinvokes.Count >= 10 && connOutside.Count == 0 && conn.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(c => c.IsPrivate),
+                  "the connection repair's " + connPinvokes.Count + " Windows calls are made only from its own (private-constructor) instance");
             Check(pinvokes.Count >= 7 && pinvokeOutside.Count == 0 && api.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(c => c.IsPrivate) && run.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(c => c.IsPrivate),
                   "the real functions' " + pinvokes.Count + " Windows calls are made only from its own (private-constructor, unconstructed) instance");
             // ---- the source: the factories are named only right after the closed check, in the three places that open the real path
@@ -911,16 +917,17 @@ namespace CcsBackup.Tests
                     for (int i = 0; i < ls.Length; i++)
                     {
                         if (ls[i].TrimStart().StartsWith("//")) continue;
-                        if (!(ls[i].Contains("WindowsSystemDriverApi.Open(") || ls[i].Contains("RunasLauncher.Open(") || ls[i].Contains("new WindowsSystemDriverApi(") || ls[i].Contains("new RunasLauncher("))) continue;
+                        if (!(ls[i].Contains("WindowsSystemDriverApi.Open(") || ls[i].Contains("RunasLauncher.Open(") || ls[i].Contains("new WindowsSystemDriverApi(") || ls[i].Contains("new RunasLauncher(")
+                              || ls[i].Contains("WindowsConnectionApi.Open(") || ls[i].Contains("new WindowsConnectionApi("))) continue;
                         hits.Add(Path.GetFileName(f) + ":" + (i + 1));
                         if (!ls.Skip(Math.Max(0, i - 2)).Take(Math.Min(i, 2)).Any(l => l.Contains("if (!Gate.DriverChanges)"))) unguarded.Add(Path.GetFileName(f) + ":" + (i + 1));
                     }
                 }
-                Check(hits.Count == 6 && unguarded.Count == 0, "source: the real functions and runas are reached in " + hits.Count + " places, each right after 'if (!Gate.DriverChanges)' (" + string.Join(", ", hits) + ")");
+                Check(hits.Count == 9 && unguarded.Count == 0, "source: the real functions and runas are reached in " + hits.Count + " places, each right after 'if (!Gate.DriverChanges)' (" + string.Join(", ", hits) + ")");
             }
             else Check(false, "the source folder for the gate check was not found (" + srcDir + "; set CCS_FIXTURE_TOOLS)");
             // ---- the compiled adapter exists, and every Windows function it would call is exported by this PC's system DLLs (looked up, never called)
-            var all = pinvokes.Concat(typeof(CcsCatalog).GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Where(x => (x.Attributes & MethodAttributes.PinvokeImpl) != 0)).ToList();
+            var all = pinvokes.Concat(typeof(CcsCatalog).GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Where(x => (x.Attributes & MethodAttributes.PinvokeImpl) != 0)).Concat(connPinvokes).ToList();
             var missing = new List<string>();
             foreach (var pm in all)
             {

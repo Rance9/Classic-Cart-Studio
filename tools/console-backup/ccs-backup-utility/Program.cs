@@ -4,6 +4,7 @@
 //                                                              the window in installed mode, started by Classic Cart Studio for Windows from
 //                                                              its installation (InstalledLaunch.cs: the context is checked; one such window)
 //   ... --backup-worker [--settings FILE]                      the controlled worker the window starts for one console operation
+//   ... --connection-check | --connection-repair | --connection-action   the console's USB connection (CcsBackup/Driver/ConnectionCli.cs)
 //   ... --driver-action REQUEST                                the USB driver step, started by the window through Windows with administrator
 //                                                              permission, for one setup, removal or certificate cleanup it checks again itself
 //   ... --raw-disk REQUESTFILE SHA256                         the whole-drive step, started by the window through Windows with administrator
@@ -87,6 +88,8 @@ namespace CcsBackup.Utility
             // the elevated USB driver step and the elevated whole-drive step (this same file started again by Windows with administrator
             // permission): before anything else, no window (CcsBackup/Driver/DriverActionHost.cs, CcsBackup/External/RawDiskHost.cs)
             if (args.Contains(CcsBackup.Driver.DriverActionHost.Flag)) return CcsBackup.Driver.DriverActionHost.Run(args);
+            // the console's USB connection: check, repair with Windows' permission, and its administrator step (CcsBackup/Driver/ConnectionCli.cs)
+            if (CcsBackup.Driver.ConnectionCli.Handles(args)) return CcsBackup.Driver.ConnectionCli.Run(args);
             if (args.Contains(CcsBackup.External.RawDiskHost.Flag)) return CcsBackup.External.RawDiskHost.Run(args);
             if (args.Contains("--version")) { Console.WriteLine(Version); return 0; }
             if (args.Contains("--engine-info")) { Console.Write(CcsBackup.Engine.ComponentReport.Describe(Name, Version, CcsBackup.Engine.ComponentReport.Embedded(typeof(Program).Assembly))); return 0; }

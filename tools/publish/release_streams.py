@@ -1,7 +1,8 @@
 """The website's release streams (release-streams.json): the published releases of Classic Cart Studio and of CCS Console Workbench, by
 product and channel, for the update checks of both programs.
 
-Two products share this repository's GitHub releases: Classic Cart Studio (tags v<version>, installer ClassicCartStudio-Setup-<version>.exe)
+Two products share this repository's GitHub releases: Classic Cart Studio (tags v<version>, installer ClassicCartStudio-Setup-<version>.exe,
+the complete offline Setup, and from 0.13.0 also ClassicCartStudio-Setup-<version>-x64.exe and -arm64.exe, listed under the entry's "setups")
 and CCS Console Workbench (tags workbench-v<version>, program CCS-Console-Workbench-<version>.exe). Each product has two channels,
 production and preview, so there are four streams: app/production, app/preview, workbench/production, workbench/preview. A program offers
 only a newer release of its own product AND its own channel; nothing here crosses products or channels, and nothing uses GitHub's
@@ -120,7 +121,10 @@ def classify(r: dict, meta_loader):
          "files": [{"name": a.get("name"), "size": int(a.get("size") or 0), "url": a.get("url")} for a in assets
                    if isinstance(a.get("name"), str) and str(a.get("url") or "").startswith(DOWNLOADS + tag + "/")]}
     if not str(main.get("url") or "").startswith(DOWNLOADS + tag + "/"): return None, "its file is not at this release's download address"
-    if p == "app":
+    if p == "app":   # its Setups by edition (from 0.13.0: offline = the main installer, x64 and arm64 = the smaller ones; earlier: offline only)
+        e["setups"] = {ed: {"name": a["name"], "size": int(a.get("size") or 0), "url": a.get("url")} for a in assets
+                       for ed, n in (("offline", f"ClassicCartStudio-Setup-{v}.exe"), ("x64", f"ClassicCartStudio-Setup-{v}-x64.exe"), ("arm64", f"ClassicCartStudio-Setup-{v}-arm64.exe"))
+                       if a.get("name") == n and str(a.get("url") or "").startswith(DOWNLOADS + tag + "/")}
         k, b = _bundle(meta)
         if k == "bad": return None, b
         e["bundle"] = b

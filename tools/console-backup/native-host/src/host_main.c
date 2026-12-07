@@ -110,7 +110,8 @@ static const rule_t RULE_ARM64 = { L"Arm64", NETFX_481_RELEASE, L"4.8.1", URL_NE
 
 /* commands that never show a window and never wait for a person (Program.cs and the host's own --host-info) */
 static const wchar_t *const NONINTERACTIVE[] = { L"--host-info", L"--backup-worker", L"--driver-action", L"--raw-disk", L"--scheduled-check",
-    L"--version", L"--engine-info", L"--design-compile", L"--home-render-selftest", L"--parity-selftest" };
+    L"--version", L"--engine-info", L"--design-compile", L"--home-render-selftest", L"--parity-selftest",
+    L"--connection-check", L"--connection-repair", L"--connection-action" };
 #define NONINTERACTIVE_COUNT (sizeof NONINTERACTIVE / sizeof NONINTERACTIVE[0])
 
 /* ---------- output: stderr/stdout when the parent gave us handles; the setup window for an interactive start ---------- */

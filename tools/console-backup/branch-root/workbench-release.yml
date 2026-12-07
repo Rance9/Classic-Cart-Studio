@@ -14,6 +14,7 @@ permissions:
   contents: write
   id-token: write
   attestations: write
+  actions: read   # the canonical signed files come from Classic Cart Studio's release run of the same pinned commit
 
 jobs:
   pin:
@@ -144,14 +145,58 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: workbench, path: build/host, if-no-files-found: error }
 
-  release:
+  canonical:
+    # ONE canonical file per architecture: Classic Cart Studio's release of the same pinned commit signed this build's programs once
+    # (release.yml sign-workbench-host) and its Setups carry them. They are taken from that run, their signature is verified (publisher,
+    # chain, RFC 3161 timestamp), and each must be THIS workflow's own build with only a signature added (authenticode_strip.py); an unsigned
+    # release's files must be byte for byte this build. The release below publishes these exact bytes.
     needs: [pin, host]
+    runs-on: windows-latest
+    environment: ccs-signing   # read only: the expected publisher (no signing happens here)
+    env:
+      CCS_SIGN_PUBLISHERS: ${{ vars.CCS_SIGN_PUBLISHERS }}
+      CCS_REQUIRE_SIGNED: ${{ vars.CCS_REQUIRE_SIGNED }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.pin.outputs.commit }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13.17" }
+      - uses: actions/download-artifact@v4
+        with: { name: workbench, path: build/own }
+      - name: The signed files from Classic Cart Studio's successful release run of this commit
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $run = gh run list -R "${{ github.repository }}" --workflow release.yml --commit "${{ needs.pin.outputs.commit }}" --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+          if (-not $run) { throw "no successful Classic Cart Studio release run of ${{ needs.pin.outputs.commit }}: push its tag first and let it finish" }
+          gh run download $run -R "${{ github.repository }}" -n workbench-host-signed -D build/canonical
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "Classic Cart Studio release run: $run"
+      - name: Each file is this build (signed only when that run says it signed them, and then verified here)
+        shell: pwsh
+        run: |
+          $sg = Get-Content -Raw build/canonical/signatures.json | ConvertFrom-Json
+          foreach ($a in 'x64', 'arm64') {
+            $own = "build/own/$a/CCS-Console-Workbench.exe"; $can = "build/canonical/$a/CCS-Console-Workbench.exe"
+            if ($sg.signed) {
+              python tools/publish/authenticode_strip.py $own $can; if ($LASTEXITCODE -ne 0) { throw "$a is not this workflow's build with a signature added" }
+            } else {
+              if ($env:CCS_REQUIRE_SIGNED -eq '1') { throw "this release must be signed, but the canonical files are not" }
+              if ((Get-FileHash -Algorithm SHA256 $own).Hash -ne (Get-FileHash -Algorithm SHA256 $can).Hash) { throw "$a differs from this workflow's build" }
+            }
+          }
+          if ($sg.signed) { python tools/publish/signing.py verify build/canonical/x64/CCS-Console-Workbench.exe build/canonical/arm64/CCS-Console-Workbench.exe; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+      - uses: actions/upload-artifact@v4
+        with: { name: workbench-final, path: build/canonical, if-no-files-found: error }
+
+  release:
+    needs: [pin, host, canonical]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ needs.pin.outputs.commit }}" }
       - uses: actions/download-artifact@v4
-        with: { name: workbench, path: build/host }
+        with: { name: workbench-final, path: build/host }   # the canonical files: the same bytes Classic Cart Studio's Setups carry
       - uses: actions/download-artifact@v4
         with: { name: par2-source, path: build/par2-cache }
       - name: Files, checksums and the source archives (every file of the pinned commit the build reads, par2cmdline 1.4.0, LibUsbDotNet)
@@ -161,6 +206,7 @@ jobs:
           cp build/host/x64/CCS-Console-Workbench.exe "out/CCS-Console-Workbench-$v.exe"
           cp build/host/arm64/CCS-Console-Workbench.exe "out/CCS-Console-Workbench-$v-arm64.exe"
           cp build/host/build-record.json out/build-record.json
+          cp build/host/signatures.json out/signatures.json
           git archive --format=zip -o out/engine-source.zip "${{ needs.pin.outputs.commit }}"
           cp build/par2-cache/par2cmdline-1.4.0.tar.gz out/
           # the LibUsbDotNet library the program embeds: the source of the commit its NuGet package names (any other tree is refused)
@@ -177,8 +223,9 @@ jobs:
           pre=""; [ "${{ needs.pin.outputs.channel }}" = preview ] && pre="--prerelease"
           {
             echo "# CCS Console Workbench ${{ needs.pin.outputs.version }}"; echo
-            echo "Back up, restore, repair and compose your NES Classic. One program for Windows (x64 or Arm64) that runs without installation."; echo
-            echo "**Unsigned development preview. Every console task works with a real console; each change is backed up first, reviewed and confirmed before anything is written. The tasks that change a console have not all been tried on real consoles yet.**"; echo
+            echo "Back up, restore, repair and compose your NES Classic or SNES Classic. One program for Windows (x64 or Arm64) that runs without installation."; echo
+            signed="$(python3 -c "import json;print('yes' if json.load(open('build/host/signatures.json'))['signed'] else '')")"
+            echo "**$([ -n "$signed" ] && echo 'Development preview' || echo 'Unsigned development preview'). Every console task works with a real console; each change is backed up first, reviewed and confirmed before anything is written. The tasks that change a console have not all been tried on real consoles yet.**"; echo
             echo "Pinned prebuilt upstream components have unresolved corresponding-source and redistribution questions. They remain included; available source archives do not resolve those gaps. See tools/console-backup/SOURCE-AUDIT.md at the pinned source commit."; echo
             echo "## Files"; echo; echo '```'; cat out/SHA256SUMS.txt; echo '```'; echo
             echo "## Build information"; echo; echo "- Engine source: main at ${{ needs.pin.outputs.commit }} (ENGINE-PIN.txt); built by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo

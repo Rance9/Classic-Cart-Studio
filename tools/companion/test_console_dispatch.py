@@ -8,7 +8,7 @@ connection that stops (no rollback by itself) and its separately confirmed recov
 used twice or for something else, one operation at a time, a cancel before the switch and a plan whose package changed.
   python tools/companion/test_console_dispatch.py"""
 from __future__ import annotations
-import io, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest
+import hashlib, io, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "rom-pipeline"))
 import console_test_guard   # noqa: E402,F401  (first: the controlled console boundary, k3e)
 _T = tempfile.mkdtemp(prefix="ccs-dispatch-"); os.environ["CCS_STUDIO_DATA"] = _T   # console_runs' folder: never real app data
@@ -101,6 +101,67 @@ class Flow(Base):
         code, r = self.d.post("recover", {"attempt": a["attempt"]}); self.assertEqual(code, 403)
         rec, _ = self.run_op("recover", attempt=a["attempt"], confirmation=self.confirm("recover", attempt=a["attempt"])); self.assertEqual(rec["result"], "rolled-back", rec)
         self.assertEqual(changes(before, tree(self.root)), [])
+
+class TaskDetails(Base):
+    """Task Details (console_tasks.py) from the same consumer flow: an install and a verification each leave a record with the versions, the
+    console (by its short code, never its identifier), the confirmation, the plan's games with the exact file prepared for each, the review,
+    each game's stage (read back after the install), the outcome and the connection repairs made meanwhile; Save Task Details writes it"""
+    def test_30_install_and_verify_records_and_the_saved_file(self):
+        import console_tasks as ctk
+        from test_ccs_install import games_package, game_rom
+        ctk.TASK_DIR = os.path.join(self.t, "tasks"); ctk.CONNECTION.clear(); ctk._SEQ.update(next=1, taken=0)
+        r1, r2 = game_rom(11), game_rom(12)
+        self.pkg = games_package(os.path.join(self.t, "staged-games"), "tg", [("file", "p_" + hashlib.sha256(r1[16:]).hexdigest()[:16], "First Test Game", r1),
+                                                                             ("file", "p_" + hashlib.sha256(r2[16:]).hexdigest()[:16], "Second Test Game", r2),
+                                                                             ("builtin", "b1", "Built-in", "CLV-H-AAAAA")])
+        self.d.tasks = ctk; self.d.plans = os.path.join(self.wroot, "plans", "home")
+        h = self.plan(); self.run_op("inspect")
+        ctk.note_connection({"repair": "BindMicrosoftRndis", "outcome": "verified", "verified": True, "instance": r"USB\VID_04E8&PID_6863\SECRET"})
+        code, r = self.d.post("install", {"plan_hash": h, "confirmation": self.confirm("install", plan_hash=h)}); self.assertEqual(code, 200, r); self.assertTrue(r["task"])
+        self.wait(r["run"]); tid = r["task"]
+        for _ in range(100):
+            if ctk.get(tid)["state"] != "running": break
+            time.sleep(0.05)
+        t = ctk.get(tid)
+        self.assertEqual((t["operation"], t["state"], t["outcome"]["result"], t["outcome"]["verified"]), ("install", "done", "installed", True))
+        self.assertTrue(t["confirmation"]["confirmed"]); self.assertTrue(t["confirmation"]["backup"]["ok"]); self.assertEqual(t["console"]["model"], "nes-classic-edition")
+        self.assertEqual(t["versions"]["console_engine"], __import__("console_engine").ENGINE_VERSION)
+        g = {x["title"]: x for x in t["games"]}
+        self.assertEqual(g["First Test Game"]["prepared"]["sha256"], hashlib.sha256(r1).hexdigest()); self.assertEqual(g["First Test Game"]["prepared"]["bytes"], len(r1))
+        self.assertEqual(g["First Test Game"]["delivered"]["stage"], "read back"); self.assertEqual(g["Second Test Game"]["delivered"]["stage"], "read back")
+        self.assertEqual(g["Built-in"]["kind"], "builtin"); self.assertNotIn("delivered", g["Built-in"])
+        self.assertEqual(t["review"]["count"]["added"], 3)
+        self.assertEqual([e["repair"] for e in t["connection"]], ["BindMicrosoftRndis"]); self.assertNotIn("SECRET", json.dumps(t), "no device identifier is kept")
+        self.assertNotIn("sim-", json.dumps(t), "the console's identifier is never kept, only its short code")
+        v, _ = self.run_op("verify", plan_hash=h); self.assertTrue(v["verified"])
+        lst = ctk.listing(); self.assertEqual([x["operation"] for x in lst[:2]], ["verify", "install"])
+        tv = ctk.get(lst[0]["id"]); self.assertEqual({x["delivered"]["stage"] for x in tv["games"] if x.get("prepared")}, {"read back"}); self.assertFalse(tv["confirmation"]["confirmed"])
+        self.assertEqual(tv["connection"], [], "a repair belongs to the first task after it, once")
+        out = os.path.join(self.t, "saved.json"); e = ctk.export(tid, out); doc = json.loads(rd(out))
+        self.assertEqual(doc["id"], tid); self.assertTrue(any("read back" in l for l in doc["summary"])); self.assertNotIn(self.t.replace("\\", "/"), json.dumps(doc).replace("\\\\", "/"))
+        self.assertGreater(e["bytes"], 500)
+        # an operation that ends without a result: every game's stage is unknown, never assumed delivered
+        t4 = ctk.begin("install", CI.load_plan(os.path.join(self.d.plans, f"plan-{h}.json")), {"device": "sim-x", "identity": {}}, True, {"ok": True}, h)
+        ctk.finish(t4, {"event": "error", "text": "the worker stopped answering"}); t4 = ctk.get(t4)
+        self.assertEqual(t4["state"], "failed"); self.assertEqual({x["delivered"]["stage"] for x in t4["games"] if x.get("prepared")}, {"unknown"})
+        # a stopped install that was undone: not delivered
+        t5 = ctk.begin("install", CI.load_plan(os.path.join(self.d.plans, f"plan-{h}.json")), {"device": "sim-x", "identity": {}}, True, {"ok": True}, h)
+        ctk.finish(t5, {"event": "result", "result": {"ok": False, "result": "stopped", "why": "lost", "rolled_back": {"ok": True}}}); t5 = ctk.get(t5)
+        self.assertEqual({x["delivered"]["stage"] for x in t5["games"] if x.get("prepared")}, {"not delivered"})
+
+    def test_31_tasks_started_in_the_same_second_list_newest_first(self):
+        """tasks started within one second list by their start order (newest first), whatever their ids' random part; a record made
+        before the start order was kept still lists by its start time"""
+        import console_tasks as ctk
+        ctk.TASK_DIR = os.path.join(self.t, "tasks"); os.makedirs(ctk.TASK_DIR)
+        def put(tid, op, started, order=None):
+            t = {"schema": ctk.SCHEMA, "id": tid, "operation": op, "started": started}
+            if order is not None: t["order"] = order
+            with open(os.path.join(ctk.TASK_DIR, tid + ".json"), "w", encoding="utf-8") as f: json.dump(t, f)
+        put("20261204T101010Z-ffffffff", "install", "2026-12-04T10:10:10Z", 100)   # (its random part sorts after the later task's)
+        put("20261204T101010Z-00000000", "verify", "2026-12-04T10:10:10Z", 200)
+        put("20261204T090000Z-aaaaaaaa", "update", "2026-12-04T09:00:00Z")
+        self.assertEqual([x["operation"] for x in ctk.listing()], ["verify", "install", "update"])
 
 class Binding(Base):
     def test_10_another_console_answering_changes_nothing(self):

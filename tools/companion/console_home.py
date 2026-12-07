@@ -53,7 +53,12 @@ CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": i
 def _hex(v, n: int) -> str: s = re.sub(r"[^0-9a-f]", "", str(v or ""))[:n]; return s if len(s) == n else ""
 
 class Dispatcher:
-    def __init__(self, runs=None, allowed=None, confirmations=None, clock=None, spawn=None, admit=None):
+    def __init__(self, runs=None, allowed=None, confirmations=None, clock=None, spawn=None, admit=None, tasks=None, plans=None, lineage=None):
+        self.plans = plans   # where the worker keeps its plans (default: the app's console folder)
+        own = runs is None and spawn is None   # the app's own dispatcher (a test passes its own worker)
+        self.lineage = lineage or (Dispatcher.own_lineage if own else (lambda: {}))
+        # tasks: where Task Details are kept (console_tasks); the app's own dispatcher keeps them, a test's only when it passes its own
+        self.tasks = tasks if tasks is not None else (__import__("console_tasks") if own else None)
         self.runs = runs or console_runs; self.allowed = allowed or cg.allowed; self.conf = confirmations or cc.BACKEND
         self.admit = admit or backup_admission.admit   # (hwid, operation, subject) -> {"ok", "ticket", ...}: the backup prerequisite
         self.admit_preview = backup_admission.preview   # the same answer without a ticket, for the confirmation (data-only notice)
@@ -96,7 +101,8 @@ class Dispatcher:
             choice = {k: body[k] for k in CHOICE if body.get(k) is not None}
             if any(type(v) is not CHOICE[k] or (isinstance(v, str) and not re.fullmatch(r"[a-z0-9-]{1,31}", v)) for k, v in choice.items()):
                 return 400, {"ok": False, "code": "bad-choice", "error": "Choose the add-ons again, then make the plan again."}
-            return self._res(self.runs.call("home-plan", choice, timeout=300, spawn=self.spawn))
+            lin = self.lineage()   # what this app's Replace with Rebuilt File records (the review shows a rebuilt game as replaced, not removed and added)
+            return self._res(self.runs.call("home-plan", {**choice, **({"lineage": lin} if lin else {})}, timeout=300, spawn=self.spawn))
         if op == "preflight":
             if not hsh or not prof: return 400, {"ok": False, "error": "Prepare and review the plan again, then choose a simulated console."}
             return self._res(self.runs.call("home-preflight", {"plan_hash": hsh, "profile": prof}, timeout=120, spawn=self.spawn))
@@ -108,6 +114,14 @@ class Dispatcher:
         if op == "confirm": return self._confirm(body)
         if op in TIER: return self._physical(op, body)
         return 404, {"ok": False, "error": "unknown console operation"}
+
+    @staticmethod
+    def own_lineage() -> dict:
+        """{game id: [the ids it replaces]} from this computer's own games (personal.py records it when the person confirms a replacement)"""
+        try:
+            import personal
+            return {k: list(e["replaces"]) for k, e in personal.load_index()["entries"].items() if isinstance(e, dict) and isinstance(e.get("replaces"), list) and e["replaces"]}
+        except Exception: return {}
 
     def _res(self, r: dict, code: int = 400) -> tuple[int, dict]:
         ok = r.get("event") == "result"
@@ -180,10 +194,33 @@ class Dispatcher:
             self.epoch += 1; epoch = self.epoch
             if op == "inspect": self.console = None; self.conf.invalidate()   # the new check replaces the old one now
             elif op in WRITE: s["written"] = True; self.conf.invalidate()      # the change counts from now, whatever happens next
-            try: rid = self.runs.start(WRITE.get(op) or READ[op], args, spawn=self.spawn, on_done=lambda ev, stopped=True: self._finished(epoch, op, ev, stopped))
-            except Exception as e: return 500, {"ok": False, "code": "worker-start", "error": f"The console operation could not start: {e}"}
-            self.active = {"run": rid, "epoch": epoch, "op": op}; self.last = rid
-            return 200, {"ok": True, "run": rid, "operation": op, "physical": True}
+            tid, plan = self._task_begin(op, args, s, ticket is not None, adm if op in WRITE else None)
+            def done(ev, stopped=True):
+                if tid:
+                    try: self.tasks.finish(tid, ev, plan)
+                    except Exception: pass
+                self._finished(epoch, op, ev, stopped)
+            try: rid = self.runs.start(WRITE.get(op) or READ[op], args, spawn=self.spawn, on_done=done)
+            except Exception as e:
+                if tid: done({"event": "error", "text": f"The console operation could not start: {e}"})
+                return 500, {"ok": False, "code": "worker-start", "error": f"The console operation could not start: {e}"}
+            self.active = {"run": rid, "epoch": epoch, "op": op, "task": tid}; self.last = rid
+            return 200, {"ok": True, "run": rid, "operation": op, "physical": True, "task": tid}
+
+    def _task_begin(self, op: str, args: dict, s: dict | None, confirmed: bool, adm: dict | None):
+        """Task Details for a change (install, update, removal, recovery) or a verification: its record starts now, with the plan it names
+        (read from the plans folder by its hash, checked); a record that cannot be written never stops the operation"""
+        if not self.tasks or op not in ("install", "update", "uninstall", "recover", "verify"): return None, None
+        plan = None
+        try:
+            if args.get("plan_hash"):
+                from console_engine import ccs_install as CI
+                plan = CI.load_plan(os.path.join(self.plans or os.path.join(console_runs.ROOT, "plans", "home"), f"plan-{args['plan_hash']}.json"))
+        except Exception: plan = None
+        try:
+            return self.tasks.begin(op, plan, s or {}, confirmed, {"ok": bool((adm or {}).get("ok")), "data_only": (adm or {}).get("data_only") is True} if adm is not None else None,
+                                    args.get("plan_hash") or args.get("review") or args.get("attempt") or ""), plan
+        except Exception: return None, plan
 
     def status_console(self) -> dict:
         with self.lock: a, last = self.active, self.last

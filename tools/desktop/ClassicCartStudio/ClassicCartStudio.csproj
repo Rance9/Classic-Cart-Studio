@@ -15,7 +15,7 @@
     <Platforms>x64</Platforms>
     <ApplicationIcon>..\..\publish\assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.12.0</Version>
+    <Version>0.13.0</Version>
     <FileVersion>$(Version)</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <Product>Classic Cart Studio</Product>

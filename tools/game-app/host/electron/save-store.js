@@ -1,6 +1,7 @@
 /* save-store.js: one game's save folders and the save store the page uses (CCSPLAY.useStore through preload.js), for the Windows host.
- *   gameRoots(anchor, key)       below the anchor (Windows' per-user app data folder, as it resolved at start): CCS\<storage key>\{Local,
- *                                Engine}, each a real folder, made when missing, never a link (fs-boundary.js). Returns the anchor and the
+ *   gameRoots(anchor, key[, area])   (area: 'local', {steam: <SteamID64>}, 'guest' or null) below the anchor (Windows' per-user app data folder, as it resolved at start): CCS\<storage key>\Engine
+ *                                and the edition's save area (saveArea below), each a real folder, made when missing, never a link
+ *                                (fs-boundary.js). Returns the anchor and the
  *                                owned chains; the folders' paths are for reporting only and are never used as a starting point again.
  *   createSaveStore(anchor, chain[, {fs, limits}])   the page's /data/<plain names> files under anchor\<chain>\data: list (names and
  *                                sizes, nothing read), all, get, limits, put, delete and move. The store holds at most 4000 files and
@@ -23,11 +24,22 @@ const LIMITS = {files: 4000, bytes: 256 * 1024 * 1024, write: 16 * 1024 * 1024, 
 
 function storeError(why, code) { return new BoundaryError(why, code || 'store'); }
 
-function gameRoots(anchorPath, key) {
-  const saveChain = ['CCS', key, 'Local'], engineChain = ['CCS', key, 'Engine'];
+// the edition's save area below the game's folder: Local (the outside-Steam edition), Steam\<SteamID64> (one confirmed Steam account),
+// Guest (the Steam edition's guest area: one per Windows user, shared by everyone using it, never a Steam account's and never Local), or
+// none (the Steam edition before an account is confirmed or Guest is chosen)
+const STEAM_ID = /^[1-9][0-9]{16}$/;   // a SteamID64 (steam-link.js steamIdOk checks it fully before it gets here)
+function saveArea(area) {
+  if (area === undefined || area === 'local') return ['Local'];
+  if (area === null) return null;
+  if (area === 'guest') return ['Guest'];
+  if (area && typeof area.steam === 'string' && STEAM_ID.test(area.steam)) return ['Steam', area.steam];
+  throw storeError('This save area is not one the player uses.', 'name');
+}
+function gameRoots(anchorPath, key, area) {
+  const sub = saveArea(area), saveChain = sub ? ['CCS', key, ...sub] : null, engineChain = ['CCS', key, 'Engine'];
   const gameRoot = ownedDir(anchorPath, ['CCS', key], {create: true, what: 'This game\'s folder'});
   return {anchor: anchorPath, key, saveChain, engineChain, gameRoot,
-    saveRoot: ownedDir(anchorPath, saveChain, {create: true, what: 'This game\'s save folder'}),
+    saveRoot: saveChain ? ownedDir(anchorPath, saveChain, {create: true, what: 'This game\'s save folder'}) : null,
     engineRoot: ownedDir(anchorPath, engineChain, {create: true, what: 'This game\'s engine folder'})};
 }
 
@@ -153,15 +165,25 @@ function pageFile(appAnchor, segs) {
   const f = plainFile(dir, segs[segs.length - 1], 'A player file', {shared: true}); return f.st ? f.path : null;
 }
 
-// ---- one writer per save folder. Before anything in a save folder is read, this program takes an exclusive hold on <save folder>\writer.lock
-// (beside data\, never one of the saved files) and keeps it until it ends: a second program (another copy of the game, another edition of
-// it with the same folder) is refused while this one runs, and Windows releases the hold when this program ends, also after a crash, so
-// an earlier run that crashed never blocks the next one. Whether the folder is in use is the hold itself, never the file's age or what it
-// says (the file names its holder for a person reading it). The store's cached sizes rely on this: one writer per folder.
+// ---- one writer per save folder. Before anything in a save folder is read, this program takes an exclusive hold on that folder's own lock
+// file and keeps it until it ends: a second program (another copy of the game, another edition of it with the same folder) is refused while
+// this one runs, and Windows releases the hold when this program ends, also after a crash, so an earlier run that crashed never blocks the
+// next one. Whether the folder is in use is the hold itself, never the file's age or what it says (the file names its holder for a person
+// reading it). The store's cached sizes rely on this: one writer per folder.
+// The lock files live OUTSIDE every save folder, in the game's own CCS\<storage key>\Locks (one per save area: Local.lock, Guest.lock,
+// Steam-<SteamID64>.lock), so a Steam account's folder, which Steam Auto-Cloud carries as a whole, holds only its saves: no machine's lock
+// or process note travels with them. Every program addressing the same save folder uses the same lock file.
 const EXCLUSIVE = 0x10000000;   // libuv UV_FS_O_EXLOCK: Windows opens the file with no sharing, so no other program can open it meanwhile
+function lockPlace(chain) {
+  const ok = Array.isArray(chain) && chain[0] === 'CCS' && SEG.test(chain[1] || '') && ((chain.length === 3 && (chain[2] === 'Local' || chain[2] === 'Guest')) || (chain.length === 4 && chain[2] === 'Steam' && STEAM_ID.test(chain[3] || '')));
+  if (!ok) throw storeError('This save folder is not one the player uses.', 'name');
+  return {dir: ['CCS', chain[1], 'Locks'], name: chain.slice(2).join('-') + '.lock'};
+}
 function holdWriter(anchorPath, chain, {fs: F = fs, who = {}} = {}) {
-  const dir = ownedDir(anchorPath, chain, {create: true, what: 'This game\'s save folder'});
-  const {path: p} = plainFile(dir, 'writer.lock', 'This game\'s save folder lock');
+  const at = lockPlace(chain);
+  ownedDir(anchorPath, chain, {create: true, what: 'This game\'s save folder'});   // the save folder itself: a real folder, made when missing, never a link
+  const dir = ownedDir(anchorPath, at.dir, {create: true, what: 'This game\'s lock folder'});
+  const {path: p} = plainFile(dir, at.name, 'This game\'s save folder lock');
   let fd;
   try { fd = F.openSync(p, F.constants.O_RDWR | F.constants.O_CREAT | EXCLUSIVE, 0o644); }
   catch (e) { if (e && (e.code === 'EBUSY' || e.code === 'EPERM' || e.code === 'EACCES')) throw storeError('This game\'s saves are in use by another copy of it that is open now. Close that one first; nothing was read or changed.', 'busy'); throw e; }
@@ -170,4 +192,4 @@ function holdWriter(anchorPath, chain, {fs: F = fs, who = {}} = {}) {
   return {held: () => held, release() { if (!held) return; held = false; try { F.closeSync(fd); } catch (e) {} }};
 }
 
-module.exports = {gameRoots, createSaveStore, holdWriter, appendLog, pageFile, LIMITS};
+module.exports = {gameRoots, createSaveStore, holdWriter, lockPlace, appendLog, pageFile, LIMITS};
