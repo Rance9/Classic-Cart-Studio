@@ -51,7 +51,7 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
        A_LEGACY, A_RETRY_SLOT, A_GSET, A_GSET_SAVE, A_GSET_RESET, A_GSET_RESET_YES, A_GSET_CANCEL, A_GSET_PAGE, A_GSET_FIELD /* + the field (0..15) */,
        A_GSET_FIELD_END = A_GSET_FIELD + 16, A_HSET, A_HSET_PADS, A_HSET_DEFAULTS, A_HSET_GAME, A_GDEF_SAVE, A_GDEF_BUILTIN, A_GDEF_CANCEL, A_HSET_MUSIC,
        A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES, A_PANEL_INFO, A_PANEL_PICTURES, A_PANEL_SAVES, A_PANEL_LICENSES,
-       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK };   /* numbered as before: tests read the chosen action numbers */
+       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST };   /* numbered as before: tests read the chosen action numbers */
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
@@ -100,6 +100,7 @@ static struct {
                                                                          except what was already held when a screen changed (until its release); gsent: what the game was last given */
     uint64_t bar_at; int bar_on;                                          /* the hold note in a host's overlay: last drawn, shown */
     uint64_t hold_t0; int holding; uint64_t last_sram; uint32_t sram_crc; int focus_modal; uint64_t au_frames; int au_peak, au_n;
+    int cart_wpending;                                                    /* a host whose saves are stored later (the browser): a cartridge save handed over, its answer not seen yet */
     char result_games[8192]; size_t rg; int pending_slot, pending_load; char msg_ret; int confirm_act; int msg_back_st;
     int learn_action, learn_uid, learn_map[GA_COUNT], learn_uids[8], learn_n; gp_learn learn[8]; char learn_hint[160]; int audio_ok, audio_rate; double rate; uint64_t t_next; char err[400];
     int cart_refused, cart_failed, cart_fail_shown, exit_pending; char cart_why[300], cart_fail_why[300];   /* the cartridge save: see sram_flush */
@@ -112,7 +113,7 @@ static struct {
     gp_game *gs_game; int gs_from, gs_page; gp_prefs gs_draft; gp_defaults gd_draft;   /* Game Settings: its game, where it opened, the page, the edits */
 } P;
 /* ws12: waiting for storage (the browser), naming a slot, who owns a menu's highlight (F3) */
-enum { W_NONE, W_SLOT, W_GSET, W_GDEF, W_EXIT, W_NAME, W_PAD };
+enum { W_NONE, W_SLOT, W_GSET, W_GDEF, W_EXIT, W_NAME, W_PAD, W_CART };
 static struct {
     int wait, warg; char wwhy[300];                                       /* ST_WAIT: what is being written (W_*), and for which slot/action */
     int name_slot, name_ret, name_ret_mode, name_caps, name_focus, name_len; char name_buf[GP_NAME_MAX + 1];   /* ST_NAME */
@@ -302,6 +303,7 @@ static int more_from = ST_MENU;   /* the menu More was opened from (the start ch
 static void panel_items(void) {
     int has = gp_host_panels ? gp_host_panels(P.H) : 0;
     if (has & GP_PANEL_SAVES) m_add("Saved Progress\xE2\x80\xA6", "Every kept save of this game; export, import and remove", A_PANEL_SAVES, 1);
+    if ((has & GP_PANEL_HOST) && gp_host_panel_label) { char l[96]; if (gp_host_panel_label(P.H, GP_PANEL_HOST, l, sizeof l) && l[0]) m_add(l, "", A_PANEL_HOST, 1); }   /* the host's own command, in its words */
     if (has & (GP_PANEL_PICTURES | GP_PANEL_INFO | GP_PANEL_LICENSES)) m_add("More\xE2\x80\xA6", "Button pictures, about Classic Cart Studio, licenses", A_MORE, 1); }
 static void open_more(int from) {
     int has = gp_host_panels ? gp_host_panels(P.H) : 0; more_from = from; m_begin("More", "");
@@ -363,7 +365,11 @@ static void open_slots(int mode) {
     go(ST_SLOTS);
     { gp_state_info i[GP_SLOTS]; for (int s = 0; s < GP_SLOTS; s++) gp_state_info_read(&P.L, slot_n(s + 1), &i[s]);
       host_trace(P.H, "{\"ev\":\"slots\",\"mode\":\"%s\",\"status\":[%d,%d,%d,%d]}", mode == 1 ? "save" : mode == 2 ? "legacy" : mode == 3 ? "name" : "load", i[0].st, i[1].st, i[2].st, i[3].st); } }
-static void open_focus_paused(void) {   /* the game window lost focus while the game ran: it waits until the person chooses */
+static int sram_flush(int force);
+static void open_focus_paused(void) {   /* the game window lost focus while the game ran: it waits until the person chooses. Its cartridge save is
+                                           written now (a phone app sent to the background may not run again before it is closed); a refusal is
+                                           taken at the next check, as any other */
+    sram_flush(1);
     host_audio_pause(P.H, 1); host_trace(P.H, "{\"ev\":\"focus_pause\",\"frames\":%llu}", (unsigned long long)emu_frames());
     m_begin("Game Paused", "The game window is no longer in front, so the game paused. Choose Keep Playing to go on.");
     m_add("Keep Playing", "", A_KEEP, 1); m_add("Game Menu…", "Save, exit, slots, controllers", A_GAME_MENU, 1); m_focus(A_KEEP); go(ST_MESSAGE); P.msg_back_st = -1; P.focus_modal = 1; }
@@ -615,11 +621,23 @@ static void on_game_settings(void *ctx, const char *id) { (void)ctx; gp_game *g 
    written over: the person plays without it, sets it aside (kept under a new name) to start a new one, or closes the game. A write that
    fails is said: the first failure while playing pauses the game once, and every exit that needs the save written offers Try Again,
    Keep Playing or leaving without it, and is never reported as saved */
+/* a host whose saves are stored later (the browser and the apps built on it: gp_io_pending) answers a cartridge save after it was handed
+   over. Its refusal is taken here, the next time the save is looked at (every few seconds while playing, at every exit): the save counts as
+   not written, the game's memory still holds it, and the person is told with Try Again. Only the stored answer clears it. (The store gives
+   its first refusal since the last check; one that came from another file written meanwhile is also taken as this one, and the cartridge
+   save is simply written again.) */
+static int cart_async_failed(void) {
+    if (!P.cart_wpending || gp_io_pending()) return 0;
+    P.cart_wpending = 0; char fw[300]; if (!gp_io_failed(fw, sizeof fw)) { P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"stored\":1}"); return 0; }
+    P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", fw); char e[400]; json_escape(fw, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_save_failed\",\"stored\":1,\"why\":%s}", e); return 1; }
 static int sram_flush(int force) {   /* 0 written or nothing to write; 1 not written over the unusable file; -1 failed (P.cart_fail_why) */
     size_t n; uint8_t *s = emu_sram(&n); if (!s || !n || !P.lib_open) return 0;
+    if (cart_async_failed()) return -1;
     uint32_t c = gp_crc32(s, n); (void)force; if (c == P.sram_crc && !P.cart_failed) return 0;   /* the file already holds this (loaded or last written): nothing to write */
     if (P.cart_refused) { if (c != P.sram_crc) { P.sram_crc = c; host_trace(P.H, "{\"ev\":\"cart_kept\",\"bytes\":%zu}", n); } return 1; }
-    char why[300]; if (gp_sram_save(&P.L, s, n, why, sizeof why) == 0) { P.sram_crc = c; P.cart_failed = P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"bytes\":%zu}", n); return 0; }
+    char why[300]; if (gp_sram_save(&P.L, s, n, why, sizeof why) == 0) { P.sram_crc = c; P.cart_failed = 0;
+        if (gp_io_pending() > 0) { P.cart_wpending = 1; host_trace(P.H, "{\"ev\":\"cart_handed\",\"bytes\":%zu}", n); } else { P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"bytes\":%zu}", n); }
+        return 0; }
     P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", why); char e[400]; json_escape(why, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_save_failed\",\"why\":%s}", e); return -1; }
 static const char *cart_status(void) { size_t n; uint8_t *s = emu_sram(&n); return !s || !n ? "none" : P.cart_refused ? "kept_unusable_file" : P.cart_failed ? "not_written" : "ok"; }
 static void start_choice(void) { open_start(); }   /* every launch asks, saves or not (no remembered choice skips it) */
@@ -659,7 +677,7 @@ static int start_game(gp_game *g, char *why, size_t n) {
     if (gp_lib_open(&P.L, P.c.saves, g->sha, g->title, why, n)) { gp_rom_free(&P.rom); return 0; }
     P.lib_open = 1;
     if (emu_load(&P.rom, g->version[0] ? g->version : g->title, why, n)) { gp_lib_close(&P.L); P.lib_open = 0; gp_rom_free(&P.rom); return 0; }
-    P.cur = g; P.game_on = 1; size_t sn; uint8_t *s = emu_sram(&sn); char sw[300]; P.cart_refused = P.cart_failed = P.cart_fail_shown = 0; P.saved_slot = 0; apply_prefs();
+    P.cur = g; P.game_on = 1; size_t sn; uint8_t *s = emu_sram(&sn); char sw[300]; P.cart_refused = P.cart_failed = P.cart_fail_shown = P.cart_wpending = 0; P.saved_slot = 0; apply_prefs();
     if (s && sn) { int r = gp_sram_load(&P.L, s, sn, sw, sizeof sw);
         if (r < 0) { P.cart_refused = 1; snprintf(P.cart_why, sizeof P.cart_why, "%s", sw); char e[400]; json_escape(sw, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_refused\",\"why\":%s}", e); }
         if (r == 1) emu_reset(); P.sram_crc = gp_crc32(s, sn); }
@@ -803,6 +821,9 @@ static void open_name(int s, int ret);
 static void wait_done(void) {
     char why[300]; int failed = gp_io_failed(why, sizeof why); int k = X.wait, a = X.warg; X.wait = W_NONE;
     host_trace(P.H, "{\"ev\":\"io_done\",\"kind\":%d,\"failed\":%d}", k, failed);
+    if (P.cart_wpending) { P.cart_wpending = 0; if (failed && k != W_CART && k != W_EXIT) P.cart_failed = 1; }   /* a cartridge save handed over meanwhile: a refusal seen here may be its own, so it is written again */
+    if (k == W_CART) { if (failed) { P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", why); host_trace(P.H, "{\"ev\":\"cart_save_failed\",\"stored\":1}"); open_cart_failed(0, 0); return; }
+        P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"stored\":1}"); show_message("Cartridge Save Written", "The game's cartridge save is up to date.", ST_PLAY); return; }
     if (k == W_SLOT) { if (failed) { char t[400]; snprintf(t, sizeof t, "%s The previous save in this slot is unchanged.", why); P.saved_slot = 0; slot_save_failed(a, t); } else slot_saved(a); return; }
     if (k == W_GSET) { if (failed) { m_begin("Game Settings Were Not Saved", why); m_add("Try Again", "", A_GSET_SAVE, 1); m_add("Back to Game Settings", "Your changes are kept here", A_GSET_FIELD + 14, 1); m_add("Discard Changes", "", A_GSET_CANCEL, 1); m_focus(A_GSET_FIELD + 14); P.msg_back_st = -1; go(ST_MESSAGE); return; }
         gp_game *g = P.gs_game; host_trace(P.H, "{\"ev\":\"game_settings_saved\"}"); if (g && P.game_on && P.cur && !strcmp(P.cur->sha, g->sha)) apply_prefs(); gs_back_to_caller(); return; }
@@ -880,6 +901,7 @@ static void act(int a) {
     case A_PANEL_PICTURES: open_panel(GP_PANEL_PICTURES); return;
     case A_PANEL_SAVES: open_panel(GP_PANEL_SAVES); return;
     case A_PANEL_LICENSES: open_panel(GP_PANEL_LICENSES); return;
+    case A_PANEL_HOST: open_panel(GP_PANEL_HOST); return;
     case A_MORE: open_more(P.st == ST_START ? ST_START : ST_MENU); return;
     case A_MORE_BACK: if (more_from == ST_START && P.game_on) open_start(); else open_menu(); m_focus(A_MORE); return;
     case A_PICK1: open_pick(0); return;
@@ -894,7 +916,9 @@ static void act(int a) {
     case A_RETRY_SLOT: P.pending_load = 0; P.slot_mode = 1; act(A_YES); return;
     case A_EXIT_NOSAVE: P.exit_pending = A_EXIT_NOSAVE; if (sram_flush(1) < 0) { open_cart_failed(1, 0); return; } if (io_async()) { wait_begin(W_EXIT, A_EXIT_NOSAVE, "Saving the Game\xE2\x80\x99s Own Save\xE2\x80\xA6"); return; } stop_game("not_saved"); leave_game(); return;
     case A_EXIT_ANYWAY: stop_game(P.exit_pending == A_EXIT_SAVED ? "saved_slot_without_cartridge_save" : "not_saved_without_cartridge_save"); leave_game(); return;
-    case A_CART_RETRY: if (sram_flush(1) < 0) { open_cart_failed(0, 0); return; } show_message("Cartridge Save Written", "The game's cartridge save is up to date.", ST_PLAY); return;
+    case A_CART_RETRY: if (sram_flush(1) < 0) { open_cart_failed(0, 0); return; }
+        if (io_async()) { wait_begin(W_CART, 0, "Saving the Game\xE2\x80\x99s Own Save\xE2\x80\xA6"); return; }   /* said written only once the store answered */
+        show_message("Cartridge Save Written", "The game's cartridge save is up to date.", ST_PLAY); return;
     case A_CART_PLAY: host_trace(P.H, "{\"ev\":\"cart_play_without\"}"); start_choice(); return;
     case A_CART_PROMPT: open_cart_refused(); return;
     case A_START_CHOICE: start_choice(); return;
@@ -1097,7 +1121,7 @@ static void present_play(void) { int w, h; const uint16_t *px = emu_frame(&w, &h
    calls gp_step itself, once per frame it wants; gp_coop tells the session never to wait inside a step */
 int gp_coop = 0;
 static uint64_t g_next;
-int gp_home_on_change = 0, gp_home_pass_delay_ms = 0, gp_home_check_titles = 0; gp_home_stats gp_hs; void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; void (*gp_host_overlay)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; int (*gp_host_panels)(host *H) = NULL; void (*gp_host_panel_open)(host *H, int which, int from_play) = NULL; void (*gp_host_prompts)(host *H, const char *spec, int x, int y, int w, int h) = NULL; int (*gp_host_audio_source)(host *H, gp_audio_fill fill, void *ctx, size_t lead) = NULL;
+int gp_home_on_change = 0, gp_home_pass_delay_ms = 0, gp_home_check_titles = 0; gp_home_stats gp_hs; void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; void (*gp_host_overlay)(host *H, const framebuffer *fb, int x, int y, int w, int h) = NULL; int (*gp_host_panels)(host *H) = NULL; int (*gp_host_panel_label)(host *H, int which, char *out, int n) = NULL; void (*gp_host_panel_open)(host *H, int which, int from_play) = NULL; void (*gp_host_prompts)(host *H, const char *spec, int x, int y, int w, int h) = NULL; int (*gp_host_audio_source)(host *H, gp_audio_fill fill, void *ctx, size_t lead) = NULL;
 #define HOME_REFRESH_MS 3000   /* a HOME drawn only on change is drawn again at least this often anyway */
 static struct { int drawn, bars; unsigned gen; uint64_t at, resp_t0, last, rn, pn; double rsum, pmax, resp_max; } HL;   /* bars: the last full picture had the hold or setup bar */   /* the HOME's loop: the last picture and this second's measurements */
 int gp_open(const char *session_path, const host_config *hc_in) {

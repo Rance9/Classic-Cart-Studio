@@ -16,11 +16,14 @@ import json, os, re, subprocess
 CREATE_NO_WINDOW = 0x08000000
 SCRIPT = ("$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; "
           "Import-Module -Name (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Security\\Microsoft.PowerShell.Security.psd1'); "
-          "$r=@(); foreach($p in @($env:CCS_SIGN_CHECK | ConvertFrom-Json)){ $s=Microsoft.PowerShell.Security\\Get-AuthenticodeSignature -LiteralPath $p; "
-          "$r+=[ordered]@{path=[string]$p; status=[string]$s.Status; type=[string]$s.SignatureType; message=[string]$s.StatusMessage; "
-          "subject=$(if($s.SignerCertificate){$s.SignerCertificate.Subject}else{''}); "
-          "timestamped=[bool]$s.TimeStamperCertificate; not_after=$(if($s.SignerCertificate){$s.SignerCertificate.NotAfter.ToString('o')}else{''})} }; "
-          "ConvertTo-Json -InputObject $r -Depth 3 -Compress")
+          # every path in turn (Windows PowerShell 5.1 passes a JSON array through a pipe into ConvertFrom-Json as ONE item, so the list is
+          # converted first and then walked), one plain record per file
+          "$r=New-Object System.Collections.ArrayList; $paths=ConvertFrom-Json -InputObject $env:CCS_SIGN_CHECK; foreach($p in $paths){ "
+          "$s=Microsoft.PowerShell.Security\\Get-AuthenticodeSignature -LiteralPath $p; $c=$s.SignerCertificate; $subj=''; $na=''; "
+          "if($null -ne $c){ $subj=[string]$c.Subject; $na=$c.NotAfter.ToString('o') }; "
+          "[void]$r.Add([pscustomobject][ordered]@{path=[string]$p; status=[string]$s.Status; type=[string]$s.SignatureType; message=[string]$s.StatusMessage; "
+          "subject=$subj; timestamped=($null -ne $s.TimeStamperCertificate); not_after=$na}) }; "
+          "ConvertTo-Json -InputObject @($r.ToArray()) -Depth 3 -Compress")
 
 
 def _system_dir() -> str:

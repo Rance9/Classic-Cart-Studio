@@ -56,7 +56,11 @@ class T(unittest.TestCase):
         for proc in ("procedure InitializeWizard;", "procedure CurPageChanged(CurPageID: Integer);", "function NextButtonClick(CurPageID: Integer): Boolean;"): self.assertEqual(s.count(proc), 1, proc)
         self.assertIn("if WizardSilent then Exit;", s); self.assertIn("WizardForm.NextButton.Enabled := TermsAgree.Checked[0];", s)
         for src in ('Source: "..\\publish\\assets\\legal\\INSTALLATION-TERMS.txt"; DestDir: "{app}\\legal"', 'Source: "..\\..\\LICENSE"; DestDir: "{app}\\legal"', 'Source: "..\\..\\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\\legal"'): self.assertIn(src, s)
-        self.assertNotIn("RegWriteStringValue", s.split("[Code]", 1)[1].split("procedure RemoveOwnValue")[0], "no agreement receipt is written")
+        # no agreement receipt is written: the setup's only registry write is the one-time RunOnce entry that reopens it after a Windows
+        # restart the person chose (Restart Now on the Windows Components page)
+        before_uninstall = s.split("[Code]", 1)[1].split("procedure RemoveOwnValue")[0]
+        self.assertEqual(re.findall(r"RegWriteStringValue\([^;]*", before_uninstall), ["RegWriteStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Cmd)"], "no agreement receipt is written")
+        self.assertEqual(re.findall(r"Cmd := [^;]*", before_uninstall), ["Cmd := '\"' + ExpandConstant('{srcexe}') + '\"'"], "the one registry value is the resume entry: this Setup, in quotes")
         # the copy the setup saves names the version it holds (the same version as Help and the guide)
         self.assertIn("'Classic Cart Studio Installation Terms " + LT.VERSION + ".txt'", s); self.assertEqual(len(re.findall(r"Installation Terms \d+\.\d+\.txt", s)), 1)
         self.assertIn("PrivilegesRequired=lowest", s); self.assertIn("AppId={{7E4C1C3A-6B0C-4B59-9F3D-2A1D5C0E9B11}", s)
@@ -90,7 +94,11 @@ class T(unittest.TestCase):
         self.assertIn('CHOICE_FILE = "usage-reporting.json"; CHOICE_SCHEMA = "ccs-usage-choice/1"', relay); self.assertIn("USAGE_SCHEMA = 'ccs-usage-choice/1';", s)
         for c in ("on", "off"): self.assertIn("'\\usage-reporting.json', '{\"schema\":\"' + USAGE_SCHEMA + '\",\"choice\":\"" + c + "\",\"source\":\"installer\"}'", s)
         self.assertIn("ExpandConstant('{localappdata}\\ClassicCartStudio')", s); self.assertNotIn("NESClassicCollectionStudio", s)
-        for net in ("DownloadTemporaryFile", "CreateOleObject", "WinHttp", "http"): self.assertNotIn(net, code, "the setup sends nothing")
+        for net in ("DownloadTemporaryFile", "CreateOleObject", "WinHttp", "Inet", "XMLHTTP"): self.assertNotIn(net, code, "the setup sends nothing")
+        # its only web addresses: Microsoft's .NET Framework and WebView2 pages, which the Windows Components page opens in the person's own
+        # browser when they choose to (the setup itself never fetches them; Microsoft's own installers download what they install)
+        self.assertEqual(re.findall(r"https?://[^'\s]+", code), ["https://dotnet.microsoft.com/download/dotnet-framework/net48", "https://dotnet.microsoft.com/download/dotnet-framework/net481",
+                                                                     "https://developer.microsoft.com/microsoft-edge/webview2/"])
         for src in ('Source: "..\\publish\\assets\\legal\\USAGE-REPORTS.txt"; DestDir: "{app}\\legal"', 'Source: "..\\publish\\assets\\legal\\USAGE-REPORTS.txt"; DestName: "ccs-usage.txt"; Flags: dontcopy'): self.assertIn(src, s)
     def test_07_one_account_of_what_continues(self):   # the setup's "What Is Sent?", Privacy and Help say the same three things
         u = rd(USAGE_TXT); p = rd(os.path.join(REPO, "PRIVACY.md")); g = rd(LT.GUIDE)

@@ -11,7 +11,7 @@ each play session the model presents exactly the per-build files the player has 
 
 | Path | What it is |
 |---|---|
-| `ccs-root.json` | the root record (`ccs-save-root/1`): `kind` `game` (one fixed game: its permanent game ID, region and storage key) or `library` (Classic Cart Studio), and the `edition` (`local`, a Steam account, Guest, `ccs`). |
+| `ccs-root.json` | the root record (`ccs-save-root/1`): `kind` `game` (one fixed game: its permanent game ID, region and storage key) or `library` (Classic Cart Studio), and the `edition` (`local`, a Steam account as `steam:<SteamID64>`, Guest, `ccs`). A Steam account's root is bound to that account: another account's folder is refused, never read. |
 | `games/<game key>/identity.json` | binds the game's folder to its identity (`ccs-save-identity/1`). The game key is the package's permanent game ID, or `c-<content SHA-256>` for a game file known only by its exact content. |
 | `games/<game key>/cart/<save family>/gNNNNNN.json` | a cartridge-save generation's record (`ccs-cart-generation/2`): its generation ID, layout, the build that started it, its committed version with that version's SHA-256 and length, the version before it, where it came from, and any progress kept beside it |
 | `games/<game key>/cart/<save family>/gNNNNNN.vNNNNNN.sav` | a version of that generation's cartridge save; `gNNNNNN.hNNNNNN.sav` is progress an import kept beside it |
@@ -66,7 +66,8 @@ each play session the model presents exactly the per-build files the player has 
   files are never removed to make room, and no history is pruned by itself: only the person removes a save (below). An export does not
   free room; it copies.
 - **One writer per root.** A host holds its save root exclusively before anything in it is read and until it ends (the Windows game apps:
-  `writer.lock` beside `data\`; Classic Cart Studio: `saves-writer.lock` in its data folder). Windows lets go of the hold when the program
+  one lock file per save area in the game's `Locks` folder, outside every save folder, so a Steam account's Auto-Cloud folder holds no
+  lock: `Local.lock`, `Guest.lock`, `Steam-<SteamID64>.lock`; Classic Cart Studio: `saves-writer.lock` in its data folder). Windows lets go of the hold when the program
   ends, also after a crash, so a crashed run never blocks the next one; a second program on the same root is refused while the first runs.
   Whether a root is in use is the hold itself, never a file's age or contents. The stores' size bookkeeping relies on it. In Classic
   Cart Studio every change of the data folder's saved games takes the same hold for its whole run, from what it reads first to its last
@@ -105,8 +106,68 @@ each play session the model presents exactly the per-build files the player has 
   cartridge save in use is refused, with what to do instead (choose another save with Play From This Save first), and a slot's state in
   use goes only when the person chooses Remove and Empty Slot, which leaves the slot empty. The record changes first (from then on the
   save is no longer kept), then its files are deleted; an interruption leaves only files that no record names, which are never read and
-  which the next removal of the game deletes, with everything kept still readable and exportable. A removal needs no room; the room it
-  frees is there for the next save. It takes the same one-writer hold as every change, and a host refuses it while a save of the game is
-  still being stored. States of another build are shown as kept and are not offered for removal there.
+  which the next removal of anything of the game deletes (in every one of its families and builds), with everything kept still readable
+  and exportable. A removal needs no room; the room it frees is there for the next save. It takes the same one-writer hold as every
+  change, and a host refuses it while a save of the game is still being stored.
+- **Another version's saves.** Saved progress of other versions of the same game also takes room: their cartridge saves (another save
+  family) and their slot states (another build) are listed under Other versions of this game, by their own records, and can be removed
+  the same way; they are never loaded, converted or offered to play from. A removal names its target explicitly (`removeCart` and
+  `removeHeld` with `family`, `removeState` with `build`), and the model checks it against the selected entry's own record: generation and
+  state IDs repeat across families and builds, so an ID alone never selects a save. The running version's cartridge save in use is never
+  removed; the one another version uses goes only when the person chooses exactly that (that version then starts without one), and a
+  slot's state in use only with that slot emptied. Both hosts use one removal path (`screenRemovals`).
 - **Preferences of a root.** `prefs/button-pictures.json` keeps the Button Pictures choice for everyone using the root (`prefGet`,
   `prefSet`), after the root's record is checked; only known preference names are kept.
+
+## Guest, and moving its progress into a Steam account (the Steam edition)
+
+- **Three areas, never mixed.** A Steam account's root (`%LOCALAPPDATA%\CCS\<game>\Steam\<SteamID64>`, edition `steam:<SteamID64>`),
+  the Guest root (`...\<game>\Guest`, edition `guest`: one per Windows user, shared by everyone using it) and the outside-Steam edition's
+  Local root are separate folders, each bound to its game and edition by its own record. The host opens exactly one of them for play, once,
+  when the page asks: the account Steam confirms at the start, or, when none is confirmed and the person chose Guest after its warning,
+  Guest. A confirmed account never falls back to Guest or Local; Steam recognizing an account during Guest play changes no folder. During
+  account play the host can also open Guest beside it, only to move its progress (a Windows user who never played as Guest has no Guest
+  folder, and none is made just to look).
+- **What moves** (`moveScan`, `movePlan`): every cartridge-save generation with its kept copies, every slot state with its history, the
+  set-aside cartridge saves, and a build's notes with its states; everything eligible together, nothing converted. What cannot move stays
+  in Guest unchanged with its reason code (`region`, `family`, `state`, `format`, `integrity`, `read`): another game's or region's saves, a
+  record that does not validate, a state whose header names another build, a file this player never writes, bytes that do not match their
+  record, a file that cannot be read.
+- **Offers** (`offerState`, `offerSet`): Guest's own record (`journal/guest-offers.json`) per account. A declined set (its digest) is not
+  offered again to that account until Guest holds new progress; a move accepted during Guest play is queued and checked again (the final
+  check) after the next normal start from Steam. The menu command is always there. Progress an earlier move already copied and verified
+  (not deleted yet), or that an unfinished move into another account holds, is not offered or moved again.
+- **Conflicts.** Where the account and Guest both have active progress in the same save family or slot with other bytes, both are kept in
+  the account; the account's stays active unless the person chooses Guest's. Dates never decide. What decides is what each side PLAYS FROM:
+  Guest's bytes kept beside the account's generation in history (an earlier import) are not the account's active progress, so the choice
+  is still offered. Guest bytes for a generation the account already has (same generation ID) are kept beside it; chosen, they become a
+  generation of their own.
+- **Generation identity.** A cartridge-save generation keeps its permanent generation ID through a move. Another generation with equal
+  bytes is not the same generation: both stay, each under its own ID. A copy is recognized (on a retry) only under the source's own ID
+  with its verified bytes and kept copies.
+- **The move** (`moveRun`), each step recorded first in a move journal in Guest (`journal/move-<id>.json`, never in an account's folder):
+  copy (history only, nothing made active), verify (every account copy read back with the moved checksum), finish (the active choices;
+  Button Pictures; the account's receipt `journal/receipt-<id>.json`), delete (each moved Guest entry, only when its account copy reads back
+  and the Guest entry is still exactly what was moved: newer Guest progress under the same name is kept, and offered as new). No recovery
+  archive. An interruption anywhere is finished from the journal: copies are found again by identity and checksum (never imported twice).
+  The confirmed account is checked before EVERY storage operation of the move, in Guest and in the account (copies, verification,
+  pointers, Button Pictures, the receipt, deletions, cleanup, the journal and the offers record): after a loss or change, the operation
+  already running finishes and nothing more is read, written or deleted; the move is never reported done, and it finishes only with that
+  same account. An error carries the move's journal ID, so a retry recognizes a move that had finished after all.
+- **The person's choice is bound to what the account had.** The plan keeps a snapshot of what the account played from when the person
+  chose: a cartridge save's pointer, generation ID, version and bytes; a slot's state and bytes; the Button Pictures choice. A resumed move
+  carries out the choice only where that is still exactly so. Anything the account saved or chose since stays in use (the moved copy stays
+  in history; Guest's Button Pictures choice then stays in Guest). An unchanged retry, or one after the change already landed, finishes once. A journal written before
+  the snapshot existed records only a name, which never authorizes replacing what the account plays from: the account's current choice
+  stays and the moved copy stays in history (a choice that had already landed is recognized).
+- **Button Pictures.** Guest's choice moves when the account has none; when both have one and they differ, the person chooses; equal ones
+  are recorded as moved. A moved choice is deleted from Guest (Guest then uses Automatic); a kept account choice leaves Guest's in place.
+- **Steam Cloud.** The only Auto-Cloud rule is the account's own folder (`WinAppDataLocal`, `CCS/<game>/Steam/{64BitSteamID}`, `*`,
+  recursive); the build writes it, with the Steam Input route, to `<app>-steam-partner/steamworks-settings.json` for whoever sets the game's
+  Steamworks settings. Guest, Local, the Engine folder, the Locks folder, move journals and every other account's folder are outside it. A local copy passing
+  verification is not a Steam Cloud backup.
+- **Saving during Guest play** is the player's ordinary saving into the Guest folder, with the player's own screens when the folder refuses
+  a write: a slot save says "Slot N Was Not Saved" (the earlier save in that slot unchanged) with Try Again while the game stays open; a
+  cartridge save refused after it was handed to the folder pauses the game once with "The Cartridge Save Was Not Written" (what it saved
+  stays in the game's memory) and Try Again, which is said written only once the folder confirms it. Steam's own `steam_autocloud.vdf`
+  (written into an account's folder by the Steam client) is not a save and is left as it is.

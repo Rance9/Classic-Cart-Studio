@@ -13,7 +13,7 @@ Local library (Load Existing Collection → Games already on this computer): rea
 configured Hakchi tree, hashes every custom game's ROM, matches by content hash, reports checked state, missing files and ownership.
 Nothing is written to the tree."""
 from __future__ import annotations
-import os, sys, json, hashlib, zlib, zipfile, time, shutil, re
+import os, sys, json, hashlib, zlib, zipfile, time, shutil, re, secrets
 HERE = os.path.dirname(os.path.abspath(__file__)); PIPE = os.path.normpath(os.path.join(HERE, "..", "rom-pipeline")); sys.path.insert(0, PIPE)
 from common import PROJECT, REPORTS, DB_PATH, detect_format, SITE_ROOT, DATA_ROOT, site_path, data_path
 from catalog import compat
@@ -31,6 +31,79 @@ def load_index() -> dict:
 
 def save_index(idx: dict):
     os.makedirs(PERSONAL_DIR, exist_ok=True); tmp = INDEX + ".tmp"; json.dump(idx, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False); os.replace(tmp, INDEX)
+
+# A header replacement writes the new revision to a file of its own (<id>.<first 16 of its SHA-256>.nes), records it in JOURNAL first, and
+# only then commits the index; the earlier copy stays until that commit lists it under "cleanup". At every point a reopened library
+# uses one complete revision whose file and index agree: recover_replacements() keeps a committed change and removes an uncommitted one.
+JOURNAL = os.path.join(PERSONAL_DIR, "replace-journal.json")
+import threading; _REV_LOCK = threading.RLock()   # (the backend answers requests on several threads)
+def _same_path(a: str, b: str) -> bool: return bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+def _in_files(p: str) -> bool: return bool(p) and _same_path(os.path.dirname(os.path.abspath(p)), FILES_DIR)
+def _referenced(idx: dict, path: str) -> bool: return any(_same_path(e.get("managed_copy") or "", path) for e in idx["entries"].values())
+
+def _journal_write(j: dict):
+    os.makedirs(PERSONAL_DIR, exist_ok=True); tmp = JOURNAL + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(j, f, indent=1)
+    os.replace(tmp, JOURNAL)
+
+def _tidy(idx: dict) -> dict:
+    """Remove the earlier copies a committed change listed (idx["cleanup"]): only files in the personal files folder that no entry uses.
+    A file that cannot be removed now stays listed and is tried again later."""
+    was = list(idx.get("cleanup") or []); left = []
+    for q in was:
+        if not _in_files(q) or _referenced(idx, q): continue
+        try:
+            if os.path.exists(q): os.remove(q)
+        except OSError: left.append(q)
+    if left != was:
+        if left: idx["cleanup"] = left
+        else: idx.pop("cleanup", None)
+        save_index(idx)
+    return idx
+
+def _retire(idx: dict, old_path, new_path: str):
+    """list the earlier copy for removal in the same index commit that stops naming it"""
+    if old_path and not _same_path(old_path, new_path): idx["cleanup"] = list(dict.fromkeys((idx.get("cleanup") or []) + [old_path]))
+
+def _new_revision(eid: str, ident: dict, tmp: str, old: dict, commit):
+    """Write an entry's new file to a path of its own, recorded in the journal first; commit(new_path) changes and saves the index. Any
+    failure settles back to the earlier revision (recover_replacements); the earlier copy goes only after the commit."""
+    ext = ".nes" if ident["format"] != "headerless" else ".unh"
+    new_path = os.path.join(FILES_DIR, f"{eid}.{ident['file_sha256'][:16]}{ext}"); os.makedirs(FILES_DIR, exist_ok=True)
+    _journal_write({"schema": "ccs-personal-revision/1", "entry": eid, "old_path": old.get("managed_copy") or "", "old_sha256": old.get("file_sha256") or "",
+                    "new_path": new_path, "new_sha256": ident["file_sha256"], "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    try:
+        _place(tmp, new_path, ident["file_sha256"], replace=True); commit(new_path)
+    except BaseException:
+        try: recover_replacements()
+        except Exception: pass
+        raise
+    try: recover_replacements()   # committed: the journal goes, then the earlier copy
+    except OSError: pass          # (what is left is settled at the next start)
+    return new_path
+
+def recover_replacements() -> dict:
+    """Settle a header replacement that stopped part way (the app closed, or a write failed). Its journal names the new revision's file:
+    when the index already uses that file, the change was committed; otherwise the index still names the complete earlier revision and the
+    new file is removed. Then the earlier copies a committed change listed are removed. A journal that cannot be read is left as it is."""
+    with _REV_LOCK: return _recover()
+
+def _recover() -> dict:
+    out = {"journal": None}
+    if os.path.exists(JOURNAL):
+        try:
+            with open(JOURNAL, encoding="utf-8") as f: j = json.load(f)
+        except (OSError, ValueError): j = None
+        if not isinstance(j, dict): out["journal"] = "unreadable"
+        else:
+            idx = load_index(); e = idx["entries"].get(str(j.get("entry") or "")) or {}; np = str(j.get("new_path") or "")
+            if _same_path(e.get("managed_copy") or "", np) and e.get("file_sha256") == j.get("new_sha256"): out["journal"] = "committed"
+            else:
+                if _in_files(np) and not _referenced(idx, np) and os.path.exists(np): os.remove(np)
+                out["journal"] = "rolled back"
+            os.remove(JOURNAL)
+    if os.path.exists(INDEX): _tidy(load_index())
+    return out
 
 def sha256(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 
@@ -203,19 +276,26 @@ def _personal_entry(tmp: str, ident: dict, fname: str, src: str, note: str, orig
         kh = known_header(ident["content_sha256"])
         if kh: hdr = parse_header(bytes.fromhex(kh)); hdr["header_hex"] = kh
         elif origin == "file": raise ValueError(f"{fname} {UNH_WHY}.")   # Add ROM Files and Locate; a restore keeps a backup's exact files as before
-    idx = load_index(); eid = "p_" + ident["content_sha256"][:16]; os.makedirs(FILES_DIR, exist_ok=True)
-    ext = ".nes" if ident["format"] != "headerless" else ".unh"; managed = os.path.join(FILES_DIR, eid + ext)
-    _place(tmp, managed, ident["file_sha256"])
     det = {"title": re.sub(r"\s*\(.*?\)|\s*\[.*?\]", "", os.path.splitext(fname)[0]).strip() or fname, **{k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")}}
     if hdr:
         cp = compat({"title": det["title"], "mapper": hdr["mapper"], "four_screen": hdr["mirroring"] == "four-screen", "licensed": "unknown", "cart_system": "", "mesen_system": "", "mesen_mapper": None, "cart_board": ""})
         det.update(emulator=cp["recommended_emulator"], core=cp["core"], launch_command=cp["launch_command"], compat_notes=cp["compat_notes"], compat_confidence=cp["compat_confidence"])
     else: det.update(emulator="unknown", core="", launch_command="", compat_notes="no header: the game file's mapper is unknown, so it cannot be prepared for the console", compat_confidence="none")
-    old = idx["entries"].get(eid, {})
-    e = {"id": eid, "origin": old.get("origin") or origin, "added": old.get("added") or time.strftime("%Y-%m-%dT%H:%M:%S"), "file_name": fname, "source_path": src, "note": note, "format": ident["format"], "file_sha256": ident["file_sha256"], "file_size": ident["file_size"],
-         "content_sha256": ident["content_sha256"], "content_size": ident["content_size"], "content_crc32": ident["content_crc32"], "managed_copy": managed, "detected": det, "user": old.get("user") or {"title": local_name or det["title"], "version_label": "", "description": "", "year": "", "publisher": "", "art": _kept_art(eid)},
-         "local_code": local_code or old.get("local_code", ""), "relatives": probable_relatives(fname), "identity": "personal"}
-    idx["entries"][eid] = e; save_index(idx); return {"entry": public(e), "content_sha256": ident["content_sha256"]}
+    with _REV_LOCK:
+        idx = load_index(); eid = "p_" + ident["content_sha256"][:16]; os.makedirs(FILES_DIR, exist_ok=True)
+        ext = ".nes" if ident["format"] != "headerless" else ".unh"; old = idx["entries"].get(eid, {})
+        def entry(managed: str) -> dict:
+            return {"id": eid, "origin": old.get("origin") or origin, "added": old.get("added") or time.strftime("%Y-%m-%dT%H:%M:%S"), "file_name": fname, "source_path": src, "note": note, "format": ident["format"], "file_sha256": ident["file_sha256"], "file_size": ident["file_size"],
+                    "content_sha256": ident["content_sha256"], "content_size": ident["content_size"], "content_crc32": ident["content_crc32"], "managed_copy": managed, "detected": det, "user": old.get("user") or {"title": local_name or det["title"], "version_label": "", "description": "", "year": "", "publisher": "", "art": _kept_art(eid)},
+                    "local_code": local_code or old.get("local_code", ""), "relatives": probable_relatives(fname), "identity": "personal"}
+        if old.get("file_sha256") and old["file_sha256"] != ident["file_sha256"]:   # the same game with another file: a new revision, never written over the kept one
+            def commit(np: str):
+                idx["entries"][eid] = entry(np); _retire(idx, old.get("managed_copy"), np); save_index(idx)
+            _new_revision(eid, ident, tmp, old, commit)
+            e = load_index()["entries"][eid]; return {"entry": public(e), "content_sha256": ident["content_sha256"]}
+        managed = old["managed_copy"] if _in_files(old.get("managed_copy") or "") else os.path.join(FILES_DIR, eid + ext)
+        _place(tmp, managed, ident["file_sha256"])
+        e = entry(managed); idx["entries"][eid] = e; save_index(idx); return {"entry": public(e), "content_sha256": ident["content_sha256"]}
 
 def load_store() -> dict:
     return json.load(open(LIB_STORE, encoding="utf-8")) if os.path.exists(LIB_STORE) else {}
@@ -245,6 +325,8 @@ def relink(entry_id: str, path: str) -> dict:
     tmp, ident, fname, note = _spool_one(path)
     try:
         if ident["content_sha256"] != e["content_sha256"]: raise ValueError("This is a different game file than the one this game was added with, so nothing was changed.")
+        if e.get("file_sha256") and ident["file_sha256"] != e["file_sha256"]:   # the same game with another header: a replacement, reviewed as one
+            raise ValueError("This file has the same game with a different header, so nothing was changed. To use it, choose Replace with Rebuilt File.")
         os.makedirs(FILES_DIR, exist_ok=True); managed = e.get("managed_copy") or os.path.join(FILES_DIR, entry_id + (".nes" if ident["format"] != "headerless" else ".unh"))
         _place(tmp, managed, ident["file_sha256"], replace=True)
     finally: _rm(tmp)
@@ -423,11 +505,137 @@ def _fill_copy(tmp: str, path, same: bool, ident: dict, folder: str) -> str:
     if os.path.normcase(os.path.dirname(os.path.abspath(path))) != os.path.normcase(os.path.abspath(folder)): return "different"   # never a place outside this computer's own folders
     os.makedirs(folder, exist_ok=True); _place(tmp, path, ident["file_sha256"]); return "file_added"
 
-def remove(entry_id: str, delete_copy: bool = False) -> dict:
-    idx = load_index(); e = idx["entries"].pop(entry_id, None)
+# ------------------------------------------------------------------ Replace with a Rebuilt File: a newer build of one of the person's own games
+# The chosen file is read again in full every time (never a cached copy, a file name, a size or a timestamp): a rebuild at the same path with
+# the same length but other bytes is a different file. The review says what changes before anything does; the person confirms it; only then
+# is the managed copy replaced. "header": the same game content with another header (the game keeps its entry); "payload": other game
+# content (a new entry carries the old one's details, every collection is moved to it, and the old managed copy is removed); "known": the
+# rebuilt file is a Game Library version (the collections are moved to that version). A file identical to the kept one changes nothing.
+REPLACE_TTL = 600
+PENDING: dict = {}
+def _header_words(h: dict) -> dict:
+    if not h: return {"format": "no header"}
+    return {"format": h.get("format"), "mapper": h.get("mapper"), "submapper": h.get("submapper"), "prg_bytes": h.get("prg"), "chr_bytes": h.get("chr"),
+            "mirroring": h.get("mirroring"), "battery": h.get("battery"), "trainer": h.get("trainer")}
+
+def _side(file_name: str, file_size: int, file_sha: str, content_sha: str, content_size: int, hdr: dict) -> dict:
+    return {"file_name": file_name, "file_bytes": int(file_size), "file_sha256": file_sha, "content_sha256": content_sha, "content_bytes": int(content_size), "header": _header_words(hdr)}
+
+def _drop_pending():
+    now = time.time()
+    for k in [k for k, v in PENDING.items() if now - v["at"] > REPLACE_TTL]: _rm(PENDING.pop(k)["tmp"])
+
+def replace_review(entry_id: str, path: str) -> dict:
+    """Read the chosen file now, identify it, and say what replacing the game's kept file with it would change. Nothing is changed; the
+    review's token is used by replace_apply (once, within REPLACE_TTL seconds)."""
+    _drop_pending(); recover_replacements()
+    idx = load_index(); e = idx["entries"].get(entry_id)
     if not e: raise ValueError("That game is no longer among your own games.")
-    if delete_copy and e.get("managed_copy") and os.path.exists(e["managed_copy"]): os.remove(e["managed_copy"])
-    save_index(idx); return {"removed": entry_id, "copy_deleted": bool(delete_copy)}
+    if e.get("replaced_by"): raise ValueError("This game was already replaced by a rebuilt file. Use that game instead.")
+    tmp, ident, fname, note = _spool_one(path)
+    try:
+        old_hdr = parse_header(bytes.fromhex(e["detected"]["header_hex"])) if (e.get("detected") or {}).get("header_hex") else {}
+        old = _side(e.get("file_name") or "", e.get("file_size") or 0, e.get("file_sha256") or "", e.get("content_sha256") or "", e.get("content_size") or 0, old_hdr)
+        new = _side(fname, ident["file_size"], ident["file_sha256"], ident["content_sha256"], ident["content_size"], ident["header"])
+        known = match_known(ident["content_sha256"])
+        if ident["file_sha256"] == e.get("file_sha256"): kind = "same"
+        elif known: kind = "known"
+        elif ident["content_sha256"] == e.get("content_sha256"): kind = "header"
+        else: kind = "payload"
+        if kind == "payload" and not ident["header"] and not known_header(ident["content_sha256"]): raise ValueError(f"{fname} {UNH_WHY}.")
+        new_id = entry_id if kind in ("same", "header") else (known["version_id"] if known else "p_" + ident["content_sha256"][:16])
+        title = (e.get("user") or {}).get("title") or (e.get("detected") or {}).get("title") or fname
+        changes = []
+        if kind == "same": changes.append("The chosen file is exactly the file this game already uses: nothing would change.")
+        else:
+            if ident["file_size"] == e.get("file_size"): changes.append("The chosen file is the same size as the kept one, but its bytes differ.")
+            if kind == "header": changes.append("The game's program and graphics are the same; only its 16-byte header differs: " + (", ".join(f"{k} {old['header'].get(k)} → {new['header'].get(k)}" for k in new["header"] if old["header"].get(k) != new["header"].get(k)) or "its unused bytes") + ".")
+            if kind == "payload": changes.append("The game's program or graphics differ: this is a rebuilt game. Your collections use the rebuilt file instead, with this game's title, details and picture.")
+            if kind == "known": changes.append(f"The chosen file is a version in the Game Library ({known['name']}): your collections use that version instead.")
+            changes.append("The file this game used is removed from Classic Cart Studio's own copies; your original file is never changed.")
+            changes.append("Saved games made with the earlier file stay as they are; a game whose program changed may not load them.")
+            changes.append("A console gets the rebuilt file only when you install the collection on it again; Install on Console shows it as replaced in its review.")
+        token = None
+        if kind != "same":   # (an identical file has nothing to apply: its copy goes now)
+            for k in [k for k, v in PENDING.items() if v["entry"] == entry_id]: _rm(PENDING.pop(k)["tmp"])   # one open review per game
+            token = secrets.token_hex(12)
+            PENDING[token] = {"at": time.time(), "entry": entry_id, "tmp": tmp, "ident": ident, "fname": fname, "path": path, "note": note, "kind": kind, "known": known, "new_id": new_id,
+                              "old_file_sha256": e.get("file_sha256") or "", "old_managed": e.get("managed_copy") or ""}
+            tmp = None
+        return {"token": token, "kind": kind, "title": title, "old_id": entry_id, "new_id": new_id, "old": old, "new": new,
+                "same_path": os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(e.get("source_path") or "")), "known": known, "changes": changes}
+    finally:
+        if tmp: _rm(tmp)
+
+def replace_cancel(token: str) -> dict:
+    """the person closed the review: its copy goes now"""
+    p = PENDING.pop(str(token or ""), None)
+    if p: _rm(p["tmp"])
+    return {"cancelled": bool(p)}
+
+def replace_apply(token: str) -> dict:
+    """Make the change a review described (its token, once). The kept file is checked again against the identity the review read."""
+    _drop_pending()
+    p = PENDING.pop(str(token or ""), None)
+    if not p: raise ValueError("This review is no longer current. Choose the rebuilt file again.")
+    _REV_LOCK.acquire()
+    try:
+        recover_replacements()
+        idx = load_index(); e = idx["entries"].get(p["entry"])
+        if not e or e.get("replaced_by"): raise ValueError("That game changed since the review. Choose the rebuilt file again.")
+        mc = e.get("managed_copy") or ""   # the kept file is still the one the review described
+        moved = (mc or p["old_managed"]) and not _same_path(mc, p["old_managed"])
+        if (e.get("file_sha256") or "") != p["old_file_sha256"] or moved or (mc and os.path.exists(mc) and _file_sha(mc) != p["old_file_sha256"]):
+            raise ValueError("That game changed since the review. Choose the rebuilt file again.")
+        if _file_sha(p["tmp"]) != p["ident"]["file_sha256"]: raise ValueError("The copy read for the review changed. Choose the rebuilt file again.")
+        ident, kind, now = p["ident"], p["kind"], time.strftime("%Y-%m-%dT%H:%M:%S")
+        if kind == "same": return {"kind": "same", "old_id": e["id"], "new_id": e["id"], "entry": public(e)}
+        step = {"at": now, "kind": kind, "from_file_sha256": e.get("file_sha256"), "from_file_bytes": e.get("file_size"), "to_file_sha256": ident["file_sha256"], "to_file_bytes": ident["file_size"]}
+        if kind == "header":   # a new revision under the journal: the kept file stays until the index names the new one
+            hdr = ident["header"]; det = dict(e.get("detected") or {})
+            det.update({k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")})
+            if hdr:
+                cp = compat({"title": det.get("title") or "", "mapper": hdr["mapper"], "four_screen": hdr["mirroring"] == "four-screen", "licensed": "unknown", "cart_system": "", "mesen_system": "", "mesen_mapper": None, "cart_board": ""})
+                det.update(emulator=cp["recommended_emulator"], core=cp["core"], launch_command=cp["launch_command"], compat_notes=cp["compat_notes"], compat_confidence=cp["compat_confidence"])
+            prev = dict(e)
+            def commit(np: str):
+                e.update(managed_copy=np, source_path=p["path"], file_name=p["fname"], note=p["note"], format=ident["format"], file_sha256=ident["file_sha256"], file_size=ident["file_size"], detected=det,
+                         replacements=(e.get("replacements") or []) + [step])
+                _retire(idx, prev.get("managed_copy"), np); save_index(idx)
+            _new_revision(e["id"], ident, p["tmp"], prev, commit)
+            e = load_index()["entries"][e["id"]]; return {"kind": kind, "old_id": e["id"], "new_id": e["id"], "entry": public(e)}
+        if kind == "known":
+            lc = keep_known_copy(p["known"]["version_id"], p["tmp"], ident, p["fname"], p["path"], p["note"])
+            idx = load_index(); e = idx["entries"][p["entry"]]; e["replaced_by"] = p["known"]["version_id"]; e["replacements"] = (e.get("replacements") or []) + [step]; save_index(idx)
+            return {"kind": kind, "old_id": e["id"], "new_id": p["known"]["version_id"], "known": p["known"], "library_copy": lc}
+        r = _personal_entry(p["tmp"], ident, p["fname"], p["path"], p["note"], e.get("origin") or "file", e.get("local_code", ""), "")
+        idx = load_index(); e = idx["entries"][p["entry"]]; n = idx["entries"][r["entry"]["id"]]
+        u = dict(e.get("user") or {})
+        if u.get("art") and os.path.isfile(_art_file(e["id"])) and not os.path.isfile(_art_file(n["id"])):
+            os.makedirs(ART_DIR, exist_ok=True); shutil.copyfile(_art_file(e["id"]), _art_file(n["id"]))
+        u["art"] = _kept_art(n["id"]) or u.get("art", ""); n["user"] = u
+        n["replaces"] = list(dict.fromkeys((n.get("replaces") or []) + (e.get("replaces") or []) + [e["id"]])); n["replacements"] = (e.get("replacements") or []) + [step]
+        e["replaced_by"] = n["id"]; save_index(idx)
+        return {"kind": kind, "old_id": e["id"], "new_id": n["id"], "entry": public(n)}
+    finally: _REV_LOCK.release(); _rm(p["tmp"])
+
+def finish_replacement(entry_id: str) -> dict:
+    """After the collections use the rebuilt file: the replaced entry and its managed copy go (only an entry a replacement marked)."""
+    recover_replacements(); idx = load_index(); e = idx["entries"].get(entry_id)
+    if not e: return {"removed": None}
+    if not e.get("replaced_by"): raise ValueError("That game was not replaced, so it was kept.")
+    return remove(entry_id, delete_copy=True)
+
+def remove(entry_id: str, delete_copy: bool = False) -> dict:
+    """The index stops naming the game first (listing its copy for removal in the same commit); then the copy goes. A copy that cannot be
+    removed now stays listed and is removed later (recover_replacements)."""
+    with _REV_LOCK:
+        idx = load_index(); e = idx["entries"].pop(entry_id, None)
+        if not e: raise ValueError("That game is no longer among your own games.")
+        mc = e.get("managed_copy") or ""
+        if delete_copy and mc: _retire(idx, mc, "")
+        save_index(idx); left = _tidy(load_index()).get("cleanup") or []
+        return {"removed": entry_id, "copy_deleted": bool(delete_copy) and not (os.path.exists(mc) or mc in left)}
 
 # ------------------------------------------------------------------ local console-management library (read-only)
 def read_local_library(root: str) -> dict:

@@ -92,6 +92,19 @@ namespace CcsBackup.Device
 
         static void Out(Stream s, string t) { var b = Encoding.UTF8.GetBytes(t); s?.Write(b, 0, b.Length); }
         static void Err(Stream s, string t) { Out(s, t + "\n"); }
+        // The console's own rename of a folder or file it has just written, on this PC's file system. Windows can refuse it for a moment
+        // while another program (an indexer or a malware scanner, as on a slower USB drive) still holds a file just written there; that is
+        // not the console's answer, so the move is tried again for up to 10 seconds while the source is still there and the destination
+        // still absent. Any other refusal, or one that lasts, is the error it always was.
+        internal static void MoveFresh(string from, string to, bool folder)
+        {
+            for (int i = 0; ; i++)
+            {
+                try { if (folder) Directory.Move(from, to); else File.Move(from, to); return; }
+                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && i < 40 && (folder ? Directory.Exists(from) : File.Exists(from)) && !Directory.Exists(to) && !File.Exists(to))
+                { System.Threading.Thread.Sleep(250); }
+            }
+        }
         static string Md5(byte[] b) { using (var h = MD5.Create()) return Hex.Of(h.ComputeHash(b)); }
         static string Md5File(string p) { using (var h = MD5.Create()) using (var f = File.OpenRead(p)) return Hex.Of(h.ComputeHash(f)); }
 
@@ -577,7 +590,7 @@ namespace CcsBackup.Device
                     if (fail && k++ >= pkgFiles.Count / 2) { Log("hput " + copy + " INTERRUPTED"); Res("failed write (the HOME in use was not changed; not written again)"); return 17; }
                     var q = Path.Combine(stage, e.name.Replace('/', Path.DirectorySeparatorChar)); Directory.CreateDirectory(Path.GetDirectoryName(q)); File.WriteAllBytes(q, e.data);
                 }
-                Directory.CreateDirectory(P); Directory.Move(Path.Combine(stage, "pkg"), cdir); Directory.Delete(stage); if (!Directory.EnumerateFileSystemEntries(Path.Combine(HomeDir, "staging")).Any()) Directory.Delete(Path.Combine(HomeDir, "staging"));
+                Directory.CreateDirectory(P); MoveFresh(Path.Combine(stage, "pkg"), cdir, true); Directory.Delete(stage); if (!Directory.EnumerateFileSystemEntries(Path.Combine(HomeDir, "staging")).Any()) Directory.Delete(Path.Combine(HomeDir, "staging"));
                 var idf = Path.Combine(HomeDir, "data", "IDENTITY.json"); if (!File.Exists(idf)) { Directory.CreateDirectory(Path.GetDirectoryName(idf)); File.WriteAllBytes(idf, rec["IDENTITY.json"]); }
                 if (Fault()?.TryGetValue("home_readback_differs", out var rd) == true && rd is bool rdb && rdb) { var f0 = Path.Combine(cdir, "session.json"); var b0 = File.ReadAllBytes(f0); b0[0] ^= 0x20; File.WriteAllBytes(f0, b0); }
                 Log("hput " + copy);
@@ -717,7 +730,7 @@ namespace CcsBackup.Device
                 if (reg.ContainsKey(id)) { Res("failed refused an option with this id exists"); return 17; }
                 if (!File.Exists(t) || ShaFile(t) != want || new FileInfo(t).Length != size) { Res("failed refused the uploaded image is not there"); return 17; }
                 Out(stdout, "began rimport\n"); if (fail) { Res("failed registry"); return 17; }
-                Directory.CreateDirectory(NRoots); File.Move(t, dest);
+                Directory.CreateDirectory(NRoots); MoveFresh(t, dest, false);
                 reg[id] = new Dictionary<string, object> { { "kind", "owner-root" }, { "sha256", want }, { "bytes", size }, { "label", Encoding.ASCII.GetString(Convert.FromBase64String(a[3])) } };
                 SaveRegistry(reg); Log("rimport " + id);
                 Res("ok " + id + " " + want); return 0;

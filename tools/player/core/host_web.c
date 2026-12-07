@@ -35,6 +35,7 @@ IMP("text_input") void js_text_input(int on);
 IMP("overlay") void js_overlay(const void *px, int x, int y, int w, int h, int stride);   /* a note over the game picture (canvas pixels); w 0 hides it */
 IMP("panels") int js_panels(void);                                                 /* the shared screens this page has (GP_PANEL_*), and 16: it draws the button prompts */
 IMP("panel_open") void js_panel_open(int which, int from_play);
+IMP("panel_label") int js_panel_label(int which, char *out, int n);              /* the words of the page's own command (GP_PANEL_HOST); 0: none */
 IMP("prompts") void js_prompts(const char *spec, int len, int x, int y, int w, int h);   /* the button prompts of this screen (stage pixels) */
 
 /* what the runtime writes before each step */
@@ -59,10 +60,11 @@ EXP("web_free") void web_free(void *p) { free(p); }
 static void web_overlay(host *H, const framebuffer *fb, int x, int y, int w, int h) { (void)H; int s = ccs_scale;
     if (!fb || w <= 0 || h <= 0) { js_overlay(NULL, 0, 0, 0, 0, 0); return; }
     js_overlay(fb->rgb + ((size_t)y * s * fb->w + (size_t)x * s) * 3, x * s, y * s, w * s, h * s, fb->w * 3); }
-static int web_panels(host *H) { (void)H; return js_panels() & 15; }
+static int web_panels(host *H) { (void)H; return js_panels() & (15 | GP_PANEL_HOST); }   /* 16 is the prompts bit, not a screen */
+static int web_panel_label(host *H, int which, char *out, int n) { (void)H; if (n <= 0) return 0; out[0] = 0; return js_panel_label(which, out, n) > 0; }
 static void web_panel_open(host *H, int which, int from_play) { (void)H; js_panel_open(which, from_play); }
 static void web_prompts(host *H, const char *spec, int x, int y, int w, int h) { (void)H; js_prompts(spec, (int)strlen(spec), x, y, w, h); }
-EXP("web_open") int web_open(const char *session_path) { gp_coop = 1; gp_host_overlay = web_overlay; gp_host_panels = web_panels; gp_host_panel_open = web_panel_open;
+EXP("web_open") int web_open(const char *session_path) { gp_coop = 1; gp_host_overlay = web_overlay; gp_host_panels = web_panels; gp_host_panel_open = web_panel_open; gp_host_panel_label = web_panel_label;
     gp_host_prompts = (js_panels() & 16) ? web_prompts : NULL;   /* the page draws the button prompts itself (pictures) only when it has the shared screens' prompts */
     host_config hc; memset(&hc, 0, sizeof hc); return gp_open(session_path, &hc); }
 EXP("web_step") int web_step(void) { return gp_step(); }

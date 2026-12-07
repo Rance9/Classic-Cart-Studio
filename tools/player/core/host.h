@@ -9,8 +9,10 @@ typedef struct host host;
 extern void (*gp_host_present_region)(host *H, const framebuffer *fb, int x, int y, int w, int h);   /* set by a host that can show one changed rectangle (the console's) */
 extern void (*gp_host_overlay)(host *H, const framebuffer *fb, int x, int y, int w, int h);   /* set by a host that can show a note OVER the game's own
     picture (the browser's): that rectangle of fb (stage pixels; BAR_KEY pixels left out), until it is called again; fb NULL hides it */
-enum { GP_PANEL_INFO = 1, GP_PANEL_PICTURES = 2, GP_PANEL_SAVES = 4, GP_PANEL_LICENSES = 8 };   /* the screens a host shows itself over a paused game (the browser's shared screens) */
+enum { GP_PANEL_INFO = 1, GP_PANEL_PICTURES = 2, GP_PANEL_SAVES = 4, GP_PANEL_LICENSES = 8, GP_PANEL_HOST = 32 };   /* the screens a host shows itself over a paused game (the browser's shared screens);
+    GP_PANEL_HOST: one command of the host's own (a game app's edition), listed under the words the host gives (gp_host_panel_label) */
 extern int (*gp_host_panels)(host *H);                            /* which of them this host has (0: none, and their menu items are not shown) */
+extern int (*gp_host_panel_label)(host *H, int which, char *out, int n);   /* the words of a host's own command (no game name is part of the player); 0: not listed */
 extern void (*gp_host_panel_open)(host *H, int which, int from_play);   /* shown now over the menu; host_events.panel_closed answers:
     1 it closed (the menu is shown again), 2 it closed and the game goes on (it was opened over the game: Keep Playing), 3 it closed and the
     game is left (Exit Without Saving: no slot written, the game's own save written as at any exit; the page starts it again) */

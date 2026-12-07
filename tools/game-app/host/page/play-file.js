@@ -26,21 +26,22 @@ var CP_ASSET_BASE = '';
   const why = e => (e && (e.ccsWhy || e.message)) || String(e);
   async function fail(title, text) { $('message').hidden = true; if (window.CCSUI) await CCSUI.message(title, text); end({exit: 'error', error: text}); }
 
+  const ownFamily = (fam, own) => { if (fam !== own) { const e = new Error('This save belongs to another version of this game, so this version cannot play from it. Nothing was changed.'); e.ccsWhy = e.message; throw e; } };
   const notWriting = () => { if (CCSPLAY.writesPending && CCSPLAY.writesPending()) { const e = new Error('A save is still being stored. Try again in a moment; nothing was removed.'); e.ccsWhy = e.message; throw e; } };
   function screens(id, game, state) {
     const cs = game.content_sha256, gk = CCSSaves.gameKey(id);
     const api = {
       build: cs, family: CCSSaves.familyKey(id),
-      describe: async () => { const d = await CCSSaves.describe(store); const g = d.games[gk] || null; if (g) for (const k of Object.keys(g.families)) if (k !== api.family) delete g.families[k]; return {game: g}; },
+      // every save family and build of this game is listed (they all take room); only this version's own can be played from
+      describe: async () => { const d = await CCSSaves.describe(store); return {game: d.games[gk] || null}; },
       usage: () => CCSSaves.usage(store),
-      useCart: async (fam, generation) => { state.restart = {kind: 'cart', generation}; },
-      useHeld: async (fam, generation, held) => { state.restart = {kind: 'held', generation, held}; },
+      useCart: async (fam, generation) => { ownFamily(fam, api.family); state.restart = {kind: 'cart', generation}; },
+      useHeld: async (fam, generation, held) => { ownFamily(fam, api.family); state.restart = {kind: 'held', generation, held}; },
       useState: async (b, slot, st) => { await CCSSaves.useState(store, id, slot, st); await CCSPLAY.refreshFile(`/data/saves/${cs}/${slot}.ccsstate`); },
       // removal, chosen and confirmed in Saved Progress: never while a save of the game is still being stored; a slot emptied by it is read
       // again by the game player at once
-      removeCart: async (fam, g) => { notWriting(); return CCSSaves.removeCart(store, id, g); },
-      removeHeld: async (fam, g, held) => { notWriting(); return CCSSaves.removeHeld(store, id, g, held); },
-      removeState: async (b, slot, st, o) => { notWriting(); const r = await CCSSaves.removeState(store, id, slot, st, o); if (r.emptied) await CCSPLAY.refreshFile(`/data/saves/${cs}/${slot}.ccsstate`); return r; },
+      // the selected save's own family or build is passed on, and the model checks it against that save's own record
+      ...CCSSaves.screenRemovals(store, id, {before: notWriting, emptied: slot => CCSPLAY.refreshFile(`/data/saves/${cs}/${slot}.ccsstate`)}),
       exportNow: async () => { const r = await CCSSaves.exportBundle(store, {app: 'Classic Cart Studio', edition: 'ccs'}); return call('exchangeExport', {title: game.title, bytes: b64(r.bytes)}); },
       imports: async () => { const l = await call('exchangeList', {title: game.title}); api.importWhere = l.where; return l.files; },
       importFile: async name => {

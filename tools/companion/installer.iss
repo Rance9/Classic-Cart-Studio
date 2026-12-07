@@ -1,5 +1,10 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-; Build: ISCC.exe /DAppVersion=0.12.0 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release /DWorkbenchDir=..\..\build\workbench-host installer.iss
+;   ISCC.exe /DAppVersion=0.13.0 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
+; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
+; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
+; and arm64 (ClassicCartStudio-Setup-<version>-arm64.exe, Windows on Arm), the last two carrying only Microsoft's small download installers.
+; On Windows on Arm, Classic Cart Studio itself runs as an x64 program (Windows' x64 emulation); the Workbench installed there is its Arm64 build.
 ; The frozen backend tree (SourceDir) also carries ClassicCartStudio.exe and the WebView2 assemblies, copied there by the release workflow. The wizard's
 ; pictures (tools/publish/make_installer_art.py) and the setup's icon come from the repository, relative to this script, like the legal files.
 ; Needs Inno Setup 6.7.0 or later (the dark style's hidebevels, WizardBackColor and WizardBackImageFile).
@@ -14,9 +19,47 @@
 #ifndef OutDir
   #define OutDir "..\..\build\release"
 #endif
-; Microsoft's Evergreen Standalone WebView2 Runtime installers and their record (tools/publish/webview2_prereq.py writes this folder)
-#ifndef WebView2Dir
-  #define WebView2Dir "..\..\build\webview2"
+#ifndef Edition
+  #define Edition "offline"
+#endif
+#if Edition != "offline" && Edition != "x64" && Edition != "arm64"
+  #error Edition must be offline, x64 or arm64
+#endif
+; Microsoft's installers this edition carries and their record (tools/publish/setup_prereqs.py --setup <edition> writes this folder); each
+; file's SHA-256 is fixed into the Setup here, and Setup starts a file only when it still has that SHA-256
+#ifndef PrereqDir
+  #define PrereqDir "..\..\build\prereqs\" + Edition
+#endif
+#define PrereqAbs (Pos(":", PrereqDir) > 0 ? PrereqDir : AddBackslash(SourcePath) + PrereqDir)
+#if Edition == "offline"
+  #define Wv2X64 "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+  #define Wv2Arm64 "MicrosoftEdgeWebView2RuntimeInstallerARM64.exe"
+  #define Wv2X64Sha GetSHA256OfFile(AddBackslash(PrereqAbs) + Wv2X64)
+  #define Wv2Arm64Sha GetSHA256OfFile(AddBackslash(PrereqAbs) + Wv2Arm64)
+  #define NetFx "NDP48-x86-x64-AllOS-ENU.exe"
+  #define NetFxArm "NDP481-x86-x64-AllOS-ENU.exe"
+#else
+  #define Wv2Boot "MicrosoftEdgeWebview2Setup.exe"
+  #define Wv2BootSha GetSHA256OfFile(AddBackslash(PrereqAbs) + Wv2Boot)
+  #if Edition == "x64"
+    #define NetFx "ndp48-web.exe"
+  #else
+    #define NetFxArm "NDP481-Web.exe"
+  #endif
+#endif
+#ifdef NetFx
+  #define NetFxSha GetSHA256OfFile(AddBackslash(PrereqAbs) + NetFx)
+#endif
+#ifdef NetFxArm
+  #define NetFxArmSha GetSHA256OfFile(AddBackslash(PrereqAbs) + NetFxArm)
+#endif
+; A test build only (ISCC /DArchTest): the Setup also starts on an x64 computer, so the paths of Windows on Arm can be run there with the
+; simulated system facts below; the Arm64 edition then also carries the x64 Workbench for its check. Its file name ends in -archtest and
+; the release workflow never builds it.
+#ifdef ArchTest
+  #define ArchTestSuffix "-archtest"
+#else
+  #define ArchTestSuffix ""
 #endif
 ; CCS Console Workbench's single-file program for x64 and Arm64 Windows (x64\ and arm64\, tools/console-backup/native-host/build_host.sh), byte
 ; for byte the files its own release publishes: Setup installs the one for this computer as {app}\workbench\CCS-Console-Workbench.exe, and
@@ -64,7 +107,11 @@ DisableProgramGroupPage=yes
 ; (PrivilegesRequiredOverridesAllowed is left at its default, none); program files, shortcuts and registrations are all per user
 PrivilegesRequired=lowest
 OutputDir={#OutDir}
-OutputBaseFilename=ClassicCartStudio-Setup-{#AppVersion}
+#if Edition == "offline"
+OutputBaseFilename=ClassicCartStudio-Setup-{#AppVersion}{#ArchTestSuffix}
+#else
+OutputBaseFilename=ClassicCartStudio-Setup-{#AppVersion}-{#Edition}{#ArchTestSuffix}
+#endif
 SetupIconFile=..\publish\assets\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -81,16 +128,41 @@ WizardBackColor=#151220
 ShowLanguageDialog=no
 DisableReadyPage=yes
 DisableWelcomePage=no
+; Windows on Arm: Classic Cart Studio runs there as an x64 program, which needs Windows 11's x64 emulation (Windows 10 on Arm emulates
+; x86 only), and the Arm64 Workbench needs .NET Framework 4.8.1, whose native Arm64 runtime Microsoft makes for Windows 11 only. So the
+; Arm64 and offline Setups refuse an Arm PC with an earlier Windows than Windows 11 (build 22000) in InitializeSetup.
+#if Edition == "offline"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
+#elif Edition == "x64"
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
+MinVersion=10.0.17763
+#else
+  #ifdef ArchTest
+ArchitecturesAllowed=x64os or arm64
+ArchitecturesInstallIn64BitMode=x64os or arm64
+  #else
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+  #endif
+; Windows 11 is required by InitializeSetup (ArmWindowsTooOld), which says so in its own words
+MinVersion=10.0.17763
+#endif
 CloseApplications=yes
 RestartApplications=no
 UsePreviousAppDir=no
 UsePreviousGroup=no
 ChangesAssociations=yes
 VersionInfoVersion={#AppVersion}
-VersionInfoDescription={#AppName} installer
+#if Edition == "offline"
+VersionInfoDescription={#AppName} installer (complete, offline, x64 and Arm64 Windows)
+#elif Edition == "x64"
+VersionInfoDescription={#AppName} installer (x64 Windows)
+#else
+VersionInfoDescription={#AppName} installer (Arm64 Windows)
+#endif
 VersionInfoProductName={#AppName}
 
 [Messages]
@@ -130,6 +202,17 @@ ClickFinish=Click Finish to close this window.
 UninstallAppFullTitle=Remove %1
 ConfirmUninstall=Remove Classic Cart Studio from this computer?%n%nYour collections, games and backups are kept.
 UninstallStatusLabel=Please wait while Classic Cart Studio is removed.
+; Inno Setup shows WindowsVersionNotSupported (not OnlyOnTheseArchitectures) when this computer's processor is not one this Setup allows, so
+; each edition's two messages say the same whole thing: which PCs it is for and which download fits the other kind
+#if Edition == "x64"
+  #define WrongPc "This installer is for 64-bit Windows 10 (version 1809 or later) or Windows 11 on Intel or AMD processors (x64). For Windows 11 on an Arm processor, download the Arm64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported."
+#elif Edition == "arm64"
+  #define WrongPc "This installer is for Windows 11 on Arm (Arm64). For a PC with an Intel or AMD processor, download the x64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported."
+#else
+  #define WrongPc "Classic Cart Studio needs 64-bit Windows 10 (version 1809 or later) or Windows 11 on an Intel or AMD processor, or Windows 11 on an Arm processor. Windows 10 on Arm is not supported."
+#endif
+OnlyOnTheseArchitectures={#WrongPc}
+WindowsVersionNotSupported={#WrongPc}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -154,23 +237,53 @@ Source: "..\publish\assets\legal\INSTALLATION-TERMS.txt"; DestDir: "{app}\legal"
 Source: "..\..\LICENSE"; DestDir: "{app}\legal"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\legal"; DestName: "THIRD_PARTY_NOTICES.txt"; Flags: ignoreversion
 Source: "..\publish\assets\legal\USAGE-REPORTS.txt"; DestDir: "{app}\legal"; Flags: ignoreversion
-; the Microsoft Edge WebView2 Runtime: before anything is installed, Setup runs the app itself in its runtime-check mode
-; (Runtime.cs; these few files are extracted for it), and only when no usable Runtime is found Microsoft's own offline installer for this
-; computer's architecture, silently. Microsoft's installers are stored as they are, in their own part of this setup file, so an ordinary
-; installation never unpacks them. What Setup carries is recorded in legal\webview2-prereq.json.
+; .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime (the Windows Components page): the app itself in its runtime-check mode (these
+; few files are extracted for it) and Microsoft's installers this edition carries, stored as they are in their own part of this setup file
+; (an ordinary installation never unpacks them). What this Setup carries is recorded in legal\setup-prereqs.json.
 Source: "{#SourceDir}\{#AppExe}"; Flags: dontcopy
 Source: "{#SourceDir}\{#AppExe}.config"; Flags: dontcopy
 Source: "{#SourceDir}\Microsoft.Web.WebView2.Core.dll"; Flags: dontcopy
 Source: "{#SourceDir}\Microsoft.Web.WebView2.Wpf.dll"; Flags: dontcopy
 Source: "{#SourceDir}\WebView2Loader.dll"; Flags: dontcopy
-Source: "{#WebView2Dir}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Flags: dontcopy nocompression solidbreak
-Source: "{#WebView2Dir}\MicrosoftEdgeWebView2RuntimeInstallerARM64.exe"; Flags: dontcopy nocompression
-Source: "{#WebView2Dir}\webview2-prereq.json"; DestDir: "{app}\legal"; Flags: ignoreversion solidbreak
+; the Workbench this computer gets, for its own read-only check of what it needs (--host-info: Windows, .NET Framework, its runtime and its
+; own file), before anything is installed; each in its own block so it is reached without unpacking the other (the installed copy below is
+; the same stored file)
+#if Edition == "offline" || Edition == "x64"
+Source: "{#WorkbenchDir}\x64\{#WorkbenchExe}"; DestName: "ccs-workbench-check-x64.exe"; Flags: dontcopy solidbreak
+#endif
+#if Edition == "offline" || Edition == "arm64"
+Source: "{#WorkbenchDir}\arm64\{#WorkbenchExe}"; DestName: "ccs-workbench-check-arm64.exe"; Flags: dontcopy solidbreak
+#endif
+#if Edition == "arm64" && defined(ArchTest)
+Source: "{#WorkbenchDir}\x64\{#WorkbenchExe}"; DestName: "ccs-workbench-check-x64.exe"; Flags: dontcopy solidbreak
+#endif
+#if Edition == "offline"
+Source: "{#PrereqAbs}\{#Wv2X64}"; Flags: dontcopy nocompression solidbreak
+Source: "{#PrereqAbs}\{#Wv2Arm64}"; Flags: dontcopy nocompression
+Source: "{#PrereqAbs}\{#NetFx}"; Flags: dontcopy nocompression
+Source: "{#PrereqAbs}\{#NetFxArm}"; Flags: dontcopy nocompression
+#else
+Source: "{#PrereqAbs}\{#Wv2Boot}"; Flags: dontcopy solidbreak
+  #ifdef NetFx
+Source: "{#PrereqAbs}\{#NetFx}"; Flags: dontcopy
+  #endif
+  #ifdef NetFxArm
+Source: "{#PrereqAbs}\{#NetFxArm}"; Flags: dontcopy
+  #endif
+#endif
+Source: "{#PrereqAbs}\setup-prereqs.json"; DestDir: "{app}\legal"; Flags: ignoreversion solidbreak
 ; the program (SourceDir's workbench\ folder holds the x64 Workbench only for the release build's self-test: the one for this computer comes next)
 Source: "{#SourceDir}\*"; Excludes: "\workbench\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; CCS Console Workbench, as its own release publishes it: the Arm64 program on Arm64 Windows, the x64 program everywhere else
+; CCS Console Workbench, as its own release publishes it: the Arm64 program on Arm64 Windows, the x64 program everywhere else (the x64 and
+; Arm64 Setups carry only their own; the offline Setup carries both)
+#if Edition == "offline"
 Source: "{#WorkbenchDir}\x64\{#WorkbenchExe}"; DestDir: "{app}\workbench"; Check: not IsArm64; Flags: ignoreversion
 Source: "{#WorkbenchDir}\arm64\{#WorkbenchExe}"; DestDir: "{app}\workbench"; Check: IsArm64; Flags: ignoreversion
+#elif Edition == "x64"
+Source: "{#WorkbenchDir}\x64\{#WorkbenchExe}"; DestDir: "{app}\workbench"; Flags: ignoreversion
+#else
+Source: "{#WorkbenchDir}\arm64\{#WorkbenchExe}"; DestDir: "{app}\workbench"; Flags: ignoreversion
+#endif
 
 [Icons]
 ; one Start menu entry, no folder and no website shortcut
@@ -430,20 +543,160 @@ begin
   UsageBox.TabOrder := 0; More.TabOrder := 1;
 end;
 
-// ---- The Microsoft Edge WebView2 Runtime: Classic Cart Studio shows its window with it. Before anything is installed,
-// Setup runs the app itself in its runtime-check mode (Runtime.cs: Microsoft's discovery, else a verified Microsoft Runtime folder, and a
-// real start of the Runtime). Only when no usable Runtime is found does Setup run Microsoft's Evergreen Standalone installer for this
-// computer's architecture (only when none was found or it is too old), bundled in this file (no download), with Microsoft's silent switches (/silent /install): no Microsoft window
-// appears; this page says what is happening. Setup runs without administrator rights, so Microsoft's installer adds the Runtime for this
-// user (or Windows' existing per-machine Runtime is updated by Microsoft's own updater); Windows' security prompts are never bypassed.
-// Then the check runs again. If no usable Runtime is there afterwards, Setup stops honestly with nothing of Classic Cart Studio installed
-// and says why (it does not claim nothing changed: Microsoft's installer may have done part of its work). Both checks and Microsoft's exit
-// code are kept in the data folder's logs\setup-webview2-runtime.json (the messages name it in short words; the codes stay in the log).
-// Cancel is on every page before Install. The Getting Ready page is Inno Setup's progress page, which shows no buttons: the check takes
-// seconds, and Microsoft's installer is waited for (stopping it halfway could leave a shared Windows part broken).
-// The Runtime is shared by many apps: removing Classic Cart Studio never removes it.
+// ---- Windows components from Microsoft that Classic Cart Studio needs: .NET Framework (the app's window and the Workbench run on it) and
+// the Microsoft Edge WebView2 Runtime (the app shows its interface with it). Both are shared parts of Windows, free from Microsoft;
+// removing Classic Cart Studio never removes them. Which .NET Framework depends on the computer:
+//   Intel or AMD (x64) Windows 10 version 1809 or later, or Windows 11: .NET Framework 4.8 (release 528040).
+//   Windows 11 on Arm: .NET Framework 4.8.1 (release 533320), the first with a native Arm64 runtime, which the Arm64 Workbench installed
+//     there needs (tools/console-backup/native-host/src/host_main.c). It is part of Windows from Windows 11 version 22H2; on the first
+//     Windows 11 (build 22000) Microsoft's 4.8.1 installer adds it (its Arm64 package, KB5011048, applies to that build only). Windows 10 on
+//     Arm cannot run Classic Cart Studio (no x64 emulation, no native 4.8.1): the Setups refuse it before anything else (InitializeSetup).
+// The three Setups install the same Classic Cart Studio and differ only in how they add these:
+//   offline (one file for x64 and Arm64 Windows): carries Microsoft's WebView2 Evergreen Standalone installers (x64 and ARM64), the .NET
+//            Framework 4.8 offline installer (x64) and the .NET Framework 4.8.1 offline installer (Windows 11 on Arm), so it never downloads;
+//   x64      carries Microsoft's WebView2 Evergreen Bootstrapper and .NET Framework 4.8 web installer (a few MB together), which download
+//            the large part from Microsoft only on a computer that lacks it;
+//   arm64    carries the WebView2 Bootstrapper and the .NET Framework 4.8.1 web installer, likewise.
+// Each carried file is Microsoft's own, unmodified, recorded in legal\setup-prereqs.json (tools/publish/setup_prereqs.py keeps a file
+// only with a valid, timestamped Microsoft signature), and its SHA-256 is fixed into this Setup when it is built: a copy that does not
+// match is never started. What a person sees, on the Windows Components page after the usage page, and only when something is missing
+// or not working (otherwise the page is skipped): each component's state; Install for Me (Microsoft's installer, silently for WebView2;
+// for .NET Windows asks for an administrator's permission and Microsoft's installer shows its own progress); the official Microsoft page
+// (or Windows Update, where .NET Framework 4.8.1 is part of Windows) to install it themselves; and Continue, which checks this computer
+// again. A problem (no internet, a proxy or secure-connection failure, the answer No at Windows' permission prompt, a copy that does not
+// match, an installer that stops) is said in plain words with Try Again. When Microsoft's installer needs Windows to restart, nothing of
+// Classic Cart Studio is installed yet: Restart Now restarts Windows after the person agrees, once this installer is set to open again by
+// itself afterwards (once, through the current user's RunOnce; when that cannot be set, Windows is not restarted and the page says what
+// to do instead).
+// .NET Framework is ready only when Windows records the needed release AND the Workbench this computer gets says, in its own read-only
+// check (--host-info: Windows, the release, the runtime this process can load, its own file), that it can start. The WebView2 check runs
+// the app itself in its runtime-check mode (Runtime.cs: Microsoft's discovery, else a verified Microsoft Runtime folder, and a real start
+// of the Runtime). A silent setup shows no page: it adds a missing WebView2 Runtime by itself, and stops (and logs why) when .NET Framework
+// is missing or not working or a restart is needed. Every check and Microsoft's exit codes are kept in the data folder's
+// logs\setup-prerequisites.json.
+// Test hooks (each can only make Setup stricter or stop it; none changes which files are installed or started):
+//   CCS_SETUP_SIMULATE_NETFX_RELEASE=<n> takes the lower of n and the real .NET release value;
+//   CCS_HOST_SIMULATE_FILE=<file>, the Workbench's own simulation file (host_main.c), read here too: netfx_release=<n> as above,
+//     os=<major>.<minor>.<build> takes Windows' build as the lower of that and the real one, rules=arm64 applies Windows on Arm's (higher)
+//     requirements (the offline Setup and the Arm64 Setup only); the Workbench started for its check reads the same file;
+//   CCS_RUNTIME_CHECK_SIMULATE (Runtime.cs); CCS_SETUP_SIMULATE_PREREQ_MISMATCH=1 treats every carried installer as not matching;
+//   CCS_SETUP_SIMULATE_RESTART=1 treats a .NET installer that ran as one that needs a restart;
+//   CCS_SETUP_SIMULATE_RUNONCE=write-fails | readback-differs: the resume entry is taken as not written, or as read back different;
+//   CCS_SETUP_SIMULATE_SHUTDOWN=fails: Windows is taken to have refused the restart (shutdown.exe is not started).
+const
+  NETFX48_RELEASE = 528040; NETFX481_RELEASE = 533320;
+  NETFX48_PAGE = 'https://dotnet.microsoft.com/download/dotnet-framework/net48';
+  NETFX481_PAGE = 'https://dotnet.microsoft.com/download/dotnet-framework/net481';
+  WEBVIEW2_PAGE = 'https://developer.microsoft.com/microsoft-edge/webview2/';
+  WINDOWS_UPDATE = 'ms-settings:windowsupdate';
+  ARM_FIRST_BUILD = 22000;        // Windows 11: x64 emulation on Arm, and the native Arm64 .NET Framework 4.8.1
+  ARM_481_INSTALLER_BUILD = 22000; // the one Windows 11 build Microsoft's 4.8.1 installer adds the Arm64 runtime to (later ones include it)
+  ST_READY = 0; ST_MISSING = 1; ST_BROKEN = 2; ST_WAITING = 3;
+  RUNONCE_KEY = 'Software\Microsoft\Windows\CurrentVersion\RunOnce'; RUNONCE_NAME = 'ClassicCartStudioSetup';
 var
   RuntimePage: TOutputMarqueeProgressWizardPage; RuntimeLog: String;
+  CompPage: TWizardPage; CompNet, CompWv, CompNote: TNewStaticText; CompInstall, CompManual: TNewButton; CompUrl: TNewEdit; ManualNote: String;
+  NetState, WvState: Integer; CompChecked, RestartNeeded, AppExtracted, WbDamaged, ResumeFailed: Boolean; CompProblem, CompEvents: String;
+  ClosingForRestart: Boolean;
+  SimRead: Boolean; SimRelease, SimBuild: Cardinal; SimArm: Boolean;
+
+procedure ReadSimulation;   // CCS_HOST_SIMULATE_FILE's lines this Setup uses (once)
+var Lines: TArrayOfString; I, P, Q: Integer; L, V: String;
+begin
+  if SimRead then Exit;
+  SimRead := True; SimRelease := $FFFFFFFF; SimBuild := $FFFFFFFF; SimArm := False;
+  if (GetEnv('CCS_HOST_SIMULATE_FILE') = '') or not LoadStringsFromFile(GetEnv('CCS_HOST_SIMULATE_FILE'), Lines) then Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do begin
+    L := Trim(Lines[I]);
+    if Pos('netfx_release=', L) = 1 then SimRelease := StrToIntDef(Copy(L, 15, 20), 0)
+    else if L = 'rules=arm64' then SimArm := True
+    else if Pos('os=', L) = 1 then begin
+      V := Copy(L, 4, 40); P := Pos('.', V); if P > 0 then V := Copy(V, P + 1, 40);
+      Q := Pos('.', V); if Q > 0 then SimBuild := StrToIntDef(Copy(V, Q + 1, 20), 0);
+    end;
+  end;
+end;
+
+function OsBuild: Cardinal;   // Windows' build number (the lower of the real one and a simulated one)
+var V: TWindowsVersion;
+begin
+  GetWindowsVersionEx(V); Result := V.Build;
+  ReadSimulation; if SimBuild < Result then Result := SimBuild;
+end;
+
+function ArmRules: Boolean;   // Windows on Arm's requirements apply (the Arm64 Setup always; the offline Setup on an Arm PC)
+begin
+#if Edition == "arm64"
+  Result := True;
+#elif Edition == "offline"
+  ReadSimulation; Result := IsArm64 or SimArm;
+#else
+  Result := False;
+#endif
+end;
+
+function NetName: String;   // the .NET Framework this computer needs, in words
+begin
+  if ArmRules then Result := '.NET Framework 4.8.1' else Result := '.NET Framework 4.8';
+end;
+
+function NetNeeded: Cardinal;
+begin
+  if ArmRules then Result := NETFX481_RELEASE else Result := NETFX48_RELEASE;
+end;
+
+function NetPage: String;
+begin
+  if ArmRules then Result := NETFX481_PAGE else Result := NETFX48_PAGE;
+end;
+
+function NetInstallable: Boolean;   // this Setup carries Microsoft's installer that adds it on this computer
+begin
+  if ArmRules then Result := (OsBuild = ARM_481_INSTALLER_BUILD)
+#if Edition == "arm64"
+  ;
+#else
+  else Result := True;
+#endif
+end;
+
+function NetFxRelease: Cardinal;
+var R, S: Cardinal; Sim: String;
+begin
+  if not RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', R) then R := 0;
+  Sim := GetEnv('CCS_SETUP_SIMULATE_NETFX_RELEASE');
+  if Sim <> '' then begin S := StrToIntDef(Sim, 0); if S < R then R := S; end;
+  ReadSimulation; if SimRelease < R then R := SimRelease;
+  Result := R;
+end;
+
+// Windows on Arm before Windows 11 (or simulated so): nothing can be installed (see the top of this part)
+function ArmWindowsTooOld: Boolean;
+begin
+  Result := ArmRules and (OsBuild < ARM_FIRST_BUILD);
+end;
+
+function JsonBool(B: Boolean): String;
+begin
+  if B then Result := 'true' else Result := 'false';
+end;
+
+procedure CompLog(const Ev: String);   // one JSON object more in logs\setup-prerequisites.json (the whole file is written each time)
+var Dir: String;
+begin
+  if CompEvents <> '' then CompEvents := CompEvents + ',';
+  CompEvents := CompEvents + Ev; Log('Windows components: ' + Ev);
+  Dir := UsageDataDir + '\logs';
+  if not ForceDirectories(Dir) then Exit;
+  RuntimeLog := Dir + '\setup-prerequisites.json';
+  SaveStringToFile(RuntimeLog, '{"schema":"ccs-setup-prereqs-log/1","setup":"{#AppVersion}","edition":"{#Edition}","events":[' + CompEvents + ']}', False);
+end;
+
+function RuntimeLogNote: String;   // where the details are, in words that wrap on the page
+begin
+  Result := '';
+  if RuntimeLog <> '' then Result := ' The details are saved in setup-prerequisites.json, in the logs folder of %LOCALAPPDATA%\' + ExtractFileName(UsageDataDir) + '.';
+end;
 
 function RuntimeCheck(const Tag: String; var Json: String): Integer;
 var Code: Integer; OutF: String; A: AnsiString;
@@ -452,29 +705,375 @@ begin
   if not Exec(ExpandConstant('{tmp}\{#AppExe}'), '--runtime-check "' + OutF + '"', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
   Json := '';
   if LoadStringFromFile(OutF, A) then Json := UTF8Decode(A);
-  Log('WebView2 Runtime check (' + Tag + '): ' + IntToStr(Code) + ' ' + Json);
   Result := Code;
-end;
-
-// where the details are, in words that wrap on the page (the full path did not fit at 200 %)
-function RuntimeLogNote: String;
-begin
-  Result := '';
-  if RuntimeLog <> '' then Result := ' The details are saved in setup-webview2-runtime.json, in the logs folder of %LOCALAPPDATA%\' + ExtractFileName(UsageDataDir) + '.';
-end;
-
-procedure RuntimeKeepLog(const Before, After, Installer: String; Code: Integer);
-var Dir: String;
-begin
-  Dir := UsageDataDir + '\logs';
-  if not ForceDirectories(Dir) then Exit;
-  RuntimeLog := Dir + '\setup-webview2-runtime.json';
-  SaveStringToFile(RuntimeLog, '{"schema":"ccs-setup-runtime/1","setup":"{#AppVersion}","before":' + Before + ',"installer":"' + Installer + '","installer_exit":' + IntToStr(Code) + ',"after":' + After + '}', False);
 end;
 
 function RuntimeUsable(Code: Integer): Boolean;
 begin
   Result := (Code = 0) or (Code = 1);   // 0: Microsoft's discovery; 1: a verified Microsoft Runtime folder (Runtime.cs)
+end;
+
+var WbExtracted: Boolean;
+
+// the Workbench this computer gets (the Arm64 one on an Arm PC), started in its own read-only check: it reads Windows, the .NET release and
+// the runtime it can load in its own process, and its own file, and starts nothing (host_main.c --host-info); its exit code (91: its file
+// is damaged) and the one line of JSON it prints
+function WorkbenchCheck(var Json: String): Integer;
+var F: String; Code, I: Integer; O: TExecOutput;
+begin
+  if IsArm64 then F := 'ccs-workbench-check-arm64.exe' else F := 'ccs-workbench-check-x64.exe';
+  if not WbExtracted then begin ExtractTemporaryFile(F); WbExtracted := True; end;
+  Json := '';
+  if not ExecAndCaptureOutput(ExpandConstant('{tmp}\') + F, '--host-info', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code, O) then Code := -1
+  else for I := 0 to GetArrayLength(O.StdOut) - 1 do Json := Json + Trim(O.StdOut[I]);
+  if (Copy(Json, 1, 1) <> '{') or (Copy(Json, Length(Json), 1) <> '}') then Json := '';
+  Result := Code;
+end;
+
+procedure CheckComponents;   // what this computer has now (.NET first: the Workbench's check and the WebView2 check need it)
+var R: Cardinal; Code: Integer; J: String;
+begin
+  CompChecked := True; WbDamaged := False;
+  if RestartNeeded then begin NetState := ST_WAITING; WvState := ST_WAITING; Exit; end;
+  R := NetFxRelease;
+  if R < NetNeeded then begin
+    NetState := ST_MISSING; WvState := ST_WAITING;
+    CompLog('{"check":"netfx","release":' + IntToStr(R) + ',"needed":' + IntToStr(NetNeeded) + ',"windows_build":' + IntToStr(OsBuild) +
+      ',"arm_rules":' + JsonBool(ArmRules) + ',"state":"missing"}'); Exit;
+  end;
+  // Windows records the release: the Workbench this computer gets must be able to start with it
+  Code := WorkbenchCheck(J);
+  if J = '' then CompLog('{"check":"workbench","code":' + IntToStr(Code) + ',"result":null}')
+  else CompLog('{"check":"workbench","code":' + IntToStr(Code) + ',"result":' + J + '}');
+  if (Code = 91) or (Pos('"payload_ok":false', J) > 0) then begin WbDamaged := True; NetState := ST_BROKEN; WvState := ST_WAITING; Exit; end;
+  if (Code <> 0) or (Pos('"prerequisite":"ready"', J) = 0) then begin
+    if (Pos('"prerequisite":"netfx-missing"', J) > 0) or (Pos('"prerequisite":"netfx-not-found"', J) > 0) then NetState := ST_MISSING
+    else NetState := ST_BROKEN;   // the runtime would not load, Windows is not one it supports, or the check could not run
+    WvState := ST_WAITING; Exit;
+  end;
+  NetState := ST_READY;
+  if not AppExtracted then begin
+    ExtractTemporaryFile('{#AppExe}'); ExtractTemporaryFile('{#AppExe}.config'); ExtractTemporaryFile('Microsoft.Web.WebView2.Core.dll');
+    ExtractTemporaryFile('Microsoft.Web.WebView2.Wpf.dll'); ExtractTemporaryFile('WebView2Loader.dll'); AppExtracted := True;
+  end;
+  Code := RuntimeCheck('check', J); if J = '' then J := 'null';
+  CompLog('{"check":"webview2","netfx_release":' + IntToStr(R) + ',"code":' + IntToStr(Code) + ',"result":' + J + '}');
+  if RuntimeUsable(Code) then WvState := ST_READY
+  else if Code = -1 then begin NetState := ST_BROKEN; WvState := ST_WAITING; end   // the app itself could not start: .NET is recorded but does not work here
+  else if (Code = 2) or (Code = 3) then WvState := ST_MISSING   // none found, or too old
+  else WvState := ST_BROKEN;   // 4: there but did not start; 8, 9: the check did not finish
+end;
+
+function CompReady: Boolean;
+begin
+  Result := CompChecked and (not RestartNeeded) and (NetState = ST_READY) and (WvState = ST_READY);
+end;
+
+procedure Busy(const Line1, Line2: String);   // the progress page over the wizard while a check or Microsoft's installer runs (Line2 is one line: it does not wrap)
+begin
+  if WizardSilent then Exit;
+  RuntimePage.SetText(Line1, Line2); RuntimePage.Show; WizardForm.CancelButton.Enabled := False;
+end;
+
+procedure NotBusy;
+begin
+  if WizardSilent then Exit;
+  RuntimePage.Hide; WizardForm.CancelButton.Enabled := True;
+end;
+
+procedure CheckShown;
+begin
+  ManualNote := ''; if CompUrl <> nil then CompUrl.Text := '';   // a page that could not be opened belongs to the check before this one
+  Busy('Checking this computer' + #$2026, 'Looking for ' + NetName + ' and the WebView2 Runtime.');
+  try CheckComponents; finally NotBusy; end;
+end;
+
+function PinnedOk(const F, Sha: String): Boolean;   // the extracted file is exactly the one this Setup was built with
+begin
+  try
+    Result := (CompareText(GetSHA256OfFile(ExpandConstant('{tmp}\') + F), Sha) = 0) and (GetEnv('CCS_SETUP_SIMULATE_PREREQ_MISMATCH') <> '1');
+  except
+    Result := False;
+  end;
+end;
+
+function NetError(Code: Integer): Boolean;   // a connection error as Microsoft's installers report it (0x80072EE0-0x80072F8F: no connection,
+var H: String; Low: Integer;                  // a name that does not resolve, a proxy, a secure-connection problem or a timeout)
+begin
+  H := Format('%.8x', [Code]); Low := StrToIntDef('$' + Copy(H, 5, 4), 0);
+  Result := (Copy(H, 1, 4) = '8007') and (Low >= $2EE0) and (Low <= $2F8F);
+end;
+
+const
+  NOT_MATCHING = ' inside this installer is not the one it was built with, so it was not started. Download this installer again from classiccartstudio.com/app.';
+
+function InstallWebView2: Boolean;   // True when Microsoft's installer finished (the check that follows decides)
+var F, Sha: String; Code: Integer;
+begin
+  Result := False;
+#if Edition == "offline"
+  if IsArm64 then begin F := '{#Wv2Arm64}'; Sha := '{#Wv2Arm64Sha}'; end else begin F := '{#Wv2X64}'; Sha := '{#Wv2X64Sha}'; end;
+#else
+  F := '{#Wv2Boot}'; Sha := '{#Wv2BootSha}';
+#endif
+  ExtractTemporaryFile(F);
+  if not PinnedOk(F, Sha) then begin
+    CompLog('{"install":"webview2","file":"' + F + '","pinned":false}');
+    CompProblem := 'Microsoft''s WebView2 installer' + NOT_MATCHING; Exit;
+  end;
+#if Edition == "offline"
+  Busy('Adding the Microsoft Edge WebView2 Runtime' + #$2026, 'This can take a few minutes. Please wait.');
+#else
+  Busy('Adding the Microsoft Edge WebView2 Runtime' + #$2026, 'Microsoft''s installer downloads it. This can take a few minutes.');
+#endif
+  try
+    if not Exec(ExpandConstant('{tmp}\') + F, '/silent /install', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
+  finally
+    NotBusy;
+  end;
+  CompLog('{"install":"webview2","file":"' + F + '","pinned":true,"exit":' + IntToStr(Code) + '}');
+  if Code = 0 then begin Result := True; Exit; end;
+  if NetError(Code) then
+    CompProblem := 'Microsoft''s installer could not download the WebView2 Runtime. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.'
+  else
+#if Edition == "offline"
+    CompProblem := 'Microsoft''s WebView2 installer stopped before it finished.' + RuntimeLogNote;
+#else
+    CompProblem := 'Microsoft''s WebView2 installer stopped before it finished. It downloads the Runtime from Microsoft: check that this computer is connected to the internet, then choose Try Again.' + RuntimeLogNote;
+#endif
+end;
+
+// Microsoft's .NET Framework installer for this computer: 4.8 on x64 (the offline and x64 Setups), 4.8.1 on Windows 11 on Arm (the offline
+// and Arm64 Setups; NetInstallable says where it applies)
+function InstallNetFx: Boolean;   // True when Microsoft's installer finished (or finished and needs a restart: RestartNeeded)
+var F, Sha: String; Code: Integer; Started: Boolean;
+begin
+  Result := False;
+  if ArmRules then begin
+#ifdef NetFxArm
+    F := '{#NetFxArm}'; Sha := '{#NetFxArmSha}';
+#endif
+  end else begin
+#ifdef NetFx
+    F := '{#NetFx}'; Sha := '{#NetFxSha}';
+#endif
+  end;
+  if F = '' then begin CompProblem := 'This installer does not carry Microsoft''s installer for this computer.'; Exit; end;
+  ExtractTemporaryFile(F);
+  if not PinnedOk(F, Sha) then begin
+    CompLog('{"install":"netfx","file":"' + F + '","pinned":false}');
+    CompProblem := 'Microsoft''s .NET Framework installer' + NOT_MATCHING; Exit;
+  end;
+#if Edition == "offline"
+  Busy('Adding Microsoft ' + NetName + #$2026, 'Windows asks for permission, then Microsoft''s installer runs.');
+#else
+  Busy('Adding Microsoft ' + NetName + #$2026, 'Windows asks for permission; Microsoft''s installer downloads it.');
+#endif
+  try
+    Started := ShellExec('', ExpandConstant('{tmp}\') + F, '/passive /norestart', ExpandConstant('{tmp}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code);
+  finally
+    NotBusy;
+  end;
+  CompLog('{"install":"netfx","file":"' + F + '","pinned":true,"started":' + JsonBool(Started) + ',"code":' + IntToStr(Code) + '}');
+  if not Started then begin
+    if Code = 1223 then CompProblem := 'Nothing was added: Windows asked for permission and the answer was No. Choose Try Again to be asked again.'
+    else CompProblem := 'Microsoft''s .NET Framework installer could not be started (' + SysErrorMessage(Code) + ').';
+    Exit;
+  end;
+  if GetEnv('CCS_SETUP_SIMULATE_RESTART') = '1' then begin RestartNeeded := True; Result := True; CompLog('{"simulated":"restart"}'); Exit; end;
+  case Code of
+    0: Result := True;
+    1641, 3010: begin RestartNeeded := True; Result := True; end;
+    1602: CompProblem := 'Microsoft''s .NET Framework installer was stopped before it finished.';
+    5100: CompProblem := 'Microsoft''s installer says this computer does not meet the requirements of ' + NetName + '.' + RuntimeLogNote;
+  else
+    if NetError(Code) then
+      CompProblem := 'Microsoft''s installer could not download ' + NetName + '. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.'
+    else
+#if Edition == "offline"
+      CompProblem := 'Microsoft''s .NET Framework installer stopped before it finished.' + RuntimeLogNote;
+#else
+      CompProblem := 'Microsoft''s .NET Framework installer stopped before it finished. It downloads .NET Framework from Microsoft: check that this computer is connected to the internet, then choose Try Again.' + RuntimeLogNote;
+#endif
+  end;
+end;
+
+function StateWords(S: Integer): String;
+begin
+  case S of
+    ST_READY: Result := 'Ready';
+    ST_MISSING: Result := 'Missing';
+    ST_BROKEN: Result := 'On this computer, but not working';
+  else
+    if RestartNeeded then Result := 'Waiting for Windows to restart' else Result := 'Checked once ' + NetName + ' is ready';
+  end;
+end;
+
+const
+  WORKBENCH_DAMAGED = 'CCS Console Workbench inside this installer is not the one it was built with, so nothing was installed. Download this installer again from classiccartstudio.com/app.';
+
+procedure ShowComponents;   // the page's words and buttons for what is there now
+var Note: String; CanInstall: Boolean;
+begin
+  CompNet.Caption := 'Microsoft ' + NetName + ':  ' + StateWords(NetState);
+  if RestartNeeded then CompNet.Caption := 'Microsoft ' + NetName + ':  Added; Windows needs to restart to finish';
+  CompWv.Caption := 'Microsoft Edge WebView2 Runtime:  ' + StateWords(WvState);
+  CanInstall := False; CompManual.Visible := True; CompManual.Caption := '&Microsoft''s Download Page';
+  WizardForm.NextButton.Caption := '&Continue';
+  if RestartNeeded then begin
+    if ResumeFailed then
+      Note := 'Windows needs to restart to finish adding ' + NetName + '. Classic Cart Studio itself is not installed or updated yet.' + #13#10#13#10 +
+        'Choose Restart Now to try again. Or save your work in other programs, restart Windows from the Start menu, then run this installer again.'
+    else
+      Note := 'Windows needs to restart to finish adding ' + NetName + '. Classic Cart Studio itself is not installed or updated yet.' + #13#10#13#10 +
+        'Choose Restart Now and save your work in other programs first: after the restart, this installer opens again by itself. Or choose Cancel and run this installer again after you restart.';
+    CompManual.Visible := False; WizardForm.NextButton.Caption := '&Restart Now';
+  end else if WbDamaged then begin
+    Note := WORKBENCH_DAMAGED; CompManual.Visible := False;
+  end else if NetState = ST_MISSING then begin
+    if NetInstallable then begin
+      CanInstall := True;
+      Note := 'Choose Install for Me to add it; Windows asks for an administrator''s permission. Or install it yourself from Microsoft''s download page (choose the Runtime), then choose Continue.';
+    end else begin
+      Note := 'On this version of Windows 11, ' + NetName + ' comes with Windows, but Setup did not find it. Update Windows with Windows Update, then choose Continue.';
+      CompManual.Caption := '&Open Windows Update';
+    end;
+  end else if NetState = ST_BROKEN then
+    Note := 'Windows reports ' + NetName + ', but Classic Cart Studio could not start with it. Restart the computer, then choose Continue. If that does not help, repair or install ' + NetName + ' from Microsoft''s download page, then choose Continue.'
+  else if WvState = ST_MISSING then begin
+    CanInstall := True;
+#if Edition == "offline"
+    Note := 'Choose Install for Me to add it from this installer (no internet needed). Or install it yourself from Microsoft''s download page, then choose Continue.';
+#else
+    Note := 'Choose Install for Me to download it from Microsoft and add it. Or install it yourself from Microsoft''s download page, then choose Continue.';
+#endif
+  end else if WvState = ST_BROKEN then
+    Note := 'The WebView2 Runtime is on this computer, but it did not start. Restart the computer, then choose Continue. If that does not help, install it again from Microsoft''s download page, then choose Continue.'
+  else begin
+    Note := 'Everything Classic Cart Studio needs is on this computer. Choose Continue.'; CompManual.Visible := False;
+  end;
+  if CompProblem <> '' then Note := CompProblem + #13#10#13#10 + Note;
+  if ManualNote <> '' then Note := Note + #13#10#13#10 + ManualNote;   // last, right above the address box
+  CompNote.Caption := Note;
+  CompInstall.Visible := CanInstall;
+  if CompProblem <> '' then CompInstall.Caption := '&Try Again' else CompInstall.Caption := '&Install for Me';
+  if CanInstall then CompManual.Left := CompInstall.Left + CompInstall.Width + ScaleX(10) else CompManual.Left := 0;
+  // the address a page could not be opened at, in a box the person can select and copy (a long address does not wrap in words)
+  CompUrl.Visible := CompUrl.Text <> '';
+  if CompUrl.Visible then begin
+    CompUrl.Top := CompNote.Top + CompNote.Height + ScaleY(8); CompInstall.Top := CompUrl.Top + CompUrl.Height + ScaleY(12);
+  end else CompInstall.Top := CompNote.Top + CompNote.Height + ScaleY(14);
+  CompManual.Top := CompInstall.Top;
+end;
+
+procedure CompInstallClick(Sender: TObject);
+begin
+  CompProblem := '';
+  if (NetState = ST_MISSING) and NetInstallable then begin
+    if InstallNetFx and not RestartNeeded then begin
+      CheckShown;
+      if (CompProblem = '') and (NetState <> ST_READY) then
+        CompProblem := 'Microsoft''s installer finished, but ' + NetName + ' is still not ready. Restart the computer, then choose Continue.' + RuntimeLogNote;
+    end;
+  end;
+  if (not RestartNeeded) and (NetState = ST_READY) and (WvState = ST_MISSING) and (CompProblem = '') then begin
+    if InstallWebView2 then CheckShown;
+    if (CompProblem = '') and (WvState <> ST_READY) then CompProblem := 'Microsoft''s installer finished, but the WebView2 Runtime is still not ready.' + RuntimeLogNote;
+  end;
+  ShowComponents;
+end;
+
+procedure CompManualClick(Sender: TObject);
+var Url: String; Code: Integer;
+begin
+  if NetState <> ST_READY then Url := NetPage else Url := WEBVIEW2_PAGE;
+  if (NetState = ST_MISSING) and not NetInstallable then Url := WINDOWS_UPDATE;
+  CompLog('{"manual":"' + Url + '"}');
+  ManualNote := ''; CompUrl.Text := '';
+  if not ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then begin
+    CompLog('{"manual_opened":false,"code":' + IntToStr(Code) + '}');
+    if Url = WINDOWS_UPDATE then
+      ManualNote := 'Setup could not open Windows Update here (' + SysErrorMessage(Code) + '). Open Settings from the Start menu, then choose Windows Update.'
+    else begin
+      ManualNote := 'Setup could not open Microsoft''s page here (' + SysErrorMessage(Code) + '). Open this address in a web browser yourself (you can copy it from the box below):';
+      CompUrl.Text := Url;
+    end;
+  end;
+  ShowComponents;
+end;
+
+// Restart Now: True only when this installer is set to open again after the restart AND Windows accepted the restart. The resume entry
+// (the current user's RunOnce value ClassicCartStudioSetup, this Setup file in quotes) is written and read back before Windows is asked to
+// restart; when it cannot be set, Windows is not asked and the page says what to do instead. When Windows refuses the restart, the entry
+// is removed again, but only while it is still the one written here. No other value is touched.
+function RestartForComponents: Boolean;
+var Code: Integer; Cmd, Back, Sim: String; Written, Registered, Started: Boolean;
+begin
+  Result := False;
+  if MsgBox('Restart Windows now? Save your work in other programs first. This installer opens again after the restart.', mbConfirmation, MB_YESNO) <> IDYES then begin
+    CompLog('{"restart":"declined"}'); Exit;
+  end;
+  Cmd := '"' + ExpandConstant('{srcexe}') + '"'; Sim := GetEnv('CCS_SETUP_SIMULATE_RUNONCE');
+  if Sim = 'write-fails' then Written := False else Written := RegWriteStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Cmd);
+  Registered := Written and RegQueryStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Back) and (Back = Cmd) and (Sim <> 'readback-differs');
+  if not Registered then begin
+    // a value written here that did not read back as intended is removed again (only while it still is this Setup's own)
+    if Written and RegQueryStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Back) and (Back = Cmd) then RegDeleteValue(HKCU, RUNONCE_KEY, RUNONCE_NAME);
+    if Written then CompLog('{"restart":"not-requested","resume":"read-back-differs"}') else CompLog('{"restart":"not-requested","resume":"not-written"}');
+    ResumeFailed := True;
+    CompProblem := 'Setup could not arrange to open again by itself after a restart, so Windows was not restarted.';
+    ShowComponents; Exit;
+  end;
+  CompLog('{"restart":"requested","resume":"registered"}');
+  if GetEnv('CCS_SETUP_SIMULATE_SHUTDOWN') = 'fails' then begin Started := True; Code := 1; CompLog('{"simulated":"shutdown-fails"}'); end
+  else Started := Exec(ExpandConstant('{sys}\shutdown.exe'), '/r /t 5', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Started and (Code = 0) then begin
+    ResumeFailed := False; CompLog('{"restart":"accepted"}'); Result := True; Exit;
+  end;
+  if RegQueryStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Back) and (Back = Cmd) then RegDeleteValue(HKCU, RUNONCE_KEY, RUNONCE_NAME);
+  CompLog('{"restart":"refused","code":' + IntToStr(Code) + ',"resume":"removed"}');
+  ResumeFailed := True;
+  CompProblem := 'Windows did not restart.';
+  ShowComponents;
+end;
+
+procedure CreateComponentsPage;
+var Intro: TNewStaticText; W: Integer;
+begin
+  CompPage := CreateCustomPage(UsagePage.ID, 'Windows Components', 'Classic Cart Studio needs these free parts of Windows from Microsoft.');
+  W := CompPage.SurfaceWidth;
+  Intro := TNewStaticText.Create(CompPage); Intro.Parent := CompPage.Surface; Intro.Left := 0; Intro.Top := 0; Intro.Width := W; Intro.WordWrap := True; Intro.AutoSize := True;
+  Intro.Caption := 'Setup checked this computer. Something is missing or not working:';
+  CompNet := TNewStaticText.Create(CompPage); CompNet.Parent := CompPage.Surface; CompNet.Left := ScaleX(12); CompNet.Top := Intro.Top + Intro.Height + ScaleY(10); CompNet.AutoSize := True;
+  CompNet.Font.Style := [fsBold];
+  CompWv := TNewStaticText.Create(CompPage); CompWv.Parent := CompPage.Surface; CompWv.Left := ScaleX(12); CompWv.Top := CompNet.Top + ScaleY(22); CompWv.AutoSize := True;
+  CompWv.Font.Style := [fsBold];
+  CompNote := TNewStaticText.Create(CompPage); CompNote.Parent := CompPage.Surface; CompNote.Left := 0; CompNote.Top := CompWv.Top + ScaleY(32); CompNote.Width := W;
+  CompNote.WordWrap := True; CompNote.AutoSize := True;
+  CompInstall := TNewButton.Create(CompPage); CompInstall.Parent := CompPage.Surface; CompInstall.Left := 0; CompInstall.Width := ScaleX(140); CompInstall.Height := ScaleY(26);
+  CompInstall.OnClick := @CompInstallClick;
+  CompManual := TNewButton.Create(CompPage); CompManual.Parent := CompPage.Surface; CompManual.Width := ScaleX(210); CompManual.Height := ScaleY(26);
+  CompManual.OnClick := @CompManualClick;
+  CompUrl := TNewEdit.Create(CompPage); CompUrl.Parent := CompPage.Surface; CompUrl.Left := 0; CompUrl.Width := W; CompUrl.ReadOnly := True; CompUrl.Visible := False;
+  CompUrl.TabOrder := 2;
+  CompInstall.TabOrder := 0; CompManual.TabOrder := 1;
+  RuntimePage := CreateOutputMarqueeProgressPage('Windows Components', 'Classic Cart Studio needs these free parts of Windows from Microsoft.');
+end;
+
+// a silent setup (and a last check before anything is installed): no page, no question
+function ComponentsSilent: String;
+begin
+  Result := '';
+  if not CompChecked then CheckComponents;
+  if (not RestartNeeded) and (NetState = ST_READY) and (WvState = ST_MISSING) then begin InstallWebView2; CheckComponents; end;
+  if CompReady then Exit;
+  if RestartNeeded then Result := 'Classic Cart Studio was not installed yet. Windows needs to restart to finish adding ' + NetName + '. Restart the computer, then run this installer again.'
+  else if WbDamaged then Result := WORKBENCH_DAMAGED
+  else if (NetState = ST_MISSING) and NetInstallable then Result := 'Classic Cart Studio was not installed. It needs Microsoft ' + NetName + '. Run this installer without silent options to add it, or install it from ' + NetPage + '.'
+  else if NetState = ST_MISSING then Result := 'Classic Cart Studio was not installed. It needs Microsoft ' + NetName + ', which comes with this version of Windows 11, but Setup did not find it. Update Windows with Windows Update, then run this installer again.'
+  else if NetState = ST_BROKEN then Result := 'Classic Cart Studio was not installed. Windows reports ' + NetName + ', but Classic Cart Studio could not start with it. Restart the computer, then run this installer again.'
+  else Result := 'Classic Cart Studio was not installed. It needs the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft, and it is missing or not working. Restart the computer, then run this installer again.';
+  Result := Result + RuntimeLogNote;
 end;
 
 // ---- CCS Console Workbench (installed with Classic Cart Studio, its own program): while its installed window is open or any console task
@@ -590,9 +1189,8 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var Before, After, Code: Integer; J1, J2, F: String; Shown: Boolean;
 begin
-  Result := ''; Shown := False;
+  Result := '';
   if WorkbenchOpen then begin   // started since Setup began: still nothing is changed or ended
     if ExpandConstant('{param:CCSUPDATE|0}') = '1' then StartStudioAgain;
     Result := 'Classic Cart Studio was not changed. CCS Console Workbench is open, or a console task is running. Wait for the task to finish and close CCS Console Workbench, then run this installer again.';
@@ -602,50 +1200,8 @@ begin
     Result := 'Classic Cart Studio was not changed. ' + STILL_OPEN;
     Exit;
   end;
-  ExtractTemporaryFile('{#AppExe}'); ExtractTemporaryFile('{#AppExe}.config'); ExtractTemporaryFile('Microsoft.Web.WebView2.Core.dll');
-  ExtractTemporaryFile('Microsoft.Web.WebView2.Wpf.dll'); ExtractTemporaryFile('WebView2Loader.dll');
-  if not WizardSilent then begin
-    RuntimePage.SetText('Checking for the Microsoft Edge WebView2 Runtime' + #$2026, 'Classic Cart Studio uses this part of Windows to show its window.');
-    RuntimePage.Show; Shown := True;
-  end;
-  try
-    Before := RuntimeCheck('before', J1);
-    if J1 = '' then J1 := 'null';
-    if RuntimeUsable(Before) then begin RuntimeKeepLog(J1, 'null', '', 0); Exit; end;
-    if Before = -1 then begin   // the check itself could not run: the WebView2 Runtime is not the problem to fix
-      RuntimeKeepLog('null', 'null', '', -1);
-      Result := 'Classic Cart Studio was not installed. Setup could not run its own check on this computer. Classic Cart Studio needs Windows 10 version 1903 or later, or Windows 11, with .NET Framework 4.8.';
-      Result := Result + RuntimeLogNote;
-      Exit;
-    end;
-    if (Before <> 2) and (Before <> 3) then begin   // a Runtime is there but did not start (4), or the check did not finish (8, 9): Microsoft's installer is only for a missing or too-old Runtime
-      RuntimeKeepLog(J1, 'null', '', 0);
-      if Before = 4 then Result := 'Classic Cart Studio was not installed. The Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft that Classic Cart Studio needs, is on this computer but did not start.'
-      else Result := 'Classic Cart Studio was not installed. Setup could not finish checking for the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft that Classic Cart Studio needs.';
-      Result := Result + #13#10#13#10 + 'Restart the computer, then run this installer again.' + RuntimeLogNote;
-      Exit;
-    end;
-    if IsArm64 then F := 'MicrosoftEdgeWebView2RuntimeInstallerARM64.exe' else F := 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe';
-    if Shown then begin
-      RuntimePage.SetText('Adding the Microsoft Edge WebView2 Runtime' + #$2026, 'This can take a few minutes. Please wait.');   // (one line: this label does not wrap)
-      WizardForm.CancelButton.Enabled := False;
-    end;
-    ExtractTemporaryFile(F);
-    if not Exec(ExpandConstant('{tmp}\') + F, '/silent /install', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
-    Log('Microsoft Edge WebView2 Runtime installer ' + F + ' returned ' + IntToStr(Code));
-    if Shown then begin
-      WizardForm.CancelButton.Enabled := True;
-      RuntimePage.SetText('Checking the Microsoft Edge WebView2 Runtime' + #$2026, '');
-    end;
-    After := RuntimeCheck('after', J2);
-    if J2 = '' then J2 := 'null';
-    RuntimeKeepLog(J1, J2, F, Code);
-    if RuntimeUsable(After) then Exit;
-    Result := 'Classic Cart Studio was not installed. It needs the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft, and Setup could not add it.'
-      + #13#10#13#10 + 'Restart the computer, then run this installer again.' + RuntimeLogNote;   // Microsoft's code and the checks are in the log
-  finally
-    if Shown then RuntimePage.Hide;
-  end;
+  Result := ComponentsSilent;   // the page already made sure in a shown setup; a silent setup adds a missing WebView2 Runtime here
+  NeedsRestart := RestartNeeded and (Result <> '');
 end;
 
 // ---- An update the app started (Update Now: /CCSUPDATE=1): the app closes itself after starting this setup. Setup waits up to a minute for
@@ -660,77 +1216,19 @@ begin
   Result := UpdateRun and WizardSilent;
 end;
 
-// ---- Microsoft .NET Framework 4.8: Classic Cart Studio needs it (so does the CCS Console Workbench it installs on x64 computers). It is
-// part of Windows 10 version 1903 and later and of Windows 11, but Windows 10 version 1809, which this installer accepts, comes with 4.7.2.
-// Before anything else Setup reads Windows' own record of it (the Release value). When it is missing, Setup says so and offers Microsoft's
-// page for 4.8 in the browser (the Runtime; or the offline Runtime installer, brought from another computer); Continue reads the record
-// again. Setup never downloads or installs it itself; Cancel stops with nothing installed; a silent setup stops and logs why. (Without this
-// check the WebView2 Runtime check below could not run the app, and would report a WebView2 problem instead.)
-// Test hook: CCS_SETUP_SIMULATE_NETFX_RELEASE=<n> takes the LOWER of n and the real value (it can only make the check stricter).
-const
-  NETFX48_RELEASE = 528040;
-  NETFX48_PAGE = 'https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48';
-  NETFX48_TYPED = 'dotnet.microsoft.com/download/dotnet-framework/net48';
-
-function NetFxRelease: Cardinal;
-var R, S: Cardinal; Sim: String;
-begin
-  if not RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', R) then R := 0;
-  Sim := GetEnv('CCS_SETUP_SIMULATE_NETFX_RELEASE');
-  if Sim <> '' then begin S := StrToIntDef(Sim, 0); if S < R then R := S; end;
-  Result := R;
-end;
-
-function NetFxName(R: Cardinal): String;
-begin
-  if R >= 533320 then Result := '4.8.1 or later'
-  else if R >= 528040 then Result := '4.8'
-  else if R >= 461808 then Result := '4.7.2'
-  else if R >= 461308 then Result := '4.7.1'
-  else if R >= 460798 then Result := '4.7'
-  else if R >= 394802 then Result := '4.6.2'
-  else Result := 'an earlier version';
-end;
-
-function NetFxReady(Silent: Boolean): Boolean;   // True once Windows records .NET Framework 4.8 or later; False: the person stopped (or silent)
-var R: Cardinal; Again: Boolean; Have, Instruction, Text: String; Code: Integer; Buttons: TArrayOfString;
-begin
-  Again := False;
-  SetArrayLength(Buttons, 2);   // the two command buttons (their words only: the text above explains them); Cancel stays the dialog's own
-  Buttons[0] := '&Download Installer';
-  Buttons[1] := '&Continue';
-  while True do begin
-    R := NetFxRelease;
-    if R >= NETFX48_RELEASE then begin Result := True; Exit; end;
-    Log('.NET Framework 4.8 or later is needed; Windows records the Release value ' + IntToStr(R));
-    if Silent then begin Result := False; Exit; end;
-    if R = 0 then Have := 'This computer has no .NET Framework 4.' else Have := 'This computer has .NET Framework ' + NetFxName(R) + '.';
-    if Again then Instruction := 'Still missing: .NET Framework 4.8' else Instruction := 'Before Classic Cart Studio can install';
-    Text := 'Classic Cart Studio needs Microsoft .NET Framework 4.8, a Windows component. Download and install it, then choose Continue. ' + Have + #13#10#13#10 +
-      'Download Installer opens Microsoft''s .NET Framework 4.8 page in your web browser. Choose Download .NET Framework 4.8 Runtime there, not the ' +
-      'Developer Pack, and run it; Windows asks for an administrator''s permission. If it asks you to restart, restart the computer and run this installer again.' + #13#10#13#10 +
-      'No internet on this computer? On another computer, open ' + NETFX48_TYPED + ' and, under Advanced downloads, choose Runtime under Offline installer. ' +
-      'Bring that file to this computer, run it, then choose Continue.';
-    case TaskDialogMsgBox(Instruction, Text, mbError, MB_YESNOCANCEL, Buttons, 0) of
-      IDYES:
-        begin
-          if not ShellExecAsOriginalUser('open', NETFX48_PAGE, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-            MsgBox('Your web browser could not be opened (' + SysErrorMessage(Code) + '). Open this address in a web browser yourself:' + #13#10#13#10 + NETFX48_PAGE, mbError, MB_OK);
-          Again := False;
-        end;
-      IDNO: Again := True;
-    else
-      begin Result := False; Exit; end;
-    end;
-  end;
-end;
-
 function InitializeSetup: Boolean;
 var
   I: Integer;
 begin
   Result := True;
-  if not NetFxReady(WizardSilent) then begin Result := False; Exit; end;   // nothing installed or changed
+  // Windows on Arm before Windows 11: Classic Cart Studio cannot run there (no x64 emulation, no native .NET Framework 4.8.1), and no
+  // update or download changes that; said before anything else, and nothing is installed
+  if ArmWindowsTooOld then begin
+    Log('Windows on Arm, build ' + IntToStr(OsBuild) + ': Classic Cart Studio needs Windows 11 (build 22000 or later) on an Arm PC');
+    SuppressibleMsgBox('Classic Cart Studio needs Windows 11 on a PC with an Arm processor. This PC has an earlier version of Windows, so nothing was installed.', mbInformation, MB_OK, IDOK);
+    Result := False;
+    Exit;
+  end;
   if UpdateRun then begin
     I := 0;
     while CheckForMutexes('Local\ClassicCartStudio.Main') and (I < 120) do begin Sleep(500); I := I + 1; end;
@@ -754,6 +1252,7 @@ end;
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := (PageID = UsagePage.ID) and (UsageStored <> '');   // a choice already kept here stays as it is
+  if PageID = CompPage.ID then Result := WizardSilent or (CompChecked and CompReady);   // shown only when something is missing or not working (a silent setup: PrepareToInstall)
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);   // after the program files, before the app can first start ([Run] comes later)
@@ -810,7 +1309,7 @@ begin
   // keyboard order: the document choice, Save a Copy, the text, the agreement
   TermsShow.TabOrder := 0; TermsSave.TabOrder := 1; TermsText.TabOrder := 2; TermsAgree.TabOrder := 3;
   CreateUsagePage;
-  RuntimePage := CreateOutputMarqueeProgressPage('Getting Ready', 'Making sure this computer has what Classic Cart Studio needs.');
+  CreateComponentsPage;
   ClosePage := CreateOutputMarqueeProgressPage('Getting Ready', 'Closing Classic Cart Studio' + #$2026);
   ClosePage.SetText('Classic Cart Studio closes as it does when you close its window. If a game is open, answer its question.', '');
 end;
@@ -822,6 +1321,7 @@ begin
     WizardForm.NextButton.Enabled := TermsAgree.Checked[0] or WizardSilent;   // a silent setup goes on by itself (it stops at a disabled Next: "Failed to proceed")
     WizardForm.ActiveControl := TermsText;   // the page opens on the text itself (not a highlighted document choice)
   end;
+  if CurPageID = CompPage.ID then ShowComponents;
   if CurPageID = wpSelectTasks then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);   // the last page before installing (the Ready page is off): its button installs
 end;
 
@@ -840,7 +1340,26 @@ begin
     if WizardSilent then Exit;   // silent setup: no page was shown and nothing is recorded as agreed (see above)
     MsgBox('To keep going, check the box that says you agree. You can also go Back or Cancel.', mbInformation, MB_OK);
     Result := False;
+    Exit;
   end;
+  // the Windows Components check, once, on the way from the terms or the usage page (the components page is then shown only when needed)
+  if ((CurPageID = TermsPage.ID) or (CurPageID = UsagePage.ID)) and (not CompChecked) and (not WizardSilent) then CheckShown;
+  if (CurPageID = CompPage.ID) and WizardSilent then Exit;   // (never shown in a silent setup: PrepareToInstall checks)
+  if CurPageID = CompPage.ID then begin
+    if RestartNeeded then begin
+      Result := False;
+      if RestartForComponents then begin ClosingForRestart := True; WizardForm.Close; end;
+      Exit;
+    end;
+    CompProblem := ''; CheckShown;
+    Result := CompReady;
+    if not Result then begin CompProblem := 'Still not ready.'; ShowComponents; end;
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if ClosingForRestart then Confirm := False;   // Windows is restarting at the person's request: this installer opens again afterwards
 end;
 
 // the .ccs default and content type are removed only when they are still Classic Cart Studio's (a choice the person made stays)

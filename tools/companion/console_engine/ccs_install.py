@@ -524,7 +524,144 @@ def hakchi_where_text(hk: dict, games_only: dict | None) -> str:
 
 earlier_setting = SM.earlier_setting   # Settings > CCS HOME > Earlier HOME versions, as CCS Console Workbench saves it (storage_model.py)
 
-def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool | None = None, earlier: int | None = None) -> dict:
+# ---------------------------------------------------------------- the review's games: what the console has now and what this plan sends
+ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+def plan_games(package_dir: str, files: list[dict]) -> list[dict]:
+    """every game of the package, from its session.json and home/games.json (both checked against the manifest by build_plan): its
+    collection id, title, kind (the console's own built-in game, or a game file sent with the package), and for a game file the exact
+    file sent (its path, bytes and SHA-256), its game content SHA-256 and header; a game whose file is not in the package says why"""
+    by = {f["path"]: f for f in files}
+    def rd(rel):
+        f = by.get(rel)
+        if not f: return {}
+        try: return json.loads(_read(os.path.join(package_dir, *rel.split("/"))))
+        except (OSError, ValueError): return {}
+    sess = rd("session.json"); meta = {str(g.get("id")): g for g in (rd("home/games.json").get("games") or []) if isinstance(g, dict)}
+    out = []
+    for g in sess.get("games") or []:
+        if not isinstance(g, dict): continue
+        gid = str(g.get("id") or ""); m = meta.get(gid) or {}; cs = str(g.get("content_sha256") or "")
+        row = {"id": gid, "title": str(g.get("title") or gid)[:200], "version_label": str(g.get("version_label") or "")[:200]}
+        if m.get("home_kind") == "factory" and m.get("builtin_code"): row.update(kind="builtin", code=str(m["builtin_code"])[:32])
+        elif SHA_RE.match(cs) and f"roms/{cs}.nes" in by:
+            f = by[f"roms/{cs}.nes"]; row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom={"path": f["path"], "bytes": f["size"], "sha256": f["sha256"]})
+        else: row.update(kind="file", unavailable=str(g.get("unavailable") or "its game file is not in this package")[:300])
+        out.append(row)
+    return out
+
+def _lineage(lineage, ids: set) -> dict:
+    """{new id: [the ids it replaces]} for this plan's games only (from the app's own records of Replace with Rebuilt File)"""
+    out = {}
+    for k, v in (lineage or {}).items() if isinstance(lineage, dict) else ():
+        if k in ids and ID_RE.match(str(k)) and isinstance(v, list): out[k] = [str(x) for x in v if ID_RE.match(str(x))][:16]
+    return out
+
+def console_games(c, recs: dict, cur: str | None, hs: dict) -> dict:
+    """the games the console has from this program now (reads only): the CCS HOME copy in use (its session.json and home/games.json, and
+    its record's file SHA-256s), else the Hakchi games this program added (its index, and the games copy records). {"source", "games"}.
+    A game Hakchi stores in its own form (no CCS copy of the original file) is identified by the file in its entry folder, as the console
+    program's own record of what it wrote lists it, read back now ("form": "hakchi"); a game without such evidence has no rom_sha256"""
+    def jread(path):
+        b = c.read(path, 4_000_000)
+        try: return json.loads(b) if b is not None else None
+        except ValueError: return None
+    if cur:
+        sess = jread(f"{PKG_DIR}/{cur}/session.json"); gj = jread(f"{PKG_DIR}/{cur}/home/games.json") or {}
+        if not isinstance(sess, dict): return {"source": "unreadable", "games": []}
+        files = (recs["versions"].get(cur) or {}).get("files") or {}
+        meta = {str(g.get("id")): g for g in (gj.get("games") or []) if isinstance(g, dict)}
+        out = []
+        for g in sess.get("games") or []:
+            if not isinstance(g, dict): continue
+            gid = str(g.get("id") or ""); m = meta.get(gid) or {}; cs = str(g.get("content_sha256") or "")
+            row = {"id": gid, "title": str(g.get("title") or gid)[:200]}
+            if m.get("home_kind") == "factory" and m.get("builtin_code"): row.update(kind="builtin", code=str(m["builtin_code"])[:32])
+            elif SHA_RE.match(cs):
+                fs = files.get(f"roms/{cs}.nes") if isinstance(files, dict) else None
+                row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom_sha256=fs if isinstance(fs, str) else None)
+            else: continue
+            out.append(row)
+        return {"source": "home-copy", "copy": cur, "games": out}
+    idx = hs.get("index") if isinstance(hs, dict) else None
+    if isinstance(idx, dict) and isinstance(idx.get("games"), dict):
+        roms = {}
+        for r in recs["games"].values():
+            for p, h in (r.get("files") or {}).items():
+                mm = re.match(r"^roms/([0-9a-f]{64})\.nes$", str(p))
+                if mm and isinstance(h, str): roms.setdefault(mm.group(1), h)
+        owned = {}   # the console program's own record of the files it wrote (lib.sh ccs-ownership/1, method published): {path: SHA-256}
+        for l in HP._sealed_lines(c.read(HP.JOURNAL, 4_000_000) if c.stat(HP.JOURNAL)["type"] == "file" else None, "ccs-ownership/1") or []:
+            if l.startswith("file="):
+                parts = l[5:].split(" ", 2)
+                if len(parts) == 3 and SHA_RE.match(parts[0]): owned[parts[2]] = parts[0]
+        bases = idx.get("bases") if isinstance(idx.get("bases"), dict) else {}
+        out = []
+        for gid, g in idx["games"].items():
+            if not isinstance(g, dict) or g.get("status") != "published": continue
+            cs = str(g.get("content_sha256") or ""); row = {"id": str(gid)[:64], "title": str(g.get("title") or "")[:200]}
+            if g.get("kind") == "builtin": row.update(kind="builtin", code=str(((g.get("entry") or {}).get("code")) or "")[:32])
+            elif SHA_RE.match(cs):
+                row.update(kind="file", content_sha256=cs, rom_sha256=None)
+                ent = g.get("entry") if isinstance(g.get("entry"), dict) else {}; base = bases.get(str(ent.get("base") or ""))
+                ep, code = str(ent.get("path") or ""), str(ent.get("code") or "")
+                rp = f"{base}/{ep.rsplit('/', 1)[0]}/{code}.nes" if isinstance(base, str) and base and "/" in ep and code and ".." not in ep.split("/") else None
+                if rp and rp in owned:   # Hakchi's own form, in the entry's folder: what is there now
+                    now = c.sha256(rp) if c.stat(rp)["type"] == "file" else None
+                    row.update(rom_sha256=now, form="hakchi", **({"changed_on_console": True} if now and now != owned[rp] else {}))
+                elif roms.get(cs): row.update(rom_sha256=roms[cs], form="package")
+            else: continue
+            out.append(row)
+        return {"source": "hakchi-index", "games": out}
+    return {"source": "none", "games": []}
+
+def game_changes(now: dict, plan: dict) -> dict:
+    """the review's games, one row each, from what the console has now and what this plan sends: "unchanged", "replaced" (a rebuilt
+    file: the same game content with another header, or the game the app's Replace with Rebuilt File records it replaces; the file the
+    console has and the one it gets are compared in the form each is sent, so a header Hakchi's form keeps counts and one it drops does
+    not), "not compared" (on the console, but its file there cannot be identified: never called unchanged), "added",
+    "removed" (on the console from this program before, not in this collection now), "not sent" (its file is not in the package). Built-in
+    games are the console's own: listed as shown or no longer shown, never written. Nothing here is a write; the install itself reads every
+    file back"""
+    games = plan.get("game_list") or []; lin = plan.get("lineage") or {}
+    have = [g for g in now.get("games") or [] if isinstance(g, dict)]
+    key = lambda g: ("b:" + g.get("code", "")) if g.get("kind") == "builtin" else ("c:" + g.get("content_sha256", ""))
+    by_key = {key(g): g for g in have}; by_id = {g.get("id"): g for g in have}; used = set(); rows = []
+    for w in games:
+        r = {"id": w["id"], "title": w["title"], "kind": w.get("kind")}
+        if w.get("unavailable"): r.update(state="not sent", why=w["unavailable"]); rows.append(r); continue
+        if w.get("kind") == "file":
+            hc = w.get("hakchi_copy") if plan.get("delivery") == "games" else None   # (without CCS Mod: the form Hakchi stores is what is sent)
+            r["to"] = {"rom_bytes": (hc or w["rom"])["bytes"], "rom_sha256": (hc or w["rom"])["sha256"], "content_sha256": w["content_sha256"], "header_hex": w.get("header_hex", ""), "form": "hakchi" if hc else "package"}
+        k = key(w); h = by_key.get(k)
+        if h:
+            used.add(k)
+            hdr_differs = bool(h.get("header_hex") and w.get("header_hex") and h["header_hex"] != w["header_hex"])
+            frm = {"title": h.get("title"), "rom_sha256": h.get("rom_sha256"), "content_sha256": h.get("content_sha256"), "header_hex": h.get("header_hex", ""), **({"form": h["form"]} if h.get("form") else {})}
+            if w.get("kind") != "file": r["state"] = "unchanged"
+            elif h.get("rom_sha256"):   # the file the console has and the file it gets, compared as sent
+                if h["rom_sha256"] != r["to"]["rom_sha256"]: r.update(state="replaced", change="header", **{"from": frm})
+                else:
+                    r.update(state="unchanged", same_file=True)
+                    if hdr_differs: r["note"] = "your file's header differs from the earlier one, but the file the console gets is the same"
+            elif hdr_differs: r.update(state="replaced", change="header", **{"from": frm})
+            else: r.update(state="not compared", why="the file of this game on the console could not be identified, so it is not known whether it changes")
+            rows.append(r); continue
+        old = by_id.get(w["id"]) if w.get("kind") == "file" and (by_id.get(w["id"]) or {}).get("kind") == "file" and key(by_id[w["id"]]) not in used else None   # the same game id, other content
+        for o in ([] if old else lin.get(w["id"]) or []):
+            cand = by_id.get(o) or next((g for g in have if g.get("kind") == "file" and o.startswith("p_") and g.get("content_sha256", "").startswith(o[2:])), None)
+            if cand and key(cand) not in used: old = cand; break
+        if old:
+            used.add(key(old)); r.update(state="replaced", change="game", **{"from": {"title": old.get("title"), "rom_sha256": old.get("rom_sha256"), "content_sha256": old.get("content_sha256"), "header_hex": old.get("header_hex", "")}})
+        else: r["state"] = "added"
+        rows.append(r)
+    for h in have:
+        if key(h) not in used: rows.append({"id": h.get("id"), "title": h.get("title"), "kind": h.get("kind"), "state": "removed", "from": {k: h.get(k) for k in ("rom_sha256", "content_sha256", "header_hex") if h.get(k)}})
+    count = {s: sum(1 for r in rows if r["state"] == s) for s in ("added", "replaced", "removed", "unchanged", "not compared", "not sent")}
+    return {"source": now.get("source"), "rows": rows, "count": count,
+            "builtin_shown": sum(1 for r in rows if r.get("kind") == "builtin" and r["state"] != "removed")}
+
+def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool | None = None, earlier: int | None = None, lineage: dict | None = None) -> dict:
     """the immutable plan for one console package (CCS HOME's layout, "mod") and one add-on choice: the files the console gets with their
     SHA-256 and modes (validated), the add-ons the console should have afterwards (addon_choice: what is not given is Studio's default) with
     each one's pinned package, CCS Nucleus's start for that choice, the room it needs and the identity its saves will carry; named by the
@@ -593,7 +730,17 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
     pfiles = {f["path"]: f["sha256"] for f in files + pcf}; out = files if home else go["files"]; total = sum(f["size"] for f in out)
     games_note = ("Without CCS Mod, CCS HOME is not installed: no menu, game player, themes or pictures of CCS HOME go to the console, only the game "
                   "files these Hakchi games use, with the license notices that come with them.")
-    plan = {"schema": PLAN_SCHEMA, "delivery": "home" if home else "games", "version": version, "label": man.get("label"), "games": man.get("games"), "playable": man.get("playable") if home else hk["review"]["games"],
+    gl = plan_games(package_dir, files)
+    if sp:   # the Hakchi games: a game Hakchi stores in its own form is sent as that copy (its bytes and SHA-256); without CCS Mod a game reaches
+        #     the console only as a Hakchi game, so one that cannot be is not sent, and the review says why
+        st = {str(g.get("ccs_id")): g for g in sp["games"]}
+        for row in gl:
+            g = st.get(row["id"])
+            if g is None: continue
+            if g.get("status") == "publish" and isinstance(g.get("copy"), (bytes, bytearray)): row["hakchi_copy"] = {"bytes": len(g["copy"]), "sha256": _sha(bytes(g["copy"]))}
+            if not home and g.get("status") != "publish" and not row.get("unavailable"): row["unavailable"] = ("not added as a Hakchi game: " + str(g.get("reason") or ""))[:300]
+    plan = {"schema": PLAN_SCHEMA, "delivery": "home" if home else "games", "version": version, "label": man.get("label"), "games": man.get("games"),
+            "game_list": gl, "lineage": _lineage(lineage, {g["id"] for g in gl}), "playable": man.get("playable") if home else hk["review"]["games"],
             "startup": man.get("startup") if home else None, "player": man.get("player") if home else None, "manifest_sha256": _sha(man_b), "state_identity": dict(STATE_IDENTITY), "layout": HOME_LAYOUT,
             "paths": ({"root": ROOT_DIR, "package": f"{PKG_DIR}/{version}.<attempt>", "pointer": POINTER, "data": DATA_DIR, "records": INST_DIR, "nucleus_settings": REGISTRY} if home else
                       {"root": ROOT_DIR, "games": f"{GO.GAMES_DIR}/{version}.<attempt>", "records": INST_DIR, "nucleus_settings": REGISTRY}),
@@ -1498,6 +1645,7 @@ class Installer:
         unknown += [f"{GAMES_DIR}/{x}" for x in c.listdir(GAMES_DIR) if x not in recs["games"]]
         unknown += [f"{ROOT_DIR}/{x}" for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
         older = [v for v in recs["games"] if v != same] if self.games else [v for v in recs["versions"] if v != cur]
+        gch = game_changes(console_games(c, recs, cur, hs), self.plan)   # the review's games: added, replaced, removed, unchanged (reads only)
         words = ([f"Adds {' and '.join(ADDON_LABELS[a] for a in add if now['packages'].get(a) is None)}." ] if any(now["packages"].get(a) is None for a in add) else [])               + ([f"Updates {' and '.join(ADDON_LABELS[a] for a in add if now['packages'].get(a) is not None)} to this version of its package."] if any(now["packages"].get(a) is not None for a in add) else [])               + ([("Updates" if start["now"] else "Sets") + " CCS Nucleus's start setting: " + start["text"]] if start and start["change"] else [])
         words += [self.plan["hakchi_text"]] if hk_action == "publish" else ["Removes the Hakchi games Classic Cart Studio added to Original Menu earlier."] if hk_action == "unpublish" else []
         if self.games and same and hk_action == "none" and not words: words = ["This collection's games are already in Original Menu as Hakchi games."]
@@ -1518,7 +1666,7 @@ class Installer:
                 "add": [ADDONS[a] for a in add if now["packages"].get(a) is None], "update": [ADDONS[a] for a in add if now["packages"].get(a) is not None], "add_addons": add,
                 "start": start, "changes_text": " ".join(words) or "The add-ons and what opens at power-on stay as they are.",
                 "legacy": legacy, "data": data, "kept_unknown": unknown, "earlier_copies": older, "records": len(recs["files"]),
-                "earlier": earlier}
+                "earlier": earlier, "game_changes": gch}
 
     # ---- run
     def run(self) -> dict:

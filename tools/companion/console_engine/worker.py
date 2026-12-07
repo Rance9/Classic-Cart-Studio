@@ -202,11 +202,11 @@ class Worker:
             except OSError: pass
 
     def cmd_home_plan(self, rid, a):
-        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start) and hakchi_games: the package is the one the app staged")
-        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k != "hakchi_games"})   # Refused (its reason in plain words) when the choice cannot be made
+        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games and lineage: the package is the one the app staged")
+        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage")})   # Refused (its reason in plain words) when the choice cannot be made
         d = ccs_install.staged_package(self.console_package)
         if not d: raise KeyError("no console package has been staged by the app")
-        p = ccs_install.build_plan(d, choice, a.get("hakchi_games")); ccs_install.save_plan(p, self.home_plans)
+        p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage")); ccs_install.save_plan(p, self.home_plans)
         summary = self._summary(p)
         self._write_record("last-plan.json", {"schema": "ccs-console-last-plan/1", "saved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "plan": summary})
         return summary
@@ -356,7 +356,8 @@ class Worker:
         emit = lambda ev: self.send({"id": rid, **ev})
         def body(c):
             inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set, device=dev, policy="stop")
-            r = inst.run(); return {k: v for k, v in r.items() if k != "preflight"} | {"operation": op, "journal": os.path.basename(inst.journal)}
+            r = inst.run()   # (the preflight stays here, with the console's identity; only its review of the games goes with the result)
+            return {k: v for k, v in r.items() if k != "preflight"} | {"operation": op, "journal": os.path.basename(inst.journal)} | ({"game_changes": r["preflight"]["game_changes"]} if (r.get("preflight") or {}).get("game_changes") else {})
         return self._run_session("install", "install Classic Cart Studio's HOME on a console", op, body, admission=a.get("admission"), plan=p["hash"], package_manifest_sha256=p["manifest_sha256"], device=dev)
 
     def cmd_home_verify(self, rid, a):

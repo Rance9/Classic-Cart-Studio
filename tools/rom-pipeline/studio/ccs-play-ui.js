@@ -73,7 +73,7 @@ function activePad(active){ if(!CP()||!active||active.kind!=='pad') return null;
 // the input to draw for: the one used last; before anything was pressed, the first connected controller, else the touch controls on a
 // touch screen, else the keyboard
 function currentInput(){ const a=CP()?CCSPLAY.activeInput():{kind:'none'}; if(a&&a.kind!=='none') return a;
-  const p=CP()?CCSPLAY.pads(root)[0]:null; if(p) return {kind:'pad', id:p.id};
+  const p=CP()?CCSPLAY.pads(root)[0]:null; if(p) return p.steam?{kind:'steam', id:p.id, profile:p.steam.profile, bindings:p.steam.bindings, rev:p.steam.rev}:{kind:'pad', id:p.id};
   try{ if(root.matchMedia&&root.matchMedia('(pointer:coarse)').matches) return {kind:'touch'}; }catch(e){} return {kind:'keyboard'}; }
 function bindingsFor(action, active){
   active=active||currentInput();
@@ -86,7 +86,8 @@ function bindingsFor(action, active){
     const i=['up','down','left','right','a','b','select','start'].indexOf(action); const c=p.map&&i>=0?p.map[i]:-1; return c>=0?[codeControl(c)]:[]; }
   if(active.kind==='keyboard'){ if(action==='dpad'){ const kb=CCSPLAY.keyBindings().p1; return ['up','down','left','right'].map(d=>(kb[d]||[])[0]).filter(Boolean).map(k=>'key:'+k); }
     return ((CCSPLAY.keyBindings().p1[action])||[]).map(k=>'key:'+k); }
-  if(active.kind==='steam') return (active.bindings&&active.bindings[action])||[];   // the Steam helper's actual action origins (a later step)
+  if(active.kind==='steam'){ const b=active.bindings||{};   // Steam Input's actual bindings, remaps included (the Steam edition's helper)
+    if(action==='dpad'){ const u=(b.up||[])[0]; return u?[/^dpad/.test(u)?'dpad':u.replace(/-up$/,'')]:[]; } return (b[action]||[]).slice(); }
   return [action==='dpad'||DIR[action]?'touch-dpad':'touch-'+action]; }
 // the profile Automatic means for that input
 function autoProfile(active){
@@ -266,7 +267,8 @@ function savesScreen(api, done){
       const GONE=' This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it.';
       if(!g){ x.line('No progress has been saved for this game yet.'); }
       else {
-        for(const fam of Object.values(g.families)){ const sec=x.section('Cartridge save');
+        const ownFam=f=>!api.family||f.family===api.family, others=Object.values(g.families).filter(f=>!ownFam(f));
+        for(const fam of Object.values(g.families).filter(ownFam)){ const sec=x.section('Cartridge save');
           const gens=Object.values(fam.generations).sort((a,b)=>(b.meta.created||'').localeCompare(a.meta.created||''));
           for(const ge of gens){ const on=ge.meta.generation===fam.active, w=when(ge.meta.updated||ge.meta.created);
             const label=(on?'IN USE: ':'')+'Saved '+w, sub=sourceWords(ge.meta.source)+(ge.ok?'':' · this copy did not pass its check and is not used');
@@ -285,7 +287,7 @@ function savesScreen(api, done){
               rm('Remove This Copy…', 'Remove This Copy?', 'The copy kept beside the save from '+w+' ('+hs+') is removed.'+GONE+' Every other save stays as it is.',
                 ()=>api.removeHeld(fam.family, ge.meta.generation, h.held), sec, 'A copy kept beside it · '+hs); } } }
         const builds=Object.entries(g.builds); const mine=builds.filter(([b])=>b===api.build), other=builds.filter(([b])=>b!==api.build);
-        if(!Object.keys(g.families).length) x.line('No cartridge save has been kept for this game yet.', x.section('Cartridge save'));
+        if(!Object.values(g.families).some(ownFam)) x.line('No cartridge save has been kept for this game yet.', x.section('Cartridge save'));
         if(!mine.some(([,b])=>Object.keys(b.slots).length)) x.line('No slot has been saved in this version of the game yet.', x.section('Save slots'));
         for(const [build,b] of mine){ if(!Object.keys(b.slots).length) continue; const sec=x.section('Save slots');
           for(const [slot,sl] of Object.entries(b.slots).sort()){ const name=slot==='continue'?'The earlier automatic save':'Slot '+slot.slice(4);
@@ -303,9 +305,26 @@ function savesScreen(api, done){
                 ()=>api.removeState(build, slot, st.state, {emptySlot:true}), sec, 'In use: '+name+', saved '+t);
               else rm('Remove This Save…', 'Remove This Save?', 'The earlier save in '+name+', saved '+t+', is removed.'+GONE+' The save in '+name+' and every other save stay as they are.',
                 ()=>api.removeState(build, slot, st.state), sec, 'An earlier save in '+name+', saved '+t); } } }
-        if(other.length){ const sec=x.section('Other versions of this game');
-          for(const [build,b] of other){ const n=Object.values(b.slots).reduce((k,sl)=>k+sl.generations.length,0); if(!n) continue;
-            x.line(n+' save'+(n>1?'s':'')+' in slots, kept for another version of this game (its file '+build.slice(0,8)+'…). This version cannot load them; they stay as they are.', sec); } }
+        // another version's saves take room too: listed by their own records and removable one by one, never loaded or played here (this
+        // version cannot use them); each removal names its own family or build, which the saves model checks against that save's record
+        const VER='another version of this game', OTHER_NOTE=' This version cannot use it; removing it changes nothing in this version.';
+        if(others.length||other.some(([,b])=>Object.values(b.slots).some(sl=>sl.generations.length))){ const sec=x.section('Other versions of this game');
+          x.line('These saves belong to other versions of this game. This version cannot load or play from them; they stay until you remove them.', sec);
+          for(const fam of others){ const gens=Object.values(fam.generations).sort((a,b)=>(b.meta.created||'').localeCompare(a.meta.created||''));
+            for(const ge of gens){ const on=ge.meta.generation===fam.active, w=when(ge.meta.updated||ge.meta.created), lab='Cartridge save of '+VER+', saved '+w+(on?' (the one that version uses)':'');
+              if(on) rm('Remove This Save…', 'Remove This Save?', 'The cartridge save from '+w+' that '+VER+' uses is removed, with the copies kept beside it. That version then starts without a cartridge save.'+GONE+OTHER_NOTE,
+                ()=>api.removeCart(fam.family, ge.meta.generation, {otherVersionInUse:true}), sec, lab);
+              else rm('Remove This Save…', 'Remove This Save?', 'The cartridge save from '+w+' of '+VER+' is removed, with the copies kept beside it.'+GONE+OTHER_NOTE,
+                ()=>api.removeCart(fam.family, ge.meta.generation), sec, lab);
+              for(const h of ge.held||[]){ const hw=when(h.added||h.created);
+                rm('Remove This Copy…', 'Remove This Copy?', 'The copy kept beside the cartridge save from '+w+' of '+VER+' ('+hw+') is removed.'+GONE+OTHER_NOTE,
+                  ()=>api.removeHeld(fam.family, ge.meta.generation, h.held), sec, 'A copy kept beside it · '+hw); } } }
+          for(const [build,b] of other) for(const [slot,sl] of Object.entries(b.slots).sort()){ const name=slot==='continue'?'The earlier automatic save':'Slot '+slot.slice(4);
+            for(const st of sl.generations.slice().reverse()){ const on=st.state===sl.active, t=when(st.written), lab=name+' of '+VER+' (its file '+build.slice(0,8)+'…), saved '+t+(on?' (in that slot)':'');
+              if(on) rm('Remove and Empty That Slot…', 'Remove This Save and Empty '+name+' of That Version?', 'The save in '+name+' of '+VER+', saved '+t+', is removed, and that slot becomes empty for that version.'+GONE+OTHER_NOTE,
+                ()=>api.removeState(build, slot, st.state, {emptySlot:true}), sec, lab);
+              else rm('Remove This Save…', 'Remove This Save?', 'The save in '+name+' of '+VER+', saved '+t+', is removed.'+GONE+OTHER_NOTE,
+                ()=>api.removeState(build, slot, st.state), sec, lab); } } }
       }
       if(use){ x.line('This game\'s save folder holds '+use.files.toLocaleString('en-US')+' files ('+D_MB(use.bytes)+') of at most '+use.limits.files.toLocaleString('en-US')+' files ('+D_MB(use.limits.bytes)+'). Nothing is removed by itself: a save goes only when you remove it here. When the folder is full, new saves are refused and the earlier ones stay.', null, 'cpui-usage'); }
       if(api.exportNow) x.button('Export Saved Progress', async ()=>{ try{ const r=await api.exportNow(); await message('Saved Progress Exported', 'Every save of this game was written to '+r.where+'.'); }catch(e){ await message('Saved Progress Was Not Exported', ((e&&(e.ccsWhy||e.message))||String(e))+' Nothing was changed.'); } s.refresh(); });
@@ -322,9 +341,15 @@ async function importScreen(api){
 // ---- the button prompts under the game player's own menus (gp_host_prompts), in the stage rectangle it names ----
 function playerPrompts(p, surface){ const box=surface&&surface.promptsBox&&surface.promptsBox(); if(!box) return;
   if(!p){ box.hidden=true; box.replaceChildren(); box._p=null; return; } box._p=p; box._s=surface;
-  const place=()=>{ const r=surface.stageRect(), er=surface.el.getBoundingClientRect(); if(!r.width) return; const k=r.width/1280;
+  // not shown until it has a place: a picture not laid out yet (no size) leaves it hidden, and it is tried again each frame until it has one
+  const place=()=>{ const r=surface.stageRect(), er=surface.el.getBoundingClientRect(); if(!r.width){ box.style.visibility='hidden'; let n=0; const retry=()=>{ if(box._p!==p) return; const q=surface.stageRect(); if(q.width) place(); else if(++n<120) root.requestAnimationFrame(retry); }; root.requestAnimationFrame(retry); return; }
+    box.style.visibility=''; const k=r.width/1280;
     box.style.left=(r.left-er.left+p.x*k)+'px'; box.style.top=(r.top-er.top+p.y*k)+'px'; box.style.width=(p.w*k)+'px'; box.style.height=(p.h*k)+'px'; box.style.fontSize=Math.max(12, Math.round(17*k))+'px'; };
-  promptRow(box, p.spec); place(); }
+  promptRow(box, p.spec); place();
+  // placed again whenever the picture's size or place changes (a window that settles after the menu appeared, a resize, maximize):
+  // never left where an earlier size put it
+  box._place=place; if(!box._watch){ const again=()=>{ if(box._place&&!box.hidden) box._place(); }; box._watch=true;
+    try{ new root.ResizeObserver(again).observe(surface.el); }catch(e){} root.addEventListener('resize', again); root.requestAnimationFrame(again); } }
 onPictures(()=>{ for(const box of doc()?doc().querySelectorAll('.cpprompts'):[]) if(box._p) playerPrompts(box._p, box._s); });
 
 const CCSUI = {PROFILES, CHOICES, PICTURE_SET, picture, labelOf, bindingsFor, autoProfile, profileNow, currentInput, prompt, promptRow, screen, ask, message, picturesScreen, infoScreen, licensesScreen, savesScreen, playerPrompts, openScreens:()=>STACK.map(s=>s.el.querySelector("h1").textContent),

@@ -120,7 +120,7 @@ namespace CcsBackup.Ui
 
     public sealed partial class BackupWorkspace
     {
-        public const string ProductTitle = "CCS Console Workbench", Tagline = "Back up, restore, repair and compose your NES Classic.";
+        public const string ProductTitle = "CCS Console Workbench", Tagline = "Back up, restore, repair and compose your NES Classic or SNES Classic.";
         public const string SourceUrl = "https://classiccartstudio.com/source/";
         const string FullAppEntry = "Get Full Classic Cart Studio";
         /// <summary>The standalone's Get Full Classic Cart Studio entry stays hidden until Classic Cart

@@ -95,7 +95,8 @@ if "error" not in out:
     ok("a_collection_of_the_included_games_asks_nothing", out["inclOnly"] == {"answer": True, "asked": 0}, out["inclOnly"])
 # the flow itself (static: the page's own source)
 cew = fn(page, "confirmExportWarnings"); drv = fn(page, "hkWireDriver")
-ok("no_browser_confirm_in_the_warnings_or_the_driver_button", "confirm(" not in fn(page, "exportWarningsHtml") and "ccsAskHtml(" in cew and "confirm(" not in drv.replace("confirmExport", "") and "ccsAskHtml(" in drv)
+ok("no_browser_confirm_in_the_warnings_or_the_driver_button", "confirm(" not in fn(page, "exportWarningsHtml") and "ccsAskHtml(" in cew and "confirm(" not in drv.replace("confirmExport", "")
+   and ".remove()" in drv and "install-driver" not in drv)   # the driver button is gone: Connect Console sets up and repairs the connection itself
 check = studio[studio.index("if(INST.step==='check'){"):studio.index("if(INST.step==='prepare'){")]
 ok("check_step_asks_in_the_ccs_dialog", "await confirmExportWarnings()" in check and "confirm(" not in check.replace("confirmExportWarnings", ""))
 ok("check_step_one_check_at_a_time", "if(INST.checking) return;" in check and "tok!==INST.checkTok" in check)

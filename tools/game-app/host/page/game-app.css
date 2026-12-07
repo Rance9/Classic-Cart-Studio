@@ -4,7 +4,11 @@ html,body{margin:0;height:100%;background:#000;color:#f5f6fc;font-family:"Segoe 
 #stage{position:fixed;inset:0}
 /* the CCS mark over the game (left of the picture): the approved wordmark; selecting it pauses the game and opens the information page */
 .cpsurf .cpbrand{display:none!important}
-.cpsurf .cpbrand.cpbrand-on{display:block!important;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:96px;height:23px;font-size:0;color:transparent;background:url(brand-wordmark.png) no-repeat center/contain;image-rendering:pixelated;opacity:.85;border-radius:4px}
+/* (the player's own text mark is not shown here, its red STUDIO included: only the picture; scaled smoothly from its 8x master, so no
+   display scaling drops a stroke. The picture keeps a 3px margin inside its box, so the box's rounded corners never clip it: the T of
+   CART sits in the top right corner) */
+.cpsurf .cpbrand.cpbrand-on{display:block!important;box-sizing:content-box;top:max(7px,env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));width:96px;height:23px;padding:3px;font-size:0;color:transparent;background:url(brand-wordmark.png) no-repeat center/contain;background-origin:content-box;background-clip:content-box;image-rendering:auto;opacity:.85;border-radius:3px}
+.cpsurf .cpbrand.cpbrand-on>*{display:none!important}
 .cpsurf .cpbrand.cpbrand-on:hover{opacity:1}
 .panel{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000;text-align:center;padding:24px;box-sizing:border-box}
 .panel[hidden]{display:none}
@@ -17,3 +21,10 @@ html,body{margin:0;height:100%;background:#000;color:#f5f6fc;font-family:"Segoe 
 #message h1{font-size:28px;margin:0}
 #message p{max-width:44em;font-size:18px;line-height:1.5;margin:0}
 #message .hint{color:#b9b6c8;font-size:15px}
+/* Guest's session label (guest play only), shown while the game is not being played: top right, just left of the player's own X control and clear of the CCS mark (top left); above the game's picture, below the shared screens */
+#session-label{position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 58px);white-space:nowrap;z-index:20;padding:4px 10px;border:1px solid #b9b6c8;border-radius:4px;background:rgba(0,0,0,.75);color:#fff;font-size:15px;font-weight:700;letter-spacing:.04em;pointer-events:none}
+#session-label[hidden]{display:none}
+/* a move's conflict: the account's version and Guest's side by side */
+.move-cols{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:16px;text-align:left}
+.move-cols th,.move-cols td{padding:6px 10px;border-bottom:1px solid rgba(185,182,200,.35);vertical-align:top}
+.move-cols tr:first-child th{font-size:15px;color:#b9b6c8}
