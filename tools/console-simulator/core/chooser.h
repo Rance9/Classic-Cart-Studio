@@ -36,11 +36,12 @@ typedef struct chooser {
     ch_opt opt[CH_MAX_OPT]; int nopt; ch_set set[CH_MAX_SET]; int nset;
     int panel, focus, top, sfocus, auto_idx, timeout_s, counting; uint64_t deadline_ms, now;   /* focus: a main row (options, then the settings row) */
     char answer[96], refusal[300]; int done; unsigned gen;   /* gen: changes whenever the picture changes */
-    font f_title, f_item, f_text; int fonts;
+    font f_title, f_item, f_text; int fonts; font_pages *pages;   /* pages: the chooser's own fallback pages (<fonts>/pages), never CCS HOME's */
 } chooser;
 
 int chooser_parse(chooser *c, const char *text, size_t len, char *err, size_t n);   /* 0, or -1 with why the choices are not valid */
-int chooser_fonts(chooser *c, const char *dir);         /* the player's menu fonts from the CCS HOME package (1 loaded; 0: the built-in letters) */
+int chooser_fonts(chooser *c, const char *dir);         /* the player's menu fonts from the CCS HOME package (1 loaded; 0: the built-in letters),
+                                                          with the fallback pages in <dir>/pages when that folder has an index */
 void chooser_start(chooser *c, uint64_t now_ms);
 void chooser_input(chooser *c, button b, in_kind k, uint64_t now_ms);   /* press and repeat move or choose; a release does nothing */
 void chooser_tick(chooser *c, uint64_t now_ms);                       /* the countdown */

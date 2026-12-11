@@ -1,0 +1,2206 @@
+{
+ "messages": {
+  "setup.installer.adding_netfx_text_download": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the second line while Microsoft's .NET Framework installer downloads it (the x64 and Arm64 Setups)"
+    }
+   ],
+   "en": "Windows asks for permission; Microsoft's installer downloads it.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.adding_netfx_text_offline": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the second line while the carried .NET Framework installer runs (the offline Setup)"
+    }
+   ],
+   "en": "Windows asks for permission, then Microsoft's installer runs.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.adding_netfx_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the first line while Microsoft's .NET Framework installer runs"
+    }
+   ],
+   "en": "Adding Microsoft {net}…",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.adding_webview2_text_download": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the second line while Microsoft's WebView2 installer downloads it (the x64 and Arm64 Setups)"
+    }
+   ],
+   "en": "Microsoft's installer downloads it. This can take a few minutes.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.adding_webview2_text_offline": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the second line while the carried WebView2 installer runs (the offline Setup)"
+    }
+   ],
+   "en": "This can take a few minutes. Please wait.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.adding_webview2_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the first line while Microsoft's WebView2 installer runs"
+    }
+   ],
+   "en": "Adding the Microsoft Edge WebView2 Runtime…",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.app_open": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "Classic Cart Studio is open (Setup's two forms of this notice)"
+    }
+   ],
+   "en": "Classic Cart Studio is open. It needs to close so it can be updated.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.arm_windows_too_old": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "start-up (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "Windows on Arm before Windows 11"
+    }
+   ],
+   "en": "Classic Cart Studio needs Windows 11 on a PC with an Arm processor. This PC has an earlier version of Windows, so nothing was installed.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_continue": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install and Windows Components pages",
+     "source": "tools/companion/installer.iss",
+     "when": "the Next button's words on these two pages"
+    }
+   ],
+   "en": "&Continue",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_download_page": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the button that opens Microsoft's page"
+    }
+   ],
+   "en": "&Microsoft's Download Page",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_install_for_me": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the install button"
+    }
+   ],
+   "en": "&Install for Me",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_restart_now": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the Next button's words when Windows needs to restart"
+    }
+   ],
+   "en": "&Restart Now",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_try_again": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the install button after a problem"
+    }
+   ],
+   "en": "&Try Again",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.button_windows_update": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the button that opens Windows Update (Windows 11 on Arm, .NET Framework 4.8.1 missing)"
+    }
+   ],
+   "en": "&Open Windows Update",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.checking_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the second line while Setup checks the components"
+    }
+   ],
+   "en": "Looking for {net} and the WebView2 Runtime.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.checking_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components (progress)",
+     "source": "tools/companion/installer.iss",
+     "when": "the first line while Setup checks the components"
+    }
+   ],
+   "en": "Checking this computer…",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.close_for_me": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "the first choice while Classic Cart Studio is open"
+    }
+   ],
+   "en": "&Close it for me (recommended)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.closing_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page (closing Classic Cart Studio)",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title while Setup asks the program to close"
+    }
+   ],
+   "en": "Closing Classic Cart Studio…",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.closing_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page (closing Classic Cart Studio)",
+     "source": "tools/companion/installer.iss",
+     "when": "while Setup asks the program to close"
+    }
+   ],
+   "en": "Classic Cart Studio closes as it does when you close its window. If a game is open, answer its question.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.component_netfx": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the .NET Framework line (two spaces after the colon)"
+    }
+   ],
+   "en": "Microsoft {net}:  {state}",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    },
+    "state": {
+     "fills": "the component's state: one of the state_* messages",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.component_netfx_restart": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the .NET Framework line when Windows needs to restart (two spaces after the colon)"
+    }
+   ],
+   "en": "Microsoft {net}:  Added; Windows needs to restart to finish",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.component_webview2": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 line (two spaces after the colon)"
+    }
+   ],
+   "en": "Microsoft Edge WebView2 Runtime:  {state}",
+   "placeholders": {
+    "state": {
+     "fills": "the component's state: one of the state_* messages",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.components_intro": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "above the two components"
+    }
+   ],
+   "en": "Setup checked this computer. Something is missing or not working:",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.components_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "both components are ready"
+    }
+   ],
+   "en": "Everything Classic Cart Studio needs is on this computer. Choose Continue.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.components_still_not_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Continue, and the check still fails"
+    }
+   ],
+   "en": "Still not ready.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.components_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title (also while a check or Microsoft's installer runs)"
+    }
+   ],
+   "en": "Classic Cart Studio needs these free parts of Windows from Microsoft.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.components_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title (also while a check or Microsoft's installer runs)"
+    }
+   ],
+   "en": "Windows Components",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.desktop_task": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Shortcuts page",
+     "source": "tools/companion/installer.iss",
+     "when": "the desktop choice"
+    }
+   ],
+   "en": "Put Classic Cart Studio on my &desktop",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.dont_close": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "the second choice while Classic Cart Studio is open"
+    }
+   ],
+   "en": "&Don't close it (restart the computer later to finish)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.exit_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Cancel question",
+     "source": "tools/companion/installer.iss",
+     "when": "the question, after Cancel"
+    }
+   ],
+   "en": "Classic Cart Studio is not installed yet. You can run this installer again anytime.\n\nStop now?",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.exit_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Cancel question",
+     "source": "tools/companion/installer.iss",
+     "when": "the question's title, after Cancel"
+    }
+   ],
+   "en": "Stop Installing?",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.file_description": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "the Setup file's properties (Details: File description) and Task Manager",
+     "source": "tools/companion/installer.iss",
+     "when": "always; one form per edition, chosen when the Setup is built"
+    }
+   ],
+   "en": {
+    "arm64": "Classic Cart Studio installer (Arm64 Windows)",
+    "offline": "Classic Cart Studio installer (complete, offline, x64 and Arm64 Windows)",
+    "select": "edition",
+    "x64": "Classic Cart Studio installer (x64 Windows)"
+   },
+   "placeholders": {
+    "edition": {
+     "fills": "the Setup's edition, fixed when it is built: offline, x64 or arm64",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.file_type": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows (File Explorer)",
+     "source": "tools/companion/installer.iss",
+     "when": "the type name of a .ccs file (its Type column and properties)"
+    }
+   ],
+   "en": "Classic Cart Studio Collection",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.finished_click_finish": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Finished page",
+     "source": "tools/companion/installer.iss",
+     "when": "the last line"
+    }
+   ],
+   "en": "Click Finish to close this window.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.finished_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Finished page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the heading (with or without the desktop shortcut)"
+    }
+   ],
+   "en": "Classic Cart Studio is installed. You will find it in your Start menu.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.finished_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Finished page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's heading"
+    }
+   ],
+   "en": "Classic Cart Studio is ready",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.installing_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title"
+    }
+   ],
+   "en": "Please wait while Classic Cart Studio is installed. This can take a minute or two.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.installing_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title"
+    }
+   ],
+   "en": "Installing",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.log_note": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page and a silent Setup's log",
+     "source": "tools/companion/installer.iss",
+     "when": "after a problem's own sentence, when the check log was written (%LOCALAPPDATA% is written as is)"
+    }
+   ],
+   "en": "The details are saved in setup-prerequisites.json, in the logs folder of %LOCALAPPDATA%\\{folder}.",
+   "placeholders": {
+    "folder": {
+     "fills": "the data folder's own name, ClassicCartStudio (a folder name, never translated)",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_broken_hint": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": ".NET Framework is recorded but does not work"
+    }
+   ],
+   "en": "Windows reports {net}, but Classic Cart Studio could not start with it. Restart the computer, then choose Continue. If that does not help, repair or install {net} from Microsoft's download page, then choose Continue.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_cancelled": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's .NET Framework installer was cancelled"
+    }
+   ],
+   "en": "Microsoft's .NET Framework installer was stopped before it finished.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_download_failed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's .NET Framework installer reported a connection error"
+    }
+   ],
+   "en": "Microsoft's installer could not download {net}. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_missing_hint": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": ".NET Framework is missing and this Setup carries its installer"
+    }
+   ],
+   "en": "Choose Install for Me to add it; Windows asks for an administrator's permission. Or install it yourself from Microsoft's download page (choose the Runtime), then choose Continue.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_missing_windows_update": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": ".NET Framework 4.8.1 is missing on a Windows 11 on Arm that includes it"
+    }
+   ],
+   "en": "On this version of Windows 11, {net} comes with Windows, but Setup did not find it. Update Windows with Windows Update, then choose Continue.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_not_carried": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "this edition carries no .NET Framework installer for this computer"
+    }
+   ],
+   "en": "This installer does not carry Microsoft's installer for this computer.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_not_matching": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the carried .NET Framework installer does not have its recorded SHA-256"
+    }
+   ],
+   "en": "Microsoft's .NET Framework installer inside this installer is not the one it was built with, so it was not started. Download this installer again from classiccartstudio.com/app.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_not_started": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Windows could not start Microsoft's .NET Framework installer"
+    }
+   ],
+   "en": "Microsoft's .NET Framework installer could not be started ({reason}).",
+   "placeholders": {
+    "reason": {
+     "fills": "Windows' own description of the error (SysErrorMessage), shown as Windows wrote it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_permission_declined": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the answer at Windows' permission prompt was No"
+    }
+   ],
+   "en": "Nothing was added: Windows asked for permission and the answer was No. Choose Try Again to be asked again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_requirements": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's .NET Framework installer refused this computer"
+    }
+   ],
+   "en": "Microsoft's installer says this computer does not meet the requirements of {net}.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_still_not_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "after Microsoft's .NET Framework installer, the check still fails"
+    }
+   ],
+   "en": "Microsoft's installer finished, but {net} is still not ready. Restart the computer, then choose Continue.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_stopped": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the carried .NET Framework installer ended with an error (the offline Setup)"
+    }
+   ],
+   "en": "Microsoft's .NET Framework installer stopped before it finished.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.netfx_stopped_download": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's .NET Framework installer ended with an error (the x64 and Arm64 Setups)"
+    }
+   ],
+   "en": "Microsoft's .NET Framework installer stopped before it finished. It downloads .NET Framework from Microsoft: check that this computer is connected to the internet, then choose Try Again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.not_changed_still_open": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the program could not be closed"
+    }
+   ],
+   "en": "Classic Cart Studio was not changed. Classic Cart Studio is still open. Close it, then click Next again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.not_changed_workbench_open": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "the Workbench opened, or a console task started, since Setup began"
+    }
+   ],
+   "en": "Classic Cart Studio was not changed. CCS Console Workbench is open, or a console task is running. Wait for the task to finish and close CCS Console Workbench, then run this installer again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.open_with": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows (File Explorer)",
+     "source": "tools/companion/installer.iss",
+     "when": "the Open command of a .ccs file"
+    }
+   ],
+   "en": "Open with Classic Cart Studio",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.page_not_opened": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's page could not be opened (the address follows in a box)"
+    }
+   ],
+   "en": "Setup could not open Microsoft's page here ({reason}). Open this address in a web browser yourself (you can copy it from the box below):",
+   "placeholders": {
+    "reason": {
+     "fills": "Windows' own description of the error (SysErrorMessage), shown as Windows wrote it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.preparing_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title"
+    }
+   ],
+   "en": "Getting ready to install Classic Cart Studio.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.preparing_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title (also while Setup closes Classic Cart Studio)"
+    },
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page (closing Classic Cart Studio)",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title while Setup asks Classic Cart Studio to close"
+    }
+   ],
+   "en": "Getting Ready",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_confirm": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Restart Now (a Yes/No question)"
+    }
+   ],
+   "en": "Restart Windows now? Save your work in other programs first. This installer opens again after the restart.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_hint": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the second paragraph when Windows needs to restart"
+    }
+   ],
+   "en": "Choose Restart Now and save your work in other programs first: after the restart, this installer opens again by itself. Or choose Cancel and run this installer again after you restart.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_needed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's installer needs Windows to restart (first paragraph)"
+    }
+   ],
+   "en": "Windows needs to restart to finish adding {net}. Classic Cart Studio itself is not installed or updated yet.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_not_arranged": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the entry that opens Setup again could not be written"
+    }
+   ],
+   "en": "Setup could not arrange to open again by itself after a restart, so Windows was not restarted.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_refused": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Windows refused the restart"
+    }
+   ],
+   "en": "Windows did not restart.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.restart_retry": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the second paragraph after a restart that could not be arranged or that Windows refused"
+    }
+   ],
+   "en": "Choose Restart Now to try again. Or save your work in other programs, restart Windows from the Start menu, then run this installer again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.save_filter_all": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the file type list: every file"
+    }
+   ],
+   "en": "All files (*.*)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.save_filter_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the file type list: text files"
+    }
+   ],
+   "en": "Text files (*.txt)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.shortcut_comment": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Start menu shortcut",
+     "source": "tools/companion/installer.iss",
+     "when": "the shortcut's description (its tooltip)"
+    }
+   ],
+   "en": "Build and prepare your NES Classic game collection",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.shortcuts_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Shortcuts page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title"
+    }
+   ],
+   "en": "Where would you like to find Classic Cart Studio?",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.shortcuts_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Shortcuts page",
+     "source": "tools/companion/installer.iss",
+     "when": "above the desktop choice"
+    }
+   ],
+   "en": "Classic Cart Studio will be in your Start menu. You can also put it on your desktop. Then click Install.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.shortcuts_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Shortcuts page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title"
+    }
+   ],
+   "en": "Shortcuts",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.silent_netfx_broken": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the last check: .NET Framework does not work"
+    }
+   ],
+   "en": "Classic Cart Studio was not installed. Windows reports {net}, but Classic Cart Studio could not start with it. Restart the computer, then run this installer again.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.silent_netfx_missing": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the last check: .NET Framework is missing"
+    }
+   ],
+   "en": "Classic Cart Studio was not installed. It needs Microsoft {net}. Run this installer without silent options to add it, or install it from {page}.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    },
+    "page": {
+     "fills": "Microsoft's download page address (not translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.silent_netfx_windows_update": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the last check: .NET Framework 4.8.1 is missing on a Windows 11 on Arm that includes it"
+    }
+   ],
+   "en": "Classic Cart Studio was not installed. It needs Microsoft {net}, which comes with this version of Windows 11, but Setup did not find it. Update Windows with Windows Update, then run this installer again.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.silent_restart_needed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page, or a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the last check: Windows needs to restart"
+    }
+   ],
+   "en": "Classic Cart Studio was not installed yet. Windows needs to restart to finish adding {net}. Restart the computer, then run this installer again.",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.silent_webview2": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "a silent Setup's result",
+     "source": "tools/companion/installer.iss",
+     "when": "the last check: the WebView2 Runtime is missing or not working"
+    }
+   ],
+   "en": "Classic Cart Studio was not installed. It needs the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft, and it is missing or not working. Restart the computer, then run this installer again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.start_now": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Finished page",
+     "source": "tools/companion/installer.iss",
+     "when": "the choice to start the program"
+    }
+   ],
+   "en": "Start Classic Cart Studio now",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.state_broken": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "a component's state: there but it did not start"
+    }
+   ],
+   "en": "On this computer, but not working",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.state_missing": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "a component's state: not on this computer"
+    }
+   ],
+   "en": "Missing",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.state_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "a component's state: there and working"
+    }
+   ],
+   "en": "Ready",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.state_waiting_netfx": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 state while .NET Framework is not ready"
+    }
+   ],
+   "en": "Checked once {net} is ready",
+   "placeholders": {
+    "net": {
+     "fills": "the .NET Framework this computer needs: .NET Framework 4.8 or .NET Framework 4.8.1 (not translated)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.state_waiting_restart": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 state while Windows needs to restart"
+    }
+   ],
+   "en": "Waiting for Windows to restart",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_closing": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while Windows' own step closes the program"
+    }
+   ],
+   "en": "Closing Classic Cart Studio...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_copying": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while files are copied"
+    }
+   ],
+   "en": "Copying files...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_finishing": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line of the last steps (settings, registrations, the uninstaller, programs that run after)"
+    }
+   ],
+   "en": "Finishing up...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_getting_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while folders are made"
+    }
+   ],
+   "en": "Getting ready...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_shortcuts": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while shortcuts are made"
+    }
+   ],
+   "en": "Adding shortcuts...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_starting": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line when Setup starts the program again"
+    }
+   ],
+   "en": "Starting Classic Cart Studio...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_undoing": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line when the installation is undone"
+    }
+   ],
+   "en": "Undoing changes...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.still_open": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Getting Ready page (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "Close it for me, and the program is still open"
+    }
+   ],
+   "en": "Classic Cart Studio is still open. Close it, then click Next again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_agree": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the agreement box"
+    }
+   ],
+   "en": "I agree to the terms and understand the risks.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_agree_needed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "Continue without the agreement box checked (a message box)"
+    }
+   ],
+   "en": "To keep going, check the box that says you agree. You can also go Back or Cancel.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_file_license": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the file name it suggests for the GNU GPL (a file name: no \\ / : * ? \" < > |)"
+    }
+   ],
+   "en": "GNU General Public License v3.txt",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_file_notices": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the file name it suggests for the third-party notices (a file name: no \\ / : * ? \" < > |)"
+    }
+   ],
+   "en": "Classic Cart Studio Third-Party Notices.txt",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_file_terms": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the file name it suggests for the Installation Terms (a file name: no \\ / : * ? \" < > |)"
+    }
+   ],
+   "en": "Classic Cart Studio Installation Terms 1.3.txt",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_intro": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "above the document choice"
+    }
+   ],
+   "en": "Classic Cart Studio is free, independent software. The terms below explain the risks of using it, of relying on backups and of changing your NES Classic.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_note": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the agreement box"
+    }
+   ],
+   "en": "Your open-source rights and rights protected by law are preserved. Installing Classic Cart Studio does not, by itself, authorize console changes. Any console modification requires a separate review and your explicit approval.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_save_copy": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the button beside the document list"
+    }
+   ],
+   "en": "&Save a Copy...",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_save_failed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy",
+     "source": "tools/companion/installer.iss",
+     "when": "the copy could not be written (a message box)"
+    }
+   ],
+   "en": "The copy could not be saved there. Choose another folder.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_save_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Save a Copy (Windows' save dialog)",
+     "source": "tools/companion/installer.iss",
+     "when": "the dialog's title"
+    }
+   ],
+   "en": "Save a copy of {document}",
+   "placeholders": {
+    "document": {
+     "fills": "the chosen document's name as the document list shows it (terms_show_*)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_show_license": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the document list: the GNU GPL"
+    }
+   ],
+   "en": "Free Software License (GNU GPL)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_show_notices": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the document list: the third-party notices"
+    }
+   ],
+   "en": "Credits for Other Software",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_show_terms": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the document list: the Installation Terms"
+    }
+   ],
+   "en": "Terms of Use",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title"
+    }
+   ],
+   "en": "Please read the terms, then check the box to agree.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.terms_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Before You Install page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title"
+    }
+   ],
+   "en": "Before You Install",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_confirm": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller",
+     "source": "tools/companion/installer.iss",
+     "when": "the first question"
+    }
+   ],
+   "en": "Remove Classic Cart Studio from this computer?\n\nYour collections, games and backups are kept.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_open_folder": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "the last paragraph (Yes opens the folder)"
+    }
+   ],
+   "en": "You can delete that folder yourself if you no longer need them. Open it now?",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_removed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "removed; there is no data folder"
+    }
+   ],
+   "en": "Classic Cart Studio was removed from this computer.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_removed_kept": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "removed; the data folder is kept (first paragraph)"
+    }
+   ],
+   "en": "Classic Cart Studio was removed from this computer. Your collections, settings and games were not deleted.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_saved_here": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "the line above the data folder's path"
+    }
+   ],
+   "en": "They are still saved here:",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_status": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller",
+     "source": "tools/companion/installer.iss",
+     "when": "while files are removed"
+    }
+   ],
+   "en": "Please wait while Classic Cart Studio is removed.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.uninstall_window_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "uninstaller",
+     "source": "tools/companion/installer.iss",
+     "when": "the window's title"
+    }
+   ],
+   "en": "Remove {app}",
+   "placeholders": {
+    "app": {
+     "fills": "the program's name, Classic Cart Studio (Setup fills it in)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.update_close_studio": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "start-up (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "an update the app started, and the app did not close within a minute"
+    }
+   ],
+   "en": "Close Classic Cart Studio, then run this installer again to update it.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_choice": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics page",
+     "source": "tools/companion/installer.iss",
+     "when": "the check box"
+    }
+   ],
+   "en": "Send optional usage and diagnostic data (recommended)",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_details_close": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics: Details window",
+     "source": "tools/companion/installer.iss",
+     "when": "the button that closes the window"
+    }
+   ],
+   "en": "Close",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_details_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics: Details window",
+     "source": "tools/companion/installer.iss",
+     "when": "the window's title"
+    }
+   ],
+   "en": "Usage and Diagnostics: Details",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_subtitle": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the title"
+    }
+   ],
+   "en": "Choose whether to share usage and diagnostic data.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the check box"
+    }
+   ],
+   "en": "Help improve Classic Cart Studio's performance and reliability. Reports contain no personal identifiers and are never used for advertising or marketing. You can change this setting at any time under Studio → Usage Reporting.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's title"
+    }
+   ],
+   "en": "Usage and Diagnostics",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.usage_view_details": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Usage and Diagnostics page",
+     "source": "tools/companion/installer.iss",
+     "when": "the button below the text"
+    }
+   ],
+   "en": "&View Details",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_broken_hint": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 Runtime is there but did not start"
+    }
+   ],
+   "en": "The WebView2 Runtime is on this computer, but it did not start. Restart the computer, then choose Continue. If that does not help, install it again from Microsoft's download page, then choose Continue.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_download_failed": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's WebView2 installer reported a connection error"
+    }
+   ],
+   "en": "Microsoft's installer could not download the WebView2 Runtime. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_missing_hint_download": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 Runtime is missing (the x64 and Arm64 Setups)"
+    }
+   ],
+   "en": "Choose Install for Me to download it from Microsoft and add it. Or install it yourself from Microsoft's download page, then choose Continue.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_missing_hint_offline": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the WebView2 Runtime is missing (the offline Setup)"
+    }
+   ],
+   "en": "Choose Install for Me to add it from this installer (no internet needed). Or install it yourself from Microsoft's download page, then choose Continue.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_not_matching": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the carried WebView2 installer does not have its recorded SHA-256"
+    }
+   ],
+   "en": "Microsoft's WebView2 installer inside this installer is not the one it was built with, so it was not started. Download this installer again from classiccartstudio.com/app.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_still_not_ready": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "after Microsoft's WebView2 installer, the check still fails"
+    }
+   ],
+   "en": "Microsoft's installer finished, but the WebView2 Runtime is still not ready.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_stopped": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "the carried WebView2 installer ended with an error (the offline Setup)"
+    }
+   ],
+   "en": "Microsoft's WebView2 installer stopped before it finished.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.webview2_stopped_download": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Microsoft's WebView2 installer ended with an error (the x64 and Arm64 Setups)"
+    }
+   ],
+   "en": "Microsoft's WebView2 installer stopped before it finished. It downloads the Runtime from Microsoft: check that this computer is connected to the internet, then choose Try Again.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.welcome_click_next": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Welcome page",
+     "source": "tools/companion/installer.iss",
+     "when": "the last line"
+    }
+   ],
+   "en": "Click Next to get started.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.welcome_text": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Welcome page",
+     "source": "tools/companion/installer.iss",
+     "when": "below the heading"
+    }
+   ],
+   "en": "Classic Cart Studio helps you choose your NES games, organize them into collections and put them on your NES Classic.\n\nIt installs just for you on this computer. Your games and collections stay on this computer.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.welcome_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Welcome page",
+     "source": "tools/companion/installer.iss",
+     "when": "the page's heading"
+    }
+   ],
+   "en": "Welcome to Classic Cart Studio",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.window_title": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "every Setup page",
+     "source": "tools/companion/installer.iss",
+     "when": "the window's title"
+    }
+   ],
+   "en": "Install {app}",
+   "placeholders": {
+    "app": {
+     "fills": "the program's name, Classic Cart Studio (Setup fills it in)",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.windows_update_not_opened": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page",
+     "source": "tools/companion/installer.iss",
+     "when": "Windows Update could not be opened"
+    }
+   ],
+   "en": "Setup could not open Windows Update here ({reason}). Open Settings from the Start menu, then choose Windows Update.",
+   "placeholders": {
+    "reason": {
+     "fills": "Windows' own description of the error (SysErrorMessage), shown as Windows wrote it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.workbench_damaged": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Windows Components page (and a silent Setup's result)",
+     "source": "tools/companion/installer.iss",
+     "when": "the Workbench this Setup carries reports its own file damaged"
+    }
+   ],
+   "en": "CCS Console Workbench inside this installer is not the one it was built with, so nothing was installed. Download this installer again from classiccartstudio.com/app.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.workbench_open": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "start-up and the uninstaller (a message box)",
+     "source": "tools/companion/installer.iss",
+     "when": "the Workbench window is open or a console task runs (OK checks again)"
+    }
+   ],
+   "en": "CCS Console Workbench is open, or a console task is running. Wait for the task to finish and close CCS Console Workbench, then click OK. Nothing has been changed yet.",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.wrong_pc": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "start-up refusal (before any page)",
+     "source": "tools/companion/installer.iss",
+     "when": "this PC's processor or Windows is not one the edition is for (Setup's two forms of this refusal)"
+    }
+   ],
+   "en": {
+    "arm64": "This installer is for Windows 11 on Arm (Arm64). For a PC with an Intel or AMD processor, download the x64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported.",
+    "offline": "Classic Cart Studio needs 64-bit Windows 10 (version 1809 or later) or Windows 11 on an Intel or AMD processor, or Windows 11 on an Arm processor. Windows 10 on Arm is not supported.",
+    "select": "edition",
+    "x64": "This installer is for 64-bit Windows 10 (version 1809 or later) or Windows 11 on Intel or AMD processors (x64). For Windows 11 on an Arm processor, download the Arm64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported."
+   },
+   "placeholders": {
+    "edition": {
+     "fills": "the Setup's edition, fixed when it is built: offline, x64 or arm64",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "setup",
+ "part": "hosts",
+ "schema": "ccs-messages-contract/1"
+}

@@ -29,7 +29,7 @@ namespace CcsBackup.Device
             if (IsNes) return null;   // the NES Classic's operations, exactly as before this model table existed
             var cap = CapabilityPrefix + "-" + operation; var e = Capabilities.Entry("capability", cap);
             if (e != null && e.Supported) return null;
-            return "This operation is not available for the " + Name + " in this version" + (e?.Get("reason") is string r ? ": " + r.TrimEnd('.') + "." : ".");
+            return global::CcsBackup.L10n.Msg.T("workbench.console_models.operation_not_available", "form", e?.Get("reason") is string ? "yes" : "no", "model", Name, "reason", (e?.Get("reason") as string)?.TrimEnd('.'));
         }
         public JObj TargetJson() => new JObj { { "schema", Capabilities.TargetSchema }, { "physical_model", Id }, { "firmware", Firmware }, { "layout", Layout } };
     }
@@ -49,7 +49,7 @@ namespace CcsBackup.Device
         {
             var m = id?.Model;
             if (m != null) return m.Refusal(operation);
-            if (id?.Board == "dp-shvc") return "This console is not a North American or European Super NES Classic Edition (region " + (id.Region ?? "unknown") + "), so Classic Cart Studio does not support it.";
+            if (id?.Board == "dp-shvc") return global::CcsBackup.L10n.Msg.T("workbench.console_models.this_console_is_not_a_north", "region", id.Region ?? "unknown");
             return null;
         }
         /// <summary>the model a backup's manifest names: its ccs_target's physical_model when it has one, else (a backup made before the

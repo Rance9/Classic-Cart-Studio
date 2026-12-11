@@ -2,6 +2,7 @@
  * owns timing, video, sound and input: this file only runs frames and moves bytes. Core options keep FCEUmm's defaults. */
 #include "gp_emu.h"
 #include "libretro.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,7 +50,7 @@ int emu_load(const gp_rom *r, const char *name, char *why, size_t whylen) {
     snprintf(g_full, sizeof g_full, "%s.nes", g_name); memset(&g_ext, 0, sizeof g_ext); g_ext.full_path = g_full; g_ext.dir = "."; g_ext.name = g_name; g_ext.ext = "nes";
     g_ext.data = r->data; g_ext.size = r->len; g_ext.file_in_archive = false; g_ext.persistent_data = false; E.log[0] = 0; E.an = 0; E.frames = 0; memset(E.in, 0, sizeof E.in); memset(E.frame, 0, sizeof E.frame); E.fw = 256; E.fh = 240;
     struct retro_game_info gi = { g_full, r->data, r->len, NULL };
-    if (!retro_load_game(&gi)) { snprintf(why, whylen, "The emulator could not start this game%s%s.", E.log[0] ? ": " : "", E.log); return -1; }
+    if (!retro_load_game(&gi)) { const char *nm[1] = { "detail" }, *vl[1] = { E.log }; ccs_l10n_fill(why, whylen, ccs_l10n(E.log[0] ? "player.gp_emu.cannot_start_detail" : "player.gp_emu.cannot_start"), nm, vl, 1); return -1; }
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD); retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
     retro_get_system_av_info(&E.av); E.loaded = 1; return 0; }
 void emu_unload(void) { if (E.loaded) retro_unload_game(); E.loaded = 0; memset(&g_ext, 0, sizeof g_ext); }

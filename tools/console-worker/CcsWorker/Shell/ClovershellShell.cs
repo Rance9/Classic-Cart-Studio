@@ -70,7 +70,7 @@ namespace CcsWorker.Shell
             for (int i = 0; i < 256 && pipe.Read(drain, 0, drain.Length, 50) > 0; i++) { }
             reader = new Thread(ReadLoop) { IsBackground = true, Name = "clovershell reader" };
             reader.Start();
-            if (Ping(1500) < 0) { Dispose(); throw new ShellLostException("clovershell did not answer a ping"); }
+            if (Ping(1500) < 0) { Dispose(); throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.clovershell_did_not_answer_a_ping")); }
         }
 
         void Lose(string why) { if (lostWhy == null) lostWhy = why; online = false; }
@@ -97,7 +97,7 @@ namespace CcsWorker.Shell
                     if (pos > 0) { Buffer.BlockCopy(acc, pos, acc, 0, n - pos); n -= pos; }
                 }
             }
-            catch (Exception ex) { if (!closing) Lose("the console's USB connection ended (" + ex.Message + ")"); }
+            catch (Exception ex) { if (!closing) Lose(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_s_usb_connection_ended", "error", ex.Message)); }
         }
 
         void Proceed(Cmd cmd, byte arg, byte[] data, int pos, int len)
@@ -134,13 +134,13 @@ namespace CcsWorker.Shell
 
         void Write(Cmd cmd, byte arg, byte[] data, int pos, int len)
         {
-            if (!online) throw new ShellLostException(lostWhy ?? "clovershell is offline");
+            if (!online) throw new ShellLostException(lostWhy ?? global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.clovershell_is_offline"));
             if (len > MaxPayload) throw new ArgumentException("a clovershell frame carries at most 65,535 bytes");
             var b = new byte[len + 4];
             b[0] = (byte)cmd; b[1] = arg; b[2] = (byte)(len & 0xFF); b[3] = (byte)(len >> 8 & 0xFF);
             if (len > 0) Buffer.BlockCopy(data, pos, b, 4, len);
             try { lock (writeLock) pipe.Write(b, 0, b.Length, 1000); }
-            catch (Exception ex) { Lose("writing to the console failed (" + ex.Message + ")"); throw new ShellLostException(lostWhy, ex); }
+            catch (Exception ex) { Lose(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.writing_to_the_console_failed", "error", ex.Message)); throw new ShellLostException(lostWhy, ex); }
         }
 
         // A frame for one command, written only if the command is still live when the write lock is taken (End marks the end under the
@@ -189,7 +189,7 @@ namespace CcsWorker.Shell
 
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
-            if (!online) throw new ShellLostException(lostWhy ?? "clovershell is offline");
+            if (!online) throw new ShellLostException(lostWhy ?? global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.clovershell_is_offline"));
             var text = Encoding.UTF8.GetBytes(command);
             if (text.Length > MaxPayload) throw new ArgumentException("the command is longer than one clovershell frame");
             var c = new Exec(command, stdin, stdout, stderr);
@@ -202,25 +202,25 @@ namespace CcsWorker.Shell
                 while (c.Id < 0)
                 {
                     Thread.Sleep(5);
-                    if (!online) throw new ShellLostException(lostWhy ?? "clovershell went offline");
-                    if ((DateTime.UtcNow - t0).TotalMilliseconds > 2500) throw new ShellTimeoutException("the console did not accept the command (exec request timeout)");
+                    if (!online) throw new ShellLostException(lostWhy ?? global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.clovershell_went_offline"));
+                    if ((DateTime.UtcNow - t0).TotalMilliseconds > 2500) throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_did_not_accept_the_command"));
                 }
                 c.LastData = DateTime.UtcNow;
                 if (stdin != null) { stdinThread = new Thread(() => StdinLoop(c)) { IsBackground = true, Name = "clovershell stdin" }; stdinThread.Start(); }
                 while (!c.Finished)
                 {
                     Thread.Sleep(5);
-                    if (!online) throw new ShellLostException(lostWhy ?? "clovershell went offline");
+                    if (!online) throw new ShellLostException(lostWhy ?? global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.clovershell_went_offline"));
                     if (c.StdinError is ShellLostException le) throw le;
                     if (timeoutMs > 0 && !c.Finished && (DateTime.UtcNow - c.LastData).TotalMilliseconds > timeoutMs)
                     {
-                        if (Ping(1000) < 0) { Lose("the console stopped answering"); throw new ShellLostException(lostWhy); }
+                        if (Ping(1000) < 0) { Lose(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_stopped_answering")); throw new ShellLostException(lostWhy); }
                         try { End(c, kill: true); } catch (ShellLostException) { }
-                        throw new ShellTimeoutException("the command was silent for longer than " + timeoutMs + " ms (it was stopped)");
+                        throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.command_was_silent_for_longer_than", "timeout_ms", timeoutMs.ToString()));
                     }
                 }
                 stdinThread?.Join(2000);
-                if (c.StdinError != null) throw new ShellException("reading the command's input failed (" + c.StdinError.Message + ")", c.StdinError);
+                if (c.StdinError != null) throw new ShellException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.reading_the_command_s_input_failed", "error", c.StdinError.Message), c.StdinError);
                 return c.Result;
             }
             finally

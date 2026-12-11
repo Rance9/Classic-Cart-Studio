@@ -29,6 +29,8 @@ jobs:
           python tools/rom-pipeline/test_manifest_v4_pure.py
           python tools/publish/test_scan_prohibited.py
           python tools/publish/test_release_streams.py
+          python tools/publish/test_release_notes.py
+          python tools/l10n/test_l10n.py
           python tools/publish/test_community_showcase.py
           python tools/companion/test_owned_dialogs.py
           python tools/rom-pipeline/test_install_warnings.py

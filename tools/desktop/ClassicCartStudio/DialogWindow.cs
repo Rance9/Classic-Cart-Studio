@@ -26,7 +26,7 @@ namespace ClassicCartStudio
             var bar = new Grid { Background = (Brush)Application.Current.FindResource("B.Bar") };
             bar.ColumnDefinitions.Add(new ColumnDefinition()); bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var t = new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 1) };
-            var close = new Button { Content = "", Style = (Style)Application.Current.FindResource("Caption.Close"), Height = 34, ToolTip = "Close" };
+            var close = new Button { Content = "", Style = (Style)Application.Current.FindResource("Caption.Close"), Height = 34, ToolTip = L10n.Msg.T("studio.dialog_window.close") };
             close.Click += (s, e) => Close(); Grid.SetColumn(close, 1);
             bar.Children.Add(t); bar.Children.Add(close);
             root.Children.Add(bar);
@@ -72,7 +72,7 @@ namespace ClassicCartStudio
     // A small modal message with up to two choices (never a raw exception dump; details are optional and collapsed).
     internal static class MessageDialog
     {
-        public static bool Show(Window owner, string title, string message, string details = null, string primary = "OK", string secondary = null)
+        public static bool Show(Window owner, string title, string message, string details = null, string primary = null, string secondary = null)
         {
             bool result = false;
             var d = new DialogWindow(owner, title, 520, 260) { ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.Height };
@@ -81,14 +81,14 @@ namespace ClassicCartStudio
             TextBox detailBox = null;
             if (!string.IsNullOrEmpty(details))
             {
-                var toggle = new Button { Content = "Details", Style = (Style)Application.Current.FindResource("Btn.Link"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+                var toggle = new Button { Content = L10n.Msg.T("studio.dialog_window.details"), Style = (Style)Application.Current.FindResource("Btn.Link"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
                 detailBox = new TextBox { Text = details, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 140, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
                 toggle.Click += (s, e) => detailBox.Visibility = detailBox.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
                 stack.Children.Add(toggle); stack.Children.Add(detailBox);
             }
             var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
             if (secondary != null) { var b2 = new Button { Content = secondary, Style = (Style)Application.Current.FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0) }; b2.Click += (s, e) => { result = false; d.Close(); }; acts.Children.Add(b2); }
-            var b1 = new Button { Content = primary, Style = (Style)Application.Current.FindResource("Btn.Primary"), Margin = new Thickness(8, 0, 0, 0), IsDefault = true }; b1.Click += (s, e) => { result = true; d.Close(); }; acts.Children.Add(b1);
+            var b1 = new Button { Content = primary ?? L10n.Msg.T("studio.dialog_window.ok"), Style = (Style)Application.Current.FindResource("Btn.Primary"), Margin = new Thickness(8, 0, 0, 0), IsDefault = true }; b1.Click += (s, e) => { result = true; d.Close(); }; acts.Children.Add(b1);
             stack.Children.Add(acts);
             d.Body.Children.Add(stack);
             d.Loaded += (s, e) => b1.Focus();

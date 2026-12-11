@@ -82,7 +82,7 @@ namespace CcsBackup.External
         public static RawDiskRequest Parse(byte[] bytes)
         {
             var d = Json.Parse(Encoding.UTF8.GetString(bytes));
-            if (d.S("schema") != Schema) throw new FormatException("not a whole-drive request (" + (d.S("schema") ?? "no schema") + ")");
+            if (d.S("schema") != Schema) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.not_a_whole_drive_request", "schema", d.S("schema") ?? global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.no_schema")));
             var r = new RawDiskRequest { OperationId = d.S("operation_id"), Kind = d.S("kind"), Nonce = d.S("nonce"), Pipe = d.S("pipe"), WindowPid = (int)d.L("window_pid", -1), WindowProgram = d.S("window_program"),
                 Target = DiskIdentity.FromJson(d.O("target")), RegionSize = d.L("region_size", 0), Image = RawImagePlan.FromJson(d.O("image")) };
             DateTime.TryParse(d.S("created_utc"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out r.CreatedUtc);
@@ -97,27 +97,27 @@ namespace CcsBackup.External
         public List<string> Problems()
         {
             var p = new List<string>();
-            if (!Hex.IsHex(OperationId, 32)) p.Add("the request names no operation");
-            if (Kind != "read" && Kind != "write") p.Add("unknown kind: " + (Kind ?? "(none)"));
-            if (!Hex.IsHex(Nonce, 64)) p.Add("the request has no secret");
-            if (Pipe == null || !PipeName.IsMatch(Pipe)) p.Add("the request names no pipe");
-            if (WindowPid <= 0) p.Add("the request names no window");
-            if (Target == null || Target.Number < 0 || Target.Bytes <= 0 || !new[] { 512, 1024, 2048, 4096 }.Contains(Target.SectorBytes) || string.IsNullOrEmpty(Target.Path)) p.Add("the request names no complete drive identity");
-            if (Protect.Any(x => !Rooted(x.Path))) p.Add("a protected path is not a full local path");
-            if (Kind == "read" && (RegionSize < 1 << 20 || RegionSize % 4096 != 0)) p.Add("the region size is not usable");
+            if (!Hex.IsHex(OperationId, 32)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.request_names_no_operation"));
+            if (Kind != "read" && Kind != "write") p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.unknown_kind", "kind", Kind ?? "(none)"));
+            if (!Hex.IsHex(Nonce, 64)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_has_no_secret"));
+            if (Pipe == null || !PipeName.IsMatch(Pipe)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_names_no_pipe"));
+            if (WindowPid <= 0) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_names_no_window"));
+            if (Target == null || Target.Number < 0 || Target.Bytes <= 0 || !new[] { 512, 1024, 2048, 4096 }.Contains(Target.SectorBytes) || string.IsNullOrEmpty(Target.Path)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_names_no_complete_drive_identity"));
+            if (Protect.Any(x => !Rooted(x.Path))) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.protected_path_is_not_a_full"));
+            if (Kind == "read" && (RegionSize < 1 << 20 || RegionSize % 4096 != 0)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.region_size_is_not_usable"));
             if (Kind == "write")
             {
                 var i = Image;
-                if (i == null || i.Regions == null || i.Regions.Count == 0) p.Add("the write names no image");
+                if (i == null || i.Regions == null || i.Regions.Count == 0) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.write_names_no_image"));
                 else
                 {
-                    if (!Rooted(i.Backup)) p.Add("the backup is not a full local path");
-                    if (i.ImageBytes <= 0 || i.RegionSize < 1 << 20 || i.RegionSize % 4096 != 0 || i.BackupBytes <= 0) p.Add("the image's sizes are not usable");
-                    if (i.Regions.Sum(r => r.size) != i.ImageBytes) p.Add("the regions do not add up to the image");
+                    if (!Rooted(i.Backup)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.backup_is_not_a_full_local"));
+                    if (i.ImageBytes <= 0 || i.RegionSize < 1 << 20 || i.RegionSize % 4096 != 0 || i.BackupBytes <= 0) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.image_s_sizes_are_not_usable"));
+                    if (i.Regions.Sum(r => r.size) != i.ImageBytes) p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.regions_do_not_add_up_to"));
                     for (int k = 0; k < i.Regions.Count; k++)
                     {
                         var r = i.Regions[k];
-                        if (r.offset < 0 || r.size <= 0 || !Hex.IsHex(r.sha256, 64) || (k < i.Regions.Count - 1 ? r.size != i.RegionSize : r.size > i.RegionSize) || r.offset + r.size > i.BackupBytes) { p.Add("region " + (k + 1) + " is not usable"); break; }
+                        if (r.offset < 0 || r.size <= 0 || !Hex.IsHex(r.sha256, 64) || (k < i.Regions.Count - 1 ? r.size != i.RegionSize : r.size > i.RegionSize) || r.offset + r.size > i.BackupBytes) { p.Add(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.region_is_not_usable", "region", (k + 1).ToString())); break; }
                     }
                 }
             }
@@ -141,7 +141,7 @@ namespace CcsBackup.External
             var inherit = System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit;
             foreach (var sid in new[] { WindowsIdentity.GetCurrent().User, new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null) })
                 ds.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(sid, System.Security.AccessControl.FileSystemRights.FullControl, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
-            if (Directory.Exists(dir)) throw new IOException("the request folder already exists");
+            if (Directory.Exists(dir)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_folder_already_exists"));
             Directory.CreateDirectory(dir, ds);
             var bytes = Json.Bytes(r.ToJson()); var file = Path.Combine(dir, FileName);
             using (var f = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { f.Write(bytes, 0, bytes.Length); f.Flush(true); }
@@ -152,20 +152,20 @@ namespace CcsBackup.External
         /// deletes it as it closes it; throws FormatException for anything it will not use</summary>
         internal static byte[] Consume(string file, string sha256, IDiskQueries q)
         {
-            if (string.IsNullOrEmpty(file) || !Hex.IsHex(sha256, 64)) throw new FormatException("no request file");
-            string full; try { full = Path.GetFullPath(file); } catch (Exception ex) { throw new FormatException("the request path is not usable: " + ex.Message); }
-            if (!string.Equals(full, file, StringComparison.OrdinalIgnoreCase) || full.StartsWith(@"\\", StringComparison.Ordinal)) throw new FormatException("the request path is not a full local path");
-            if (!string.Equals(Path.GetFileName(full), FileName, StringComparison.Ordinal) || !FolderName.IsMatch(Path.GetFileName(Path.GetDirectoryName(full)) ?? "")) throw new FormatException("the request is not in a request folder");
-            if (q.Redirected(full)) throw new FormatException("the request path goes through a link, junction or mount point");
+            if (string.IsNullOrEmpty(file) || !Hex.IsHex(sha256, 64)) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.no_request_file"));
+            string full; try { full = Path.GetFullPath(file); } catch (Exception ex) { throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_path_is_not_usable", "error", ex.Message)); }
+            if (!string.Equals(full, file, StringComparison.OrdinalIgnoreCase) || full.StartsWith(@"\\", StringComparison.Ordinal)) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_path_is_not_a_full"));
+            if (!string.Equals(Path.GetFileName(full), FileName, StringComparison.Ordinal) || !FolderName.IsMatch(Path.GetFileName(Path.GetDirectoryName(full)) ?? "")) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_is_not_in_a_request"));
+            if (q.Redirected(full)) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_path_goes_through_a_link"));
             byte[] bytes;
             using (var f = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.None, 4096, FileOptions.DeleteOnClose))
             {
-                if (f.Length <= 0 || f.Length > 16_000_000) throw new FormatException("the request file has an unusable size");
-                bytes = new byte[f.Length]; int got = 0; while (got < bytes.Length) { int n = f.Read(bytes, got, bytes.Length - got); if (n <= 0) throw new FormatException("the request file ended early"); got += n; }
+                if (f.Length <= 0 || f.Length > 16_000_000) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_file_has_an_unusable_size"));
+                bytes = new byte[f.Length]; int got = 0; while (got < bytes.Length) { int n = f.Read(bytes, got, bytes.Length - got); if (n <= 0) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_file_ended_early")); got += n; }
             }
             try { Directory.Delete(Path.GetDirectoryName(full)); } catch (Exception) { }
             string now; using (var h = SHA256.Create()) now = Hex.Of(h.ComputeHash(bytes));
-            if (now != sha256) throw new FormatException("the request file is not the one the window wrote");
+            if (now != sha256) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.request_file_is_not_the_one"));
             return bytes;
         }
     }
@@ -184,14 +184,14 @@ namespace CcsBackup.External
         public static (byte type, byte[] payload)? Read(Stream s)
         {
             var h = new byte[5]; if (!Fill(s, h, 5, true)) return null;
-            int n = BitConverter.ToInt32(h, 1); if (n < 0 || n > MaxPayload) throw new IOException("a message of an unusable size");
-            var p = new byte[n]; if (n > 0 && !Fill(s, p, n, false)) throw new IOException("the pipe ended inside a message");
+            int n = BitConverter.ToInt32(h, 1); if (n < 0 || n > MaxPayload) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.message_of_an_unusable_size"));
+            var p = new byte[n]; if (n > 0 && !Fill(s, p, n, false)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.pipe_ended_inside_a_message"));
             return (h[0], p);
         }
         static bool Fill(Stream s, byte[] b, int n, bool eofOk)
         {
             int got = 0;
-            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) { if (got == 0 && eofOk) return false; throw new IOException("the pipe ended inside a message"); } got += r; }
+            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) { if (got == 0 && eofOk) return false; throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.pipe_ended_inside_a_message")); } got += r; }
             return true;
         }
         public static byte[] J(JObj o) => Json.Bytes(o);
@@ -304,14 +304,14 @@ namespace CcsBackup.External
                 {
                     var protect = new List<ProtectedPath>(req.Protect);
                     protect.AddRange(RawDiskTarget.Always(sys.SelfProgram));
-                    protect.Add(new ProtectedPath(Path.GetDirectoryName(requestFile), "Workbench's request for this step"));
-                    if (req.Kind == "write") protect.Add(new ProtectedPath(req.Image.Backup, "the backup being restored"));
+                    protect.Add(new ProtectedPath(Path.GetDirectoryName(requestFile), global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.workbench_s_request_for_this_step")));
+                    if (req.Kind == "write") protect.Add(new ProtectedPath(req.Image.Backup, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_being_restored")));
                     var tc = RawDiskTarget.Check(sys, policy, req.Target, protect);
                     if (!tc.Ok) return Result(RawDiskExit.TargetRefused, "refused", tc.Text, new JObj { { "refusal", tc.Refusal.ToString() } });
                     return req.Kind == "read" ? Read(req, sys, tc, ch, Result) : Write(req, sys, tc, ch, Result);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception || ex is ArgumentException)
-                { return Result(RawDiskExit.Unexpected, "stopped", "The administrator step stopped before it read or wrote the drive: " + ex.Message); }
+                { return Result(RawDiskExit.Unexpected, "stopped", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.administrator_step_stopped_before_it_read", "error", ex.Message)); }
             }
         }
 
@@ -347,11 +347,11 @@ namespace CcsBackup.External
             using (var disk = sys.Open(tc.Entry, false))
             {
                 var d = req.Target.Differs(disk.Identity());
-                if (d != null) return Result(RawDiskExit.TargetRefused, "refused", "The drive opened is not the one you chose: " + d + " is different. Nothing was read.");
-                if (disk.Length != req.Target.Bytes) return Result(RawDiskExit.TargetRefused, "refused", "The drive's size is not the reviewed size. Nothing was read.");
+                if (d != null) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_opened_is_not_the_one", "value", d));
+                if (disk.Length != req.Target.Bytes) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_s_size_is_not_the"));
                 bool consistent = lk.NotLocked.Count == 0;
                 ch.Send(RawFrame.Ready, RawFrame.J(new JObj { { "identity", disk.Identity().ToJson() }, { "volumes", tc.Volumes.Select(v => (object)v.ToJson()).ToList() }, { "consistent", consistent }, { "not_locked", lk.NotLocked.Cast<object>().ToList() } }));
-                if (!WaitForGo(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", "Canceled before the drive was read.");
+                if (!WaitForGo(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.canceled_before_the_drive_was_read"));
                 long len = disk.Length, R = req.RegionSize, at = 0; var buf = new byte[Chunk]; int k = 1;
                 var h = SHA256.Create(); long regionEnd = Math.Min(R, len);
                 try
@@ -362,8 +362,8 @@ namespace CcsBackup.External
                         int got;
                         try { got = disk.Read(at, buf, want); }
                         catch (Exception ex) when (ex is IOException || ex is System.ComponentModel.Win32Exception || ex is ArgumentException)
-                        { return Result(RawDiskExit.Stopped, "stopped", "Windows could not read the drive at byte " + at.ToString("N0", CultureInfo.InvariantCulture) + ": " + ex.Message); }
-                        if (got <= 0) return Result(RawDiskExit.Stopped, "stopped", "The drive ended at byte " + at.ToString("N0", CultureInfo.InvariantCulture) + ", before its reported size.");
+                        { return Result(RawDiskExit.Stopped, "stopped", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.windows_could_not_read_the_drive", "byte", at, "error", ex.Message)); }
+                        if (got <= 0) return Result(RawDiskExit.Stopped, "stopped", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_ended_at_byte_before_its", "byte", at));
                         h.TransformBlock(buf, 0, got, null, 0); ch.Send(RawFrame.Data, buf, got); at += got;
                         if (at == regionEnd)
                         {
@@ -371,36 +371,36 @@ namespace CcsBackup.External
                             ch.Send(RawFrame.Region, RawFrame.J(new JObj { { "k", (long)k }, { "sha256", Hex.Of(h.Hash) }, { "bytes", regionEnd - (k - 1) * R } }));
                             h.Dispose(); h = SHA256.Create(); k++; regionEnd = Math.Min(regionEnd + R, len);
                         }
-                        if (Stopped(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", "Canceled while the drive was read. Nothing on it was changed.");
+                        if (Stopped(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.canceled_while_the_drive_was_read"));
                     }
                 }
                 finally { h.Dispose(); }
                 var after = req.Target.Differs(disk.Identity());
-                if (after != null) return Result(RawDiskExit.Stopped, "stopped", "The drive changed while it was read (" + after + ").");
-                return Result(RawDiskExit.Done, "done", "The drive was read.", new JObj { { "bytes", len }, { "consistent", consistent } });
+                if (after != null) return Result(RawDiskExit.Stopped, "stopped", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_changed_while_it_was_read", "after", after));
+                return Result(RawDiskExit.Done, "done", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_was_read"), new JObj { { "bytes", len }, { "consistent", consistent } });
             }
         }
 
         static int Write(RawDiskRequest req, IRawDiskSystem sys, TargetCheck tc, FrameChannel ch, ResultFn Result)
         {
             var img = req.Image; var now = tc.Now;
-            if (img.ImageBytes > now.Bytes) return Result(RawDiskExit.TargetRefused, "refused", "The drive (" + Engine.Units.Gb(now.Bytes) + ") is smaller than the image (" + Engine.Units.Gb(img.ImageBytes) + "). Nothing was written.");
-            if (img.SectorBytes > 0 && img.SectorBytes != now.SectorBytes) return Result(RawDiskExit.TargetRefused, "refused", "The drive uses " + now.SectorBytes + "-byte sectors and the image " + img.SectorBytes + "-byte sectors, so its partitions would not line up. Nothing was written.");
-            if (sys.Redirected(img.Backup)) return Result(RawDiskExit.BadRequest, "refused", "The backup's path goes through a link, junction or mount point. Nothing was written.");
+            if (img.ImageBytes > now.Bytes) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_is_smaller_than_the_image", "size", Engine.Units.Gb(now.Bytes), "size_2", Engine.Units.Gb(img.ImageBytes)));
+            if (img.SectorBytes > 0 && img.SectorBytes != now.SectorBytes) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_uses_byte_sectors_and_the", "sector_bytes", now.SectorBytes.ToString(), "sector_bytes_2", img.SectorBytes.ToString()));
+            if (sys.Redirected(img.Backup)) return Result(RawDiskExit.BadRequest, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.backup_s_path_goes_through_a"));
             using (var src = new FileStream(img.Backup, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
             {
-                if (src.Length != img.BackupBytes || File.GetLastWriteTimeUtc(img.Backup) != img.BackupMtimeUtc) return Result(RawDiskExit.TargetRefused, "refused", "The backup file changed after the restore was reviewed. Nothing was written.");
+                if (src.Length != img.BackupBytes || File.GetLastWriteTimeUtc(img.Backup) != img.BackupMtimeUtc) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.backup_file_changed_after_the_restore"));
                 using (var lk = sys.Lock(tc.Volumes, true))
                 {
-                    if (lk.NotLocked.Count > 0) return Result(RawDiskExit.InUse, "in-use", "Another program is using the drive (" + string.Join("; ", lk.NotLocked) + "). Close it and try again. Nothing was written.");
+                    if (lk.NotLocked.Count > 0) return Result(RawDiskExit.InUse, "in-use", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.another_program_is_using_the_drive", "list", string.Join("; ", lk.NotLocked)));
                     using (var disk = sys.Open(tc.Entry, true))
                     {
                         var d = req.Target.Differs(disk.Identity());
-                        if (d != null) return Result(RawDiskExit.TargetRefused, "refused", "The drive opened is not the one you chose: " + d + " is different. Nothing was written.");
-                        if (disk.Length != req.Target.Bytes) return Result(RawDiskExit.TargetRefused, "refused", "The drive's size is not the reviewed size. Nothing was written.");
+                        if (d != null) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_opened_is_not_the_one_you_chose", "value", d));
+                        if (disk.Length != req.Target.Bytes) return Result(RawDiskExit.TargetRefused, "refused", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_s_size_is_not_the_reviewed_size"));
                         int sector = disk.SectorBytes;
                         ch.Send(RawFrame.Ready, RawFrame.J(new JObj { { "identity", disk.Identity().ToJson() }, { "volumes", tc.Volumes.Select(v => (object)v.ToJson()).ToList() } }));
-                        if (!WaitForGo(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", "Canceled before anything was written. Nothing on the drive was written.", new JObj { { "written", 0L } });
+                        if (!WaitForGo(ch)) return Result(RawDiskExit.CanceledNothingWritten, "canceled", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.canceled_before_anything_was_written_nothing"), new JObj { { "written", 0L } });
                         long written = 0, reported = 0; var buf = new byte[Chunk]; var sec = new byte[Math.Max(sector, 512)];
                         JObj W() => new JObj { { "written", written }, { "image_bytes", img.ImageBytes } };
                         try
@@ -415,21 +415,21 @@ namespace CcsBackup.External
                                     {
                                         int n = (int)Math.Min(Chunk, left), got = 0;
                                         while (got < n) { int r = src.Read(buf, got, n - got); if (r <= 0) break; got += r; }
-                                        if (got < n) { disk.Flush(); return Result(RawDiskExit.Stopped, "stopped-incomplete", "The backup file ended early.", W()); }
+                                        if (got < n) { disk.Flush(); return Result(RawDiskExit.Stopped, "stopped-incomplete", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.backup_file_ended_early"), W()); }
                                         h.TransformBlock(buf, 0, n, null, 0);
                                         int whole = n - n % sector, tail = n - whole;
                                         if (whole > 0) { disk.Write(pos, buf, whole); written += whole; }
                                         if (tail > 0)
                                         {   // the image's end falls inside a sector: the drive's own bytes after it are kept
-                                            if (disk.Read(pos + whole, sec, sector) != sector) throw new IOException("the drive's last part sector could not be read");
+                                            if (disk.Read(pos + whole, sec, sector) != sector) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_s_last_part_sector_could"));
                                             Buffer.BlockCopy(buf, whole, sec, 0, tail); disk.Write(pos + whole, sec, sector); written += tail;
                                         }
                                         pos += n; left -= n;
                                         if (written - reported >= 8 << 20 || written == img.ImageBytes) { reported = written; ch.Send(RawFrame.Progress, RawFrame.J(new JObj { { "phase", "write" }, { "done", written }, { "total", img.ImageBytes } })); }
-                                        if (Stopped(ch)) { disk.Flush(); return Result(RawDiskExit.CanceledIncomplete, "canceled-incomplete", "Canceled while writing.", W()); }
+                                        if (Stopped(ch)) { disk.Flush(); return Result(RawDiskExit.CanceledIncomplete, "canceled-incomplete", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.canceled_while_writing"), W()); }
                                     }
                                     h.TransformFinalBlock(new byte[0], 0, 0);
-                                    if (Hex.Of(h.Hash) != sha) { disk.Flush(); return Result(RawDiskExit.Stopped, "stopped-incomplete", "Region " + (i + 1) + " of the backup does not match its recorded checksum, so writing stopped there.", W()); }
+                                    if (Hex.Of(h.Hash) != sha) { disk.Flush(); return Result(RawDiskExit.Stopped, "stopped-incomplete", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.region_of_the_backup_does_not", "region", (i + 1).ToString()), W()); }
                                 }
                             }
                             disk.Flush();
@@ -437,7 +437,7 @@ namespace CcsBackup.External
                         catch (Exception ex) when (ex is IOException || ex is System.ComponentModel.Win32Exception || ex is ArgumentException)
                         {
                             try { disk.Flush(); } catch (Exception) { }
-                            return Result(RawDiskExit.Stopped, "stopped-incomplete", "Windows could not write to the drive: " + ex.Message, W());
+                            return Result(RawDiskExit.Stopped, "stopped-incomplete", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.windows_could_not_write_to_the", "error", ex.Message), W());
                         }
                         // every region read back from the drive itself
                         var bad = new List<object>(); long checkedBytes = 0;
@@ -451,10 +451,10 @@ namespace CcsBackup.External
                                     while (left > 0)
                                     {
                                         int n = (int)Math.Min(Chunk, left); int whole = n % sector == 0 ? n : n - n % sector + sector;
-                                        int got = disk.Read(pos, buf, whole); if (got < n) throw new IOException("the drive ended early while it was read back");
+                                        int got = disk.Read(pos, buf, whole); if (got < n) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.drive_ended_early_while_it_was"));
                                         h.TransformBlock(buf, 0, n, null, 0); pos += n; left -= n; checkedBytes += n;
                                         if (checkedBytes % (64 << 20) < Chunk || left == 0) ch.Send(RawFrame.Progress, RawFrame.J(new JObj { { "phase", "readback" }, { "done", checkedBytes }, { "total", img.ImageBytes } }));
-                                        if (Stopped(ch)) return Result(RawDiskExit.CanceledIncomplete, "written-not-checked", "Canceled while the drive was read back: the image was written, but not every part was checked.", W());
+                                        if (Stopped(ch)) return Result(RawDiskExit.CanceledIncomplete, "written-not-checked", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.canceled_while_the_drive_was_read_back_the"), W());
                                     }
                                     h.TransformFinalBlock(new byte[0], 0, 0);
                                     if (Hex.Of(h.Hash) != sha) bad.Add((long)(i + 1));
@@ -462,10 +462,10 @@ namespace CcsBackup.External
                             }
                         }
                         catch (Exception ex) when (ex is IOException || ex is System.ComponentModel.Win32Exception || ex is ArgumentException)
-                        { return Result(RawDiskExit.ReadBackDiffers, "written-not-checked", "The image was written, but the drive could not be read back: " + ex.Message, W()); }
+                        { return Result(RawDiskExit.ReadBackDiffers, "written-not-checked", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.image_was_written_but_the_drive", "error", ex.Message), W()); }
                         disk.Refresh();
                         var more = W(); more.Set("bad_regions", bad); more.Set("checked", checkedBytes);
-                        return bad.Count == 0 ? Result(RawDiskExit.Done, "done", "Written and read back.", more) : Result(RawDiskExit.ReadBackDiffers, "read-back-differs", bad.Count + " region(s) read back differently.", more);
+                        return bad.Count == 0 ? Result(RawDiskExit.Done, "done", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.written_and_read_back"), more) : Result(RawDiskExit.ReadBackDiffers, "read-back-differs", global::CcsBackup.L10n.Msg.T("workbench.raw_disk_host.region_s_read_back_differently", "bad_count", bad.Count), more);
                     }
                 }
             }

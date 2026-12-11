@@ -168,20 +168,20 @@ namespace CcsBackup.Driver
             var a = new ConnAssessment();
             var consoles = s.Nodes.Where(IsConsole).ToList();
             foreach (var n in s.Nodes.Where(n => n.Present && !n.IsInterface && n.Rndis && !IsConsole(n)))
-                a.Ignored.Add("a device with the same USB identity whose name is \"" + (string.IsNullOrEmpty(n.Product) ? "unknown" : n.Product) + "\" (not a console; left as it is)");
+                a.Ignored.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.device_with_the_same_usb_identity", "null_or_empty", (string.IsNullOrEmpty(n.Product) ? "yes" : "no"), "product", !(string.IsNullOrEmpty(n.Product)) ? (object)(n.Product) : null));
             if (consoles.Count > 1)
             {
-                a.State = ConnState.SeveralConsoles; a.Title = "More than one console is connected";
-                a.Detail = "Classic Cart Studio works with one console at a time, so nothing was changed.";
-                a.PersonSteps.Add("Connect only the console you want to use (for example, choose its position on your USB switch), then choose Check Again.");
+                a.State = ConnState.SeveralConsoles; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.more_than_one_console_is_connected");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.classic_cart_studio_works_with_one");
+                a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.connect_only_the_console_you_want"));
                 return a;
             }
             if (consoles.Count == 0)
             {
                 a.State = a.Ignored.Count > 0 ? ConnState.OnlyOtherDevices : ConnState.NotConnected;
-                a.Title = "No console is connected";
-                a.Detail = a.Ignored.Count > 0 ? "A device with the same USB identity is connected, but it is not a console. Classic Cart Studio leaves it as it is." : "Windows does not see a console on USB right now.";
-                a.PersonSteps.Add("Connect the console to this PC with its USB cable (if you use a USB switch, choose the console's position) and turn the console on, then choose Check Again.");
+                a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.no_console_is_connected");
+                a.Detail = a.Ignored.Count > 0 ? global::CcsBackup.L10n.Msg.T("workbench.connection.device_with_the_same_usb_identity_is_connected") : global::CcsBackup.L10n.Msg.T("workbench.connection.windows_does_not_see_a_console");
+                a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.connect_the_console_to_this_pc"));
                 return a;
             }
             var c = a.Console = consoles[0];
@@ -193,64 +193,64 @@ namespace CcsBackup.Driver
             bool sameRepairRestarted = PinnedDriver.Eq(memory.InstanceId, c.InstanceId) && memory.RestartedSince(s.BootUtc);
             if (c.NeedsRestart || c.ProblemCode == 14 || kids.Any(k => k.NeedsRestart || k.ProblemCode == 14 || k.ProblemCode == 21))
             {
-                a.State = ConnState.RestartRequired; a.Title = "Windows needs to restart to finish";
-                a.Detail = "Windows has to restart to finish changing the console's connection. Your games and collections are not affected.";
-                a.PersonSteps.Add("Save your work in other programs and restart Windows. Classic Cart Studio checks the connection again when you open it after the restart.");
+                a.State = ConnState.RestartRequired; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_needs_to_restart_to_finish");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_has_to_restart_to_finish");
+                a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.save_your_work_in_other_programs"));
                 return a;
             }
             if (!c.Bound)
             {
-                a.State = ConnState.NoDriver; a.Repair = ConnRepair.BindMicrosoftRndis; a.Title = "The console's connection has no driver";
-                a.Detail = "Windows did not set up a driver for the console's network connection. Classic Cart Studio can set up Windows' own network driver for this console only.";
+                a.State = ConnState.NoDriver; a.Repair = ConnRepair.BindMicrosoftRndis; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_connection_has_no_driver");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_did_not_set_up_a");
                 return a;
             }
             if (foreign != null)
             {
-                a.State = ConnState.WrongDriver; a.Repair = ConnRepair.BindMicrosoftRndis; a.Title = "The console uses the wrong driver";
-                a.Detail = "Windows connected the console with " + DriverWords(foreign) + ", which cannot talk to it. Classic Cart Studio can switch this console, and only this console, to Windows' own network driver. Other devices, such as phones, keep their drivers.";
+                a.State = ConnState.WrongDriver; a.Repair = ConnRepair.BindMicrosoftRndis; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_uses_the_wrong_driver");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_connected_the_console_with_which", "driver_words", DriverWords(foreign));
                 return a;
             }
             if (c.Disabled)
             {
-                a.State = ConnState.Disabled; a.Repair = ConnRepair.Enable; a.Title = "The console's connection is turned off in Windows";
-                a.Detail = "The console's device is disabled in Windows. Classic Cart Studio can turn it back on.";
+                a.State = ConnState.Disabled; a.Repair = ConnRepair.Enable; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_connection_is_turned_off");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_device_is_disabled_in");
                 return a;
             }
             if (c.ProblemCode != 0 || kids.Any(k => k.ProblemCode != 0 && k.ProblemCode != 22))
             {
                 int code = c.ProblemCode != 0 ? c.ProblemCode : kids.First(k => k.ProblemCode != 0).ProblemCode;
-                a.State = ConnState.DeviceFailed; a.Title = "Windows could not start the console's connection";
-                a.Detail = "Windows reports a problem with the console's network connection (code " + code.ToString(CultureInfo.InvariantCulture) + ").";
+                a.State = ConnState.DeviceFailed; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_could_not_start_the_console");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_reports_a_problem_with_the", "code", code.ToString(CultureInfo.InvariantCulture));
                 bool restartedHere = PinnedDriver.Eq(memory.InstanceId, c.InstanceId) && !sameRepairRestarted;
-                if (!restartedHere || memory.DeviceRestarts < DeviceRestartsBeforePowerCycle) { a.Repair = ConnRepair.RestartDevice; a.Detail += " Classic Cart Studio can restart this device in Windows."; }
-                else if (!memory.PowerCycleAsked) a.PersonSteps.Add("Turn the console off with its POWER switch, wait five seconds, and turn it on again (keep its USB cable connected). Then choose Check Again.");
-                else a.PersonSteps.Add("Unplug the console's USB cable from the PC (or switch your USB switch away and back), plug it in again, wait for the console to finish starting, then choose Check Again. If it still fails, restart Windows and open Classic Cart Studio again.");
+                if (!restartedHere || memory.DeviceRestarts < DeviceRestartsBeforePowerCycle) { a.Repair = ConnRepair.RestartDevice; a.Detail += " " + global::CcsBackup.L10n.Msg.T("workbench.connection.classic_cart_studio_can_restart_this"); }
+                else if (!memory.PowerCycleAsked) a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.turn_the_console_off_with_its"));
+                else a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.unplug_the_console_s_usb_cable"));
                 return a;
             }
             var adapter = s.AdapterOf(c) ?? kids.Select(s.AdapterOf).FirstOrDefault(x => x != null);
             if (adapter == null || !adapter.Up || adapter.Ipv4.Count == 0)
             {
-                a.State = ConnState.Starting; a.Title = "Windows is still setting up the console's connection";
-                a.Detail = adapter == null ? "The driver is right, and Windows is still creating the console's network connection." : !adapter.Up ? "The console's network connection is not up yet." : "The console's network connection has no address yet.";
+                a.State = ConnState.Starting; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_is_still_setting_up_the");
+                a.Detail = adapter == null ? global::CcsBackup.L10n.Msg.T("workbench.connection.driver_is_right_and_windows_is") : !adapter.Up ? global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_network_connection_is_not") : global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_network_connection_has_no");
                 if (memory.StartingChecks >= StartingChecksBeforeRepair && PinnedDriver.Eq(memory.InstanceId, c.InstanceId))
-                { a.State = ConnState.DeviceFailed; a.Repair = ConnRepair.RestartDevice; a.Title = "The console's connection did not come up"; a.Detail += " It has not come up after a minute; Classic Cart Studio can restart this device in Windows."; }
+                { a.State = ConnState.DeviceFailed; a.Repair = ConnRepair.RestartDevice; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_connection_did_not_come"); a.Detail += " " + global::CcsBackup.L10n.Msg.T("workbench.connection.it_has_not_come_up_after"); }
                 return a;
             }
             if (!adapter.LinkLocal)
             {
-                a.State = ConnState.FixedAddress; a.Repair = ConnRepair.AutomaticAddress; a.Title = "The console's connection has a fixed address";
-                a.Detail = "The network connection Windows made for the console has a fixed address (" + string.Join(", ", adapter.Ipv4) + "), so it cannot reach the console. Classic Cart Studio can set this connection, and only this one, to get its address automatically.";
+                a.State = ConnState.FixedAddress; a.Repair = ConnRepair.AutomaticAddress; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_connection_has_a_fixed");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.network_connection_windows_made_for_the", "list", string.Join(", ", adapter.Ipv4));
                 return a;
             }
             if (s.ConsoleAnswers == false)
             {
-                a.State = ConnState.NotAnswering; a.Title = "The console does not answer";
-                a.Detail = "The connection is set up, but the console does not answer at its address. It may still be starting.";
-                a.PersonSteps.Add("Wait until the console shows its menu on the TV, then choose Check Again. If it still does not answer, turn the console off with its POWER switch, wait five seconds, turn it on again, and choose Check Again.");
+                a.State = ConnState.NotAnswering; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_does_not_answer");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.connection_is_set_up_but_the");
+                a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.wait_until_the_console_shows_its"));
                 return a;
             }
-            a.State = ConnState.Ready; a.Title = "The console is connected";
-            a.Detail = s.ConsoleAnswers == true ? "The connection works and the console answers. Classic Cart Studio identifies the console before each task." : "The connection is set up.";
+            a.State = ConnState.Ready; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_is_connected");
+            a.Detail = s.ConsoleAnswers == true ? global::CcsBackup.L10n.Msg.T("workbench.connection.connection_works_and_the_console_answers") : global::CcsBackup.L10n.Msg.T("workbench.connection.connection_is_set_up");
             return a;
         }
 
@@ -258,26 +258,26 @@ namespace CcsBackup.Driver
         {
             if (c.NeedsRestart || c.ProblemCode == 14)
             {
-                a.State = ConnState.RestartRequired; a.Title = "Windows needs to restart to finish";
-                a.Detail = "Windows has to restart to finish setting up the console's USB driver.";
-                a.PersonSteps.Add("Save your work in other programs and restart Windows. Then open the task again; it checks the driver first.");
+                a.State = ConnState.RestartRequired; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_needs_to_restart_to_finish");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_has_to_restart_to_finish_setting_up");
+                a.PersonSteps.Add(global::CcsBackup.L10n.Msg.T("workbench.connection.save_your_work_in_other_programs_and_restart"));
                 return a;
             }
-            if (!c.Bound || c.ProblemCode == 28) { a.State = ConnState.FelNeedsDriver; a.Title = "The console's USB driver is needed"; a.Detail = "Windows has no driver for the console's USB connection yet."; return a; }
-            if (c.Disabled) { a.State = ConnState.Disabled; a.Repair = ConnRepair.Enable; a.Title = "The console's USB device is turned off in Windows"; a.Detail = "Classic Cart Studio can turn it back on."; return a; }
+            if (!c.Bound || c.ProblemCode == 28) { a.State = ConnState.FelNeedsDriver; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_usb_driver_is_needed"); a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_has_no_driver_for_the"); return a; }
+            if (c.Disabled) { a.State = ConnState.Disabled; a.Repair = ConnRepair.Enable; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_usb_device_is_turned"); a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.classic_cart_studio_can_turn_it"); return a; }
             if (c.ProblemCode != 0)
             {
-                a.State = ConnState.FelDriverFailed; a.Repair = ConnRepair.RestartDevice; a.Title = "Windows could not start the console's USB device";
-                a.Detail = "Windows reports a problem with the console's USB device (code " + c.ProblemCode.ToString(CultureInfo.InvariantCulture) + "). Classic Cart Studio can restart this device in Windows.";
+                a.State = ConnState.FelDriverFailed; a.Repair = ConnRepair.RestartDevice; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_could_not_start_the_console_s_usb");
+                a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.windows_reports_a_problem_with_the_console_s", "problem_code", c.ProblemCode.ToString(CultureInfo.InvariantCulture));
                 return a;
             }
-            a.State = ConnState.FelReady; a.Title = "The console is connected"; a.Detail = "The console's USB connection has a driver.";
+            a.State = ConnState.FelReady; a.Title = global::CcsBackup.L10n.Msg.T("workbench.connection.console_is_connected"); a.Detail = global::CcsBackup.L10n.Msg.T("workbench.connection.console_s_usb_connection_has_a");
             return a;
         }
 
         static string DriverWords(ConnNode n)
         {
-            var who = string.IsNullOrEmpty(n.Provider) ? "another company's driver" : PinnedDriver.Eq(n.Provider, "Microsoft") ? "a different Windows driver" : n.Provider + "'s driver";
+            var who = string.IsNullOrEmpty(n.Provider) ? global::CcsBackup.L10n.Msg.T("workbench.connection.another_company_s_driver") : PinnedDriver.Eq(n.Provider, "Microsoft") ? global::CcsBackup.L10n.Msg.T("workbench.connection.different_windows_driver") : n.Provider + "'s driver";
             return who + (string.IsNullOrEmpty(n.Service) ? "" : " (" + n.Service + ")");
         }
     }

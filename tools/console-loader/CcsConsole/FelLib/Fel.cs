@@ -72,10 +72,10 @@ namespace FelLib
             if (!usb.Open(vid, pid, out why)) return false;
             uint board;
             try { board = VerifyDevice().Board; }
-            catch (Exception ex) { Close(); why = "the device did not answer FEL_VERIFY_DEVICE: " + ex.Message; return false; }
+            catch (Exception ex) { Close(); why = global::CcsConsole.L10n.Msg.T("workbench.fel.device_did_not_answer_fel_verify", "error", ex.Message); return false; }
             if (board != ExpectedBoard)
             {
-                Close(); why = string.Format("board id 0x{0:X8} is not the NES Classic's (0x{1:X8})", board, ExpectedBoard); return false;
+                Close(); why = string.Format(global::CcsConsole.L10n.Msg.T("workbench.fel.board_id_0x_0_x8_is", "open_brace", "{", "close_brace", "}"), board, ExpectedBoard); return false;
             }
             why = null; return true;
         }
@@ -89,7 +89,7 @@ namespace FelLib
             {
                 int l = usb.Write(buffer, pos, buffer.Length - pos, WriteTimeout);
                 if (l > 0) pos += l;
-                else throw new Exception("Can't write to USB");
+                else throw new Exception(global::CcsConsole.L10n.Msg.T("workbench.fel.can_t_write_to_usb"));
             }
         }
 
@@ -110,7 +110,7 @@ namespace FelLib
             WriteToUSB(req.Data);
             WriteToUSB(buffer);
             var resp = new AWUSBResponse(ReadFromUSB(13));
-            if (resp.CswStatus != 0) throw new FelException("FEL write error");
+            if (resp.CswStatus != 0) throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.fel_write_error"));
         }
 
         private byte[] FelRead(UInt32 length)
@@ -121,7 +121,7 @@ namespace FelLib
             WriteToUSB(req.Data);
             var result = ReadFromUSB(length);
             var resp = new AWUSBResponse(ReadFromUSB(13));
-            if (resp.CswStatus != 0) throw new FelException("FEL read error");
+            if (resp.CswStatus != 0) throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.fel_read_error"));
             return result;
         }
 
@@ -174,7 +174,7 @@ namespace FelLib
                 FelRequest(AWFELStandardRequest.RequestType.FEL_DOWNLOAD, (UInt32)(address + pos), (uint)buf.Length);
                 FelWrite(buf);
                 var status = new AWFELStatusResponse(FelRead(8));
-                if (status.State != 0) throw new FelException("FEL write error");
+                if (status.State != 0) throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.fel_write_error"));
                 pos += buf.Length;
             }
         }
@@ -195,7 +195,7 @@ namespace FelLib
                 var r = FelRead((UInt32)l);
                 result.AddRange(r);
                 var status = new AWFELStatusResponse(FelRead(8));
-                if (status.State != 0) throw new FelException("FEL read error");
+                if (status.State != 0) throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.fel_read_error"));
                 length -= l;
                 address += l;
             }
@@ -217,7 +217,7 @@ namespace FelLib
             if (DramInitDone) return true;
             const UInt32 testSize = 0x80;
             if (Fes1Bin == null || Fes1Bin.Length < testSize)
-                throw new FelException("Can't init DRAM, incorrect Fes1 binary");
+                throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.can_t_init_dram_incorrect_fes1"));
             var buf = ReadMemory((UInt32)(fes1_base_m + Fes1Bin.Length - testSize), testSize);
             var buf2 = new byte[testSize];
             Array.Copy(Fes1Bin, Fes1Bin.Length - buf.Length, buf2, 0, testSize);
@@ -236,7 +236,7 @@ namespace FelLib
         {
             FelRequest(AWFELStandardRequest.RequestType.FEL_RUN, address, 0);
             var status = new AWFELStatusResponse(FelRead(8));
-            if (status.State != 0) throw new FelException("FEL run error");
+            if (status.State != 0) throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.fel_run_error"));
         }
 
         /// <summary>
@@ -246,12 +246,12 @@ namespace FelLib
         public void RunUbootCmd(string command, OnFelProgress callback = null)
         {
             if (command == null || !AllowedUbootCommand.IsMatch(command))
-                throw new FelException("refused u-boot command (only \"boota <address>\" is allowed): " + command);
+                throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.refused_u_boot_command_only_boota", "open_angle", "<", "close_angle", ">", "command", command));
             callback?.Invoke(CurrentAction.RunningCommand, command);
-            if (cmdOffset < 0) throw new Exception("Invalid Uboot binary, command variable not found");
+            if (cmdOffset < 0) throw new Exception(global::CcsConsole.L10n.Msg.T("workbench.fel.invalid_uboot_binary_command_variable_not"));
             const UInt32 testSize = 0x20;
             if (UBootBin == null || UBootBin.Length < testSize)
-                throw new FelException("Can't init Uboot, incorrect Uboot binary");
+                throw new FelException(global::CcsConsole.L10n.Msg.T("workbench.fel.can_t_init_uboot_incorrect_uboot"));
             var buf = ReadMemory(uboot_base_m, testSize);
             var buf2 = new byte[testSize];
             Array.Copy(UBootBin, 0, buf2, 0, testSize);

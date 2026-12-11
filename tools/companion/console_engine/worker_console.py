@@ -11,6 +11,7 @@ serves the same protocol with the console's own BusyBox running in a disposable 
 tests, never by the application. Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import base64, hashlib, json, os, subprocess, threading
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import gate
 
 PROTOCOL = 1
@@ -21,7 +22,7 @@ class WorkerError(OSError):
     def __init__(self, code: str, text: str): self.code = code; super().__init__(f"{code}: {text}")
 
 def _raise(code: str, text: str):
-    if code == "cancelled": raise ConnectionError("canceled: the transfer stopped before the file was complete; the partial file stays where it was being written")   # (US wording; the worker's own text is not shown)
+    if code == "cancelled": raise ConnectionError(T("studio.worker_console.canceled_transfer_stopped_before_file_complete"))   # (US wording; the worker's own text is not shown)
     if code in ("connection-lost", "timeout", "not-connected"): raise ConnectionError(f"{code}: {text}")
     if code == "exists": raise FileExistsError(text)
     if code == "physical-disabled": raise gate.GateClosed("install", text)
@@ -33,7 +34,7 @@ def _raise(code: str, text: str):
 
 class ReadOnlySession(gate.GateClosed):
     """a change asked of a console session opened to inspect: refused here, whatever the gate says (the worker answers physical-disabled too)"""
-    def __init__(self, what: str): self.tier = "install"; PermissionError.__init__(self, f"{what}: this console session was opened to inspect, and it never changes the console")
+    def __init__(self, what: str): self.tier = "install"; PermissionError.__init__(self, T("studio.worker_console.console_session_opened_inspect_never_changes", what=what))
 
 class WorkerConsole:
     """one worker process, one console session; every call is one request and its one answer (progress events are passed to on_progress)"""
@@ -49,7 +50,7 @@ class WorkerConsole:
             self.p.stdin.write((json.dumps({"v": PROTOCOL, "id": rid, "cmd": cmd, "args": args or {}}) + "\n").encode()); self.p.stdin.flush()
             while True:
                 line = self.p.stdout.readline()
-                if not line: raise ConnectionError("the console worker ended")
+                if not line: raise ConnectionError(T("studio.worker_console.console_worker_ended"))
                 ev = json.loads(line)
                 if ev.get("id") != rid: continue
                 if ev.get("event") == "progress":
@@ -102,11 +103,11 @@ class WorkerConsole:
         if r.get("error") == "not-a-file": return None
         if r.get("error"): _raise(r["error"], r.get("text", ""))
         d = base64.b64decode(r.get("b64") or "")
-        if len(d) != r.get("size") or r.get("offset") != offset or not isinstance(r.get("file_size"), int): raise WorkerError("bad-answer", f"the worker's answer for {path} at {offset} does not add up")
+        if len(d) != r.get("size") or r.get("offset") != offset or not isinstance(r.get("file_size"), int): raise WorkerError("bad-answer", T("studio.worker_console.worker_s_answer_at_does_not", path=path, offset=offset))
         return {"data": d, "file_size": r["file_size"]}
     def sync(self, drop_caches: bool = False):
         r = self.call("sync", {"drop_caches": bool(drop_caches)})
-        if r.get("synced") is not True: raise WorkerError("not-synced", "the console did not confirm its sync")
+        if r.get("synced") is not True: raise WorkerError("not-synced", T("studio.worker_console.console_did_not_confirm_sync"))
     # changing: each asks the write tier first (a real session opened to inspect never writes; the stand-in is the tests' own)
     def _write(self, what: str):
         if self.simulated is True: return
@@ -117,7 +118,7 @@ class WorkerConsole:
         rel = os.path.relpath(os.path.abspath(source), self.package_root).replace(os.sep, "/") if source and self.package_root else None
         if rel and not rel.startswith(".."): a["source"] = rel   # the worker reads it inside its own package folder and checks the hash
         elif len(data) <= MAX_B64: a["b64"] = base64.b64encode(data).decode()
-        else: raise WorkerError("too-large", f"{path}: larger files are sent by their place in the package")
+        else: raise WorkerError("too-large", T("studio.worker_console.larger_files_sent_their_place_package", path=path))
         r = self.call("put", a); self.writes.append(path); self.written_bytes += len(data); return r.get("sha256") or ""
     def mkdir(self, path: str): self._write("mkdir"); self.call("mkdir", {"path": path}); self.writes.append(path + "/")
     def rmdir(self, path: str): self._write("rmdir"); self.call("rmdir", {"path": path}); self.writes.append("-" + path + "/")
@@ -174,13 +175,13 @@ def open_worker_console(kind: str, package_dir: str | None = None, tier: str = "
     if kind not in ("ssh", "clovershell"): raise ValueError(f"unknown console transport {kind!r}")
     gate.require(tier, f"open a {kind} console")
     exe = worker_exe()
-    if not exe: raise FileNotFoundError("the console worker is not installed with this app")
+    if not exe: raise FileNotFoundError(T("studio.worker_console.console_worker_not_installed_app"))
     p = subprocess.Popen([exe] + (["--package", package_dir] if package_dir else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # a helper without a window: it speaks only through its pipes
     c = WorkerConsole(p, simulated=False, kind=kind, package_root=package_dir, tier=tier)
     try:
         if tier == "inspect" and "write-tier" not in (c.call("capabilities").get("features") or []):   # before connect: a worker that cannot keep a session read-only is not used
-            raise gate.GateClosed("install", "this console worker does not ask its write tier per command")
+            raise gate.GateClosed("install", T("studio.worker_console.console_worker_does_not_ask_write"))
         c.call("connect", {"transport": kind})
     except BaseException: c.close(); raise
     return c

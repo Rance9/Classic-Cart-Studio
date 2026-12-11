@@ -31,6 +31,7 @@ CCS_UPDATE_FEED (tests only) may name a loopback test server instead of the two 
   handle(h, path, body, data_path, version): /api/update/settings | check | download | status | cancel | install (desktop principal)"""
 from __future__ import annotations
 import hashlib, json, os, re, struct, subprocess, sys, threading, time, urllib.request
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import authenticode
 from version import CHANNEL
 
@@ -43,7 +44,7 @@ SCHEMA = "ccs-release-streams/1"
 WORKBENCH_EXE = os.path.join("workbench", "CCS-Console-Workbench.exe")   # the Workbench bundled with this installation: <installation>\workbench\ (installer.iss)
 SETTINGS = "update-settings.json"
 CHECK_EVERY = 3600   # a check answered within the hour is reused (the page asks at start and daily; Check for Updates… asks now)
-COULD_NOT = "Classic Cart Studio could not check for updates. Check the internet connection and try again."
+COULD_NOT = T("studio.app_update.classic_cart_studio_could_not_check")
 
 _lock = threading.Lock()
 STATE = {"phase": "idle", "version": "", "bytes_done": 0, "bytes_total": 0, "error": "", "terms_changed": False}
@@ -71,7 +72,7 @@ def _ver(v):
 def _get(url, timeout, out=None, progress=None):
     """the only internet access: the fixed release streams, or a file of one of this project's releases (followed to GitHub's own
     download host). Returns the bytes, or with out= streams to that file and returns (sha256, size)."""
-    if not (url == API or url.startswith(DL)): raise ValueError("not an address of this project's releases")
+    if not (url == API or url.startswith(DL)): raise ValueError(T("studio.app_update.not_address_project_s_releases"))
     req = urllib.request.Request(url, headers={"Accept": "application/json" if url == API else "application/octet-stream", "User-Agent": "ClassicCartStudio-Update"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         if out is None: return r.read(8 << 20)
@@ -268,7 +269,7 @@ def _download(data_path):
         line = re.search(r"(?m)^([0-9a-fA-F]{64})\s+\*?" + re.escape(a["exe"]["name"]) + r"\s*$", sums)
         want = line.group(1).lower() if line else ""
         if not want or not _described(info, vs, a["exe"]["name"], want, a["exe"]["size"]):
-            raise ValueError("The release's checksums do not describe its installer.")
+            raise ValueError(T("studio.app_update.release_s_checksums_do_not_describe"))
         part = os.path.join(d, a["exe"]["name"] + ".part")
         def prog(done, total):
             with _lock: STATE.update(bytes_done=done, bytes_total=total or a["exe"]["size"])
@@ -276,16 +277,16 @@ def _download(data_path):
         with open(part, "wb") as f: sha, size = _get(a["exe"]["url"], 60, out=f, progress=prog)
         with _lock: STATE.update(phase="checking")
         if sha != want or size != a["exe"]["size"]:
-            os.remove(part); raise ValueError("The downloaded installer does not match the release's checksum. Nothing was installed.")
+            os.remove(part); raise ValueError(T("studio.app_update.downloaded_installer_does_not_match_release"))
         names = EXPECTED_PUBLISHERS or ([x.strip() for x in str(info.get("publisher") or "").split(";") if x.strip()] if info.get("signed") else [])
         if (EXPECTED_PUBLISHERS or info.get("signed")) and not _signed_by(part, names):
-            os.remove(part); raise ValueError("The downloaded installer is not signed by Classic Cart Studio's publisher. Nothing was installed.")
+            os.remove(part); raise ValueError(T("studio.app_update.downloaded_installer_not_signed_classic_cart"))
         final = os.path.join(d, a["exe"]["name"]); os.replace(part, final)
         with _lock: _job.update(path=final, sha256=sha, size=size); STATE.update(phase="ready")
     except InterruptedError:
         with _lock: STATE.update(phase="canceled", error="")
     except Exception as e:
-        with _lock: STATE.update(phase="error", error=str(e) if isinstance(e, ValueError) else "The update could not be downloaded. Check the internet connection and try again.")
+        with _lock: STATE.update(phase="error", error=str(e) if isinstance(e, ValueError) else T("studio.app_update.update_could_not_downloaded_check_internet"))
 
 
 def _sha(p):
@@ -318,18 +319,18 @@ def workbench_running():
 
 def install():
     if workbench_running():
-        return {"ok": False, "error": "CCS Console Workbench is open. Close it, then choose Update Now again. Nothing was installed."}
+        return {"ok": False, "error": T("studio.app_update.ccs_console_workbench_open_close_then")}
     with _lock:
-        if STATE["phase"] != "ready" or not _job["path"]: return {"ok": False, "error": "The update is not ready yet."}
+        if STATE["phase"] != "ready" or not _job["path"]: return {"ok": False, "error": T("studio.app_update.update_not_ready_yet")}
         p, want, size, terms = _job["path"], _job["sha256"], _job["size"], STATE["terms_changed"]
     try:
-        if os.path.getsize(p) != size or _sha(p) != want: return {"ok": False, "error": "The downloaded installer changed since it was checked. Nothing was installed."}
+        if os.path.getsize(p) != size or _sha(p) != want: return {"ok": False, "error": T("studio.app_update.downloaded_installer_changed_since_checked_nothing")}
         args = [p, "/CCSUPDATE=1", "/NORESTART"] + ([] if terms else ["/SILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS"])
         flags = 0x00000008 | 0x00000200   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: it keeps running when this app closes
         try: subprocess.Popen(args, creationflags=flags | 0x01000000, close_fds=True)   # CREATE_BREAKAWAY_FROM_JOB where allowed
         except OSError: subprocess.Popen(args, creationflags=flags, close_fds=True)
     except Exception as e:
-        return {"ok": False, "error": f"The installer could not be started ({e}). Nothing was installed."}
+        return {"ok": False, "error": T("studio.app_update.installer_could_not_started_nothing_installed", error=e)}
     with _lock: STATE.update(phase="installing")
     return {"ok": True, "quiet": not terms}
 
@@ -339,7 +340,7 @@ def handle(h, path, body, data_path, version):
     if path == "/api/update/settings":
         auto = body.get("auto") if isinstance(body.get("auto"), bool) else None
         try: return h._json(200, {"ok": True, "auto": _settings(data_path, auto)["auto"]})
-        except Exception as e: return h._json(500, {"ok": False, "error": f"The setting could not be saved ({e})."})
+        except Exception as e: return h._json(500, {"ok": False, "error": T("studio.app_update.setting_could_not_saved", error=e)})
     if path == "/api/update/check":
         force = body.get("force") is True
         if not force and not _settings(data_path)["auto"]: return h._json(200, {"ok": True, "available": False, "current": version, "off": True})
@@ -347,7 +348,7 @@ def handle(h, path, body, data_path, version):
     if path == "/api/update/download":
         with _lock:
             rel = _plan["release"]
-            if not rel or body.get("version") != rel["version"]: return h._json(409, {"ok": False, "error": "Check for updates again first."})
+            if not rel or body.get("version") != rel["version"]: return h._json(409, {"ok": False, "error": T("studio.app_update.check_updates_again_first")})
             if STATE["phase"] in ("downloading", "checking", "installing"): return h._json(200, {"ok": True, "busy": True})
             _job.update(cancel=False, path="", sha256="", size=0)
             STATE.update(phase="downloading", version=rel["version"], bytes_done=0, bytes_total=rel["assets"]["exe"]["size"], error="", terms_changed=rel["terms_changed"])
@@ -359,4 +360,4 @@ def handle(h, path, body, data_path, version):
         with _lock: _job["cancel"] = True
         return h._json(200, {"ok": True})
     if path == "/api/update/install": return h._json(200, install())
-    return h._json(404, {"ok": False, "error": "unknown endpoint"})
+    return h._json(404, {"ok": False, "error": T("studio.app_update.unknown_endpoint")})

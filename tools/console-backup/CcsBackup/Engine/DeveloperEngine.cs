@@ -41,15 +41,15 @@ namespace CcsBackup.Engine
     public static class DeveloperEngine
     {
         /// <summary>the startup software review's warning (the system part's own is DeveloperSystem.CodeNotice)</summary>
-        public const string KernelCodeNotice = "Code in this startup image controls the console once it starts. It can write the console's storage, startup stages or keys; a restore point cannot undo what it does to the startup stages or keys.";
-        public const string RamBootLimitation = "A startup image you test in memory controls the console once it starts: it could write the console's storage, startup stages or keys, and nothing in the loader can stop that.";
+        public static string KernelCodeNotice => global::CcsBackup.L10n.Msg.T("workbench.developer_engine.code_in_this_startup_image_controls");
+        public static string RamBootLimitation => global::CcsBackup.L10n.Msg.T("workbench.developer_engine.startup_image_you_test_in_memory");
         public const long SlotMax = 7340032;   // the startup slot
 
         /// <summary>the qualified "nothing installed on your console" class: only Classic Cart Studio's own read-only backup image; any other
         /// image (a test boot, TestBootEngine) is never described that way</summary>
         public static (bool qualified, string why) ClassifyRamImage(string manifestImageId) =>
             manifestImageId != null && manifestImageId.StartsWith("ccs-backup/", StringComparison.Ordinal) && manifestImageId == RecoveryImages.IdOf(ImageKind.Backup).id
-                ? (true, "Classic Cart Studio's read-only session: nothing installed on your console.") : (false, RamBootLimitation);
+                ? (true, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.classic_cart_studio_s_read_only")) : (false, RamBootLimitation);
 
         static string Md5(byte[] b) { using (var h = MD5.Create()) return Hex.Of(h.ComputeHash(b)); }
         static string Sha(byte[] b) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)); }
@@ -57,42 +57,42 @@ namespace CcsBackup.Engine
         /// <summary>the image's own header (Android boot image v0): its size, and its command line; null with the reason when it is not one</summary>
         public static (long size, string cmdline, string why) BootHeader(byte[] img)
         {
-            if (img == null || img.Length < 1632 || Encoding.ASCII.GetString(img, 0, 8) != "ANDROID!") return (0, null, "not an Android boot image");
+            if (img == null || img.Length < 1632 || Encoding.ASCII.GetString(img, 0, 8) != "ANDROID!") return (0, null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.not_an_android_boot_image"));
             uint U(int o) => (uint)(img[o] | img[o + 1] << 8 | img[o + 2] << 16 | img[o + 3] << 24);
             long ks = U(8), rs = U(16), ss = U(24), ps = U(36);
-            if (ps != 2048 || ks == 0 || ks > 16_000_000 || rs > 16_000_000 || ss > 16_000_000) return (0, null, "its header sizes are not a startup image's");
+            if (ps != 2048 || ks == 0 || ks > 16_000_000 || rs > 16_000_000 || ss > 16_000_000) return (0, null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.its_header_sizes_are_not_a"));
             long Pages(long n) => (n + ps - 1) / ps;
             long size = ps * (1 + Pages(ks) + Pages(rs) + Pages(ss));
-            if (size > img.Length) return (0, null, "the image is shorter than its header says");
-            if (size > SlotMax) return (0, null, "larger than the startup slot");
+            if (size > img.Length) return (0, null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.image_is_shorter_than_its_header"));
+            if (size > SlotMax) return (0, null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.larger_than_the_startup_slot"));
             var cmd = Encoding.ASCII.GetString(img, 64, 512).TrimEnd('\0');
             return (size, cmd, null);
         }
 
         public static (KernelPlan plan, string why) PlanKernel(RecoveryConsole con, SessionRestorePoint point, byte[] image, Func<bool> cancelled)
         {
-            if (con.Profile != SessionProfile.Files) return (null, "The console is not in a file session.");
+            if (con.Profile != SessionProfile.Files) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_file"));
             var rp = RestorePoints.Require(point, con, RestorePoints.Kernel, cancelled); if (rp != null) return (null, rp);
-            var (size, cmd, bad) = BootHeader(image); if (bad != null) return (null, "This file cannot be the startup software: " + bad + ".");
-            var f = StartupImage.Inspect(image); if (!f.Ok) return (null, "This file cannot be the startup software: " + string.Join("; ", f.Problems) + ".");
-            if (f.Bytes != image.LongLength) return (null, "This file cannot be the startup software: it has padding after its last part, which the startup slot does not keep (it reads back only what the header describes), so its readback could never match; use the image without the padding.");
+            var (size, cmd, bad) = BootHeader(image); if (bad != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.this_file_cannot_be_the_startup", "bad", bad));
+            var f = StartupImage.Inspect(image); if (!f.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.this_file_cannot_be_the_startup_software", "list", string.Join("; ", f.Problems)));
+            if (f.Bytes != image.LongLength) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.this_file_cannot_be_the_startup_software_it"));
             var keys = TestBootEngine.KeyDependencies(f);
             if (f.Words.Contains("decrypt") && f.KeyInRamdisk == false && !f.HakchiKeyFallback && !f.Words.Any(w => w.StartsWith("hakchi-key-file=", StringComparison.Ordinal)))
-                return (null, "This file cannot be the startup software: " + keys[0]);
-            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "developer"); if (mw != null) return (null, mw + " Nothing was changed.");
+                return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.this_file_cannot_be_the_startup_software_2", "keys", keys[0]));
+            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "developer"); if (mw != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", mw));
             var p = new KernelPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Simulated = con.Simulated, Point = point, Image = image, NowMd5 = id.ActiveMd5, WantMd5 = Md5(image), WantSha256 = Sha(image), Size = image.Length, RamdiskFormat = f.RamdiskFormat };
-            if (p.NowMd5 == p.WantMd5) return (null, "This image is already the console's startup software.");
+            if (p.NowMd5 == p.WantMd5) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.this_image_is_already_the_console"));
             // the current startup is only compared here (the plan replaces it whole, bound by its MD5), but a failed read is a connection or
             // reader problem, never a note to write past; a current startup that reads back but is not a valid image is only described
             var su = con.ReadStartup();
-            if (su.State == "read-failed") return (null, "The console's startup software " + su.Text + ". Nothing was changed; check the connection and review the change again.");
+            if (su.State == "read-failed") return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_engine.console_s_startup_software_nothing_was", "text", su.Text));
             var now = su.Ok ? su.Cmdline : null;
             p.CmdlineDifferences.AddRange(TestBootEngine.Differences(now, cmd));
             p.Dependencies.AddRange(keys);
-            if (!f.Words.Contains("root=/dev/nandb")) p.Dependencies.Add("Its command line does not start the console's system part (root=/dev/nandb).");
-            p.Dependencies.Add("Its kernel must run on this console; test it in memory first (Test Boot), which writes nothing to the console's storage.");
-            if (now == null) p.Notes.Add("The console's current startup software " + su.Text + ", so its command line could not be compared.");
-            p.Notes.Add("Only the startup software is written. If this console does not start with it, connect it in recovery mode and use Console Restore with your restore point (" + point.DateText + ").");
+            if (!f.Words.Contains("root=/dev/nandb")) p.Dependencies.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.its_command_line_does_not_start"));
+            p.Dependencies.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.its_kernel_must_run_on_this"));
+            if (now == null) p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.console_s_current_startup_software_so", "text", su.Text));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.only_the_startup_software_is_written", "date_text", point.DateText));
             p.Notes.Add(point.Banner);
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow; p.Digest = DigestOf(p);
             return (p, null);
@@ -107,29 +107,29 @@ namespace CcsBackup.Engine
         {
             var o = new FileOutcome();
             FileOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null) return Refuse("No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed change.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the change again.");
-            if (con.SessionId != plan.Session) return Refuse("The console was connected again after the review. Nothing was changed.");
-            var id = con.Identify(); if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
-            if (id.ActiveMd5 != plan.NowMd5) return Refuse("The startup software changed since the review. Nothing was changed.");
-            if (Md5(plan.Image) != plan.WantMd5 || Sha(plan.Image) != plan.WantSha256) return Refuse("The image changed since the review. Nothing was changed.");
+            if (plan == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_was_connected_again_after_the_review_nothing"));
+            var id = con.Identify(); if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
+            if (id.ActiveMd5 != plan.NowMd5) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.startup_software_changed_since_the_review"));
+            if (Md5(plan.Image) != plan.WantMd5 || Sha(plan.Image) != plan.WantSha256) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.image_changed_since_the_review_nothing"));
             using (var hold = Evidence.Hold.Open(plan.Point?.Archive?.Path))
             {
-                if (hold.Problem != null) return Refuse("The restore point cannot be used (" + hold.Problem + "). Nothing was changed.");
-                var rp = RestorePoints.Require(plan.Point, con, RestorePoints.Kernel, ctx.Cancelled); if (rp != null) return Refuse(rp + " Nothing was changed.");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.restore_point_cannot_be_used_nothing", "problem", hold.Problem));
+                var rp = RestorePoints.Require(plan.Point, con, RestorePoints.Kernel, ctx.Cancelled); if (rp != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", rp));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "developer-kernel", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The change record could not be saved (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.change_record_could_not_be_saved", "error", ex.Message)); }
                 plan.Nonce = null; o.RecordFile = rec.File;
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, new[] { "kstage", "kburn" }, () => con.Simulated || Gate.DeveloperWrites, Gate.DeveloperText);
                 rec.State("writing"); con.Card("writing");
                 var st = con.DevStep("kstage", auth, new[] { plan.Size.ToString(CultureInfo.InvariantCulture), plan.WantMd5 }, plan.Image);
-                if (!st.Ok) { rec.State("stopped", st.Problem); o.State = "stopped"; o.Problem = "The console did not accept the image (" + st.Problem + "). Nothing was written."; return o; }
+                if (!st.Ok) { rec.State("stopped", st.Problem); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_did_not_accept_the_image", "problem", global::CcsBackup.L10n.Msg.Reason(st.Problem)); return o; }
                 var r = con.DevStep("kburn", auth, new[] { plan.NowMd5, plan.WantMd5 });
                 rec.Set("result", r.Line ?? r.Problem).Save();
-                if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = "Writing the startup software did not complete or did not read back (" + r.Problem + "). Nothing was written again. Use Console Restore with your restore point (" + plan.Point.DateText + ")."; return o; }
-                o.Done.Add("startup software"); rec.State("changed"); con.Card("done"); o.State = "changed"; return o;
+                if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.developer_engine.writing_the_startup_software_did_not", "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem), "date_text", plan.Point.DateText); return o; }
+                o.Done.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_engine.startup_software")); rec.State("changed"); con.Card("done"); o.State = "changed"; return o;
             }
         }
     }

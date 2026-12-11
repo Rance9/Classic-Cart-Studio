@@ -18,10 +18,10 @@ namespace CcsBackup.Engine
     {
         public string Platform, Region, Board, Compression, Why, Version, RegionFile;   // Version, RegionFile: /etc/clover/VERSION and REGION as recorded (plain text only)
         public bool Ok => Why == null;
-        public string Name => Platform == "snes" ? "SNES Classic system" : Platform == "hvcj" ? "Famicom Mini system" : "NES Classic system";
-        public string RegionName => Region == "jpn" ? "Japan" : Region == "eur" ? "Europe" : "USA";
+        public string Name => Platform == "snes" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.snes_classic_system") : Platform == "hvcj" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.famicom_mini_system") : global::CcsBackup.L10n.Msg.T("workbench.system_image.nes_classic_system");
+        public string RegionName => Region == "jpn" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.japan") : Region == "eur" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.europe") : "USA";
         public string Text => Name + " (" + RegionName + ")";
-        public string DefaultLabel => Platform == "snes" ? "My SNES System" : Platform == "hvcj" ? "My Famicom System" : "My NES System";
+        public string DefaultLabel => Platform == "snes" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.my_snes_system") : Platform == "hvcj" ? global::CcsBackup.L10n.Msg.T("workbench.system_image.my_famicom_system") : global::CcsBackup.L10n.Msg.T("workbench.system_image.my_nes_system");
         public List<string> Notes = new List<string>();
         public JObj ToJson() => new JObj { { "platform", Platform }, { "region", Region }, { "board", Board }, { "compression", Compression }, { "version", Version }, { "region_file", RegionFile }, { "text", Ok ? Text : null } };
     }
@@ -43,29 +43,29 @@ namespace CcsBackup.Engine
         public static SystemImageInfo Identify(string file)
         {
             try { using (var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read)) return Identify(f); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return new SystemImageInfo { Why = "could not be read (" + ex.Message + ")" }; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return new SystemImageInfo { Why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.could_not_be_read", "error", ex.Message) }; }
         }
 
         public static SystemImageInfo Identify(Stream f)
         {
             var r = new SystemImageInfo();
             var head = new byte[8]; f.Position = 0; int got = 0; while (got < 8) { int n = f.Read(head, got, 8 - got); if (n <= 0) break; got += n; }
-            if (got == 8 && Encoding.ASCII.GetString(head) == "ANDROID!") { r.Why = "is a startup software (kernel) file, not a system image. CCS Nucleus starts another system from that system's own image (.hsqs: its decrypted system part, as hakchi's own dump writes it); a kernel file alone cannot start one"; return r; }
+            if (got == 8 && Encoding.ASCII.GetString(head) == "ANDROID!") { r.Why = global::CcsBackup.L10n.Msg.T("workbench.system_image.is_a_startup_software_kernel_file"); return r; }
             SquashFsReader fs;
             try { fs = new SquashFsReader(f); }
-            catch (InvalidDataException ex) { r.Why = "is " + ex.Message + ", so it is not a system image (.hsqs)"; return r; }
+            catch (InvalidDataException ex) { r.Why = global::CcsBackup.L10n.Msg.T("workbench.system_image.is_so_it_is_not_a", "error", ex.Message); return r; }
             r.Compression = fs.CompressionName;
-            if (!fs.CanRead) { r.Why = "uses a compression (" + fs.CompressionName + ") this version cannot read, so which system it is cannot be checked"; return r; }
+            if (!fs.CanRead) { r.Why = global::CcsBackup.L10n.Msg.T("workbench.system_image.uses_a_compression_this_version_cannot", "compression_name", fs.CompressionName); return r; }
             try
             {
                 var clover = fs.Find("/etc/clover");
                 if (clover == null || clover.Type != 1)
                 {
-                    r.Why = fs.Find("/usr/game/version") != null ? "is a Sega Mega Drive / Genesis Mini system, made for another console's hardware: it cannot start on this console"
-                        : "is not a Nintendo Classic console's system (it has no /etc/clover folder)";
+                    r.Why = fs.Find("/usr/game/version") != null ? global::CcsBackup.L10n.Msg.T("workbench.system_image.is_a_sega_mega_drive_genesis")
+                        : global::CcsBackup.L10n.Msg.T("workbench.system_image.is_not_a_nintendo_classic_console");
                     return r;
                 }
-                if (fs.Find("/sbin/init") == null) { r.Why = "has no start program (/sbin/init), so it cannot start a console"; return r; }
+                if (fs.Find("/sbin/init") == null) { r.Why = global::CcsBackup.L10n.Msg.T("workbench.system_image.has_no_start_program_sbin_init"); return r; }
                 r.Board = Cat(fs, "/etc/clover/boardtype");
                 r.Platform = r.Board == "dp-shvc" ? "snes" : "nes";
                 var issue = fs.ReadFile("/etc/issue", Small);
@@ -74,7 +74,7 @@ namespace CcsBackup.Engine
                 r.Region = region == "JPN" ? "jpn" : region == "EUR" ? "eur" : "usa";   // as hakchi: anything else (EUR_USA on a North American NES Classic) is usa
                 r.RegionFile = Plain(region); r.Version = Plain(Cat(fs, "/etc/clover/VERSION"));
             }
-            catch (Exception ex) when (ex is InvalidDataException || ex is NotSupportedException) { r.Why = "could not be read as a system image (" + ex.Message + ")"; return r; }
+            catch (Exception ex) when (ex is InvalidDataException || ex is NotSupportedException) { r.Why = global::CcsBackup.L10n.Msg.T("workbench.system_image.could_not_be_read_as_a", "error", ex.Message); return r; }
             r.Notes = NotesOn(r, ConsoleModels.Nes);
             return r;
         }
@@ -89,11 +89,11 @@ namespace CcsBackup.Engine
             bool hostSnes = host != null && host == ConsoleModels.Snes;
             if (r.Platform == "snes" && !hostSnes)
             {
-                n.Add("Its games use the X, Y, L and R buttons, which the NES Classic controller does not have: connect an SNES Classic controller to play them.");
-                n.Add("hakchi keeps this system's HOME menu saves apart from the NES Classic system's: it swaps them at each start, so neither system's saves replace the other's.");
+                n.Add(global::CcsBackup.L10n.Msg.T("workbench.system_image.its_games_use_the_x_y"));
+                n.Add(global::CcsBackup.L10n.Msg.T("workbench.system_image.hakchi_keeps_this_system_s_home"));
             }
             else if (r.Platform == "nes" && hostSnes)
-                n.Add("hakchi keeps this system's HOME menu saves apart from the SNES Classic system's: it swaps them at each start, so neither system's saves replace the other's.");
+                n.Add(global::CcsBackup.L10n.Msg.T("workbench.system_image.hakchi_keeps_this_system_s_home_menu_saves"));
             return n;
         }
     }

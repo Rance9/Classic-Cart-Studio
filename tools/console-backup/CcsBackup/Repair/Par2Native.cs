@@ -44,7 +44,7 @@ namespace CcsBackup.Repair
     public static class Par2Native
     {
         public const string AbiDataName = "CcsNativeHost.Abi";
-        public const string NotHostedText = "Parity protection (PAR2) needs the standalone CCS Console Workbench or Classic Cart Studio for Windows with its parity library (ccs-par2.dll).";
+        public static string NotHostedText => global::CcsBackup.L10n.Msg.T("workbench.par2_native.parity_protection_par2_needs_the_standalone");
         public const string DllName = "ccs-par2.dll";
         const ulong Magic = 0x3154534f48534343UL;   // "CCSHOST1"
         const uint AbiVersion = 1;
@@ -89,16 +89,16 @@ namespace CcsBackup.Repair
             try
             {
                 // version 2 appended the HOME renderer after these fields (HomeRenderNative reads them); the parity part is unchanged
-                if ((ulong)Marshal.ReadInt64(t, 0) != Magic || (uint)Marshal.ReadInt32(t, 8) < AbiVersion) { whyNot = NotHostedText + " (this host's parity interface is a different version)"; return null; }
+                if ((ulong)Marshal.ReadInt64(t, 0) != Magic || (uint)Marshal.ReadInt32(t, 8) < AbiVersion) { whyNot = global::CcsBackup.L10n.Msg.T("workbench.par2_native.this_host_s_parity_interface_is", "not_hosted_text", NotHostedText); return null; }
                 int p = IntPtr.Size;
                 if ((uint)Marshal.ReadInt32(t, 12) < 24 + 6 * p || (uint)Marshal.ReadInt32(t, 16) != Marshal.SizeOf(typeof(NativeReport)))
-                { whyNot = NotHostedText + " (this host's parity interface has a different layout)"; return null; }
+                { whyNot = global::CcsBackup.L10n.Msg.T("workbench.par2_native.this_host_s_parity_interface_has", "not_hosted_text", NotHostedText); return null; }
                 IntPtr F(int i) => Marshal.ReadIntPtr(t, 24 + i * p);
                 var a = new Abi
                 {
                     Table = t, FromLibrary = lib, HostVersion = Marshal.PtrToStringUni(F(0)), HostArch = Marshal.PtrToStringUni(F(1)), Par2Version = Marshal.PtrToStringUni(F(2)),
                 };
-                if (F(3) == IntPtr.Zero || F(4) == IntPtr.Zero || F(5) == IntPtr.Zero) { whyNot = NotHostedText + " (this host was built without parity)"; return null; }
+                if (F(3) == IntPtr.Zero || F(4) == IntPtr.Zero || F(5) == IntPtr.Zero) { whyNot = global::CcsBackup.L10n.Msg.T("workbench.par2_native.this_host_was_built_without_parity", "not_hosted_text", NotHostedText); return null; }
                 a.Create = (CreateFn)Marshal.GetDelegateForFunctionPointer(F(3), typeof(CreateFn));
                 a.Verify = (VerifyFn)Marshal.GetDelegateForFunctionPointer(F(4), typeof(VerifyFn));
                 a.Repair = (RepairFn)Marshal.GetDelegateForFunctionPointer(F(5), typeof(RepairFn));
@@ -167,7 +167,8 @@ namespace CcsBackup.Repair
             {
                 Status = (Par2Status)nr.status, LibraryResult = nr.library_result, BlockSize = nr.block_size, SourceBlocks = nr.source_blocks,
                 RecoveryBlocks = nr.recovery_blocks, RecoveryFiles = nr.recovery_files, DamagedBlocks = nr.damaged_blocks, AvailableBlocks = nr.available_blocks,
-                SourceBytes = (long)nr.source_bytes, ParityBytes = (long)nr.parity_bytes, Message = nr.message ?? "",
+                // the library writes English: its report is shown in this program's words (workbench.par2_library.*)
+                SourceBytes = (long)nr.source_bytes, ParityBytes = (long)nr.parity_bytes, Message = global::CcsBackup.L10n.Msg.Reason(nr.message ?? ""),
             };
         }
 
@@ -210,7 +211,7 @@ namespace CcsBackup.Repair
             int failed = 0;
             void Line(string json) { output.WriteLine(json); output.Flush(); }
             void Check(string name, bool ok, string detail) { if (!ok) failed++; Line("{\"check\":\"" + name + "\",\"ok\":" + (ok ? "true" : "false") + ",\"detail\":\"" + Esc(detail) + "\"}"); }
-            string R(Par2Report r) => r.Status + " | " + r.Message + " | blocks " + r.SourceBlocks + " x " + r.BlockSize + ", recovery " + r.RecoveryBlocks + ", damaged " + r.DamagedBlocks + ", parity bytes " + r.ParityBytes;
+            string R(Par2Report r) => global::CcsBackup.L10n.Msg.T("workbench.par2_native.blocks_x_recovery_damaged_parity_bytes", "status", r.Status, "error", r.Message, "source_blocks", r.SourceBlocks.ToString(), "block_size", r.BlockSize.ToString(), "recovery_blocks", r.RecoveryBlocks.ToString(), "damaged_blocks", r.DamagedBlocks.ToString(), "parity_bytes", r.ParityBytes.ToString());
 
             var proc = Process.GetCurrentProcess();
             Line("{\"process_image\":\"" + Esc(proc.MainModule.FileName) + "\",\"entry_assembly_null\":" + (System.Reflection.Assembly.GetEntryAssembly() == null ? "true" : "false") +
@@ -219,13 +220,13 @@ namespace CcsBackup.Repair
                  "\",\"target_framework\":\"" + Esc(AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName ?? "(none)") +
                  "\",\"legacy_path_handling\":" + Switch("Switch.System.IO.UseLegacyPathHandling") + ",\"block_long_paths\":" + Switch("Switch.System.IO.BlockLongPaths") + "}");
             var byData = abi.Value?.Table ?? IntPtr.Zero; var byExport = TableByExport();
-            Check("abi-appdomain-data", Available, Available ? "table 0x" + byData.ToString("x") + ", host " + HostVersion + " " + HostArchitecture + ", " + LibraryVersion : UnavailableReason);
-            if (FromLibrary) Check("abi-library-cross-check", byData == TableFromAppLibrary(), "the table from " + DllName + " beside the app (no native host in this process)");
-            else Check("abi-export-cross-check", byExport != IntPtr.Zero && byExport == byData, "export table 0x" + byExport.ToString("x"));
+            Check("abi-appdomain-data", Available, Available ? global::CcsBackup.L10n.Msg.T("workbench.par2_native.table_0x_host", "by_data", byData.ToString("x"), "host_version", HostVersion, "host_architecture", HostArchitecture, "library_version", LibraryVersion) : UnavailableReason);
+            if (FromLibrary) Check("abi-library-cross-check", byData == TableFromAppLibrary(), global::CcsBackup.L10n.Msg.T("workbench.par2_native.table_from_beside_the_app_no", "dll_name", DllName));
+            else Check("abi-export-cross-check", byExport != IntPtr.Zero && byExport == byData, global::CcsBackup.L10n.Msg.T("workbench.par2_native.export_table_0x", "by_export", byExport.ToString("x")));
             if (!Available) return 1;
 
-            if (string.IsNullOrEmpty(folder) || !Path.IsPathRooted(folder)) { Check("folder", false, "give a full path to a new or empty folder"); return 2; }
-            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) { Check("folder-empty", false, folder + " is not empty"); return 1; }
+            if (string.IsNullOrEmpty(folder) || !Path.IsPathRooted(folder)) { Check("folder", false, global::CcsBackup.L10n.Msg.T("workbench.par2_native.give_a_full_path_to_a")); return 2; }
+            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) { Check("folder-empty", false, global::CcsBackup.L10n.Msg.T("workbench.par2_native.is_not_empty", "folder", folder)); return 1; }
             Directory.CreateDirectory(folder);
             string data = Path.Combine(folder, "protected.zip"), par2 = data + ".par2", rebuilt = Path.Combine(folder, "rebuilt.zip");
             if (sizeBytes < 100_000) sizeBytes = 100_000;
@@ -238,12 +239,12 @@ namespace CcsBackup.Repair
             Check("create", c.Ok && File.Exists(par2) && c.RecoveryBlocks > 0, R(c) + " | " + sw.ElapsedMilliseconds + " ms | stages " + string.Join(">", stages));
             var files = Directory.GetFiles(folder, "protected.zip*.par2").Select(Path.GetFileName).OrderBy(n => n).ToArray();
             Check("create-files", files.Length == 2 && c.ParityBytes == files.Sum(f => new FileInfo(Path.Combine(folder, f)).Length), string.Join(", ", files));
-            Check("create-refuses-existing", Create(data, par2, redundancyPercent).Status == Par2Status.BadArgument, "a second create into the same names");
+            Check("create-refuses-existing", Create(data, par2, redundancyPercent).Status == Par2Status.BadArgument, global::CcsBackup.L10n.Msg.T("workbench.par2_native.second_create_into_the_same_names"));
 
             stages.Clear(); sw.Restart();
             var v = Verify(par2, data, 0, (s, p) => { var k = s.ToString(); if (stages.Count == 0 || stages[stages.Count - 1] != k) stages.Add(k); });
             Check("verify-intact", v.Status == Par2Status.Ok && v.DamagedBlocks == 0, R(v) + " | " + sw.ElapsedMilliseconds + " ms | stages " + string.Join(">", stages));
-            Check("repair-not-needed", Repair(par2, data, rebuilt).Status == Par2Status.NotNeeded && !File.Exists(rebuilt), "intact data: nothing written");
+            Check("repair-not-needed", Repair(par2, data, rebuilt).Status == Par2Status.NotNeeded && !File.Exists(rebuilt), global::CcsBackup.L10n.Msg.T("workbench.par2_native.intact_data_nothing_written"));
 
             // damage three separate regions (fewer damaged blocks than recovery blocks)
             using (var f = new FileStream(data, FileMode.Open, FileAccess.ReadWrite))
@@ -255,23 +256,23 @@ namespace CcsBackup.Repair
             stages.Clear(); sw.Restart();
             var rep = Repair(par2, data, rebuilt, 0, (s, p) => { var k = s.ToString(); if (stages.Count == 0 || stages[stages.Count - 1] != k) stages.Add(k); });
             Check("repair-to-new-file", rep.Ok && File.Exists(rebuilt), R(rep) + " | " + sw.ElapsedMilliseconds + " ms | stages " + string.Join(">", stages));
-            Check("repaired-hash-matches-original", File.Exists(rebuilt) && Sha(rebuilt) == original, "original " + original + ", rebuilt " + (File.Exists(rebuilt) ? Sha(rebuilt) : "missing"));
-            Check("damaged-input-unchanged", Sha(data) == damaged && File.GetLastWriteTimeUtc(data) == damagedTime, "the damaged file was only read");
+            Check("repaired-hash-matches-original", File.Exists(rebuilt) && Sha(rebuilt) == original, global::CcsBackup.L10n.Msg.T("workbench.par2_native.original_rebuilt_missing", "exists", (File.Exists(rebuilt) ? "yes" : "no"), "original", original, "sha", (File.Exists(rebuilt)) ? (object)(Sha(rebuilt)) : null));
+            Check("damaged-input-unchanged", Sha(data) == damaged && File.GetLastWriteTimeUtc(data) == damagedTime, global::CcsBackup.L10n.Msg.T("workbench.par2_native.damaged_file_was_only_read"));
             Check("no-leftovers", Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).OrderBy(n => n).SequenceEqual(new[] { "protected.zip", "protected.zip.par2", files[1], "rebuilt.zip" }.OrderBy(n => n)),
                   string.Join(", ", Directory.GetFileSystemEntries(folder).Select(Path.GetFileName)));
-            Check("repair-refuses-existing-output", Repair(par2, data, rebuilt).Status == Par2Status.BadArgument, "the output name already exists");
+            Check("repair-refuses-existing-output", Repair(par2, data, rebuilt).Status == Par2Status.BadArgument, global::CcsBackup.L10n.Msg.T("workbench.par2_native.output_name_already_exists"));
 
             // too much damage for the parity
             var heavy = Path.Combine(folder, "heavy.zip");
             Synthetic(heavy, sizeBytes, true);
             var hc = Create(heavy, heavy + ".par2", 5);
             var hv = Verify(heavy + ".par2", heavy);
-            Check("verify-not-repairable", hc.Ok && hv.Status == Par2Status.Ok, "parity made after the change is intact: " + R(hv));
+            Check("verify-not-repairable", hc.Ok && hv.Status == Par2Status.Ok, global::CcsBackup.L10n.Msg.T("workbench.par2_native.parity_made_after_the_change_is", "r", R(hv)));
             using (var f = new FileStream(heavy, FileMode.Open, FileAccess.ReadWrite)) for (long at = 0; at < sizeBytes; at += 2048) { f.Position = at; f.WriteByte(0); }
             var hn = Verify(heavy + ".par2", heavy);
             Check("verify-reports-not-repairable", hn.Status == Par2Status.DamagedNotRepairable, R(hn));
             Check("repair-not-repairable-writes-nothing", Repair(heavy + ".par2", heavy, Path.Combine(folder, "heavy-rebuilt.zip")).Status == Par2Status.DamagedNotRepairable
-                  && !File.Exists(Path.Combine(folder, "heavy-rebuilt.zip")) && !Directory.GetDirectories(folder).Any(), "no output, no working folder");
+                  && !File.Exists(Path.Combine(folder, "heavy-rebuilt.zip")) && !Directory.GetDirectories(folder).Any(), global::CcsBackup.L10n.Msg.T("workbench.par2_native.no_output_no_working_folder"));
 
             // cancel: during create (the token fires at the first progress report) and before verify
             var cancelData = Path.Combine(folder, "cancel.zip"); Synthetic(cancelData, sizeBytes, false);
@@ -283,9 +284,9 @@ namespace CcsBackup.Repair
             using (var cts = new CancellationTokenSource())
             {
                 cts.Cancel();
-                Check("cancel-verify", Verify(par2, data, 0, null, cts.Token).Status == Par2Status.Canceled, "canceled before it started");
+                Check("cancel-verify", Verify(par2, data, 0, null, cts.Token).Status == Par2Status.Canceled, global::CcsBackup.L10n.Msg.T("workbench.par2_native.canceled_before_it_started"));
             }
-            Check("wrong-name-refused", Verify(par2, cancelData).Status == Par2Status.BadArgument, "a file not named as recorded");
+            Check("wrong-name-refused", Verify(par2, cancelData).Status == Par2Status.BadArgument, global::CcsBackup.L10n.Msg.T("workbench.par2_native.file_not_named_as_recorded"));
             Line("{\"selftest\":\"" + (failed == 0 ? "passed" : "failed") + "\",\"failed\":" + failed + ",\"peak_working_set\":" + Process.GetCurrentProcess().PeakWorkingSet64 + "}");
             return failed == 0 ? 0 : 1;
         }

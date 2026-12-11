@@ -66,28 +66,28 @@ namespace CcsBackup
         public const bool StorageRawReads = true;    // reading a connected USB drive or SD card whole, for a whole drive image: open in this version
         public const bool StorageDiskWrites = true;  // writing a whole drive image back onto a connected USB drive or SD card: open in this version
         public const bool CommunityWrites = true;    // installing, updating or removing a listed community mod on a real console: open in this version
-        public const string SessionsText = "Connecting to a real console is not available in this version.";
-        public const string RestoreText = "Restoring a real console is not available in this version.";
-        public const string PreparationText = "Preparing a real console is not available in this version.";
-        public const string ReturnText = "Returning a real console to its original software is not available in this version.";
-        public const string RescueText = "Repairing a real console's startup stages is not available in this version.";
-        public const string ExpertText = "Changing files on a real console is not available in this version.";
-        public const string DeveloperText = "Developer changes to a real console are not available in this version.";
-        public const string DeveloperTestBootText = "Starting a startup image in a real console's memory is not available in this version.";
-        public const string ComposerText = "Composing a real console is not available in this version.";
-        public const string CleanupText = "Removing or putting back pictures on a real console is not available in this version.";
-        public const string MethodText = "Removing or changing CCS Mod or CCS Nucleus on a real console is not available in this version.";
-        public const string FirmwareText = "Adding or removing a system image on a real console is not available in this version.";
-        public const string DriverText = "Setting up or removing the USB driver on this PC is not available in this version.";
-        public const string StorageRawText = "Copying a connected USB drive or SD card as a whole drive image is not available in this version.";
-        public const string StorageDiskText = "Writing a whole drive image back onto a connected USB drive or SD card is not available in this version.";
-        public const string CommunityText = "Installing, updating or removing community mods on a real console is not available in this version.";
+        public static string SessionsText => global::CcsBackup.L10n.Msg.T("workbench.gate.connecting_to_a_real_console_is");
+        public static string RestoreText => global::CcsBackup.L10n.Msg.T("workbench.gate.restoring_a_real_console_is_not");
+        public static string PreparationText => global::CcsBackup.L10n.Msg.T("workbench.gate.preparing_a_real_console_is_not");
+        public static string ReturnText => global::CcsBackup.L10n.Msg.T("workbench.gate.returning_a_real_console_to_its");
+        public static string RescueText => global::CcsBackup.L10n.Msg.T("workbench.gate.repairing_a_real_console_s_startup");
+        public static string ExpertText => global::CcsBackup.L10n.Msg.T("workbench.gate.changing_files_on_a_real_console");
+        public static string DeveloperText => global::CcsBackup.L10n.Msg.T("workbench.gate.developer_changes_to_a_real_console");
+        public static string DeveloperTestBootText => global::CcsBackup.L10n.Msg.T("workbench.gate.starting_a_startup_image_in_a");
+        public static string ComposerText => global::CcsBackup.L10n.Msg.T("workbench.gate.composing_a_real_console_is_not");
+        public static string CleanupText => global::CcsBackup.L10n.Msg.T("workbench.gate.removing_or_putting_back_pictures_on");
+        public static string MethodText => global::CcsBackup.L10n.Msg.T("workbench.gate.removing_or_changing_ccs_mod_or");
+        public static string FirmwareText => global::CcsBackup.L10n.Msg.T("workbench.gate.adding_or_removing_a_system_image");
+        public static string DriverText => global::CcsBackup.L10n.Msg.T("workbench.gate.setting_up_or_removing_the_usb");
+        public static string StorageRawText => global::CcsBackup.L10n.Msg.T("workbench.gate.copying_a_connected_usb_drive_or");
+        public static string StorageDiskText => global::CcsBackup.L10n.Msg.T("workbench.gate.writing_a_whole_drive_image_back");
+        public static string CommunityText => global::CcsBackup.L10n.Msg.T("workbench.gate.installing_updating_or_removing_community_mods");
     }
 
     public sealed class GateClosedException : Exception
     {
         /// <summary>the boundary's own sentence, as a window shows it</summary>
         public readonly string Text;
-        public GateClosedException(string text, string what) : base(text + " (" + what + ": closed in code)") { Text = text; }
+        public GateClosedException(string text, string what) : base(global::CcsBackup.L10n.Msg.T("workbench.gate.closed_in_code", "text", text, "what", what)) { Text = text; }
     }
 }

@@ -25,9 +25,9 @@ namespace CcsBackup.Engine
             {
                 var file = req.S("catalog");
                 if (file == null) return CommunityCatalog.Shipping();
-                if (!con.Simulated) return (null, "A real console uses only the community catalog this copy of Workbench carries.");
+                if (!con.Simulated) return (null, global::CcsBackup.L10n.Msg.T("workbench.worker_host_community.real_console_uses_only_the_community"));
                 try { return (CommunityCatalog.Parse(File.ReadAllBytes(file)), null); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is CommunityCatalogException) { return (null, "The catalog file cannot be used (" + ex.Message + ")."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is CommunityCatalogException) { return (null, global::CcsBackup.L10n.Msg.T("workbench.worker_host_community.catalog_file_cannot_be_used", "error", ex.Message)); }
             }
 
             static List<string> Ids(Dictionary<string, object> c, string k) => (c.A(k) ?? new List<object>()).OfType<string>().Where(x => x.Length <= 48).Distinct().Take(32).ToList();
@@ -50,10 +50,10 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "community-plan" }, { "plan", plan.ToJson() } });
                 Dictionary<string, object> k = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out k, 500)) { if (k == null || k.S("cmd") == "community-confirm" || k.S("cmd") == "quit") break; } }
-                if (k == null || k.S("cmd") != "community-confirm") { Send(Result("canceled", "Nothing was changed.").Set("protective", plan.ProtectivePath)); AfterOperation(con); return 0; }
+                if (k == null || k.S("cmd") != "community-confirm") { Send(Result("canceled", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3")).Set("protective", plan.ProtectivePath)); AfterOperation(con); return 0; }
                 var o = CommunityEngine.Execute(con, plan, k.S("digest"), k.S("nonce"), ctx, k.B("storage_confirmed"));
                 Send(Result(o.State, o.Problem).Set("done", o.Done).Set("record", o.RecordFile).Set("protective", plan.ProtectivePath).Set("storage_backup", plan.Storage?.Path).Set("recovery_set", o.RecoverySetRecord)
-                    .Set("applies", o.Ok ? "at the console's next normal start" : null).Set("ui_gone", uiGone));
+                    .Set("applies", o.Ok ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal_start") : null).Set("ui_gone", uiGone));
                 AfterOperation(con); return o.Ok ? 0 : 1;
             }
         }

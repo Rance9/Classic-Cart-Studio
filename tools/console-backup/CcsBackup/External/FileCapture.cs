@@ -45,7 +45,7 @@ namespace CcsBackup.External
 
     public static class FileCapture
     {
-        static readonly string[] SystemFolders = { "System Volume Information", "$RECYCLE.BIN" };
+        static readonly string[] SystemFolders = { global::CcsBackup.L10n.Msg.T("workbench.file_capture.system_volume_information"), "$RECYCLE.BIN" };
 
         static string Win(string rel) => rel == "/" ? "\\" : rel.Replace('/', '\\');
 
@@ -58,7 +58,7 @@ namespace CcsBackup.External
             using (var h = Open(plan.RootLong + "\\", null, null))
             {
                 plan.RootFinal = NativeFiles.FinalPath(h)?.TrimEnd('\\');
-                if ((NativeFiles.Of(h).Attributes & 0x400) != 0) throw new StorageRefusedException("The chosen folder is a link to somewhere else. Choose the folder it points to instead.");
+                if ((NativeFiles.Of(h).Attributes & 0x400) != 0) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.chosen_folder_is_a_link_to"));
             }
             var sel = (folders == null || folders.Count == 0 ? new List<string> { "/" } : folders.Select(Norm).ToList()).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.Ordinal).ToList();
             sel = sel.Where(f => !sel.Any(o => o != f && (o == "/" || f.StartsWith(o + "/", StringComparison.OrdinalIgnoreCase)))).ToList();
@@ -77,8 +77,8 @@ namespace CcsBackup.External
                         using (var h = Open(plan.RootLong + Win(acc), plan.RootFinal, acc))
                         {
                             var st = NativeFiles.Of(h);
-                            if ((st.Attributes & 0x400) != 0) throw new StorageRefusedException("The chosen folder " + acc + " is a link to somewhere else; links are not followed. Choose the folder it points to instead.");
-                            if ((st.Attributes & 0x10) == 0) throw new StorageRefusedException("The chosen folder " + acc + " is not a folder.");
+                            if ((st.Attributes & 0x400) != 0) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.chosen_folder_is_a_link_to_somewhere_else", "acc", acc));
+                            if ((st.Attributes & 0x10) == 0) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.chosen_folder_is_not_a_folder", "acc", acc));
                             plan.Items.Add(new PlanItem { Rel = acc, Name = p, Kind = "folder", Created = st.Created, Accessed = st.Accessed, Modified = st.Modified, Changed = st.Changed, Attributes = st.Attributes, WindowsName = Words.WindowsSafe(p) });
                         }
                     }
@@ -91,13 +91,13 @@ namespace CcsBackup.External
                     try { using (var h = Open(plan.RootLong + Win(dir), plan.RootFinal, dir)) kids = NativeFiles.List(h); }
                     catch (StorageRefusedException) { throw; }
                     catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is UnauthorizedAccessException || ex is LinkException)
-                    { plan.Problems.Add((dir, "the folder could not be listed (" + ex.Message.TrimEnd('.') + ")")); continue; }
+                    { plan.Problems.Add((dir, global::CcsBackup.L10n.Msg.T("workbench.file_capture.folder_could_not_be_listed", "message", ex.Message.TrimEnd('.')))); continue; }
                     var subs = new List<string>();
                     foreach (var k in kids.OrderBy(x => x.Name, StringComparer.Ordinal))
                     {
                         var rel = (dir == "/" ? "" : dir) + "/" + k.Name;
-                        if (volumeRoot && dir == "/" && !includeSystemFolders && SystemFolders.Contains(k.Name, StringComparer.OrdinalIgnoreCase)) { plan.Omitted.Add((rel, "Windows' own system folder (left out unless asked for)")); continue; }
-                        if (plan.Items.Count >= ExternalFormat.MaxEntries) throw new StorageRefusedException("The selection holds more than " + Words.N(ExternalFormat.MaxEntries) + " files and folders, more than one backup can list. Choose fewer folders, or back the drive up in parts.");
+                        if (volumeRoot && dir == "/" && !includeSystemFolders && SystemFolders.Contains(k.Name, StringComparer.OrdinalIgnoreCase)) { plan.Omitted.Add((rel, global::CcsBackup.L10n.Msg.T("workbench.file_capture.windows_own_system_folder_left_out"))); continue; }
+                        if (plan.Items.Count >= ExternalFormat.MaxEntries) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.selection_holds_more_than_files_and", "files", Words.N(ExternalFormat.MaxEntries)));
                         if (!seen.Add(rel)) continue;
                         var it = new PlanItem { Rel = rel, Name = k.Name, Size = k.IsFolder ? 0 : k.Size, Created = k.Created, Accessed = k.Accessed, Modified = k.Modified, Changed = k.Changed, Attributes = k.Attributes, EaSize = k.EaSize, WindowsName = Words.WindowsSafe(k.Name) };
                         if (k.IsLink) { it.Kind = "link"; it.Size = 0; plan.Links++; }
@@ -119,7 +119,7 @@ namespace CcsBackup.External
             var p = (f ?? "/").Replace('\\', '/').Trim();
             if (!p.StartsWith("/")) p = "/" + p;
             p = p.TrimEnd('/'); if (p.Length == 0) return "/";
-            if (p.Split('/').Skip(1).Any(x => x.Length == 0 || x == "." || x == "..")) throw new StorageRefusedException("A chosen folder's path is not valid: " + f);
+            if (p.Split('/').Skip(1).Any(x => x.Length == 0 || x == "." || x == "..")) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.chosen_folder_s_path_is_not", "value", f));
             return p;
         }
 
@@ -135,7 +135,7 @@ namespace CcsBackup.External
                 {
                     var fp = NativeFiles.FinalPath(h)?.TrimEnd('\\');
                     var want = rootFinal + (rel == "/" ? "" : rel.Replace('/', '\\'));
-                    if (fp != null && !string.Equals(fp, want, StringComparison.OrdinalIgnoreCase)) throw new LinkException("it is reached through a link to somewhere else, so it is not read");
+                    if (fp != null && !string.Equals(fp, want, StringComparison.OrdinalIgnoreCase)) throw new LinkException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_is_reached_through_a_link"));
                 }
                 return h;
             }
@@ -195,7 +195,7 @@ namespace CcsBackup.External
             if (it.EaSize > 0) j.Set("ea_bytes", (long)it.EaSize);
             if (!it.WindowsName) j.Set("windows_name", false);
             if (it.CaseTwin != null) j.Set("case_twin", it.CaseTwin);
-            if (it.Kind == "link") j.Set("note", "a link (junction or symbolic link): listed, not followed or copied");
+            if (it.Kind == "link") j.Set("note", global::CcsBackup.L10n.Msg.T("workbench.file_capture.link_junction_or_symbolic_link_listed"));
             return j;
         }
 
@@ -206,21 +206,21 @@ namespace CcsBackup.External
             string problem = null, state = "ok"; long wrote = 0; var buf = new byte[Streams.Buffer];
             using (var sha = FastHash.Sha256())
             {
-                void Put(byte[] b, int n) { sha.TransformBlock(b, 0, n, null, 0); sink.Write(b, 0, n); wrote += n; c.Done += n; opt.Say("read", "Copying " + it.Rel + "...", c.Done, c.Total); }
+                void Put(byte[] b, int n) { sha.TransformBlock(b, 0, n, null, 0); sink.Write(b, 0, n); wrote += n; c.Done += n; opt.Say("read", global::CcsBackup.L10n.Msg.T("workbench.file_capture.copying", "rel", it.Rel), c.Done, c.Total); }
                 try
                 {
                     using (var h = NativeFiles.OpenFile(plan.RootLong + Win(it.Rel), out bool shared))
                     {
                         var fp = NativeFiles.FinalPath(h)?.TrimEnd('\\');
-                        if (plan.RootFinal != null && fp != null && !string.Equals(fp, plan.RootFinal + Win(it.Rel), StringComparison.OrdinalIgnoreCase)) throw new LinkException("it is reached through a link to somewhere else, so it was not read");
+                        if (plan.RootFinal != null && fp != null && !string.Equals(fp, plan.RootFinal + Win(it.Rel), StringComparison.OrdinalIgnoreCase)) throw new LinkException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_is_reached_through_a_link_to_somewhere"));
                         var s0 = NativeFiles.Of(h);
-                        if ((s0.Attributes & 0x400) != 0) throw new LinkException("it became a link after the folder was listed, so it was not read");
+                        if ((s0.Attributes & 0x400) != 0) throw new LinkException(global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_became_a_link_after_the"));
                         // the file as it is when it is opened is what is copied: its own size, times and attributes (a folder's listing can
                         // lag behind a file that was just changed, so only a different SIZE, which the pack's plan depends on, counts here)
-                        if (s0.Size != it.Size) { state = "changed"; problem = "its size changed between the listing and the copy (" + Words.N(it.Size) + " then, " + Words.N(s0.Size) + " now)"; }
+                        if (s0.Size != it.Size) { state = "changed"; problem = global::CcsBackup.L10n.Msg.T("workbench.file_capture.its_size_changed_between_the_listing", "n", Words.N(it.Size), "n_2", Words.N(s0.Size)); }
                         row.Set("attributes", (long)s0.Attributes);
                         row.Set("times", new JObj { { "created", s0.Created }, { "modified", s0.Modified }, { "accessed", it.Accessed }, { "changed", s0.Changed } });
-                        if (shared) row.Set("in_use", "another program had it open for writing while it was read");
+                        if (shared) row.Set("in_use", global::CcsBackup.L10n.Msg.T("workbench.file_capture.another_program_had_it_open_for"));
                         using (var f = new FileStream(h, FileAccess.Read, 1 << 16))
                         {
                             bool first = true;
@@ -228,19 +228,19 @@ namespace CcsBackup.External
                             {
                                 if (opt.Cancelled()) throw new OperationCanceledException();
                                 int n = f.Read(buf, 0, (int)Math.Min(buf.Length, it.Size - wrote));
-                                if (n <= 0) { state = "changed"; problem = "it became shorter while it was read (" + Words.N(wrote) + " of " + Words.N(it.Size) + " bytes)"; break; }
+                                if (n <= 0) { state = "changed"; problem = global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_became_shorter_while_it_was", "n", Words.N(wrote), "bytes", Words.N(it.Size)); break; }
                                 Put(buf, n);
                                 if (first) { first = false; opt.DuringFile?.Invoke(it.Rel); }
                             }
                             // the same handle asked again after the read (the stream owns the handle: asked before it is closed)
                             var s1 = NativeFiles.Of(h);
-                            if (s1.Size != s0.Size || s1.Modified != s0.Modified || s1.Changed != s0.Changed) { state = "changed"; problem = "it changed while it was read"; }
+                            if (s1.Size != s0.Size || s1.Modified != s0.Modified || s1.Changed != s0.Changed) { state = "changed"; problem = global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_changed_while_it_was_read"); }
                         }
                     }
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is UnauthorizedAccessException || ex is LinkException)
-                { state = "unreadable"; problem = "it could not be read (" + ex.Message.TrimEnd('.') + ")" + (wrote > 0 ? " after " + Words.N(wrote) + " bytes" : ""); }
+                { state = "unreadable"; problem = global::CcsBackup.L10n.Msg.T("workbench.file_capture.it_could_not_be_read", "wrote", (wrote > 0 ? "yes" : "no"), "message", ex.Message.TrimEnd('.'), "bytes", (wrote > 0) ? (object)(Words.N(wrote)) : null); }
                 // the planned size always: what could not be read is zeros, so every later file keeps its recorded place
                 Array.Clear(buf, 0, buf.Length);
                 while (wrote < it.Size) Put(buf, (int)Math.Min(buf.Length, it.Size - wrote));

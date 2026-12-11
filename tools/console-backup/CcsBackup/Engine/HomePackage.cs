@@ -53,8 +53,8 @@ namespace CcsBackup.Engine
             ["items"] = new object[] { new Dictionary<string, object> { ["category"] = "home", ["label"] = "CCS HOME", ["files"] = p.Files.Select(f => (object)new Dictionary<string, object> { ["bytes"] = f.Size }).ToArray() } },
         };
 
-        public static string StepLabel(string s) => s == "hput" ? "CCS HOME's package sent to the console and checked there (the HOME in use stays until the switch)"
-            : s.StartsWith("hdrop:", StringComparison.Ordinal) ? "An earlier CCS HOME version removed (" + s.Substring(6) + "), after the new one is in use and read back" : "CCS HOME switched to the new package";
+        public static string StepLabel(string s) => s == "hput" ? global::CcsBackup.L10n.Msg.T("workbench.home_package.ccs_home_s_package_sent_to")
+            : s.StartsWith("hdrop:", StringComparison.Ordinal) ? global::CcsBackup.L10n.Msg.T("workbench.home_package.earlier_ccs_home_version_removed_after", "value", s.Substring(6)) : global::CcsBackup.L10n.Msg.T("workbench.home_package.ccs_home_switched_to_the_new");
 
         /// <summary>CCS HOME's layout: CCS Mod provides CCS HOME (its leave item, Choose Another Menu, goes to CCS Nucleus's chooser when it is installed, else to Original Menu)</summary>
         public const string ModLayout = "mod";
@@ -69,7 +69,7 @@ namespace CcsBackup.Engine
         public static HomePackage Folder(string dir, string layout)
         {
             string mf = Path.Combine(dir ?? "", "MANIFEST.json");
-            if (string.IsNullOrEmpty(dir) || !File.Exists(mf)) throw new HomePackageException("The HOME package folder has no MANIFEST.json.");
+            if (string.IsNullOrEmpty(dir) || !File.Exists(mf)) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_folder_has_no_manifest"));
             var full = Path.GetFullPath(dir);
             return Parse(File.ReadAllBytes(mf), f => { var p = Path.GetFullPath(Path.Combine(full, f.Rel.Replace('/', Path.DirectorySeparatorChar))); return p.StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(p) ? File.ReadAllBytes(p) : null; }, full, layout);
         }
@@ -77,11 +77,11 @@ namespace CcsBackup.Engine
         static HomePackage Parse(byte[] manifest, Func<Entry, byte[]> reader, string origin, string layout)
         {
             Dictionary<string, object> m;
-            try { m = Json.Parse(Encoding.UTF8.GetString(manifest)); } catch (FormatException) { throw new HomePackageException("The HOME package's MANIFEST.json cannot be read."); }
-            if (m.S("schema") != Schema) throw new HomePackageException("This is not a Classic Cart Studio console package.");
-            if (m.S("layout") != layout) throw new HomePackageException("The HOME package was made for " + (m.S("layout") ?? "another place") + ", not for " + (layout == ModLayout ? "CCS Mod" : layout) + ".");
-            if (m.O("console_paths")?.S("pkg") != "/tmp/ccs/pkg") throw new HomePackageException("The HOME package was made for another place on the console.");
-            var fs = m.O("files"); if (fs == null || fs.Count == 0 || fs.Count > MaxFiles) throw new HomePackageException("The HOME package's file list is missing or too long.");
+            try { m = Json.Parse(Encoding.UTF8.GetString(manifest)); } catch (FormatException) { throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_s_manifest_json_cannot")); }
+            if (m.S("schema") != Schema) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.this_is_not_a_classic_cart"));
+            if (m.S("layout") != layout) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_was_made_for_not", "form", (layout == ModLayout ? "yes" : "no"), "layout", m.S("layout") ?? global::CcsBackup.L10n.Msg.T("workbench.home_package.another_place"), "layout_2", !(layout == ModLayout) ? (object)(layout) : null));
+            if (m.O("console_paths")?.S("pkg") != "/tmp/ccs/pkg") throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_was_made_for_another"));
+            var fs = m.O("files"); if (fs == null || fs.Count == 0 || fs.Count > MaxFiles) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_s_file_list_is"));
             var p = new HomePackage { Layout = layout, Origin = origin, Manifest = manifest, Label = m.S("label") ?? "HOME", Games = (int)m.L("games", 0), Playable = (int)m.L("playable", 0) };
             using (var h = SHA256.Create()) p.ManifestSha256 = Hex.Of(h.ComputeHash(manifest));
             p.Version = p.ManifestSha256.Substring(0, 16);
@@ -89,21 +89,21 @@ namespace CcsBackup.Engine
             foreach (var kv in fs.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 var info = kv.Value as Dictionary<string, object>; var rel = kv.Key;
-                if (!Rel.IsMatch(rel) || rel == "MANIFEST.json" || !seen.Add(rel) || info == null) throw new HomePackageException("The HOME package lists a file it may not carry: " + Display(rel));
+                if (!Rel.IsMatch(rel) || rel == "MANIFEST.json" || !seen.Add(rel) || info == null) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_lists_a_file_it", "rel", Display(rel)));
                 var mode = info.S("mode") ?? "0o644"; var sha = info.S("sha256"); var size = info.L("size");
-                if (mode != "0o644" && mode != "0o755" || mode == "0o755" && !rel.Split('/').Reverse().Skip(1).Contains("bin")) throw new HomePackageException(rel + ": mode " + mode + " is not allowed.");
-                if (!Hex.IsHex(sha, 64) || size < 0 || size > MaxFile) throw new HomePackageException(rel + " is not listed with its size and SHA-256.");
+                if (mode != "0o644" && mode != "0o755" || mode == "0o755" && !rel.Split('/').Reverse().Skip(1).Contains("bin")) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.mode_is_not_allowed", "rel", rel, "mode", mode));
+                if (!Hex.IsHex(sha, 64) || size < 0 || size > MaxFile) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.is_not_listed_with_its_size", "rel", rel));
                 p.Files.Add(new Entry { Rel = rel, Sha256 = sha, Size = size, Mode = mode == "0o755" ? "0755" : "0644" });
             }
             p.Files.Add(new Entry { Rel = "MANIFEST.json", Sha256 = p.ManifestSha256, Size = manifest.LongLength, Mode = "0644" });
             p.TotalBytes = p.Files.Sum(f => f.Size);
-            if (p.TotalBytes > MaxTotal) throw new HomePackageException("The HOME package is larger than the console can hold.");
-            if (!p.Files.Any(f => f.Rel == "bin/ccs-player-armv7" && f.Mode == "0755") || !p.Files.Any(f => f.Rel == "session.json")) throw new HomePackageException("The HOME package has no console player or session.");
+            if (p.TotalBytes > MaxTotal) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_is_larger_than_the"));
+            if (!p.Files.Any(f => f.Rel == "bin/ccs-player-armv7" && f.Mode == "0755") || !p.Files.Any(f => f.Rel == "session.json")) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_has_no_console_player"));
             // the player's saves name its platform, core and core version (gp.h): "fceumm <version>" in the manifest's player record
             var core = (m.O("player")?.S("core") ?? "").Split(' ');
-            if (core.Length != 2 || core[0] != "fceumm" || !Regex.IsMatch(core[1], "^[0-9a-f]{6,40}$")) throw new HomePackageException("The HOME package does not name its game player's core.");
+            if (core.Length != 2 || core[0] != "fceumm" || !Regex.IsMatch(core[1], "^[0-9a-f]{6,40}$")) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_does_not_name_its"));
             p.StateIdentity = new Dictionary<string, string> { { "platform", "linux-armv7" }, { "core", core[0] }, { "core_version", core[1] } };
-            p.read = rel => { var f = p.Files.First(x => x.Rel == rel); if (rel == "MANIFEST.json") return manifest; var b = reader(f); if (b == null || b.LongLength != f.Size) throw new HomePackageException(rel + " is missing from the HOME package."); using (var h = SHA256.Create()) if (Hex.Of(h.ComputeHash(b)) != f.Sha256) throw new HomePackageException(rel + " differs from the HOME package's list."); return b; };
+            p.read = rel => { var f = p.Files.First(x => x.Rel == rel); if (rel == "MANIFEST.json") return manifest; var b = reader(f); if (b == null || b.LongLength != f.Size) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.is_missing_from_the_home_package", "rel", rel)); using (var h = SHA256.Create()) if (Hex.Of(h.ComputeHash(b)) != f.Sha256) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.differs_from_the_home_package_s", "rel", rel)); return b; };
             return p;
         }
 
@@ -140,7 +140,7 @@ namespace CcsBackup.Engine
                 { "device", new SortedDictionary<string, object>(StringComparer.Ordinal) { { "hwid", ConsoleIdentity.NormalizeHwid(hwid) } } }, { "started", now },
                 { "prior", new SortedDictionary<string, object>(StringComparer.Ordinal) { { "pointer", prior == "absent" ? null : prior } } } });
             var irec = PyJson.Record(new SortedDictionary<string, object>(StringComparer.Ordinal) { { "schema", "ccs-console-data/1" }, { "state_identity", new SortedDictionary<string, object>(p.StateIdentity.ToDictionary(x => x.Key, x => (object)x.Value), StringComparer.Ordinal) },
-                { "created", now }, { "note", "saves, slots and settings made on this console by Classic Cart Studio's console player" } });
+                { "created", now }, { "note", global::CcsBackup.L10n.Msg.T("workbench.home_package.saves_slots_and_settings_made_on") } });
             var ms = new MemoryStream(); var tar = new Ustar(ms);
             tar.Dir("pkg/");
             foreach (var d in p.Files.SelectMany(f => { var parts = f.Rel.Split('/'); return Enumerable.Range(1, parts.Length - 1).Select(k => string.Join("/", parts.Take(k))); }).Distinct().OrderBy(x => x, StringComparer.Ordinal)) tar.Dir("pkg/" + d + "/");
@@ -149,7 +149,7 @@ namespace CcsBackup.Engine
             tar.File("rec/attempt-" + attempt + ".json", arec, 0x1A4); tar.File("rec/v-" + a.Copy + ".json", vrec, 0x1A4); tar.File("rec/IDENTITY.json", irec, 0x1A4);
             tar.End();
             a.Bytes = ms.ToArray(); a.Size = a.Bytes.LongLength;
-            if (a.Size > HomePackage.MaxArchive) throw new HomePackageException("The HOME package is larger than one transfer can carry.");
+            if (a.Size > HomePackage.MaxArchive) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_is_larger_than_one"));
             using (var h = SHA256.Create()) a.Sha256 = Hex.Of(h.ComputeHash(a.Bytes));
             return a;
         }
@@ -173,38 +173,38 @@ namespace CcsBackup.Engine
         {
             var d = new Decision();
             Decision No(string why) { d.Refusal = why; d.Steps.Clear(); return d; }
-            if (p == null) return No("This build does not carry CCS HOME's package, so the method would have no HOME to start. Nothing was changed.");
-            if (st.HomeLink) return No("A link is on the way to Classic Cart Studio's folder on the console; nothing is written through it.");
-            if (st.HomePointer == "other") return No("The console's pkg/current is not a HOME this program recorded; it is kept, and nothing is written.");
-            if (st.HomePointer != "absent" && !st.HomeCopies.ContainsKey(st.HomePointer)) return No("The HOME the console uses now has no record of this program; it is kept, and nothing is written.");
+            if (p == null) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.this_build_does_not_carry_ccs"));
+            if (st.HomeLink) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.link_is_on_the_way_to"));
+            if (st.HomePointer == "other") return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.console_s_pkg_current_is_not"));
+            if (st.HomePointer != "absent" && !st.HomeCopies.ContainsKey(st.HomePointer)) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_the_console_uses_now_has"));
             if (st.HomeIdentity != null)
             {
                 Dictionary<string, object> idj = null; try { idj = Json.Parse(Encoding.UTF8.GetString(st.HomeIdentity)); } catch (FormatException) { }
                 var have = idj?.O("state_identity");
-                if (idj?.S("schema") != "ccs-console-data/1" || have == null) return No("The saves' identity file on the console cannot be read; the saves are kept and nothing is written.");
+                if (idj?.S("schema") != "ccs-console-data/1" || have == null) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.saves_identity_file_on_the_console"));
                 if (have.Count != p.StateIdentity.Count || p.StateIdentity.Any(kv => have.S(kv.Key) != kv.Value))
-                    return No("The saves on the console were made by another game player build (" + string.Join(" ", have.Select(kv => kv.Value as string)) + "); this HOME's player could not load them. Nothing is written.");
+                    return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.saves_on_the_console_were_made", "list", string.Join(" ", have.Select(kv => kv.Value as string))));
             }
             d.Prior = st.HomePointer;
             // the date in the copy record of an attempt being finished: its own record's (none in it: none), or now when it has no record yet
             string Installed(string copy) => st.HomeCopies.ContainsKey(copy) ? (st.HomeInfo.TryGetValue(copy, out var hi) ? hi.installed : null) : HomeArchive.Now();
             var mine = st.HomeAttempts.Where(a => a.Value == p.Version + "." + a.Key).Select(a => a.Key).ToList();
             var others = st.HomeAttempts.Keys.Except(mine).ToList();
-            if (others.Count > 0 || mine.Count > 1) return No("An earlier installation of a HOME on this console did not finish (" + string.Join(", ", st.HomeAttempts.Select(a => a.Key + ": " + a.Value)) + "). It is kept as it is; finish it with the same HOME package, or collect diagnostics.");
+            if (others.Count > 0 || mine.Count > 1) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.earlier_installation_of_a_home_on", "list", string.Join(", ", st.HomeAttempts.Select(a => a.Key + ": " + a.Value))));
             if (st.HomeInUse(p.ManifestSha256))
             {
                 var inUse = st.HomePointer.Substring(17);
-                if (mine.Count == 0) { d.Text = "CCS HOME is already this package on the console."; return d; }
-                if (mine[0] != inUse) return No("An earlier installation of this HOME did not finish beside the copy in use. It is kept; collect diagnostics.");
-                d.Archive = HomeArchive.Build(p, inUse, hwid, d.Prior, Installed(p.Version + "." + inUse)); d.Steps.Add("huse"); d.Text = "The switch to CCS HOME's package was not finished; it is finished now (nothing is sent again)."; return d;
+                if (mine.Count == 0) { d.Text = global::CcsBackup.L10n.Msg.T("workbench.home_package.ccs_home_is_already_this_package"); return d; }
+                if (mine[0] != inUse) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.earlier_installation_of_this_home_did"));
+                d.Archive = HomeArchive.Build(p, inUse, hwid, d.Prior, Installed(p.Version + "." + inUse)); d.Steps.Add("huse"); d.Text = global::CcsBackup.L10n.Msg.T("workbench.home_package.switch_to_ccs_home_s_package"); return d;
             }
-            if (st.Free < 0) return No("The console's free space could not be read. Nothing was changed.");
+            if (st.Free < 0) return No(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_free_space_could_not"));
             var room = StorageSpec.Account(HomePackage.SpaceInput(p, st.Free, profile));
-            if (!(bool)room["write_ok"]) return No(Capacity.Why(room, out _, out _) + " Nothing was changed.");
+            if (!(bool)room["write_ok"]) return No(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_2", "why", Capacity.Why(room, out _, out _)));
             d.Archive = mine.Count == 1 ? HomeArchive.Build(p, mine[0], hwid, d.Prior, Installed(p.Version + "." + mine[0])) : HomeArchive.Build(p, HomeArchive.NewAttempt(), hwid, d.Prior, HomeArchive.Now());
-            if (st.Ram >= 0 && st.Ram < d.Archive.Size + HomePackage.RamMargin) return No("The console's memory cannot hold CCS HOME's package for the transfer (" + Compose.Units.Size(st.Ram) + " free, " + Compose.Units.Size(d.Archive.Size + HomePackage.RamMargin) + " needed).");
+            if (st.Ram >= 0 && st.Ram < d.Archive.Size + HomePackage.RamMargin) return No(global::CcsBackup.L10n.Msg.T("workbench.home_package.console_s_memory_cannot_hold_ccs", "size", Compose.Units.Size(st.Ram), "size_2", Compose.Units.Size(d.Archive.Size + HomePackage.RamMargin)));
             d.Steps.Add("hput"); d.Steps.Add("huse");
-            d.Text = "CCS HOME (" + p.Describe + ") is sent to the console in this session, checked file by file and then switched to; " + (d.Prior == "absent" ? "the console had no CCS HOME before." : "the HOME it replaces stays on the console.");
+            d.Text = global::CcsBackup.L10n.Msg.T("workbench.home_package.ccs_home_is_sent_to_the", "prior", (d.Prior == "absent" ? "yes" : "no"), "describe", p.Describe);
             return d;
         }
 
@@ -238,7 +238,7 @@ namespace CcsBackup.Engine
         public void End() => s.Write(new byte[1024], 0, 1024);
         void Entry(string name, char type, int mode, byte[] data)
         {
-            var nb = Encoding.ASCII.GetBytes(name); if (nb.Length > 100) throw new HomePackageException("A HOME package path is too long for the transfer: " + name);
+            var nb = Encoding.ASCII.GetBytes(name); if (nb.Length > 100) throw new HomePackageException(global::CcsBackup.L10n.Msg.T("workbench.home_package.home_package_path_is_too_long", "name", name));
             var h = new byte[512];
             Array.Copy(nb, h, nb.Length);
             Put(h, 100, Oct(mode, 7)); Put(h, 108, Oct(0, 7)); Put(h, 116, Oct(0, 7)); Put(h, 124, Oct(data?.LongLength ?? 0, 11)); Put(h, 136, Oct(Mtime, 11));

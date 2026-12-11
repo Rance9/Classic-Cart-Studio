@@ -52,11 +52,11 @@ namespace ClassicCartStudio
             bool quiet = Array.IndexOf(args, "--quiet") >= 0;
             var rest = Array.FindAll(args, a => a != "--quiet");
             if (rest.Length != 2 || rest[0] != "--play" || string.IsNullOrWhiteSpace(rest[1]) || rest[1].StartsWith("--"))
-                return Fail(Usage, "Use: ClassicCartStudio.exe --play \"C:\\Games\\Game.nes\" (one game file).", quiet);
+                return Fail(Usage, L10n.Msg.T("studio.play_file.use_classiccartstudio_exe_play_c_games_game_nes"), quiet);
             string file;
             try { file = Path.GetFullPath(rest[1].Trim()); }
-            catch (Exception) { return Fail(Usage, "\"" + rest[1] + "\" is not a file path.", quiet); }
-            if (!File.Exists(file)) return Fail(FileProblem, "There is no game file at " + file + ".", quiet);
+            catch (Exception) { return Fail(Usage, L10n.Msg.T("studio.play_file.not_file_path", "rest", rest[1]), quiet); }
+            if (!File.Exists(file)) return Fail(FileProblem, L10n.Msg.T("studio.play_file.no_game_file", "file", file), quiet);
 
             var psi = new ProcessStartInfo { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = App.AppDir, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
                                              StandardOutputEncoding = new UTF8Encoding(false) };
@@ -64,14 +64,14 @@ namespace ClassicCartStudio
             if (File.Exists(exe)) { psi.FileName = exe; psi.Arguments = "--play-session \"" + file + "\""; }
             else if (App.Dev && Environment.GetEnvironmentVariable("CCS_BACKEND_SOURCE") is string src && File.Exists(Path.Combine(src, "companion_app.py")))
             { psi.FileName = "python"; psi.Arguments = "-u \"" + Path.Combine(src, "companion_app.py") + "\" --play-session \"" + file + "\""; psi.WorkingDirectory = src; }
-            else return Fail(StartProblem, "A program file of Classic Cart Studio is missing. Reinstall Classic Cart Studio; your collections are kept.", quiet);
+            else return Fail(StartProblem, L10n.Msg.T("studio.play_file.program_file_classic_cart_studio_missing"), quiet);
             psi.Environment["CCS_HOST_PID"] = Process.GetCurrentProcess().Id.ToString();   // the backend ends when this command is ended
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CCS_STUDIO_DATA"))) psi.Environment["CCS_STUDIO_DATA"] = App.DataRoot;   // as a full path
             psi.Environment.Remove("CCS_HOST_TOKEN");
             App.Log("play file: " + Path.GetFileName(file));
             Process p;
             try { p = Process.Start(psi); }
-            catch (Exception e) { return Fail(StartProblem, "The game player could not start (" + e.Message + ").", quiet); }
+            catch (Exception e) { return Fail(StartProblem, L10n.Msg.T("studio.play_file.game_player_could_not_start", "error", e.Message), quiet); }
             using (p)
             {
                 p.ErrorDataReceived += (s, e) => { }; p.BeginErrorReadLine();
@@ -88,11 +88,11 @@ namespace ClassicCartStudio
                     int code = hello != null && hello.TryGetValue("exit", out var x) && x is int xi && xi >= 1 && xi <= 5 ? xi : StartProblem;
                     var msg = hello != null && hello.TryGetValue("message", out var m) ? m as string : null;
                     App.Log("play file: exit " + code);
-                    return Fail(code, string.IsNullOrEmpty(msg) ? "The game player could not start." : msg, quiet);
+                    return Fail(code, string.IsNullOrEmpty(msg) ? L10n.Msg.T("studio.play_file.game_player_could_not_start_2") : msg, quiet);
                 }
                 // one game at a time in the player: the native player and the Studio's Play on PC ask the same lock
                 bool created; var mutex = new Mutex(true, PlayerMutex, out created);
-                if (!created) { mutex.Dispose(); EndBackend(p); return Fail(Busy, "A game is already open in Classic Cart Studio's player. Close it first, then try again.", quiet); }
+                if (!created) { mutex.Dispose(); EndBackend(p); return Fail(Busy, L10n.Msg.T("studio.play_file.game_already_open_classic_cart_studios_player"), quiet); }
                 try
                 {
                     var game = hello["game"] as Dictionary<string, object>; var rom = Convert.FromBase64String((string)hello["rom"]); var page = (string)hello["page"];
@@ -101,9 +101,9 @@ namespace ClassicCartStudio
                     app.Run(w);
                     EndBackend(p);
                     App.Log("play file: exit " + w.ExitCode);
-                    return w.ExitCode == Ok ? Ok : Fail(w.ExitCode, w.ExitMessage ?? "The game player ended with an error.", quiet);
+                    return w.ExitCode == Ok ? Ok : Fail(w.ExitCode, w.ExitMessage ?? L10n.Msg.T("studio.play_file.game_player_ended_error"), quiet);
                 }
-                catch (Exception e) { App.Log("play file: " + e); EndBackend(p); return Fail(StartProblem, "The game player could not start (" + e.Message + ").", quiet); }
+                catch (Exception e) { App.Log("play file: " + e); EndBackend(p); return Fail(StartProblem, L10n.Msg.T("studio.play_file.game_player_could_not_start", "error", e.Message), quiet); }
                 finally { try { mutex.ReleaseMutex(); } catch (Exception) { } mutex.Dispose(); }
             }
         }
@@ -161,7 +161,7 @@ namespace ClassicCartStudio
             try
             {
                 var rt = Runtime.Find();
-                if (rt.Kind != "default" && rt.Kind != "folder") { Finish(PlayFile.StartProblem, "The game player needs the Microsoft Edge WebView2 Runtime, which was not found on this computer. Run the Classic Cart Studio installer again: it adds the Runtime."); return; }
+                if (rt.Kind != "default" && rt.Kind != "folder") { Finish(PlayFile.StartProblem, L10n.Msg.T("studio.play_file.game_player_needs_microsoft_edge_webview2")); return; }
                 var extra = App.Dev ? (Environment.GetEnvironmentVariable("CCS_BROWSER_ARGS") ?? "") : "";   // development experiments only, as the main window
                 var opts = new CoreWebView2EnvironmentOptions(("--autoplay-policy=no-user-gesture-required " + extra).Trim());
                 var env = await CoreWebView2Environment.CreateAsync(rt.Kind == "folder" ? rt.Folder : null, Path.Combine(App.DataRoot, "webview2-player"), opts);
@@ -177,10 +177,10 @@ namespace ClassicCartStudio
                 core.PermissionRequested += (s, e) => e.State = CoreWebView2PermissionState.Deny;
                 core.WebMessageReceived += OnMessage;
                 core.ContainsFullScreenElementChanged += (s, e) => { if (core.ContainsFullScreenElement) { WindowStyle = WindowStyle.None; WindowState = WindowState.Maximized; } else { WindowStyle = WindowStyle.SingleBorderWindow; WindowState = WindowState.Normal; } };
-                core.ProcessFailed += (s, e) => { App.Log("play file: webview process failed: " + e.ProcessFailedKind); Finish(PlayFile.Error, "The game player stopped unexpectedly. Its last saved progress is kept."); };
+                core.ProcessFailed += (s, e) => { App.Log("play file: webview process failed: " + e.ProcessFailedKind); Finish(PlayFile.Error, L10n.Msg.T("studio.play_file.game_player_stopped_unexpectedly_last_saved")); };
                 core.Navigate(Origin + "play-file.html");
             }
-            catch (Exception e) { App.Log("play file: webview: " + e); Finish(PlayFile.StartProblem, "The game player could not start its window (" + e.Message + ")."); }
+            catch (Exception e) { App.Log("play file: webview: " + e); Finish(PlayFile.StartProblem, L10n.Msg.T("studio.play_file.game_player_could_not_start_window", "error", e.Message)); }
         }
 
         // the page's files from the installed player folder (plain names, no link), the game and its bytes from memory; nothing else
@@ -214,7 +214,7 @@ namespace ClassicCartStudio
             try { m = js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson); } catch (Exception) { return; }
             if (m == null || !m.TryGetValue("kind", out var k)) return;
             if ((k as string) == "store" && m.TryGetValue("op", out var op) && op is string o && Ops.Contains(o) && m.TryGetValue("id", out var id) && id is int)
-            { m.Remove("kind"); try { backend.StandardInput.WriteLine(js.Serialize(m)); } catch (Exception) { Finish(PlayFile.Error, "The game player lost its saved games (the backend ended)."); } return; }
+            { m.Remove("kind"); try { backend.StandardInput.WriteLine(js.Serialize(m)); } catch (Exception) { Finish(PlayFile.Error, L10n.Msg.T("studio.play_file.game_player_lost_saved_games_backend_ended")); } return; }
             if ((k as string) == "ready") { if (closeSent) { try { core.PostWebMessageAsJson("{\"kind\":\"close\"}"); } catch (Exception) { } } return; }
             if ((k as string) == "close-asked") { if (closeSent) closeAnswered = true; return; }
             if ((k as string) == "close-kept") { closeSent = false; closeAnswered = false; App.Log("play file: the close was answered: keep playing"); return; }
@@ -239,7 +239,7 @@ namespace ClassicCartStudio
                 }
             }
             catch (Exception) { }
-            Dispatcher.BeginInvoke(new Action(() => { if (!ended) Finish(PlayFile.Error, "The game player lost its saved games (the backend ended)."); }));
+            Dispatcher.BeginInvoke(new Action(() => { if (!ended) Finish(PlayFile.Error, L10n.Msg.T("studio.play_file.game_player_lost_saved_games_backend_ended")); }));
         }
 
         // the window's X: the game asks first, as the player's own Exit does (its own save written, never a slot). The page answers at once
@@ -251,7 +251,7 @@ namespace ClassicCartStudio
             if (core == null) { ended = true; ExitCode = PlayFile.Ok; return; }   // the page never started: there is nothing to ask
             if (closeSent && !closeAnswered && (DateTime.UtcNow - closeSentAt).TotalSeconds > 15)
             {
-                ended = true; ExitCode = PlayFile.Error; ExitMessage = "The game player did not answer, so its window was closed. Progress the game had not saved by then may be lost.";
+                ended = true; ExitCode = PlayFile.Error; ExitMessage = L10n.Msg.T("studio.play_file.game_player_did_not_answer_window_closed");
                 App.Log("play file: closed: the page did not answer the close"); return;
             }
             e.Cancel = true;

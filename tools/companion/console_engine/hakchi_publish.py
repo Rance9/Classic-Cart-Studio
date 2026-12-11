@@ -29,6 +29,7 @@ Hakchi2 CE's own game sync replaces everything in its game storage (Tasks/SyncTa
 removed by a later sync with Hakchi2 CE, and installing the collection again adds them back."""
 from __future__ import annotations
 import hashlib, io, json, os, re, zlib
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 PUB_SCHEMA = "ccs-hakchi-publication/1"; APPLY_SCHEMA = "ccs-hakchi-apply/1"
 INDEX_SCHEMA = "ccs-collection-interface"; INDEX_VERSION = 1
@@ -69,21 +70,21 @@ def nes_rom(data: bytes, header_hex: str = "") -> dict:
     Hakchi would store), "same" (the file is already exactly those bytes)}. header_hex: the 16-byte header of a file kept without one (the
     package's session gives it)"""
     full = (bytes.fromhex(header_hex) + data) if header_hex else data
-    if len(full) < 16 or full[:4] != b"NES\x1a": return {"ok": False, "why": "its file is not a complete NES game file"}
+    if len(full) < 16 or full[:4] != b"NES\x1a": return {"ok": False, "why": T("studio.hakchi_publish.file_not_complete_nes_game_file")}
     h = full[:16]; nes2 = (h[7] & 0x0C) == 0x08; archaic = not nes2 and any(h[12:16])   # NesFile.cs lines 37-41: an archaic header's bytes 7-15 are ignored
     if nes2:
-        if h[9] or h[8] & 0x0F: return {"ok": False, "why": "Nintendo's built-in NES emulator, which Hakchi games use, does not run its cartridge type"}
+        if h[9] or h[8] & 0x0F: return {"ok": False, "why": T("studio.hakchi_publish.nintendo_s_built_nes_emulator_which_2")}
         mapper = (h[6] >> 4) | (h[7] & 0xF0); pal = (h[12] & 3) == 1
     else: mapper = (h[6] >> 4) | (0 if archaic else h[7] & 0xF0); pal = not archaic and bool(h[9] & 1)
     vs = not archaic and bool(h[7] & 1); pc10 = not archaic and bool(h[7] & 2)
     battery = bool(h[6] & 2); trainer = bool(h[6] & 4); four = bool(h[6] & 8); vertical = bool(h[6] & 1)
     prg, chr_ = h[4] * 16384, h[5] * 8192; off = 16 + (512 if trainer else 0)
-    if prg == 0 or len(full) < off + prg + chr_: return {"ok": False, "why": "its file is not a complete NES game file"}
+    if prg == 0 or len(full) < off + prg + chr_: return {"ok": False, "why": T("studio.hakchi_publish.file_not_complete_nes_game_file")}
     p, c = full[off:off + prg], full[off + prg:off + prg + chr_]; crc = zlib.crc32(p + c) & 0xFFFFFFFF
     base = {"mapper": mapper, "battery": battery, "crc32": crc}
     if mapper not in SUPPORTED_MAPPERS or four:
-        return {**base, "ok": False, "why": "Nintendo's built-in NES emulator, which Hakchi games use, does not run its cartridge type" + (f" (mapper {mapper})" if not four else " (four-screen)")}
-    if trainer: return {**base, "ok": False, "why": "its file carries a trainer, which Hakchi does not keep in place"}
+        return {**base, "ok": False, "why": T("studio.hakchi_publish.emulator_no_mapper", mapper=mapper) if not four else T("studio.hakchi_publish.emulator_no_four_screen")}
+    if trainer: return {**base, "ok": False, "why": T("studio.hakchi_publish.file_carries_trainer_which_hakchi_does")}
     hd = bytearray(16); hd[0:4] = b"NES\x1a"; hd[4], hd[5] = h[4], h[5]
     hd[6] = (1 if vertical else 0) | (2 if battery else 0) | ((mapper << 4) & 0xF0)
     hd[7] = (1 if vs else 0) | (2 if pc10 else 0) | (mapper & 0xF0); hd[9] = 1 if pal else 0
@@ -99,11 +100,11 @@ def letters_code(seed: str, prefix: str) -> str:
     collection already has: prefix H)"""
     return hakchi_code(int(_sha(seed.encode())[:8], 16), prefix)
 
-def plain_name(s, fallback: str = "Game") -> str:
+def plain_name(s, fallback: str = T("studio.hakchi_publish.game")) -> str:
     """one line of printable text, at most 100 characters"""
     return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f]", " ", str(s or ""))).strip()[:100] or fallback
 
-def clean_name(s, fallback: str = "Game") -> str:
+def clean_name(s, fallback: str = T("studio.hakchi_publish.game")) -> str:
     """a name as a Hakchi entry can carry it: plain_name, and an apostrophe before a digit becomes a back quote (NesApplication.cs lines
     650-652: the console's menu stops on it)"""
     return re.sub(r"'(\d)", r"`\1", plain_name(s, fallback))
@@ -128,7 +129,7 @@ def desktop_game(g: dict, rom_path: str) -> bytes:
 def desktop_folder(code: str, name: str, menu: str, back: bool = False) -> bytes:
     """a Hakchi folder entry (NesMenuFolder.getAdjustedDesktopFile, lines 220-239, saved without the code in its profile path): it switches
     the console's menu to the folder's storage folder (chmenu). A new folder sorts to the right (Priority.Right); Back after it"""
-    name = clean_name(name, "Folder")
+    name = clean_name(name, T("studio.hakchi_publish.folder_2"))
     if back: return _desktop(f"{CHMENU} {menu} {GAMES_PATH}", f"{PROFILE_PATH}/FOLDER", name, code, 777, 1, False, "9999-99-99", 0, BACK_SORT + name.lower(), "Z" * 10)
     return _desktop(f"{CHMENU} {menu} {GAMES_PATH}", f"{PROFILE_PATH}/FOLDER", name, code, 777, 2, True, "0000-00-00", 0, FOLDER_SORT + name.lower(), "!" * 10)
 
@@ -157,13 +158,13 @@ def _palette_png(im) -> bytes:
     from PIL import Image
     from . import wu_quantize as WQ
     rgba = im.convert("RGBA"); pal, idx = WQ.quantize(rgba.tobytes(), rgba.width, rgba.height)
-    if len(pal) > 256: raise ValueError("more than 256 colors")
+    if len(pal) > 256: raise ValueError(T("studio.hakchi_publish.more_than_256_colors"))
     out = Image.frombytes("P", rgba.size, idx); full = pal + [(0, 0, 0, 255)] * (256 - len(pal))
     out.putpalette(bytes(c for e in full for c in e[:3]), rawmode="RGB")
     b = io.BytesIO(); out.save(b, "PNG", optimize=True, transparency=bytes(e[3] for e in full)); data = b.getvalue()
     back = Image.open(io.BytesIO(data)); back.load()
     want = b"".join(bytes(pal[i]) for i in idx)
-    if back.mode != "P" or back.convert("RGBA").tobytes() != want: raise ValueError("the palette picture does not decode to its colors")
+    if back.mode != "P" or back.convert("RGBA").tobytes() != want: raise ValueError(T("studio.hakchi_publish.palette_picture_does_not_decode_colors"))
     return data
 
 def art_pngs(src: bytes | None, kind: str = "game", variant: str | None = None) -> tuple[bytes, bytes]:
@@ -172,7 +173,7 @@ def art_pngs(src: bytes | None, kind: str = "game", variant: str | None = None) 
     (what this version uses) unless a test or a comparison asks for another of NATIVE_COVER_VARIANTS"""
     from PIL import Image, ImageDraw
     variant = variant or NATIVE_COVERS
-    if variant not in NATIVE_COVER_VARIANTS: raise ValueError(f"unknown picture variant {variant!r}")
+    if variant not in NATIVE_COVER_VARIANTS: raise ValueError(T("studio.hakchi_publish.unknown_picture_variant", variant=repr(variant)))
     if src:
         try: im = Image.open(io.BytesIO(src)).convert("RGB")
         except Exception: im = None
@@ -214,7 +215,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
         p = os.path.join(package_dir, *rel.split("/"))
         try: b = _read(p)
         except OSError: return None
-        if files is not None and _sha(b) != files[rel]: raise PublishError(f"{rel} differs from the package's manifest")
+        if files is not None and _sha(b) != files[rel]: raise PublishError(T("studio.hakchi_publish.differs_from_package_s_manifest", file=rel))
         return b
     man = json.loads(rd("MANIFEST.json") or b"{}"); sess = json.loads(rd("session.json") or b"{}")
     gdoc = json.loads(rd("home/games.json") or b"{}"); cfg = json.loads(rd("home/config.json") or b"{}")
@@ -222,7 +223,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
     native, copies = {}, {}   # the pictures Original Menu's covers are made from and the Hakchi-ready copies too large for one message (console_package.py PC.json, this computer's only)
     if man.get("pc_sha256"):
         pcb = rd(PC_FILE)
-        if pcb is None or _sha(pcb) != man["pc_sha256"]: raise PublishError("the package's list of the pictures for Original Menu's covers is missing or changed")
+        if pcb is None or _sha(pcb) != man["pc_sha256"]: raise PublishError(T("studio.hakchi_publish.package_s_list_pictures_original_menu"))
         pcd = json.loads(pcb); native = (pcd.get("native_covers") or {}); copies = pcd.get("hakchi_copies") or {}
         if not isinstance(copies, dict): copies = {}
     order = [str(x) for x in cfg.get("games") or []] or [str(g.get("id")) for g in sess.get("games") or [] if isinstance(g, dict)]
@@ -241,19 +242,19 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
         else:
             cs = str(s.get("content_sha256") or ""); rom = str(s.get("rom") or "")
             rel = rom[len(pkg_prefix):] if rom.startswith(pkg_prefix) else ""
-            if not re.match(r"^[0-9a-f]{64}$", cs): g.update(id="nes-" + _sha(vid.encode())[:32], kind="file", status="skip", reason=str(s.get("unavailable") or "its game file is not in the console package"), code="")
+            if not re.match(r"^[0-9a-f]{64}$", cs): g.update(id="nes-" + _sha(vid.encode())[:32], kind="file", status="skip", reason=str(s.get("unavailable") or T("studio.hakchi_publish.game_file_not_console_package")), code="")
             else:
                 g.update(id="nes-" + cs[:32], kind="file", content_sha256=cs)
                 data = rd(rel) if REL_RE.match(rel or "") and rel.startswith("roms/") else None
-                if data is None: g.update(status="skip", reason="its game file is not in the console package", code="")
+                if data is None: g.update(status="skip", reason=T("studio.hakchi_publish.game_file_not_console_package"), code="")
                 else:
                     try: r = nes_rom(data, str(s.get("header_hex") or ""))
-                    except ValueError: r = {"ok": False, "why": "its file is not a complete NES game file"}
+                    except ValueError: r = {"ok": False, "why": T("studio.hakchi_publish.file_not_complete_nes_game_file")}
                     src = None
                     if r.get("ok") and not r["same"] and len(r["ready"]) > INLINE_MAX:   # sent from the package's own copy: only when it is exactly these bytes
                         src = copies.get(_sha(r["ready"]))
                         cb = rd(src) if isinstance(src, str) and REL_RE.match(src) and src.startswith(COPY_DIR + "/") else None
-                        if cb != r["ready"]: r = {"ok": False, "why": "the copy Hakchi needs of its file is not in this console package (prepare it again)"}
+                        if cb != r["ready"]: r = {"ok": False, "why": T("studio.hakchi_publish.copy_hakchi_needs_file_not_console")}
                     if not r.get("ok"): g.update(status="skip", reason=r["why"], code="")
                     else:
                         g.update(code=hakchi_code(r["crc32"]), rom=rel, rom_sha256=_sha(data), copy=None if r["same"] else r["ready"], save_count=3 if r["battery"] else 0)   # NesGame.cs lines 88-89
@@ -266,7 +267,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
         if g["status"] != "publish": continue
         c, k = g["code"], 0
         while c in used_codes and used_codes[c] != g["id"]:
-            if g["kind"] == "builtin": g.update(status="skip", reason="another game of the collection has its code"); break
+            if g["kind"] == "builtin": g.update(status="skip", reason=T("studio.hakchi_publish.another_game_collection_has_code")); break
             k += 1; c = letters_code(f"{g['id']}/{k}", "H")
         if g["status"] == "publish": g["code"] = c; used_codes[c] = g["id"]
     for g in games:
@@ -276,7 +277,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
             nrel = native.get(g["ccs_id"])
             if isinstance(nrel, str):   # the picture Original Menu's cover is made from (console_package.py native-covers: this computer's only)
                 cover = rd(nrel) if REL_RE.match(nrel) else None
-                if cover is None: raise PublishError(f"the picture for {g['name']}'s Original Menu cover is not in the package")
+                if cover is None: raise PublishError(T("studio.hakchi_publish.picture_s_original_menu_cover_not", name=g['name']))
             elif isinstance(mrec.get("cover"), str) and REL_RE.match(mrec["cover"]): cover = rd("home/" + mrec["cover"])
             big, small = art_pngs(cover)
             g["art"] = {"png": big, "small": small}
@@ -294,7 +295,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
     folders = []
     for f in ordered:
         fid = "f-" + _sha(str(f["id"]).encode())[:16]; parent = next((x["id"] for x in folders if x["ccs_id"] == str(f.get("parent"))), None)
-        folders.append({"id": fid, "ccs_id": str(f["id"]), "name": plain_name(f.get("name"), "Folder"), "parent": parent,
+        folders.append({"id": fid, "ccs_id": str(f["id"]), "name": plain_name(f.get("name"), T("studio.hakchi_publish.folder")), "parent": parent,
                         "games": list(dict.fromkeys(ids[x] for x in f.get("order") or [] if x in ids)), "menu": _menu_id(COLLECTION_ID, str(f["id"]))})
     # each published game in the first folder (browse order) that lists it, otherwise in the collection's own folder
     place = {}
@@ -323,14 +324,15 @@ def review(sp: dict) -> dict:
     """the plan's review of the projection, in plain words: {"games", "builtin", "left_out", "folders", "text", "notes"}"""
     pub = [g for g in sp["games"] if g["status"] == "publish"]; out = [g for g in sp["games"] if g["status"] != "publish"]
     n = len(pub); name = sp["collection"]["name"]
-    if not n: text = "None of this collection's games can be added to Original Menu as Hakchi games."
-    else: text = ("Adds this collection's game" if n == 1 else f"Adds this collection's {n} games") + f' to Original Menu as Hakchi games, in a folder named "{name}".'
+    if not n: text = T("studio.hakchi_publish.none_collection_s_games_can_added_2")
+    else: text = T("studio.hakchi_publish.review_adds_games", count=str(n), folder=name)
     notes = []
     if n:
-        if sp["folders"]: notes.append("Hakchi's folders show each game once: a game in several of your folders appears in the first one. Classic Cart Studio keeps the full lists for other menus.")
-        notes.append("If your console's menu has no Hakchi game folders yet, the games appear directly in Original Menu instead of in a folder.")
-        notes.append("If you later sync games with Hakchi2 CE, it replaces everything in its game folder, these games included. Install this collection again to add them back.")
-    if out: notes.append(f"{len(out)} game{'' if len(out) == 1 else 's'} cannot be added as Hakchi games: " + "; ".join(f"{g['title']} ({g['reason']})" for g in out[:5]) + ("; and more" if len(out) > 5 else "") + ".")
+        if sp["folders"]: notes.append(T("studio.hakchi_publish.hakchi_s_folders_show_each_game"))
+        notes.append(T("studio.hakchi_publish.if_your_console_s_menu_has"))
+        notes.append(T("studio.hakchi_publish.if_you_later_sync_games_hakchi2"))
+    if out: notes.append(T("studio.hakchi_publish.games_cannot_be_added_more" if len(out) > 5 else "studio.hakchi_publish.games_cannot_be_added", count=str(len(out)),
+                           games="; ".join(f"{g['title']} ({g['reason']})" for g in out[:5])))
     return {"games": n, "builtin": sum(1 for g in pub if g["kind"] == "builtin"), "left_out": [{"title": g["title"], "why": g["reason"]} for g in out], "folders": len(sp["folders"]), "text": text, "notes": notes}
 
 # ---------------------------------------------------------------- the console-time layout (the mode the console program reports)
@@ -344,7 +346,7 @@ def entry_names(code: str) -> tuple:
 def _entries_checked(out: dict) -> dict:
     for e in out["entries"]:
         extra = [n for n in e["files"] if n not in entry_names(e["code"])]
-        if extra: raise PublishError("an entry would hold a file that is not Hakchi's own form: " + ", ".join(sorted(extra)))
+        if extra: raise PublishError(T("studio.hakchi_publish.entry_would_hold_file_not_hakchi", extra=", ".join(sorted(extra))))
     return out
 
 def layout(sp: dict, mode: str, copy: str, root: str = COPY_ROOTS[0]) -> dict:
@@ -353,9 +355,9 @@ def layout(sp: dict, mode: str, copy: str, root: str = COPY_ROOTS[0]) -> dict:
     there). copy: the installed copy whose game files the entries name ("<version>.<attempt>" under root: CCS HOME's package copies, or the
     games copies without CCS Mod, which hold the same roms/ files). Returns {"mode", "menus": [(menu, parent)], "entries": [{"kind", "menu",
     "code", "files": {name: bytes}, "game"|"folder"}]}"""
-    if mode not in MODES: raise PublishError(f"unknown mode {mode!r}")
-    if not re.match(r"^[0-9a-f]{16}\.[0-9a-f]{8}$", copy or ""): raise PublishError("not a package copy name")
-    if root not in COPY_ROOTS: raise PublishError("not a place for copies")
+    if mode not in MODES: raise PublishError(T("studio.hakchi_publish.unknown_mode", mode=repr(mode)))
+    if not re.match(r"^[0-9a-f]{16}\.[0-9a-f]{8}$", copy or ""): raise PublishError(T("studio.hakchi_publish.not_package_copy_name"))
+    if root not in COPY_ROOTS: raise PublishError(T("studio.hakchi_publish.not_place_copies"))
     base = f"{root}/{copy}"; entries, menus = [], []
     def game_entry(g, menu):
         code = g["code"]
@@ -453,10 +455,10 @@ def index_doc(sp: dict, lay: dict | None, where: dict | None, states: dict | Non
             else: rec["art"] = {"cover": {"base": "entries", "path": f"{d}/{e['code']}.png"}, "thumbnail": {"base": "entries", "path": f"{d}/{e['code']}_small.png"}}
         else:
             rec["status"] = "not-published"
-            rec["reason"] = g["reason"] if g["status"] != "publish" else ("not added as a Hakchi game" if lay is None else
-                            "already in Original Menu" if lay["mode"] == "overlay" and g["kind"] == "builtin" else
-                            "the console's game for it is not there" if (states or {}).get(f"{g.get('menu')}/{g['code']}") == "absent" else
-                            "an entry with its code is already in Hakchi's game folder and is kept")
+            rec["reason"] = g["reason"] if g["status"] != "publish" else (T("studio.hakchi_publish.not_added_hakchi_game_2") if lay is None else
+                            T("studio.hakchi_publish.already_original_menu") if lay["mode"] == "overlay" and g["kind"] == "builtin" else
+                            T("studio.hakchi_publish.console_s_game_not_there") if (states or {}).get(f"{g.get('menu')}/{g['code']}") == "absent" else
+                            T("studio.hakchi_publish.entry_code_already_hakchi_s_game"))
         games[g["id"]] = rec
     col = {"id": sp["collection"]["id"], "name": sp["collection"]["name"], "games": list(sp["order"])}
     folders = []
@@ -470,10 +472,10 @@ def index_doc(sp: dict, lay: dict | None, where: dict | None, states: dict | Non
     hit = entry_of.get(("folder", None))
     if hit: col["entry"] = {"base": "entries", "path": f"{hit[1]}/{hit[0]['code']}.desktop", "code": hit[0]["code"]}
     caps = ["hakchi-entries"] + (["folders"] if lay is not None and lay["mode"] == "storage" else []) + (["favorites"] if sp["favorites"] else [])
-    doc = {"schema": INDEX_SCHEMA, "version": INDEX_VERSION, "generation": int(generation), "producer": producer or {"name": "Classic Cart Studio"},
+    doc = {"schema": INDEX_SCHEMA, "version": INDEX_VERSION, "generation": int(generation), "producer": producer or {"name": T("studio.hakchi_publish.classic_cart_studio")},
            "bases": bases, "capabilities": caps, "collections": [col], "games": games}
     problems = check_index(doc)
-    if problems: raise PublishError("the index would not be valid: " + "; ".join(problems[:3]))
+    if problems: raise PublishError(T("studio.hakchi_publish.index_would_not_valid_join_problems", problems="; ".join(problems[:3])))
     return doc
 
 def index_bytes(doc: dict) -> bytes: return (json.dumps(doc, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
@@ -525,7 +527,7 @@ def _nucleus_dir() -> str:
     for d in (os.environ.get("CCS_CONSOLE_NUCLEUS"), os.path.join(getattr(sys, "_MEIPASS", ""), "console-nucleus") if getattr(sys, "frozen", False) else None,
               os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "console-nucleus"))):
         if d and os.path.isfile(os.path.join(d, "console", "collections", "ccs-collections")): return d
-    raise FileNotFoundError("the console program for Hakchi games (tools/console-nucleus/console/collections) is not part of this installation")
+    raise FileNotFoundError(T("studio.hakchi_publish.console_program_hakchi_games_tools_console"))
 
 def program() -> dict:
     """the console program and its library as the console gets them (LF line ends): {"files": {name: bytes}, "pins": {name: SHA-256},

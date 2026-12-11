@@ -6,9 +6,11 @@
  * card previews the selected game). A move goes to the cell visually in that direction; Up/Down past the first or last row
  * turn the page; Up from the first row of the first page enters the tabs. No wrap. */
 #include "home_int.h"
+#include "l10n_table.h"   /* the theme's words, from the one message source (locales/contract) */
 
-static const char *NAV_LABEL[6] = { "ALL GAMES", "BROWSE", "SEARCH", "FAVORITES", "RECENT", "SETTINGS" };
-static const char *NAV_NAME[6] = { "All Games", "Browse", "Search", "Favorites", "Recently Played", "Settings" };
+static const char *NAV_LABEL_KEY[6] = { "home.theme_arcade.tab_all_games", "home.theme_arcade.tab_browse", "home.theme_arcade.tab_search", "home.theme_arcade.tab_favorites", "home.theme_arcade.tab_recent", "home.theme_arcade.tab_settings" };
+#define NAV_LABEL(i) ccs_l10n(NAV_LABEL_KEY[i])
+static const char *NAV_NAME_KEY[6] = { "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites", "home.native_shared.item_recently_played", "home.native_shared.item_settings" };   /* the item as notices name it */
 static const char *NAV_ICON[6] = { "icon-games", "icon-folder", NULL, "icon-star", "icon-clock", "icon-gear" };
 
 typedef struct {
@@ -79,7 +81,7 @@ static void arcade_input(home *h, button b) {
     if (h->nav.zone == Z_NAV) {   /* the tab bar: Left / Right between tabs; Down or B back to the selected game */
         if (b == B_LEFT && h->nav.nav > 0) h->nav.nav--; else if (b == B_RIGHT && h->nav.nav < 5) h->nav.nav++;
         else if (b == B_DOWN || b == B_B) h->nav.zone = home_section_zone(h);
-        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, NAV_NAME[h->nav.nav]); }
+        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, ccs_l10n(NAV_NAME_KEY[h->nav.nav])); }
         return;
     }
     int dir = dir_of(b);
@@ -96,7 +98,7 @@ void arcade_state_json(home *h, char *out, size_t n) {   /* the paging fields th
 
 static void build_chrome(home *h, int filled) {
     arcade *a = A(h); framebuffer *fb = &a->chrome; memcpy(fb->rgb, h->scene.px, (size_t)fb->w * fb->h * 3);
-    const jval *cn = json_get(h->pk, "counts"); char v[3][16]; snprintf(v[0], 16, "%zu", h->nall); snprintf(v[1], 16, "%d", h->design && h->design->has_folders ? h->nfold : gnum(cn, "folders", 0)); snprintf(v[2], 16, "%d", gnum(cn, "favorites", 0));   /* the collection's own counts */ static const char *L[3] = { "GAMES", "FOLDERS", "FAVORITES" };
+    const jval *cn = json_get(h->pk, "counts"); char v[3][16]; snprintf(v[0], 16, "%zu", h->nall); snprintf(v[1], 16, "%d", h->design && h->design->has_folders ? h->nfold : gnum(cn, "folders", 0)); snprintf(v[2], 16, "%d", gnum(cn, "favorites", 0));   /* the collection's own counts */ const char *L[3] = { ccs_l10n("home.theme_arcade.stat_games"), ccs_l10n("home.theme_arcade.stat_folders"), ccs_l10n("home.theme_arcade.stat_favorites") };
     for (int i = 0; i < 3; i++) {
         box4 r = a->stat_rows[i]; gfx_image(fb, FULL, &a->stat_icons[i], a->stat_icon_x + 2, r.y0 + 2, 255);
         const font *x = &h->f[F_SILK9], *y = &h->f[F_SILK17]; T(fb, FULL, x, r.x0, baseline_normal(x, r.y0), L[i], 0xDFE3EA, 255, .3); T(fb, FULL, y, r.x0, baseline_normal(y, r.y0 + lh_normal(x) + 5), v[i], 0xFFFFFF, 255, 0);
@@ -112,18 +114,18 @@ static void render_tabs(home *h, framebuffer *fb) {
         if (isA) { image s; if (act->im.w == iround(tw) && act->im.h == H - 6) gfx_image(fb, FULL, &act->im, iround(x), tb.y0 + 3, 255); else if (!img_scale(&act->im, &s, iround(tw), H - 6)) { gfx_image(fb, FULL, &s, iround(x), tb.y0 + 3, 255); img_free(&s); } }
         if (foc) { gfx_shadow(fb, FULL, iround(x) + 4, tb.y0 + 5, iround(tw) - 8, H - 10, 6, RGBA(RED, 150)); gfx_rrect_ring(fb, FULL, iround(x) + 4, tb.y0 + 5, iround(tw) - 8, H - 10, 7, 2, RGBA(0xFFFFFF, 255)); }
         LR(h, foc ? "tab-focus" : "tab", iround(x), tb.y0, iround(x + tw), tb.y1); LT(h, HT_NAV, i, iround(x), tb.y0, iround(x + tw), tb.y1);
-        const font *f = &h->f[F_SILK11]; int lw = text_w(f, NAV_LABEL[i], strlen(NAV_LABEL[i]), .3), iw = NAV_ICON[i] ? 22 : text_w(&h->f[F_SYM16], "\xE2\x8C\x95", 3, 0), cw = iw + 8 + lw;
+        const font *f = &h->f[F_SILK11]; const char *nl = NAV_LABEL(i); int lw = text_w(f, nl, strlen(nl), .3), iw = NAV_ICON[i] ? 22 : text_w(&h->f[F_SYM16], "\xE2\x8C\x95", 3, 0), cw = iw + 8 + lw;
         double cx = x + (tw - cw) / 2.0; int base = baseline_center(f, tb.y0, H); uint32_t col = isA || foc ? 0xFFFFFF : 0xCFD6E2;
         if (NAV_ICON[i]) gfx_image(fb, FULL, &a->tab_icons[i], iround(cx), tb.y0 + (H - 22) / 2, 255);
         else { const font *s = &h->f[F_SYM16]; if (foc) draw_glow_text(fb, h, F_SYM16, cx, baseline_center(s, tb.y0, H), "\xE2\x8C\x95", 3, 5, RGBA(RED, 230), 0); T(fb, FULL, s, cx, baseline_center(s, tb.y0, H), "\xE2\x8C\x95", col, 255, 0); }
-        if (foc) draw_glow_text(fb, h, F_SILK11, cx + iw + 8, base, NAV_LABEL[i], strlen(NAV_LABEL[i]), 5, RGBA(RED, 230), .3);
-        T(fb, FULL, f, cx + iw + 8, base, NAV_LABEL[i], col, 255, .3); LRtext(h, "tab-label", f, cx, base, NAV_LABEL[i], strlen(NAV_LABEL[i]), .3);
+        if (foc) draw_glow_text(fb, h, F_SILK11, cx + iw + 8, base, nl, strlen(nl), 5, RGBA(RED, 230), .3);
+        T(fb, FULL, f, cx + iw + 8, base, nl, col, 255, .3); LRtext(h, "tab-label", f, cx, base, nl, strlen(nl), .3);
         if (i < 5 && !isA && active != i + 1 && !foc && !(h->nav.zone == Z_NAV && h->nav.nav == i + 1)) gfx_fill(fb, FULL, iround(x + tw - 1), tb.y0 + 10, 1, 28, RGBA(0xFFFFFF, 56));
     }
 }
 static void caption_small(home *h, const hgame *g, int w, char *out, size_t n) {
     const font *fs = &h->f[F_S400_10]; char ply[40] = "", gen[160]; const char *SEP = " \xC2\xB7 ";   /* players, genre, year (no position counter) */
-    if (g->players) snprintf(ply, sizeof ply, "%s player%s", g->players, strcmp(g->players, "1") ? "s" : "");
+    if (g->players) home_players(g->players, ply, sizeof ply);
     for (int variant = 0; variant < 3; variant++) {
         snprintf(gen, sizeof gen, "%s", g->genre ? g->genre : "");
         const char *parts[4] = { g->players ? ply : NULL, gen[0] ? gen : NULL, g->year, NULL };

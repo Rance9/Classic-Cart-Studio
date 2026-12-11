@@ -56,7 +56,7 @@ namespace CcsWorker.Ops
 
         string Simple(string command) => Encoding.UTF8.GetString(ExecBytes(command)).Trim();
         byte[] ExecBytes(string command) { var r = Exec(command, null, 65536, SimpleTimeoutMs); return r.Out; }
-        void CheckCancel() { if (cancelled()) throw new OperationCanceledException("cancelled between commands"); }
+        void CheckCancel() { if (cancelled()) throw new OperationCanceledException(global::CcsBackup.L10n.Msg.T("workbench.console_ops.cancelled_between_commands")); }
 
         // the real folders from the write root down to the path's parent: none may be a link (writing through one would land elsewhere)
         static string Chain(string path)
@@ -125,11 +125,11 @@ namespace CcsWorker.Ops
         {
             path = ConsolePath.Read(path);
             var r = Exec("df -k " + Q(path), null, 65536);
-            if (r.Code != 0) throw Fail(r, "shell-error", "df failed");
+            if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.df_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             var lines = r.Text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-            if (lines.Count < 2) throw new OpException("shell-error", "df gave no figures");
+            if (lines.Count < 2) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.df_gave_no_figures"));
             var tok = string.Join(" ", lines.Skip(1)).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);   // BusyBox wraps a long device name
-            if (tok.Length < 4 || !long.TryParse(tok[1], out var blocks) || !long.TryParse(tok[3], out var avail)) throw new OpException("shell-error", "df's figures could not be read");
+            if (tok.Length < 4 || !long.TryParse(tok[1], out var blocks) || !long.TryParse(tok[3], out var avail)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.df_s_figures_could_not_be"));
             return new Dictionary<string, object> { ["free_bytes"] = avail * 1024, ["total_bytes"] = blocks * 1024 };
         }
 
@@ -139,7 +139,7 @@ namespace CcsWorker.Ops
             var r = Exec("p=" + Q(path) + "; if [ -L \"$p\" ]; then echo link; readlink \"$p\"; elif [ -d \"$p\" ]; then echo dir; elif [ -f \"$p\" ]; then echo file; wc -c < \"$p\"; elif [ -e \"$p\" ]; then echo other; else echo none; fi", null, 65536);
             var lines = r.Text.Split('\n');
             var type = lines[0].Trim();
-            if (r.Code != 0 || !new[] { "link", "dir", "file", "other", "none" }.Contains(type)) throw Fail(r, "shell-error", "stat failed");
+            if (r.Code != 0 || !new[] { "link", "dir", "file", "other", "none" }.Contains(type)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.stat_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             var d = new Dictionary<string, object> { ["type"] = type == "dir" ? "dir" : type };
             if (type == "file" && lines.Length > 1 && long.TryParse(lines[1].Trim(), out var size)) d["size"] = size;
             if (type == "link" && lines.Length > 1) d["target"] = lines[1].TrimEnd('\r');
@@ -151,11 +151,11 @@ namespace CcsWorker.Ops
             path = ConsolePath.Read(path);
             var r = Exec("p=" + Q(path) + "; if [ -L \"$p\" ]; then echo not-a-folder; exit 3; elif [ -d \"$p\" ]; then echo folder; ls -1a \"$p\"; elif [ -e \"$p\" ]; then echo not-a-folder; exit 3; else echo none; fi", null, 4 << 20);
             var lines = r.Text.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
-            if (r.Code == 3) throw new OpException("not-a-folder", path + " is not a folder");
-            if (r.Code != 0 || r.Overflow) throw Fail(r, r.Overflow ? "too-many" : "shell-error", "listing failed");
+            if (r.Code == 3) throw new OpException("not-a-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_a_folder", "path", path));
+            if (r.Code != 0 || r.Overflow) throw new OpException(r.Overflow ? "too-many" : "shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.listing_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             if (lines[0] == "none") return new Dictionary<string, object> { ["names"] = new List<object>(), ["exists"] = false };
             var names = lines.Skip(1).Where(n => n.Length > 0 && n != "." && n != "..").ToList();
-            if (names.Count > 4096) throw new OpException("too-many", "more than 4,096 entries in " + path);
+            if (names.Count > 4096) throw new OpException("too-many", global::CcsBackup.L10n.Msg.T("workbench.console_ops.more_than_4_096_entries_in", "path", path));
             return new Dictionary<string, object> { ["names"] = names.Cast<object>().ToList(), ["exists"] = true };
         }
 
@@ -170,22 +170,22 @@ namespace CcsWorker.Ops
                          "if [ -L \"$n\" ]; then printf 'l\\t%s\\t%s\\n' \"$n\" \"$(readlink \"$n\")\"; elif [ -d \"$n\" ]; then printf 'd\\t%s\\n' \"$n\"; w \"$n\" || return 1; " +
                          "elif [ -f \"$n\" ]; then set -- $(sha256sum \"$n\") || return 1; printf 'f\\t%s\\t%s\\n' \"$n\" \"$1\"; else printf 'o\\t%s\\n' \"$n\"; fi; done; }; " +
                          "R=" + Q(root) + "; if [ -L \"$R\" ]; then echo link; elif [ -d \"$R\" ]; then echo tree; printf 'd\\t%s\\n' \"$R\"; w \"$R\" && echo end; else echo none; fi", null, 32 << 20, 600000);
-            if (r.Overflow) return CcsBackup.Engine.LiveTree.Unreadable("more than 32 MB of listing");
-            if (r.Code != 0) return CcsBackup.Engine.LiveTree.Unreadable("the listing ended with status " + r.Code);
+            if (r.Overflow) return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.more_than_32_mb_of_listing"));
+            if (r.Code != 0) return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.listing_ended_with_status", "code", r.Code.ToString()));
             var lines = r.Text.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
             var t = new CcsBackup.Engine.LiveTree();
-            if (lines.Count == 0) return CcsBackup.Engine.LiveTree.Unreadable("no answer");
+            if (lines.Count == 0) return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.no_answer"));
             if (lines[0] == "none" && lines.Count == 1) return t;   // no Classic Cart Studio data on the console (nothing to lose)
             if (lines[0] == "link") return CcsBackup.Engine.LiveTree.Unreadable(root + " is a link");
-            if (lines[0] != "tree" || lines[lines.Count - 1] != "end") return CcsBackup.Engine.LiveTree.Unreadable("the listing did not finish");
+            if (lines[0] != "tree" || lines[lines.Count - 1] != "end") return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.listing_did_not_finish"));
             foreach (var l in lines.Skip(1).Take(lines.Count - 2))
             {
                 var f = l.Split('\t');
                 var p = f.Length > 1 ? f[1] : null;
-                if (p == null || !(p == root || p.StartsWith(root + "/", StringComparison.Ordinal))) return CcsBackup.Engine.LiveTree.Unreadable("an entry could not be told apart: " + Show(l));
+                if (p == null || !(p == root || p.StartsWith(root + "/", StringComparison.Ordinal))) return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_could_not_be_told_apart", "value", Show(l)));
                 var key = p.Substring(data.Length);
                 string v = f[0] == "d" && f.Length == 2 ? "d" : f[0] == "o" && f.Length == 2 ? "o" : f[0] == "l" && f.Length == 3 ? "l:" + f[2] : f[0] == "f" && f.Length == 3 && Hex64(f[2]) ? "f:" + f[2] : null;
-                if (v == null || t.Entries.ContainsKey(key)) return CcsBackup.Engine.LiveTree.Unreadable("an entry could not be told apart: " + Show(l));
+                if (v == null || t.Entries.ContainsKey(key)) return CcsBackup.Engine.LiveTree.Unreadable(global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_could_not_be_told_apart", "value", Show(l)));
                 t.Entries[key] = v;
             }
             return t;
@@ -194,7 +194,7 @@ namespace CcsWorker.Ops
 
         public Dictionary<string, object> Sha256(IList<object> paths)
         {
-            if (paths == null || paths.Count == 0 || paths.Count > 256) throw new OpException("bad-args", "paths: 1 to 256 console paths");
+            if (paths == null || paths.Count == 0 || paths.Count > 256) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.paths_1_to_256_console_paths"));
             var list = paths.Select(ConsolePath.Read).ToList();
             var hashes = new Dictionary<string, object>();
             var batch = new List<string>(); int len = 0;
@@ -202,7 +202,7 @@ namespace CcsWorker.Ops
             {
                 if (batch.Count == 0) return; CheckCancel();
                 var r = Exec("for p in " + string.Join(" ", batch.Select(Q)) + "; do if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then sha256sum \"$p\" || echo \"- $p\"; else echo \"- $p\"; fi; done", null, 1 << 20, 120000);
-                if (r.Code != 0) throw Fail(r, "shell-error", "sha256sum failed");
+                if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sha256sum_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
                 foreach (var line in r.Text.Split('\n'))
                 {
                     var t = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
@@ -210,7 +210,7 @@ namespace CcsWorker.Ops
                     var p = t[t.Length - 1];
                     if (batch.Contains(p)) hashes[p] = Hex64(t[0]) ? t[0] : null;
                 }
-                foreach (var p in batch) if (!hashes.ContainsKey(p)) throw new OpException("shell-error", "no answer for " + p);
+                foreach (var p in batch) if (!hashes.ContainsKey(p)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.no_answer_for", "value", p));
                 batch.Clear(); len = 0;
             }
             foreach (var p in list) { if (len + p.Length + 3 > MaxCommand) Flush(); batch.Add(p); len += p.Length + 3; }
@@ -237,9 +237,9 @@ namespace CcsWorker.Ops
         /// nothing names a copy.</summary>
         public Dictionary<string, object> MenuRefs(IList<object> names)
         {
-            if (names == null || names.Count == 0 || names.Count > 64) throw new OpException("bad-args", "names: 1 to 64 copies");
+            if (names == null || names.Count == 0 || names.Count > 64) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.names_1_to_64_copies"));
             var list = names.Select(n => n as string).ToList();
-            if (list.Any(n => n == null || !MenuName.IsMatch(n)) || list.Distinct().Count() != list.Count) throw new OpException("bad-args", "names: pkg/COPY or games/COPY, each once");
+            if (list.Any(n => n == null || !MenuName.IsMatch(n)) || list.Distinct().Count() != list.Count) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.names_pkg_copy_or_games_copy"));
             var needles = string.Join(" ", list.Select(n => "'ccs/" + n + "'"));
             var r = Exec("SQ=''; while read -r a m y o x; do [ \"$m\" = '/var/squashfs' ] && case \",$o,\" in *,ro,*) SQ='/var/squashfs';; esac; done < '/proc/mounts'; " +
                          "RC=''; for R in " + string.Join(" ", MenuRoots.Select(Q)) + "; do if [ -d \"$R\" ] && [ ! -L \"$R\" ]; then c=$(realpath \"$R\" 2>/dev/null) && RC=\"$RC $c\"; fi; done; " +
@@ -274,11 +274,11 @@ namespace CcsWorker.Ops
         public Dictionary<string, object> Read(string path, long maxBytes)
         {
             path = ConsolePath.Read(path);
-            if (maxBytes < 0 || maxBytes > 1000000) throw new OpException("bad-args", "max_bytes: 0 to 1,000,000");
+            if (maxBytes < 0 || maxBytes > 1000000) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.max_bytes_0_to_1_000"));
             var r = Exec("p=" + Q(path) + "; if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then n=$(wc -c < \"$p\"); if [ \"$n\" -gt " + maxBytes + " ]; then echo \"$n\" >&2; exit 4; fi; cat \"$p\"; else exit 3; fi", null, (int)maxBytes + 1);
-            if (r.Code == 3) throw new OpException("not-a-file", path + " is not a regular file");
-            if (r.Code == 4 || r.Overflow) throw new OpException("too-large", path + " is larger than " + maxBytes + " bytes");
-            if (r.Code != 0) throw Fail(r, "shell-error", "reading failed");
+            if (r.Code == 3) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_a_regular_file", "path", path));
+            if (r.Code == 4 || r.Overflow) throw new OpException("too-large", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_larger_than_bytes", "path", path, "max_bytes", maxBytes.ToString()));
+            if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.reading_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object> { ["b64"] = Convert.ToBase64String(r.Out), ["size"] = (long)r.Out.Length };
         }
 
@@ -288,15 +288,15 @@ namespace CcsWorker.Ops
         public Dictionary<string, object> ReadChunk(string path, long offset, long length)
         {
             path = ConsolePath.Read(path);
-            if (offset < 0 || offset % ChunkUnit != 0 || offset > 64L * 1000 * 1000 * 1000) throw new OpException("bad-args", "offset: 0 or more, a multiple of 4,096");
-            if (length < ChunkUnit || length > ChunkMax || length % ChunkUnit != 0) throw new OpException("bad-args", "length: 4,096 to 262,144, a multiple of 4,096");
+            if (offset < 0 || offset % ChunkUnit != 0 || offset > 64L * 1000 * 1000 * 1000) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.offset_0_or_more_a_multiple"));
+            if (length < ChunkUnit || length > ChunkMax || length % ChunkUnit != 0) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.length_4_096_to_262_144"));
             var r = Exec("p=" + Q(path) + "; if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then wc -c < \"$p\" && dd if=\"$p\" bs=" + ChunkUnit + " skip=" + offset / ChunkUnit + " count=" + length / ChunkUnit + " 2>/dev/null; else exit 3; fi", null, (int)length + 64);
-            if (r.Code == 3) throw new OpException("not-a-file", path + " is not a regular file");
-            if (r.Code != 0) throw Fail(r, "shell-error", "reading failed");
+            if (r.Code == 3) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_a_regular_file", "path", path));
+            if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.reading_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             int nl = Array.IndexOf(r.Out, (byte)'\n');
-            if (nl < 0 || nl > 40 || !long.TryParse(Encoding.ASCII.GetString(r.Out, 0, nl).Trim(), out var size) || size < 0) throw new OpException("shell-error", "the file's size could not be read");
+            if (nl < 0 || nl > 40 || !long.TryParse(Encoding.ASCII.GetString(r.Out, 0, nl).Trim(), out var size) || size < 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.file_s_size_could_not_be"));
             var data = new byte[r.Out.Length - nl - 1]; Buffer.BlockCopy(r.Out, nl + 1, data, 0, data.Length);
-            if (r.Overflow || data.Length > length) throw new OpException("shell-error", "more bytes than asked for came back");
+            if (r.Overflow || data.Length > length) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.more_bytes_than_asked_for_came"));
             return new Dictionary<string, object> { ["b64"] = Convert.ToBase64String(data), ["size"] = (long)data.Length, ["file_size"] = size, ["offset"] = offset, ["eof"] = offset + data.Length >= size };
         }
 
@@ -306,10 +306,10 @@ namespace CcsWorker.Ops
         public Dictionary<string, object> Sync(bool dropCaches)
         {
             var r = Exec("sync || exit 5" + (dropCaches ? "; echo 1 > /proc/sys/vm/drop_caches || exit 6" : ""), null, 4096, ModuleTimeoutMs);
-            if (r.Code == 5) throw Fail(r, "sync-failed", "sync failed");
-            if (r.Code != 0 && r.Code != 6) throw Fail(r, "shell-error", "sync failed");
+            if (r.Code == 5) throw new OpException("sync-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sync_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
+            if (r.Code != 0 && r.Code != 6) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sync_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             var d = new Dictionary<string, object> { ["synced"] = true, ["dropped"] = dropCaches && r.Code == 0 };
-            if (r.Code == 6) d["drop_error"] = r.Err.Length > 0 ? Bound(r.Err, 200) : "the page cache was not dropped";
+            if (r.Code == 6) d["drop_error"] = r.Err.Length > 0 ? Bound(r.Err, 200) : global::CcsBackup.L10n.Msg.T("workbench.console_ops.page_cache_was_not_dropped");
             return d;
         }
 
@@ -318,28 +318,28 @@ namespace CcsWorker.Ops
         {
             if (a.TryGetValue("b64", out var b) && b is string s)
             {
-                if (a.ContainsKey("source")) throw new OpException("bad-args", "give source or b64, not both");
-                try { what = "data"; return Convert.FromBase64String(s); } catch (FormatException) { throw new OpException("bad-args", "b64 is not base64"); }
+                if (a.ContainsKey("source")) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.give_source_or_b64_not_both"));
+                try { what = "data"; return Convert.FromBase64String(s); } catch (FormatException) { throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.b64_is_not_base64")); }
             }
             if (a.TryGetValue("source", out var src) && src is string rel)
             {
-                if (packageRoot == null) throw new OpException("no-package", "no package folder was given to this worker");
+                if (packageRoot == null) throw new OpException("no-package", global::CcsBackup.L10n.Msg.T("workbench.console_ops.no_package_folder_was_given_to"));
                 if (rel.Length == 0 || rel.Length > 400 || rel.StartsWith("/") || rel.Contains("\\") || rel.Contains(":") || rel.Split('/').Any(c => c.Length == 0 || c == "." || c == ".."))
-                    throw new OpException("path-refused", "source must be a plain relative path inside the package");
+                    throw new OpException("path-refused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.source_must_be_a_plain_relative"));
                 var root = Path.GetFullPath(packageRoot).TrimEnd('\\') + "\\";
                 var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', '\\')));
-                if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new OpException("path-refused", "source is outside the package");
-                if (!File.Exists(full)) throw new OpException("not-found", "the package has no " + rel);
-                if (new FileInfo(full).Length > 64L * 1000 * 1000) throw new OpException("too-large", rel + " is larger than 64 MB");
+                if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new OpException("path-refused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.source_is_outside_the_package"));
+                if (!File.Exists(full)) throw new OpException("not-found", global::CcsBackup.L10n.Msg.T("workbench.console_ops.package_has_no", "rel", rel));
+                if (new FileInfo(full).Length > 64L * 1000 * 1000) throw new OpException("too-large", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_larger_than_64_mb", "rel", rel));
                 what = rel; return File.ReadAllBytes(full);
             }
-            throw new OpException("bad-args", "source or b64 is required");
+            throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.source_or_b64_is_required"));
         }
 
         static string Mode(object o)
         {
             var m = o as string;
-            if (m != "0644" && m != "0755") throw new OpException("bad-args", "mode: 0644 or 0755");
+            if (m != "0644" && m != "0755") throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.mode_0644_or_0755"));
             return m.Substring(1);
         }
 
@@ -348,23 +348,23 @@ namespace CcsWorker.Ops
             var path = ConsolePath.Write(a.TryGetValue("path", out var p) ? p : null);
             var mode = Mode(a.TryGetValue("mode", out var m) ? m : null);
             var want = a.TryGetValue("sha256", out var h) ? h as string : null;
-            if (!Hex64(want)) throw new OpException("bad-args", "sha256: 64 lowercase hex digits");
+            if (!Hex64(want)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sha256_64_lowercase_hex_digits"));
             var data = Source(a, out var what);
-            if (Sha(data) != want) throw new OpException("source-mismatch", what + " is not the expected bytes (its SHA-256 differs)");
+            if (Sha(data) != want) throw new OpException("source-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_the_expected_bytes_its", "what", what));
             var guard = Chain(path) + "p=" + Q(path) + "; if [ -e \"$p\" ] || [ -L \"$p\" ]; then echo exists >&2; exit 3; fi; ";
             var pre = Exec(guard + "exit 0", null, 4096);
-            if (pre.Code == 3) throw new OpException("exists", path + " already exists (nothing was written)");
-            if (pre.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
-            if (pre.Code != 0) throw Fail(pre, "shell-error", "the check before writing failed");
+            if (pre.Code == 3) throw new OpException("exists", global::CcsBackup.L10n.Msg.T("workbench.console_ops.already_exists_nothing_was_written", "path", path));
+            if (pre.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
+            if (pre.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.check_before_writing_failed", "err", ((pre).Err.Length > 0 ? "yes" : "no"), "error", ((pre).Err.Length > 0) ? (object)((pre).Err) : null));
             CheckCancel();
             var input = new SourceStream(data, cancelled, progress);
             var r = Exec("set -C; " + guard + "cat > \"$p\" || exit 5; chmod " + mode + " \"$p\" || exit 6; sha256sum \"$p\"", input, 65536, CommandTimeoutMs);
-            if (r.Code == 3) throw new OpException("exists", path + " appeared before it was written (nothing was written)");
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
-            if (r.Code == 5 || r.Code == 6) throw Fail(r, "write-failed", "writing " + path + " failed; a partial file may remain there");
-            if (r.Code != 0) throw Fail(r, "shell-error", "writing " + path + " failed");
+            if (r.Code == 3) throw new OpException("exists", global::CcsBackup.L10n.Msg.T("workbench.console_ops.appeared_before_it_was_written_nothing", "path", path));
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
+            if (r.Code == 5 || r.Code == 6) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.writing_failed_a_partial_file_may", "err", ((r).Err.Length > 0 ? "yes" : "no"), "path", path, "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
+            if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.writing_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "path", path, "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             var got = r.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            if (input.Stopped) throw new OpException("cancelled", "cancelled after " + input.Sent + " of " + data.Length + " bytes; the partial file stays at " + path);
+            if (input.Stopped) throw new OpException("cancelled", global::CcsBackup.L10n.Msg.T("workbench.console_ops.cancelled_after_of_bytes_the_partial", "sent", input.Sent.ToString(), "data_count", data.Length.ToString(), "path", path));
             return new Dictionary<string, object> { ["sha256"] = got, ["bytes"] = (long)data.Length, ["match"] = got == want };
         }
 
@@ -373,8 +373,8 @@ namespace CcsWorker.Ops
             path = ConsolePath.Write(path);
             var r = Exec(Chain(path) + "p=" + Q(path) + "; if [ -e \"$p\" ] || [ -L \"$p\" ]; then echo exists >&2; exit 3; fi; mkdir \"$p\"", null, 4096);
             if (r.Code == 3) throw new OpException("exists", path + " already exists");
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
-            if (r.Code != 0) throw Fail(r, "write-failed", "mkdir failed");
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
+            if (r.Code != 0) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.mkdir_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object>();
         }
 
@@ -382,33 +382,33 @@ namespace CcsWorker.Ops
         {
             path = ConsolePath.Write(path);
             var r = Exec(Chain(path) + "p=" + Q(path) + "; if [ -d \"$p\" ] && [ ! -L \"$p\" ]; then rmdir \"$p\" || exit 5; else echo not-a-folder >&2; exit 3; fi", null, 4096);
-            if (r.Code == 3) throw new OpException("not-a-folder", path + " is not a real folder");
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
-            if (r.Code == 5) throw Fail(r, "not-empty", path + " was not removed (not empty)");
-            if (r.Code != 0) throw Fail(r, "shell-error", "rmdir failed");
+            if (r.Code == 3) throw new OpException("not-a-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_a_real_folder", "path", path));
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
+            if (r.Code == 5) throw new OpException("not-empty", global::CcsBackup.L10n.Msg.T("workbench.console_ops.was_not_removed_not_empty", "err", ((r).Err.Length > 0 ? "yes" : "no"), "path", path, "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
+            if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.rmdir_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object>();
         }
 
         public Dictionary<string, object> Rename(string from, string to)
         {
             from = ConsolePath.Write(from); to = ConsolePath.Write(to);
-            if (ConsolePath.RootOf(from) != ConsolePath.RootOf(to)) throw new OpException("path-refused", "a rename stays inside one place");
+            if (ConsolePath.RootOf(from) != ConsolePath.RootOf(to)) throw new OpException("path-refused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.rename_stays_inside_one_place"));
             var r = Exec(Chain(from) + Chain(to) + "a=" + Q(from) + "; b=" + Q(to) + "; if [ -L \"$a\" ] || { [ ! -f \"$a\" ] && [ ! -d \"$a\" ]; }; then echo source >&2; exit 3; fi; if [ -e \"$b\" ] || [ -L \"$b\" ]; then echo exists >&2; exit 5; fi; mv \"$a\" \"$b\" || exit 6", null, 4096);
-            if (r.Code == 3) throw new OpException("not-found", from + " is not a regular file or real folder");
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way is missing or is a link");
-            if (r.Code == 5) throw new OpException("exists", to + " already exists (nothing was renamed)");
-            if (r.Code != 0) throw Fail(r, "write-failed", "rename failed");
+            if (r.Code == 3) throw new OpException("not-found", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_a_regular_file_or", "from", from));
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_is_missing"));
+            if (r.Code == 5) throw new OpException("exists", global::CcsBackup.L10n.Msg.T("workbench.console_ops.already_exists_nothing_was_renamed", "value", to));
+            if (r.Code != 0) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.rename_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object>();
         }
 
         public Dictionary<string, object> Remove(string path, string sha)
         {
             path = ConsolePath.Write(path);
-            if (!Hex64(sha)) throw new OpException("bad-args", "sha256: 64 lowercase hex digits");
+            if (!Hex64(sha)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sha256_64_lowercase_hex_digits"));
             var r = Exec(Chain(path) + "p=" + Q(path) + "; if [ -L \"$p\" ]; then echo link; elif [ -f \"$p\" ]; then set -- $(sha256sum \"$p\"); if [ \"$1\" = '" + sha + "' ]; then rm -f \"$p\" && echo removed; else echo hash-differs; fi; elif [ -e \"$p\" ]; then echo not-a-file; else echo absent; fi", null, 4096);
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
             var reason = r.Text.Trim();
-            if (r.Code != 0 || !new[] { "removed", "hash-differs", "not-a-file", "link", "absent" }.Contains(reason)) throw Fail(r, "shell-error", "remove failed");
+            if (r.Code != 0 || !new[] { "removed", "hash-differs", "not-a-file", "link", "absent" }.Contains(reason)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.remove_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object> { ["removed"] = reason == "removed", ["reason"] = reason };
         }
 
@@ -418,16 +418,16 @@ namespace CcsWorker.Ops
         public Dictionary<string, object> Pointer(string path, string value, string expect = null)
         {
             path = ConsolePath.Write(path);
-            if (value == null || !PointerValue.IsMatch(value)) throw new OpException("bad-args", "value: <16 hex>.<8 hex>");
-            if (expect != null && expect != "absent" && !Hex64(expect)) throw new OpException("bad-args", "expect: \"absent\" or 64 lowercase hex digits");
+            if (value == null || !PointerValue.IsMatch(value)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.value_16_hex_8_hex", "open_angle", "<", "close_angle", ">"));
+            if (expect != null && expect != "absent" && !Hex64(expect)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.expect_absent_or_64_lowercase_hex"));
             var tmp = path + "." + Rand8() + ".new";
             var check = expect == null ? "" : expect == "absent" ? "if [ -e \"$p\" ] || [ -L \"$p\" ]; then echo pointer-changed >&2; exit 8; fi; "
                 : "if [ -L \"$p\" ] || [ ! -f \"$p\" ]; then echo pointer-changed >&2; exit 8; fi; set -- $(sha256sum \"$p\"); if [ \"$1\" != '" + expect + "' ]; then echo pointer-changed >&2; exit 8; fi; ";
             var r = Exec("set -C; " + Chain(path) + "p=" + Q(path) + "; t=" + Q(tmp) + "; " + check + "if [ -L \"$p\" ] || { [ -e \"$p\" ] && [ ! -f \"$p\" ]; }; then echo not-a-pointer >&2; exit 3; fi; if [ -e \"$t\" ] || [ -L \"$t\" ]; then exit 5; fi; printf '%s\\n' '" + value + "' > \"$t\" || exit 6; mv -f \"$t\" \"$p\" || { rm -f \"$t\"; exit 7; }; cat \"$p\"", null, 4096);
-            if (r.Code == 8) throw new OpException("pointer-changed", path + " is not what this operation expected (" + (expect == "absent" ? "something is there" : "its content changed") + "); nothing was changed");
-            if (r.Code == 3) throw new OpException("not-a-pointer", path + " is a link, a folder or something else (nothing was changed)");
-            if (r.Code == 4) throw new OpException("parent-not-folder", "a folder on the way to " + path + " is missing or is a link");
-            if (r.Code != 0) throw Fail(r, "write-failed", "the pointer was not written");
+            if (r.Code == 8) throw new OpException("pointer-changed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_what_this_operation_expected", "expect", (expect == "absent" ? "yes" : "no"), "path", path));
+            if (r.Code == 3) throw new OpException("not-a-pointer", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_a_link_a_folder_or", "path", path));
+            if (r.Code == 4) throw new OpException("parent-not-folder", global::CcsBackup.L10n.Msg.T("workbench.console_ops.folder_on_the_way_to_is", "path", path));
+            if (r.Code != 0) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.pointer_was_not_written", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             return new Dictionary<string, object> { ["value"] = r.Text.Trim() };
         }
 
@@ -442,37 +442,37 @@ namespace CcsWorker.Ops
         public Dictionary<string, object> ModuleInstall(Dictionary<string, object> a)
         {
             var name = a.TryGetValue("name", out var n) ? n as string : null;
-            if (!Method(name)) throw new OpException("bad-args", "name: ccs-mod, ccs-nucleus or ccs-nucleus-chooser (the earlier ccs-home module is never installed)");
-            if (!(a.TryGetValue("hmod", out var hv) && hv is Dictionary<string, object> h)) throw new OpException("bad-args", "hmod: an object");
+            if (!Method(name)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.name_ccs_mod_ccs_nucleus_or"));
+            if (!(a.TryGetValue("hmod", out var hv) && hv is Dictionary<string, object> h)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.hmod_an_object"));
             var want = h.TryGetValue("sha256", out var hs) ? hs as string : null;
-            if (want != MethodPins[name]) throw new OpException("not-pinned", name + ": only the pinned build of the package is installed");
+            if (want != MethodPins[name]) throw new OpException("not-pinned", global::CcsBackup.L10n.Msg.T("workbench.console_ops.only_the_pinned_build_of_the", "name", name));
             var hmod = Source(h, out var what);
-            if (Sha(hmod) != want) throw new OpException("source-mismatch", what + " is not the pinned package");
+            if (Sha(hmod) != want) throw new OpException("source-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.is_not_the_pinned_package", "what", what));
             var dir = "/tmp/ccs/hmod-" + Rand8(); var file = dir + "/" + name + ".hmod";
             CheckCancel();
             var t = Exec("set -C; r='/tmp/ccs'; d=" + Q(dir) + "; if [ -L \"$r\" ]; then exit 4; fi; if [ ! -d \"$r\" ]; then mkdir \"$r\" || exit 4; fi; if [ -e \"$d\" ] || [ -L \"$d\" ]; then exit 3; fi; mkdir \"$d\" && cat > \"$d/" + name + ".hmod\" && sha256sum \"$d/" + name + ".hmod\"", new MemoryStream(hmod), 65536);
-            if (t.Code != 0) throw Fail(t, "write-failed", "the package could not be sent to the console");
-            if (t.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() != want) throw new OpException("readback-mismatch", "the package arrived damaged; it was not installed");
+            if (t.Code != 0) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.package_could_not_be_sent_to", "err", ((t).Err.Length > 0 ? "yes" : "no"), "error", ((t).Err.Length > 0) ? (object)((t).Err) : null));
+            if (t.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() != want) throw new OpException("readback-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.package_arrived_damaged_it_was_not"));
             CheckCancel();
             var r = Exec("hakchi pack_install " + Q(file) + "; r=$?; rm -rf " + Q(dir) + "; exit $r", null, 1 << 20, ModuleTimeoutMs);
             var output = Bound(r.Text + (r.Err.Length > 0 ? "\n" + r.Err : ""), 4096);
-            if (r.Code != 0) throw new OpException("module-failed", "hakchi pack_install answered " + r.Code + ": " + output);
+            if (r.Code != 0) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.hakchi_pack_install_answered", "code", r.Code.ToString(), "output", output));
             // the package's own install script ends with one line "result postinstall ok ..." (the chooser's: "result chooser-postinstall
             // ok ..."), or refuses (then hakchi keeps no uninstall list)
-            var (postP, preP) = name == "ccs-nucleus-chooser" ? ("result chooser-postinstall ", "result chooser-preinstall ") : ("result postinstall ", "result preinstall ");
+            var (postP, preP) = name == "ccs-nucleus-chooser" ? (global::CcsBackup.L10n.Msg.T("workbench.console_ops.result_chooser_postinstall") + " ", global::CcsBackup.L10n.Msg.T("workbench.console_ops.result_chooser_preinstall") + " ") : (global::CcsBackup.L10n.Msg.T("workbench.console_ops.result_postinstall") + " ", global::CcsBackup.L10n.Msg.T("workbench.console_ops.result_preinstall") + " ");
             var post = r.Text.Replace("\r", "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith(postP, StringComparison.Ordinal) || l.StartsWith(preP, StringComparison.Ordinal) || l.StartsWith("result install ", StringComparison.Ordinal));
             var list = UninstallList(name);
-            if (post == null || !post.StartsWith(postP + "ok", StringComparison.Ordinal) || !list.Item1) throw new OpException("module-failed", name + " was not installed: " + (post ?? output));
+            if (post == null || !post.StartsWith(postP + "ok", StringComparison.Ordinal) || !list.Item1) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.was_not_installed", "name", name, "post", post ?? output));
             return new Dictionary<string, object> { ["output"] = output, ["postinstall"] = post, ["uninstall_list"] = list.Item2, ["hmod_sha256"] = want };
         }
 
         public Dictionary<string, object> ModuleUninstall(string name)
         {
-            if (name != ConsolePath.ModuleName && !Method(name)) throw new OpException("bad-args", "name: ccs-mod, ccs-nucleus, ccs-nucleus-chooser or the earlier ccs-home");
+            if (name != ConsolePath.ModuleName && !Method(name)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.name_ccs_mod_ccs_nucleus_ccs"));
             var r = Exec("hakchi pack_uninstall " + Q(name), null, 1 << 20, ModuleTimeoutMs);
             var output = Bound(r.Text + (r.Err.Length > 0 ? "\n" + r.Err : ""), 4096);
-            if (r.Code != 0) throw new OpException("module-failed", "hakchi pack_uninstall answered " + r.Code + ": " + output);
-            if (UninstallList(name).Item1) throw new OpException("module-failed", "hakchi still lists " + name + " after its pack_uninstall: " + output);
+            if (r.Code != 0) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.hakchi_pack_uninstall_answered", "code", r.Code.ToString(), "output", output));
+            if (UninstallList(name).Item1) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.hakchi_still_lists_after_its_pack", "name", name, "output", output));
             return new Dictionary<string, object> { ["output"] = output };
         }
 
@@ -484,15 +484,15 @@ namespace CcsWorker.Ops
         {
             // default: native, ccs-home, or another option CCS Nucleus's registry lists (the owner's own default kept; its own command checks it)
             if (def == null || !Regex.IsMatch(def, "^[a-z0-9][a-z0-9-]{0,30}$") || chooser != "always" && chooser != "never" || home != "on" && home != "off" || selection != "default" && selection != "last"
-                || timeout == null || !Regex.IsMatch(timeout, "^([0-9]|[1-9][0-9])$")) throw new OpException("bad-args", "default: native, ccs-home or another listed option; chooser: always or never; home: on or off; selection: default or last; timeout: 0 to 99");
-            if (!UninstallList("ccs-nucleus").Item1) throw new OpException("not-installed", "CCS Nucleus is not installed (hakchi does not list it)");
+                || timeout == null || !Regex.IsMatch(timeout, "^([0-9]|[1-9][0-9])$")) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.default_native_ccs_home_or_another"));
+            if (!UninstallList("ccs-nucleus").Item1) throw new OpException("not-installed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.ccs_nucleus_is_not_installed_hakchi"));
             CheckCancel();
             // CCS_ROOT is empty on a console (the program's own place, less its path): the same text runs in the tests' stand-in folder
             var r = Exec("p='/var/lib/hakchi/rootfs/bin/ccs-nucleus'; if [ -L \"$p\" ] || [ ! -f \"$p\" ]; then exit 4; fi; CCS_ROOT=\"${p%/var/lib/hakchi/rootfs/bin/ccs-nucleus}\" sh \"$p\" start " + def + " " + chooser + " " + home + " " + selection + " " + timeout, null, 65536, ModuleTimeoutMs);
-            if (r.Code == 4) throw new OpException("not-a-file", "CCS Nucleus's program is not a plain file");
+            if (r.Code == 4) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.ccs_nucleus_s_program_is_not"));
             var output = Bound(r.Text + (r.Err.Length > 0 ? "\n" + r.Err : ""), 4096);
             var line = r.Text.Replace("\r", "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("result start ", StringComparison.Ordinal));
-            if (line == null || !line.StartsWith("result start ok ", StringComparison.Ordinal)) throw new OpException("module-failed", "CCS Nucleus's own command answered: " + (line ?? output));
+            if (line == null || !line.StartsWith("result start ok ", StringComparison.Ordinal)) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.ccs_nucleus_s_own_command_answered", "line", line ?? output));
             return new Dictionary<string, object> { ["result"] = line, ["output"] = output };
         }
 
@@ -503,27 +503,27 @@ namespace CcsWorker.Ops
         /// reads it)</summary>
         public Dictionary<string, object> Collections(string command, string stage)
         {
-            if (command != "where" && command != "check" && command != "apply" && command != "remove" && command != "status") throw new OpException("bad-args", "command: where, check, apply, remove or status");
+            if (command != "where" && command != "check" && command != "apply" && command != "remove" && command != "status") throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.command_where_check_apply_remove_or"));
             var staged = command == "check" || command == "apply";
-            if (staged != (stage != null) || staged && !Regex.IsMatch(stage, "^/var/lib/ccs/integration/stage/[0-9a-f]{8}$")) throw new OpException("bad-args", "stage: a folder under /var/lib/ccs/integration/stage, for check and apply only");
+            if (staged != (stage != null) || staged && !Regex.IsMatch(stage, "^/var/lib/ccs/integration/stage/[0-9a-f]{8}$")) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.stage_a_folder_under_var_lib"));
             var d = ConsolePath.CollectionsDir; var p = d + "/ccs-collections"; var l = d + "/lib.sh";
             CheckCancel();
             // CCS_ROOT is empty on a console (the program's own place, less its path): the same text runs in the tests' stand-in folder
             var r = Exec("p=" + Q(p) + "; l=" + Q(l) + "; for f in \"$p\" \"$l\"; do if [ -L \"$f\" ] || [ ! -f \"$f\" ]; then exit 4; fi; done; set -- $(sha256sum \"$p\"); [ \"$1\" = '" + ConsolePath.CollectionsProgram["ccs-collections"]
                 + "' ] || exit 5; set -- $(sha256sum \"$l\"); [ \"$1\" = '" + ConsolePath.CollectionsProgram["lib.sh"] + "' ] || exit 5; CCS_ROOT=\"${p%" + p + "}\" sh \"$p\" " + command + (staged ? " " + Q(stage) : ""),
                 null, 1 << 20, CollectionsTimeoutMs);
-            if (r.Code == 4 || r.Code == 5) throw new OpException("not-installed", "the console program for Hakchi games is not in " + d + " as pinned");
+            if (r.Code == 4 || r.Code == 5) throw new OpException("not-installed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.console_program_for_hakchi_games_is", "value", d));
             var output = Bound(r.Text + (r.Err.Length > 0 ? "\n" + r.Err : ""), 900000);
             var line = r.Text.Replace("\r", "").Split('\n').Select(x => x.Trim()).LastOrDefault(x => x.StartsWith("result " + command + " ", StringComparison.Ordinal));
-            if (line == null) throw new OpException("module-failed", "the console program did not answer: " + Bound(output, 4096));
+            if (line == null) throw new OpException("module-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.console_program_did_not_answer", "bound", Bound(output, 4096)));
             return new Dictionary<string, object> { ["output"] = output, ["result"] = line };
         }
 
         Tuple<bool, string> UninstallList(string name)
         {
             var r = Exec("u=" + Q(ConsolePath.UninstallDir + "/uninstall-" + name) + "; if [ -L \"$u\" ]; then echo link; exit 3; elif [ -f \"$u\" ]; then echo present; cat \"$u\"; else echo absent; fi", null, 65536);
-            if (r.Code == 3) throw new OpException("not-a-file", "hakchi's uninstall list for " + name + " is a link");
-            if (r.Code != 0 || r.Overflow) throw Fail(r, "shell-error", "the uninstall list could not be read");
+            if (r.Code == 3) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.hakchi_s_uninstall_list_for_is", "name", name));
+            if (r.Code != 0 || r.Overflow) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.uninstall_list_could_not_be_read", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
             var text = r.Text; var nl = text.IndexOf('\n');
             var head = (nl < 0 ? text : text.Substring(0, nl)).Trim();
             return Tuple.Create(head == "present", head == "present" && nl >= 0 ? text.Substring(nl + 1) : "");
@@ -540,7 +540,7 @@ namespace CcsWorker.Ops
 
         public Dictionary<string, object> ModuleFiles(string name)
         {
-            if (name != ConsolePath.ModuleName && !Method(name)) throw new OpException("bad-args", "name: ccs-mod, ccs-nucleus, ccs-nucleus-chooser or the earlier ccs-home");
+            if (name != ConsolePath.ModuleName && !Method(name)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.name_ccs_mod_ccs_nucleus_ccs"));
             var list = UninstallList(name);
             var files = new Dictionary<string, object>(); var unreadable = new List<object>(); var ignored = new List<object>();
             if (!list.Item1) return new Dictionary<string, object> { ["files"] = files, ["present"] = false };

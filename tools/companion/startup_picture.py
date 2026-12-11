@@ -6,29 +6,30 @@ one it is named by. A backup that names a picture without carrying it, or with a
 written: it could not bring the picture back, and the choice would quietly become Random somewhere else."""
 from __future__ import annotations
 import base64, hashlib, io, re
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 MAX = 450_000   # the saved picture's size limit (studio/startup-custom.js SU_LIM.out)
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
 def check(c) -> tuple[bytes | None, str | None]:
     """(the picture's bytes, None), or (None, why) in plain words"""
-    if not isinstance(c, dict): return None, "the collection does not describe its startup picture"
+    if not isinstance(c, dict): return None, T("studio.startup_picture.collection_does_not_describe_startup_picture")
     sha = c.get("sha256")
-    if not isinstance(sha, str) or not SHA_RE.match(sha) or c.get("id") != "custom-" + sha[:16]: return None, "the collection does not describe its startup picture correctly"
+    if not isinstance(sha, str) or not SHA_RE.match(sha) or c.get("id") != "custom-" + sha[:16]: return None, T("studio.startup_picture.collection_does_not_describe_startup_picture_2")
     data = c.get("data")
-    if not isinstance(data, str) or not data: return None, "the picture itself is not with the collection"
-    if len(data) > MAX * 4 // 3 + 8: return None, "the picture is larger than a startup picture can be"
+    if not isinstance(data, str) or not data: return None, T("studio.startup_picture.picture_itself_not_collection")
+    if len(data) > MAX * 4 // 3 + 8: return None, T("studio.startup_picture.picture_larger_than_startup_picture_can")
     try: raw = base64.b64decode(data, validate=True)
-    except Exception: return None, "the picture's data is damaged"
-    if hashlib.sha256(raw).hexdigest() != sha: return None, "the picture is not the one the collection names (its content differs)"
+    except Exception: return None, T("studio.startup_picture.picture_s_data_damaged")
+    if hashlib.sha256(raw).hexdigest() != sha: return None, T("studio.startup_picture.picture_not_one_collection_names_content")
     try:
         from PIL import Image
         im = Image.open(io.BytesIO(raw))
-        if im.format != "JPEG": return None, "the picture is not a JPEG"
-        if getattr(im, "n_frames", 1) != 1: return None, "the picture is animated"
-        if im.size != (1280, 720): return None, f"the picture is {im.size[0]}x{im.size[1]}, not 1280x720"
+        if im.format != "JPEG": return None, T("studio.startup_picture.picture_not_jpeg")
+        if getattr(im, "n_frames", 1) != 1: return None, T("studio.startup_picture.picture_animated")
+        if im.size != (1280, 720): return None, T("studio.startup_picture.picture_x_not_1280x720", width=im.size[0], height=im.size[1])
         im.load()
-    except Exception as e: return None, f"the picture could not be read ({type(e).__name__})"
+    except Exception as e: return None, T("studio.startup_picture.picture_could_not_read", error_type=type(e).__name__)
     return raw, None
 
 def records(package: dict, studio_schema: str) -> list:

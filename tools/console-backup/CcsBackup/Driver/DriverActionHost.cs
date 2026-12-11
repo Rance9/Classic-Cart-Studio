@@ -54,10 +54,10 @@ namespace CcsBackup.Driver
         public static DriverActionRequest Decode(string s)
         {
             if (string.IsNullOrEmpty(s) || s.Length > MaxEncoded || s.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_')))
-                throw new FormatException("the driver request is not one encoded argument");
+                throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_request_is_not_one_encoded"));
             var b = s.Replace('-', '+').Replace('_', '/'); b += new string('=', (4 - b.Length % 4) % 4);
             var d = Json.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(b)));
-            if (d.S("schema") != Schema) throw new FormatException("not a driver request (" + (d.S("schema") ?? "no schema") + ")");
+            if (d.S("schema") != Schema) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.not_a_driver_request", "schema", d.S("schema") ?? global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.no_schema")));
             var r = new DriverActionRequest { Action = d.S("action"), OperationId = d.S("operation_id"), Plan = DriverSetupPlan.From(d.O("plan")), Removal = RemovalPlan.From(d.O("removal")), Cleanup = CleanupPlan.From(d.O("cleanup")) };
             var p = r.Problems(); if (p.Count > 0) throw new FormatException(string.Join("; ", p));
             return r;
@@ -66,25 +66,25 @@ namespace CcsBackup.Driver
         public List<string> Problems()
         {
             var p = new List<string>();
-            if (!Hex.IsHex(OperationId, 32)) p.Add("the request names no operation");
+            if (!Hex.IsHex(OperationId, 32)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.request_names_no_operation"));
             if (Action == "setup")
             {
-                if (Plan == null || !Plan.IsCcs) p.Add("only Workbench's own driver package can be set up");
-                else if (Plan.OperationId != OperationId) p.Add("the plan belongs to another operation");
+                if (Plan == null || !Plan.IsCcs) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.only_workbench_s_own_driver_package"));
+                else if (Plan.OperationId != OperationId) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.plan_belongs_to_another_operation"));
                 else if (!PinnedDriver.Eq(Plan.InfSha256, CcsDriver.InfSha256) || !PinnedDriver.Eq(Plan.InterfaceGuid, CcsDriver.InterfaceGuid) || !PinnedDriver.Eq(Plan.HardwareId, PinnedDriver.HardwareId))
-                    p.Add("the plan is not this version's driver package");
+                    p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.plan_is_not_this_version_s"));
             }
             else if (Action == "remove")
             {
-                if (Removal == null) p.Add("the request has no removal plan");
-                else { p.AddRange(Removal.Problems()); if (Removal.OperationId != OperationId) p.Add("the removal plan belongs to another operation"); }
+                if (Removal == null) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.request_has_no_removal_plan"));
+                else { p.AddRange(Removal.Problems()); if (Removal.OperationId != OperationId) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.removal_plan_belongs_to_another_operation")); }
             }
             else if (Action == "cleanup")
             {
-                if (Cleanup == null) p.Add("the request has no cleanup plan");
-                else { p.AddRange(Cleanup.Problems()); if (Cleanup.OperationId != OperationId) p.Add("the cleanup plan belongs to another operation"); }
+                if (Cleanup == null) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.request_has_no_cleanup_plan"));
+                else { p.AddRange(Cleanup.Problems()); if (Cleanup.OperationId != OperationId) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.cleanup_plan_belongs_to_another_operation")); }
             }
-            else p.Add("unknown driver action: " + (Action ?? "(none)"));
+            else p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.unknown_driver_action", "action", Action ?? "(none)"));
             return p;
         }
     }
@@ -105,23 +105,23 @@ namespace CcsBackup.Driver
             switch (code)
             {
                 case Done: return R(Reported.Success, "");
-                case DoneRestartNeeded: return R(Reported.SuccessRestartNeeded, "Windows needs a restart to finish");
+                case DoneRestartNeeded: return R(Reported.SuccessRestartNeeded, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_needs_a_restart_to_finish"));
                 case GateClosed: return R(Reported.Unavailable, Gate.DriverText);
-                case BadRequest: return R(Reported.Failed, "Workbench's administrator step did not accept the request");
-                case NotElevated: return R(Reported.ElevationRefused, "the administrator step ran without administrator permission");
-                case NotNative: return R(Reported.Failed, "this copy of Workbench is not made for this PC's processor, and Windows sets up drivers only from a program made for it");
-                case StateChanged: return R(Reported.Refused, "this PC's USB drivers changed while Workbench was getting ready");
-                case PackageInvalid: return R(Reported.Failed, "Workbench's driver package did not pass its own check, so nothing was changed");
-                case NotTheRecordedPackage: return R(Reported.Refused, "the driver on this PC is no longer exactly the one Workbench set up");
-                case TakeBackIncomplete: return R(Reported.Failed, "Windows did not finish, and Workbench could not take back every step");
-                case CertificateKept: return R(Reported.Success, "the certificate was kept");
-                case CertificateKeptRestartNeeded: return R(Reported.SuccessRestartNeeded, "the certificate was kept; Windows needs a restart to finish");
-                case Unexpected: return R(Reported.Failed, "the administrator step stopped unexpectedly");
-                case Unreadable: return R(Reported.Refused, "the administrator step could not read this PC's driver list");
-                case CertificateDeferred: return R(Reported.Success, "Windows accepted the removal, but it is not shown finished; the certificate was kept");
-                case CertificateDeferredRestartNeeded: return R(Reported.SuccessRestartNeeded, "Windows needs a restart to finish; the certificate was kept until then");
-                case CertificateStillNeeded: return R(Reported.Refused, "the certificate may still be needed on this PC, so it was kept");
-                case NotTheRecordedCertificate: return R(Reported.Refused, "the certificate on this PC is no longer exactly the one Workbench's setup added");
+                case BadRequest: return R(Reported.Failed, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.workbench_s_administrator_step_did_not"));
+                case NotElevated: return R(Reported.ElevationRefused, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.administrator_step_ran_without_administrator_permission"));
+                case NotNative: return R(Reported.Failed, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_copy_of_workbench_is_not"));
+                case StateChanged: return R(Reported.Refused, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_s_usb_drivers_changed"));
+                case PackageInvalid: return R(Reported.Failed, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.workbench_s_driver_package_did_not"));
+                case NotTheRecordedPackage: return R(Reported.Refused, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_on_this_pc_is_no"));
+                case TakeBackIncomplete: return R(Reported.Failed, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_did_not_finish_and_workbench"));
+                case CertificateKept: return R(Reported.Success, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.certificate_was_kept"));
+                case CertificateKeptRestartNeeded: return R(Reported.SuccessRestartNeeded, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.certificate_was_kept_windows_needs_a"));
+                case Unexpected: return R(Reported.Failed, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.administrator_step_stopped_unexpectedly"));
+                case Unreadable: return R(Reported.Refused, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.administrator_step_could_not_read_this"));
+                case CertificateDeferred: return R(Reported.Success, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_accepted_the_removal_but_it"));
+                case CertificateDeferredRestartNeeded: return R(Reported.SuccessRestartNeeded, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_needs_a_restart_to_finish_the_certificate"));
+                case CertificateStillNeeded: return R(Reported.Refused, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.certificate_may_still_be_needed_on"));
+                case NotTheRecordedCertificate: return R(Reported.Refused, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.certificate_on_this_pc_is_no"));
             }
             return R(Reported.Failed, WindowsError(code));
         }
@@ -129,31 +129,31 @@ namespace CcsBackup.Driver
         /// <summary>Windows' device-setup errors (setupapi.h; Windows has no message text for them), in plain words</summary>
         static readonly Dictionary<int, string> DeviceSetupErrors = new Dictionary<int, string>
         {
-            { 0x22F, "the driver package has no signature Windows accepts" },                      // ERROR_NO_CATALOG_FOR_OEM_INF
-            { 0x235, "a 32-bit program cannot set up drivers on 64-bit Windows" },                 // ERROR_IN_WOW64
-            { 0x23D, "a device is still using the driver package" },                               // ERROR_INF_IN_USE_BY_DEVICES
-            { 0x240, "this PC's settings do not allow driver packages signed this way" },           // ERROR_AUTHENTICODE_DISALLOWED
-            { 0x242, "trust in the driver package's signer was not established" },                 // ERROR_AUTHENTICODE_TRUST_NOT_ESTABLISHED
-            { 0x243, "this PC is set not to trust the driver package's signer" },                  // ERROR_AUTHENTICODE_PUBLISHER_NOT_TRUSTED
-            { 0x244, "the driver package's signature is not valid for this version of Windows" },   // ERROR_SIGNATURE_OSATTRIBUTE_MISMATCH
-            { 0x246, "device setup is not ready; try again later" },                               // ERROR_DEVICE_INSTALLER_NOT_READY
-            { 0x247, "the driver package could not be added to the driver store" },                // ERROR_DRIVER_STORE_ADD_FAILED
-            { 0x248, "a policy on this PC does not allow setting up this device" },                // ERROR_DEVICE_INSTALL_BLOCKED
-            { 0x249, "a policy on this PC does not allow this driver" },                           // ERROR_DRIVER_INSTALL_BLOCKED
-            { 0x24B, "the driver package does not match its signature" },                          // ERROR_FILE_HASH_NOT_IN_CATALOG
-            { 0x24C, "the driver package could not be deleted from the driver store" },            // ERROR_DRIVER_STORE_DELETE_FAILED
+            { 0x22F, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_has_no_signature_windows") },                      // ERROR_NO_CATALOG_FOR_OEM_INF
+            { 0x235, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.32_bit_program_cannot_set_up") },                 // ERROR_IN_WOW64
+            { 0x23D, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.device_is_still_using_the_driver") },                               // ERROR_INF_IN_USE_BY_DEVICES
+            { 0x240, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_s_settings_do_not") },           // ERROR_AUTHENTICODE_DISALLOWED
+            { 0x242, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.trust_in_the_driver_package_s") },                 // ERROR_AUTHENTICODE_TRUST_NOT_ESTABLISHED
+            { 0x243, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_is_set_not_to") },                  // ERROR_AUTHENTICODE_PUBLISHER_NOT_TRUSTED
+            { 0x244, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_s_signature_is_not") },   // ERROR_SIGNATURE_OSATTRIBUTE_MISMATCH
+            { 0x246, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.device_setup_is_not_ready_try") },                               // ERROR_DEVICE_INSTALLER_NOT_READY
+            { 0x247, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_could_not_be_added") },                // ERROR_DRIVER_STORE_ADD_FAILED
+            { 0x248, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.policy_on_this_pc_does_not") },                // ERROR_DEVICE_INSTALL_BLOCKED
+            { 0x249, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.policy_on_this_pc_does_not_allow_this") },                           // ERROR_DRIVER_INSTALL_BLOCKED
+            { 0x24B, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_does_not_match_its") },                          // ERROR_FILE_HASH_NOT_IN_CATALOG
+            { 0x24C, global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_could_not_be_deleted") },            // ERROR_DRIVER_STORE_DELETE_FAILED
         };
 
         /// <summary>Windows' trust check's errors for a package signed by a certificate this PC does not trust (WinVerifyTrust, wintrust.h)</summary>
         static readonly Dictionary<int, string> TrustErrors = new Dictionary<int, string>
         {
-            { unchecked((int)0x800B0109), "Windows did not trust the certificate Workbench's setup made for its driver package" },      // CERT_E_UNTRUSTEDROOT
-            { unchecked((int)0x800B0112), "Windows did not trust the certificate Workbench's setup made for its driver package" },      // CERT_E_UNTRUSTEDCA
-            { unchecked((int)0x800B010A), "Windows could not connect the package's signature to a certificate it trusts" },             // CERT_E_CHAINING
-            { unchecked((int)0x800B0111), "this PC is set to distrust the package's signer" },                                       // TRUST_E_EXPLICIT_DISTRUST
-            { unchecked((int)0x800B0004), "this PC's settings do not let Windows trust the package's signer" },                     // TRUST_E_SUBJECT_NOT_TRUSTED
-            { unchecked((int)0x80092026), "this PC's security settings do not allow it" },                                           // CRYPT_E_SECURITY_SETTINGS
-            { unchecked((int)0x800B0100), "the driver package has no signature Windows accepts" },                                   // TRUST_E_NOSIGNATURE
+            { unchecked((int)0x800B0109), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_did_not_trust_the_certificate") },      // CERT_E_UNTRUSTEDROOT
+            { unchecked((int)0x800B0112), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_did_not_trust_the_certificate") },      // CERT_E_UNTRUSTEDCA
+            { unchecked((int)0x800B010A), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_could_not_connect_the_package") },             // CERT_E_CHAINING
+            { unchecked((int)0x800B0111), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_is_set_to_distrust") },                                       // TRUST_E_EXPLICIT_DISTRUST
+            { unchecked((int)0x800B0004), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_s_settings_do_not_let_windows") },                     // TRUST_E_SUBJECT_NOT_TRUSTED
+            { unchecked((int)0x80092026), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_s_security_settings_do") },                                           // CRYPT_E_SECURITY_SETTINGS
+            { unchecked((int)0x800B0100), global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.driver_package_has_no_signature_windows") },                                   // TRUST_E_NOSIGNATURE
         };
 
         /// <summary>the sentence that names an unmet requirement of this PC behind a refusal (trust in the setup's certificate, a policy, a copy
@@ -163,10 +163,10 @@ namespace CcsBackup.Driver
             if (code == null) return null;
             int c = code.Value;
             if (TrustErrors.ContainsKey(c) || c == unchecked((int)0xE0000242) || c == unchecked((int)0xE0000243) || c == unchecked((int)0xE0000240))
-                return "This PC does not trust a driver package signed by a certificate made on it for one setup, as Workbench's package is. Workbench took that certificate back and changes no trust setting. Someone who manages this PC can set up a driver for the console that this PC accepts.";
+                return global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.this_pc_does_not_trust_a");
             if (c == unchecked((int)0xE0000248) || c == unchecked((int)0xE0000249))
-                return "A policy set by whoever manages this PC does not allow setting up this device or driver. Workbench changes no policy.";
-            if (c == NotNative) return "Use the CCS Console Workbench download made for this PC's processor.";
+                return global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.policy_set_by_whoever_manages_this");
+            if (c == NotNative) return global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.use_the_ccs_console_workbench_download");
             return null;
         }
 
@@ -177,8 +177,8 @@ namespace CcsBackup.Driver
             if ((code & unchecked((int)0xFFFFF000)) == unchecked((int)0xE0000000) && DeviceSetupErrors.TryGetValue(code & 0xFFF, out var t)) text = t;
             else if (TrustErrors.TryGetValue(code, out var tt)) text = tt;
             else try { text = new Win32Exception(code).Message; } catch { text = null; }
-            if (string.IsNullOrWhiteSpace(text) || text.StartsWith("Unknown error", StringComparison.OrdinalIgnoreCase)) text = "Windows reported an error";
-            return "Windows: " + text.Trim().TrimEnd('.') + " (error 0x" + code.ToString("X8") + ")";
+            if (string.IsNullOrWhiteSpace(text) || text.StartsWith("Unknown error", StringComparison.OrdinalIgnoreCase)) text = global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_reported_an_error");
+            return global::CcsBackup.L10n.Msg.T("workbench.driver_action_host.windows_error_0x", "text", text.Trim().TrimEnd('.'), "code", code.ToString("X8"));
         }
     }
 

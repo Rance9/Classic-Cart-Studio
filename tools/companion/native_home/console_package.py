@@ -7,7 +7,7 @@ The package (one folder, every file listed with its size and SHA-256 in MANIFEST
   home/          the native HOME package of this configuration: games in the HOME's order, covers, texts, the four themes, fonts, the HOME
                  song, the HOME runtime (bin/ccs-home-armv7, whose read-only tools the console scripts use)
   bin/           ccs-player-armv7: the game player for the console (the same session engine and pinned FCEUmm as Windows and the browser)
-  fonts/         the player's menu fonts
+  fonts/         the player's menu fonts (and fonts/pages, their shared fallback pages, when the player's fonts carry them)
   roms/          each game's exact ROM file, named by its content SHA-256 (the bytes after any iNES header): a game whose file is missing or
                  is another version is in the package as unavailable (the HOME says so; nothing is substituted)
   startup/       the five startup images and startup.json: Random (the default) or one fixed image, independent of the HOME theme; when the
@@ -34,6 +34,7 @@ for _p in (os.path.dirname(HERE), os.path.join(TOOLS, "rom-pipeline")):
     if _p not in sys.path: sys.path.insert(0, _p)
 from common import FROZEN, BUNDLE, site_path, WORK   # noqa: E402
 import startup_picture   # noqa: E402
+from ccs_l10n import T   # noqa: E402  (the messages, from the one message source: locales/contract)
 
 SCHEMA = "ccs-console-package/1"; STARTUP_SCHEMA = "ccs-startup/1"
 STARTUP_IDS = ("forgotten-keep", "galactic-frontier", "kingdoms-beyond", "neon-highway", "pixel-worlds")
@@ -54,17 +55,19 @@ key 707 down
 """
 LAYOUTS = {
     "ram-test": {"pkg": "/hakchi/ccs/pkg", "data": "/tmp/ccs", "scratch": "/tmp/ccs/scratch", "logs": "/tmp/ccs/logs",
-                 "leave": {"label": "End the Test", "sub": "A report to photograph, then the console restarts into Nintendo's HOME", "title": "End the test?",
-                           "text": "A report of this test appears first: photograph it, then press A. After that, any button restarts the console into Nintendo's original HOME. What was saved during this test is not kept: it was in memory only."}},
+                 "leave": "ram_test"},
     "install": {"pkg": "/tmp/ccs/pkg", "data": "/var/lib/ccs/data", "scratch": "/tmp/ccs/scratch", "logs": "/tmp/ccs/logs",
-                "leave": {"label": "Switch to Nintendo HOME", "sub": "Its games and saves are kept; this HOME returns at the next start", "title": "Switch to Nintendo's HOME?",
-                          "text": "Nintendo's original HOME opens with its own games and saves. Classic Cart Studio's HOME comes back the next time the console is turned on."}},
+                "leave": "install"},
     # CCS HOME on a console with CCS Mod (tools/console-nucleus): the same places as "install". Leaving it is decided on the console when it is
     # chosen (ccs-mod launch): CCS Nucleus's startup chooser when that is installed, otherwise Original Menu
     "mod": {"pkg": "/tmp/ccs/pkg", "data": "/var/lib/ccs/data", "scratch": "/tmp/ccs/scratch", "logs": "/tmp/ccs/logs",
-            "leave": {"label": "Choose Another Menu", "sub": "", "title": "Choose another menu?",
-                      "text": "If CCS Nucleus's startup chooser is installed, it opens so you can choose another menu. Otherwise Original Menu (Nintendo's own menu) opens with its own games and saves. Your games and saves here are kept."}},
+            "leave": "mod"},
 }
+def leave_words(kind: str) -> dict:
+    """what leaving the HOME does, in the words the console's game player shows (its HOME Menu and HOME Settings item, the question)"""
+    k = "home.console_package.leave_" + kind
+    return {"label": T(k + "_label"), "sub": T(k + "_sub") if kind != "mod" else "", "title": T(k + "_title"), "text": T(k + "_text")}
+for _l in LAYOUTS.values(): _l["leave"] = leave_words(_l["leave"])
 
 def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 def content_sha256(b: bytes) -> str:
@@ -98,16 +101,16 @@ def startup_custom(home: dict | None) -> tuple[dict | None, bytes | None, str | 
     choice = startup_choice(home)
     if not CUSTOM_RE.match(choice): return None, None, None
     c = (home or {}).get("startup_custom")
-    if not isinstance(c, dict) or c.get("id") != choice: return None, None, "the collection does not describe the picture"
+    if not isinstance(c, dict) or c.get("id") != choice: return None, None, T("home.console_package.startup_not_described")
     raw, why = startup_picture.check(c)   # the same rules as every backup the app writes (tools/companion/startup_picture.py)
-    if why: return None, None, why + (" (choose it again in HOME Settings)" if "not with the collection" in why else "")
+    if why: return None, None, T("home.console_package.startup_choose_again", reason=why) if "not with the collection" in why else why
     sha = c["sha256"]
     try:
         from PIL import Image
         px = Image.open(io.BytesIO(raw)).convert("RGB"); out = io.BytesIO()
         Image.frombytes("RGB", px.size, px.tobytes()).save(out, "JPEG", quality=92, optimize=True)   # a new image from the pixels only: no EXIF, ICC profile or comment carries over
-    except Exception as e: return None, None, f"the picture could not be read ({type(e).__name__})"
-    b = out.getvalue(); name = re.sub(r"[\x00-\x1f]", " ", str(c.get("name") or "Your picture")).strip()[:80] or "Your picture"
+    except Exception as e: return None, None, T("home.console_package.startup_unreadable", error=type(e).__name__)
+    b = out.getvalue(); name = re.sub(r"[\x00-\x1f]", " ", str(c.get("name") or T("home.console_package.your_picture"))).strip()[:80] or T("home.console_package.your_picture")
     return {"id": choice, "name": name, "file": f"startup-{choice}.jpg", "sha256": _sha(b), "source_sha256": sha}, b, None
 
 def startup_files() -> tuple[dict, dict[str, bytes]]:
@@ -144,31 +147,34 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
     """build the package into out (a new folder; refused when it exists). rom_resolver(id, title, ctx) -> {playable, rom, header_hex,
     content_sha256, reason, code} (default: the Studio's own, play.rom_for). pack_dir: a native HOME package of this same configuration
     built a moment ago (the Studio's Prepare HOME Menu), used as it is instead of building it again"""
-    if layout not in LAYOUTS: return {"ok": False, "error": f"unknown layout {layout!r}"}
+    if layout not in LAYOUTS: return {"ok": False, "error": f"unknown layout {layout!r}"}   # a program error (the Studio names the layout)
     if os.path.exists(out): return {"ok": False, "error": f"{out} exists; a package is always built into a new folder"}
     player = player or player_binary()
-    if not player: return {"ok": False, "error": "the console player (ccs-player-armv7) is not available in this installation"}
+    if not player: return {"ok": False, "error": T("home.console_package.no_player")}
     pb = open(player, "rb").read()
-    if pb[:4] != b"\x7fELF" or pb[4] != 1 or int.from_bytes(pb[18:20], "little") != 40: return {"ok": False, "error": "the console player is not a 32-bit ARM executable"}
+    if pb[:4] != b"\x7fELF" or pb[4] != 1 or int.from_bytes(pb[18:20], "little") != 40: return {"ok": False, "error": T("home.console_package.player_not_arm")}
     from native_home import package as P
     import play
     tmp = pack_root or (None if pack_dir else tempfile.mkdtemp(prefix="ccs-console-pack-"))
     if pack_dir:
         pm = json.load(open(os.path.join(pack_dir, "manifest.json"), encoding="utf-8")); res = {"ok": True, "package_dir": pack_dir, "manifest": pm, "files": len(pm.get("files") or {})}
     else: res = P.build(manifest, home, mode="deployment", root=tmp)
-    if not res.get("ok"): return {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or "the HOME package could not be built"}
+    if not res.get("ok"): return {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or T("home.console_package.not_built")}
     mb = [b for b in (res.get("manifest") or {}).get("blockers") or [] if b.get("code") == "music-mp3-missing"]
-    if mb: return {"ok": False, "error": mb[0]["text"] + ": the console package is not made without it"}   # never a package that silently lacks its song
+    if mb: return {"ok": False, "error": T("home.console_package.not_made_without", reason=mb[0]["text"])}   # never a package that silently lacks its song
     pack = res["package_dir"]; L = LAYOUTS[layout]; os.makedirs(out); st = Stage(out)
     try:
         st.copy_tree(pack, "home", "home")
         st.put("bin/ccs-player-armv7", pb, "executable", 0o755)
         fd = play.fonts_dir()
         for f in sorted(os.listdir(fd)):
-            if f.endswith(".ccsf") and "-2x" not in f or f.startswith("OFL-"): st.put("fonts/" + f, open(os.path.join(fd, f), "rb").read(), "font")   # the console draws at 1x
+            if f.endswith(".ccsf") and "-2x" not in f or f.startswith(("OFL-", "COPYRIGHT-")): st.put("fonts/" + f, open(os.path.join(fd, f), "rb").read(), "font")   # the console draws at 1x
+        if os.path.isfile(os.path.join(fd, "pages", "pages.idx")):   # the menus' shared fallback pages (Japanese), when baked: the 1x tiers and their license files
+            from native_home import pages as PG
+            for n, b in sorted(PG.set_files(os.path.join(fd, "pages")).items()): st.put("fonts/pages/" + n, b, "font")
         sman, sfiles = startup_files(); choice = startup_choice(home)
         custom, cbytes, cwhy = startup_custom(home)
-        if cwhy: raise ValueError(f"The startup picture chosen for this collection cannot be used: {cwhy}. Choose it again in HOME Settings, or choose another startup screen.")
+        if cwhy: raise ValueError(T("home.console_package.startup_cannot_use", reason=cwhy))
         for n, b in sfiles.items(): st.put("startup/" + n, b, "startup-image")
         if custom: st.put("startup/" + custom["file"], cbytes, "startup-image")
         scfg = {"schema": STARTUP_SCHEMA, "choice": choice, "min_visible_ms": MIN_VISIBLE_MS,
@@ -185,7 +191,7 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
             r = resolver(vid, title, ctx); g = {"id": vid, "title": title, "version_label": str(e.get("version_label") or "")[:200], "rom": "", "header_hex": "", "content_sha256": "", "unavailable": ""}
             if r.get("playable"):
                 b = open(r["rom"], "rb").read(); cs = content_sha256(b)
-                if cs != r.get("content_sha256"): r = {"playable": False, "code": "mismatched", "reason": "The game file changed since it was matched to this version, so it is not used (nothing is substituted)."}
+                if cs != r.get("content_sha256"): r = {"playable": False, "code": "mismatched", "reason": T("home.console_package.rom_changed")}
                 else:
                     rel = f"roms/{cs}.nes"
                     if rel not in st.files: st.put(rel, b, "rom")
@@ -201,17 +207,17 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
                             with open(os.path.join(out, *crel.split("/")), "wb") as f: f.write(hr["ready"])
                             pc[crel] = {"size": len(hr["ready"]), "sha256": hs}
                         copies[hs] = crel
-            if not r.get("playable"): g["unavailable"] = str(r.get("reason") or "The game file for this game is not in this package."); unavailable.append({"id": vid, "title": title, "code": r.get("code")})
+            if not r.get("playable"): g["unavailable"] = str(r.get("reason") or T("home.console_package.rom_missing")); unavailable.append({"id": vid, "title": title, "code": r.get("code")})
             games.append(g)
-        if not games: raise ValueError("this HOME has no games")
+        if not games: raise ValueError(T("home.console_package.no_games"))
         mpk = json.load(open(os.path.join(pack, "pack.json"), encoding="utf-8")).get("music") or {}; mus = mpk.get("file")
         from native_home import notices as NTX
-        if mpk.get("format") == "mp3" and NTX.MP3_MARK not in pb: raise ValueError("this HOME's music is MP3, which only the game player built with it plays")
+        if mpk.get("format") == "mp3" and NTX.MP3_MARK not in pb: raise ValueError(T("home.console_package.music_mp3"))
         sess = {"schema": "ccs-play-session/1", "mode": "home", "saves_root": f"{L['data']}/saves", "fonts_dir": f"{L['pkg']}/fonts", "scratch_dir": L["scratch"],
                 "result_path": f"{L['logs']}/result.json", "settings_path": f"{L['pkg']}/config/player-settings.json", "display_path": f"{L['data']}/state/player-display.json",
                 "game_settings_dir": f"{L['data']}/game-settings", "studio_pid": 0, "games": games, "direct_id": "",
                 "home": {"pack": f"{L['pkg']}/home", "state_dir": f"{L['data']}/state", "design_root": f"{L['data']}/home-design", "music": {"asset": f"{L['pkg']}/home/{mus}" if mus else "", "pref": f"{L['data']}/state/home-music.json"},
-                         "leave": L["leave"]}}
+                         "leave": leave_words({"ram-test": "ram_test"}.get(layout, layout))}}
         st.put("session.json", (json.dumps(sess, indent=1, ensure_ascii=False) + "\n").encode("utf-8"), "configuration")
         # Original Menu's covers are made from these (hakchi_publish.spec): each game's cover as CCS HOME carried it before console covers
         # became smaller, from the same source, so those covers stay exactly as they were. This computer's only: PC.json lists them (the
@@ -254,19 +260,19 @@ def verify(out: str, notices: bool = False) -> dict:
     if man.get("pc_sha256"):   # this computer's files: PC.json is the one the manifest names, and every file it lists is there
         try: pcb = open(os.path.join(out, PC_FILE), "rb").read()
         except OSError: pcb = b""
-        if _sha(pcb) != man["pc_sha256"]: bad.append(f"changed {PC_FILE}")
+        if _sha(pcb) != man["pc_sha256"]: bad.append(T("home.console_package.verify_changed", path=PC_FILE))
         else:
             doc = json.loads(pcb); pcf = doc.get("files") or {}; seen.add(PC_FILE)
-            bad += [f"native cover source not listed {r}" for r in (doc.get("native_covers") or {}).values() if r not in pcf]
+            bad += [T("home.console_package.verify_cover_not_listed", path=r) for r in (doc.get("native_covers") or {}).values() if r not in pcf]
     for rel, info in list(man["files"].items()) + list(pcf.items()):
         p = os.path.join(out, *rel.split("/")); seen.add(rel)
-        if not os.path.isfile(p): bad.append(f"missing {rel}"); continue
+        if not os.path.isfile(p): bad.append(T("home.console_package.verify_missing", path=rel)); continue
         b = open(p, "rb").read()
-        if len(b) != info["size"] or _sha(b) != info["sha256"]: bad.append(f"changed {rel}")
+        if len(b) != info["size"] or _sha(b) != info["sha256"]: bad.append(T("home.console_package.verify_changed", path=rel))
     for r, _, fs in os.walk(out):
         for f in fs:
             rel = os.path.relpath(os.path.join(r, f), out).replace("\\", "/")
-            if rel not in seen and rel not in ("MANIFEST.json", "SHA256SUMS"): bad.append(f"extra {rel}")
+            if rel not in seen and rel not in ("MANIFEST.json", "SHA256SUMS"): bad.append(T("home.console_package.verify_extra", path=rel))
     if notices and not bad:
         from native_home import notices as NT
         bad += NT.check_dir(out)

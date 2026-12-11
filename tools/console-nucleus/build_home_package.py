@@ -23,6 +23,7 @@ The sample is never part of a layout: no MANIFEST.json names its files, so it is
 from __future__ import annotations
 import argparse, hashlib, json, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(TOOLS, "l10n")); import l10n   # the one message source (locales/contract): the names this package shows
 SCHEMA = "ccs-home-release/1"; LAYOUTS = ("mod",)   # CCS HOME's one layout (native_home/console_package.py LAYOUTS)
 
 def sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
@@ -64,13 +65,13 @@ def build(site: str, player: str, runtime: str, out: str) -> dict:
             sel.append({"game_id": pid, "version_id": pid, "display_title": e["user"]["title"], "source": "personal", "install_required": True})
             hg.append({"id": pid, "title": e["user"]["title"], "version_label": e["user"].get("version_label") or "", "kind": "personal"})
             games.append({"title": g["title"], "version": g["version"], "creator": g["creator"], "license": g["license"], "file_sha256": g["file_sha256"], "source": g.get("source")})
-        man = {"schema": "nes-classic-collection/4", "name": "Included Games", "hidden_factory_games": [], "selections": sel}
+        man = {"schema": "nes-classic-collection/4", "name": l10n.T("nucleus.build_home_package.included_games"), "hidden_factory_games": [], "selections": sel}
         home = {"schema": "ccs-home-collection/1", "theme": "featured-shelf", "order": [x["id"] for x in hg], "games": hg, "folders": [], "favorites": {"items": {}},
                 "settings": {"reduced_motion": False, "hints": True}, "sample": False}
-        os.makedirs(out, exist_ok=True); rel = {"schema": SCHEMA, "collection": "Included Games", "games": games, "layouts": {}}; blobs = {}
+        os.makedirs(out, exist_ok=True); rel = {"schema": SCHEMA, "collection": l10n.T("nucleus.build_home_package.included_games"), "games": games, "layouts": {}}; blobs = {}
         for layout in LAYOUTS:
             d = os.path.join(work, layout)
-            r = cpk.build_console(man, home, d, layout=layout, player=os.path.abspath(player), label="Included Games", created_utc=created)
+            r = cpk.build_console(man, home, d, layout=layout, player=os.path.abspath(player), label=l10n.T("nucleus.build_home_package.included_games"), created_utc=created)
             if not r.get("ok"): raise SystemExit(f"the {layout} package could not be built: {r.get('error')}")
             m = r["manifest"]
             if m["unavailable"] or m["playable"] != len(games): raise SystemExit(f"the {layout} package does not have every Included Game playable: {m['unavailable']}")
@@ -114,11 +115,11 @@ def build_sample(work: str) -> tuple[dict, dict]:
         g = cat[gid]; factory = (g.get("builtin_status") or "") == "BUILT-IN: EXACT MATCH"
         sel.append({"game_id": gid, "version_id": gid, "title_id": LL.title_id_for(gid), "display_title": g["display_title"], "nointro_name": g.get("nointro_name"),
                     "source": "catalog", "builtin_code": g.get("builtin_code"), "install_required": not factory})
-        hg.append({"id": gid, "title": g["display_title"], "version_label": "factory version" if factory else g.get("nointro_name"), "kind": "factory" if factory else "added"})
+        hg.append({"id": gid, "title": g["display_title"], "version_label": l10n.T("nucleus.build_home_package.factory_version") if factory else g.get("nointro_name"), "kind": "factory" if factory else "added"})
     by = dict(zip(SAMPLE_CODES, ids))
     folders = [{"id": "f:mario", "name": "Mario", "parent": None, "order": [by[c] for c in ("CLV-P-NAACE", "CLV-P-NAAAE", "CLV-P-NAADE", "CLV-P-NAAXE", "CLV-P-NAAWE")]},
-               {"id": "f:adventure", "name": "Adventures", "parent": None, "order": [by[c] for c in ("CLV-P-NAANE", "CLV-P-NAASE", "CLV-P-NAAQE", "CLV-P-NAAVE", "CLV-P-NABJE", "CLV-P-NAAZE")]}]
-    man = {"schema": "nes-classic-collection/4", "name": "Sample games", "selections": sel, "hidden_factory_games": []}
+               {"id": "f:adventure", "name": l10n.T("nucleus.build_home_package.adventures"), "parent": None, "order": [by[c] for c in ("CLV-P-NAANE", "CLV-P-NAASE", "CLV-P-NAAQE", "CLV-P-NAAVE", "CLV-P-NABJE", "CLV-P-NAAZE")]}]
+    man = {"schema": "nes-classic-collection/4", "name": l10n.T("nucleus.build_home_package.sample_games"), "selections": sel, "hidden_factory_games": []}
     home = {"schema": "ccs-home-collection/1", "theme": "featured-shelf", "order": ids, "games": hg, "folders": folders, "favorites": {"items": {i: {"on": True} for i in ids[:4]}},
             "settings": {"reduced_motion": False, "hints": True}, "sample": False, "map_shortcuts": ["f:mario", "f:adventure"]}
     r = P.build(man, home, mode="preview", root=work, progress=lambda *a: None)
@@ -130,7 +131,7 @@ def build_sample(work: str) -> tuple[dict, dict]:
             p = os.path.join(base, n); rel = os.path.relpath(p, d).replace(os.sep, "/"); b = open(p, "rb").read(); h = sha(b)
             files[rel] = {"sha256": h, "size": len(b)}; data[h] = b
     if "pack.json" not in files or "games.json" not in files: raise SystemExit("the sample HOME has no pack.json or games.json")
-    return {"schema": "ccs-home-preview-sample/1", "label": "Sample games",
+    return {"schema": "ccs-home-preview-sample/1", "label": l10n.T("nucleus.build_home_package.sample_games"),
             "note": "HOME Designer's preview only: the NES Classic's 30 built-in games' names, details, box art and game screens, never a game file; never playable, never a collection, never sent to a console",
             "games": [g["title"] for g in hg], "files": files}, data
 

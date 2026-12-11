@@ -9,6 +9,7 @@ held while a run's on_done is called (it takes the dispatcher's lock).
 """
 from __future__ import annotations
 import json, os, subprocess, sys, threading, time, uuid
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 from common import DATA_ROOT, FROZEN, data_path
 
@@ -61,7 +62,7 @@ def call(cmd: str, args: dict, timeout: float = 120.0, spawn=None) -> dict:
         try: p.wait(timeout=10)
         except Exception: p.kill()
         PROCS[:] = [q for q in PROCS if q.poll() is None]
-    if result is None: return {"event": "error", "code": "worker-no-reply", "text": "the console worker gave no answer", "stderr": (p.stderr.read() or "")[-500:] if p.stderr else ""}
+    if result is None: return {"event": "error", "code": "worker-no-reply", "text": T("studio.console_runs.console_worker_gave_no_answer"), "stderr": (p.stderr.read() or "")[-500:] if p.stderr else ""}
     return result
 
 
@@ -98,7 +99,7 @@ def start(cmd: str, args: dict, spawn=None, on_done=None) -> str:
         except Exception: pass   # the worker went away while being asked: no answer, below
         finally:
             with LOCK:
-                if run["result"] is None: answer({"event": "error", "code": "worker-ended", "text": "the console worker ended without a result"})
+                if run["result"] is None: answer({"event": "error", "code": "worker-ended", "text": T("studio.console_runs.console_worker_ended_without_result")})
             if p is not None:
                 try: p.stdin.write("quit\n"); p.stdin.flush(); p.stdin.close()
                 except Exception: pass
@@ -130,7 +131,7 @@ def poll(rid: str, cursor: int = 0) -> dict | None:
 
 def cancel(rid: str) -> dict:
     with LOCK: run = RUNS.get(rid); live = bool(run and not run["done"] and run["result"] is None and run.get("proc"))
-    if not live: return {"ok": False, "error": "no running operation with that id"}
+    if not live: return {"ok": False, "error": T("studio.console_runs.no_running_operation_id")}
     try:
         run["proc"].stdin.write(json.dumps({"v": 1, "id": rid + "-cancel", "cmd": "cancel-if-safe", "args": {}}) + "\n"); run["proc"].stdin.flush(); return {"ok": True, "requested": True}
     except Exception as e: return {"ok": False, "error": str(e)}

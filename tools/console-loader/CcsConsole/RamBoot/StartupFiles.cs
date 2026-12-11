@@ -32,26 +32,26 @@ namespace CcsConsole.RamBoot
         public string MaskedCmdline => string.Join(" ", (Cmdline ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(StartupImage.Mask));
         public bool CmdlineCarriesKey => (Cmdline ?? "").Split(' ').Any(w => w.StartsWith("hakchi-key-file=", StringComparison.Ordinal));
 
-        public static string FormatName(string f) => f == "lzo" ? "LZO" : f == "gzip" ? "gzip" : f == "cpio" ? "not compressed" : f == "xz" ? "xz" : f == "lzma" ? "LZMA" : f == "lz4" ? "LZ4" : f == "bzip2" ? "bzip2" : f == "zstd" ? "zstd" : f ?? "not recognized";
+        public static string FormatName(string f) => f == "lzo" ? "LZO" : f == "gzip" ? "gzip" : f == "cpio" ? global::CcsConsole.L10n.Msg.T("workbench.startup_files.not_compressed") : f == "xz" ? "xz" : f == "lzma" ? "LZMA" : f == "lz4" ? "LZ4" : f == "bzip2" ? "bzip2" : f == "zstd" ? "zstd" : f ?? global::CcsConsole.L10n.Msg.T("workbench.startup_files.not_recognized");
 
         /// <summary>the parts of an Android boot image of length bytes, from its first page (at least 2,048 bytes); and the first bytes of its
         /// ramdisk to name its compression (ramdiskHead may be null)</summary>
         public static BootParts Parse(byte[] head, long length)
         {
             var b = new BootParts();
-            if (head == null || head.Length < 2048 || Encoding.ASCII.GetString(head, 0, 8) != "ANDROID!") { b.Problem = "it is not an Android boot image"; return b; }
+            if (head == null || head.Length < 2048 || Encoding.ASCII.GetString(head, 0, 8) != "ANDROID!") { b.Problem = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.it_is_not_an_android_boot"); return b; }
             uint U(int o) => BitConverter.ToUInt32(head, o);
             b.KernelSize = U(8); b.RamdiskSize = U(16); b.SecondSize = U(24); uint ps = U(36); b.Version = U(40);
-            if (ps != 2048 && ps != 4096 && ps != 8192 && ps != 16384) { b.Problem = "its page size (" + ps + ") is not one an Android boot image uses"; return b; }
-            if (b.Version != 0) { b.Problem = "it is boot image header version " + b.Version + ", which this version does not read (the console's startup uses version 0)"; return b; }
+            if (ps != 2048 && ps != 4096 && ps != 8192 && ps != 16384) { b.Problem = global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_page_size_is_not_one", "value", ps.ToString()); return b; }
+            if (b.Version != 0) { b.Problem = global::CcsConsole.L10n.Msg.T("workbench.startup_files.it_is_boot_image_header_version", "version", b.Version.ToString()); return b; }
             b.Page = (int)ps;
             long Pages(long n) => (n + ps - 1) / ps;
             b.KernelAt = ps; b.RamdiskAt = ps * (1 + Pages(b.KernelSize)); b.SecondAt = ps * (1 + Pages(b.KernelSize) + Pages(b.RamdiskSize));
             b.Described = ps * (1 + Pages(b.KernelSize) + Pages(b.RamdiskSize) + Pages(b.SecondSize));
             int n0 = Array.IndexOf(head, (byte)0, 48, 16); b.Name = Encoding.ASCII.GetString(head, 48, (n0 < 0 ? 64 : n0) - 48);
             int nul = Array.IndexOf(head, (byte)0, 64, 512); b.Cmdline = Encoding.ASCII.GetString(head, 64, (nul < 0 ? 576 : nul) - 64);
-            if (b.KernelSize == 0) { b.Problem = "it has no kernel"; return b; }
-            if (b.Described > length) { b.Problem = "it is shorter (" + length + " bytes) than its header describes (" + b.Described + " bytes): it is cut off or damaged"; return b; }
+            if (b.KernelSize == 0) { b.Problem = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.it_has_no_kernel"); return b; }
+            if (b.Described > length) { b.Problem = global::CcsConsole.L10n.Msg.T("workbench.startup_files.it_is_shorter_bytes_than_its", "length", length.ToString(), "described", b.Described.ToString()); return b; }
             return b;
         }
 
@@ -88,9 +88,9 @@ namespace CcsConsole.RamBoot
                 case "lzo": r.Data = Lzo.DecodeLzop(stored, MaxDecoded); break;
                 case "gzip": r.Data = Gunzip(stored); break;
                 case "cpio": r.Data = stored; break;
-                case "none": throw new NotSupportedException("it has no ramdisk");
-                case null: throw new NotSupportedException("its ramdisk is not in a format a kernel unpacks");
-                default: throw new NotSupportedException("its ramdisk is " + BootParts.FormatName(r.Format) + "-compressed, which this version does not decode");
+                case "none": throw new NotSupportedException(global::CcsConsole.L10n.Msg.T("workbench.engine_shared.it_has_no_ramdisk"));
+                case null: throw new NotSupportedException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_ramdisk_is_not_in_a"));
+                default: throw new NotSupportedException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_ramdisk_is_compressed_which_this", "format_name", BootParts.FormatName(r.Format)));
             }
             r.List();
             return r;
@@ -103,11 +103,11 @@ namespace CcsConsole.RamBoot
                 using (var g = new GZipStream(new MemoryStream(stored, false), CompressionMode.Decompress))
                 {
                     var o = new MemoryStream(); var buf = new byte[1 << 16]; int n;
-                    while ((n = g.Read(buf, 0, buf.Length)) > 0) { o.Write(buf, 0, n); if (o.Length > MaxDecoded) throw new InvalidDataException("it decodes to more than " + MaxDecoded + " bytes, more than this version reads from a ramdisk"); }
+                    while ((n = g.Read(buf, 0, buf.Length)) > 0) { o.Write(buf, 0, n); if (o.Length > MaxDecoded) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.it_decodes_to_more_than_bytes", "max_decoded", MaxDecoded.ToString())); }
                     return o.ToArray();
                 }
             }
-            catch (Exception ex) when (ex is IOException && !(ex is InvalidDataException)) { throw new InvalidDataException("its gzip data is damaged (" + ex.Message.TrimEnd('.') + ")"); }
+            catch (Exception ex) when (ex is IOException && !(ex is InvalidDataException)) { throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_gzip_data_is_damaged", "message", ex.Message.TrimEnd('.'))); }
         }
 
         void List()
@@ -115,30 +115,30 @@ namespace CcsConsole.RamBoot
             var b = Data; long p = 0; var byPath = new Dictionary<string, int>(StringComparer.Ordinal); var all = new List<CpioEntry>();
             while (true)
             {
-                if (p + 110 > b.Length) throw new InvalidDataException("its file archive ends without its last entry (TRAILER!!!)");
+                if (p + 110 > b.Length) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_ends_without_its"));
                 var magic = Encoding.ASCII.GetString(b, (int)p, 6);
-                if (magic != "070701" && magic != "070702") throw new InvalidDataException(magic.StartsWith("0707", StringComparison.Ordinal) ? "its file archive is a cpio format other than newc, which this version does not read" : "its file archive is damaged at byte " + p);
+                if (magic != "070701" && magic != "070702") throw new InvalidDataException(magic.StartsWith("0707", StringComparison.Ordinal) ? global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_is_a_cpio") : global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_is_damaged_at", "byte", p.ToString()));
                 uint F(int i)
                 {
                     uint v = 0;
-                    for (int k = 0; k < 8; k++) { char c = (char)b[p + 6 + 8 * i + k]; int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; if (d < 0) throw new InvalidDataException("its file archive is damaged at byte " + p); v = v << 4 | (uint)d; }
+                    for (int k = 0; k < 8; k++) { char c = (char)b[p + 6 + 8 * i + k]; int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; if (d < 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_is_damaged_at", "byte", p.ToString())); v = v << 4 | (uint)d; }
                     return v;
                 }
                 var e = new CpioEntry { Ino = F(0), Mode = (int)F(1), Uid = (int)F(2), Gid = (int)F(3), Links = (int)F(4), Mtime = F(5), Size = F(6), DevMajor = F(7), DevMinor = F(8), RdevMajor = F(9), RdevMinor = F(10) };
                 uint ns = F(11), check = F(12);
-                if (ns == 0 || ns > 4096 || p + 110 + ns > b.Length) throw new InvalidDataException("its file archive has a damaged name at byte " + p);
-                if (b[p + 110 + ns - 1] != 0) throw new InvalidDataException("its file archive has a name without its end at byte " + p);
+                if (ns == 0 || ns > 4096 || p + 110 + ns > b.Length) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_has_a_damaged", "byte", p.ToString()));
+                if (b[p + 110 + ns - 1] != 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_has_a_name", "byte", p.ToString()));
                 var raw = Encoding.UTF8.GetString(b, (int)(p + 110), (int)ns - 1);
                 long data = (p + 110 + ns + 3) & ~3L;
                 if (raw == "TRAILER!!!") break;
-                if (data + e.Size > b.Length) throw new InvalidDataException("its file archive is cut off inside " + raw);
+                if (data + e.Size > b.Length) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_is_cut_off", "raw", raw));
                 e.DataAt = data;
-                if (magic == "070702") { uint sum = 0; for (long i = data; i < data + e.Size; i++) sum += b[i]; if (sum != check) throw new InvalidDataException("the file " + raw + " in its archive does not match its checksum"); }
+                if (magic == "070702") { uint sum = 0; for (long i = data; i < data + e.Size; i++) sum += b[i]; if (sum != check) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.file_in_its_archive_does_not", "raw", raw)); }
                 p = (data + e.Size + 3) & ~3L;
-                if (all.Count >= MaxEntries) throw new InvalidDataException("its file archive holds more than " + MaxEntries + " entries");
+                if (all.Count >= MaxEntries) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_file_archive_holds_more_than", "max_entries", MaxEntries.ToString()));
                 var path = raw; while (path.StartsWith("./", StringComparison.Ordinal)) path = path.Substring(2); path = path.TrimStart('/');
                 if (path.Length == 0 || path == ".") continue;   // the archive's own top folder
-                if (path.Split('/').Any(x => x.Length == 0 || x == "." || x == "..")) { e.Problem = "Its name in the archive (" + raw + ") has an empty, \".\" or \"..\" step, so it is listed, not read."; path = "(unsafe name) " + raw.Replace('/', '∕'); }
+                if (path.Split('/').Any(x => x.Length == 0 || x == "." || x == "..")) { e.Problem = global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_name_in_the_archive_has", "raw", raw); path = global::CcsConsole.L10n.Msg.T("workbench.startup_files.unsafe_name", "raw", raw.Replace('/', '∕')); }
                 e.Path = "/" + path; e.Name = e.Path.Substring(e.Path.LastIndexOf('/') + 1);
                 if (e.TypeCode == 'l') e.LinkTarget = e.Size <= 4096 ? Encoding.UTF8.GetString(b, (int)data, (int)e.Size) : null;
                 if (byPath.TryGetValue(e.Path, out int at)) { all[at] = e; Replaced++; }   // the kernel unpacks a later entry of the same name over an earlier one
@@ -156,7 +156,7 @@ namespace CcsConsole.RamBoot
         /// <summary>a file's bytes (a regular file, read from the decoded archive)</summary>
         public void CopyFile(CpioEntry e, Stream sink)
         {
-            if (e.TypeCode != 'f' || e.Problem != null) throw new IOException("only regular files with safe names are read");
+            if (e.TypeCode != 'f' || e.Problem != null) throw new IOException(global::CcsConsole.L10n.Msg.T("workbench.startup_files.only_regular_files_with_safe_names"));
             sink.Write(Data, (int)e.DataAt, (int)e.Size);
         }
     }
@@ -181,16 +181,16 @@ namespace CcsConsole.RamBoot
             if (word != null)
             {
                 byte[] b = null; try { b = Convert.FromBase64String(word.Substring("hakchi-key-file=base64:".Length)); } catch (FormatException) { }
-                if (b != null && b.Length == Bytes) { k.key = b; k.FoundIn = "the command line"; return k; }
+                if (b != null && b.Length == Bytes) { k.key = b; k.FoundIn = global::CcsConsole.L10n.Msg.T("workbench.startup_files.command_line"); return k; }
                 if (b != null) Array.Clear(b, 0, b.Length);
-                k.Why = b == null ? "its command line names a key that is not valid Base64" : "its command line carries a key of " + b.Length + " bytes, not the " + Bytes + " the system part's cipher takes";
+                k.Why = b == null ? global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_command_line_names_a_key") : global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_command_line_carries_a_key", "count", b.Length.ToString(), "bytes", Bytes.ToString());
             }
-            if (ramdisk == null) { k.Why = (k.Why != null ? k.Why + "; " : "") + (ramdiskWhy ?? "it has no ramdisk that could be listed"); return k; }
+            if (ramdisk == null) { k.Why = (k.Why != null ? k.Why + "; " : "") + (ramdiskWhy ?? global::CcsConsole.L10n.Msg.T("workbench.startup_files.it_has_no_ramdisk_that_could")); return k; }
             var f = ramdisk.Entries.FirstOrDefault(e => e.Path == "/key-file");
-            if (f == null) { k.Why = (k.Why != null ? k.Why + "; " : "") + "its ramdisk (" + BootParts.FormatName(ramdisk.Format) + ") holds no key-file"; return k; }
-            if (f.TypeCode != 'f') { k.Why = "its ramdisk's key-file is not a regular file"; return k; }
-            if (f.Size != Bytes) { k.Why = "its ramdisk's key-file is " + f.Size + " bytes, not the " + Bytes + " the system part's cipher takes"; return k; }
-            k.key = new byte[Bytes]; Buffer.BlockCopy(ramdisk.Data, (int)f.DataAt, k.key, 0, Bytes); k.FoundIn = "the ramdisk's key-file";
+            if (f == null) { k.Why = global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_ramdisk_holds_no_key_file", "form", (k.Why != null ? "yes" : "no"), "why", (k.Why != null) ? (object)(k.Why) : null, "format_name", BootParts.FormatName(ramdisk.Format)); return k; }
+            if (f.TypeCode != 'f') { k.Why = global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_ramdisk_s_key_file_is"); return k; }
+            if (f.Size != Bytes) { k.Why = global::CcsConsole.L10n.Msg.T("workbench.startup_files.its_ramdisk_s_key_file_is_bytes_not", "size", f.Size.ToString(), "bytes", Bytes.ToString()); return k; }
+            k.key = new byte[Bytes]; Buffer.BlockCopy(ramdisk.Data, (int)f.DataAt, k.key, 0, Bytes); k.FoundIn = global::CcsConsole.L10n.Msg.T("workbench.startup_files.ramdisk_s_key_file");
             return k;
         }
     }

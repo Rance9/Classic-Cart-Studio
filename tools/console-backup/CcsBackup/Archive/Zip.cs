@@ -212,7 +212,7 @@ namespace CcsBackup.Archive
         public ZipReader(Stream seekable, Func<string, bool> allowedName, bool ownStream, ZipIndexLimits limits)
         {
             s = seekable; own = ownStream; this.limits = limits ?? ZipIndexLimits.Console;
-            if (!s.CanSeek || !s.CanRead) throw new ZipFormatException("the backup file cannot be read from start to end");
+            if (!s.CanSeek || !s.CanRead) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.backup_file_cannot_be_read_from"));
             Entries = Parse(allowedName ?? (n => true));
         }
 
@@ -229,7 +229,7 @@ namespace CcsBackup.Archive
         /// place the part finder gives, never more than its size, with its CRC-32 checked at its end, exactly as a member of an intact file.</summary>
         public static ZipReader OfLocatedParts(Stream seekable, IEnumerable<ZipEntryInfo> parts)
         {
-            if (!seekable.CanSeek || !seekable.CanRead) throw new ZipFormatException("the backup file cannot be read from start to end");
+            if (!seekable.CanSeek || !seekable.CanRead) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.backup_file_cannot_be_read_from"));
             return new ZipReader(seekable, parts.ToList());
         }
 
@@ -239,120 +239,120 @@ namespace CcsBackup.Archive
 
         byte[] ReadAt(long pos, int n)
         {
-            if (pos < 0 || pos + n > s.Length) throw new ZipFormatException("a ZIP record lies outside the file");
+            if (pos < 0 || pos + n > s.Length) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip_record_lies_outside_the_file"));
             var b = new byte[n]; s.Position = pos; int got = 0;
-            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new ZipFormatException("the file ended inside a ZIP record"); got += r; }
+            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.file_ended_inside_a_zip_record")); got += r; }
             return b;
         }
 
         List<ZipEntryInfo> Parse(Func<string, bool> allowed)
         {
             long len = s.Length;
-            if (len < 22) throw new ZipFormatException("not a ZIP file (too short)");
+            if (len < 22) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.not_a_zip_file_too_short"));
             int tail = (int)Math.Min(len, 22 + 65535);
             var t = ReadAt(len - tail, tail);
             int eocd = -1;
             for (int i = tail - 22; i >= 0; i--)
                 if (U32(t, i) == 0x06054b50 && i + 22 + U16(t, i + 20) == tail) { eocd = i; break; }
-            if (eocd < 0) throw new ZipFormatException("not a ZIP file, or bytes follow its end record");
+            if (eocd < 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.not_a_zip_file_or_bytes"));
             long eocdPos = len - tail + eocd;
-            if (U16(t, eocd + 20) != 0) throw new ZipFormatException("the archive has a comment (not one Classic Cart Studio writes)");
-            if (U16(t, eocd + 4) != 0 || U16(t, eocd + 6) != 0) throw new ZipFormatException("a multi-part archive is not supported");
+            if (U16(t, eocd + 20) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.archive_has_a_comment_not_one"));
+            if (U16(t, eocd + 4) != 0 || U16(t, eocd + 6) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.multi_part_archive_is_not_supported"));
             long count = U16(t, eocd + 10), cdSize = U32(t, eocd + 12), cdOff = U32(t, eocd + 16), cdEnd = eocdPos;
             if (count == 0xFFFF || cdSize == 0xFFFFFFFF || cdOff == 0xFFFFFFFF)
             {
-                if (eocdPos < 20) throw new ZipFormatException("the ZIP64 locator is missing");
+                if (eocdPos < 20) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_locator_is_missing"));
                 var loc = ReadAt(eocdPos - 20, 20);
-                if (U32(loc, 0) != 0x07064b50 || U32(loc, 4) != 0 || U32(loc, 16) != 1) throw new ZipFormatException("the ZIP64 locator is missing or names another disk");
+                if (U32(loc, 0) != 0x07064b50 || U32(loc, 4) != 0 || U32(loc, 16) != 1) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_locator_is_missing_or_names"));
                 long recPos = U64(loc, 8);
                 var rec = ReadAt(recPos, 56);
-                if (U32(rec, 0) != 0x06064b50 || U64(rec, 4) != 44 || U32(rec, 16) != 0 || U32(rec, 20) != 0) throw new ZipFormatException("the ZIP64 end record is not valid");
-                if (recPos + 56 != eocdPos - 20) throw new ZipFormatException("bytes lie between the ZIP64 records");
+                if (U32(rec, 0) != 0x06064b50 || U64(rec, 4) != 44 || U32(rec, 16) != 0 || U32(rec, 20) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_end_record_is_not_valid"));
+                if (recPos + 56 != eocdPos - 20) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.bytes_lie_between_the_zip64_records"));
                 count = U64(rec, 32); cdSize = U64(rec, 40); cdOff = U64(rec, 48); cdEnd = recPos;
-                if (U64(rec, 24) != count) throw new ZipFormatException("the ZIP64 member counts disagree");
+                if (U64(rec, 24) != count) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_member_counts_disagree"));
             }
-            if (count > limits.MaxMembers) throw new ZipFormatException("the archive has more members than a console backup can (" + count + ")");
-            if (cdOff + cdSize != cdEnd) throw new ZipFormatException("bytes lie between the member index and the end of the archive");
-            if (cdSize > limits.MaxIndexBytes) throw new ZipFormatException("the member index is too large");
+            if (count > limits.MaxMembers) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.archive_has_more_members_than_a", "count", count.ToString()));
+            if (cdOff + cdSize != cdEnd) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.bytes_lie_between_the_member_index"));
+            if (cdSize > limits.MaxIndexBytes) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_index_is_too_large"));
             var cd = ReadAt(cdOff, (int)cdSize);
             var list = new List<ZipEntryInfo>((int)Math.Min(count, 1 << 20)); var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); int p = 0;
             for (long k = 0; k < count; k++)
             {
-                if (p + 46 > cd.Length || U32(cd, p) != 0x02014b50) throw new ZipFormatException("the member index is damaged");
+                if (p + 46 > cd.Length || U32(cd, p) != 0x02014b50) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_index_is_damaged"));
                 var e = new ZipEntryInfo
                 {
                     MadeBy = U16(cd, p + 4), Flags = U16(cd, p + 8), Method = U16(cd, p + 10), Crc = U32(cd, p + 16),
                     CompressedSize = U32(cd, p + 20), Size = U32(cd, p + 24), ExternalAttributes = U32(cd, p + 38), HeaderOffset = U32(cd, p + 42)
                 };
                 int nl = U16(cd, p + 28), xl = U16(cd, p + 30), cl = U16(cd, p + 32);
-                if (U16(cd, p + 6) > 45) throw new ZipFormatException("a member needs a newer ZIP version than supported");
-                if (U16(cd, p + 34) != 0) throw new ZipFormatException("a member names another disk");
-                if (p + 46 + nl + xl + cl > cd.Length) throw new ZipFormatException("the member index is damaged");
+                if (U16(cd, p + 6) > 45) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_needs_a_newer_zip_version"));
+                if (U16(cd, p + 34) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_names_another_disk"));
+                if (p + 46 + nl + xl + cl > cd.Length) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_index_is_damaged"));
                 var nameBytes = new byte[nl]; Buffer.BlockCopy(cd, p + 46, nameBytes, 0, nl);
-                if (nameBytes.Any(c => c < 0x20 || c > 0x7E)) throw new ZipFormatException("a member name has characters a console backup never uses");
+                if (nameBytes.Any(c => c < 0x20 || c > 0x7E)) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_name_has_characters_a_console"));
                 e.Name = Encoding.ASCII.GetString(nameBytes);
                 int xp = p + 46 + nl, xe = xp + xl;
                 while (xp + 4 <= xe)
                 {
                     int tag = U16(cd, xp), sz = U16(cd, xp + 2); int q = xp + 4;
-                    if (q + sz > xe) throw new ZipFormatException("a member's extra field is damaged");
+                    if (q + sz > xe) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_extra_field_is_damaged"));
                     if (tag == 1)
                     {
-                        if (e.Size == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException("ZIP64 size missing"); e.Size = U64(cd, q); q += 8; }
-                        if (e.CompressedSize == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException("ZIP64 size missing"); e.CompressedSize = U64(cd, q); q += 8; }
-                        if (e.HeaderOffset == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException("ZIP64 offset missing"); e.HeaderOffset = U64(cd, q); q += 8; }
+                        if (e.Size == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_size_missing")); e.Size = U64(cd, q); q += 8; }
+                        if (e.CompressedSize == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_size_missing")); e.CompressedSize = U64(cd, q); q += 8; }
+                        if (e.HeaderOffset == 0xFFFFFFFF) { if (q + 8 > xp + 4 + sz) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_offset_missing")); e.HeaderOffset = U64(cd, q); q += 8; }
                     }
                     xp += 4 + sz;
                 }
-                if (e.Size == 0xFFFFFFFF || e.CompressedSize == 0xFFFFFFFF || e.HeaderOffset == 0xFFFFFFFF) throw new ZipFormatException("a ZIP64 value is missing");
+                if (e.Size == 0xFFFFFFFF || e.CompressedSize == 0xFFFFFFFF || e.HeaderOffset == 0xFFFFFFFF) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.zip64_value_is_missing"));
                 p += 46 + nl + xl + cl;
                 CheckEntry(e, allowed);
-                if (!seen.Add(e.Name)) throw new ZipFormatException("two members have the same name: " + e.Name);
+                if (!seen.Add(e.Name)) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.two_members_have_the_same_name", "name", e.Name));
                 list.Add(e);
             }
-            if (p != cd.Length) throw new ZipFormatException("the member index has extra bytes");
+            if (p != cd.Length) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_index_has_extra_bytes"));
             // local headers: each agrees with the index; members tile the file from offset 0 to the index without a gap or an overlap
             long expect = 0;
             foreach (var e in list.OrderBy(x => x.HeaderOffset))
             {
-                if (e.HeaderOffset != expect) throw new ZipFormatException(e.HeaderOffset < expect ? "two members overlap" : "unexplained bytes lie before a member");
+                if (e.HeaderOffset != expect) throw new ZipFormatException(e.HeaderOffset < expect ? global::CcsBackup.L10n.Msg.T("workbench.zip.two_members_overlap") : global::CcsBackup.L10n.Msg.T("workbench.zip.unexplained_bytes_lie_before_a_member"));
                 var lh = ReadAt(e.HeaderOffset, 30);
-                if (U32(lh, 0) != 0x04034b50) throw new ZipFormatException("a member's local header is missing");
+                if (U32(lh, 0) != 0x04034b50) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_local_header_is_missing"));
                 int nl = U16(lh, 26), xl = U16(lh, 28);
-                if (U16(lh, 6) != e.Flags || U16(lh, 8) != e.Method) throw new ZipFormatException("a member's local header disagrees with the index");
+                if (U16(lh, 6) != e.Flags || U16(lh, 8) != e.Method) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_local_header_disagrees_with"));
                 var ln = ReadAt(e.HeaderOffset + 30, nl + xl);
-                if (Encoding.ASCII.GetString(ln, 0, nl) != e.Name) throw new ZipFormatException("a member's local name disagrees with the index");
+                if (Encoding.ASCII.GetString(ln, 0, nl) != e.Name) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_local_name_disagrees_with"));
                 long lcs = U32(lh, 18), lus = U32(lh, 22);
                 if (lcs == 0xFFFFFFFF || lus == 0xFFFFFFFF)
                 {
                     int xp = nl; bool found = false;
                     while (xp + 4 <= nl + xl) { int tag = U16(ln, xp), sz = U16(ln, xp + 2); if (tag == 1 && sz >= 16) { lus = U64(ln, xp + 4); lcs = U64(ln, xp + 12); found = true; } xp += 4 + sz; }
-                    if (!found) throw new ZipFormatException("a member's ZIP64 local sizes are missing");
+                    if (!found) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_zip64_local_sizes_are"));
                 }
-                if (U32(lh, 14) != e.Crc || lcs != e.CompressedSize || lus != e.Size) throw new ZipFormatException("a member's local sizes or checksum disagree with the index (" + e.Name + ")");
+                if (U32(lh, 14) != e.Crc || lcs != e.CompressedSize || lus != e.Size) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_s_local_sizes_or_checksum", "name", e.Name));
                 e.Zip64Local = U32(lh, 18) == 0xFFFFFFFF || U32(lh, 22) == 0xFFFFFFFF;
                 e.DataOffset = e.HeaderOffset + 30 + nl + xl;
                 expect = e.DataOffset + e.CompressedSize;
             }
-            if (expect != cdOff) throw new ZipFormatException(expect < cdOff ? "unexplained bytes lie before the member index" : "a member overlaps the member index");
+            if (expect != cdOff) throw new ZipFormatException(expect < cdOff ? global::CcsBackup.L10n.Msg.T("workbench.zip.unexplained_bytes_lie_before_the_member") : global::CcsBackup.L10n.Msg.T("workbench.zip.member_overlaps_the_member_index"));
             CentralDirectoryOffset = cdOff;
             return list;
         }
 
         static void CheckEntry(ZipEntryInfo e, Func<string, bool> allowed)
         {
-            if ((e.Flags & 0x0001) != 0) throw new ZipFormatException("an encrypted member is not allowed");
-            if ((e.Flags & 0x0008) != 0) throw new ZipFormatException("a member with a data descriptor is not one this format writes");
-            if ((e.Flags & 0x0040) != 0) throw new ZipFormatException("strong encryption is not allowed");
-            if (e.Method != 0 && e.Method != 8) throw new ZipFormatException("member " + e.Name + " uses an unsupported compression method");
-            if (e.Method == 0 && e.Size != e.CompressedSize) throw new ZipFormatException("a stored member's sizes disagree");
+            if ((e.Flags & 0x0001) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.encrypted_member_is_not_allowed"));
+            if ((e.Flags & 0x0008) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_with_a_data_descriptor_is"));
+            if ((e.Flags & 0x0040) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.strong_encryption_is_not_allowed"));
+            if (e.Method != 0 && e.Method != 8) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_uses_an_unsupported_compression_method", "name", e.Name));
+            if (e.Method == 0 && e.Size != e.CompressedSize) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.stored_member_s_sizes_disagree"));
             if (e.Name.Length == 0 || e.Name.EndsWith("/") || e.Name.StartsWith("/") || e.Name.Contains("\\") || e.Name.Contains(":") || e.Name.Contains("//"))
-                throw new ZipFormatException("member name not allowed: " + e.Name);
-            foreach (var seg in e.Name.Split('/')) if (seg == "." || seg == ".." || seg.Length == 0) throw new ZipFormatException("member name not allowed: " + e.Name);
+                throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_name_not_allowed", "name", e.Name));
+            foreach (var seg in e.Name.Split('/')) if (seg == "." || seg == ".." || seg.Length == 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_name_not_allowed", "name", e.Name));
             int host = e.MadeBy >> 8; uint unixType = (e.ExternalAttributes >> 16) & 0xF000;
-            if (host == 3 && unixType != 0 && unixType != 0x8000) throw new ZipFormatException("member " + e.Name + " is a link or special file, not a regular file");
-            if ((e.ExternalAttributes & 0x10) != 0) throw new ZipFormatException("member " + e.Name + " is a folder");
-            if (!allowed(e.Name)) throw new ZipFormatException("member not part of a console backup: " + e.Name);
+            if (host == 3 && unixType != 0 && unixType != 0x8000) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_is_a_link_or_special", "name", e.Name));
+            if ((e.ExternalAttributes & 0x10) != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_is_a_folder", "name", e.Name));
+            if (!allowed(e.Name)) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_not_part_of_a_console", "name", e.Name));
         }
 
         public ZipEntryInfo Find(string name) => Entries.FirstOrDefault(e => e.Name == name);
@@ -368,7 +368,7 @@ namespace CcsBackup.Archive
         /// <summary>A stored member as a seekable window of the file (random access without extracting it).</summary>
         public Stream StoredWindow(ZipEntryInfo e)
         {
-            if (e.Method != 0) throw new ZipFormatException("member " + e.Name + " is compressed; it cannot be opened in place");
+            if (e.Method != 0) throw new ZipFormatException(global::CcsBackup.L10n.Msg.T("workbench.zip.member_is_compressed_it_cannot_be", "name", e.Name));
             return new SubStream(s, e.DataOffset, e.Size);
         }
 
@@ -389,7 +389,7 @@ namespace CcsBackup.Archive
                 if (pos >= size) { End(); return 0; }
                 if (n > size - pos) n = (int)(size - pos);
                 int got = inner.Read(b, o, n);
-                if (got <= 0) throw new IOException("member " + name + " ends before its declared size");
+                if (got <= 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_ends_before_its_declared_size", "name", name));
                 c.Update(b, o, got); pos += got;
                 if (pos == size) End();
                 return got;
@@ -398,8 +398,8 @@ namespace CcsBackup.Archive
             {
                 if (checkedEnd) return; checkedEnd = true;
                 var one = new byte[1];
-                if (inner.Read(one, 0, 1) > 0) throw new IOException("member " + name + " holds more data than it declares");
-                if (c.Value != crc) throw new IOException("member " + name + " fails its CRC-32 check");
+                if (inner.Read(one, 0, 1) > 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_holds_more_data_than_it", "name", name));
+                if (c.Value != crc) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_fails_its_crc_32_check", "name", name));
             }
             public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
             public override long Length => size; public override long Position { get => pos; set => throw new NotSupportedException(); }

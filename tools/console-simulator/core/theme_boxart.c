@@ -8,14 +8,15 @@
  * floor below each box. The front takes the cover's own proportions (height from the envelope, width from the art), so the
  * whole cover shows and nothing is cut. Navigation: Left / Right through the carousel (no wrap), Up into the top navigation. */
 #include "home_int.h"
+#include "l10n_table.h"   /* the theme's words, from the one message source (locales/contract) */
 #include "gfx3d.h"
 
 #define COS9 0.98768834059513777
 #define SIN9 0.15643446504023087
 #define COS26 0.89879404629916704
 #define SIN26 0.43837114678907740
-static const char *NAVL[6] = { "GAMES", "BROWSE", "SEARCH", "FAVORITES", "RECENT", "SETTINGS" };
-static const char *NAV_NAME[6] = { "All Games", "Browse", "Search", "Favorites", "Recently Played", "Settings" };
+static const char *NAVL_KEY[6] = { "home.theme_boxart.nav_games", "home.theme_boxart.nav_browse", "home.theme_boxart.nav_search", "home.theme_boxart.nav_favorites", "home.theme_boxart.nav_recent", "home.theme_boxart.nav_settings" };
+static const char *NAV_NAME_KEY[6] = { "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites", "home.native_shared.item_recently_played", "home.native_shared.item_settings" };   /* the item as notices name it */
 
 typedef struct { int d; box4 b; } envelope;
 typedef struct {
@@ -135,13 +136,13 @@ static void draw_box(home *h, framebuffer *fb, const envelope *e, int gi, int ce
 /* ---------- the page ---------- */
 static void meta_list(const hgame *g, const char **k, const char **v, const char **ic, int *n) {
     *n = 0;
-    if (g->year) { k[*n] = "YEAR"; v[*n] = g->year; ic[(*n)++] = "year"; } if (g->players) { k[*n] = "PLAYERS"; v[*n] = g->players; ic[(*n)++] = "players"; }
-    if (g->genre) { k[*n] = "GENRE"; v[*n] = g->genre; ic[(*n)++] = "genre"; } if (g->publisher && *n < 4) { k[*n] = "PUBLISHER"; v[*n] = g->publisher; ic[(*n)++] = "publisher"; }
+    if (g->year) { k[*n] = ccs_l10n("home.theme_boxart.fact_year"); v[*n] = g->year; ic[(*n)++] = "year"; } if (g->players) { k[*n] = ccs_l10n("home.theme_boxart.fact_players"); v[*n] = g->players; ic[(*n)++] = "players"; }
+    if (g->genre) { k[*n] = ccs_l10n("home.theme_boxart.fact_genre"); v[*n] = g->genre; ic[(*n)++] = "genre"; } if (g->publisher && *n < 4) { k[*n] = ccs_l10n("home.theme_boxart.fact_publisher"); v[*n] = g->publisher; ic[(*n)++] = "publisher"; }
 }
 static void ba_draw(home *h, framebuffer *fb) {
     boxart *a = BX(h); memcpy(fb->rgb, h->scene.px, (size_t)fb->w * fb->h * 3);
     /* top navigation (flex, space-between, bottom aligned): GAMES active (red rule), the focused one glowing */
-    { const font *f = &h->f[F_S400_11]; int wsum = 0, ws[6]; for (int i = 0; i < 6; i++) { ws[i] = text_w(f, NAVL[i], strlen(NAVL[i]), 1.6); wsum += ws[i]; }
+    { const font *f = &h->f[F_S400_11]; int wsum = 0, ws[6]; const char *NAVL[6]; for (int i = 0; i < 6; i++) { NAVL[i] = ccs_l10n(NAVL_KEY[i]); ws[i] = text_w(f, NAVL[i], strlen(NAVL[i]), 1.6); wsum += ws[i]; }
       double gap = (a->nav.x1 - a->nav.x0 - wsum) / 5.0, x = a->nav.x0, top = a->nav.y1 - (lh_normal(f) + 6 + 2); int base = baseline_normal(f, top);
       for (int i = 0; i < 6; i++) { int act = i == home_active_nav(h), foc = h->nav.zone == Z_NAV && h->nav.nav == i;
           if (foc) draw_glow_text(fb, h, F_S400_11, x, base, NAVL[i], strlen(NAVL[i]), 6, RGBA(RED, 230), 1.6);
@@ -169,7 +170,7 @@ static void ba_draw(home *h, framebuffer *fb) {
       LR(h, "blurb", a->blurb.x0, a->blurb.y0, a->blurb.x1, a->blurb.y0 + iround(n * lh)); }
     gfx_fill(fb, FULL, a->rule.x0, a->rule.y0, a->rule.x1 - a->rule.x0, a->rule.y1 - a->rule.y0, RGBA(0xFFFFFF, 15));
     { const char *k[4], *v[4], *ic[4]; int n; meta_list(g, k, v, ic, &n); double x = a->facts.x0; int cy = (a->facts.y0 + a->facts.y1) / 2; const font *fb7 = &h->f[F_S600_14], *fs = &h->f[F_S400_9];   /* .facts */
-      if (!n && g->version_label) { k[0] = "VERSION"; v[0] = g->version_label; ic[0] = NULL; n = 1; }
+      if (!n && g->version_label) { k[0] = ccs_l10n("home.theme_boxart.fact_version"); v[0] = g->version_label; ic[0] = NULL; n = 1; }
       for (int i = 0; i < n; i++) {
           const image *im = ic[i] ? icon(h, ic[i], 26) : NULL; double x0 = x; if (im) { gfx_image(fb, FULL, im, iround(x), cy - 13, 255); x += 26 + 12; }
           char val[120]; text_fit(fb7, v[i], 150, 0, val, sizeof val); double th = lh_normal(fb7) + 3 + lh_normal(fs), ty = cy - th / 2;
@@ -177,8 +178,8 @@ static void ba_draw(home *h, framebuffer *fb) {
           int xe = xe1 > xe2 ? xe1 : xe2; LR(h, "fact", iround(x0), a->facts.y0, xe, a->facts.y1); x = xe + 26;
           if (i < n - 1) { gfx_fill(fb, FULL, iround(x), a->facts.y0 + 2, 1, a->facts.y1 - a->facts.y0 - 4, RGBA(0xFFFFFF, 51)); x += 1 + 26; }
       } }
-    { const font *fh = &h->f[F_S400_11]; T(fb, FULL, fh, a->pheading.x0, baseline_center(fh, a->pheading.y0, a->pheading.y1 - a->pheading.y0), "YOUR COLLECTION", 0xFFFFFF, 255, 2.5);   /* the collection panel */
-      static const char *LB[4] = { "GAMES", "FOLDERS", "FAVORITES", "RECENT" }, *IC[4] = { "games", "folders", "favorites", "recent" }; int vals[4] = { a->counts[0], a->counts[1], a->counts[2], 0 };
+    { const font *fh = &h->f[F_S400_11]; T(fb, FULL, fh, a->pheading.x0, baseline_center(fh, a->pheading.y0, a->pheading.y1 - a->pheading.y0), ccs_l10n("home.theme_boxart.collection_heading"), 0xFFFFFF, 255, 2.5);   /* the collection panel */
+      const char *LB[4] = { ccs_l10n("home.theme_boxart.collection_games"), ccs_l10n("home.theme_boxart.collection_folders"), ccs_l10n("home.theme_boxart.collection_favorites"), ccs_l10n("home.theme_boxart.collection_recent") }; static const char *IC[4] = { "games", "folders", "favorites", "recent" }; int vals[4] = { a->counts[0], a->counts[1], a->counts[2], 0 };
       for (int i = 0; i < 4; i++) { box4 r = a->prows[i]; int cy = (r.y0 + r.y1) / 2; const image *im = icon(h, IC[i], 22); double x = r.x0; if (im) { gfx_image(fb, FULL, im, iround(x), cy - 11, 255); x += 22 + 22; }
           char num[16]; snprintf(num, sizeof num, "%d", vals[i]); const font *fv = &h->f[F_S700_18], *fl = &h->f[F_S400_10]; T(fb, FULL, fv, x, baseline_center(fv, r.y0, r.y1 - r.y0), num, 0xFFFFFF, 255, 0);
           int nw = text_w(fv, num, strlen(num), 0); x += (nw > 44 ? nw : 44) + 22; T(fb, FULL, fl, x, baseline_center(fl, r.y0, r.y1 - r.y0), LB[i], 0xD6D4CE, 255, 2); }
@@ -195,7 +196,7 @@ static void ba_input(home *h, button b) {
     if (h->nav.zone == Z_NAV) {
         if (b == B_LEFT && h->nav.nav > 0) h->nav.nav--; else if (b == B_RIGHT && h->nav.nav < 5) h->nav.nav++;
         else if (b == B_DOWN || b == B_B) h->nav.zone = home_section_zone(h);
-        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, NAV_NAME[h->nav.nav]); }
+        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, ccs_l10n(NAV_NAME_KEY[h->nav.nav])); }
         return;
     }
     if (b == B_LEFT) { if (h->nav.sel > 0) h->nav.sel--; } else if (b == B_RIGHT) { if (h->nav.sel < (int)h->n - 1) h->nav.sel++; }

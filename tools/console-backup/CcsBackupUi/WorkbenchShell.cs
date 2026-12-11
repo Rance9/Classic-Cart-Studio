@@ -62,52 +62,42 @@ namespace CcsBackup.Ui
         public override string ToString() => Name;
 
         /// <summary>the sentence both families' About text uses to keep a CCS Nucleus system image apart from a console's own software</summary>
-        const string SystemImageSeparate = "A system image you add as a choice in CCS Nucleus is a separate thing: it is one of the menus the console can start, never the console's own startup software or its backup.";
+        static string SystemImageSeparate => L10n.Msg.T("workbench.shell.system_image_add_choice_ccs_nucleus_separate");
 
         public static readonly ConsoleProfile NesClassicMini = new ConsoleProfile
         {
-            Id = "nes-classic-na", Name = "NES Classic Mini — North America / Europe", Short = "NES Classic", PhysicalModel = "nes-classic-edition",
+            Id = "nes-classic-na", Name = L10n.Msg.T("workbench.shell.nes_classic_mini_north_america_europe"), Short = L10n.Msg.T("workbench.shell.nes_classic"), PhysicalModel = "nes-classic-edition",
             StorageBytes = 536870912L,   // its NAND: 4,096 blocks of 64 pages of 2,048 bytes (ConsoleFacts.PhysicalBytes)
-            About = "Nintendo's small NES console with 30 built-in games, first sold in 2016 and again in 2018, in North America and in Europe.",
-            RegionalNames = new[] { ("North America", "NES Classic Edition"), ("Europe", "Nintendo Classic Mini: Nintendo Entertainment System") },
+            About = L10n.Msg.T("workbench.shell.nintendos_small_nes_console_30_built_games_first"),
+            RegionalNames = new[] { (L10n.Msg.T("workbench.shell.north_america"), L10n.Msg.T("workbench.shell.nes_classic_edition")), (L10n.Msg.T("workbench.shell.europe"), L10n.Msg.T("workbench.shell.nintendo_classic_mini_nintendo_entertainment")) },
             Sections = new[]
             {
-                ("2016 and 2018", "The console first came out in 2016 and was released again in 2018. Both are small modern consoles, not the original NES from the 1980s.\n\n"
-                    + "They are the same product, but not identical inside: there are different versions of its circuit board."),
-                ("What choosing it does", "Choosing this console sets the names and steps Workbench uses. It does not connect to, identify or check a console, and it never makes Workbench accept a console, a backup or a system file it would otherwise refuse.\n\n"
-                    + "The year a console was sold does not tell which software it runs. When you start a console task, Workbench reads that console's own startup software and says what it found."),
-                ("In this version", "Back Up Console and the Console Browser check-up only read the console: nothing on it changes.\n\n"
-                    + "The tasks that change a console (restoring a backup, Prepare Console, Return to Original Software, Console Rescue, Console Composer, add-ons, system images, community mods, Expert Mode and Developer Mode) work with a real console. Each one first checks that it is the right console, makes or checks the backup its rules require, and shows you exactly what will change; nothing is written until you confirm. A preview version's console tasks have not all been tried on real consoles yet."),
-                ("Startup software and system images", "A restore puts a console's own backup back on that same console; Workbench refuses a backup from another console. Some steps replace a console's startup software on purpose and say so before you confirm: preparing a console replaces its startup software and bootloader, and a change you review in Developer Mode can replace its startup software. Return to Original Software puts back Nintendo's startup software and the console's own bootloader.\n\n"
-                    + "With CCS Nucleus, a Nintendo system image you supply, such as one from your own 2016 console, can be added as one of its choices. A system image is not startup software for another circuit board. Workbench checks every system image before it adds one and says why when it cannot use one."),
-                ("Other consoles", "The SNES Classic Mini is a different console, with its own choice at the top of the window; Workbench's console tasks work with it too. Workbench never puts one kind of console's backup or startup software on a console of another kind. " + SystemImageSeparate + "\n\n"
-                    + "The Famicom Mini and the Super Famicom Mini, sold in Japan, are different consoles too: Workbench does not work with their hardware."),
+                (L10n.Msg.T("workbench.shell.n2016_2018"), L10n.Msg.T("workbench.shell.console_first_came_out_2016_released_again_2018")),
+                (L10n.Msg.T("workbench.shell.choosing_does"), L10n.Msg.T("workbench.shell.choosing_console_sets_names_steps_workbench_uses")),
+                (L10n.Msg.T("workbench.shell.version"), L10n.Msg.T("workbench.shell.back_up_console_console_browser_check_up_only")),
+                (L10n.Msg.T("workbench.shell.startup_software_system_images"), L10n.Msg.T("workbench.shell.restore_puts_consoles_own_backup_back_same")),
+                (L10n.Msg.T("workbench.shell.other_consoles"), L10n.Msg.T("workbench.shell.snes_classic_mini_different_console_own_choice")),
             },
-            RecoveryStep = "Hold the console's RESET button, switch POWER on, and keep holding RESET for about 5 seconds, then let go: the console starts in recovery mode.",
-            TestBootRecoveryStep = "Hold the console's RESET button, switch POWER on, and keep holding RESET for about 5 seconds, then let go. The TV stays dark: the console waits for this PC.",
+            RecoveryStep = L10n.Msg.T("workbench.shell.hold_consoles_reset_button_switch_power_keep"),
+            TestBootRecoveryStep = L10n.Msg.T("workbench.shell.hold_consoles_reset_button_switch_power_keep_2"),
         };
 
         public static readonly ConsoleProfile SnesClassicMini = new ConsoleProfile
         {
-            Id = "snes-classic", Name = "SNES Classic Mini — North America / Europe", Short = "SNES Classic", PhysicalModel = "snes-classic-edition",
+            Id = "snes-classic", Name = L10n.Msg.T("workbench.shell.snes_classic_mini_north_america_europe"), Short = L10n.Msg.T("workbench.shell.snes_classic"), PhysicalModel = "snes-classic-edition",
             StorageBytes = 536870912L,   // its NAND reads 2048 64 4096 like the NES Classic's: 536,870,912 bytes
             ArchiveBytes = 536870912L + 3145728L + 67108864L + 314572800L + 1048576L + 65536000L + 2 * 2736128L,   // the physical reference, its five storage parts and its startup software twice, as a North American console reported them
-            About = "Nintendo's small Super NES console with 21 built-in games, sold in North America and in Europe since 2017.",
-            RegionalNames = new[] { ("North America", "Super NES Classic Edition"), ("Europe", "Nintendo Classic Mini: Super Nintendo Entertainment System") },
+            About = L10n.Msg.T("workbench.shell.nintendos_small_super_nes_console_21_built_games"),
+            RegionalNames = new[] { (L10n.Msg.T("workbench.shell.north_america"), L10n.Msg.T("workbench.shell.super_nes_classic_edition")), (L10n.Msg.T("workbench.shell.europe"), L10n.Msg.T("workbench.shell.nintendo_classic_mini_super_nintendo")) },
             Sections = new[]
             {
-                ("2017", "The console came out in 2017, in North America and in Europe. It is a small modern console, not the original Super NES from the 1990s.\n\n"
-                    + "The North American and the European console share this one choice, but their software is not the same. Hakchi2 CE, which Workbench builds on, tells them apart by their startup software, and Workbench keeps them apart the same way: a console's software is always read from the console itself, never assumed from this choice or from its box."),
-                ("In this version", "Every console task works with a North American or European SNES Classic Mini: Back Up Console and the Console Browser check-up, restoring its own backup, Prepare Console, Return to Original Software, Console Rescue, Console Composer, CCS Mod and CCS Nucleus, system images, community mods, Expert Mode and Developer Mode. Each one first reads the console's own board and region and checks that it is the right console, makes or checks the backup its rules require, and shows you exactly what will change; nothing is written until you confirm.\n\n"
-                    + "Preparing it uses the same Hakchi2 CE 3.9.3 files as for the NES Classic Mini: hakchi's kernel gets the console's own key from the console itself, and its 21 games and their saves stay. Return to Original Software puts back Nintendo's original kernel for the console's region and the console's own bootloader.\n\n"
-                    + "A preview version's console tasks have not all been tried on real consoles yet. A European SNES Classic Mini is handled by the same rules as a North American one, but it has not been tried.\n\n"
-                    + "Backup files already on this PC can be browsed, checked and repaired under Backup Files, whichever console is chosen."),
-                ("What choosing it does", "Choosing this console sets the names Workbench uses. It does not connect to, identify or check a console, it does not change a console an earlier task identified, and it never makes Workbench accept a console, a backup or a system file it would otherwise refuse."),
-                ("Other consoles", "The NES Classic Mini is a different console, with its own choice at the top of the window. Workbench never puts one kind of console's backup or startup software on a console of another kind: a backup goes back only to the console it was made from, and Console Rescue writes a startup stage only from that console's own backup. " + SystemImageSeparate + "\n\n"
-                    + "The Super Famicom Mini, sold in Japan, is a different console too: Workbench does not work with its hardware."),
+                ("2017", L10n.Msg.T("workbench.shell.console_came_out_2017_north_america_europe_small")),
+                (L10n.Msg.T("workbench.shell.version"), L10n.Msg.T("workbench.shell.every_console_task_works_north_american_european")),
+                (L10n.Msg.T("workbench.shell.choosing_does"), L10n.Msg.T("workbench.shell.choosing_console_sets_names_workbench_uses_does")),
+                (L10n.Msg.T("workbench.shell.other_consoles"), L10n.Msg.T("workbench.shell.nes_classic_mini_different_console_own_choice")),
             },
-            RecoveryStep = "Hold the console's RESET button, switch POWER on, and keep holding RESET for about 5 seconds, then let go: the console starts in recovery mode.",
-            TestBootRecoveryStep = "Hold the console's RESET button, switch POWER on, and keep holding RESET for about 5 seconds, then let go. The TV stays dark: the console waits for this PC.",
+            RecoveryStep = L10n.Msg.T("workbench.shell.hold_consoles_reset_button_switch_power_keep"),
+            TestBootRecoveryStep = L10n.Msg.T("workbench.shell.hold_consoles_reset_button_switch_power_keep_2"),
             TasksNotYet = null,
         };
         /// <summary>the families this version offers: the NES Classic Mini (the first: a settings file naming none gets it) and the SNES Classic
@@ -120,7 +110,8 @@ namespace CcsBackup.Ui
 
     public sealed partial class BackupWorkspace
     {
-        public const string ProductTitle = "CCS Console Workbench", Tagline = "Back up, restore, repair and compose your NES Classic or SNES Classic.";
+        public const string ProductTitle = "CCS Console Workbench";
+        public static string Tagline => L10n.Msg.T("workbench.shell.back_up_restore_repair_compose_nes_classic_snes");
         public const string SourceUrl = "https://classiccartstudio.com/source/";
         const string FullAppEntry = "Get Full Classic Cart Studio";
         /// <summary>The standalone's Get Full Classic Cart Studio entry stays hidden until Classic Cart
@@ -142,16 +133,16 @@ namespace CcsBackup.Ui
 
         /// <summary>the title of the technical details that describe how this version works with the NES Classic Mini (its storage, startup
         /// stages and system format), shown on pages any family can open</summary>
-        const string TechNes = "Technical details (NES Classic Mini)";
+        static string TechNes => L10n.Msg.T("workbench.shell.technical_details_nes_classic_mini");
 
         /// <summary>every console task asks this first: true when this version has console tasks for the chosen family; otherwise the task's
         /// page says so and nothing starts (no console session, no USB driver check, no worker)</summary>
         bool FamilyHasTasks(string operation)
         {
-            if (!profile.ConsoleTasks) { Show(Message("Not in this preview version yet", profile.TasksNotYet, "info"), "msg"); return false; }
+            if (!profile.ConsoleTasks) { Show(Message(L10n.Msg.T("workbench.shell.not_preview_version_yet"), profile.TasksNotYet, "info"), "msg"); return false; }
             var why = CcsBackup.Device.ConsoleModels.ById(profile.PhysicalModel)?.Refusal(operation);
             if (why == null) return true;
-            Show(Message("Not available for the " + profile.Short + " Mini", why + " Nothing was started: no console connection, no USB driver check, nothing written.", "info"), "msg");
+            Show(Message(L10n.Msg.T("workbench.shell.not_available_mini", "console", profile.Short), L10n.Msg.T("workbench.shell.nothing_started_no_console_connection_no_usb", "why", why), "info"), "msg");
             return false;
         }
         /// <summary>true for a worker request that only reads a real console (Back Up Console, the Console Browser check-up: the backup image,
@@ -161,8 +152,8 @@ namespace CcsBackup.Ui
         /// <summary>the connection steps' line about the PC's USB driver: with DriverChanges closed (this version) Workbench only uses a driver the
         /// PC already has; setting one up is offered only when that boundary is open</summary>
         static string DriverStepNote => CcsBackup.Gate.DriverChanges
-            ? "This PC needs the console's USB driver. If Windows does not have it, Workbench asks before setting it up; it never installs a driver by itself."
-            : "This PC needs a USB driver for the console. In this version Workbench uses one this PC already has, such as the one Hakchi2 CE set up; if there is none, it says so and changes nothing.";
+            ? L10n.Msg.T("workbench.shell.pc_needs_consoles_usb_driver_windows_does_not")
+            : L10n.Msg.T("workbench.shell.pc_needs_usb_driver_console_version_workbench");
 
         /// <summary>the closed physical boundary (Gate.cs) of a real console's task, as its own sentence, or null when this version opens it. It
         /// is the engine's own check (RecoverySessions.Refusal, DeveloperTestBoot.Refusal), so the window and the worker always agree. cmd: the
@@ -177,7 +168,7 @@ namespace CcsBackup.Ui
             if (!string.IsNullOrEmpty(opt.SimulatedConsole)) return true;
             var closed = ClosedOnRealConsole(cmd);
             if (closed == null) return true;
-            Show(Message("Not available in this version", closed + " Nothing was started: no console connection, no USB driver check, nothing written.", "info"), "msg");
+            Show(Message(L10n.Msg.T("workbench.shell.not_available_version"), L10n.Msg.T("workbench.shell.nothing_started_no_console_connection_no_usb_2", "closed", closed), "info"), "msg");
             return false;
         }
 
@@ -189,8 +180,7 @@ namespace CcsBackup.Ui
         static string OperationOf(string op) => op == "browse" ? "identify" : op == "sega-pictures" ? "files" : op == "compose" ? "composition" : op == "method" || op == "home-design" ? "addons" : op == "test-boot" ? "developer" : op;
 
         /// <summary>on a console task's page, for a family without console tasks in this version: what the page cannot do yet</summary>
-        UIElement FamilyNotYetNote(bool dashboard = false) => Note("Workbench's console tasks for the " + profile.Short + " Mini are being built and are not in this preview version yet"
-            + (dashboard ? ". Backup files on this PC can still be browsed, checked and repaired under Backup Files." : ", so this page's console task starts nothing."), "info");
+        UIElement FamilyNotYetNote(bool dashboard = false) => Note(L10n.Msg.T("workbench.shell.workbenchs_console_tasks_mini_being_built_not", "dashboard", (dashboard) ? "backup_files" : "so_page", "console", profile.Short), "info");
 
         /// <summary>opens a web page in the person's browser; only ever called from a click on a website button. A test can replace it.</summary>
         internal static Func<string, bool> Launch = url => { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); return true; } catch (Exception) { return false; } };
@@ -214,7 +204,7 @@ namespace CcsBackup.Ui
             {
                 if (g != null)
                 {
-                    var h = new TextBlock { Text = g, FontSize = Ty.NavHeading, FontWeight = FontWeights.SemiBold, Foreground = Res<Brush>("B.Ink"), Margin = new Thickness(12, 8, 0, 3) };
+                    var h = new TextBlock { Text = SectionLabel(g), FontSize = Ty.NavHeading, FontWeight = FontWeights.SemiBold, Foreground = Res<Brush>("B.Ink"), Margin = new Thickness(12, 8, 0, 3) };
                     list.Children.Add(h);
                 }
                 // an entry without a group (Dashboard) stands at the same level as the group headings, in their size and weight
@@ -225,11 +215,18 @@ namespace CcsBackup.Ui
             return new Border { Width = 252, Background = Res<Brush>("B.Side"), BorderBrush = Res<Brush>("B.Line"), BorderThickness = new Thickness(0, 0, 1, 0), Child = sv };
         }
 
+        /// <summary>a section's (or a side column group's) name as people read it; the name itself stays the section's token. Console Rescue,
+        /// Console Composer, Console Browser and Backup Browser are names kept as written.</summary>
+        internal static string SectionLabel(string name)
+        {
+            switch (name) { case "Dashboard": return L10n.Msg.T("workbench.shell.section_dashboard"); case "Console Operations": return L10n.Msg.T("workbench.shell.group_console_operations"); case "Console Backup": return L10n.Msg.T("workbench.shell.section_console_backup"); case "Console Restore": return L10n.Msg.T("workbench.shell.section_console_restore"); case "Backup Files": return L10n.Msg.T("workbench.shell.group_backup_files"); case "Backup Repair": return L10n.Msg.T("workbench.shell.section_backup_repair"); case "USB and SD Backup": return L10n.Msg.T("workbench.shell.section_usb_sd_backup"); case "Advanced": return L10n.Msg.T("workbench.shell.group_advanced"); case "Developer Mode": return L10n.Msg.T("workbench.shell.section_developer_mode"); case "Settings and Help": return L10n.Msg.T("workbench.shell.group_settings_help"); case "Settings": return L10n.Msg.T("workbench.shell.section_settings"); case "Help and About": return L10n.Msg.T("workbench.shell.section_help_about"); case "Credits": return L10n.Msg.T("workbench.shell.section_credits"); case "Get Full Classic Cart Studio": return L10n.Msg.T("workbench.shell.section_get_full_app"); default: return name; }
+        }
+
         Button NavItem(string name, bool indented)
         {
-            var b = new Button { Content = name, Style = Res<Style>(indented ? "Wb.Nav" : "Wb.NavTop") };
+            var b = new Button { Content = SectionLabel(name), Style = Res<Style>(indented ? "Wb.Nav" : "Wb.NavTop") };
             if (indented) { b.FontSize = Ty.NavItem; b.Padding = new Thickness(26, 6, 10, 6); }
-            AutomationProperties.SetName(b, name);
+            AutomationProperties.SetName(b, SectionLabel(name));
             b.Click += (s, e) => Go(name); navButtons[name] = b; return b;
         }
 
@@ -247,8 +244,8 @@ namespace CcsBackup.Ui
                 var img = new Image { Source = mark, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Stretch, SnapsToDevicePixels = true };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 const double LogoPad = 8, Ring = 2;
-                var logo = new Button { Content = img, Style = Res<Style>("Wb.Plain"), Padding = new Thickness(LogoPad), Margin = new Thickness(-(LogoPad + Ring), -(LogoPad + Ring), -(LogoPad + Ring), 4 - (LogoPad - 2)), HorizontalAlignment = HorizontalAlignment.Stretch, ToolTip = "About Classic Cart Studio" };
-                AutomationProperties.SetName(logo, "About Classic Cart Studio"); AutomationProperties.SetHelpText(logo, "Opens a window about Classic Cart Studio");
+                var logo = new Button { Content = img, Style = Res<Style>("Wb.Plain"), Padding = new Thickness(LogoPad), Margin = new Thickness(-(LogoPad + Ring), -(LogoPad + Ring), -(LogoPad + Ring), 4 - (LogoPad - 2)), HorizontalAlignment = HorizontalAlignment.Stretch, ToolTip = L10n.Msg.T("workbench.shell.about_classic_cart_studio") };
+                AutomationProperties.SetName(logo, L10n.Msg.T("workbench.shell.about_classic_cart_studio")); AutomationProperties.SetHelpText(logo, L10n.Msg.T("workbench.shell.opens_window_about_classic_cart_studio"));
                 logo.Click += (s, e) => OpenAboutStudio();
                 sp.Children.Add(logo);
             }
@@ -320,10 +317,10 @@ namespace CcsBackup.Ui
         /// messages, results, the driver pages, the Expert/Developer file session) keep the section that opened them.</summary>
         static readonly Dictionary<string, string> TagSection = new Dictionary<string, string>
         {
-            { "dashboard", "Dashboard" },
-            { "backup-home", "Console Backup" }, { "backup", "Console Backup" }, { "verify", "Console Backup" },
-            { "restore-hub", "Console Restore" }, { "restore-pick", "Console Restore" }, { "restore-review", "Console Restore" }, { "plan", "Console Restore" },
-            { "methods", "Console Restore" }, { "return", "Console Restore" }, { "return-plan", "Console Restore" },
+            { "dashboard", L10n.Msg.T("workbench.shell.dashboard") },
+            { "backup-home", L10n.Msg.T("workbench.shell.console_backup") }, { "backup", L10n.Msg.T("workbench.shell.console_backup") }, { "verify", L10n.Msg.T("workbench.shell.console_backup") },
+            { "restore-hub", L10n.Msg.T("workbench.shell.console_restore") }, { "restore-pick", L10n.Msg.T("workbench.shell.console_restore") }, { "restore-review", L10n.Msg.T("workbench.shell.console_restore") }, { "plan", L10n.Msg.T("workbench.shell.console_restore") },
+            { "methods", L10n.Msg.T("workbench.shell.console_restore") }, { "return", L10n.Msg.T("workbench.shell.console_restore") }, { "return-plan", L10n.Msg.T("workbench.shell.console_restore") },
             { "rescue", "Console Rescue" }, { "rescue-choose", "Console Rescue" }, { "rescue-plan", "Console Rescue" },
             { "composer", "Console Composer" }, { "composer-plan", "Console Composer" }, { "sega-pictures", "Console Composer" }, { "sega-plan", "Console Composer" }, { "compose-plan", "Console Composer" }, { "build-package", "Console Composer" },
             { "package-built", "Console Composer" }, { "apply-package", "Console Composer" }, { "plan-share", "Console Composer" }, { "plan-saved", "Console Composer" },
@@ -334,13 +331,13 @@ namespace CcsBackup.Ui
             { "community-remove", "Console Composer" }, { "community-rollback", "Console Composer" }, { "community-result", "Console Composer" },
             { "console-browser", "Console Browser" }, { "checkup", "Console Browser" },
             { "backup-browser", "Backup Browser" }, { "browse", "Backup Browser" }, { "browse-damaged", "Backup Browser" }, { "export-result", "Backup Browser" },
-            { "backup-repair", "Backup Repair" }, { "repair-routes", "Backup Repair" }, { "repair-result", "Backup Repair" }, { "supply", "Backup Repair" },
-            { "parity", "Backup Repair" }, { "parity-result", "Backup Repair" },
-            { "storage-home", "USB and SD Backup" }, { "storage-select", "USB and SD Backup" }, { "storage-result", "USB and SD Backup" }, { "storage-repair", "USB and SD Backup" },
-            { "storage-restore", "USB and SD Backup" }, { "storage-plan", "USB and SD Backup" },
-            { "developer", "Developer Mode" }, { "developer-return", "Developer Mode" }, { "test-boot", "Developer Mode" }, { "test-boot-plan", "Developer Mode" },
-            { "kernel-plan", "Developer Mode" }, { "system-plan", "Developer Mode" },
-            { "settings", "Settings" }, { "about", "Help and About" }, { "help", "Help and About" }, { "credits", "Credits" }, { "ccs-intro", FullAppEntry },
+            { "backup-repair", L10n.Msg.T("workbench.shell.backup_repair") }, { "repair-routes", L10n.Msg.T("workbench.shell.backup_repair") }, { "repair-result", L10n.Msg.T("workbench.shell.backup_repair") }, { "supply", L10n.Msg.T("workbench.shell.backup_repair") },
+            { "parity", L10n.Msg.T("workbench.shell.backup_repair") }, { "parity-result", L10n.Msg.T("workbench.shell.backup_repair") },
+            { "storage-home", L10n.Msg.T("workbench.shell.usb_sd_backup") }, { "storage-select", L10n.Msg.T("workbench.shell.usb_sd_backup") }, { "storage-result", L10n.Msg.T("workbench.shell.usb_sd_backup") }, { "storage-repair", L10n.Msg.T("workbench.shell.usb_sd_backup") },
+            { "storage-restore", L10n.Msg.T("workbench.shell.usb_sd_backup") }, { "storage-plan", L10n.Msg.T("workbench.shell.usb_sd_backup") },
+            { "developer", L10n.Msg.T("workbench.shell.developer_mode") }, { "developer-return", L10n.Msg.T("workbench.shell.developer_mode") }, { "test-boot", L10n.Msg.T("workbench.shell.developer_mode") }, { "test-boot-plan", L10n.Msg.T("workbench.shell.developer_mode") },
+            { "kernel-plan", L10n.Msg.T("workbench.shell.developer_mode") }, { "system-plan", L10n.Msg.T("workbench.shell.developer_mode") },
+            { "settings", L10n.Msg.T("workbench.shell.settings") }, { "about", L10n.Msg.T("workbench.shell.help_about") }, { "help", L10n.Msg.T("workbench.shell.help_about") }, { "credits", L10n.Msg.T("workbench.shell.credits") }, { "ccs-intro", FullAppEntry },
         };
 
         /// <summary>back to the open section's first page (a task's Back, Cancel or Done)</summary>
@@ -401,11 +398,11 @@ namespace CcsBackup.Ui
             g.Children.Add(arrows);
             var wrap = new WrapPanel { Margin = new Thickness(0, 4, 12, 4), VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(wrap, 1);
             var pick = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 20, 4) };
-            var label = new TextBlock { Text = "Console", Style = Res<Style>("T.Muted"), FontSize = Ty.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            var label = new TextBlock { Text = L10n.Msg.T("workbench.shell.console"), Style = Res<Style>("T.Muted"), FontSize = Ty.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             pick.Children.Add(label);
             consoleChoice = ConsoleChoiceList(); consoleChoice.VerticalAlignment = VerticalAlignment.Center;
             ShowProfileInStrip(); if (consoleChoice.SelectedIndex < 0) consoleChoice.SelectedIndex = 0;
-            AutomationProperties.SetName(consoleChoice, "Console"); AutomationProperties.SetLabeledBy(consoleChoice, label);
+            AutomationProperties.SetName(consoleChoice, L10n.Msg.T("workbench.shell.console")); AutomationProperties.SetLabeledBy(consoleChoice, label);
             consoleChoice.SelectionChanged += (s, e) => OnStripProfileChanged();   // ApplyProfile: the one guarded change
             pick.Children.Add(consoleChoice); wrap.Children.Add(pick);
             // the dot, the console's name and state (wrapping onto a second line when the strip is narrow) and the pencil that renames it
@@ -416,7 +413,7 @@ namespace CcsBackup.Ui
             renameButton = RenameButton();
             Grid.SetColumn(consoleState, 1); Grid.SetColumn(renameButton, 2);
             state.Children.Add(consoleDot); state.Children.Add(consoleState); state.Children.Add(renameButton);
-            AutomationProperties.SetName(state, "Console status"); AutomationProperties.SetLiveSetting(consoleState, AutomationLiveSetting.Polite);
+            AutomationProperties.SetName(state, L10n.Msg.T("workbench.shell.console_status")); AutomationProperties.SetLiveSetting(consoleState, AutomationLiveSetting.Polite);
             wrap.Children.Add(state);
             consoleEarlier.FontSize = Ty.Small; consoleEarlier.Foreground = Res<Brush>("B.Muted"); consoleEarlier.VerticalAlignment = VerticalAlignment.Center; consoleEarlier.Margin = new Thickness(0, 4, 0, 4);
             AutomationProperties.SetLiveSetting(consoleEarlier, AutomationLiveSetting.Polite);
@@ -424,10 +421,10 @@ namespace CcsBackup.Ui
             g.Children.Add(wrap);
             // Help on This Page (also F1): the open page's Help topic in the Help window, beside the task; About This Console: its own window
             var links = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
-            var help = new Button { Content = "Help on This Page", Style = Res<Style>("Btn.Link"), Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "F1" };
-            help.Click += (s, e) => OpenPageHelp(); AutomationProperties.SetName(help, "Help on This Page"); AutomationProperties.SetAcceleratorKey(help, "F1");
-            var about = new Button { Content = "About This Console", Style = Res<Style>("Btn.Link"), VerticalAlignment = VerticalAlignment.Center };
-            about.Click += (s, e) => OpenAboutConsole(); AutomationProperties.SetName(about, "About This Console");
+            var help = new Button { Content = L10n.Msg.T("workbench.shell.help_page"), Style = Res<Style>("Btn.Link"), Margin = new Thickness(0, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "F1" };
+            help.Click += (s, e) => OpenPageHelp(); AutomationProperties.SetName(help, L10n.Msg.T("workbench.shell.help_page")); AutomationProperties.SetAcceleratorKey(help, "F1");
+            var about = new Button { Content = L10n.Msg.T("workbench.shell.about_console"), Style = Res<Style>("Btn.Link"), VerticalAlignment = VerticalAlignment.Center };
+            about.Click += (s, e) => OpenAboutConsole(); AutomationProperties.SetName(about, L10n.Msg.T("workbench.shell.about_console"));
             links.Children.Add(help); links.Children.Add(about);
             Grid.SetColumn(links, 2); g.Children.Add(links);
             // 0: one line; 1: the console choice on a second line (the links stay on the first, beside a status with room to read);
@@ -473,17 +470,17 @@ namespace CcsBackup.Ui
 
         /// <summary>"NES Classic (1) · Console 73f23039, identified at 2:05 PM": the friendly name (when the session sent the console's key)
         /// and the short tag</summary>
-        string Seen(ConsoleSeen s) => (FriendlyName(s) is string n ? n + " · " : "") + (s.Simulated ? "Simulated console " : "Console ") + s.Tag + ", identified at " + s.At.ToString("h:mm tt", En);
+        string Seen(ConsoleSeen s) => L10n.Msg.T("workbench.shell.simulated_console_identified", "case", (FriendlyName(s) != null) ? (s.Simulated) ? "named_simulated" : "named_console" : (s.Simulated) ? "unnamed_simulated" : "unnamed_console", "friendly_name", FriendlyName(s) ?? "", "tag", s.Tag, "time", s.At.ToString("h:mm tt", En));
 
         /// <summary>the latest session's console status in words; and, while that session has not identified its console, the console an
         /// earlier session identified, marked as earlier (null when there is none to show)</summary>
         string ConsoleStatusText(out string earlier)
         {
             bool open = worker != null && worker.Running;
-            earlier = seenNow == null && seenEarlier != null ? "Earlier session: " + Seen(seenEarlier) : null;
-            if (seenNow != null) return Seen(seenNow) + (open ? " · session open" : " · session ended");
-            if (open) return "Console not identified yet · session open";
-            return consoleSession == 0 ? "Console not checked" : "The last session ended before identifying a console";
+            earlier = seenNow == null && seenEarlier != null ? L10n.Msg.T("workbench.shell.earlier_session", "seen", Seen(seenEarlier)) : null;
+            if (seenNow != null) return L10n.Msg.T("workbench.shell.session_open", "open", (open) ? "session_open" : "session_ended", "seen", Seen(seenNow));
+            if (open) return L10n.Msg.T("workbench.shell.console_not_identified_yet_session_open");
+            return consoleSession == 0 ? L10n.Msg.T("workbench.shell.console_not_checked") : L10n.Msg.T("workbench.shell.last_session_ended_before_identifying_console");
         }
 
         /// <summary>a worker event naming the console the latest session is working with (the connected console: a check-up, a backup's
@@ -538,7 +535,7 @@ namespace CcsBackup.Ui
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 22, 6) }; Grid.SetColumn(right, 1); g.Children.Add(right);
             right.Children.Add(ReturnButton());   // Return to Task, while the console task's page is not in front (WorkbenchNav.cs)
             right.Children.Add(UpdateIndicator());   // "Update available", only when a newer version is published (WorkbenchUpdates.cs)
-            if (!string.IsNullOrEmpty(opt.SimulatedConsole)) right.Children.Add(Pill("Simulated console", "B.Warn"));
+            if (!string.IsNullOrEmpty(opt.SimulatedConsole)) right.Children.Add(Pill(L10n.Msg.T("workbench.shell.simulated_console"), "B.Warn"));
             return g;
         }
 
@@ -552,15 +549,15 @@ namespace CcsBackup.Ui
         {
             var tag = (page.Content as FrameworkElement)?.Tag as string;
             string text; var task = TaskStatusLine(out bool canReturn);
-            if (returnButton != null) { returnButton.Visibility = canReturn ? Visibility.Visible : Visibility.Collapsed; returnButton.ToolTip = canReturn ? "Back to " + (taskTitle ?? "the console task") : null; }
+            if (returnButton != null) { returnButton.Visibility = canReturn ? Visibility.Visible : Visibility.Collapsed; returnButton.ToolTip = canReturn ? L10n.Msg.T("workbench.shell.back", "task_title_case", (taskTitle != null) ? "value" : "console_task", "task_title", (taskTitle != null) ? (object)(taskTitle) : "") : null; }
             if (say != null) { text = say; backgroundWork = null; }
             else if (task != null) text = task;
-            else if (backgroundWork != null && !(worker != null && worker.Running)) text = "Still working on this PC: " + backgroundWork + ". You can keep using Workbench; this line says when it finishes.";
-            else if (worker != null && worker.Running && !gotResult) text = "Working: " + (tag == "progress" && progressTitle != null ? progressTitle : taskTitle ?? "a console task") + ". You can open other pages while it runs; it keeps going, and Return to Task brings you back.";
-            else if (worker != null && worker.Running) text = "The console session is still open: the console waits in its memory program. Restart the Console or Done ends it.";
-            else if (tag == "progress") text = "Working: " + (progressTitle ?? "a task on this PC") + ".";
-            else if (lookProblem != null) text = "Workbench could not load its colors and styles (" + lookProblem + "). Close Workbench and open it again.";   // WB-UX-07: never silent
-            else text = "No task running.";
+            else if (backgroundWork != null && !(worker != null && worker.Running)) text = L10n.Msg.T("workbench.shell.still_working_pc_keep_using_workbench_line_says", "background_work", backgroundWork);
+            else if (worker != null && worker.Running && !gotResult) text = L10n.Msg.T("workbench.shell.working_open_other_pages_while_runs_keeps_going", "case", (tag == "progress" && progressTitle != null) ? (taskTitle != null) ? "value_value" : "value_console_task" : (taskTitle != null) ? "console_task_value" : "console_task_console_task", "progress_title", (tag == "progress" && progressTitle != null) ? (object)(progressTitle) : "", "task_title", !(tag == "progress" && progressTitle != null) && (taskTitle != null) ? (object)(taskTitle) : "");
+            else if (worker != null && worker.Running) text = L10n.Msg.T("workbench.shell.console_session_still_open_console_waits_memory");
+            else if (tag == "progress") text = L10n.Msg.T("workbench.shell.working", "progress_title_case", (progressTitle != null) ? "value" : "task_pc", "progress_title", (progressTitle != null) ? (object)(progressTitle) : "");
+            else if (lookProblem != null) text = L10n.Msg.T("workbench.shell.workbench_could_not_load_colors_styles_close", "look_problem", lookProblem);   // WB-UX-07: never silent
+            else text = L10n.Msg.T("workbench.shell.no_task_running");
             statusText.Text = text;
         }
 
@@ -568,40 +565,40 @@ namespace CcsBackup.Ui
         void ShowDashboard()
         {
             settings = Reload();
-            var sp = PageHead("Dashboard", Tagline);
+            var sp = PageHead(L10n.Msg.T("workbench.shell.dashboard"), Tagline);
             if (!profile.ConsoleTasks) sp.Children.Add(FamilyNotYetNote(true));
             // the first thing to do, across the page: its words on the left, its button on the right. The console line above names the
             // console and what is known about it, so the Dashboard does not repeat it.
             var first = new Grid(); first.ColumnDefinitions.Add(new ColumnDefinition()); first.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel { Margin = new Thickness(0, 0, 24, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
-            words.Children.Add(T("Start here", Ty.Small, true, true, new Thickness(0, 0, 0, 4)));
-            words.Children.Add(T("Back Up Console", Ty.CardTitle, true, false, new Thickness(0, 0, 0, 8)));
-            words.Children.Add(T("Make a complete, checked copy of your " + Con + "'s built-in storage on this PC: its games, saves, settings and everything else on it, including other programs' files. A backup only reads the console; nothing on it changes.", Ty.Text, false, true, new Thickness(0, 0, 0, 8)));
-            words.Children.Add(T("Workbench connects to a console only when you start a console task. Backups already on this PC can be browsed, checked and repaired without a console or a USB driver.", Ty.Small, false, true, new Thickness(0)));
+            words.Children.Add(T(L10n.Msg.T("workbench.shell.start_here"), Ty.Small, true, true, new Thickness(0, 0, 0, 4)));
+            words.Children.Add(T(L10n.Msg.T("workbench.shell.back_up_console"), Ty.CardTitle, true, false, new Thickness(0, 0, 0, 8)));
+            words.Children.Add(T(L10n.Msg.T("workbench.shell.make_complete_checked_copy_built_storage_pc", "console", Con), Ty.Text, false, true, new Thickness(0, 0, 0, 8)));
+            words.Children.Add(T(L10n.Msg.T("workbench.shell.workbench_connects_console_only_when_start"), Ty.Small, false, true, new Thickness(0)));
             first.Children.Add(words);
-            var bb = B("Back Up Console", "Btn.Primary", () => { if (LeaveOk()) { Enter("Console Backup"); ShowBackup(); } }); bb.Margin = new Thickness(0); bb.VerticalAlignment = VerticalAlignment.Center;
+            var bb = B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn.Primary", () => { if (LeaveOk()) { Enter("Console Backup"); ShowBackup(); } }); bb.Margin = new Thickness(0); bb.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(bb, 1); first.Children.Add(bb);
             sp.Children.Add(Card(first));
 
             sp.Children.Add(CardGrid(230, 3,
-                ActionCard("Browse a Backup", "Look through a backup on this PC by game, by type or as stored, and copy files out of it. No console needed.", "Btn", () => Go("Backup Browser")),
-                ActionCard("Restore a Backup", "Put a backup back on the console it came from. You review every change before anything is written, and the console is backed up first.", "Btn", () => { Enter("Console Restore"); ShowRestorePick(); }),
-                ActionCard("Check the Console", "A check-up that only reads: whether the console's startup software is recognized, what is installed and how much space is free.", "Btn", () => Go("Console Browser"))));
+                ActionCard(L10n.Msg.T("workbench.shell.browse_backup"), L10n.Msg.T("workbench.shell.look_through_backup_pc_game_type_stored_copy"), "Btn", () => Go("Backup Browser")),
+                ActionCard(L10n.Msg.T("workbench.window_shared.restore_backup"), L10n.Msg.T("workbench.shell.put_backup_back_console_came_review_every_change"), "Btn", () => { Enter("Console Restore"); ShowRestorePick(); }),
+                ActionCard(L10n.Msg.T("workbench.shell.check_console"), L10n.Msg.T("workbench.shell.check_up_only_reads_whether_consoles_startup"), "Btn", () => Go("Console Browser"))));
 
-            sp.Children.Add(Group("More tools"));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.shell.more_tools")));
             var more = new StackPanel();
-            more.Children.Add(ToolRow("Repair a Backup File", "Check a backup file on this PC and make a repaired copy. The original file is never changed.", () => Go("Backup Repair")));
-            more.Children.Add(ToolRow("HOME Designer", "Design CCS HOME with your own pictures, colors, folders and game order. Part of Console Composer.", () => { Enter("Console Composer"); ShowDesigner(); }));
-            more.Children.Add(ToolRow("Set Up or Rebuild a Console", "Choose how to set up your console, with options for a fresh setup, a transfer from another console, or a rebuild from your backups. Part of Console Composer.", () => Go("Console Composer"), last: true));
+            more.Children.Add(ToolRow(L10n.Msg.T("workbench.shell.repair_backup_file"), L10n.Msg.T("workbench.shell.check_backup_file_pc_make_repaired_copy_original"), () => Go("Backup Repair")));
+            more.Children.Add(ToolRow("HOME Designer", L10n.Msg.T("workbench.shell.design_ccs_home_own_pictures_colors_folders_game"), () => { Enter("Console Composer"); ShowDesigner(); }));
+            more.Children.Add(ToolRow(L10n.Msg.T("workbench.shell.set_up_rebuild_console"), L10n.Msg.T("workbench.shell.choose_how_set_up_console_options_fresh_setup"), () => Go("Console Composer"), last: true));
             sp.Children.Add(Card(more, 8));
 
             // Recent backups, with its small refresh button right beside the heading (shown only when there is a location to read again)
             var rh = new Grid { Margin = new Thickness(0, 8, 0, 10) };
             rh.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); rh.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             rh.ColumnDefinitions.Add(new ColumnDefinition()); rh.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var rt = Group("Recent backups", 0); rt.Margin = new Thickness(0); rt.VerticalAlignment = VerticalAlignment.Center; rh.Children.Add(rt);
+            var rt = Group(L10n.Msg.T("workbench.shell.recent_backups"), 0); rt.Margin = new Thickness(0); rt.VerticalAlignment = VerticalAlignment.Center; rh.Children.Add(rt);
             recentRefresh = RefreshButton(); Grid.SetColumn(recentRefresh, 1); rh.Children.Add(recentRefresh);
-            var all = B("See All Backups", "Btn.Ghost", () => Go("Backup Browser")); all.Margin = new Thickness(0); Grid.SetColumn(all, 3); rh.Children.Add(all);
+            var all = B(L10n.Msg.T("workbench.shell.see_all_backups"), "Btn.Ghost", () => Go("Backup Browser")); all.Margin = new Thickness(0); Grid.SetColumn(all, 3); rh.Children.Add(all);
             sp.Children.Add(rh);
             recentHost = new ContentControl { Focusable = false }; sp.Children.Add(recentHost);
             FillRecent();
@@ -615,8 +612,8 @@ namespace CcsBackup.Ui
         Button RefreshButton()
         {
             var glyph = new TextBlock { Text = "\uE72C", FontFamily = Res<FontFamily>("F.Icons") ?? new FontFamily("Segoe MDL2 Assets"), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var b = new Button { Content = glyph, Style = Res<Style>("Btn.Ghost"), Width = 32, Height = 32, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Refresh backup list" };
-            AutomationProperties.SetName(b, "Refresh backup list");
+            var b = new Button { Content = glyph, Style = Res<Style>("Btn.Ghost"), Width = 32, Height = 32, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = L10n.Msg.T("workbench.shell.refresh_backup_list") };
+            AutomationProperties.SetName(b, L10n.Msg.T("workbench.shell.refresh_backup_list"));
             b.Click += (s, e) => RefreshRecent();
             return b;
         }
@@ -627,7 +624,7 @@ namespace CcsBackup.Ui
         {
             if (recentRefresh == null || recentHost == null || Busy || !recentRefresh.IsEnabled) return;
             bool focused = recentRefresh.IsKeyboardFocused;
-            recentRefresh.IsEnabled = false; recentRefresh.ToolTip = "Reading the backup list…";
+            recentRefresh.IsEnabled = false; recentRefresh.ToolTip = L10n.Msg.T("workbench.shell.reading_backup_list");
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (recentHost == null || ((page.Content as FrameworkElement)?.Tag as string) != "dashboard") return;
@@ -640,7 +637,7 @@ namespace CcsBackup.Ui
         {
             recentHost.Content = RecentBackups(out bool canRefresh);
             recentRefresh.Visibility = canRefresh ? Visibility.Visible : Visibility.Collapsed;
-            recentRefresh.IsEnabled = !Busy; recentRefresh.ToolTip = "Refresh backup list";
+            recentRefresh.IsEnabled = !Busy; recentRefresh.ToolTip = L10n.Msg.T("workbench.shell.refresh_backup_list");
         }
 
         /// <summary>one of the Dashboard's other tools: its name and what it does, with an Open button</summary>
@@ -650,7 +647,7 @@ namespace CcsBackup.Ui
             var left = new StackPanel { Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
             left.Children.Add(T(title, Ty.Body, true, false, new Thickness(0, 0, 0, 2))); left.Children.Add(T(text, Ty.Small, false, true, new Thickness(0)));
             g.Children.Add(left);
-            var b = B("Open", "Btn", go); b.Margin = new Thickness(0); b.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(b, "Open " + title); Grid.SetColumn(b, 1); g.Children.Add(b);
+            var b = B(L10n.Msg.T("workbench.shell.open"), "Btn", go); b.Margin = new Thickness(0); b.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(b, L10n.Msg.T("workbench.shell.open_2", "title", title)); Grid.SetColumn(b, 1); g.Children.Add(b);
             return new Border { BorderBrush = Res<Brush>("B.Line"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = g };
         }
 
@@ -671,11 +668,11 @@ namespace CcsBackup.Ui
             {
                 // the location is there but could not be read: this never says there are no backups
                 var c = new StackPanel();
-                c.Children.Add(T("Workbench could not read your backup location", Ty.Heading, true));
-                c.Children.Add(T("This does not mean there are no backups there. Check that you can open the folder in File Explorer, then refresh the list, or choose another location in Settings. A backup you already have elsewhere can still be opened.", Ty.Text, false, true));
+                c.Children.Add(T(L10n.Msg.T("workbench.shell.workbench_could_not_read_backup_location"), Ty.Heading, true));
+                c.Children.Add(T(L10n.Msg.T("workbench.shell.does_not_mean_no_backups_check_open_folder_file"), Ty.Text, false, true));
                 c.Children.Add(PathText(folder));
-                c.Children.Add(Details("Technical details", "Location: " + folder, string.IsNullOrEmpty(settings.ArchiveFolder) ? null : "Additional copy location: " + settings.ArchiveFolder, "What Windows reported: " + ex.Message));
-                c.Children.Add(Buttons(B("Open a Backup File…", "Btn", OpenBackupFile), B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+                c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.shell.location", "folder", folder), string.IsNullOrEmpty(settings.ArchiveFolder) ? null : L10n.Msg.T("workbench.shell.additional_copy_location", "archive_folder", settings.ArchiveFolder), L10n.Msg.T("workbench.shell.windows_reported", "error", ex.Message)));
+                c.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.open_backup_file"), "Btn", OpenBackupFile), B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
                 var card = Card(c); card.BorderBrush = Res<Brush>("B.Red3"); sp.Children.Add(card);
                 return sp;
             }
@@ -684,17 +681,17 @@ namespace CcsBackup.Ui
                 var c = new StackPanel();
                 if (!folderThere && !driveThere)
                 {
-                    c.Children.Add(T("Your backup location is not available", Ty.Heading, true));
-                    c.Children.Add(T("Its drive is not connected or cannot be found, so Workbench cannot see the backups there. Connect the drive and refresh the list, choose another location in Settings, or open a backup you already have.", Ty.Text, false, true));
+                    c.Children.Add(T(L10n.Msg.T("workbench.shell.backup_location_not_available"), Ty.Heading, true));
+                    c.Children.Add(T(L10n.Msg.T("workbench.shell.drive_not_connected_cannot_found_workbench"), Ty.Text, false, true));
                 }
                 else
                 {
                     canRefresh = folderThere;   // a folder that is not made yet holds nothing to read again
-                    c.Children.Add(T("No backups in this location yet", Ty.Heading, true));
-                    c.Children.Add(T("Back up your console to get started, or open a backup you already have." + (folderThere ? "" : " Workbench makes this folder when it saves your first backup."), Ty.Text, false, true));
+                    c.Children.Add(T(L10n.Msg.T("workbench.shell.no_backups_location_yet"), Ty.Heading, true));
+                    c.Children.Add(T(L10n.Msg.T("workbench.shell.back_up_console_get_started_open_backup_already", "folder_there", (folderThere) ? "empty" : "workbench_makes"), Ty.Text, false, true));
                 }
                 c.Children.Add(PathText(folder));
-                c.Children.Add(Buttons(B("Open a Backup File…", "Btn", OpenBackupFile), B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+                c.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.open_backup_file"), "Btn", OpenBackupFile), B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
                 sp.Children.Add(Card(c));
                 return sp;
             }
@@ -702,16 +699,16 @@ namespace CcsBackup.Ui
             var rows = new List<BackupListEntry>();
             foreach (var e in list)
             {
-                if (e.Copy == "Second copy" && e.BackupId != null && list.Any(x => x.Copy == "First copy" && x.BackupId == e.BackupId)) continue;
+                if (e.Copy == L10n.Msg.T("workbench.backup_list.second_copy") && e.BackupId != null && list.Any(x => x.Copy == L10n.Msg.T("workbench.backup_list.first_copy") && x.BackupId == e.BackupId)) continue;
                 rows.Add(e);
                 if (rows.Count == 4) break;
             }
             foreach (var e in rows)
             {
-                var second = list.FirstOrDefault(x => x != e && x.BackupId == e.BackupId && e.BackupId != null && x.Copy == "Second copy");
+                var second = list.FirstOrDefault(x => x != e && x.BackupId == e.BackupId && e.BackupId != null && x.Copy == L10n.Msg.T("workbench.backup_list.second_copy"));
                 sp.Children.Add(RecentRow(e, second));
             }
-            sp.Children.Add(T(VerifiedNote + " " + BackupSizeNote, Ty.Fine, false, true, new Thickness(0, 2, 0, 0)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.shell.verified_means_whole_file_passed_full_check"), Ty.Fine, false, true, new Thickness(0, 2, 0, 0)));
             return sp;
         }
 
@@ -720,17 +717,17 @@ namespace CcsBackup.Ui
             var row = new StackPanel();
             var top = new Grid(); top.ColumnDefinitions.Add(new ColumnDefinition()); top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var who = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            who.Children.Add(T(e.MadeUtc?.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En) ?? "Date not known", Ty.Body, true, false, new Thickness(0, 0, 0, 2)));
-            var bits = new List<string>(); if (e.ConsoleTag != null) bits.Add((e.Simulated ? "Simulated console " : "Console ") + e.ConsoleTag); if (e.Bytes > 0) bits.Add(Units.Gb(e.Bytes)); if (second != null && second.Status == BrowseStatus.Complete) bits.Add("additional copy kept");
+            who.Children.Add(T(e.MadeUtc?.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En) ?? L10n.Msg.T("workbench.window_shared.date_not_known"), Ty.Body, true, false, new Thickness(0, 0, 0, 2)));
+            var bits = new List<string>(); if (e.ConsoleTag != null) bits.Add(L10n.Msg.T("workbench.window_shared.simulated_console", "simulated", (e.Simulated) ? "simulated_console" : "console", "console_tag", e.ConsoleTag)); if (e.Bytes > 0) bits.Add(Units.Gb(e.Bytes)); if (second != null && second.Status == BrowseStatus.Complete) bits.Add(L10n.Msg.T("workbench.shell.additional_copy_kept"));
             who.Children.Add(T(string.Join("  ·  ", bits), Ty.Small, false, true, new Thickness(0)));
             who.Children.Add(T(LastCheckText(e), Ty.Small, false, true, new Thickness(0, 2, 0, 0)));
             top.Children.Add(who);
             var (pill, brush) = RowState(e); var p = Pill(pill, brush); p.VerticalAlignment = VerticalAlignment.Top; Grid.SetColumn(p, 1); top.Children.Add(p);
             row.Children.Add(top);
             var path = e.Path; var x = e;
-            var acts = Buttons(e.CanOpen ? B("Browse", "Btn", () => { Enter("Backup Browser"); OpenBrowse(path, false); }) : null,
-                               e.CanOpenSalvage ? B("Open What Can Be Saved", "Btn", () => { Enter("Backup Browser"); OpenBrowse(path, true); }) : null,
-                               path != null && File.Exists(path) ? B("Check the File", "Btn.Ghost", () => { Enter("Backup Browser"); CheckBackup(path); }) : null);
+            var acts = Buttons(e.CanOpen ? B(L10n.Msg.T("workbench.window_shared.browse_2"), "Btn", () => { Enter("Backup Browser"); OpenBrowse(path, false); }) : null,
+                               e.CanOpenSalvage ? B(L10n.Msg.T("workbench.window_shared.open_saved"), "Btn", () => { Enter("Backup Browser"); OpenBrowse(path, true); }) : null,
+                               path != null && File.Exists(path) ? B(L10n.Msg.T("workbench.window_shared.check_file"), "Btn.Ghost", () => { Enter("Backup Browser"); CheckBackup(path); }) : null);
             acts.Margin = new Thickness(0, 10, 0, -10); row.Children.Add(acts);
             var card = Card(row, 14); card.Margin = new Thickness(0, 0, 0, 8); return card;
         }
@@ -753,7 +750,7 @@ namespace CcsBackup.Ui
         /// <summary>opens a console backup file from anywhere on this PC in the Backup Browser (checked first; nothing is written to it)</summary>
         void OpenBackupFile()
         {
-            var chosenFile = CcsFileDialog.OpenFile(this, "Open a console backup", null, FileKinds.ConsoleBackupFilter, "console-backup");
+            var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.shell.open_console_backup"), null, FileKinds.ConsoleBackupFilter, "console-backup");
             if (chosenFile == null) return;
             Enter("Backup Browser"); OpenBrowse(chosenFile, false);
         }
@@ -775,26 +772,26 @@ namespace CcsBackup.Ui
         // ------------------------------------------------------------------ Get Full Classic Cart Studio (the standalone only)
         void ShowFullApp()
         {
-            var sp = PageHead("Classic Cart Studio", "Workbench looks after your console's backups. The full Classic Cart Studio app for Windows is where you build and play your NES game collection, and the same Workbench opens from inside it.");
+            var sp = PageHead("Classic Cart Studio", L10n.Msg.T("workbench.shell.workbench_looks_after_consoles_backups_full"));
             sp.Children.Add(StudioCards());
             var dl = new StackPanel();
-            dl.Children.Add(T("Get Classic Cart Studio for Windows", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
-            dl.Children.Add(T("The button opens ClassicCartStudio.com/app, the official download page, in your web browser. For Windows 10 and 11.", Ty.Text, false, true));
+            dl.Children.Add(T(L10n.Msg.T("workbench.shell.get_classic_cart_studio_windows"), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+            dl.Children.Add(T(L10n.Msg.T("workbench.shell.button_opens_classiccartstudio_com_app_official"), Ty.Text, false, true));
             var problem = new ContentControl();
-            var go = B("Download Classic Cart Studio", "Btn.Primary", () => { if (!Launch(opt.FullAppUrl)) problem.Content = Note("The web browser could not be opened. The address is " + opt.FullAppUrl, "warn"); });
+            var go = B(L10n.Msg.T("workbench.shell.download_classic_cart_studio"), "Btn.Primary", () => { if (!Launch(opt.FullAppUrl)) problem.Content = Note(L10n.Msg.T("workbench.shell.web_browser_could_not_opened_address", "full_app_url", opt.FullAppUrl), "warn"); });
             AutomationProperties.SetHelpText(go, opt.FullAppUrl);
             dl.Children.Add(Buttons(go)); dl.Children.Add(problem);
-            dl.Children.Add(T("You don't need the full app to use Workbench: everything here works on its own.", Ty.Small, false, true, new Thickness(0, 4, 0, 0)));
+            dl.Children.Add(T(L10n.Msg.T("workbench.shell.dont_need_full_app_use_workbench_everything_here"), Ty.Small, false, true, new Thickness(0, 4, 0, 0)));
             sp.Children.Add(Card(dl));
             Show(sp, "ccs-intro");
         }
 
         /// <summary>what the full Classic Cart Studio app gives you, the same in Get Full Classic Cart Studio and About Classic Cart Studio</summary>
         CardPanel StudioCards() => CardGrid(260, 2,
-            InfoCard("Organize your collection", "Bring in the NES game files you own, see them with their artwork and details, and arrange them in collections."),
-            InfoCard("Play", "Play NES games in the app on Windows, or on " + HomepageName + " in a web browser or on a phone where the browser supports it."),
-            InfoCard("Included Games", "Free games and demos whose developers gave permission, ready to play. No commercial Nintendo games are included."),
-            InfoCard("Your NES Classic's HOME", "Plan collections for your NES Classic and preview Classic Cart Studio's HOME on your PC. Putting them on a console uses guided steps with a backup first."));
+            InfoCard(L10n.Msg.T("workbench.shell.organize_collection"), L10n.Msg.T("workbench.shell.bring_nes_game_files_own_see_them_artwork")),
+            InfoCard(L10n.Msg.T("workbench.shell.play"), L10n.Msg.T("workbench.shell.play_nes_games_app_windows_classiccartstudio_com")),
+            InfoCard(L10n.Msg.T("workbench.shell.included_games"), L10n.Msg.T("workbench.shell.free_games_demos_whose_developers_gave")),
+            InfoCard(L10n.Msg.T("workbench.shell.nes_classics_home"), L10n.Msg.T("workbench.shell.plan_collections_nes_classic_preview_classic")));
 
         // ------------------------------------------------------------------ About Classic Cart Studio (the wordmark's window, both hosts)
         /// <summary>the address the window's button opens, exactly (the site's front page)</summary>
@@ -807,27 +804,27 @@ namespace CcsBackup.Ui
         /// Featured Shelf theme (its file and source record are refreshed with the theme's final look).</summary>
         static readonly (string file, string title, string caption)[] IntroShots =
         {
-            ("collection", "Your collections", "A collection's games with their box art, each ready to play. Sample games."),
-            ("home", "HOME, previewed on a PC", "A collection's HOME in the Featured Shelf theme, as Classic Cart Studio previews it. Sample games."),
-            ("details", "Game Details", "Each game's box art, game screens, details and overview, with Play. Sample game."),
+            ("collection", L10n.Msg.T("workbench.shell.collections"), L10n.Msg.T("workbench.shell.collections_games_box_art_each_ready_play_sample")),
+            ("home", L10n.Msg.T("workbench.shell.home_previewed_pc"), L10n.Msg.T("workbench.shell.collections_home_featured_shelf_theme_classic")),
+            ("details", L10n.Msg.T("workbench.shell.game_details"), L10n.Msg.T("workbench.shell.each_games_box_art_game_screens_details_overview")),
         };
 
         /// <summary>About Classic Cart Studio: what the name means, what the full app gives you, how Workbench relates to it, a few screenshots
         /// that open larger, and a button that opens ClassicCartStudio.com in the browser (nothing opens by itself)</summary>
         internal Window AboutStudioWindow()
         {
-            var w = Owned("About Classic Cart Studio", Math.Max(720, Math.Min(980, ActualWidth - 60)), true); w.Height = Math.Max(560, Math.Min(940, ActualHeight - 20)); w.MinWidth = 640; w.MinHeight = 480;
+            var w = Owned(L10n.Msg.T("workbench.shell.about_classic_cart_studio"), Math.Max(720, Math.Min(980, ActualWidth - 60)), true); w.Height = Math.Max(560, Math.Min(940, ActualHeight - 20)); w.MinWidth = 640; w.MinHeight = 480;
             var root = new DockPanel();
             var foot = new Border { BorderBrush = Res<Brush>("B.Line"), BorderThickness = new Thickness(0, 1, 0, 0), Background = Res<Brush>("B.Bar"), Padding = new Thickness(28, 12, 28, 12) };
             var fg = new Grid(); fg.ColumnDefinitions.Add(new ColumnDefinition()); fg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var problem = new ContentControl { Focusable = false };
             var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var visit = B("Visit " + HomepageName, "Btn.Primary", () => { problem.Content = Launch(HomepageUrl) ? null : Note("The web browser could not be opened. Go to " + HomepageName + " in your web browser.", "warn"); });
+            var visit = B(L10n.Msg.T("workbench.shell.visit_classiccartstudio_com"), "Btn.Primary", () => { problem.Content = Launch(HomepageUrl) ? null : Note(L10n.Msg.T("workbench.shell.web_browser_could_not_opened_go"), "warn"); });
             visit.Margin = new Thickness(0, 0, 14, 0); AutomationProperties.SetHelpText(visit, HomepageUrl);
             var row = new WrapPanel(); row.Children.Add(visit);
-            row.Children.Add(T("Opens " + HomepageName + " in your web browser.", Ty.Small, false, true, new Thickness(0, 9, 0, 0)));
+            row.Children.Add(T(L10n.Msg.T("workbench.shell.opens_classiccartstudio_com_web_browser"), Ty.Small, false, true, new Thickness(0, 9, 0, 0)));
             left.Children.Add(row); left.Children.Add(problem); fg.Children.Add(left);
-            var close = B("Close", "Btn", () => w.Close()); close.Margin = new Thickness(16, 0, 0, 0); close.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(close, 1); fg.Children.Add(close);
+            var close = B(L10n.Msg.T("workbench.window_shared.close"), "Btn", () => w.Close()); close.Margin = new Thickness(16, 0, 0, 0); close.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(close, 1); fg.Children.Add(close);
             foot.Child = fg; DockPanel.SetDock(foot, Dock.Bottom); root.Children.Add(foot);
 
             var sp = new StackPanel { Margin = new Thickness(36, 26, 36, 24), MaxWidth = 900 };
@@ -839,22 +836,22 @@ namespace CcsBackup.Ui
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality); AutomationProperties.SetName(img, "Classic Cart Studio"); sp.Children.Add(img);
             }
             else sp.Children.Add(new TextBlock { Text = "Classic Cart Studio", Style = Res<Style>("T.Title"), FontSize = 26, HorizontalAlignment = HorizontalAlignment.Center });
-            sp.Children.Add(new TextBlock { Text = "YOUR CLASSICS. YOUR WAY.", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res<Brush>("B.Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 22) });
-            var lede = T("Classic Cart Studio, CCS for short, is a free app for your NES game collections. The name says what it is for: classic games from their cartridges, the carts, and a studio where you put them together into collections, play them and get them ready for your " + Con + ".", Ty.Body, false, false, new Thickness(0, 0, 0, 18));
+            sp.Children.Add(new TextBlock { Text = L10n.Msg.T("workbench.shell.classics_way"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res<Brush>("B.Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 22) });
+            var lede = T(L10n.Msg.T("workbench.shell.classic_cart_studio_ccs_short_free_app_nes_game", "console", Con), Ty.Body, false, false, new Thickness(0, 0, 0, 18));
             lede.LineHeight = 21; lede.TextAlignment = TextAlignment.Center; lede.MaxWidth = 700; lede.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(lede);
 
             var shots = IntroShots.Select(x => (x, src: Picture("intro/" + x.file + ".png"))).Where(x => x.src != null).Select(x => ShotCard(x.src, x.x.title, x.x.caption)).ToArray();
             if (shots.Length > 0) sp.Children.Add(CardGrid(230, 3, shots));
 
-            sp.Children.Add(Group("What the full app gives you", 6));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.shell.full_app_gives"), 6));
             sp.Children.Add(StudioCards());
 
             var alone = new StackPanel();
             bool fromStudio = opt.HostedInFullApp || opt.Studio != null;   // opened from Classic Cart Studio for Windows (in its window, or started by it)
-            alone.Children.Add(T(fromStudio ? "Workbench, here and on its own" : "Workbench works on its own", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            alone.Children.Add(T(fromStudio ? L10n.Msg.T("workbench.shell.workbench_here_own") : L10n.Msg.T("workbench.shell.workbench_works_own"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
             alone.Children.Add(T(fromStudio
-                ? "You opened CCS Console Workbench from Classic Cart Studio for Windows. It also comes as a standalone program with the same pages, for people who only want to look after their console's backups."
-                : "You don't need the full app to use this window: CCS Console Workbench is a standalone program, and everything in it works on its own. Classic Cart Studio for Windows installs this same program and opens it in its own window.", Ty.Text, false, true, new Thickness(0)));
+                ? L10n.Msg.T("workbench.shell.opened_ccs_console_workbench_classic_cart_studio")
+                : L10n.Msg.T("workbench.shell.dont_need_full_app_use_window_ccs_console"), Ty.Text, false, true, new Thickness(0)));
             sp.Children.Add(Card(alone, 18));
 
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = sp, Focusable = false };
@@ -873,11 +870,11 @@ namespace CcsBackup.Ui
             s.Children.Add(T(title, Ty.Body, true, false, new Thickness(0, 0, 0, 8)));
             var img = new Image { Source = src, Stretch = Stretch.Uniform, SnapsToDevicePixels = true }; RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             var frame = new Border { BorderBrush = Res<Brush>("B.Line2"), BorderThickness = new Thickness(1), Background = Res<Brush>("B.Bg"), Padding = new Thickness(6), CornerRadius = new CornerRadius(6), Child = img };
-            var b = new Button { Content = frame, Style = Res<Style>("Wb.Plain"), HorizontalAlignment = HorizontalAlignment.Stretch, ToolTip = "Select to see it larger" };
-            AutomationProperties.SetName(b, "Screenshot: " + title + ". Select to see it larger.");
-            b.Click += (o, e) => { ShowPicture(src, title, caption, "A screenshot of Classic Cart Studio with sample games: a picture, not the app itself.", Window.GetWindow(b)); b.Focus(); };
+            var b = new Button { Content = frame, Style = Res<Style>("Wb.Plain"), HorizontalAlignment = HorizontalAlignment.Stretch, ToolTip = L10n.Msg.T("workbench.window_shared.select_see_larger") };
+            AutomationProperties.SetName(b, L10n.Msg.T("workbench.shell.screenshot_select_see_larger", "title", title));
+            b.Click += (o, e) => { ShowPicture(src, title, caption, L10n.Msg.T("workbench.shell.screenshot_classic_cart_studio_sample_games"), Window.GetWindow(b)); b.Focus(); };
             s.Children.Add(b);
-            s.Children.Add(PictureCaption("Screenshot: " + caption));
+            s.Children.Add(PictureCaption(L10n.Msg.T("workbench.window_shared.screenshot", "caption", caption)));
             var c = Card(s, 14); c.Margin = new Thickness(0); return c;
         }
 

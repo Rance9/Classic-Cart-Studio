@@ -88,12 +88,12 @@ namespace CcsBackup.Repair
         /// is open for reading only (no program can change it) until it is disposed.</summary>
         internal static BackupFile Supplied(string path, string label, Rec r, Func<bool> cancelled)
         {
-            var f = new BackupFile { Path = System.IO.Path.GetFullPath(path), Label = label, LocatedBy = "a file supplied for " + r.Path };
+            var f = new BackupFile { Path = System.IO.Path.GetFullPath(path), Label = label, LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.file_supplied_for", "path", r.Path) };
             f.S = new FileStream(f.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan);
             f.Length = f.S.Length; f.ModifiedUtc = File.GetLastWriteTimeUtc(f.Path);
             var L = new Located { Name = r.Path, HeaderOffset = 0, DataOffset = 0, CompressedSize = f.Length, Size = f.Length, Method = 0 };
             var mc = new MemberCheck { Path = r.Path, At = L, Status = "damaged" }; f.At[r.Path] = L; f.Checks[r.Path] = mc; f.Examined = true;
-            if (r.Size >= 0 && f.Length != r.Size || f.Length > BackupFormat.MaxSize(r.Path)) { mc.Note = "its size differs from the recorded size"; return f; }   // never read a file of the wrong size
+            if (r.Size >= 0 && f.Length != r.Size || f.Length > BackupFormat.MaxSize(r.Path)) { mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.its_size_differs_from_the_recorded"); return f; }   // never read a file of the wrong size
             var content = new ContentHash(); var pieces = new ChunkHasher(RepairMap.ChunkSize); var buf = new byte[Streams.Buffer]; long pos = 0;
             f.S.Position = 0;
             while (pos < f.Length)
@@ -103,14 +103,14 @@ namespace CcsBackup.Repair
                 content.Write(buf, 0, n); pieces.Write(buf, 0, n); pos += n;
             }
             mc.Available = pos;
-            if (pos != f.Length) { mc.Status = "incomplete"; mc.Note = "it ended early while it was read"; return f; }
+            if (pos != f.Length) { mc.Status = "incomplete"; mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.it_ended_early_while_it_was"); return f; }
             (mc.Sha256, mc.Md5, mc.Crc) = content.Finish(); mc.RawSha256 = f.Sha256 = mc.Sha256;
             mc.Pieces = pieces.Finish().ToArray();
             var rec = r.Map?.Chunks;
             if (rec != null) { mc.PieceOk = new bool[rec.Count]; for (int i = 0; i < rec.Count; i++) mc.PieceOk[i] = i < mc.Pieces.Length && mc.Pieces[i] == rec[i]; }
             bool piecesOk = rec == null || rec.Count == mc.Pieces.Length && mc.PieceOk.All(x => x);
             mc.Status = mc.Sha256 == r.Sha256 && mc.Md5 == r.Md5 && piecesOk ? "verified" : "damaged";
-            if (!mc.Verified) mc.Note = "its bytes do not match the recorded checksum";
+            if (!mc.Verified) mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.its_bytes_do_not_match_the");
             return f;
         }
 
@@ -138,27 +138,27 @@ namespace CcsBackup.Repair
         internal Located HeaderAt(long pos, out string why)
         {
             why = null;
-            if (pos < 0 || pos + 30 > Length) { why = "the file ends where a part's header belongs (offset " + pos.ToString("N0", CultureInfo.InvariantCulture) + ")"; return null; }
+            if (pos < 0 || pos + 30 > Length) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.file_ends_where_a_part_s", "pos", pos); return null; }
             var h = ReadUpTo(pos, 30); uint sig = U32(h, 0);
-            if (sig != 0x04034b50) { why = sig == 0x02014b50 || sig == 0x06054b50 || sig == 0x06064b50 ? "end" : "no part header where one belongs (offset " + pos.ToString("N0", CultureInfo.InvariantCulture) + ")"; return null; }
+            if (sig != 0x04034b50) { why = sig == 0x02014b50 || sig == 0x06054b50 || sig == 0x06064b50 ? "end" : global::CcsBackup.L10n.Msg.T("workbench.examination.no_part_header_where_one_belongs", "pos", pos); return null; }
             ushort flags = U16(h, 6), method = U16(h, 8); uint crc = U32(h, 14); long cs = U32(h, 18), us = U32(h, 22); int nl = U16(h, 26), xl = U16(h, 28);
-            if ((flags & 0x0049) != 0) { why = "a part is encrypted or written in a way a backup never is (offset " + pos.ToString("N0", CultureInfo.InvariantCulture) + ")"; return null; }
-            if (method != 0 && method != 8) { why = "a part uses a compression a backup never uses"; return null; }
-            if (nl == 0 || nl > 255 || xl > 64) { why = "a part's header has impossible lengths (offset " + pos.ToString("N0", CultureInfo.InvariantCulture) + ")"; return null; }
-            if (pos + 30 + nl + xl > Length) { why = "the file ends inside a part's header"; return null; }
+            if ((flags & 0x0049) != 0) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_is_encrypted_or_written_in", "pos", pos); return null; }
+            if (method != 0 && method != 8) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_uses_a_compression_a_backup"); return null; }
+            if (nl == 0 || nl > 255 || xl > 64) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_s_header_has_impossible_lengths", "pos", pos); return null; }
+            if (pos + 30 + nl + xl > Length) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.file_ends_inside_a_part_s"); return null; }
             var rest = ReadUpTo(pos + 30, nl + xl);
             var name = Encoding.ASCII.GetString(rest, 0, nl);
-            if (rest.Take(nl).Any(c => c < 0x20 || c > 0x7E) || !BackupFormat.Allowed(name)) { why = "a part named \"" + Shown(name) + "\", which is not part of a console backup"; return null; }
+            if (rest.Take(nl).Any(c => c < 0x20 || c > 0x7E) || !BackupFormat.Allowed(name)) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_named_which_is_not_part", "shown", Shown(name)); return null; }
             bool z64 = false;
             for (int p = nl; p + 4 <= nl + xl;)
             {
                 int tag = U16(rest, p), sz = U16(rest, p + 2);
-                if (p + 4 + sz > nl + xl) { why = "a part's header has a damaged extra field"; return null; }
-                if (tag == 1 && (cs == 0xFFFFFFFF || us == 0xFFFFFFFF)) { if (sz < 16) { why = "a part's ZIP64 sizes are missing"; return null; } us = U64(rest, p + 4); cs = U64(rest, p + 12); z64 = true; }
+                if (p + 4 + sz > nl + xl) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_s_header_has_a_damaged"); return null; }
+                if (tag == 1 && (cs == 0xFFFFFFFF || us == 0xFFFFFFFF)) { if (sz < 16) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_s_zip64_sizes_are_missing"); return null; } us = U64(rest, p + 4); cs = U64(rest, p + 12); z64 = true; }
                 p += 4 + sz;
             }
-            if (cs == 0xFFFFFFFF || us == 0xFFFFFFFF) { why = "a part's ZIP64 sizes are missing"; return null; }
-            if (us < 0 || cs < 0 || us > BackupFormat.MaxSize(name) || method == 0 && cs != us) { why = "a part's sizes are impossible (" + name + ")"; return null; }
+            if (cs == 0xFFFFFFFF || us == 0xFFFFFFFF) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_s_zip64_sizes_are_missing"); return null; }
+            if (us < 0 || cs < 0 || us > BackupFormat.MaxSize(name) || method == 0 && cs != us) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.part_s_sizes_are_impossible", "name", name); return null; }
             return new Located { Name = name, HeaderOffset = pos, DataOffset = pos + 30 + nl + xl, CompressedSize = cs, Size = us, Method = method, Crc = crc, Flags = flags, Header = h.Concat(rest).ToArray(), Zip64Local = z64 };
         }
 
@@ -170,7 +170,7 @@ namespace CcsBackup.Repair
                 var z = new ZipReader(S, BackupFormat.Allowed);
                 foreach (var e in z.Entries)
                     At[e.Name] = new Located { Name = e.Name, HeaderOffset = e.HeaderOffset, DataOffset = e.DataOffset, CompressedSize = e.CompressedSize, Size = e.Size, Method = e.Method, Crc = e.Crc, Flags = e.Flags, Header = z.LocalHeaderBytes(e), Zip64Local = e.Zip64Local };
-                IndexIntact = true; LocatedBy = "the file's table of contents (its ZIP index)";
+                IndexIntact = true; LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_s_table_of_contents_its");
             }
             catch (Exception ex) when (ex is ZipFormatException || ex is IOException) { IndexProblem = ex.Message; }
             // 2. the repair map's early descriptor, first in the file
@@ -179,11 +179,11 @@ namespace CcsBackup.Repair
             {
                 var b = ReadUpTo(head.DataOffset, head.CompressedSize);
                 var c = new Crc32(); c.Update(b, 0, b.Length);
-                if (b.Length != head.CompressedSize) DescriptorProblem = "the file ends inside it";
-                else if (c.Value != head.Crc) DescriptorProblem = "it is damaged (its CRC-32 does not match)";
-                else { var d = MapDoc.Parse(b, out var dp); if (d == null || d.Role != "descriptor") DescriptorProblem = dp ?? "it has the wrong role"; else Descriptor = d; }
+                if (b.Length != head.CompressedSize) DescriptorProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_ends_inside_it");
+                else if (c.Value != head.Crc) DescriptorProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_damaged_its_crc_32");
+                else { var d = MapDoc.Parse(b, out var dp); if (d == null || d.Role != "descriptor") DescriptorProblem = dp ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_has_the_wrong_role"); else Descriptor = d; }
             }
-            else DescriptorProblem = head == null ? "not readable at the start of the file (" + hw + ")" : "this backup was made before repair information existed";
+            else DescriptorProblem = head == null ? global::CcsBackup.L10n.Msg.T("workbench.examination.not_readable_at_the_start_of", "value", hw) : global::CcsBackup.L10n.Msg.T("workbench.examination.this_backup_was_made_before_repair");
             if (!IndexIntact)
             {
                 if (Descriptor != null) FromDescriptor(head);
@@ -200,8 +200,8 @@ namespace CcsBackup.Repair
             long last = Descriptor.Members.Count == 0 ? head.DataEnd : Descriptor.Members.Max(x => x.DataEnd);
             var mh = HeaderAt(last, out var why);
             if (mh != null && mh.Name == BackupFormat.ManifestName) At[mh.Name] = mh;
-            else ManifestProblem = "the manifest is not where the repair map says the parts end (" + (mh != null ? "found " + mh.Name : why) + ")";
-            LocatedBy = "the backup's own repair map (its early copy of the list of parts)";
+            else ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.examination.manifest_is_not_where_the_repair", "form", (mh != null ? "yes" : "no"), "name", (mh != null) ? (object)(mh.Name) : null, "why", !(mh != null) ? (object)(why) : null);
+            LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_own_repair_map_its");
         }
 
         /// <summary>the member index read without trusting the local headers: an index that is intact while some headers are damaged</summary>
@@ -234,8 +234,8 @@ namespace CcsBackup.Repair
                     var nb = cd.Skip(p + 46).Take(nl).ToArray();
                     if (nb.Any(c => c < 0x20 || c > 0x7E)) return false;
                     L.Name = Encoding.ASCII.GetString(nb);
-                    if (!BackupFormat.Allowed(L.Name)) { Refusals.Add("its table of contents names a part that is not part of a console backup (" + Shown(L.Name) + ")"); return false; }
-                    if (!seen.Add(L.Name)) { Refusals.Add("its table of contents names one part twice (" + L.Name + ")"); return false; }
+                    if (!BackupFormat.Allowed(L.Name)) { Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.its_table_of_contents_names_a", "shown", Shown(L.Name))); return false; }
+                    if (!seen.Add(L.Name)) { Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.its_table_of_contents_names_one", "name", L.Name)); return false; }
                     bool cz = false;
                     for (int xp = p + 46 + nl; xp + 4 <= p + 46 + nl + xl;)
                     {
@@ -257,10 +257,10 @@ namespace CcsBackup.Repair
                     list.Add(L); p += 46 + nl + xl + cl;
                 }
                 long end = 0;
-                foreach (var L in list.OrderBy(x => x.HeaderOffset)) { if (L.HeaderOffset < end) { Refusals.Add("its table of contents places two parts over each other"); return false; } end = L.DataEnd; }
+                foreach (var L in list.OrderBy(x => x.HeaderOffset)) { if (L.HeaderOffset < end) { Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.its_table_of_contents_places_two")); return false; } end = L.DataEnd; }
                 if (end > cdOff) return false;
                 foreach (var L in list) At[L.Name] = L;
-                LocatedBy = "the file's table of contents (read without trusting the damaged part headers)";
+                LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.file_s_table_of_contents_read");
                 return true;
             }
             catch (IOException) { return false; }
@@ -274,13 +274,13 @@ namespace CcsBackup.Repair
             {
                 var L = HeaderAt(pos, out var why);
                 if (L == null) { if (why != "end") WalkStop = why; if (why.StartsWith("a part named")) Foreign = why; break; }
-                if (!seen.Add(L.Name)) { Refusals.Add("it holds two parts with the same name (" + L.Name + ")"); At.Clear(); break; }
+                if (!seen.Add(L.Name)) { Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.it_holds_two_parts_with_the", "name", L.Name)); At.Clear(); break; }
                 At[L.Name] = L;
-                if (L.DataEnd > Length) { WalkStop = "the file ends inside " + L.Name; break; }
+                if (L.DataEnd > Length) { WalkStop = global::CcsBackup.L10n.Msg.T("workbench.examination.file_ends_inside", "name", L.Name); break; }
                 pos = L.DataEnd;
                 if (L.Name == BackupFormat.ManifestName) break;   // the manifest is the last part
             }
-            LocatedBy = "a walk through the part headers from the start of the file";
+            LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.walk_through_the_part_headers_from");
         }
 
         static byte[] Inflate(byte[] raw, int method, long size)
@@ -298,36 +298,36 @@ namespace CcsBackup.Repair
         internal byte[] Content(Located L, out string why, out byte[] raw)
         {
             why = null; raw = null;
-            if (L.CompressedSize > 64L * 1000 * 1000 || L.Size > 64L * 1000 * 1000) { why = "it is larger than this check reads"; return null; }
+            if (L.CompressedSize > 64L * 1000 * 1000 || L.Size > 64L * 1000 * 1000) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.it_is_larger_than_this_check"); return null; }
             raw = ReadUpTo(L.DataOffset, L.CompressedSize);
-            if (raw.Length != L.CompressedSize) { why = "the file ends inside it"; return null; }
+            if (raw.Length != L.CompressedSize) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_ends_inside_it"); return null; }
             byte[] b;
-            try { b = Inflate(raw, L.Method, L.Size); } catch (InvalidDataException) { why = "it cannot be unpacked (damaged)"; return null; }
+            try { b = Inflate(raw, L.Method, L.Size); } catch (InvalidDataException) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.it_cannot_be_unpacked_damaged"); return null; }
             var c = new Crc32(); c.Update(b, 0, b.Length);
-            if (b.Length != L.Size || c.Value != L.Crc) { why = "it is damaged (its CRC-32 or size does not match)"; return null; }
+            if (b.Length != L.Size || c.Value != L.Crc) { why = global::CcsBackup.L10n.Msg.T("workbench.examination.it_is_damaged_its_crc_32"); return null; }
             return b;
         }
 
         void ReadManifest()
         {
-            if (!At.TryGetValue(BackupFormat.ManifestName, out var L)) { ManifestProblem = ManifestProblem ?? "the manifest (the list of contents at the end of the file) was not found" + (WalkStop != null ? ": " + WalkStop : ""); return; }
+            if (!At.TryGetValue(BackupFormat.ManifestName, out var L)) { ManifestProblem = ManifestProblem ?? global::CcsBackup.L10n.Msg.T("workbench.examination.manifest_the_list_of_contents_at", "form", (WalkStop != null ? "yes" : "no"), "walk_stop", (WalkStop != null) ? (object)(WalkStop) : null); return; }
             var b = Content(L, out var why, out var raw);
-            if (b == null) { ManifestProblem = "the manifest cannot be used: " + why; return; }
+            if (b == null) { ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.manifest_cannot_be_used", "why", why); return; }
             try
             {
                 var m = Json.Parse(new UTF8Encoding(false, true).GetString(b));
-                if (m.S("format") != BackupFormat.Format || m.S("schema") != BackupFormat.Schema) { ManifestProblem = "the manifest is not a Classic Cart Studio console backup's"; return; }
+                if (m.S("format") != BackupFormat.Format || m.S("schema") != BackupFormat.Schema) { ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.examination.manifest_is_not_a_classic_cart"); return; }
                 Manifest = m; ManifestRaw = raw;
             }
-            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is DecoderFallbackException) { ManifestProblem = "the manifest is not readable"; }
+            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is DecoderFallbackException) { ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.manifest_is_not_readable"); }
         }
 
         void ReadChunkMap()
         {
-            if (!At.TryGetValue(BackupFormat.ChunkMapName, out var L)) { ChunkMapProblem = "not found"; return; }
+            if (!At.TryGetValue(BackupFormat.ChunkMapName, out var L)) { ChunkMapProblem = global::CcsBackup.L10n.Msg.T("workbench.examination.not_found"); return; }
             var b = Content(L, out var why, out _);
             if (b == null) { ChunkMapProblem = why; return; }
-            var d = MapDoc.Parse(b, out var p); if (d == null || d.Role != "chunk-map") ChunkMapProblem = p ?? "it has the wrong role"; else ChunkMap = d;
+            var d = MapDoc.Parse(b, out var p); if (d == null || d.Role != "chunk-map") ChunkMapProblem = p ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_has_the_wrong_role"); else ChunkMap = d;
         }
 
         // ---------------------------------------------------------------- the one pass
@@ -348,9 +348,9 @@ namespace CcsBackup.Repair
             foreach (var r in map.Members)
             {
                 var mc = new MemberCheck { Path = r.Path }; Checks[r.Path] = mc;
-                if (!At.TryGetValue(r.Path, out var L)) { mc.Note = "not found in this file"; continue; }
+                if (!At.TryGetValue(r.Path, out var L)) { mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.not_found_in_this_file"); continue; }
                 mc.At = L;
-                if (r.Size >= 0 && L.Size != r.Size || r.Map != null && (L.CompressedSize != r.Map.CompressedSize || L.Method != r.Map.Method)) { mc.Status = "damaged"; mc.Note = "its size in this file differs from the recorded size"; continue; }
+                if (r.Size >= 0 && L.Size != r.Size || r.Map != null && (L.CompressedSize != r.Map.CompressedSize || L.Method != r.Map.Method)) { mc.Status = "damaged"; mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.its_size_in_this_file_differs"); continue; }
                 regions.Add(new Region { R = r, L = L, Pieces = new ChunkHasher(RepairMap.ChunkSize), Content = L.Method == 0 ? new ContentHash() : null, Raw = L.Method == 0 ? null : new MemoryStream() });
             }
             var whole = FastHash.Sha256();
@@ -382,7 +382,7 @@ namespace CcsBackup.Repair
                 mc.Pieces = new string[count]; for (int i = 0; i < have && i < count; i++) mc.Pieces[i] = all[i];
                 var rec = g.R.Map?.Chunks;
                 if (rec != null && rec.Count == count) { mc.PieceOk = new bool[count]; for (int i = 0; i < count; i++) mc.PieceOk[i] = mc.Pieces[i] != null && mc.Pieces[i] == rec[i]; }
-                if (!full) { mc.Status = "incomplete"; mc.Note = "the file ends inside it (" + g.Fed.ToString("N0", CultureInfo.InvariantCulture) + " of " + g.L.CompressedSize.ToString("N0", CultureInfo.InvariantCulture) + " bytes present)"; continue; }
+                if (!full) { mc.Status = "incomplete"; mc.Note = global::CcsBackup.L10n.Msg.T("workbench.examination.file_ends_inside_it_of_bytes", "fed", g.Fed, "compressed_size", g.L.CompressedSize); continue; }
                 if (g.Content != null) { (mc.Sha256, mc.Md5, mc.Crc) = g.Content.Finish(); mc.RawSha256 = mc.Sha256; }
                 else if (g.Raw != null)
                 {
@@ -392,7 +392,7 @@ namespace CcsBackup.Repair
                 }
                 bool contentOk = mc.Sha256 != null && (g.R.Sha256 != null ? mc.Sha256 == g.R.Sha256 && mc.Md5 == g.R.Md5 : SelfChecked(g.R.Path));
                 mc.Status = contentOk ? "verified" : "damaged";
-                if (!contentOk) mc.Note = mc.Sha256 == null ? "it cannot be unpacked (damaged)" : "its bytes do not match the recorded checksum";
+                if (!contentOk) mc.Note = mc.Sha256 == null ? global::CcsBackup.L10n.Msg.T("workbench.examination.it_cannot_be_unpacked_damaged") : global::CcsBackup.L10n.Msg.T("workbench.examination.its_bytes_do_not_match_the");
                 mc.HeaderOk = g.R.Map != null ? mc.At.Header != null && Hex.Of(mc.At.Header) == g.R.Map.LocalHeader
                     : HeaderAgrees(mc.At.Header, g.R.Path, contentOk ? mc.Crc : (uint?)null, g.L);
             }
@@ -413,16 +413,16 @@ namespace CcsBackup.Repair
         /// <summary>plain words for the report: how this file is</summary>
         public string Condition()
         {
-            if (Refusals.Count > 0) return "refused as a source: " + string.Join("; ", Refusals);
+            if (Refusals.Count > 0) return global::CcsBackup.L10n.Msg.T("workbench.examination.refused_as_a_source", "list", string.Join("; ", Refusals));
             var parts = new List<string>();
-            parts.Add(IndexIntact ? "its table of contents (ZIP index) is intact" : "its table of contents (ZIP index) is damaged (" + IndexProblem + ")" + (LocatedBy != null ? "; its parts were found through " + LocatedBy : ""));
-            if (Foreign != null) parts.Add("it is not a console backup made by Classic Cart Studio: " + Foreign);
+            parts.Add(IndexIntact ? global::CcsBackup.L10n.Msg.T("workbench.examination.its_table_of_contents_zip_index") : global::CcsBackup.L10n.Msg.T("workbench.examination.its_table_of_contents_zip_index_is_damaged", "form", (LocatedBy != null ? "yes" : "no"), "index_problem", IndexProblem, "located_by", (LocatedBy != null) ? (object)(LocatedBy) : null));
+            if (Foreign != null) parts.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.it_is_not_a_console_backup", "foreign", Foreign));
             if (Manifest == null) parts.Add(ManifestProblem);
-            if (!Examined) { parts.Add("its parts could not be checked against a trustworthy list of contents"); return string.Join("; ", parts); }
+            if (!Examined) { parts.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.its_parts_could_not_be_checked")); return string.Join("; ", parts); }
             var bad = Checks.Values.Where(c => !c.Verified).ToList();
-            parts.Add(bad.Count == 0 ? "every part matches its recorded checksum" : bad.Count + " of " + Checks.Count + " parts do not match their recorded checksum or are missing (" + string.Join(", ", bad.Select(c => c.Path + ": " + c.Status)) + ")");
+            parts.Add(bad.Count == 0 ? global::CcsBackup.L10n.Msg.T("workbench.examination.every_part_matches_its_recorded_checksum") : global::CcsBackup.L10n.Msg.T("workbench.examination.of_parts_do_not_match_their", "bad_count", bad.Count.ToString(), "checks_count", Checks.Count.ToString(), "list", string.Join(", ", bad.Select(c => c.Path + ": " + c.Status))));
             var hb = Checks.Values.Where(c => c.Verified && !c.HeaderOk).Select(c => c.Path).ToList();
-            if (hb.Count > 0) parts.Add("damaged part headers: " + string.Join(", ", hb));
+            if (hb.Count > 0) parts.Add(global::CcsBackup.L10n.Msg.T("workbench.examination.damaged_part_headers", "list", string.Join(", ", hb)));
             return string.Join("; ", parts);
         }
     }
@@ -455,13 +455,13 @@ namespace CcsBackup.Repair
             var cmaps = usable.Where(c => c.ChunkMap != null).Select(c => c.ChunkMap).ToList();
             if (mans.Count == 0 && descs.Count == 0 && cmaps.Count == 0)
             {
-                problem = "No trustworthy list of this backup's contents survives: " + string.Join(" ", copies.Select(c => c.Label + ": " + (c.Refusals.Count > 0 ? "refused (" + string.Join("; ", c.Refusals) + ")" : (c.ManifestProblem ?? "no manifest") + "; repair map: " + (c.DescriptorProblem ?? "?")) + "."));
+                problem = global::CcsBackup.L10n.Msg.T("workbench.examination.no_trustworthy_list_of_this_backup", "list", string.Join(" ", copies.Select(c => global::CcsBackup.L10n.Msg.T("workbench.examination.repair_map", "refusals", (c.Refusals.Count > 0 ? "yes" : "no"), "label", c.Label, "list", (c.Refusals.Count > 0) ? (object)(string.Join("; ", c.Refusals)) : null, "manifest_problem", !(c.Refusals.Count > 0) ? (object)(c.ManifestProblem ?? global::CcsBackup.L10n.Msg.T("workbench.examination.no_manifest")) : null, "descriptor_problem", !(c.Refusals.Count > 0) ? (object)(c.DescriptorProblem ?? "?") : null))));
                 return null;
             }
-            if (mans.Select(c => ManifestKey(c.Manifest)).Distinct().Count() > 1) { conflict = true; problem = "The files' lists of contents disagree, so they are not copies of one backup (or one was altered). Nothing was used."; return null; }
-            if (descs.Select(d => d.Check).Distinct().Count() > 1 || cmaps.Select(d => d.Check).Distinct().Count() > 1) { conflict = true; problem = "The files' repair maps disagree, so they are not copies of one backup (or one was altered). Nothing was used."; return null; }
+            if (mans.Select(c => ManifestKey(c.Manifest)).Distinct().Count() > 1) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.files_lists_of_contents_disagree_so"); return null; }
+            if (descs.Select(d => d.Check).Distinct().Count() > 1 || cmaps.Select(d => d.Check).Distinct().Count() > 1) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.files_repair_maps_disagree_so_they"); return null; }
             var t = new TrustedMap { Descriptor = descs.FirstOrDefault(), ChunkMap = cmaps.FirstOrDefault() };
-            if (t.Descriptor != null && t.ChunkMap != null && !t.ChunkMap.SameRecords(t.Descriptor, out var why)) { conflict = true; problem = "The backup's two repair maps disagree (" + why + "). Nothing was used."; return null; }
+            if (t.Descriptor != null && t.ChunkMap != null && !t.ChunkMap.SameRecords(t.Descriptor, out var why)) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_two_repair_maps_disagree", "why", why); return null; }
             var map = t.Descriptor ?? t.ChunkMap;
             if (mans.Count > 0)
             {
@@ -471,33 +471,33 @@ namespace CcsBackup.Repair
                 foreach (var r in (m.A("members") ?? new List<object>()).OfType<Dictionary<string, object>>())
                 {
                     var p = r.S("path");
-                    if (!BackupFormat.Allowed(p) || p == BackupFormat.ManifestName || t.Find(p) != null || !Hex.IsHex(r.S("sha256"), 64) || !Hex.IsHex(r.S("md5"), 32)) { conflict = true; problem = "The backup's manifest lists a part it cannot have, or one twice. Nothing was used."; return null; }
-                    t.Members.Add(new Rec { Path = p, Size = r.L("size"), Sha256 = r.S("sha256"), Md5 = r.S("md5"), RecordedBy = "the manifest" });
+                    if (!BackupFormat.Allowed(p) || p == BackupFormat.ManifestName || t.Find(p) != null || !Hex.IsHex(r.S("sha256"), 64) || !Hex.IsHex(r.S("md5"), 32)) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_manifest_lists_a_part"); return null; }
+                    t.Members.Add(new Rec { Path = p, Size = r.L("size"), Sha256 = r.S("sha256"), Md5 = r.S("md5"), RecordedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.manifest") });
                 }
                 if (map != null)
                 {
-                    if (map.BackupId != t.BackupId || map.Hwid != t.Hwid || map.Simulated != t.Simulated) { conflict = true; problem = "The backup's manifest and its repair map name different backups. Nothing was used."; return null; }
+                    if (map.BackupId != t.BackupId || map.Hwid != t.Hwid || map.Simulated != t.Simulated) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_manifest_and_its_repair"); return null; }
                     foreach (var mm in map.Members)
                     {
                         var r = t.Find(mm.Path);
-                        if (r == null || r.Sha256 != mm.Sha256 || r.Md5 != mm.Md5 || r.Size != mm.Size) { conflict = true; problem = "The backup's manifest and its repair map disagree about " + mm.Path + ". Nothing was used."; return null; }
+                        if (r == null || r.Sha256 != mm.Sha256 || r.Md5 != mm.Md5 || r.Size != mm.Size) { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_manifest_and_its_repair_map_disagree", "path", mm.Path); return null; }
                     }
                     if (t.Descriptor != null && t.Members.Select(x => x.Path).Where(p => p != BackupFormat.DescriptorName).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(t.Descriptor.Members.Select(x => x.Path).OrderBy(x => x, StringComparer.Ordinal)) == false)
-                    { conflict = true; problem = "The backup's manifest and its early list of parts list different parts. Nothing was used."; return null; }
+                    { conflict = true; problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_manifest_and_its_early"); return null; }
                 }
-                t.Source = map == null ? "the manifest" : "the manifest and the repair map (in agreement)";
+                t.Source = map == null ? global::CcsBackup.L10n.Msg.T("workbench.examination.manifest") : global::CcsBackup.L10n.Msg.T("workbench.examination.manifest_and_the_repair_map_in");
             }
             else
             {
                 t.BackupId = map.BackupId; t.Hwid = map.Hwid; t.Tag = map.Tag; t.Board = map.Board; t.Simulated = map.Simulated; t.CreatedUtc = map.CreatedUtc; t.CompletedUtc = map.CompletedUtc;
-                foreach (var mm in map.Members) t.Members.Add(new Rec { Path = mm.Path, Size = mm.Size, Sha256 = mm.Sha256, Md5 = mm.Md5, RecordedBy = "the repair map" });
-                if (t.Descriptor != null) t.Members.Insert(0, new Rec { Path = BackupFormat.DescriptorName, RecordedBy = "its own check" });
-                t.Source = "the repair map (the manifest at the end of the file is lost)";
+                foreach (var mm in map.Members) t.Members.Add(new Rec { Path = mm.Path, Size = mm.Size, Sha256 = mm.Sha256, Md5 = mm.Md5, RecordedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.repair_map_2") });
+                if (t.Descriptor != null) t.Members.Insert(0, new Rec { Path = BackupFormat.DescriptorName, RecordedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.its_own_check") });
+                t.Source = global::CcsBackup.L10n.Msg.T("workbench.examination.repair_map_the_manifest_at_the");
             }
             foreach (var r in t.Members)
             {
                 r.Map = t.Descriptor?.Find(r.Path) ?? t.ChunkMap?.Find(r.Path);
-                if (t.Descriptor == null && r.Path == BackupFormat.ChunkMapName && r.Sha256 == null) r.RecordedBy = "its own check";
+                if (t.Descriptor == null && r.Path == BackupFormat.ChunkMapName && r.Sha256 == null) r.RecordedBy = global::CcsBackup.L10n.Msg.T("workbench.examination.its_own_check");
             }
             // file order: the recorded places, else where the copies hold them
             long Place(Rec r)
@@ -514,7 +514,7 @@ namespace CcsBackup.Repair
                 var h = usable.SelectMany(c => c.At.Values).FirstOrDefault(l => l.Header != null && l.Header.Length >= 30 && l.Header[0] == 0x50 && l.Header[1] == 0x4b && l.Header[2] == 3 && l.Header[3] == 4);
                 if (h != null) { t.DosTime = (ushort)(h.Header[10] | h.Header[11] << 8); t.DosDate = (ushort)(h.Header[12] | h.Header[13] << 8); t.Zip64 = h.Zip64Local; }
             }
-            if (t.BackupId == null || t.Hwid == null) { problem = "The backup's records do not name the backup and its console. Nothing was used."; return null; }
+            if (t.BackupId == null || t.Hwid == null) { problem = global::CcsBackup.L10n.Msg.T("workbench.examination.backup_s_records_do_not_name"); return null; }
             return t;
         }
 

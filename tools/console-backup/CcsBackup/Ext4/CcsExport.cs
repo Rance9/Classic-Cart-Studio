@@ -29,8 +29,8 @@ namespace CcsBackup.Ext4
         {
             { "status", Status }, { "reason", Reason }, { "name", Name }, { "console_package", Copy }, { "games_on_console", ConsoleGames }, { "games_exported", Games.Count }, { "left_out", LeftOut },
             { "startup", new JObj { { "choice", StartupChoice }, { "own_picture", StartupCustom != null }, { "note", StartupNote } } },
-            { "not_in_export", "The HOME's look (theme, folders, favorites, music) is not in the .ccs file; it is in the full backup exactly as on the console. The startup screen is in the .ccs file (with the collection's own picture, when that is the choice)." },
-            { "role", "convenience: open it with Restore a Backup in Classic Cart Studio; a restore never uses it" },
+            { "not_in_export", global::CcsBackup.L10n.Msg.T("workbench.export.home_s_look_theme_folders_favorites") },
+            { "role", global::CcsBackup.L10n.Msg.T("workbench.export.convenience_open_it_with_restore_a") },
         };
     }
 
@@ -41,7 +41,7 @@ namespace CcsBackup.Ext4
         public const long MaxRom = 16L * 1000 * 1000;
         public const long MaxStartup = 450L * 1000;   // the collection's own startup picture (studio/startup-custom.js, console_package.py: the same limit)
         static readonly Regex CustomRe = new Regex("^custom-[0-9a-f]{16}$"), SuppliedRe = new Regex("^(random|forgotten-keep|galactic-frontier|kingdoms-beyond|neon-highway|pixel-worlds)$");
-        const string Readme = "Classic Cart Studio collection package (.ccs)\r\n\r\nThis file was made from the Classic Cart Studio HOME on an NES Classic, by a console backup. It holds the games whose\r\nROM files were on the console (exact versions). Open it with Restore a Backup in Classic Cart Studio: the Windows app, or the\r\nwebsite https://classiccartstudio.com.\r\n\r\nClassic Cart Studio supplies only its Included Games, which their authors license or permit it to share; it does not supply or fetch\r\noriginal commercial NES games. The other game files in this backup are your own: you are responsible for having the rights to copy\r\nand use them. Creating a backup does not grant permission to redistribute copyrighted games.\r\n";
+        static string Readme => (global::CcsBackup.L10n.Msg.T("workbench.export.readme_p1") + "\n\n" + global::CcsBackup.L10n.Msg.T("workbench.export.readme_p2") + "\n\n" + global::CcsBackup.L10n.Msg.T("workbench.export.readme_p3") + "\n").Replace("\n", "\r\n");
 
         static object Home(ExportPlan plan)
         {
@@ -68,17 +68,17 @@ namespace CcsBackup.Ext4
         public static ExportPlan Plan(Ext4Reader fs)
         {
             var p = new ExportPlan();
-            if (fs.Lookup("/ccs") == null) { p.Status = "none"; p.Reason = "There is no Classic Cart Studio HOME on this console."; return p; }
+            if (fs.Lookup("/ccs") == null) { p.Status = "none"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.there_is_no_classic_cart_studio"); return p; }
             var cur = Text(fs, "/ccs/pkg/current", 256)?.Trim();
-            if (cur == null) { p.Status = "none"; p.Reason = "Classic Cart Studio's folder is on the console, but no HOME is selected in it (no pkg/current)."; return p; }
-            if (!CopyRe.IsMatch(cur)) { p.Status = "unavailable"; p.Reason = "The console's record of its HOME is not in the expected form."; return p; }
+            if (cur == null) { p.Status = "none"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.classic_cart_studio_s_folder_is"); return p; }
+            if (!CopyRe.IsMatch(cur)) { p.Status = "unavailable"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.console_s_record_of_its_home"); return p; }
             p.Copy = cur; var root = "/ccs/pkg/" + cur + "/";
             Dictionary<string, object> man, sess;
             try { man = Json.Parse(Text(fs, root + "MANIFEST.json", 4000000)); sess = Json.Parse(Text(fs, root + "session.json", 8000000)); }
-            catch (Exception) { p.Status = "unavailable"; p.Reason = "The console's HOME package files could not be read."; return p; }
-            if (man.S("schema") != "ccs-console-package/1") { p.Status = "unavailable"; p.Reason = "The console's HOME package is not one this version reads."; return p; }
+            catch (Exception) { p.Status = "unavailable"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.console_s_home_package_files_could"); return p; }
+            if (man.S("schema") != "ccs-console-package/1") { p.Status = "unavailable"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.console_s_home_package_is_not"); return p; }
             // a package that names a game system, core or method this version does not support is never turned into a .ccs file
-            if (!Compose.Capabilities.ResolveTarget(man, "console-package", sess.A("games")).Ok) { p.Status = "unavailable"; p.Reason = "The console's HOME package is for a game system this version does not support."; return p; }
+            if (!Compose.Capabilities.ResolveTarget(man, "console-package", sess.A("games")).Ok) { p.Status = "unavailable"; p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.console_s_home_package_is_for"); return p; }
             p.Name = (man.S("label") ?? "HOME from the console").Trim(); if (p.Name.Length > 200) p.Name = p.Name.Substring(0, 200);
             var games = (sess.A("games") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
             p.ConsoleGames = games.Count; var seen = new HashSet<string>();
@@ -86,25 +86,25 @@ namespace CcsBackup.Ext4
             {
                 var id = g.S("id") ?? ""; var title = (g.S("title") ?? id); if (title.Length > 200) title = title.Substring(0, 200);
                 string why = null; uint ino = 0; byte[] bytes = null; string cs = null;
-                if (!IdRe.IsMatch(id)) why = "its id is not an exact version";
-                else if (!seen.Add(id)) why = "listed twice";
-                else if (!string.IsNullOrEmpty(g.S("unavailable")) || string.IsNullOrEmpty(g.S("rom"))) why = "its game file is not on the console";
+                if (!IdRe.IsMatch(id)) why = global::CcsBackup.L10n.Msg.T("workbench.export.its_id_is_not_an_exact");
+                else if (!seen.Add(id)) why = global::CcsBackup.L10n.Msg.T("workbench.export.listed_twice");
+                else if (!string.IsNullOrEmpty(g.S("unavailable")) || string.IsNullOrEmpty(g.S("rom"))) why = global::CcsBackup.L10n.Msg.T("workbench.export.its_game_file_is_not_on");
                 else
                 {
                     var rom = g.S("rom"); var want = g.S("content_sha256") ?? "";
-                    if (!rom.StartsWith(PkgOnConsole) || !Regex.IsMatch(rom.Substring(PkgOnConsole.Length), "^roms/[0-9a-f]{64}\\.nes$") || !Hex64.IsMatch(want)) why = "its game file is not where the package keeps game files";
+                    if (!rom.StartsWith(PkgOnConsole) || !Regex.IsMatch(rom.Substring(PkgOnConsole.Length), "^roms/[0-9a-f]{64}\\.nes$") || !Hex64.IsMatch(want)) why = global::CcsBackup.L10n.Msg.T("workbench.export.its_game_file_is_not_where");
                     else
                     {
                         var hit = fs.Lookup(root + rom.Substring(PkgOnConsole.Length));
-                        if (hit == null || !fs.IsRegular(hit.Value)) why = "its game file is missing from the console";
+                        if (hit == null || !fs.IsRegular(hit.Value)) why = global::CcsBackup.L10n.Msg.T("workbench.export.its_game_file_is_missing_from");
                         else
                         {
-                            try { bytes = fs.ReadAll(hit.Value, MaxRom); ino = hit.Value; } catch (Ext4Exception) { why = "its game file could not be read"; }
+                            try { bytes = fs.ReadAll(hit.Value, MaxRom); ino = hit.Value; } catch (Ext4Exception) { why = global::CcsBackup.L10n.Msg.T("workbench.export.its_game_file_could_not_be"); }
                             if (bytes != null)
                             {
                                 cs = ContentOf(bytes).sha256;
                                 bool idOk = id.StartsWith("p_") ? id == "p_" + cs.Substring(0, 16) : id == cs.Substring(0, 16);
-                                if (cs != want || !idOk) why = "its game file is not the version its id names";
+                                if (cs != want || !idOk) why = global::CcsBackup.L10n.Msg.T("workbench.export.its_game_file_is_not_the");
                             }
                         }
                     }
@@ -114,9 +114,9 @@ namespace CcsBackup.Ext4
                 string sha; using (var h = SHA256.Create()) sha = Hex.Of(h.ComputeHash(bytes));
                 p.Games.Add((id, title, ino, hdr ? ".nes" : ".unh", bytes.LongLength, sha, cs));
             }
-            if (p.Games.Count == 0) { p.Status = "unavailable"; p.Reason = p.ConsoleGames == 0 ? "The console's HOME has no games." : "None of the console HOME's games has its exact game file on the console, so no valid .ccs file can be made."; return p; }
+            if (p.Games.Count == 0) { p.Status = "unavailable"; p.Reason = p.ConsoleGames == 0 ? global::CcsBackup.L10n.Msg.T("workbench.export.console_s_home_has_no_games") : global::CcsBackup.L10n.Msg.T("workbench.export.none_of_the_console_home_s"); return p; }
             p.Status = "included"; Startup(fs, root, p);
-            if (p.LeftOut.Count > 0) p.Reason = p.LeftOut.Count + " of the console HOME's " + p.ConsoleGames + " games could not be exported (listed in left_out); a .ccs file carries only complete games.";
+            if (p.LeftOut.Count > 0) p.Reason = global::CcsBackup.L10n.Msg.T("workbench.export.of_the_console_home_s_games", "left_out_count", p.LeftOut.Count.ToString(), "console_games", p.ConsoleGames.ToString());
             return p;
         }
 
@@ -125,22 +125,22 @@ namespace CcsBackup.Ext4
         static void Startup(Ext4Reader fs, string root, ExportPlan p)
         {
             Dictionary<string, object> sj;
-            try { var t = Text(fs, root + "startup/startup.json", 1000000); if (t == null) { p.StartupNote = "the console's HOME has no startup settings"; return; } sj = Json.Parse(t); }
-            catch (Exception) { p.StartupNote = "the startup settings could not be read"; return; }
-            if (sj.S("schema") != "ccs-startup/1") { p.StartupNote = "the startup settings are not in the expected form"; return; }
+            try { var t = Text(fs, root + "startup/startup.json", 1000000); if (t == null) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.console_s_home_has_no_startup"); return; } sj = Json.Parse(t); }
+            catch (Exception) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.startup_settings_could_not_be_read"); return; }
+            if (sj.S("schema") != "ccs-startup/1") { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.startup_settings_are_not_in_the"); return; }
             var choice = sj.S("choice") ?? "random";
             if (SuppliedRe.IsMatch(choice)) { p.StartupChoice = choice; return; }
-            if (!CustomRe.IsMatch(choice)) { p.StartupNote = "the startup choice is not one this version knows"; return; }
+            if (!CustomRe.IsMatch(choice)) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.startup_choice_is_not_one_this"); return; }
             var e = (sj.A("images") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => x.S("id") == choice);
             var file = e?.S("file") ?? ""; var want = e?.S("sha256") ?? "";
-            if (!Regex.IsMatch(file, "^startup-custom-[0-9a-f]{16}\\.jpg$") || !Hex64.IsMatch(want)) { p.StartupNote = "the chosen picture is not listed correctly"; return; }
+            if (!Regex.IsMatch(file, "^startup-custom-[0-9a-f]{16}\\.jpg$") || !Hex64.IsMatch(want)) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.chosen_picture_is_not_listed_correctly"); return; }
             var hit = fs.Lookup(root + "startup/" + file);
-            if (hit == null || !fs.IsRegular(hit.Value)) { p.StartupNote = "the chosen picture is missing from the console"; return; }
+            if (hit == null || !fs.IsRegular(hit.Value)) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.chosen_picture_is_missing_from_the"); return; }
             byte[] b;
-            try { b = fs.ReadAll(hit.Value, MaxStartup + 1); } catch (Ext4Exception) { p.StartupNote = "the chosen picture could not be read"; return; }
+            try { b = fs.ReadAll(hit.Value, MaxStartup + 1); } catch (Ext4Exception) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.chosen_picture_could_not_be_read"); return; }
             string sha; using (var h = SHA256.Create()) sha = Hex.Of(h.ComputeHash(b));
-            if (b.LongLength > MaxStartup || sha != want || b.Length < 4 || b[0] != 0xFF || b[1] != 0xD8) { p.StartupNote = "the chosen picture is not the one the startup settings list"; return; }
-            var id = "custom-" + sha.Substring(0, 16); var name = (e.S("name") ?? "Your picture").Trim(); if (name.Length > 80) name = name.Substring(0, 80); if (name.Length == 0) name = "Your picture";
+            if (b.LongLength > MaxStartup || sha != want || b.Length < 4 || b[0] != 0xFF || b[1] != 0xD8) { p.StartupNote = global::CcsBackup.L10n.Msg.T("workbench.export.chosen_picture_is_not_the_one"); return; }
+            var id = "custom-" + sha.Substring(0, 16); var name = (e.S("name") ?? global::CcsBackup.L10n.Msg.T("workbench.export.your_picture")).Trim(); if (name.Length > 80) name = name.Substring(0, 80); if (name.Length == 0) name = global::CcsBackup.L10n.Msg.T("workbench.export.your_picture");
             p.StartupChoice = id;
             p.StartupCustom = new JObj { { "id", id }, { "sha256", sha }, { "name", name }, { "fit", "fit" }, { "bytes", b.LongLength }, { "width", 1280L }, { "height", 720L }, { "mime", "image/jpeg" }, { "data", Convert.ToBase64String(b) } };
         }
@@ -159,7 +159,7 @@ namespace CcsBackup.Ext4
                 { "selections", plan.Games.Select(g => (object)new JObj { { "version_id", g.id }, { "title", g.title }, { "source", g.id.StartsWith("p_") ? "personal" : "library" } }).ToList() },
                 { "personal_library", plan.Games.Where(g => g.id.StartsWith("p_")).Select(g => (object)new JObj { { "id", g.id }, { "title", g.title } }).ToList() },
                 { "ccs_collection", new JObj { { "schema", "ccs-collection/1" }, { "id", "" }, { "name", plan.Name }, { "created", now }, { "modified", now }, { "sel", sel }, { "decisions", new JObj() }, { "coll", new JObj { { "missing", new JObj() } } }, { "home", Home(plan) } } },
-                { "exported_from", "an NES Classic's Classic Cart Studio HOME, by a console backup" },
+                { "exported_from", global::CcsBackup.L10n.Msg.T("workbench.export.nes_classic_s_classic_cart_studio") },
             };
             var cb = Json.Bytes(collection);   // home: the startup screen only (Home)
             var cr = z.Add("collection.json", true, s => s.Write(cb, 0, cb.Length));
@@ -168,7 +168,7 @@ namespace CcsBackup.Ext4
             {
                 var name = "roms/" + g.id + g.ext;
                 var r = z.Add(name, false, s => fs.ReadFile(g.inode, s, MaxRom));
-                if (r.sha256 != g.sha256 || r.info.Size != g.size) throw new IOException("a game file read differently the second time");
+                if (r.sha256 != g.sha256 || r.info.Size != g.size) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.export.game_file_read_differently_the_second"));
                 files.Add(new JObj { { "path", name }, { "sha256", g.sha256 }, { "size", g.size }, { "kind", "rom" }, { "version_id", g.id }, { "title", g.title }, { "content_sha256", g.content } });
                 included.Add(new JObj { { "version_id", g.id }, { "title", g.title }, { "path", name }, { "sha256", g.sha256 }, { "size", g.size }, { "content_sha256", g.content } });
             }
@@ -178,7 +178,7 @@ namespace CcsBackup.Ext4
             var manifest = new JObj
             {
                 { "format", "classic-cart-studio-package" }, { "schema", "ccs-package/2" }, { "kind", "collection" }, { "created", now },
-                { "app", new JObj { { "name", "Classic Cart Studio" }, { "version", "console backup " + Engine.EngineInfo.Version } } },
+                { "app", new JObj { { "name", "Classic Cart Studio" }, { "version", global::CcsBackup.L10n.Msg.T("workbench.export.console_backup", "version", Engine.EngineInfo.Version) } } },
                 { "summary", new JObj { { "name", plan.Name }, { "games", plan.Games.Count }, { "personal", plan.Games.Count(g => g.id.StartsWith("p_")) }, { "roms", plan.Games.Count }, { "rom_bytes", plan.Games.Sum(g => g.size) } } },
                 { "files", files }, { "roms", new JObj { { "included", included } } },
             };

@@ -15,6 +15,7 @@ Only the desktop principal (Classic Cart Studio for Windows' own window) reaches
 read with Windows' \\\\?\\ form. Nothing here is a general file service: no deletion, renaming, moving or listing outside a folder asked for."""
 from __future__ import annotations
 import ctypes, os, re, secrets, stat as st, string, sys, threading, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from datetime import datetime
 
 # a test (a rehearsal configuration only) may give the places instead of this PC's own: [{"name", "path", "drive"?}]
@@ -33,8 +34,8 @@ def norm(p) -> str:
     if p.startswith("\\\\?\\UNC\\"): p = "\\\\" + p[8:]
     elif p.startswith("\\\\?\\"): p = p[4:]
     if len(p) == 2 and p[1] == ":": p += "\\"
-    if not (re.match(r"^[A-Za-z]:[\\/]", p) or (p.startswith("\\\\") and not p.startswith("\\\\.\\"))): raise ValueError("That is not a full folder path.")
-    if any(c in p[2:] for c in '<>"|?*') or any(ord(c) < 32 for c in p): raise ValueError("That path has characters Windows does not allow.")
+    if not (re.match(r"^[A-Za-z]:[\\/]", p) or (p.startswith("\\\\") and not p.startswith("\\\\.\\"))): raise ValueError(T("studio.local_files.not_full_folder_path"))
+    if any(c in p[2:] for c in '<>"|?*') or any(ord(c) < 32 for c in p): raise ValueError(T("studio.local_files.path_has_characters_windows_does_not"))
     full = os.path.normpath(p)
     if len(full) > 3 and full.endswith("\\"): full = full.rstrip("\\")
     return full
@@ -42,12 +43,12 @@ def norm(p) -> str:
 def name_problem(n: str, what: str = "file") -> str | None:
     """why a name cannot be a file's or a folder's name on Windows (None: it can)"""
     n = str(n or "")
-    if not n.strip(): return f"Type a name for the {what}."
-    if any(c in n for c in '\\/:*?"<>|') or any(ord(c) < 32 for c in n): return f'A {what} name cannot contain any of these: \\ / : * ? " < > |'
-    if n.endswith(".") or n.endswith(" "): return f"A {what} name cannot end with a period or a space."
-    if n in (".", ".."): return f"Type a name for the {what}."
-    if n.split(".")[0].rstrip().upper() in RESERVED: return f"“{n.split('.')[0].rstrip()}” is a name Windows keeps for itself. Type another name."
-    if len(n) > 240: return f"That name is too long ({len(n)} characters). Use a shorter one."
+    if not n.strip(): return T("studio.local_files.name_empty", what=what)   # what: file or folder
+    if any(c in n for c in '\\/:*?"<>|') or any(ord(c) < 32 for c in n): return T("studio.local_files.name_bad_characters", what=what, characters='\\ / : * ? " < > |')
+    if n.endswith(".") or n.endswith(" "): return T("studio.local_files.name_bad_end", what=what)
+    if n in (".", ".."): return T("studio.local_files.name_empty", what=what)
+    if n.split(".")[0].rstrip().upper() in RESERVED: return T("studio.local_files.name_windows_keeps_itself_type_another", name=n.split('.')[0].rstrip())
+    if len(n) > 240: return T("studio.local_files.name_too_long_characters_use_shorter", count=str(len(n)))
     return None
 
 def _known(guid: str) -> str:
@@ -61,8 +62,8 @@ def _known(guid: str) -> str:
         finally: ctypes.windll.ole32.CoTaskMemFree(out)
     except Exception: return ""
 
-KNOWN = [("Desktop", "B4BFCC3A-DB2C-424C-B029-7FE99A87C641"), ("Documents", "FDD39AD0-238F-46AF-ADB4-6C85480369C7"),
-         ("Downloads", "374DE290-123F-4565-9164-39C4925E467B"), ("Pictures", "33E28130-4E1E-4676-835A-98395C3BC3BB")]
+KNOWN = [(T("studio.local_files.desktop"), "B4BFCC3A-DB2C-424C-B029-7FE99A87C641"), (T("studio.local_files.documents"), "FDD39AD0-238F-46AF-ADB4-6C85480369C7"),
+         (T("studio.local_files.downloads"), "374DE290-123F-4565-9164-39C4925E467B"), (T("studio.local_files.pictures"), "33E28130-4E1E-4676-835A-98395C3BC3BB")]
 
 def _drives() -> list:
     """this PC's drives by letter and kind (Windows' drive list and each drive's type; nothing on a drive is read here)"""
@@ -73,8 +74,8 @@ def _drives() -> list:
             if not mask & (1 << i): continue
             root = letter + ":\\"; t = ctypes.windll.kernel32.GetDriveTypeW(root)
             if t <= 1: continue
-            kind = {2: "USB or SD drive", 4: "Network drive", 5: "Disc drive"}.get(t, "Local disk")
-            out.append({"name": f"{kind} ({letter}:)", "path": root, "drive": True})
+            kind = {2: T("studio.local_files.usb_sd_drive"), 4: T("studio.local_files.network_drive"), 5: T("studio.local_files.disc_drive")}.get(t, T("studio.local_files.local_disk"))
+            out.append({"name": T("studio.local_files.text_34", kind=kind, letter=letter), "path": root, "drive": True})
     except Exception: pass
     return out
 
@@ -84,15 +85,15 @@ def places() -> list:
     for name, guid in KNOWN:
         p = _known(guid)
         if p and os.path.isdir(p) and not any(x["path"].lower() == p.lower() for x in out): out.append({"name": name, "path": p})
-    out.append({"name": "This PC", "path": "", "pc": True})
+    out.append({"name": T("studio.local_files.pc"), "path": "", "pc": True})
     return out + _drives()
 
 def _kind(name: str) -> str:
     ext = os.path.splitext(name)[1].lower().lstrip(".")
-    return {"": "File", "zip": "ZIP file", "json": "Settings or data file", "png": "PNG picture", "jpg": "JPEG picture", "jpeg": "JPEG picture",
-            "gif": "GIF picture", "bmp": "Bitmap picture", "webp": "WebP picture", "nes": "NES game file", "unh": "NES game file", "unif": "NES game file",
-            "fds": "NES game file", "bin": "Image file", "rom": "Game file", "ccs": "Classic Cart Studio backup", "ccshome": "Shared HOME Design",
-            "txt": "Text file", "exe": "Program", "sav": "Game save file"}.get(ext, ext.upper() + " file")
+    return {"": T("studio.local_files.file_2"), "zip": T("studio.local_files.zip_file"), "json": T("studio.local_files.settings_data_file"), "png": T("studio.local_files.png_picture"), "jpg": T("studio.local_files.jpeg_picture"), "jpeg": T("studio.local_files.jpeg_picture"),
+            "gif": T("studio.local_files.gif_picture"), "bmp": T("studio.local_files.bitmap_picture"), "webp": T("studio.local_files.webp_picture"), "nes": T("studio.local_files.nes_game_file"), "unh": T("studio.local_files.nes_game_file"), "unif": T("studio.local_files.nes_game_file"),
+            "fds": T("studio.local_files.nes_game_file"), "bin": T("studio.local_files.image_file"), "rom": T("studio.local_files.game_file"), "ccs": T("studio.local_files.classic_cart_studio_backup"), "ccshome": T("studio.local_files.shared_home_design"),
+            "txt": T("studio.local_files.text_file"), "exe": T("studio.local_files.program"), "sav": T("studio.local_files.game_save_file")}.get(ext, T("studio.local_files.file_2_2", extension=ext.upper()))
 
 def _crumbs(path: str) -> list:
     steps = []; p = path
@@ -103,10 +104,10 @@ def _crumbs(path: str) -> list:
         p = parent
     root = steps[0]["path"]; d = next((x for x in places() if x.get("drive") and x["path"].rstrip("\\").lower() == root.rstrip("\\").lower()), None)
     if d: steps[0]["name"] = d["name"]
-    return [{"name": "This PC", "path": ""}] + steps
+    return [{"name": T("studio.local_files.pc"), "path": ""}] + steps
 
 def list_folder(path) -> dict:
-    if not path: return {"ok": True, "path": "", "crumbs": [{"name": "This PC", "path": ""}], "entries": [{"name": d["name"], "path": d["path"], "folder": True, "drive": True, "kind": "Drive"} for d in places() if d.get("drive")]}
+    if not path: return {"ok": True, "path": "", "crumbs": [{"name": T("studio.local_files.pc"), "path": ""}], "entries": [{"name": d["name"], "path": d["path"], "folder": True, "drive": True, "kind": "Drive"} for d in places() if d.get("drive")]}
     try: full = norm(path)
     except ValueError as e: return {"ok": False, "error": str(e)}
     entries = []
@@ -120,10 +121,10 @@ def list_folder(path) -> dict:
                     entries.append({"name": e.name, "path": os.path.join(full, e.name), "folder": folder, "size": None if folder else s.st_size,
                                     "modified": datetime.fromtimestamp(s.st_mtime).strftime("%Y-%m-%dT%H:%M:%S"), "kind": "Folder" if folder else _kind(e.name)})
                 except OSError: continue
-    except FileNotFoundError: return {"ok": False, "error": f"There is no folder at that place: {full}. Check the spelling, or choose a place at the side."}
-    except NotADirectoryError: return {"ok": False, "error": f"That is a file, not a folder: {full}.", "file": True}
-    except PermissionError: return {"ok": False, "error": f"Windows did not allow this folder to be opened (you may not have permission to see it): {full}"}
-    except OSError as e: return {"ok": False, "error": f"This folder could not be opened ({e.strerror or e}): {full}"}
+    except FileNotFoundError: return {"ok": False, "error": T("studio.local_files.there_no_folder_at_place_check", full=full)}
+    except NotADirectoryError: return {"ok": False, "error": T("studio.local_files.file_not_folder", full=full), "file": True}
+    except PermissionError: return {"ok": False, "error": T("studio.local_files.windows_did_not_allow_folder_opened", full=full)}
+    except OSError as e: return {"ok": False, "error": T("studio.local_files.folder_could_not_opened", error=e.strerror or e, full=full)}
     return {"ok": True, "path": full, "parent": os.path.dirname(full) if os.path.dirname(full) != full else "", "crumbs": _crumbs(full), "entries": entries}
 
 def stat(path) -> dict:
@@ -140,10 +141,10 @@ def make_folder(parent, name) -> dict:
     why = name_problem(name, "folder")
     if why: return {"ok": False, "error": why}
     target = os.path.join(full, str(name).strip())
-    if os.path.exists(_long(target)): return {"ok": False, "error": f"Something named “{name}” is already here. Nothing was changed."}
+    if os.path.exists(_long(target)): return {"ok": False, "error": T("studio.local_files.something_named_already_here_nothing_changed", name=name)}
     try: os.mkdir(_long(target))
-    except PermissionError: return {"ok": False, "error": "The folder could not be made here: Windows did not allow it (you may not have permission to change this folder)."}
-    except OSError as e: return {"ok": False, "error": f"The folder could not be made here ({e.strerror or e})."}
+    except PermissionError: return {"ok": False, "error": T("studio.local_files.folder_could_not_made_here_windows")}
+    except OSError as e: return {"ok": False, "error": T("studio.local_files.folder_could_not_made_here", error=e.strerror or e)}
     return {"ok": True, "path": target}
 
 # ------------------------------------------------------------------ the person's choice
@@ -154,13 +155,13 @@ def grant(paths, mode: str) -> dict:
         try: full = norm(p)
         except ValueError as e: return {"ok": False, "error": str(e)}
         if mode == "read":
-            if not os.path.isfile(_long(full)): return {"ok": False, "error": f"That file is not there any more: {full}"}
+            if not os.path.isfile(_long(full)): return {"ok": False, "error": T("studio.local_files.file_not_there_any_more", full=full)}
         elif mode == "write":
-            if not os.path.isdir(_long(os.path.dirname(full))): return {"ok": False, "error": f"That folder is not there any more: {os.path.dirname(full)}"}
-            if os.path.isdir(_long(full)): return {"ok": False, "error": f"A folder named “{os.path.basename(full)}” is already there. Choose another name."}
+            if not os.path.isdir(_long(os.path.dirname(full))): return {"ok": False, "error": T("studio.local_files.folder_not_there_any_more", dirname=os.path.dirname(full))}
+            if os.path.isdir(_long(full)): return {"ok": False, "error": T("studio.local_files.folder_named_already_there_choose_another", full=os.path.basename(full))}
             why = name_problem(os.path.basename(full));
             if why: return {"ok": False, "error": why}
-        else: return {"ok": False, "error": "unknown choice"}
+        else: return {"ok": False, "error": T("studio.local_files.unknown_choice")}
         t = secrets.token_urlsafe(18)
         with _LOCK:
             for k in [k for k, v in _GRANTS.items() if v["expires"] < now]: _GRANTS.pop(k, None)
@@ -182,17 +183,17 @@ def read_path(token: str) -> str | None:
 def write_to(handler, token: str, read_body) -> dict:
     """the page's bytes into the file the person chose: written beside it first, then put in its place (a failed write leaves the old file)"""
     p = _take(token, "write")
-    if not p: return {"ok": False, "error": "That save is no longer ready. Choose where to save it again."}
+    if not p: return {"ok": False, "error": T("studio.local_files.save_no_longer_ready_choose_where")}
     tmp = _long(p) + ".ccs-saving-" + secrets.token_hex(4)
     try:
         with open(tmp, "wb") as f: read_body(f)
         os.replace(tmp, _long(p))
     except PermissionError:
-        _drop(tmp); return {"ok": False, "error": "Windows did not allow the file to be saved there (you may not have permission, or the file is open in another program)."}
+        _drop(tmp); return {"ok": False, "error": T("studio.local_files.windows_did_not_allow_file_saved")}
     except OSError as e:
-        _drop(tmp); return {"ok": False, "error": f"The file could not be saved there ({e.strerror or e})."}
+        _drop(tmp); return {"ok": False, "error": T("studio.local_files.file_could_not_saved_there", error=e.strerror or e)}
     except Exception as e:
-        _drop(tmp); return {"ok": False, "error": f"The file was not saved ({e})."}
+        _drop(tmp); return {"ok": False, "error": T("studio.local_files.file_not_saved", error=e)}
     return {"ok": True, "path": p, "name": os.path.basename(p), "size": os.path.getsize(_long(p))}
 
 def _drop(p):

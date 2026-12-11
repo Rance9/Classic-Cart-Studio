@@ -22,8 +22,8 @@ namespace CcsBackup.Device
         public string State, Cmdline, Md5, Why;
         public bool Ok => State == "ok";
         /// <summary>the reason in plain words, after "The console's startup software ..."</summary>
-        public string Text => State == "read-failed" ? "could not be read in full (" + Why + ")" : State == "size" ? "read back with a size no startup software has (" + Why + ")"
-            : State == "header" ? "read back without a valid startup header (" + Why + ")" : "was read";
+        public string Text => State == "read-failed" ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.could_not_be_read_in_full", "why", global::CcsBackup.L10n.Msg.Reason(Why)) : State == "size" ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.read_back_with_a_size_no", "why", global::CcsBackup.L10n.Msg.Reason(Why))
+            : State == "header" ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.read_back_without_a_valid_startup", "why", global::CcsBackup.L10n.Msg.Reason(Why)) : global::CcsBackup.L10n.Msg.T("workbench.recovery_console.was_read");
     }
 
     public sealed class ReadResult
@@ -48,9 +48,9 @@ namespace CcsBackup.Device
         public void Require(string target, string hwid)
         {
             if (boundaryOpen == null || !boundaryOpen()) throw new GateClosedException(boundaryText ?? Gate.RestoreText, "write " + target);
-            if (Revoked) throw new InvalidOperationException("Writing stopped after an earlier problem (" + RevokedWhy + "); nothing more is written in this operation.");
-            if (!targets.Contains(target)) throw new InvalidOperationException("The reviewed plan does not include writing " + target + ".");
-            if (!ConsoleIdentity.SameConsole(hwid, Hwid)) throw new InvalidOperationException("The connected console is not the one the plan was reviewed for.");
+            if (Revoked) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.writing_stopped_after_an_earlier_problem", "revoked_why", RevokedWhy));
+            if (!targets.Contains(target)) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.reviewed_plan_does_not_include_writing", "target", target));
+            if (!ConsoleIdentity.SameConsole(hwid, Hwid)) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connected_console_is_not_the_one"));
         }
     }
 
@@ -81,14 +81,14 @@ namespace CcsBackup.Device
         {
             var o = new MemoryStream(); var e = new MemoryStream();
             code = shell.Execute(Helper + " " + verb + (arg == null ? "" : " " + arg), null, o, e, silenceMs);
-            if (o.Length > 1000000) throw new IOException("the console's answer was unexpectedly large");
+            if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             return Encoding.UTF8.GetString(o.ToArray());
         }
 
         public ConsoleIdentity Identify()
         {
             var t = Text("identify", null, ReadSilenceMs, out var code);
-            if (code != 0) throw new ConsoleRefusedException("unreadable", "The console's identity could not be read (status " + code + ").");
+            if (code != 0) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_s_identity_could_not_be", "code", code.ToString()));
             var id = ConsoleIdentity.Parse(t); Hwid = id.Hwid; return id;
         }
 
@@ -103,13 +103,13 @@ namespace CcsBackup.Device
             h.Finish(); r.Bytes = h.Count; r.Sha256 = h.Sha256; r.Md5 = h.Md5; r.Crc = h.Crc;
             var sum = Text("sum", target, ReadSilenceMs, out var sc);
             var m = Regex.Match(sum.Trim(), "^([0-9a-f]{32}|none) ([0-9]{1,15}) ([0-9]{1,3}) ([0-9]{1,3})$");
-            if (sc != 0 || !m.Success) { r.Problem = "the console did not report its own check of " + target; return r; }
+            if (sc != 0 || !m.Success) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_did_not_report_its_own", "target", target); return r; }
             r.ConsoleMd5 = m.Groups[1].Value; r.ConsoleBytes = long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
             r.SourceStatus = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); r.TeeStatus = int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture);
-            if (r.ExitCode != 0 || r.SourceStatus != 0 || r.TeeStatus != 0) r.Problem = "the console reported a read error for " + target + " (status " + r.ExitCode + "/" + r.SourceStatus + "/" + r.TeeStatus + ")";
-            else if (r.ConsoleBytes != r.Bytes) r.Problem = "the PC received " + r.Bytes + " bytes of " + target + " but the console sent " + r.ConsoleBytes;
-            else if (r.ConsoleMd5 != r.Md5) r.Problem = "the bytes of " + target + " the PC received differ from what the console read";
-            else if (expected >= 0 && r.Bytes != expected) r.Problem = target + " has " + r.Bytes + " bytes; " + expected + " were expected";
+            if (r.ExitCode != 0 || r.SourceStatus != 0 || r.TeeStatus != 0) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_reported_a_read_error_for", "target", target, "exit_code", r.ExitCode.ToString(), "source_status", r.SourceStatus.ToString(), "tee_status", r.TeeStatus.ToString());
+            else if (r.ConsoleBytes != r.Bytes) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.pc_received_bytes_of_but_the", "bytes", r.Bytes.ToString(), "target", target, "console_bytes", r.ConsoleBytes.ToString());
+            else if (r.ConsoleMd5 != r.Md5) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.bytes_of_the_pc_received_differ", "target", target);
+            else if (expected >= 0 && r.Bytes != expected) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.has_bytes_were_expected", "target", target, "bytes", r.Bytes.ToString(), "expected", expected.ToString());
             return r;
         }
 
@@ -128,12 +128,12 @@ namespace CcsBackup.Device
             h.Finish(); r.Bytes = h.Count; r.Sha256 = h.Sha256; r.Md5 = h.Md5;
             var sum = Text("sum", target, ReadSilenceMs, out var sc);
             var m = Regex.Match(sum.Trim(), "^([0-9a-f]{32}|none) ([0-9]{1,15}) ([0-9]{1,3}) ([0-9]{1,3})$");
-            if (sc != 0 || !m.Success) { r.Problem = "the console did not report its own check of " + target; return r; }
+            if (sc != 0 || !m.Success) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_did_not_report_its_own", "target", target); return r; }
             r.ConsoleMd5 = m.Groups[1].Value; r.ConsoleBytes = long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
             r.SourceStatus = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture); r.TeeStatus = int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture);
-            if (r.ExitCode != 0 || r.SourceStatus != 0 || r.TeeStatus != 0) r.Problem = "the console reported a read error for " + target;
-            else if (r.ConsoleBytes != r.Bytes || r.ConsoleMd5 != r.Md5) r.Problem = "the bytes of " + target + " the PC received differ from what the console read";
-            else if (r.Bytes > length) r.Problem = "more bytes than asked for";
+            if (r.ExitCode != 0 || r.SourceStatus != 0 || r.TeeStatus != 0) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_reported_a_read_error_for_2", "target", target);
+            else if (r.ConsoleBytes != r.Bytes || r.ConsoleMd5 != r.Md5) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.bytes_of_the_pc_received_differ", "target", target);
+            else if (r.Bytes > length) r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.more_bytes_than_asked_for");
             return r;
         }
 
@@ -151,23 +151,23 @@ namespace CcsBackup.Device
         /// received, writes once and reads the target back. Any failure revokes the authority: nothing more is written.</summary>
         public WriteResult Write(string target, Stream source, long size, string md5, WriteAuthority authority)
         {
-            if (Profile != SessionProfile.Restore && Profile != SessionProfile.Prepare) throw new InvalidOperationException("This session cannot write to the console's storage parts.");
+            if (Profile != SessionProfile.Restore && Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.this_session_cannot_write_to_the"));
             CheckTarget(target, WriteTargets);
-            if (authority == null) throw new InvalidOperationException("No write was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_write_was_admitted"));
             authority.Require(target, Hwid);
             if (!Hex.IsHex(md5, 32) || size < 0) throw new ArgumentException("bad write request");
             var wr = new WriteResult { Target = target };
             var o = new MemoryStream(); var e = new MemoryStream();
             int code;
             try { code = shell.Execute(Helper + " write " + target + " " + size.ToString(CultureInfo.InvariantCulture) + " " + md5, new LimitedStream(source, size), o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = "the connection ended while " + target + " was being written: " + ex.Message; wr.Began = true; return wr; }
+            catch (Exception ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connection_ended_while_was_being_written", "target", target, "error", ex.Message); wr.Began = true; return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + target);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + target + " "));
             var m = Regex.Match(wr.Line ?? "", "^result " + Regex.Escape(target) + " ok ([0-9a-f]{32}) ([0-9]+)$");
             wr.Ok = code == 0 && m.Success && m.Groups[1].Value == md5 && m.Groups[2].Value == size.ToString(CultureInfo.InvariantCulture);
             if (wr.Ok) wr.ReadbackMd5 = m.Groups[1].Value;
-            else { wr.Problem = wr.Line ?? ("no result from the console (status " + code + ")"); authority.Revoke(target + ": " + wr.Problem); }
+            else { wr.Problem = wr.Line ?? (global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString())); authority.Revoke(target + ": " + wr.Problem); }
             return wr;
         }
 
@@ -188,7 +188,7 @@ namespace CcsBackup.Device
         /// size and MD5 of input); admitted by the authority for this console.</summary>
         public WriteResult PrepStep(string step, WriteAuthority authority, string[] args = null, byte[] input = null)
         {
-            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException("Only a preparation session prepares a console.");
+            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_preparation_session_prepares_a"));
             if (!Engine.Preparation.Order.Contains(step) && !Engine.ReturnEngine.Order.Contains(step) && !Engine.Methods.Steps.Contains(step) && !Engine.FirmwareEngine.Steps.Contains(step) && !Engine.HomePackage.Steps.Contains(step) && !Engine.CommunityMenus.Steps.Contains(step) || !StepArgs.TryGetValue(step, out var shape)) throw new ArgumentException("not a preparation step: " + step);
             args = args ?? new string[0];
             if (step == "unlist" ? !(args.Length >= 1 && args.Length <= 3 && Array.TrueForAll(args, Engine.Methods.IsPackage)) : !ArgsOk(shape, args)) throw new ArgumentException("bad step request");
@@ -218,23 +218,23 @@ namespace CcsBackup.Device
         /// archive: COPY SIZE SHA BYTES)</summary>
         public WriteResult PrepStepStream(string step, WriteAuthority authority, string[] args, Stream input, long size)
         {
-            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException("Only a preparation session prepares a console.");
+            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_preparation_session_prepares_a"));
             if (step != "rput" && step != "hput" || args == null || input == null || !ArgsOk(StepArgs[step], args) || args[1] != size.ToString(CultureInfo.InvariantCulture)) throw new ArgumentException("bad step request");
             return PrepRun(step, authority, args, new LimitedStream(input, size));
         }
 
         WriteResult PrepRun(string step, WriteAuthority authority, string[] args, Stream input)
         {
-            if (authority == null) throw new InvalidOperationException("No preparation was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_preparation_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsprep " + step + (args.Length > 0 ? " " + string.Join(" ", args) : ""), input, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during " + step + ": " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + step + " "));
             wr.Ok = code == 0 && wr.Line != null && Regex.IsMatch(wr.Line, "^result " + Regex.Escape(step) + " ok( |$)");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(step + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(step + ": " + wr.Problem); }
             return wr;
         }
 
@@ -242,10 +242,10 @@ namespace CcsBackup.Device
         /// version, the hakchi packages installed, Classic Cart Studio's method in charge and what waits in hakchi's transfer folder</summary>
         public Engine.MethodState PrepState()
         {
-            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException("Only a preparation session reads the console's hakchi packages.");
+            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_preparation_session_reads_the"));
             var o = new MemoryStream(); var e = new MemoryStream();
             var code = shell.Execute("/ccs/bin/ccsprep mstate", null, o, e, ReadSilenceMs);
-            if (o.Length > 1000000) throw new IOException("the console's answer was unexpectedly large");
+            if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             return Engine.MethodState.Parse(Encoding.UTF8.GetString(o.ToArray()), code);
         }
 
@@ -253,13 +253,13 @@ namespace CcsBackup.Device
         /// unreadable, nodriver); the flash tool's MD5 or "damaged"</summary>
         public System.Collections.Generic.Dictionary<string, string> RescueDiagnose()
         {
-            if (Profile != SessionProfile.Rescue) throw new InvalidOperationException("Only a rescue session diagnoses the startup stages.");
+            if (Profile != SessionProfile.Rescue) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_rescue_session_diagnoses_the"));
             var o = new MemoryStream(); var e = new MemoryStream();
             int code = shell.Execute("/ccs/bin/ccsrescue diag", null, o, e, ReadSilenceMs);
             var d = new System.Collections.Generic.Dictionary<string, string>();
             foreach (var l in Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(x => x.Trim()))
             { var m = Regex.Match(l, "^(boot0|boot0_size|boot1|boot1_flash_tool|boot1_size)=([0-9a-f]{32}|invalid|noimage|unreadable|nodriver|damaged|[0-9]{1,9})$"); if (m.Success) d[m.Groups[1].Value] = m.Groups[2].Value; }
-            if (code != 0 || !d.ContainsKey("boot0") || !d.ContainsKey("boot1") || !d.ContainsKey("boot1_flash_tool")) throw new ConsoleRefusedException("unreadable", "The console's startup stages could not be checked (status " + code + ").");
+            if (code != 0 || !d.ContainsKey("boot0") || !d.ContainsKey("boot1") || !d.ContainsKey("boot1_flash_tool")) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_s_startup_stages_could_not", "code", code.ToString()));
             return d;
         }
 
@@ -270,33 +270,33 @@ namespace CcsBackup.Device
         /// admitted by the authority for this console.</summary>
         public WriteResult RescueStep(string step, WriteAuthority authority, string[] args, byte[] input = null)
         {
-            if (Profile != SessionProfile.Rescue) throw new InvalidOperationException("Only a rescue session repairs startup stages.");
+            if (Profile != SessionProfile.Rescue) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_rescue_session_repairs_startup"));
             if (!RescueArgs.TryGetValue(step, out var shape) || args == null || args.Length != shape.Length) throw new ArgumentException("bad rescue step");
             for (int i = 0; i < args.Length; i++)
                 if (shape[i] == 'm' ? !Hex.IsHex(args[i], 32) : shape[i] == 'd' ? !(Hex.IsHex(args[i], 32) || Engine.RescueDiagnosis.DamageWords.Contains(args[i])) : !Regex.IsMatch(args[i] ?? "", "^[1-9][0-9]{0,6}$")) throw new ArgumentException("bad rescue step");
             if (step.StartsWith("stage") != (input != null) || input != null && (input.LongLength.ToString(CultureInfo.InvariantCulture) != args[0] || Md5Hex(input) != args[1])) throw new ArgumentException("bad rescue input");
-            if (authority == null) throw new InvalidOperationException("No rescue was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_rescue_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsrescue " + step + " " + string.Join(" ", args), input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during " + step + ": " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + step + " "));
             wr.Ok = code == 0 && wr.Line != null && Regex.IsMatch(wr.Line, "^result " + Regex.Escape(step) + " ok( |$)");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(step + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(step + ": " + wr.Problem); }
             return wr;
         }
 
         /// <summary>ram/ccsfiles stat (files sessions; read-only): the file's SHA-256, "absent", "folder", "link" or "special", and its size</summary>
         public (string state, long bytes) FileStat(string scope, string path)
         {
-            if (Profile != SessionProfile.Files) throw new InvalidOperationException("Only a file session reads file states.");
+            if (Profile != SessionProfile.Files) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_file_session_reads_file"));
             if ((scope != "user" && scope != "dev" && scope != "compose") || !Engine.FilesEngine.PathOk(path)) throw new ArgumentException("bad file request");
             var o = new MemoryStream(); var e = new MemoryStream();
             int code = shell.Execute("/ccs/bin/ccsfiles stat " + scope + " " + Engine.FilesEngine.Quote(path), null, o, e, ReadSilenceMs);
             var m = Regex.Match(Encoding.UTF8.GetString(o.ToArray()), "result stat ok ([0-9a-f]{64}|absent|folder|link|special) ([0-9]{1,12})");
-            if (code != 0 || !m.Success) throw new ConsoleRefusedException("unreadable", "The file's state could not be read (status " + code + ").");
+            if (code != 0 || !m.Success) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.file_s_state_could_not_be", "code", code.ToString()));
             return (m.Groups[1].Value, long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
         }
 
@@ -304,21 +304,21 @@ namespace CcsBackup.Device
         /// change ids "put:PATH" / "del:PATH")</summary>
         public WriteResult FileStep(string op, string scope, string path, string sha256, string oldState, byte[] input, WriteAuthority authority)
         {
-            if (Profile != SessionProfile.Files) throw new InvalidOperationException("Only a file session changes files.");
+            if (Profile != SessionProfile.Files) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_file_session_changes_files"));
             if ((op != "put" && op != "del") || (scope != "user" && scope != "dev" && scope != "compose") || !Engine.FilesEngine.PathOk(path)) throw new ArgumentException("bad file request");
             if (op == "put" && (!Hex.IsHex(sha256, 64) || input == null || !(oldState == "absent" || Hex.IsHex(oldState, 64)))) throw new ArgumentException("bad file request");
             if (op == "del" && (input != null || !Hex.IsHex(oldState, 64))) throw new ArgumentException("bad file request");
-            if (authority == null) throw new InvalidOperationException("No file change was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_file_change_was_admitted"));
             authority.Require(op + ":" + path, Hwid);
             var cmd = "/ccs/bin/ccsfiles " + op + " " + scope + " " + Engine.FilesEngine.Quote(path) + (op == "put" ? " " + input.LongLength.ToString(CultureInfo.InvariantCulture) + " " + sha256 + " " + oldState : " " + oldState);
             var wr = new WriteResult { Target = op + ":" + path }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute(cmd, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(op + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during the change: " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(op + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connection_ended_during_the_change", "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + op);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + op + " "));
             wr.Ok = code == 0 && wr.Line != null && wr.Line == "result " + op + " ok " + (op == "put" ? sha256 : "absent");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + op + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(op + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + op + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(op + ": " + wr.Problem); }
             return wr;
         }
 
@@ -341,20 +341,20 @@ namespace CcsBackup.Device
         /// <summary>ram/ccsdev (files sessions, Developer Mode): kstage SIZE MD5 + exactly that input, or kburn NOW WANT</summary>
         public WriteResult DevStep(string step, WriteAuthority authority, string[] args, byte[] input = null)
         {
-            if (Profile != SessionProfile.Files) throw new InvalidOperationException("Only a file session changes the startup software.");
+            if (Profile != SessionProfile.Files) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_file_session_changes_the"));
             if ((step != "kstage" && step != "kburn") || args == null || args.Length != 2) throw new ArgumentException("bad developer step");
             if (step == "kstage" && (!Regex.IsMatch(args[0], "^[1-9][0-9]{0,7}$") || !Hex.IsHex(args[1], 32) || input == null || input.LongLength.ToString(CultureInfo.InvariantCulture) != args[0] || Md5Hex(input) != args[1])) throw new ArgumentException("bad developer step");
             if (step == "kburn" && (!Hex.IsHex(args[0], 32) || !Hex.IsHex(args[1], 32) || input != null)) throw new ArgumentException("bad developer step");
-            if (authority == null) throw new InvalidOperationException("No developer change was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_developer_change_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during " + step + ": " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + step + " "));
             wr.Ok = code == 0 && wr.Line != null && Regex.IsMatch(wr.Line, "^result " + step + " ok( |$)");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(step + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(step + ": " + wr.Problem); }
             return wr;
         }
 
@@ -362,17 +362,17 @@ namespace CcsBackup.Device
         /// system (crypt, plain or none), key (yes/no), part_bytes, comp and bytes_used (its SquashFS superblock), board, mem_free</summary>
         public System.Collections.Generic.Dictionary<string, string> DevSystemInfo()
         {
-            if (Profile != SessionProfile.Files) throw new InvalidOperationException("Only a file session reads the system part.");
+            if (Profile != SessionProfile.Files) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_file_session_reads_the"));
             var o = new MemoryStream(); var e = new MemoryStream();
             int code = shell.Execute("/ccs/bin/ccsdev sinfo", null, o, e, WriteSilenceMs);
-            if (o.Length > 100000) throw new IOException("the console's answer was unexpectedly large");
+            if (o.Length > 100000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             var d = new System.Collections.Generic.Dictionary<string, string>(); bool ok = false;
             foreach (var l in Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(x => x.Trim()))
             {
                 if (l == "result sinfo ok") ok = true;
                 var m = Regex.Match(l, "^(system|key|part_bytes|comp|bytes_used|board|mem_free)=([A-Za-z0-9_.-]{0,40})$"); if (m.Success && !d.ContainsKey(m.Groups[1].Value)) d[m.Groups[1].Value] = m.Groups[2].Value;
             }
-            if (code != 0 || !ok || !d.ContainsKey("system")) throw new ConsoleRefusedException("unreadable", "The console's system part could not be checked (status " + code + ").");
+            if (code != 0 || !ok || !d.ContainsKey("system")) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_s_system_part_could_not", "code", code.ToString()));
             return d;
         }
 
@@ -381,19 +381,19 @@ namespace CcsBackup.Device
         /// authority for this console</summary>
         public WriteResult DevSystemStep(string step, WriteAuthority authority, string[] args, Stream input, long size)
         {
-            if (Profile != SessionProfile.Files) throw new InvalidOperationException("Only a file session changes the system part.");
+            if (Profile != SessionProfile.Files) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_file_session_changes_the_system_part"));
             if (step == "sstage" ? args == null || args.Length != 2 || args[0] != size.ToString(CultureInfo.InvariantCulture) || !Regex.IsMatch(args[0], "^[1-9][0-9]{0,8}$") || !Hex.IsHex(args[1], 64) || input == null
                 : step != "sburn" || args == null || args.Length != 2 || !Hex.IsHex(args[0], 32) || !Hex.IsHex(args[1], 64) || input != null) throw new ArgumentException("bad developer step");
-            if (authority == null) throw new InvalidOperationException("No developer change was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_developer_change_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during " + step + ": " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + step + " "));
             wr.Ok = code == 0 && wr.Line != null && Regex.IsMatch(wr.Line, "^result " + step + " ok " + args[1] + "( |$)");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(step + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(step + ": " + wr.Problem); }
             return wr;
         }
 
@@ -412,7 +412,7 @@ namespace CcsBackup.Device
             {
                 if (left <= 0) return 0;
                 int n = inner.Read(b, o, (int)Math.Min(c, left));
-                if (n <= 0) throw new EndOfStreamException("the backup member ended early");
+                if (n <= 0) throw new EndOfStreamException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.backup_member_ended_early"));
                 left -= n; return n;
             }
             public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;

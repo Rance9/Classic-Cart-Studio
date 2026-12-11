@@ -10,9 +10,11 @@
  * rule and the year / genre / publisher line under it. Game Details keeps its own backdrop. Shelf covers are shown whole (N1.1: no cropped
  * box art). Navigation: Left / Right along the shelf; Up, or Left from the first game, into the sidebar (Up / Down there, Right or B back). */
 #include "home_int.h"
+#include "l10n_table.h"   /* the theme's words, from the one message source (locales/contract) */
 
-static const char *SIDE_LABEL[6] = { "All Games", "Browse", "Search", "Favorites", "Recent", "Settings" };
-static const char *SIDE_NAME[6] = { "All Games", "Browse", "Search", "Favorites", "Recently Played", "Settings" };
+static const char *SIDE_LABEL_KEY[6] = { "home.theme_shelf.side_all_games", "home.theme_shelf.side_browse", "home.theme_shelf.side_search", "home.theme_shelf.side_favorites", "home.theme_shelf.side_recent", "home.theme_shelf.side_settings" };
+#define SIDE_LABEL(i) ccs_l10n(SIDE_LABEL_KEY[i])
+static const char *SIDE_NAME_KEY[6] = { "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites", "home.native_shared.item_recently_played", "home.native_shared.item_settings" };   /* the item as notices name it */
 static const char *SIDE_ICON[6] = { "icon-home", "icon-folder", NULL, "icon-star", NULL, "icon-gear" };
 typedef struct {
     box4 plate, hero, label, title, rows[3], text, cells[12], legend; int ncells, pitch, icon_x, text_x, first_y;
@@ -149,8 +151,8 @@ static void sh_draw(home *h, framebuffer *fb) {
         if (SIDE_ICON[i]) { image tmp; const image *im = sprite_scaled(h, SIDE_ICON[i], 35, 35, 1, &tmp); if (im) gfx_image(fb, FULL, im, a->icon_x, y + (ph - 35) / 2, 255); img_free(&tmp); }
         else { const font *s = &h->f[F_SYM24]; const char *gl = i == 2 ? "\xE2\x8C\x95" : "\xE2\x97\xB7"; T(fb, FULL, s, a->icon_x + 4, baseline_center(s, y, ph), gl, 0xF1EFE9, 255, 0); }
         const font *f = &h->f[F_VT26]; int base = baseline_center(f, y, ph);
-        if (foc) draw_glow_text(fb, h, F_VT26, a->text_x, base, SIDE_LABEL[i], strlen(SIDE_LABEL[i]), 5, RGBA(RED, 204), .5);
-        T(fb, FULL, f, a->text_x, base, SIDE_LABEL[i], foc ? 0xFFFFFF : act ? 0xFF5B63 : 0xF1EFE9, 255, .5);
+        if (foc) draw_glow_text(fb, h, F_VT26, a->text_x, base, SIDE_LABEL(i), strlen(SIDE_LABEL(i)), 5, RGBA(RED, 204), .5);
+        T(fb, FULL, f, a->text_x, base, SIDE_LABEL(i), foc ? 0xFFFFFF : act ? 0xFF5B63 : 0xF1EFE9, 255, .5);
         LR(h, foc ? "side-focus" : "side", a->icon_x, y, a->plate.x1, y + ph); LT(h, HT_NAV, i, a->plate.x0, y, a->plate.x1, y + ph);
     }
     if (!h->n) return;
@@ -161,7 +163,7 @@ static void sh_draw(home *h, framebuffer *fb) {
     { char t[400], fit[400]; upper(g->title, t, sizeof t); static const int TF[6] = { F_SILK25, F_SILKT23, F_SILKH22, F_SILKH20, F_SILKT19, F_SILKT16 };   /* .ftitle + homeFitText */
       int fid = fit_font(h, TF, 6, t, a->title.x1 - a->title.x0, .5); const font *f = &h->f[fid]; text_fit(f, t, a->title.x1 - a->title.x0, .5, fit, sizeof fit);
       int base = baseline_in(f, a->title.y0, f->px * 1.2); T(fb, FULL, f, a->title.x0, base + 2, fit, 0, 255, .5); T(fb, FULL, f, a->title.x0, base, fit, 0xFFFFFF, 255, .5); LRtext(h, "ftitle", f, a->title.x0, base, fit, strlen(fit), .5); }
-    { const char *K[5] = { "YEAR", "PLAYERS", "GENRE", "PUBLISHER", "DEVELOPER" }, *IK[5] = { "year", "players", "genre", "publisher", "developer" }; const char *V[5] = { g->year, g->players, g->genre, g->publisher, g->developer };
+    { const char *K[5] = { ccs_l10n("home.theme_shelf.fact_year"), ccs_l10n("home.theme_shelf.fact_players"), ccs_l10n("home.theme_shelf.fact_genre"), ccs_l10n("home.theme_shelf.fact_publisher"), ccs_l10n("home.theme_shelf.fact_developer") }, *IK[5] = { "year", "players", "genre", "publisher", "developer" }; const char *V[5] = { g->year, g->players, g->genre, g->publisher, g->developer };
       const font *f = &h->f[F_VT18]; int r = 0;
       for (int i = 0; i < 5 && r < 3; i++) { if (!V[i]) continue; box4 b = a->rows[r++]; int ch = b.y1 - b.y0 - 5, base = baseline_center(f, b.y0, ch);
           const image *ic = icon(h, IK[i], 24); if (ic) gfx_image(fb, FULL, ic, b.x0, b.y0, 255);
@@ -189,7 +191,7 @@ static void sh_input(home *h, button b) {
     if (h->nav.zone == Z_NAV) {   /* the sidebar (vertical) */
         if (b == B_UP && h->nav.nav > 0) h->nav.nav--; else if (b == B_DOWN && h->nav.nav < 5) h->nav.nav++;
         else if (b == B_RIGHT || b == B_B) h->nav.zone = home_section_zone(h);
-        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, SIDE_NAME[h->nav.nav]); }
+        else if (b == B_A) { if (h->nav.nav == 0) home_go_all(h); else if (h->nav.nav == 1) home_go_browse(h, -1); else not_yet(h, ccs_l10n(SIDE_NAME_KEY[h->nav.nav])); }
         return;
     }
     if (b == B_LEFT) { if (h->nav.sel > 0) h->nav.sel--; else { h->nav.zone = Z_NAV; h->nav.nav = home_active_nav(h); } }

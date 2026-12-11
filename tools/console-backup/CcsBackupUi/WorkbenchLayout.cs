@@ -74,14 +74,21 @@ namespace CcsBackup.Ui
     /// reviews, results and Help. None of them can be used as another.</summary>
     static class FileKinds
     {
-        public const string ConsoleBackup = "Console backup", ConsoleBackupWhat = "A complete copy of one console's built-in storage, made by Back Up Console (a .zip file). Restore puts it back on that same console.";
-        public const string ConsoleBackupFilter = "Console backups (*.zip)|*.zip";
-        public const string StudioBackup = "Classic Cart Studio backup", StudioBackupWhat = "A collection or full Studio backup made in the Classic Cart Studio app (a .ccs file), with its game files. It is not a console backup and is not used here.";
-        public const string GameSaves = "Game save file", GameSavesWhat = "A battery save converted from a backup for Classic Cart Studio's player, with a report beside it. The backup itself is never changed.";
-        public const string HomeDesign = "Shared HOME Design", HomeDesignWhat = "Pictures and appearance settings for CCS HOME, made in HOME Designer (a .ccshome file). No games, saves or console files.";
-        public const string Plan = "Shared Composition Plan", PlanWhat = "A plan from Console Composer (a .ccsplan file): the choices for a setup, with no game files, saves or private console details. It never changes a console by itself.";
-        public const string Package = "Private Restore Package", PackageWhat = "Built by Console Composer for one console (a .zip file): the files to put on that console. It holds your own files, so keep it private.";
+        public static string ConsoleBackup => L10n.Msg.T("workbench.layout.file_kind_console_backup");
+        public static string ConsoleBackupWhat => L10n.Msg.T("workbench.layout.file_kind_console_backup_what");
+        public static string StudioBackup => L10n.Msg.T("workbench.layout.file_kind_studio_backup");
+        public static string StudioBackupWhat => L10n.Msg.T("workbench.layout.file_kind_studio_backup_what");
+        public static string GameSaves => L10n.Msg.T("workbench.layout.file_kind_game_saves");
+        public static string GameSavesWhat => L10n.Msg.T("workbench.layout.file_kind_game_saves_what");
+        public static string HomeDesign => L10n.Msg.T("workbench.layout.file_kind_home_design");
+        public static string HomeDesignWhat => L10n.Msg.T("workbench.layout.file_kind_home_design_what");
+        public static string Plan => L10n.Msg.T("workbench.layout.file_kind_plan");
+        public static string PlanWhat => L10n.Msg.T("workbench.layout.file_kind_plan_what");
+        public static string Package => L10n.Msg.T("workbench.layout.file_kind_package");
+        public static string PackageWhat => L10n.Msg.T("workbench.layout.file_kind_package_what");
+        public static string ConsoleBackupFilter => L10n.Msg.T("workbench.layout.file_kind_console_backups_type") + "|*.zip";
     }
+
 
     public sealed partial class BackupWorkspace
     {
@@ -275,10 +282,10 @@ namespace CcsBackup.Ui
                 else if (it is UIElement u) { body.Children.Add(u); if (u is TextBlock tb) lines.Add(tb.Text); }
             }
             if (body.Children.Count == 0) return null;
-            if (lines.Count > 0) { var copy = B("Copy Details", "Btn.Ghost", () => { try { Clipboard.SetText(string.Join(Environment.NewLine, lines)); } catch (Exception) { } }); copy.Margin = new Thickness(0, 6, 0, 0); body.Children.Add(copy); }
+            if (lines.Count > 0) { var copy = B(L10n.Msg.T("workbench.layout.copy_details"), "Btn.Ghost", () => { try { Clipboard.SetText(string.Join(Environment.NewLine, lines)); } catch (Exception) { } }); copy.Margin = new Thickness(0, 6, 0, 0); body.Children.Add(copy); }
             var glyph = new TextBlock { Text = "", FontFamily = Res<FontFamily>("F.Icons"), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 10, 0), Foreground = Res<Brush>("B.Muted") };
-            var head = new System.Windows.Controls.Primitives.ToggleButton { Style = Res<Style>("Wb.Disclosure"), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { glyph, new TextBlock { Text = title ?? "Technical details", FontSize = Ty.Text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } } };
-            System.Windows.Automation.AutomationProperties.SetName(head, title ?? "Technical details");
+            var head = new System.Windows.Controls.Primitives.ToggleButton { Style = Res<Style>("Wb.Disclosure"), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { glyph, new TextBlock { Text = title ?? L10n.Msg.T("workbench.window_shared.technical_details"), FontSize = Ty.Text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } } };
+            System.Windows.Automation.AutomationProperties.SetName(head, title ?? L10n.Msg.T("workbench.window_shared.technical_details"));
             head.Checked += (s, e) => { body.Visibility = Visibility.Visible; glyph.Text = ""; };
             head.Unchecked += (s, e) => { body.Visibility = Visibility.Collapsed; glyph.Text = ""; };
             var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 8) }; sp.Children.Add(head); sp.Children.Add(body);

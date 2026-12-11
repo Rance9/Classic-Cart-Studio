@@ -33,7 +33,7 @@ namespace ClassicCartStudio
         string pendingLink; bool pendingUpdateCheck;
         readonly System.Collections.Generic.List<string[]> pendingActions = new System.Collections.Generic.List<string[]>();   // [kind, value] for the page: share, package, file
         int devtoolsPort;
-        internal string LastNavigation = "not yet";
+        internal string LastNavigation = L10n.Msg.T("studio.main_window_xaml.not_yet");
         DispatcherTimer blockTimer; int blockStep; bool hitLogged;
         CoreWebView2Environment wvEnv; PlayerBridge bridge; bool exitConfirmed;   // the Preview's game player and the close that asked first (F6)
         int openGen;   // the Preview's latest "embed-open"; an earlier one still waiting for the previous player is dropped
@@ -127,7 +127,7 @@ namespace ClassicCartStudio
         void UpdateMaxGlyph()
         {
             var max = WindowState == WindowState.Maximized;
-            maxBtn.Content = max ? "\uE923" : "\uE922"; maxBtn.ToolTip = max ? "Restore" : "Maximize";
+            maxBtn.Content = max ? "\uE923" : "\uE922"; maxBtn.ToolTip = max ? L10n.Msg.T("studio.main_window_xaml.restore") : L10n.Msg.T("studio.main_window_xaml.maximize");
             root.Margin = new Thickness(0);   // maximized, the client area is already exactly the work area (Native.CalcClientWithoutCaption)
         }
         void MenuBtn_Click(object s, RoutedEventArgs e) { menuPopup.IsOpen = !menuPopup.IsOpen; }
@@ -144,7 +144,7 @@ namespace ClassicCartStudio
         void Menu_DataFolder(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; try { Directory.CreateDirectory(App.DataRoot); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + App.DataRoot + "\"") { UseShellExecute = true }); } catch { } }
         void Menu_Diagnostics(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; App.Log("menu: diagnostics"); ShowDiagnostics(); }
         void Menu_Updates(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; if (backend.Ready) _ = web.CoreWebView2?.ExecuteScriptAsync("window.__ccsCheckUpdates&&window.__ccsCheckUpdates()"); else App.OpenExternal(App.UpdateUrl); }
-        void Menu_About(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; App.Log("menu: about"); try { new AboutWindow(this).ShowDialog(); } catch (Exception ex) { App.Log("about failed: " + ex); MessageDialog.Show(this, "About", "The About window could not open. Try again.", ex.Message); } }
+        void Menu_About(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; App.Log("menu: about"); try { new AboutWindow(this).ShowDialog(); } catch (Exception ex) { App.Log("about failed: " + ex); MessageDialog.Show(this, L10n.Msg.T("studio.main_window_xaml.about"), L10n.Msg.T("studio.main_window_xaml.about_window_could_not_open_try_again"), ex.Message); } }
         void Menu_Exit(object s, RoutedEventArgs e) { menuPopup.IsOpen = false; Close(); }
 
         // ---------------- loading state ----------------
@@ -165,11 +165,15 @@ namespace ClassicCartStudio
             if (loading.Visibility == Visibility.Visible) loadingText.Text = text;
             if (loadingPage && coreReady) { try { _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsLoading && window.__ccsLoading(" + App.JsString(text) + ")"); } catch { } }
         }
+        /// <summary>a page of this program (Loading.html, Recovery.html) with each element marked data-l10n="key" holding that message (the
+        /// English in the file is the message's source: tools/l10n/compose_window.py)</summary>
+        static string PageText(string html) => System.Text.RegularExpressions.Regex.Replace(html, "(<(\\w+)\\b[^>]*\\sdata-l10n=\"([a-z0-9_.]+)\"[^>]*>)(.*?)(</\\2>)",
+            m => m.Groups[1].Value + L10n.Msg.T(m.Groups[3].Value).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") + m.Groups[5].Value, System.Text.RegularExpressions.RegexOptions.Singleline);
         void ShowLoadingPage()
         {
             try
             {
-                string html; using (var s = typeof(MainWindow).Assembly.GetManifestResourceStream("Loading.html")) using (var r = new StreamReader(s, Encoding.UTF8)) html = r.ReadToEnd();
+                string html; using (var s = typeof(MainWindow).Assembly.GetManifestResourceStream("Loading.html")) using (var r = new StreamReader(s, Encoding.UTF8)) html = PageText(r.ReadToEnd());
                 loadingPage = true; web.CoreWebView2.NavigateToString(html);
             }
             catch (Exception e) { App.Log("loading page failed: " + e.Message); }
@@ -194,7 +198,7 @@ namespace ClassicCartStudio
             {
                 Directory.CreateDirectory(App.DataRoot);
                 App.Log("start " + App.Version + " args=" + string.Join(" ", startupArgs));
-                SetLoading("Starting…");
+                SetLoading(L10n.Msg.T("studio.main_window_xaml.starting"));
                 var opts = new CoreWebView2EnvironmentOptions();
                 var extra = App.Dev ? (Environment.GetEnvironmentVariable("CCS_BROWSER_ARGS") ?? "") : "";   // development experiments only
                 if (devtoolsPort > 0 || extra.Length > 0) opts.AdditionalBrowserArguments = ((devtoolsPort > 0 ? "--remote-debugging-port=" + devtoolsPort + " " : "") + extra).Trim();
@@ -211,10 +215,10 @@ namespace ClassicCartStudio
                 core.Settings.UserAgent = core.Settings.UserAgent + " ClassicCartStudio/" + App.Version;
                 core.NavigationStarting += OnNavigationStarting; core.NewWindowRequested += OnNewWindow; core.NavigationCompleted += OnNavigationCompleted;
                 core.WebMessageReceived += OnWebMessage; core.PermissionRequested += OnPermission;
-                core.ProcessFailed += (s, e) => { App.Log("webview process failed: " + e.ProcessFailedKind); ShowRecovery("Classic Cart Studio stopped responding.", "Part of the window closed unexpectedly. Choose Try Again to reload it; your collections are kept.", e.ProcessFailedKind.ToString()); };
+                core.ProcessFailed += (s, e) => { App.Log("webview process failed: " + e.ProcessFailedKind); ShowRecovery(L10n.Msg.T("studio.main_window_xaml.classic_cart_studio_stopped_responding"), L10n.Msg.T("studio.main_window_xaml.part_window_closed_unexpectedly_choose_try_again"), e.ProcessFailedKind.ToString()); };
                 coreReady = true;
                 ShowLoadingPage(); HideLoading();
-                SetLoading("Getting things ready…");
+                SetLoading(L10n.Msg.T("studio.main_window_xaml.getting_things_ready"));
                 // Start the backend first and give it a moment: a page that probes a port nobody listens on makes Chromium back off from
                 // that host for 10-60 s (measured), which would delay every later request. The page is told whether the backend is ready
                 // and otherwise waits for the host's signal instead of probing.
@@ -223,7 +227,7 @@ namespace ClassicCartStudio
                 var siteOnBackend = string.Equals(App.OriginOf(App.StartUrl), backend.Base, StringComparison.OrdinalIgnoreCase) || string.Equals(App.OriginOf(App.StartUrl), "http://localhost:" + backend.Port, StringComparison.OrdinalIgnoreCase);
                 if (siteOnBackend) await startTask; else await Task.WhenAny(startTask, Task.Delay(4000));
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(DesktopBootstrapScript(backend.Ready));
-                SetLoading("Loading Classic Cart Studio…");
+                SetLoading(L10n.Msg.T("studio.main_window_xaml.loading_classic_cart_studio"));
                 await Task.Delay(120);   // let the status text paint once before the site navigation replaces the page
                 LoadInterface("start", false);
             }
@@ -232,17 +236,17 @@ namespace ClassicCartStudio
             {
                 App.Log("webview init failed: " + e);
                 blockTimer?.Stop();
-                loadingText.Text = "The window could not start";
-                MessageDialog.Show(this, "Classic Cart Studio Could Not Start Its Window", "The part of Windows that shows Classic Cart Studio's window (the Microsoft Edge WebView2 Runtime) is installed, but it did not start. Close Classic Cart Studio and open it again. If it keeps happening, restart the computer, then run the Classic Cart Studio installer again to repair it. Your collections are not affected.", Runtime.Describe(e));
+                loadingText.Text = L10n.Msg.T("studio.main_window_xaml.window_could_not_start");
+                MessageDialog.Show(this, L10n.Msg.T("studio.main_window_xaml.classic_cart_studio_could_not_start_window"), L10n.Msg.T("studio.main_window_xaml.part_windows_shows_classic_cart_studios_window"), Runtime.Describe(e));
             }
         }
 
         // no usable WebView2 Runtime: Setup normally adds it (offline, from its own copy of Microsoft's installer); say so, nothing else
         void RuntimeMissing(Runtime.Found rt)
         {
-            blockTimer?.Stop(); loadingText.Text = "Microsoft Edge WebView2 Runtime needed";
-            var why = rt.Kind == "old" ? "The version on this computer (" + rt.Version + ") is too old; Classic Cart Studio needs " + Runtime.Minimum + " or later." : "It was not found on this computer.";
-            MessageDialog.Show(this, "Microsoft Edge WebView2 Runtime Needed", "Classic Cart Studio shows its window with the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft. " + why + " Run the Classic Cart Studio installer again: it adds the Runtime from its own copy, without an internet connection. Your collections are not affected.", rt.Detail + (rt.Seen.Count > 0 ? " | " + string.Join(" | ", rt.Seen) : ""));
+            blockTimer?.Stop(); loadingText.Text = L10n.Msg.T("studio.main_window_xaml.microsoft_edge_webview2_runtime_needed");
+            var why = rt.Kind == "old" ? L10n.Msg.T("studio.main_window_xaml.version_computer_too_old_classic_cart_studio", "version", rt.Version, "minimum", Runtime.Minimum) : L10n.Msg.T("studio.main_window_xaml.not_found_computer");
+            MessageDialog.Show(this, L10n.Msg.T("studio.main_window_xaml.microsoft_edge_webview2_runtime_needed_2"), L10n.Msg.T("studio.main_window_xaml.classic_cart_studio_shows_window_microsoft_edge", "why", why), rt.Detail + (rt.Seen.Count > 0 ? " | " + string.Join(" | ", rt.Seen) : ""));
         }
 
         // Only pages of the approved origin get the desktop session (token + port). Every other origin sees nothing.
@@ -280,7 +284,7 @@ namespace ClassicCartStudio
 
         void ShowBackendProblem()
         {
-            var retry = MessageDialog.Show(this, "Startup Problem", backend.LastError, null, "Try Again", "Continue Anyway");
+            var retry = MessageDialog.Show(this, L10n.Msg.T("studio.main_window_xaml.startup_problem"), backend.LastError, null, L10n.Msg.T("studio.main_window_xaml.try_again"), L10n.Msg.T("studio.main_window_xaml.continue_anyway"));
             if (retry) _ = Task.Run(() => StartBackend());
         }
 
@@ -299,7 +303,7 @@ namespace ClassicCartStudio
             var own = !SiteOnBackend || (OwnBackendRunning && await Task.Run(() => { var v = backend.Version(); return v != null && v.Value.Key && OwnBackendRunning; }));
             if (own) { waitingForOwnBackend = false; Navigate(); return; }
             waitingForOwnBackend = true; App.Log(why + ": this window's own backend is not running at its address; its page is not loaded");
-            ShowRecovery("Classic Cart Studio Cannot Start Yet", backend.ForeignOnPort ? backend.LastError : "Classic Cart Studio's background helper for this window is not running. Choose Try Again.", "");
+            ShowRecovery(L10n.Msg.T("studio.main_window_xaml.classic_cart_studio_cannot_start_yet"), backend.ForeignOnPort ? backend.LastError : L10n.Msg.T("studio.main_window_xaml.classic_cart_studios_background_helper_window"), "");
             if (startBackend && !backendStarting) _ = Task.Run(() => StartBackend());
         }
 
@@ -342,7 +346,7 @@ namespace ClassicCartStudio
             var src = web.CoreWebView2.Source ?? "";
             if (e.IsSuccess)
             {
-                if (!(src.StartsWith("about:") || src.StartsWith("data:"))) { LastNavigation = "loaded " + DateTime.Now.ToString("HH:mm:ss"); firstPageShown = true; }
+                if (!(src.StartsWith("about:") || src.StartsWith("data:"))) { LastNavigation = L10n.Msg.T("studio.main_window_xaml.loaded", "now", DateTime.Now.ToString("HH:mm:ss")); firstPageShown = true; }
                 HideLoading();
                 if (backend.Ready) _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsBackendReady && window.__ccsBackendReady()");
                 DeliverPendingLink(); return;
@@ -352,9 +356,9 @@ namespace ClassicCartStudio
             {   // a load the policy itself cut short (the external link was handed to the browser): the window keeps its page
                 App.Log("navigation cancelled by policy for " + src + " (no recovery screen)"); return;
             }
-            LastNavigation = "failed: " + e.WebErrorStatus + " at " + DateTime.Now.ToString("HH:mm:ss");
+            LastNavigation = L10n.Msg.T("studio.main_window_xaml.failed", "web_error_status", e.WebErrorStatus, "now", DateTime.Now.ToString("HH:mm:ss"));
             App.Log("navigation failed: " + e.WebErrorStatus + " for " + src);
-            ShowRecovery("Classic Cart Studio couldn't load its interface.", null, e.WebErrorStatus + " — " + src);
+            ShowRecovery(L10n.Msg.T("studio.main_window_xaml.classic_cart_studio_couldnt_load_interface"), null, e.WebErrorStatus + " — " + src);
         }
 
         void ShowRecovery(string title, string message, string details)
@@ -363,7 +367,7 @@ namespace ClassicCartStudio
             try
             {
                 string html;
-                using (var s = typeof(MainWindow).Assembly.GetManifestResourceStream("Recovery.html")) using (var r = new StreamReader(s, Encoding.UTF8)) html = r.ReadToEnd();
+                using (var s = typeof(MainWindow).Assembly.GetManifestResourceStream("Recovery.html")) using (var r = new StreamReader(s, Encoding.UTF8)) html = PageText(r.ReadToEnd());
                 web.CoreWebView2.NavigateToString(html);
                 var info = "{\"title\":" + JsonStr(title) + ",\"message\":" + JsonStr(message ?? "") + ",\"details\":" + JsonStr(details ?? "") + "}";
                 web.CoreWebView2.NavigationCompleted += (s2, e2) => { if (recoveryShown) _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsRecovery && window.__ccsRecovery(" + App.JsString(info) + ")"); };
@@ -497,8 +501,8 @@ namespace ClassicCartStudio
             foreach (var a in startupArgs) HandleLink(a);
         }
 
-        internal void ShowDiagnostics() { try { new DiagnosticsWindow(this).ShowDialog(); } catch (Exception ex) { App.Log("diagnostics failed: " + ex); MessageDialog.Show(this, "Diagnostics", "The Diagnostics window could not open. Try again.", ex.Message); } }
-        internal string WebViewRuntime() { var r = Runtime.Find(); return r.Kind == "default" ? r.Version : r.Kind == "folder" ? r.Version + " (from " + r.Folder + ")" : r.Kind == "old" ? "too old: " + r.Version : "not found"; }
+        internal void ShowDiagnostics() { try { new DiagnosticsWindow(this).ShowDialog(); } catch (Exception ex) { App.Log("diagnostics failed: " + ex); MessageDialog.Show(this, L10n.Msg.T("studio.main_window_xaml.diagnostics"), L10n.Msg.T("studio.main_window_xaml.diagnostics_window_could_not_open_try_again"), ex.Message); } }
+        internal string WebViewRuntime(out bool bad) { var r = Runtime.Find(); bad = r.Kind != "default" && r.Kind != "folder"; return r.Kind == "default" ? r.Version : r.Kind == "folder" ? L10n.Msg.T("studio.main_window_xaml.runtime_from_folder", "version", r.Version, "folder", r.Folder) : r.Kind == "old" ? L10n.Msg.T("studio.main_window_xaml.runtime_too_old", "version", r.Version) : L10n.Msg.T("studio.main_window_xaml.runtime_not_found"); }
         internal bool WebsiteShown => firstPageShown && !recoveryShown;
 
         // ---------------- placement ----------------
@@ -532,7 +536,7 @@ namespace ClassicCartStudio
                 var problem = WorkbenchLauncher.Open(startupArgs);
                 if (problem != null) { App.Log("console workbench: " + problem); MessageDialog.Show(this, "CCS Console Workbench", problem, WorkbenchLauncher.ExePath); }
             }
-            catch (Exception ex) { App.Log("console workbench failed: " + ex); MessageDialog.Show(this, "CCS Console Workbench", "CCS Console Workbench could not open. Try again. If it happens again, run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept.", ex.Message); }
+            catch (Exception ex) { App.Log("console workbench failed: " + ex); MessageDialog.Show(this, "CCS Console Workbench", L10n.Msg.T("studio.main_window_xaml.ccs_console_workbench_could_not_open_try_again"), ex.Message); }
         }
 
         void OnClosingWindow(object sender, System.ComponentModel.CancelEventArgs e)
@@ -548,7 +552,7 @@ namespace ClassicCartStudio
             if (!exitConfirmed && OtherPlayerOpen())
             {
                 e.Cancel = true;
-                Dispatcher.BeginInvoke(new Action(() => { if (PlayerBridge.Ask(this, "Close Classic Cart Studio?", "A game window from Classic Cart Studio is open. Closing Classic Cart Studio closes it too: it writes the game's own cartridge save and ends. Anything you have not saved to a save slot is lost.", "Keep Studio Open", "Close Studio")) { exitConfirmed = true; Close(); } }));
+                Dispatcher.BeginInvoke(new Action(() => { if (PlayerBridge.Ask(this, L10n.Msg.T("studio.window_shared.close_classic_cart_studio"), L10n.Msg.T("studio.main_window_xaml.game_window_classic_cart_studio_open_closing"), L10n.Msg.T("studio.window_shared.keep_studio_open"), L10n.Msg.T("studio.window_shared.close_studio"))) { exitConfirmed = true; Close(); } }));
                 return;
             }
             closing = true; SavePlacement();

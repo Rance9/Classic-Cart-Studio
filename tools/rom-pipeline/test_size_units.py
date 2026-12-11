@@ -39,7 +39,7 @@ def main():
     ok("page_and_backend_agree_on_400_sizes", pm == [cp.fmt_size(n) for n in many], [(n, a, cp.fmt_size(n)) for n, a in zip(many, pm) if a != cp.fmt_size(n)][:5])
     # ---- install sizes and the storage estimate ----
     inst = open(os.path.join(HERE, "studio", "install.js"), encoding="utf-8").read()
-    ok("install_sizes_use_the_decimal_formatter", re.search(r"function fmtB\(n\)\{ return n==null\?'unknown':fmt\(n\); \}", inst) and "/=1024" not in inst)
+    ok("install_sizes_use_the_decimal_formatter", re.search(r"function fmtB\(n\)\{ return n==null\?CCSL10N\.t\('studio\.studio_install\.size_unknown_short'\):fmt\(n\); \}", inst) and "/=1024" not in inst)
     b = open(os.path.join(HERE, "build_html.py"), encoding="utf-8").read()
     m = re.search(r"const mibToMb=x=>Number\(x\)\*1048576/1e6;", b)
     r = subprocess.run(["node", "-e", "const mibToMb=x=>Number(x)*1048576/1e6; const fmtMb=x=>mibToMb(x).toLocaleString('en-US',{maximumFractionDigits:1})+' MB'; console.log(fmtMb(300))"], capture_output=True, text=True)

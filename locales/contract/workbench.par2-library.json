@@ -1,0 +1,1239 @@
+{
+ "messages": {
+  "workbench.par2_library.already_exist": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: parity files already there"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Parity files named {name}.*par2 already exist there; nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.already_intact": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: nothing to rebuild"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file is already intact; no rebuilt copy was needed or written.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.both_needed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: missing paths"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The protected file and a parity file name ending in .par2 are both needed, as full paths.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.busy": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a second parity task"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Another parity task is running in this window; try again when it has finished.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.cannot_open": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a file could not be opened"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Could not open {name} for reading only: {error}.",
+   "placeholders": {
+    "error": {
+     "fills": "Windows' description of the error",
+     "type": "text"
+    },
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.check_memory": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: out of memory while checking"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Not enough memory to check the file against its parity.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.check_stopped": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a check was stopped"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Stopped before the check was finished.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.check_unfinished": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a check stopped"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Checking against the parity did not finish ({detail}).",
+   "placeholders": {
+    "detail": {
+     "fills": "the parity library's own last line (English, as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.damaged_not_repairable": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a check found more damage than the parity can rebuild"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "{damaged} of {blocks} blocks are damaged and only {recovery} intact recovery blocks remain; this parity cannot rebuild the file.",
+   "placeholders": {
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "damaged": {
+     "fills": "the damaged block count, as the library writes it",
+     "type": "number"
+    },
+    "recovery": {
+     "fills": "the intact recovery blocks, as the library writes them",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.damaged_repairable": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a check found damage the parity can rebuild"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "{damaged} of {blocks} blocks are damaged; the {recovery} intact recovery blocks are enough to rebuild them into a new file.",
+   "placeholders": {
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "damaged": {
+     "fills": "the damaged block count, as the library writes it",
+     "type": "number"
+    },
+    "recovery": {
+     "fills": "the intact recovery blocks, as the library writes them",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.data_path_empty": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: no protected file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The protected file's path is empty.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.intact": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a check found the file intact"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file is intact: all {blocks} blocks match the parity ({recovery} recovery blocks intact).",
+   "placeholders": {
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "recovery": {
+     "fills": "the intact recovery blocks, as the library writes them",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.library_stopped": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the library failed"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity library stopped unexpectedly.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.library_stopped_nothing_kept": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the library failed during a rebuild"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity library stopped unexpectedly; nothing was kept.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.made_files": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the parity was made in several volume files"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Parity made: {recovery} recovery blocks ({percent}%) for {blocks} blocks of {block_bytes} bytes, in {files} volume files and an index; {size} in all.",
+   "placeholders": {
+    "block_bytes": {
+     "fills": "the block size in bytes",
+     "type": "number"
+    },
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "files": {
+     "fills": "the number of volume files",
+     "type": "number"
+    },
+    "percent": {
+     "fills": "the redundancy in percent",
+     "type": "number"
+    },
+    "recovery": {
+     "fills": "the intact recovery blocks, as the library writes them",
+     "type": "number"
+    },
+    "size": {
+     "fills": "the parity files' size in decimal units (as the library writes it)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.made_one_file": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the parity was made in one volume file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Parity made: {recovery} recovery blocks ({percent}%) for {blocks} blocks of {block_bytes} bytes, in {files} volume file and an index; {size} in all.",
+   "placeholders": {
+    "block_bytes": {
+     "fills": "the block size in bytes",
+     "type": "number"
+    },
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "files": {
+     "fills": "the number of volume files",
+     "type": "number"
+    },
+    "percent": {
+     "fills": "the redundancy in percent",
+     "type": "number"
+    },
+    "recovery": {
+     "fills": "the intact recovery blocks, as the library writes them",
+     "type": "number"
+    },
+    "size": {
+     "fills": "the parity files' size in decimal units (as the library writes it)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.make_memory": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: out of memory while making"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Not enough memory to make the parity.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.make_stopped": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: making the parity was stopped"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Stopped before the parity was finished; no parity files were kept.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.not_made": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: making the parity failed"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity could not be made ({detail}).",
+   "placeholders": {
+    "detail": {
+     "fills": "the parity library's own last line (English, as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.not_rebuilt": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the rebuild failed"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file could not be rebuilt ({detail}); nothing was kept.",
+   "placeholders": {
+    "detail": {
+     "fills": "the parity library's own last line (English, as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.other_name": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the parity names another file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity describes a file named \"{expected}\", not \"{actual}\". Keep the protected file's name as it was when the parity was made.",
+   "placeholders": {
+    "actual": {
+     "fills": "the protected file's name",
+     "type": "path"
+    },
+    "expected": {
+     "fills": "the file name the parity records",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.par2_path": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a wrong parity path"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity file must be a full path ending in .par2.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.parity_folder_missing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: no parity folder"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The folder for the parity files does not exist.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.parity_missing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the parity file is gone"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity file {name} is missing.",
+   "placeholders": {
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.protected_missing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the protected file is gone"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The protected file {name} is missing.",
+   "placeholders": {
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.protects_files": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a parity set made for more than one file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "This parity protects {count} files; the Workbench protects one file per parity set.",
+   "placeholders": {
+    "count": {
+     "fills": "the number of files the parity protects",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuild_memory": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: out of memory while rebuilding"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Not enough memory to rebuild the file.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuild_stopped": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a rebuild was stopped"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Stopped before the rebuild was finished; nothing was kept and the original was not changed.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_exists": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the rebuilt file's name is taken"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The rebuilt file {name} already exists; choose a new name. Nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_folder_missing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: no folder for the rebuilt file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The folder for the rebuilt file does not exist.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_many": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: several damaged blocks were rebuilt"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Rebuilt {damaged} damaged blocks of {blocks} into the new file {name}, which matches the parity. The damaged original was not changed.",
+   "placeholders": {
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "damaged": {
+     "fills": "the damaged block count, as the library writes it",
+     "type": "number"
+    },
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_must_be_new": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the rebuilt file would replace the original"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The rebuilt file must be a new file.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_not_checked": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the rebuilt file failed its check"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The rebuilt file did not check out against the parity ({detail}); nothing was kept.",
+   "placeholders": {
+    "detail": {
+     "fills": "the parity library's own last line (English, as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_not_named": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the rebuilt file could not be named"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The rebuilt file could not be named {name}: {error}; nothing was kept.",
+   "placeholders": {
+    "error": {
+     "fills": "Windows' description of the error",
+     "type": "text"
+    },
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_one": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: one damaged block was rebuilt"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Rebuilt {damaged} damaged block of {blocks} into the new file {name}, which matches the parity. The damaged original was not changed.",
+   "placeholders": {
+    "blocks": {
+     "fills": "the file's block count, as the library writes it",
+     "type": "number"
+    },
+    "damaged": {
+     "fills": "the damaged block count, as the library writes it",
+     "type": "number"
+    },
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.rebuilt_path": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: no rebuilt-file path"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "A full path for the rebuilt file is needed.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.redundancy": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a wrong redundancy"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Redundancy must be between 1% and 100%.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.same_folder": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: parity in another folder"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity files must be made in the same folder as the file they protect.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.to_protect_empty": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: an empty file"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file to protect is empty.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.to_protect_missing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the file to protect is gone"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file to protect, {name}, is missing.",
+   "placeholders": {
+    "name": {
+     "fills": "a file name",
+     "type": "path"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.too_large": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: a file too large"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The file is too large for one parity set.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.unusable": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: the parity files are unreadable"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "The parity files could not be read well enough to check the file ({detail}).",
+   "placeholders": {
+    "detail": {
+     "fills": "the parity library's own last line (English, as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.volumes_max": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: too many volume files"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "At most 32 parity volume files.",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.par2_library.working_folder": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "parity library (par2_abi.cpp, in the Workbench and Classic Cart Studio for Windows)",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/native-host/src/par2_abi.cpp",
+     "when": "writes it: no working folder"
+    },
+    {
+     "product": "CCS Console Workbench and Classic Cart Studio for Windows",
+     "screen": "Backup Repair and parity results",
+     "source": "tools/console-backup/CcsBackup/Repair/Par2Native.cs",
+     "when": "reads the library's report and shows it in this program's words (Msg.Reason)"
+    }
+   ],
+   "en": "Could not make a working folder beside the rebuilt file: {error}.",
+   "placeholders": {
+    "error": {
+     "fills": "Windows' description of the error",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "workbench",
+ "part": "par2-library",
+ "schema": "ccs-messages-contract/1"
+}

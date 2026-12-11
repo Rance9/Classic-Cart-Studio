@@ -96,12 +96,13 @@ class T(unittest.TestCase):
             for c in calls: self.assertIn(c, t, f)
         js = platform_js(); self.assertNotIn("__PLATFORM__", js); self.assertNotIn("localStorage", js); self.assertNotIn("location", js)
         # the page is one script: a name declared here and again in another part would silently replace one of them
-        mine = re.findall(r"^function\s+([A-Za-z_$][\w$]*)", open(os.path.join(STUDIO, "platform-ids.js"), encoding="utf-8").read(), re.M)
+        noblock = lambda t: re.sub(r"/\* ccs-l10n:begin \*/.*?/\* ccs-l10n:end \*/", "", t, flags=re.S)   # a generated message block keeps its names inside its own closure
+        mine = re.findall(r"^function\s+([A-Za-z_$][\w$]*)", noblock(open(os.path.join(STUDIO, "platform-ids.js"), encoding="utf-8").read()), re.M)
         self.assertGreaterEqual(len(mine), 10)
         clash = []
         for f in sorted(os.listdir(STUDIO)):
             if not f.endswith(".js") or f == "platform-ids.js": continue
-            t = open(os.path.join(STUDIO, f), encoding="utf-8").read()
+            t = noblock(open(os.path.join(STUDIO, f), encoding="utf-8").read())
             clash += [f"{n} in {f}" for n in mine if re.search(r"\bfunction\s+%s\b|\b(?:const|let|var|class)\s+%s\b|,\s*%s\s*=[^=]" % (n, n, n), t)]
         self.assertEqual(clash, [], "a platform-ids.js name is declared again in another part of the page")
 

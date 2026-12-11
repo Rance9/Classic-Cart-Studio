@@ -58,36 +58,36 @@ namespace CcsBackup.Compose
         /// <summary>writes the compiled design into dir (created; it must not exist or be empty), then reads every file back</summary>
         public void WriteTo(string dir)
         {
-            if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any()) throw new IOException("the folder for the compiled design is not empty: " + dir);
+            if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any()) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.folder_for_the_compiled_design_is", "dir", dir));
             foreach (var f in Manifest)
             {
                 var p = Path.Combine(dir, f.Name.Replace('/', Path.DirectorySeparatorChar)); Directory.CreateDirectory(Path.GetDirectoryName(p));
                 using (var s = new FileStream(p, FileMode.CreateNew, FileAccess.Write)) { var b = Files[f.Name]; s.Write(b, 0, b.Length); s.Flush(true); }
             }
             var back = Read(dir);
-            if (back.Id != Id) throw new IOException("the compiled design did not read back the same");
+            if (back.Id != Id) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_did_not_read_back"));
         }
 
         /// <summary>a compiled design folder, every file checked against design.json (size and SHA-256) and nothing else in it</summary>
         public static CompiledDesign Read(string dir)
         {
             var jp = Path.Combine(dir, JsonName);
-            if (!File.Exists(jp) || new FileInfo(jp).Length > 2000000) throw new ComposeException("compiled.missing", "This is not a compiled HOME design (no design.json).");
-            var jb = File.ReadAllBytes(jp); var doc = StrictJson.ParseObject(jb, new JsonLimits { MaxBytes = 2000000, MaxDepth = 16, MaxValues = 400000, MaxString = 4000 }, "The compiled design");
-            if (doc["schema"] as string != Schema && doc["schema"] as string != Schema2) throw new ComposeException("compiled.schema", "This compiled HOME design is not " + Schema + " or " + Schema2 + ".");
+            if (!File.Exists(jp) || new FileInfo(jp).Length > 2000000) throw new ComposeException("compiled.missing", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.this_is_not_a_compiled_home"));
+            var jb = File.ReadAllBytes(jp); var doc = StrictJson.ParseObject(jb, new JsonLimits { MaxBytes = 2000000, MaxDepth = 16, MaxValues = 400000, MaxString = 4000 }, "compiled_design");
+            if (doc["schema"] as string != Schema && doc["schema"] as string != Schema2) throw new ComposeException("compiled.schema", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.this_compiled_home_design_is_not", "schema", Schema, "schema2", Schema2));
             var files = new Dictionary<string, byte[]> { [JsonName] = jb }; var man = new List<CompiledFile> { new CompiledFile { Name = JsonName, Sha256 = Sha.Of(jb), Bytes = jb.Length } };
             foreach (var f in (doc["files"] as List<object> ?? new List<object>()).OfType<JObj>())
             {
                 string name = f["name"] as string, sha = f["sha256"] as string;
-                if (name == null || !System.Text.RegularExpressions.Regex.IsMatch(name, "^img/[0-9a-f]{64}\\.(png|jpg)$") || !name.Contains(sha ?? "-")) throw new ComposeException("compiled.file", "The compiled design lists a picture wrongly.");
+                if (name == null || !System.Text.RegularExpressions.Regex.IsMatch(name, "^img/[0-9a-f]{64}\\.(png|jpg)$") || !name.Contains(sha ?? "-")) throw new ComposeException("compiled.file", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_lists_a_picture_wrongly"));
                 var p = Path.Combine(dir, "img", name.Substring(4));
-                if (!File.Exists(p)) throw new ComposeException("compiled.missing", "The compiled design's picture " + name + " is missing.");
+                if (!File.Exists(p)) throw new ComposeException("compiled.missing", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_s_picture_is_missing", "name", name));
                 var b = File.ReadAllBytes(p);
-                if (b.LongLength != Doc.Int(f["bytes"]) || Sha.Of(b) != sha) throw new ComposeException("compiled.changed", "The compiled design's picture " + name + " is not the one design.json names (changed or damaged).");
+                if (b.LongLength != Doc.Int(f["bytes"]) || Sha.Of(b) != sha) throw new ComposeException("compiled.changed", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_s_picture_is_not", "name", name));
                 files[name] = b; man.Add(new CompiledFile { Name = name, Sha256 = sha, Bytes = b.LongLength });
             }
             var extra = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Select(p => p.Substring(dir.TrimEnd('\\', '/').Length + 1).Replace('\\', '/')).Where(n => !files.ContainsKey(n)).ToList();
-            if (extra.Count > 0) throw new ComposeException("compiled.extra", "The compiled design's folder holds a file it does not list (" + Display.Line(extra[0], 60) + ").");
+            if (extra.Count > 0) throw new ComposeException("compiled.extra", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_s_folder_holds_a", "extra", Display.Line(extra[0], 60)));
             var src = doc["source"] as JObj;
             return new CompiledDesign
             {
@@ -115,10 +115,10 @@ namespace CcsBackup.Compose
                 if (r.IsPlaceholder)
                 {
                     if (placeholders != null && placeholders.TryGetValue(r.Placeholder, out var gid) && gid != null && ids.Contains(gid)) return gid;
-                    cd.LeftOut.Add(where + ": " + r.DisplayName + " (not matched to one of this console's games)"); return null;
+                    cd.LeftOut.Add(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.not_matched_to_one_of_this", "where", where, "display_name", r.DisplayName)); return null;
                 }
                 if (byCatalog.TryGetValue(r.Catalog, out var id)) return id;
-                cd.LeftOut.Add(where + ": " + r.DisplayName + " (not on this console)"); return null;
+                cd.LeftOut.Add(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.not_on_this_console", "where", where, "display_name", r.DisplayName)); return null;
             }
             var images = design.Images; var used = new SortedSet<string>(StringComparer.Ordinal);
             var listed = (doc["images"] as List<object> ?? new List<object>()).OfType<JObj>().ToDictionary(x => x["sha256"] as string, x => x);
@@ -130,7 +130,7 @@ namespace CcsBackup.Compose
             var slots = new JObj();
             foreach (var s in DesignProfile.SlotIds) { var sha = design.ImageFor(s); if (sha != null) slots[s] = Pic(sha); }
             foreach (var s in DesignProfile.SlotIds.Where(x => design.ImageFor(x) != null && !DesignProfile.ThemeDraws(design.BaseTheme, x)))
-                cd.NotShown.Add("the " + DesignProfile.Slots[s].Text + " (" + DesignProfile.ThemeName(design.BaseTheme) + " has no such picture place)");
+                cd.NotShown.Add(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.has_no_such_picture_place", "slots", DesignProfile.Slots[s].Text, "theme_name", DesignProfile.ThemeName(design.BaseTheme)));
             var ap = doc["appearance"] as JObj; var a = new JObj();
             if (ap != null)
             {
@@ -166,20 +166,20 @@ namespace CcsBackup.Compose
                 foreach (var f in ordered)
                 {
                     var gl = new List<object>(); var seen = new HashSet<string>();
-                    foreach (var r in (f["games"] as List<object> ?? new List<object>()).OfType<JObj>().Select(GameRef.Of)) { var id = Resolve(r, "folder \"" + f["name"] + "\""); if (id != null && seen.Add(id)) gl.Add(id); }
+                    foreach (var r in (f["games"] as List<object> ?? new List<object>()).OfType<JObj>().Select(GameRef.Of)) { var id = Resolve(r, global::CcsBackup.L10n.Msg.T("workbench.design_compiler.folder", "name", f["name"])); if (id != null && seen.Add(id)) gl.Add(id); }
                     fl.Add(new JObj { { "id", f["id"] }, { "name", f["name"] }, { "parent", f["parent"] is string ps && fIndex.TryGetValue(ps, out var pi) ? (long)pi : -1L }, { "art", Pic(f["art"] as string) }, { "games", gl } });
                 }
                 outFolders = fl;
             }
             var order = design.Order; object outOrder = null;
-            if (order.Count > 0) { var ol = new List<object>(); var seen = new HashSet<string>(); foreach (var r in order) { var id = Resolve(r, "the game order"); if (id != null && seen.Add(id)) ol.Add(id); } outOrder = ol; }
+            if (order.Count > 0) { var ol = new List<object>(); var seen = new HashSet<string>(); foreach (var r in order) { var id = Resolve(r, global::CcsBackup.L10n.Msg.T("workbench.design_compiler.game_order")); if (id != null && seen.Add(id)) ol.Add(id); } outOrder = ol; }
             var ms = doc["map_shortcuts"] as List<object>;
             var outMap = new List<object> { -1L, -1L };
             if (outFolders != null && ms != null) for (int k = 0; k < 2 && k < ms.Count; k++) if (ms[k] is string sid && fIndex.TryGetValue(sid, out var fi)) outMap[k] = (long)fi;
             var st = doc["settings"] as JObj; var outSettings = new JObj();
             if (st?["reduced_motion"] is bool rm) outSettings["reduced_motion"] = rm;
             if (st?["music"] is bool mu) outSettings["music"] = mu;
-            if (st?["hints"] is bool hi && !hi) cd.NotShown.Add("hiding the controller hints (the console HOME always shows them: the controller can focus them)");
+            if (st?["hints"] is bool hi && !hi) cd.NotShown.Add(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.hiding_the_controller_hints_the_console"));
             var su = doc["startup"] as JObj; var outStartup = new JObj { { "mode", su?["mode"] as string ?? "random" } };
             if (su?["mode"] as string == "builtin") outStartup["builtin"] = su["builtin"];
             if (su?["mode"] as string == "image") outStartup["image"] = Pic(su["image"] as string);
@@ -194,14 +194,14 @@ namespace CcsBackup.Compose
             // the control groups the design moves in its base theme (in the HOME's order): their places; the theme's own size each
             var regions = new List<object>(); var cr = design.ControlRegions;
             foreach (var u in DesignProfile.UiOrder) if (cr.TryGetValue(u, out var rg)) regions.Add(new JObj { { "ui", u }, { "x", rg["x"] }, { "y", rg["y"] }, { "w", rg["w"] }, { "h", rg["h"] } });
-            if (cr.Values.Any(r => r.Has("focus") || r.Has("hit"))) cd.NotShown.Add("a moved region's own focus position and pointer area (the controller's order and the pointer areas are the HOME's own, and move with their group)");
+            if (cr.Values.Any(r => r.Has("focus") || r.Has("hit"))) cd.NotShown.Add(global::CcsBackup.L10n.Msg.T("workbench.design_compiler.moved_region_s_own_focus_position"));
             if (regions.Count > 0) outDoc["schema"] = CompiledDesign.Schema2;
             var budget = design.Budget();
             outDoc["files"] = files; outDoc["slots"] = slots; outDoc["appearance"] = a; outDoc["layers"] = layers; if (regions.Count > 0) outDoc["regions"] = regions; outDoc["folders"] = outFolders; outDoc["order"] = outOrder;
             outDoc["map_shortcuts"] = outMap; outDoc["settings"] = outSettings; outDoc["startup"] = outStartup;
             outDoc["budget"] = new JObj { { "decoded_bytes", budget.DecodeWorkBytes }, { "peak_bytes", budget.PeakDecodedBytes }, { "file_bytes", fileBytes.Values.Sum(b => (long)b.Length) } };
             var jb = Json.Bytes(outDoc);
-            if (jb.Length > 2000000) throw new ComposeException("compiled.size", "The compiled design is larger than the console HOME reads (2 MB of settings).");
+            if (jb.Length > 2000000) throw new ComposeException("compiled.size", global::CcsBackup.L10n.Msg.T("workbench.design_compiler.compiled_design_is_larger_than_the"));
             fileBytes[CompiledDesign.JsonName] = jb;
             var man = new List<CompiledFile> { new CompiledFile { Name = CompiledDesign.JsonName, Sha256 = Sha.Of(jb), Bytes = jb.Length } };
             man.AddRange(fileBytes.Where(kv => kv.Key != CompiledDesign.JsonName).OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => new CompiledFile { Name = kv.Key, Sha256 = Sha.Of(kv.Value), Bytes = kv.Value.Length }));

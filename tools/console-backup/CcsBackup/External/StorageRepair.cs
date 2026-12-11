@@ -51,7 +51,7 @@ namespace CcsBackup.External
             {
                 var z = new ZipReader(f.S, ExternalFormat.Allowed, false, ExternalFormat.Limits);
                 foreach (var e in z.Entries) f.At[e.Name] = new Located { Name = e.Name, HeaderOffset = e.HeaderOffset, DataOffset = e.DataOffset, CompressedSize = e.CompressedSize, Size = e.Size, Method = e.Method, Crc = e.Crc, Flags = e.Flags, Header = z.LocalHeaderBytes(e), Zip64Local = e.Zip64Local };
-                f.IndexIntact = true; f.LocatedBy = "the file's table of contents (its ZIP index)";
+                f.IndexIntact = true; f.LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_s_table_of_contents_its");
             }
             catch (Exception ex) when (ex is ZipFormatException || ex is IOException) { f.IndexProblem = ex.Message; f.Walk(); }
             f.ReadRecords();
@@ -86,17 +86,17 @@ namespace CcsBackup.External
                 At[name] = L; pos = L.DataEnd;
                 if (name == ExternalFormat.ManifestName) break;
             }
-            LocatedBy = "a walk through the part headers from the start of the file";
+            LocatedBy = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.walk_through_the_part_headers_from");
         }
 
         internal byte[] Content(Located L, out string why)
         {
             why = null;
-            if (L.CompressedSize > Json.MaxText * 2L || L.Size > Json.MaxText) { why = "it is larger than its kind can be"; return null; }
-            var raw = ReadUpTo(L.DataOffset, L.CompressedSize); if (raw.Length != L.CompressedSize) { why = "the file ends inside it"; return null; }
+            if (L.CompressedSize > Json.MaxText * 2L || L.Size > Json.MaxText) { why = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_is_larger_than_its_kind"); return null; }
+            var raw = ReadUpTo(L.DataOffset, L.CompressedSize); if (raw.Length != L.CompressedSize) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_ends_inside_it"); return null; }
             byte[] b = raw;
-            if (L.Method == 8) { try { using (var d = new DeflateStream(new MemoryStream(raw), CompressionMode.Decompress)) { var m = new MemoryStream(); d.CopyTo(m); b = m.ToArray(); } } catch (InvalidDataException) { why = "it cannot be unpacked"; return null; } }
-            var c = new Crc32(); c.Update(b, 0, b.Length); if (b.Length != L.Size || c.Value != L.Crc) { why = "it is damaged (its CRC-32 does not match)"; return null; }
+            if (L.Method == 8) { try { using (var d = new DeflateStream(new MemoryStream(raw), CompressionMode.Decompress)) { var m = new MemoryStream(); d.CopyTo(m); b = m.ToArray(); } } catch (InvalidDataException) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_cannot_be_unpacked"); return null; } }
+            var c = new Crc32(); c.Update(b, 0, b.Length); if (b.Length != L.Size || c.Value != L.Crc) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_damaged_its_crc_32"); return null; }
             return b;
         }
 
@@ -105,14 +105,14 @@ namespace CcsBackup.External
             if (At.TryGetValue(ExternalFormat.ManifestName, out var me))
             {
                 var b = Content(me, out var why);
-                if (b == null) ManifestProblem = "the manifest cannot be used: " + why;
+                if (b == null) ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.manifest_cannot_be_used", "why", why);
                 else
                 {
-                    try { var m = Json.Parse(new UTF8Encoding(false, true).GetString(b)); if (m.S("format") == ExternalFormat.Format && m.S("schema") == ExternalFormat.Schema) { Manifest = m; ManifestRaw = ReadUpTo(me.DataOffset, me.CompressedSize); ManifestHeader = me.Header; } else ManifestProblem = "the manifest is not a USB and SD backup's"; }
-                    catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is DecoderFallbackException) { ManifestProblem = "the manifest is not readable"; }
+                    try { var m = Json.Parse(new UTF8Encoding(false, true).GetString(b)); if (m.S("format") == ExternalFormat.Format && m.S("schema") == ExternalFormat.Schema) { Manifest = m; ManifestRaw = ReadUpTo(me.DataOffset, me.CompressedSize); ManifestHeader = me.Header; } else ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.manifest_is_not_a_usb_and"); }
+                    catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is DecoderFallbackException) { ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.manifest_is_not_readable"); }
                 }
             }
-            else ManifestProblem = "the manifest (the list of contents at the end of the file) was not found";
+            else ManifestProblem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.manifest_the_list_of_contents_at");
             foreach (var kv in At.Where(x => ExternalFormat.IsMap(x.Key)))
             {
                 var b = Content(kv.Value, out _); if (b == null) continue;
@@ -152,22 +152,22 @@ namespace CcsBackup.External
         {
             var t = new StorageRecords();
             var ids = copies.Select(c => c.BackupId).Where(x => x != null).Distinct().ToList();
-            if (ids.Count == 0) { t.Problem = "No trustworthy list of this backup's contents survives in the files given: " + string.Join(" ", copies.Select(c => c.Label + ": " + (c.ManifestProblem ?? "no readable map") + ".")); return t; }
-            if (ids.Count > 1) { t.Problem = "The files given are not copies of one backup (they name different backups). Nothing was used."; return t; }
+            if (ids.Count == 0) { t.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.no_trustworthy_list_of_this_backup", "list", string.Join(" ", copies.Select(c => c.Label + ": " + (c.ManifestProblem ?? global::CcsBackup.L10n.Msg.T("workbench.storage_repair.no_readable_map")) + "."))); return t; }
+            if (ids.Count > 1) { t.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.files_given_are_not_copies_of"); return t; }
             t.BackupId = ids[0];
             var mans = copies.Where(c => c.Manifest != null).ToList();
-            if (mans.Select(c => Hex.Of(SHA256.Create().ComputeHash(c.ManifestRaw))).Distinct().Count() > 1) { t.Problem = "The copies' manifests differ, so they are not copies of one backup (or one was altered). Nothing was used."; return t; }
+            if (mans.Select(c => Hex.Of(SHA256.Create().ComputeHash(c.ManifestRaw))).Distinct().Count() > 1) { t.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.copies_manifests_differ_so_they_are"); return t; }
             if (mans.Count > 0) { t.Manifest = mans[0].Manifest; t.ManifestFrom = mans[0]; }
             foreach (var c in copies)
                 foreach (var kv in c.Maps)
                 {
                     if (kv.Value.BackupId != t.BackupId) continue;
-                    if (t.Maps.TryGetValue(kv.Key, out var have)) { if (!have.bytes.SequenceEqual(c.MapBytes[kv.Key])) { t.Problem = "Two copies of map " + kv.Key + " differ. Nothing was used."; return t; } continue; }
+                    if (t.Maps.TryGetValue(kv.Key, out var have)) { if (!have.bytes.SequenceEqual(c.MapBytes[kv.Key])) { t.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.two_copies_of_map_differ_nothing", "key", kv.Key.ToString()); return t; } continue; }
                     t.Maps[kv.Key] = (c.MapBytes[kv.Key], kv.Value);
                 }
             if (t.Manifest != null)
                 foreach (var l in t.Listings)
-                    if (t.Maps.TryGetValue((int)l.L("map"), out var m)) using (var h = SHA256.Create()) if (Hex.Of(h.ComputeHash(m.bytes)) != l.S("sha256")) { t.Problem = "A map does not match the checksum the manifest recorded for it. Nothing was used."; return t; }
+                    if (t.Maps.TryGetValue((int)l.L("map"), out var m)) using (var h = SHA256.Create()) if (Hex.Of(h.ComputeHash(m.bytes)) != l.S("sha256")) { t.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.map_does_not_match_the_checksum"); return t; }
             foreach (var m in t.Maps.OrderBy(x => x.Key)) t.Members.AddRange(m.Value.map.Members);
             var first = t.Maps.Values.Select(x => x.map).FirstOrDefault(); if (first != null) { t.DosTime = first.DosTime; t.DosDate = first.DosDate; }
             return t;
@@ -181,8 +181,8 @@ namespace CcsBackup.External
         // ------------------------------------------------------------------ recovery data and the second copy (the shared code)
         public static ParityResult Protect(string backup, int percent, Action<string, long, long> progress = null, Func<bool> cancelled = null)
         {
-            if (!ExternalFormat.Is(backup)) return new ParityResult { Text = "This file is not a USB and SD backup." };
-            if (cancelled != null && cancelled()) return new ParityResult { Text = "Canceled; no recovery data was made." };
+            if (!ExternalFormat.Is(backup)) return new ParityResult { Text = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.this_file_is_not_a_usb") };
+            if (cancelled != null && cancelled()) return new ParityResult { Text = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.canceled_no_recovery_data_was_made") };
             return Parity.Protect(backup, percent, progress, CancellationToken.None);
         }
         public static ParityResult CheckParity(string backup, Action<string, long, long> progress = null) => Parity.Check(backup, progress);
@@ -197,7 +197,7 @@ namespace CcsBackup.External
         public static RepairResult Rebuild(IList<string> copies, IList<string> donors, string outputFolder, RepairOptions opt = null)
         {
             opt = opt ?? new RepairOptions();
-            var rep = new RepairReport("storage-repair", "Repair a damaged USB and SD backup"); var res = new RepairResult { Report = rep };
+            var rep = new RepairReport("storage-repair", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.repair_a_damaged_usb_and_sd")); var res = new RepairResult { Report = rep };
             var files = new List<StorageFile>(); var dons = new List<StorageFile>(); string partial = null;
             var before = new Dictionary<string, (long, DateTime)>(StringComparer.OrdinalIgnoreCase);
             RepairResult End(string outcome, string summary)
@@ -205,53 +205,53 @@ namespace CcsBackup.External
                 rep.Outcome = res.Outcome = outcome; rep.Summary = summary; rep.FinishedUtc = DateTime.UtcNow;
                 foreach (var f in files.Concat(dons)) f.Dispose();
                 foreach (var kv in before) { var fi = new FileInfo(kv.Key); rep.Originals.Add(new JObj { { "file", kv.Key }, { "unchanged", fi.Exists && fi.Length == kv.Value.Item1 && fi.LastWriteTimeUtc == kv.Value.Item2 } }); }
-                if (partial != null && File.Exists(partial)) { try { File.Delete(partial); } catch (IOException ex) { rep.Errors.Add("The unfinished file could not be removed: " + ex.Message); } }
+                if (partial != null && File.Exists(partial)) { try { File.Delete(partial); } catch (IOException ex) { rep.Errors.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.unfinished_file_could_not_be_removed", "error", ex.Message)); } }
                 if (opt.SaveReport && outcome != "canceled" && outputFolder != null && copies?.Count > 0)
                     try { (res.ReportJson, res.ReportText) = rep.Save(outputFolder, System.IO.Path.GetFileNameWithoutExtension(copies[0]) + " (repair report " + DateTime.Now.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture) + ")"); }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add("The report could not be saved: " + ex.Message); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.report_could_not_be_saved", "error", ex.Message)); }
                 return res;
             }
             try
             {
-                if (copies == null || copies.Count == 0) return End("refused", "No backup file was given.");
+                if (copies == null || copies.Count == 0) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_backup_file_was_given"));
                 var all = copies.Concat(donors ?? new string[0]).Select(System.IO.Path.GetFullPath).ToList();
-                if (all.Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count) return End("refused", "The same file was given twice.");
-                foreach (var p in all) if (!File.Exists(p)) return End("refused", "The file " + p + " was not found.");
-                if (string.IsNullOrEmpty(outputFolder)) return End("refused", "No folder was chosen for the repaired backup.");
+                if (all.Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.same_file_was_given_twice"));
+                foreach (var p in all) if (!File.Exists(p)) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_was_not_found", "file", p));
+                if (string.IsNullOrEmpty(outputFolder)) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_folder_was_chosen_for_the"));
                 Directory.CreateDirectory(outputFolder);
                 foreach (var p in all) { var fi = new FileInfo(p); before[p] = (fi.Length, fi.LastWriteTimeUtc); }
-                for (int i = 0; i < copies.Count; i++) files.Add(StorageFile.Open(copies[i], i == 0 ? "the damaged backup file" : "its copy " + System.IO.Path.GetFileName(copies[i])));
+                for (int i = 0; i < copies.Count; i++) files.Add(StorageFile.Open(copies[i], i == 0 ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.damaged_backup_file") : global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_copy", "file", System.IO.Path.GetFileName(copies[i]))));
                 var t = StorageRecords.Build(files);
                 rep.Original = Identity(files[0], t);
                 foreach (var f in files.Skip(1)) rep.Others.Add(Identity(f, t));
-                if (t.Problem != null) { rep.Lost("the whole backup", t.Problem); return End(t.BackupId == null ? "not-repaired" : "refused", t.Problem); }
+                if (t.Problem != null) { rep.Lost(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.whole_backup"), t.Problem); return End(t.BackupId == null ? "not-repaired" : "refused", t.Problem); }
                 {
-                    var v0 = StorageVerifier.Verify(files[0].Path, null, opt.Cancelled, (d, n) => opt.Say("examine", "Checking the backup file...", d, n));
-                    if (v0.Ok) return End("not-needed", "The backup file is not damaged: it passes its full check, every part and every file list matching its records. Nothing was written.");
+                    var v0 = StorageVerifier.Verify(files[0].Path, null, opt.Cancelled, (d, n) => opt.Say("examine", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file"), d, n));
+                    if (v0.Ok) return End("not-needed", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup_file_is_not_damaged_it"));
                 }
-                if (t.Manifest == null) { rep.Lost("the manifest", "it is damaged or missing in every file given, and its exact bytes are recorded nowhere else"); rep.Notes.Add("Salvage can still export every file whose recorded checksum survives."); return End("not-repaired", "The backup could not be repaired: its manifest (the list of contents at the end of the file) is damaged in every file given. Nothing was written."); }
+                if (t.Manifest == null) { rep.Lost(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.manifest"), global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_is_damaged_or_missing_in")); rep.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.salvage_can_still_export_every_file")); return End("not-repaired", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup_could_not_be_repaired_its")); }
                 var keys = files[0].SourceKeys;
                 foreach (var d in donors ?? new string[0])
                 {
-                    var df = StorageFile.Open(d, "another backup (" + System.IO.Path.GetFileName(d) + ")");
-                    if (df.Manifest == null) { rep.Skip(df.Label, "its own manifest is not readable, so it cannot be shown to be of the same storage"); df.Dispose(); continue; }
-                    if (df.BackupId == t.BackupId) df.Label = "another copy of the same backup (" + System.IO.Path.GetFileName(d) + ")";
-                    else if (!df.SourceKeys.Overlaps(keys)) { rep.Skip(df.Label, "it is a backup of other storage; pieces are only ever taken from backups of the same USB drive, SD card or drive image"); df.Dispose(); continue; }
+                    var df = StorageFile.Open(d, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.another_backup", "file", System.IO.Path.GetFileName(d)));
+                    if (df.Manifest == null) { rep.Skip(df.Label, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_own_manifest_is_not_readable")); df.Dispose(); continue; }
+                    if (df.BackupId == t.BackupId) df.Label = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.another_copy_of_the_same_backup", "file", System.IO.Path.GetFileName(d));
+                    else if (!df.SourceKeys.Overlaps(keys)) { rep.Skip(df.Label, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_is_a_backup_of_other")); df.Dispose(); continue; }
                     dons.Add(df);
                 }
-                rep.Methods.Add("The backup's own records were used: its manifest and its maps (each map's own check, and its checksum in the manifest).");
-                rep.Methods.Add("Each 1,048,576-byte piece was taken only from a file where it has exactly its recorded SHA-256: the damaged file, a copy of it, or another backup of the same storage.");
+                rep.Methods.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup_s_own_records_were_used"));
+                rep.Methods.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.each_1_048_576_byte_piece"));
                 // which maps are missing in every file given
                 foreach (var l in t.Listings.Where(l => !l.B("copy")))
-                    if (!t.Maps.ContainsKey((int)l.L("map"))) rep.Lost("map " + l.L("map") + " (the records of part of the backup)", "it and its copy are damaged in every file given");
-                if (rep.Unrecoverable.Count > 0) return End("not-repaired", "The backup could not be repaired: some of its records are damaged in every file given. Nothing was written. Salvage can export what still matches.");
+                    if (!t.Maps.ContainsKey((int)l.L("map"))) rep.Lost(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.map_the_records_of_part_of", "map", (l.L("map")).ToString()), global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_and_its_copy_are_damaged"));
+                if (rep.Unrecoverable.Count > 0) return End("not-repaired", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup_could_not_be_repaired_some"));
                 // every piece's sources: the copies at the recorded places, then donors' pieces by checksum
                 long total = files.Concat(dons).Sum(f => f.Length), seen = 0;
                 var have = new Dictionary<string, (StorageFile f, long off)>(StringComparer.Ordinal);
                 foreach (var d in dons)
                     foreach (var L in d.At.Values.Where(x => ExternalFormat.IsPayload(x.Name)))
                     {
-                        var ps = d.Pieces(L.DataOffset, L.CompressedSize, opt.Cancelled); seen += L.CompressedSize; opt.Say("examine", "Checking " + d.Label + "...", seen, total);
+                        var ps = d.Pieces(L.DataOffset, L.CompressedSize, opt.Cancelled); seen += L.CompressedSize; opt.Say("examine", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking", "label", d.Label), seen, total);
                         for (int i = 0; i < ps.Length; i++) if (ps[i] != null) { long len = Math.Min(ExternalFormat.ChunkSize, L.CompressedSize - (long)i * ExternalFormat.ChunkSize); var key = ps[i] + ":" + len; if (!have.ContainsKey(key)) have[key] = (d, L.DataOffset + (long)i * ExternalFormat.ChunkSize); }
                     }
                 var parts = new List<Part>(); var entries = new List<ZipEntryInfo>(); long pos = 0; int fromDonor = 0, fromCopies = 0;
@@ -261,7 +261,7 @@ namespace CcsBackup.External
                 foreach (var x in layout)
                 {
                     if (opt.Cancelled()) throw new OperationCanceledException();
-                    if (x.HeaderOffset != pos) { rep.Lost(x.kind == "map" ? x.l.S("path") : x.m.Path, "its recorded place cannot be reproduced"); break; }
+                    if (x.HeaderOffset != pos) { rep.Lost(x.kind == "map" ? x.l.S("path") : x.m.Path, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_recorded_place_cannot_be_reproduced")); break; }
                     if (x.kind == "map")
                     {
                         var (bytes, _) = t.Maps[(int)x.l.L("map")]; var crc = new Crc32(); crc.Update(bytes, 0, bytes.Length);
@@ -271,7 +271,7 @@ namespace CcsBackup.External
                     }
                     var m = x.m; var hb = FromHex(m.LocalHeader);
                     var me = new ZipEntryInfo { Name = m.Path, Method = (ushort)m.Method, Crc = m.Crc, Size = m.Size, CompressedSize = m.CompressedSize, Flags = 0x0800, ExternalAttributes = ZipWriter.UnixRegular0644, MadeBy = ZipWriter.WriterMadeBy, Zip64Local = true, HeaderOffset = pos, DataOffset = pos + hb.Length };
-                    if (me.DataOffset != m.DataOffset) { rep.Lost(m.Path, "its recorded header does not fit its recorded place"); break; }
+                    if (me.DataOffset != m.DataOffset) { rep.Lost(m.Path, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_recorded_header_does_not_fit")); break; }
                     parts.Add(new Part { Name = m.Path, Literal = hb }); entries.Add(me);
                     for (int i = 0; i < m.Chunks.Count; i++)
                     {
@@ -279,11 +279,11 @@ namespace CcsBackup.External
                         Part p = null;
                         foreach (var f in files)
                         {
-                            if (!copyPieces.TryGetValue((f, m.Path), out var ps)) { ps = f.Pieces(m.DataOffset, m.CompressedSize, opt.Cancelled); copyPieces[(f, m.Path)] = ps; seen += m.CompressedSize; opt.Say("examine", "Checking the damaged backup...", seen, total); }
+                            if (!copyPieces.TryGetValue((f, m.Path), out var ps)) { ps = f.Pieces(m.DataOffset, m.CompressedSize, opt.Cancelled); copyPieces[(f, m.Path)] = ps; seen += m.CompressedSize; opt.Say("examine", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.checking_the_damaged_backup"), seen, total); }
                             if (i < ps.Length && ps[i] == m.Chunks[i]) { p = new Part { Name = m.Path, From = f, Offset = m.DataOffset + off, Length = len, Expect = m.Chunks[i] }; if (f != files[0]) fromCopies++; break; }
                         }
                         if (p == null && have.TryGetValue(m.Chunks[i] + ":" + len, out var dh)) { p = new Part { Name = m.Path, From = dh.f, Offset = dh.off, Length = len, Expect = m.Chunks[i] }; fromDonor++; }
-                        if (p == null) { rep.Lost(m.Path + ", piece " + (i + 1) + " of " + m.Chunks.Count, "no file given holds this piece with its recorded checksum", m.DataOffset + off, m.DataOffset + off + len); continue; }
+                        if (p == null) { rep.Lost(m.Path + ", piece " + (i + 1) + " of " + m.Chunks.Count, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.no_file_given_holds_this_piece"), m.DataOffset + off, m.DataOffset + off + len); continue; }
                         parts.Add(p);
                     }
                     foreach (var f in files) copyPieces.Remove((f, m.Path));
@@ -291,8 +291,8 @@ namespace CcsBackup.External
                 }
                 if (rep.Unrecoverable.Count > 0)
                 {
-                    rep.Notes.Add("No file was made: a backup missing any piece is never offered as a backup. Salvage can export every file whose recorded checksum still matches.");
-                    return End("not-repaired", "The backup could not be repaired: " + rep.Unrecoverable.Count + " " + (rep.Unrecoverable.Count == 1 ? "piece has" : "pieces have") + " no source with its recorded checksum. Nothing was written.");
+                    rep.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.no_file_was_made_a_backup"));
+                    return End("not-repaired", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup_could_not_be_repaired_pieces", "unrecoverable_count", rep.Unrecoverable.Count.ToString()));
                 }
                 // the manifest, as it is in a copy where it is intact
                 var mf = t.ManifestFrom; var mh = mf.ManifestHeader; var mraw = mf.ManifestRaw;
@@ -312,41 +312,41 @@ namespace CcsBackup.External
                         using (var sha = FastHash.Sha256())
                         {
                             p.From.S.Position = p.Offset; long left = p.Length;
-                            while (left > 0) { int n = p.From.S.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new RepairException(p.From.Label + " ended early while it was read"); sha.TransformBlock(buf, 0, n, null, 0); o.Write(buf, 0, n); left -= n; done += n; opt.Say("write", "Writing the repaired backup...", done, length); }
+                            while (left > 0) { int n = p.From.S.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new RepairException(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.ended_early_while_it_was_read", "label", p.From.Label)); sha.TransformBlock(buf, 0, n, null, 0); o.Write(buf, 0, n); left -= n; done += n; opt.Say("write", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.writing_the_repaired_backup"), done, length); }
                             sha.TransformFinalBlock(new byte[0], 0, 0);
-                            if (Hex.Of(sha.Hash) != p.Expect) throw new RepairException(p.From.Label + " changed while it was read (" + p.Name + "); nothing was kept");
+                            if (Hex.Of(sha.Hash) != p.Expect) throw new RepairException(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.changed_while_it_was_read_nothing", "label", p.From.Label, "name", p.Name));
                         }
                     }
-                    if (o.Position != length) throw new RepairException("the repaired file came out at an unexpected size");
+                    if (o.Position != length) throw new RepairException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.repaired_file_came_out_at_an"));
                     ZipWriter.WriteDirectory(o, entries, t.DosTime, t.DosDate, true); Durable.Flush(o);
                 }
-                opt.Say("verify", "Checking the repaired backup...");
-                var v = StorageVerifier.Verify(partial, t.Members.ToDictionary(m => m.Path, m => m.Sha256), opt.Cancelled, (d, n) => opt.Say("verify", "Checking the repaired backup...", d, n));
-                if (!v.Ok) { rep.Errors.AddRange(v.Problems); return End("failed", "The repaired file did not pass the full check, so it was deleted: " + v.Problems[0]); }
+                opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_repaired_backup"));
+                var v = StorageVerifier.Verify(partial, t.Members.ToDictionary(m => m.Path, m => m.Sha256), opt.Cancelled, (d, n) => opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_repaired_backup"), d, n));
+                if (!v.Ok) { rep.Errors.AddRange(v.Problems); return End("failed", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.repaired_file_did_not_pass_the", "problems", v.Problems[0])); }
                 var final = partial.Substring(0, partial.Length - ".partial".Length);
                 Durable.Publish(partial, final); partial = null; res.OutputPath = final; res.RestorePoint = true;
                 bool? identical = opt.RecordedSha256 == null ? (bool?)null : v.ArchiveSha256 == opt.RecordedSha256;
-                if (fromCopies > 0) rep.Repair("pieces of the backup", fromCopies + " piece(s) taken from its other copies, each with its recorded checksum");
-                if (fromDonor > 0) rep.Repair("pieces of the backup", fromDonor + " piece(s) taken from other backups of the same storage, where those bytes have exactly this backup's recorded checksum");
-                if (!files[0].IndexIntact) rep.Repair("the table of contents (ZIP index)", "written again by Workbench's ZIP rules from the recorded places of every part");
+                if (fromCopies > 0) rep.Repair(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.pieces_of_the_backup"), global::CcsBackup.L10n.Msg.T("workbench.storage_repair.piece_s_taken_from_its_other", "from_copies", fromCopies));
+                if (fromDonor > 0) rep.Repair(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.pieces_of_the_backup"), global::CcsBackup.L10n.Msg.T("workbench.storage_repair.piece_s_taken_from_other_backups", "from_donor", fromDonor));
+                if (!files[0].IndexIntact) rep.Repair(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.table_of_contents_zip_index"), global::CcsBackup.L10n.Msg.T("workbench.storage_repair.written_again_by_workbench_s_zip"));
                 rep.Output = new JObj { { "path", final }, { "bytes", v.Bytes }, { "sha256", v.ArchiveSha256 }, { "backup_id", t.BackupId }, { "identical_to_original", identical },
-                    { "checked", "It passed the full check from scratch: every part, every piece and every file list against the backup's records." },
-                    { "container", identical == true ? "It is byte-for-byte the original backup file: its SHA-256 equals the one recorded when it was made." : "Every part matches its recorded checksum; it is a new file with its own identity" + (identical == false ? " (its SHA-256 differs from the original file's)." : ".") } };
-                rep.Unknowns.Add("What damaged the original file: a repair reads files; it cannot tell the cause.");
-                rep.Notes.Add("The damaged file is unchanged and still damaged. The new file is a separate backup file.");
-                return End("repaired", "A repaired backup file was made and passed the full check: " + System.IO.Path.GetFileName(final) + ".");
+                    { "checked", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_passed_the_full_check_from") },
+                    { "container", identical == true ? global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_is_byte_for_byte_the") : global::CcsBackup.L10n.Msg.T("workbench.storage_repair.every_part_matches_its_recorded_checksum", "identical", (identical == false ? "yes" : "no")) } };
+                rep.Unknowns.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.what_damaged_the_original_file_a"));
+                rep.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.damaged_file_is_unchanged_and_still"));
+                return End("repaired", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.repaired_backup_file_was_made_and", "file", System.IO.Path.GetFileName(final)));
             }
-            catch (OperationCanceledException) { rep.Canceled = true; return End("canceled", "Canceled. Nothing was kept, and the files that were read are unchanged."); }
+            catch (OperationCanceledException) { rep.Canceled = true; return End("canceled", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.canceled_nothing_was_kept_and_the")); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is RepairException)
-            { rep.Errors.Add(ex.Message); return End("failed", "The repair stopped: " + ex.Message + ". Nothing was kept, and the files that were read were not changed."); }
+            { rep.Errors.Add(ex.Message); return End("failed", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.repair_stopped_nothing_was_kept_and", "error", ex.Message)); }
         }
 
         static byte[] FromHex(string h) { var b = new byte[h.Length / 2]; for (int i = 0; i < b.Length; i++) b[i] = Convert.ToByte(h.Substring(2 * i, 2), 16); return b; }
 
         static JObj Identity(StorageFile f, StorageRecords t) => new JObj
         {
-            { "role", "storage backup" }, { "label", f.Label }, { "file", System.IO.Path.GetFileName(f.Path) }, { "folder", System.IO.Path.GetDirectoryName(f.Path) }, { "bytes", f.Length },
-            { "backup_id", f.BackupId ?? t?.BackupId }, { "located_by", f.LocatedBy }, { "condition", (f.IndexIntact ? "its table of contents (ZIP index) is intact" : "its table of contents is damaged (" + f.IndexProblem + "); its parts were found through " + f.LocatedBy) + (f.Manifest == null ? "; " + f.ManifestProblem : "") },
+            { "role", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.storage_backup") }, { "label", f.Label }, { "file", System.IO.Path.GetFileName(f.Path) }, { "folder", System.IO.Path.GetDirectoryName(f.Path) }, { "bytes", f.Length },
+            { "backup_id", f.BackupId ?? t?.BackupId }, { "located_by", f.LocatedBy }, { "condition", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_table_of_contents_is_damaged", "form", (f.IndexIntact ? "yes" : "no") + "_" + (f.Manifest == null ? "yes" : "no"), "index_problem", !(f.IndexIntact) ? (object)(f.IndexProblem) : null, "located_by", !(f.IndexIntact) ? (object)(f.LocatedBy) : null, "manifest_problem", (f.Manifest == null) ? (object)(f.ManifestProblem) : null) },
         };
 
         // ------------------------------------------------------------------ salvage
@@ -356,7 +356,7 @@ namespace CcsBackup.External
         /// export; what cannot be checked is listed with the reason. Reads only. Dispose the files afterwards (Export does).</summary>
         public static (List<SalvageFile> files, List<string> notes, List<StorageFile> open, StorageRecords records) Survey(IList<string> copies, Func<bool> cancelled = null)
         {
-            var open = copies.Select((p, i) => StorageFile.Open(p, i == 0 ? "the damaged backup file" : "copy " + (i + 1))).ToList();
+            var open = copies.Select((p, i) => StorageFile.Open(p, i == 0 ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.damaged_backup_file") : "copy " + (i + 1))).ToList();
             var t = StorageRecords.Build(open); var notes = new List<string>(); var list = new List<SalvageFile>();
             if (t.Problem != null) { notes.Add(t.Problem); return (list, notes, open, t); }
             // a member read piece by piece from the first file where each piece matches (else not readable)
@@ -377,38 +377,38 @@ namespace CcsBackup.External
             PatchedMember Patched(MapMember m) { if (!patchedCache.TryGetValue(m.Path, out var x)) patchedCache[m.Path] = x = new PatchedMember(m, open); return x; }
             foreach (var m in t.Members.Where(x => x.Path.Contains("/inventory/")))
             {
-                var b = Member(m); if (b == null) { notes.Add("The list " + m.Path + " is damaged in every file given, so the files it describes cannot be checked."); continue; }
-                Dictionary<string, object> d; try { d = Json.Parse(new UTF8Encoding(false, true).GetString(b)); } catch (Exception) { notes.Add("The list " + m.Path + " is not readable."); continue; }
+                var b = Member(m); if (b == null) { notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.list_is_damaged_in_every_file", "path", m.Path)); continue; }
+                Dictionary<string, object> d; try { d = Json.Parse(new UTF8Encoding(false, true).GetString(b)); } catch (Exception) { notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.list_is_not_readable", "path", m.Path)); continue; }
                 var src = d.S("source");
                 foreach (var r in (d.A("entries") ?? new List<object>()).OfType<Dictionary<string, object>>().Where(x => x.S("type") == "file"))
                 {
                     var sf = new SalvageFile { Source = src, Path = r.S("path"), Size = r.L("size"), Sha256 = r.S("sha256") };
                     if (!StorageVerifier.SafePath(sf.Path)) continue;
-                    if (r.S("state") != "ok") { sf.Status = "not-exportable"; sf.Trust = "it was not copied unchanged when the backup was made (" + (r.S("problem") ?? r.S("state")) + ")"; list.Add(sf); continue; }
+                    if (r.S("state") != "ok") { sf.Status = "not-exportable"; sf.Trust = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_was_not_copied_unchanged_when", "problem", r.S("problem") ?? r.S("state")); list.Add(sf); continue; }
                     var pm = t.Find(r.S("member")); long off = r.L("offset");
-                    if (pm == null || off < 0 || off + sf.Size > pm.Size || pm.Method != 0) { sf.Status = "not-found"; sf.Trust = "its place in the backup is not recorded"; list.Add(sf); continue; }
+                    if (pm == null || off < 0 || off + sf.Size > pm.Size || pm.Method != 0) { sf.Status = "not-found"; sf.Trust = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_place_in_the_backup_is"); list.Add(sf); continue; }
                     sf.Copy = sink => { var s = Patched(pm); s.Position = off; var h = new HashingSink(sink, null, cancelled); Streams.Copy(s, h, sf.Size, cancelled); h.Finish(); return h.Sha256 == sf.Sha256; };
-                    sf.Status = "check"; sf.Trust = "its SHA-256 recorded in the backup's list (" + m.Path + "), whose own checksum is in the backup's map";
+                    sf.Status = "check"; sf.Trust = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_sha_256_recorded_in_the", "path", m.Path);
                     list.Add(sf);
                 }
             }
             foreach (var lm in t.Members.Where(x => x.Path.EndsWith("/index/layout.json", StringComparison.Ordinal)))
             {
                 var src = ExternalFormat.SourceOf(lm.Path); var b = Member(lm);
-                if (b == null) { notes.Add("The layout record of the drive image " + src + " is damaged, so its files cannot be read."); continue; }
+                if (b == null) { notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.layout_record_of_the_drive_image", "src", src)); continue; }
                 var lay = Json.Parse(new UTF8Encoding(false, true).GetString(b)); long R = lay.L("region_size"), bytes = lay.L("bytes");
                 var regs = Enumerable.Range(1, (int)lay.L("regions")).Select(i => t.Find(ExternalFormat.Region(src, i))).ToList();
-                if (regs.Any(x => x == null)) { notes.Add("The drive image " + src + " is missing region records."); continue; }
+                if (regs.Any(x => x == null)) { notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.drive_image_is_missing_region_records", "src", src)); continue; }
                 PatchedRegions patched = null;
                 foreach (var im in t.Members.Where(x => ExternalFormat.SourceOf(x.Path) == src && x.Path.Contains("/index/files-")))
                 {
-                    var ib = Member(im); if (ib == null) { notes.Add("The index " + im.Path + " is damaged in every file given."); continue; }
+                    var ib = Member(im); if (ib == null) { notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.index_is_damaged_in_every_file", "path", im.Path)); continue; }
                     var d = Json.Parse(new UTF8Encoding(false, true).GetString(ib));
                     foreach (var r in (d.A("entries") ?? new List<object>()).OfType<Dictionary<string, object>>().Where(x => x.S("type") == "file"))
                     {
                         var sf = new SalvageFile { Source = src, Path = "/partition " + r.L("partition") + r.S("path"), Size = r.L("size"), Sha256 = r.S("sha256") };
                         if (!StorageVerifier.SafePath(r.S("path"))) continue;
-                        if (r.S("problem") != null || sf.Sha256 == null) { sf.Status = "not-exportable"; sf.Trust = "it could not be read when the backup was made"; list.Add(sf); continue; }
+                        if (r.S("problem") != null || sf.Sha256 == null) { sf.Status = "not-exportable"; sf.Trust = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read_when"); list.Add(sf); continue; }
                         var ext = (r.A("extents") ?? new List<object>()).Select(x => ((IEnumerable<object>)x).Select(Convert.ToInt64).ToArray()).ToList();
                         sf.Copy = sink =>
                         {
@@ -420,7 +420,7 @@ namespace CcsBackup.External
                                 h.Finish(); return h.Sha256 == sf.Sha256;
                             }
                         };
-                        sf.Status = "check"; sf.Trust = "its SHA-256 recorded in the backup's index (" + im.Path + "), read from the drive image's regions";
+                        sf.Status = "check"; sf.Trust = global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_sha_256_recorded_in_the_backup_s", "path", im.Path);
                         list.Add(sf);
                     }
                 }
@@ -433,14 +433,14 @@ namespace CcsBackup.External
         public static RepairResult Salvage(IList<string> copies, string outputParent, RepairOptions opt = null)
         {
             opt = opt ?? new RepairOptions();
-            var rep = new RepairReport("storage-salvage", "Export what can still be trusted from a damaged USB and SD backup"); var res = new RepairResult { Report = rep };
+            var rep = new RepairReport("storage-salvage", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.export_what_can_still_be_trusted")); var res = new RepairResult { Report = rep };
             string folder = null;
             var (files, notes, open, t) = Survey(copies, opt.Cancelled);
             try
             {
                 foreach (var n in notes) rep.Notes.Add(n);
-                if (t.Problem != null) { rep.Lost("the whole backup", t.Problem); return Done("not-repaired", "Nothing can be exported: " + t.Problem); }
-                if (string.IsNullOrEmpty(outputParent)) return Done("refused", "No folder was chosen for the exported files.");
+                if (t.Problem != null) { rep.Lost(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.whole_backup"), t.Problem); return Done("not-repaired", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_can_be_exported", "problem", t.Problem)); }
+                if (string.IsNullOrEmpty(outputParent)) return Done("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_folder_was_chosen_for_the_exported_files"));
                 Directory.CreateDirectory(outputParent);
                 var stem = System.IO.Path.GetFileNameWithoutExtension(copies[0]) + " (salvaged files " + DateTime.Now.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture) + ")";
                 for (int i = 1; i < 1000 && folder == null; i++) { var c = System.IO.Path.Combine(outputParent, stem + (i == 1 ? "" : " (" + i + ")")); if (!Directory.Exists(c) && !File.Exists(c)) folder = c; }
@@ -451,25 +451,25 @@ namespace CcsBackup.External
                     if (opt.Cancelled()) throw new OperationCanceledException();
                     if (f.Copy == null) { rep.Lost(f.Source + f.Path, f.Status.Replace('-', ' ') + ": " + f.Trust); continue; }
                     var dest = System.IO.Path.Combine(new[] { folder, f.Source }.Concat(f.Path.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).Select(x => Words.Component(x))).ToArray());
-                    if (!System.IO.Path.GetFullPath(dest).StartsWith(System.IO.Path.GetFullPath(folder) + "\\", StringComparison.OrdinalIgnoreCase)) { rep.Lost(f.Path, "its name would land outside the export folder"); continue; }
+                    if (!System.IO.Path.GetFullPath(dest).StartsWith(System.IO.Path.GetFullPath(folder) + "\\", StringComparison.OrdinalIgnoreCase)) { rep.Lost(f.Path, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_name_would_land_outside_the")); continue; }
                     for (int n = 2; File.Exists(NativeFiles.Long(dest)) || File.Exists(NativeFiles.Long(dest + ".partial")); n++) dest = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(dest), System.IO.Path.GetFileNameWithoutExtension(dest) + " (" + n + ")" + System.IO.Path.GetExtension(dest));
                     bool match; string ioProblem = null; var tmp = NativeFiles.Long(dest + ".partial");   // long paths: a deep folder of a drive stays exportable
                     try { Directory.CreateDirectory(NativeFiles.Long(System.IO.Path.GetDirectoryName(dest))); using (var o = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)) { match = f.Copy(o); o.Flush(true); } }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { match = false; ioProblem = ex.Message; }
-                    if (!match) { try { File.Delete(tmp); } catch (Exception) { } f.Status = ioProblem != null ? "not-written" : "damaged"; rep.Lost(f.Source + f.Path, ioProblem != null ? "it could not be written to the export folder (" + ioProblem.TrimEnd('.') + ")" : "its bytes in the files given do not match the checksum its list recorded"); continue; }
+                    if (!match) { try { File.Delete(tmp); } catch (Exception) { } f.Status = ioProblem != null ? "not-written" : "damaged"; rep.Lost(f.Source + f.Path, ioProblem != null ? global::CcsBackup.L10n.Msg.T("workbench.storage_repair.it_could_not_be_written_to", "io_problem", ioProblem.TrimEnd('.')) : global::CcsBackup.L10n.Msg.T("workbench.storage_repair.its_bytes_in_the_files_given")); continue; }
                     Durable.Publish(tmp, NativeFiles.Long(dest)); f.ExportedTo = dest; f.Status = "verified"; ok++; bytes += f.Size;
-                    rep.Region(f.Source + f.Path, "the backup", 0, f.Size, f.Trust);
+                    rep.Region(f.Source + f.Path, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.backup"), 0, f.Size, f.Trust);
                 }
-                rep.Notes.Add("This folder is not a backup and cannot be restored as one. The backup file is unchanged and is still damaged.");
-                rep.Output = new JObj { { "path", folder }, { "bytes", bytes }, { "items", (long)ok }, { "checked", "Every exported file matched its recorded SHA-256 when it was written." } };
-                return Done("salvaged", ok + " file(s) (" + Units.Gb(bytes) + ") were exported to " + System.IO.Path.GetFileName(folder) + ". " + rep.Unrecoverable.Count + " could not be recovered. The backup itself stays damaged.");
+                rep.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.this_folder_is_not_a_backup"));
+                rep.Output = new JObj { { "path", folder }, { "bytes", bytes }, { "items", (long)ok }, { "checked", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.every_exported_file_matched_its_recorded") } };
+                return Done("salvaged", global::CcsBackup.L10n.Msg.T("workbench.storage_repair.file_s_were_exported_to_could", "value", ok, "size", Units.Gb(bytes), "file", System.IO.Path.GetFileName(folder), "unrecoverable_count", rep.Unrecoverable.Count));
             }
-            catch (OperationCanceledException) { rep.Canceled = true; if (folder != null) try { Directory.Delete(folder, true); } catch (IOException) { } res.OutputPath = null; return Done("canceled", "Canceled. The unfinished folder was removed; the backup is unchanged."); }
+            catch (OperationCanceledException) { rep.Canceled = true; if (folder != null) try { Directory.Delete(folder, true); } catch (IOException) { } res.OutputPath = null; return Done("canceled", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.canceled_the_unfinished_folder_was_removed")); }
             finally { foreach (var f in open) f.Dispose(); }
             RepairResult Done(string outcome, string summary)
             {
                 rep.Outcome = res.Outcome = outcome; rep.Summary = summary; rep.FinishedUtc = DateTime.UtcNow;
-                if (opt.SaveReport && outcome == "salvaged") try { (res.ReportJson, res.ReportText) = rep.Save(folder, "Salvage report"); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add(ex.Message); }
+                if (opt.SaveReport && outcome == "salvaged") try { (res.ReportJson, res.ReportText) = rep.Save(folder, global::CcsBackup.L10n.Msg.T("workbench.storage_repair.salvage_report")); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add(ex.Message); }
                 return res;
             }
         }
@@ -499,7 +499,7 @@ namespace CcsBackup.External
             }
             public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
             public override long Length => m.Size;
-            public override long Position { get => pos; set { if (value < 0 || value > m.Size) throw new IOException("outside the member"); pos = value; } }
+            public override long Position { get => pos; set { if (value < 0 || value > m.Size) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_repair.outside_the_member")); pos = value; } }
             public override long Seek(long o, SeekOrigin so) { Position = so == SeekOrigin.Begin ? o : so == SeekOrigin.Current ? pos + o : m.Size + o; return pos; }
             public override void Flush() { }
             public override void SetLength(long v) => throw new NotSupportedException();

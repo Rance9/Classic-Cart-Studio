@@ -35,9 +35,9 @@ namespace CcsBackup.Ext4
         {
             s = seekable; size = s.Length;
             var sb = Read(1024, 1024);
-            if (U16(sb, 0x38) != 0xEF53) throw new Ext4Exception("the data partition is not an ext2/3/4 file system");
+            if (U16(sb, 0x38) != 0xEF53) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.data_partition_is_not_an_ext2"));
             InodeCount = U32(sb, 0); BlocksCount = U32(sb, 4); firstDataBlock = U32(sb, 0x14);
-            int log = (int)U32(sb, 0x18); if (log > 6) throw new Ext4Exception("unsupported block size");
+            int log = (int)U32(sb, 0x18); if (log > 6) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.unsupported_block_size"));
             BlockSize = 1024 << log; blocksPerGroup = U32(sb, 0x20); InodesPerGroup = U32(sb, 0x28);
             State = U16(sb, 0x3A); FeatureCompat = U32(sb, 0x5C); FeatureIncompat = U32(sb, 0x60); FeatureRoCompat = U32(sb, 0x64);
             InodeSize = U32(sb, 0x4C) >= 1 ? U16(sb, 0x58) : 128;
@@ -45,9 +45,9 @@ namespace CcsBackup.Ext4
             if ((FeatureIncompat & 0x80) != 0) { BlocksCount |= (long)U32(sb, 0x150) << 32; ReservedBlocks |= (long)U32(sb, 0x154) << 32; FreeBlocks |= (long)U32(sb, 0x158) << 32; }
             DescSize = (FeatureIncompat & 0x80) != 0 ? Math.Max(32, (int)U16(sb, 0xFE)) : 32;
             VolumeName = Ascii(sb, 0x78, 16); LastMounted = Ascii(sb, 0x88, 64);
-            if (blocksPerGroup == 0 || InodesPerGroup == 0 || InodeSize < 128 || InodeSize > BlockSize) throw new Ext4Exception("the data partition's file system header is damaged");
+            if (blocksPerGroup == 0 || InodesPerGroup == 0 || InodeSize < 128 || InodeSize > BlockSize) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.data_partition_s_file_system_header"));
             GroupCount = (uint)((BlocksCount - firstDataBlock + blocksPerGroup - 1) / blocksPerGroup);
-            if ((long)BlocksCount * BlockSize > size) throw new Ext4Exception("the file system is larger than the captured partition");
+            if ((long)BlocksCount * BlockSize > size) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.file_system_is_larger_than_the"));
         }
 
         /// <summary>clean (state bit 1), or the journal still records an unfinished change (needs_recovery, incompat 0x4)</summary>
@@ -59,16 +59,16 @@ namespace CcsBackup.Ext4
 
         byte[] Read(long pos, int n)
         {
-            if (pos < 0 || n < 0 || pos + n > size) throw new Ext4Exception("a file system structure points outside the partition");
+            if (pos < 0 || n < 0 || pos + n > size) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.file_system_structure_points_outside_the"));
             var b = new byte[n]; s.Position = pos; int got = 0;
-            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new Ext4Exception("the partition ended early"); got += r; }
+            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.partition_ended_early")); got += r; }
             return b;
         }
-        byte[] Block(long blk) { if (blk <= 0 || blk >= BlocksCount) throw new Ext4Exception("a block number is outside the file system"); return Read(blk * BlockSize, BlockSize); }
+        byte[] Block(long blk) { if (blk <= 0 || blk >= BlocksCount) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.block_number_is_outside_the_file")); return Read(blk * BlockSize, BlockSize); }
 
         public byte[] Inode(uint ino)
         {
-            if (ino < 1 || ino > InodeCount) throw new Ext4Exception("an inode number is outside the file system");
+            if (ino < 1 || ino > InodeCount) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.inode_number_is_outside_the_file"));
             uint g = (ino - 1) / InodesPerGroup, idx = (ino - 1) % InodesPerGroup;
             long descBlock = firstDataBlock + 1; long descPos = descBlock * BlockSize + (long)g * DescSize;
             var d = Read(descPos, DescSize);
@@ -81,8 +81,8 @@ namespace CcsBackup.Ext4
         {
             var list = new List<long>(); uint flags = U32(ino, 0x20);
             long sizeBytes = U32(ino, 4) | (long)U32(ino, 0x6C) << 32; long nblocks = (sizeBytes + BlockSize - 1) / BlockSize;
-            if (nblocks > BlocksCount) throw new Ext4Exception("a file claims more blocks than the file system has");
-            if ((flags & 0x10000000) != 0) throw new Ext4Exception("inline data");
+            if (nblocks > BlocksCount) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.file_claims_more_blocks_than_the"));
+            if ((flags & 0x10000000) != 0) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.inline_data"));
             if ((flags & 0x80000) != 0)
             {
                 var root = new byte[60]; Buffer.BlockCopy(ino, 0x28, root, 0, 60);
@@ -106,10 +106,10 @@ namespace CcsBackup.Ext4
 
         void Extents(byte[] node, int depthGuard, List<long> outList, long nblocks, int o)
         {
-            if (depthGuard > 8) throw new Ext4Exception("extent tree too deep");
-            if (U16(node, o) != 0xF30A) throw new Ext4Exception("damaged extent tree");
+            if (depthGuard > 8) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.extent_tree_too_deep"));
+            if (U16(node, o) != 0xF30A) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.damaged_extent_tree"));
             int entries = U16(node, o + 2), depth = U16(node, o + 6);
-            if (entries > (node.Length - o - 12) / 12) throw new Ext4Exception("damaged extent tree");
+            if (entries > (node.Length - o - 12) / 12) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.damaged_extent_tree"));
             for (int i = 0; i < entries; i++)
             {
                 int e = o + 12 + 12 * i;
@@ -142,7 +142,7 @@ namespace CcsBackup.Ext4
         public void ReadFile(uint inode, Stream sink, long max = long.MaxValue)
         {
             var ino = Inode(inode); long left = FileSize(ino);
-            if (left > max) throw new Ext4Exception("the file is larger than allowed here");
+            if (left > max) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.file_is_larger_than_allowed_here"));
             var zero = new byte[BlockSize];
             foreach (var b in Blocks(ino))
             {
@@ -159,7 +159,7 @@ namespace CcsBackup.Ext4
         public Stream OpenFile(uint inode)
         {
             var ino = Inode(inode);
-            if ((U16(ino, 0) & 0xF000) != 0x8000) throw new Ext4Exception("not a regular file");
+            if ((U16(ino, 0) & 0xF000) != 0x8000) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.not_a_regular_file"));
             return new FileView(this, Blocks(ino), FileSize(ino));
         }
 
@@ -179,7 +179,7 @@ namespace CcsBackup.Ext4
             }
             public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
             public override long Length => len;
-            public override long Position { get => pos; set { if (value < 0) throw new IOException("before the start of the file"); pos = value; } }
+            public override long Position { get => pos; set { if (value < 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.before_the_start_of_the_file")); pos = value; } }
             public override long Seek(long o, SeekOrigin origin) { Position = origin == SeekOrigin.Begin ? o : origin == SeekOrigin.Current ? pos + o : len + o; return pos; }
             public override void Flush() { }
             public override void SetLength(long v) => throw new NotSupportedException();
@@ -214,12 +214,12 @@ namespace CcsBackup.Ext4
             var all = new List<Ext4Entry>(); var visiting = new HashSet<uint>();
             void Walk(uint dino, string path, int depth)
             {
-                if (depth > MaxDepth) throw new Ext4Exception("folders nest deeper than allowed");
-                if (!visiting.Add(dino)) throw new Ext4Exception("a folder contains itself");
+                if (depth > MaxDepth) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.folders_nest_deeper_than_allowed"));
+                if (!visiting.Add(dino)) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.folder_contains_itself"));
                 var children = Dir(Inode(dino)).OrderBy(c => c.name, StringComparer.Ordinal).ToList();
                 foreach (var c in children)
                 {
-                    if (all.Count >= MaxEntries) throw new Ext4Exception("more entries than allowed");
+                    if (all.Count >= MaxEntries) throw new Ext4Exception(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.more_entries_than_allowed"));
                     var e = Describe(c.ino, path + "/" + c.name);
                     all.Add(e);
                     if (e.Type == 'd' && !e.Unreadable) Walk(c.ino, e.Path, depth + 1);
@@ -242,11 +242,11 @@ namespace CcsBackup.Ext4
             {
                 case 0x8000: e.Type = 'f'; break; case 0x4000: e.Type = 'd'; break; case 0xA000: e.Type = 'l'; break;
                 case 0x2000: e.Type = 'c'; break; case 0x6000: e.Type = 'b'; break; case 0x1000: e.Type = 'p'; break; case 0xC000: e.Type = 's'; break;
-                default: e.Type = '?'; e.Unreadable = true; e.Note = "unknown type"; break;
+                default: e.Type = '?'; e.Unreadable = true; e.Note = global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.unknown_type"); break;
             }
             uint flags = U32(ino, 0x20);
             if ((flags & 0x800) != 0) { e.Unreadable = true; e.Note = "encrypted"; }
-            else if ((flags & 0x10000000) != 0) { e.Unreadable = true; e.Note = "inline data (listed, not read on the PC)"; }
+            else if ((flags & 0x10000000) != 0) { e.Unreadable = true; e.Note = global::CcsBackup.L10n.Msg.T("workbench.ext4_reader.inline_data_listed_not_read_on"); }
             else if (e.Type == 'l')
             {
                 if (e.Size < 60 && (flags & 0x80000) == 0 && U32(ino, 0x1C) == 0) e.LinkTarget = Encoding.UTF8.GetString(ino, 0x28, (int)e.Size);

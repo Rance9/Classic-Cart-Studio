@@ -26,52 +26,52 @@ namespace CcsConsole.RamBoot
         /// reason (damaged, a checksum that does not match, or a feature by name that this decoder does not read).</summary>
         public static byte[] DecodeLzop(byte[] src, long max)
         {
-            if (!IsLzop(src)) throw new InvalidDataException("it is not an lzop file");
+            if (!IsLzop(src)) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_is_not_an_lzop_file"));
             int p = Magic.Length;
-            int Need(int n) { if (n < 0 || p + n > src.Length) throw new InvalidDataException("the lzop file ends inside its header or a block"); int at = p; p += n; return at; }
+            int Need(int n) { if (n < 0 || p + n > src.Length) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzop_file_ends_inside_its_header")); int at = p; p += n; return at; }
             uint Be32() { int at = Need(4); return (uint)(src[at] << 24 | src[at + 1] << 16 | src[at + 2] << 8 | src[at + 3]); }
             int Be16() { int at = Need(2); return src[at] << 8 | src[at + 1]; }
             int hstart = p;
             int version = Be16(); Be16();   // the lzop version, then the LZO library version
-            if (version < 0x0940) throw new InvalidDataException("it is an lzop file from a version older than 0.94 (" + version.ToString("x4") + "), whose header this decoder does not read");
+            if (version < 0x0940) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_is_an_lzop_file_from", "version", version.ToString("x4")));
             Be16();   // the lzop version needed to unpack it
             int method = src[Need(1)]; Need(1);   // method, level
-            if (method < 1 || method > 3) throw new InvalidDataException("it is compressed with lzop method " + method + ", not LZO1X");
+            if (method < 1 || method > 3) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_is_compressed_with_lzop_method", "method", method.ToString()));
             uint flags = Be32();
-            if ((flags & Filter) != 0) throw new InvalidDataException("it uses an lzop filter, which this decoder does not read");
-            if ((flags & Multipart) != 0) throw new InvalidDataException("it is a multi-part lzop file, which this decoder does not read");
-            if ((flags & Extra) != 0) throw new InvalidDataException("it carries an lzop extra field, which this decoder does not read");
+            if ((flags & Filter) != 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_uses_an_lzop_filter_which"));
+            if ((flags & Multipart) != 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_is_a_multi_part_lzop"));
+            if ((flags & Extra) != 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_carries_an_lzop_extra_field"));
             Be32(); Be32(); Be32();   // mode, mtime low, mtime high
             int nameLen = src[Need(1)]; Need(nameLen);
             uint hsum = Checksum(src, hstart, p - hstart, (flags & HeaderCrc) != 0);
-            if (Be32() != hsum) throw new InvalidDataException("its lzop header checksum does not match (the file is damaged)");
+            if (Be32() != hsum) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.its_lzop_header_checksum_does_not"));
             var outp = new MemoryStream();
             for (int block = 0; ; block++)
             {
                 uint dlen = Be32();
                 if (dlen == 0) break;
-                if (dlen > MaxBlock) throw new InvalidDataException("block " + block + " says it decodes to " + dlen + " bytes, more than an lzop block holds");
-                if (outp.Length + dlen > max) throw new InvalidDataException("it decodes to more than " + max + " bytes, more than this version reads from a ramdisk");
+                if (dlen > MaxBlock) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_says_it_decodes_to_bytes", "block", block.ToString(), "dlen", dlen.ToString()));
+                if (outp.Length + dlen > max) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_decodes_to_more_than_bytes", "max", max.ToString()));
                 uint slen = Be32();
-                if (slen == 0 || slen > dlen) throw new InvalidDataException("block " + block + " has a stored size (" + slen + ") that does not fit its decoded size (" + dlen + ")");
+                if (slen == 0 || slen > dlen) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_has_a_stored_size_that", "block", block.ToString(), "slen", slen.ToString(), "dlen", dlen.ToString()));
                 uint? ad = null, cd = null, ac = null, cc = null;
                 if ((flags & AdlerD) != 0) ad = Be32();
                 if ((flags & CrcD) != 0) cd = Be32();
                 if ((flags & AdlerC) != 0) ac = slen < dlen ? Be32() : ad;
                 if ((flags & CrcC) != 0) cc = slen < dlen ? Be32() : cd;
                 int at = Need((int)slen);
-                if (ac != null && Adler32(src, at, (int)slen) != ac) throw new InvalidDataException("block " + block + "'s stored bytes do not match their Adler-32 checksum (the file is damaged)");
-                if (cc != null && Crc32(src, at, (int)slen) != cc) throw new InvalidDataException("block " + block + "'s stored bytes do not match their CRC-32 checksum (the file is damaged)");
+                if (ac != null && Adler32(src, at, (int)slen) != ac) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_s_stored_bytes_do_not", "block", block.ToString()));
+                if (cc != null && Crc32(src, at, (int)slen) != cc) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_s_stored_bytes_do_not_match_their", "block", block.ToString()));
                 byte[] d;
                 if (slen == dlen) { d = new byte[dlen]; Buffer.BlockCopy(src, at, d, 0, (int)dlen); }
                 else
                 {
                     d = new byte[dlen];
                     int got = Lzo1x(src, at, (int)slen, d);
-                    if (got != dlen) throw new InvalidDataException("block " + block + " decodes to " + got + " bytes, not the " + dlen + " its header says");
+                    if (got != dlen) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_decodes_to_bytes_not_the", "block", block.ToString(), "got", got.ToString(), "dlen", dlen.ToString()));
                 }
-                if (ad != null && Adler32(d, 0, d.Length) != ad) throw new InvalidDataException("block " + block + "'s decoded bytes do not match their Adler-32 checksum (the file is damaged)");
-                if (cd != null && Crc32(d, 0, d.Length) != cd) throw new InvalidDataException("block " + block + "'s decoded bytes do not match their CRC-32 checksum (the file is damaged)");
+                if (ad != null && Adler32(d, 0, d.Length) != ad) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_s_decoded_bytes_do_not", "block", block.ToString()));
+                if (cd != null && Crc32(d, 0, d.Length) != cd) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.block_s_decoded_bytes_do_not_match_their", "block", block.ToString()));
                 outp.Write(d, 0, d.Length);
             }
             return outp.ToArray();
@@ -84,26 +84,26 @@ namespace CcsConsole.RamBoot
         public static int Lzo1x(byte[] src, int at, int n, byte[] dst)
         {
             int ip = at, end = at + n, op = 0, olen = dst.Length;
-            if (n < 3) throw new InvalidDataException("an LZO block is too short");
-            byte In() { if (ip >= end) throw new InvalidDataException("an LZO block ends early"); return src[ip++]; }
+            if (n < 3) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_is_too_short"));
+            byte In() { if (ip >= end) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_ends_early")); return src[ip++]; }
             void Lit(int k)
             {
-                if (k > end - ip) throw new InvalidDataException("an LZO block ends inside its literal bytes");
-                if (k > olen - op) throw new InvalidDataException("an LZO block decodes to more than its stated size");
+                if (k > end - ip) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_ends_inside_its_literal"));
+                if (k > olen - op) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_decodes_to_more_than"));
                 Buffer.BlockCopy(src, ip, dst, op, k); ip += k; op += k;
             }
             void Copy(int dist, int len)
             {
-                if (dist <= 0 || dist > op) throw new InvalidDataException("an LZO block refers to bytes before its start");
-                if (len > olen - op) throw new InvalidDataException("an LZO block decodes to more than its stated size");
+                if (dist <= 0 || dist > op) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_refers_to_bytes_before"));
+                if (len > olen - op) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_decodes_to_more_than"));
                 int from = op - dist;
                 for (int i = 0; i < len; i++) dst[op++] = dst[from++];   // byte by byte: a copy may overlap what it writes
             }
-            int Long(int t, int add) { if (t != 0) return t; int z = 0; byte b; while ((b = In()) == 0) { z += 255; if (z > 1 << 28) throw new InvalidDataException("an LZO length is too long"); } return add + z + b; }
+            int Long(int t, int add) { if (t != 0) return t; int z = 0; byte b; while ((b = In()) == 0) { z += 255; if (z > 1 << 28) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_length_is_too_long")); } return add + z + b; }
 
             int state = 0;   // literals copied by the previous instruction: 0, 1-3, or 4 (four or more)
             int t = In();
-            if (t == 17 && n >= 5 && src[ip] != 0) throw new InvalidDataException("it is an LZO stream of a later bitstream version, which this decoder does not read");
+            if (t == 17 && n >= 5 && src[ip] != 0) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.it_is_an_lzo_stream_of"));
             if (t > 17) { int k = t - 17; Lit(k); state = k < 4 ? k : 4; t = In(); }
             for (;;)
             {
@@ -125,7 +125,7 @@ namespace CcsConsole.RamBoot
                     int dist = 16384 + ((t & 8) << 11) + d;
                     if (dist == 16384)
                     {
-                        if (ip != end) throw new InvalidDataException("an LZO block has bytes after its end mark");
+                        if (ip != end) throw new InvalidDataException(global::CcsConsole.L10n.Msg.T("workbench.lzo.lzo_block_has_bytes_after_its"));
                         return op;
                     }
                     Copy(dist, len); state = lo & 3;

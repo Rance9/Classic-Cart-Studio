@@ -25,21 +25,21 @@ namespace CcsBackup.Compose
         public static JObj ParseObject(byte[] utf8, JsonLimits lim, string what)
         {
             var v = Parse(utf8, lim, what);
-            return v as JObj ?? throw new ComposeException("json.syntax", what + " is not a JSON object");
+            return v as JObj ?? throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_not_a_json_object", "what", what));
         }
 
         public static object Parse(byte[] utf8, JsonLimits lim, string what)
         {
             lim = lim ?? JsonLimits.Document;
-            if (utf8 == null) throw new ComposeException("json.syntax", what + " is missing");
-            if (utf8.Length > lim.MaxBytes) throw new ComposeException("json.size", what + " is larger than " + Units.Size(lim.MaxBytes));
-            if (utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF) throw new ComposeException("json.encoding", what + " starts with a byte order mark");
+            if (utf8 == null) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_missing", "what", what));
+            if (utf8.Length > lim.MaxBytes) throw new ComposeException("json.size", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_larger_than", "what", what, "size", Units.Size(lim.MaxBytes)));
+            if (utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF) throw new ComposeException("json.encoding", global::CcsBackup.L10n.Msg.T("workbench.strict_json.starts_with_a_byte_order_mark", "what", what));
             string text;
             try { text = Utf8.GetString(utf8); }
-            catch (ArgumentException) { throw new ComposeException("json.encoding", what + " is not valid UTF-8 text"); }
+            catch (ArgumentException) { throw new ComposeException("json.encoding", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_not_valid_utf_8_text", "what", what)); }
             var p = new P { s = text, lim = lim, what = what };
             p.Ws(); var v = p.Value(0); p.Ws();
-            if (p.i != text.Length) throw p.Err("json.syntax", "has text after its end");
+            if (p.i != text.Length) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_text_after_its_end_at", "what", p.what, "position", p.i.ToString()));
             return v;
         }
 
@@ -52,7 +52,7 @@ namespace CcsBackup.Compose
 
             public object Value(int depth)
             {
-                if (++values > lim.MaxValues) throw Err("json.size", "has more than " + lim.MaxValues + " values");
+                if (++values > lim.MaxValues) throw new ComposeException("json.size", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_more_than_values_at_character", "what", what, "max_values", lim.MaxValues.ToString(), "position", i.ToString()));
                 char c = Peek();
                 switch (c)
                 {
@@ -62,33 +62,33 @@ namespace CcsBackup.Compose
                     case 't': Lit("true"); return true;
                     case 'f': Lit("false"); return false;
                     case 'n': Lit("null"); return null;
-                    default: if (c == '-' || c >= '0' && c <= '9') return Number(); throw Err("json.syntax", "is not valid JSON");
+                    default: if (c == '-' || c >= '0' && c <= '9') return Number(); throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_not_valid_json_at_character", "what", what, "position", i.ToString()));
                 }
             }
 
-            void Lit(string w) { if (string.CompareOrdinal(s, i, w, 0, w.Length) != 0) throw Err("json.syntax", "is not valid JSON"); i += w.Length; }
+            void Lit(string w) { if (string.CompareOrdinal(s, i, w, 0, w.Length) != 0) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_not_valid_json_at_character", "what", what, "position", i.ToString())); i += w.Length; }
 
             JObj Object(int depth)
             {
-                if (depth > lim.MaxDepth) throw Err("json.depth", "is nested more than " + lim.MaxDepth + " levels deep");
+                if (depth > lim.MaxDepth) throw new ComposeException("json.depth", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_nested_more_than_levels_deep", "what", what, "max_depth", lim.MaxDepth.ToString(), "position", i.ToString()));
                 i++; var o = new JObj(); var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 Ws(); if (Peek() == '}') { i++; return o; }
                 while (true)
                 {
-                    Ws(); if (Peek() != '"') throw Err("json.syntax", "has an object member without a quoted name");
+                    Ws(); if (Peek() != '"') throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_an_object_member_without_a", "what", what, "position", i.ToString()));
                     var k = Str();
-                    if (!seen.Add(k)) throw Err("json.duplicate", "names the member \"" + Display.Line(k, 40) + "\" twice in one object");
-                    Ws(); if (Peek() != ':') throw Err("json.syntax", "is missing a ':'"); i++;
+                    if (!seen.Add(k)) throw new ComposeException("json.duplicate", global::CcsBackup.L10n.Msg.T("workbench.strict_json.names_the_member_twice_in_one", "what", what, "member", Display.Line(k, 40), "position", i.ToString()));
+                    Ws(); if (Peek() != ':') throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_missing_a_at_character", "what", what, "position", i.ToString())); i++;
                     Ws(); o.Add(k, Value(depth)); Ws();
                     if (Peek() == ',') { i++; continue; }
                     if (Peek() == '}') { i++; return o; }
-                    throw Err("json.syntax", "is missing a ',' or '}'");
+                    throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_missing_a_or_at_character", "what", what, "close_brace", "}", "position", i.ToString()));
                 }
             }
 
             List<object> Array(int depth)
             {
-                if (depth > lim.MaxDepth) throw Err("json.depth", "is nested more than " + lim.MaxDepth + " levels deep");
+                if (depth > lim.MaxDepth) throw new ComposeException("json.depth", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_nested_more_than_levels_deep", "what", what, "max_depth", lim.MaxDepth.ToString(), "position", i.ToString()));
                 i++; var a = new List<object>();
                 Ws(); if (Peek() == ']') { i++; return a; }
                 while (true)
@@ -96,7 +96,7 @@ namespace CcsBackup.Compose
                     Ws(); a.Add(Value(depth)); Ws();
                     if (Peek() == ',') { i++; continue; }
                     if (Peek() == ']') { i++; return a; }
-                    throw Err("json.syntax", "is missing a ',' or ']'");
+                    throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.is_missing_a_or_at_character_2", "what", what, "position", i.ToString()));
                 }
             }
 
@@ -105,13 +105,13 @@ namespace CcsBackup.Compose
                 i++; var sb = new StringBuilder();
                 while (true)
                 {
-                    if (i >= s.Length) throw Err("json.syntax", "has text that never ends");
+                    if (i >= s.Length) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_text_that_never_ends_at", "what", what, "position", i.ToString()));
                     char c = s[i++];
                     if (c == '"') break;
-                    if (c < 0x20) throw Err("json.syntax", "has a control character inside text");
+                    if (c < 0x20) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_control_character_inside_text", "what", what, "position", i.ToString()));
                     if (c == '\\')
                     {
-                        if (i >= s.Length) throw Err("json.syntax", "has text that never ends");
+                        if (i >= s.Length) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_text_that_never_ends_at", "what", what, "position", i.ToString()));
                         char e = s[i++];
                         switch (e)
                         {
@@ -119,19 +119,19 @@ namespace CcsBackup.Compose
                             case 'b': sb.Append('\b'); break; case 'f': sb.Append('\f'); break; case 'n': sb.Append('\n'); break;
                             case 'r': sb.Append('\r'); break; case 't': sb.Append('\t'); break;
                             case 'u':
-                                if (i + 4 > s.Length || !int.TryParse(s.Substring(i, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int u)) throw Err("json.syntax", "has a broken \\u escape");
+                                if (i + 4 > s.Length || !int.TryParse(s.Substring(i, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int u)) throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_u_escape_at", "what", what, "position", i.ToString()));
                                 i += 4; sb.Append((char)u); break;
-                            default: throw Err("json.syntax", "has an unknown escape");
+                            default: throw new ComposeException("json.syntax", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_an_unknown_escape_at_character", "what", what, "position", i.ToString()));
                         }
                     }
                     else sb.Append(c);
-                    if (sb.Length > lim.MaxString) throw Err("json.size", "has text longer than " + lim.MaxString + " characters");
+                    if (sb.Length > lim.MaxString) throw new ComposeException("json.size", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_text_longer_than_characters_at", "what", what, "max_string", lim.MaxString.ToString(), "position", i.ToString()));
                 }
                 var r = sb.ToString();
                 for (int k = 0; k < r.Length; k++)   // escapes can spell an unpaired surrogate: refused (the text could not be written back)
                 {
-                    if (char.IsHighSurrogate(r[k])) { if (k + 1 < r.Length && char.IsLowSurrogate(r[k + 1])) { k++; continue; } throw Err("json.encoding", "has a broken character"); }
-                    if (char.IsLowSurrogate(r[k])) throw Err("json.encoding", "has a broken character");
+                    if (char.IsHighSurrogate(r[k])) { if (k + 1 < r.Length && char.IsLowSurrogate(r[k + 1])) { k++; continue; } throw new ComposeException("json.encoding", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_character_at_character", "what", what, "position", i.ToString())); }
+                    if (char.IsLowSurrogate(r[k])) throw new ComposeException("json.encoding", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_character_at_character", "what", what, "position", i.ToString()));
                 }
                 return r;
             }
@@ -142,20 +142,20 @@ namespace CcsBackup.Compose
                 if (Peek() == '-') i++;
                 if (Peek() == '0') i++;
                 else if (Peek() >= '1' && Peek() <= '9') while (Peek() >= '0' && Peek() <= '9') i++;
-                else throw Err("json.number", "has a broken number");
+                else throw new ComposeException("json.number", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_number_at_character", "what", what, "position", i.ToString()));
                 bool whole = true;
-                if (Peek() == '.') { whole = false; i++; if (!(Peek() >= '0' && Peek() <= '9')) throw Err("json.number", "has a broken number"); while (Peek() >= '0' && Peek() <= '9') i++; }
+                if (Peek() == '.') { whole = false; i++; if (!(Peek() >= '0' && Peek() <= '9')) throw new ComposeException("json.number", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_number_at_character", "what", what, "position", i.ToString())); while (Peek() >= '0' && Peek() <= '9') i++; }
                 if (Peek() == 'e' || Peek() == 'E')
                 {
                     whole = false; i++; if (Peek() == '+' || Peek() == '-') i++;
-                    if (!(Peek() >= '0' && Peek() <= '9')) throw Err("json.number", "has a broken number");
+                    if (!(Peek() >= '0' && Peek() <= '9')) throw new ComposeException("json.number", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_broken_number_at_character", "what", what, "position", i.ToString()));
                     while (Peek() >= '0' && Peek() <= '9') i++;
                 }
                 var t = s.Substring(st, i - st);
-                if (t.Length > 40) throw Err("json.number", "has a number with too many digits");
+                if (t.Length > 40) throw new ComposeException("json.number", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_number_with_too_many", "what", what, "position", i.ToString()));
                 if (whole && long.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long l)) return l;
                 if (decimal.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal d)) return d;
-                throw Err("json.number", "has a number outside the supported range");
+                throw new ComposeException("json.number", global::CcsBackup.L10n.Msg.T("workbench.strict_json.has_a_number_outside_the_supported", "what", what, "position", i.ToString()));
             }
         }
 

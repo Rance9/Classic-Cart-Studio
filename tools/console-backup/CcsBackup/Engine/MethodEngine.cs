@@ -47,7 +47,7 @@ namespace CcsBackup.Engine
         public static readonly string[] Steps = { "method", "nstart", "unlist" };
         public static readonly string[] Packages = { Mod, Nucleus, Chooser };
         public static bool IsPackage(string n) => Array.IndexOf(Packages, n) >= 0;
-        public static string Label(string package) => package == Mod ? "CCS Mod" : package == Nucleus ? "CCS Nucleus" : package == Chooser ? "CCS Nucleus's chooser" : "none";
+        public static string Label(string package) => package == Mod ? "CCS Mod" : package == Nucleus ? "CCS Nucleus" : package == Chooser ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.ccs_nucleus_s_chooser") : "none";
         /// <summary>the package's SHA-256 as this build's preparation image carries it (null when the image does not carry it)</summary>
         public static string Sha256(string package) => RecoveryImages.MethodSha(package);
         /// <summary>the removal list hakchi reads (the names, in order, on one line), and its SHA-256</summary>
@@ -114,11 +114,11 @@ namespace CcsBackup.Engine
         /// <summary>null, or why this choice cannot be made</summary>
         public string Problem()
         {
-            if (Array.IndexOf(NucleusProfiles, Nucleus) < 0) return "Choose whether CCS Nucleus is added, and how it starts.";
-            if (Start == null || !IdRe.IsMatch(Start)) return "Choose what opens when the console is turned on.";
-            if (Auto != "menu" && Auto != "last" && Auto != "wait") return "Choose what the startup chooser starts by itself.";
-            if (Seconds < 0 || Seconds > 99 || Seconds == 0 && Auto == "menu") return "Choose how long the startup chooser counts down.";
-            if (Nucleus != "none" && Start == "ccs-home" && !Mod) return "CCS HOME opens at power-on only with CCS Mod, which provides CCS HOME. Add CCS Mod, or choose Original Menu.";
+            if (Array.IndexOf(NucleusProfiles, Nucleus) < 0) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_whether_ccs_nucleus_is_added");
+            if (Start == null || !IdRe.IsMatch(Start)) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_what_opens_when_the_console");
+            if (Auto != "menu" && Auto != "last" && Auto != "wait") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_what_the_startup_chooser_starts");
+            if (Seconds < 0 || Seconds > 99 || Seconds == 0 && Auto == "menu") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_how_long_the_startup_chooser");
+            if (Nucleus != "none" && Start == "ccs-home" && !Mod) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.ccs_home_opens_at_power_on");
             return null;
         }
         /// <summary>the start setting CCS Nucleus keeps for this choice: "DEFAULT CHOOSER HOME SELECTION TIMEOUT" (ccsprep nstart), null without
@@ -126,7 +126,7 @@ namespace CcsBackup.Engine
         /// written exactly as the console has it</summary>
         public string StartLine => Nucleus == "none" ? null : Start + " " + (Shown ? "always" : "never") + " " + (Mod ? "on" : "off") + " " + Selection + " " + Timeout.ToString(CultureInfo.InvariantCulture);
         /// <summary>what opens first, by name</summary>
-        public string StartMenuName => Start == "ccs-home" ? "CCS HOME" : Start == "native" ? "Original Menu" : StartName ?? "the menu set on the console";
+        public string StartMenuName => Start == "ccs-home" ? "CCS HOME" : Start == "native" ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.original_menu") : StartName ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.menu_set_on_the_console");
         public static string SecondsText(int n) => n.ToString(CultureInfo.InvariantCulture) + (n == 1 ? " second" : " seconds");
         /// <summary>with CCS Nucleus: what happens at power-on after the chooser appears, or what opens straight away (the pages' words)</summary>
         public string AutoText
@@ -134,23 +134,20 @@ namespace CcsBackup.Engine
             get
             {
                 var name = StartMenuName;
-                if (!Shown) return (Auto == "last" ? "The menu you used last opens straight away. Until you have used one, that is " + name + "." : name + " opens straight away.")
-                    + (Nucleus == "chooser" ? " The startup chooser does not show at start; it opens from CCS Nucleus in Original Menu, or with Choose Another Menu in CCS HOME." : "");
-                if (Timeout == 0) return Auto == "last" ? "Nothing starts until you choose. The menu you used last is selected first; until you have used one, that is " + name + "." : "Nothing starts until you choose.";
-                return Auto == "last" ? "If you do nothing, the menu you used last starts in " + SecondsText(Seconds) + ". Until you have used one, that is " + name + "."
-                    : "If you do nothing, " + name + " starts in " + SecondsText(Seconds) + ".";
+                if (!Shown) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.opens_straight_away", "form", (Auto == "last" ? "yes" : "no") + "_" + (Nucleus == "chooser" ? "yes" : "no"), "name", name);
+                if (Timeout == 0) return Auto == "last" ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.nothing_starts_until_you_choose_the", "name", name) : global::CcsBackup.L10n.Msg.T("workbench.method_engine.nothing_starts_until_you_choose");
+                return Auto == "last" ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.if_you_do_nothing_the_menu", "seconds_text", SecondsText(Seconds), "name", name)
+                    : global::CcsBackup.L10n.Msg.T("workbench.method_engine.if_you_do_nothing_starts_in", "name", name, "seconds_text", SecondsText(Seconds));
             }
         }
         public string StartText
         {
             get
             {
-                if (Nucleus == "none") return "When the console is turned on, Original Menu opens, as it does now." + (Mod ? " CCS HOME opens from its tile there." : "");
+                if (Nucleus == "none") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.when_the_console_is_turned_on", "mod", (Mod ? "yes" : "no"));
                 var name = StartMenuName;
-                if (!Shown) return "When the console is turned on, " + (Auto == "last" ? "the menu you used last opens straight away (" + name + " the first time)." : name + " opens straight away.")
-                    + (Nucleus == "chooser" ? " The startup chooser does not show at start; it opens from CCS Nucleus in Original Menu, or with Choose Another Menu in CCS HOME." : " The startup chooser is off.");
-                return "When the console is turned on, the startup chooser appears first. " + (Timeout == 0 ? (Auto == "last" ? "Nothing starts until you choose; the menu you used last is selected first (" + name + " the first time)." : "Nothing starts until you choose.")
-                    : Auto == "last" ? "If you do nothing, the menu you used last starts in " + SecondsText(Seconds) + " (" + name + " the first time)." : "If you do nothing, " + name + " starts in " + SecondsText(Seconds) + ".");
+                if (!Shown) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.when_the_console_is_turned_on_opens_straight", "form", (Auto == "last" ? "yes" : "no") + "_" + (Nucleus == "chooser" ? "yes" : "no"), "name", name);
+                return global::CcsBackup.L10n.Msg.T("workbench.method_engine.when_the_console_is_turned_on_the_startup", "form", (Timeout == 0 ? "yes" + "_" + (Auto == "last" ? "yes" : "no") : "no" + "_" + (Auto == "last" ? "yes" : "no")), "name", !(Timeout == 0) && !(Auto == "last") || !(Timeout == 0) && (Auto == "last") || (Timeout == 0) && (Auto == "last") ? (object)(name) : null, "seconds_text", !(Timeout == 0) && !(Auto == "last") || !(Timeout == 0) && (Auto == "last") ? (object)(SecondsText(Seconds)) : null);
             }
         }
         public JObj ToJson() => new JObj { { "mod", Mod }, { "nucleus", Nucleus }, { "start", Start }, { "auto", Auto }, { "countdown", Seconds }, { "at_start", AtStart }, { "start_name", StartName }, { "update", Update } };
@@ -225,51 +222,51 @@ namespace CcsBackup.Engine
         public static MethodState Parse(string text, int code)
         {
             var m = new MethodState(); var lines = (text ?? "").Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-            if (code != 0 || lines.LastOrDefault() != "result mstate ok") { m.Problem = lines.LastOrDefault(l => l.StartsWith("result mstate ")) ?? "the console did not report its hakchi packages (status " + code + ")"; return m; }
+            if (code != 0 || lines.LastOrDefault() != "result mstate ok") { m.Problem = lines.LastOrDefault(l => l.StartsWith("result mstate ")) ?? global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_did_not_report_its_hakchi", "code", code.ToString()); return m; }
             foreach (var l in lines)
             {
                 var i = l.IndexOf('='); if (i <= 0) continue; var k = l.Substring(0, i); var v = l.Substring(i + 1);
                 if (k == "hakchi") m.Hakchi = v;
-                else if (k == "package") { if (!Name.IsMatch(v) || v.Contains("/")) { m.Problem = "an unexpected package name"; return m; } m.Packages.Add(v); }
-                else if (k == "start") { if (!Regex.IsMatch(v, "^((native|ccs-home|[a-z0-9][a-z0-9-]{0,31}) (always|never) (on|off) (default|last) ([0-9]{1,2})|none|invalid)$")) { m.Problem = "an unexpected start setting"; return m; } m.Start = v; }
-                else if (k == "start_label") { if (!Regex.IsMatch(v, "^[A-Za-z0-9+/]{0,160}={0,2}$")) { m.Problem = "an unexpected start setting name"; return m; } m.StartLabel64 = v; }
+                else if (k == "package") { if (!Name.IsMatch(v) || v.Contains("/")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_package_name"); return m; } m.Packages.Add(v); }
+                else if (k == "start") { if (!Regex.IsMatch(v, "^((native|ccs-home|[a-z0-9][a-z0-9-]{0,31}) (always|never) (on|off) (default|last) ([0-9]{1,2})|none|invalid)$")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_start_setting"); return m; } m.Start = v; }
+                else if (k == "start_label") { if (!Regex.IsMatch(v, "^[A-Za-z0-9+/]{0,160}={0,2}$")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_start_setting_name"); return m; } m.StartLabel64 = v; }
                 else if (k == "transfer" && v == "link") m.TransferLink = true;
                 else if (k == "free") { if (!long.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out m.Free)) m.Free = -1; }
                 else if (k == "registry") m.Registry = v;
                 else if (k == "option")
                 {
                     var o = v.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (o.Length < 2 || !Regex.IsMatch(o[0], "^[a-z0-9][a-z0-9-]{0,31}$")) { m.Problem = "an unexpected registry option"; return m; }
+                    if (o.Length < 2 || !Regex.IsMatch(o[0], "^[a-z0-9][a-z0-9-]{0,31}$")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_registry_option"); return m; }
                     long n = 0; if (o.Length > 3) long.TryParse(o[3], NumberStyles.None, CultureInfo.InvariantCulture, out n);
                     m.Options[o[0]] = (o[1], o.Length > 2 && Hex.IsHex(o[2], 64) ? o[2] : null, n);
                 }
-                else if (k == "waiting") { var s = v.Split(' '); if (s.Length != 2 || !Name.IsMatch(s[0]) || !(Hex.IsHex(s[1], 64) || s[1] == "other")) { m.Problem = "an unexpected file in hakchi's transfer folder"; return m; } m.Waiting[s[0]] = s[1]; }
+                else if (k == "waiting") { var s = v.Split(' '); if (s.Length != 2 || !Name.IsMatch(s[0]) || !(Hex.IsHex(s[1], 64) || s[1] == "other")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_file_in_hakchi_s_transfer"); return m; } m.Waiting[s[0]] = s[1]; }
                 else if (k == "menu")
                 {
                     var s = v.Split(' ');
                     if (s.Length != 4 || !Regex.IsMatch(s[0], "^[a-z0-9][a-z0-9-]{0,31}$") || !CommunityCatalog.PackageRe.IsMatch(s[1]) || !Regex.IsMatch(s[2], "^/var/lib/hakchi/rootfs/[A-Za-z0-9._/-]{1,170}$") || !Regex.IsMatch(s[3], "^[A-Za-z0-9+/]{4,120}={0,2}$"))
-                    { m.Problem = "an unexpected community menu choice"; return m; }
+                    { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_community_menu_choice"); return m; }
                     m.Menus[s[0]] = (s[1], s[2], s[3]);
                 }
-                else if (k == "addon") { var s2 = v.Split(' '); if (s2.Length != 2 || !Methods.IsPackage(s2[0]) || s2[1] != "current" && s2[1] != "earlier" && s2[1] != "none") { m.Problem = "an unexpected add-on version"; return m; } m.AddonVersions[s2[0]] = s2[1]; }
+                else if (k == "addon") { var s2 = v.Split(' '); if (s2.Length != 2 || !Methods.IsPackage(s2[0]) || s2[1] != "current" && s2[1] != "earlier" && s2[1] != "none") { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_add_on_version"); return m; } m.AddonVersions[s2[0]] = s2[1]; }
                 else if (k == "home" && v == "link") m.HomeLink = true;
-                else if (k == "home_pointer") { if (!(v == "absent" || v == "other" || HomePackage.CopyRe.IsMatch(v))) { m.Problem = "an unexpected HOME pointer"; return m; } m.HomePointer = v; }
-                else if (k == "home_copy") { var s = v.Split(' '); if (s.Length != 3 || !HomePackage.CopyRe.IsMatch(s[0]) || !(Hex.IsHex(s[1], 64) || s[1] == "-") || s[2] != "dir" && s[2] != "nodir") { m.Problem = "an unexpected HOME copy record"; return m; } m.HomeCopies[s[0]] = (s[1] == "-" ? null : s[1], s[2] == "dir"); }
+                else if (k == "home_pointer") { if (!(v == "absent" || v == "other" || HomePackage.CopyRe.IsMatch(v))) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_home_pointer"); return m; } m.HomePointer = v; }
+                else if (k == "home_copy") { var s = v.Split(' '); if (s.Length != 3 || !HomePackage.CopyRe.IsMatch(s[0]) || !(Hex.IsHex(s[1], 64) || s[1] == "-") || s[2] != "dir" && s[2] != "nodir") { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_home_copy_record"); return m; } m.HomeCopies[s[0]] = (s[1] == "-" ? null : s[1], s[2] == "dir"); }
                 else if (k == "home_copy_info")
                 {
                     var s7 = v.Split(' '); long bb = -1, kk = -1, gg = -1; string lab = null;
                     bool ok7 = s7.Length == 9 && (s7[7] == "-" || HomeArchive.InstalledRe.IsMatch(s7[7])) && (s7[8] == "yes" || s7[8] == "no" || s7[8] == "unknown") && HomePackage.CopyRe.IsMatch(s7[0]) && (s7[1] == "-" || HomePackage.CopyRe.IsMatch(s7[1])) && (s7[2] == "exact" || s7[2] == "differs" || s7[2] == "nodir")
                         && (s7[3] == "-" || long.TryParse(s7[3], NumberStyles.None, CultureInfo.InvariantCulture, out bb)) && (s7[4] == "-" || long.TryParse(s7[4], NumberStyles.None, CultureInfo.InvariantCulture, out kk))
                         && (s7[6] == "-" || long.TryParse(s7[6], NumberStyles.None, CultureInfo.InvariantCulture, out gg));
-                    if (!ok7) { m.Problem = "an unexpected HOME copy detail"; return m; }
+                    if (!ok7) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_home_copy_detail"); return m; }
                     if (s7[5] != "-") { try { lab = Json.Parse("{\"l\": \"" + Encoding.UTF8.GetString(Convert.FromBase64String(s7[5])) + "\"}").S("l"); } catch (Exception) { lab = null; } }
                     m.HomeInfo[s7[0]] = (s7[1] == "-" ? null : s7[1], s7[2], bb, kk, lab, gg, s7[7] == "-" ? null : s7[7], s7[8]);
                 }
-                else if (k == "home_attempt") { var s = v.Split(' '); if (s.Length != 2 || !Hex.IsHex(s[0], 8) || !(HomePackage.CopyRe.IsMatch(s[1]) || s[1] == "-")) { m.Problem = "an unexpected HOME installation record"; return m; } m.HomeAttempts[s[0]] = s[1]; }
-                else if (k == "home_identity") { if (v == "absent") m.HomeIdentity = null; else try { m.HomeIdentity = Convert.FromBase64String(v); } catch (FormatException) { m.Problem = "an unreadable saves identity"; return m; } }
+                else if (k == "home_attempt") { var s = v.Split(' '); if (s.Length != 2 || !Hex.IsHex(s[0], 8) || !(HomePackage.CopyRe.IsMatch(s[1]) || s[1] == "-")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_home_installation_record"); return m; } m.HomeAttempts[s[0]] = s[1]; }
+                else if (k == "home_identity") { if (v == "absent") m.HomeIdentity = null; else try { m.HomeIdentity = Convert.FromBase64String(v); } catch (FormatException) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unreadable_saves_identity"); return m; } }
                 else if (k == "ram") { if (!long.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out m.Ram)) m.Ram = -1; }
             }
-            if (m.Hakchi == null || m.Start == null || m.Registry == null || m.HomePointer == null && !m.HomeLink) { m.Problem = "the console's answer was incomplete"; return m; }
+            if (m.Hakchi == null || m.Start == null || m.Registry == null || m.HomePointer == null && !m.HomeLink) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_s_answer_was_incomplete"); return m; }
             m.Ok = true; return m;
         }
     }
@@ -311,9 +308,9 @@ namespace CcsBackup.Engine
         /// <summary>a step in plain words</summary>
         public static string StepLabel(string s, MethodPlan p = null)
         {
-            if (s.StartsWith("method:", StringComparison.Ordinal)) return Methods.Label(s.Substring(7)) + "'s package placed for hakchi to install at the next start";
-            if (s == "nstart") return "What opens at power-on set in CCS Nucleus";
-            if (s == "unlist") return "Removal list placed for hakchi (" + (p == null ? "the add-ons to remove" : string.Join(", ", p.Remove.Select(Methods.Label))) + ")";
+            if (s.StartsWith("method:", StringComparison.Ordinal)) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.s_package_placed_for_hakchi_to", "label", Methods.Label(s.Substring(7)));
+            if (s == "nstart") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.what_opens_at_power_on_set");
+            if (s == "unlist") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.removal_list_placed_for_hakchi", "form", (p == null ? "yes" : "no"), "list", !(p == null) ? (object)(string.Join(", ", p.Remove.Select(Methods.Label))) : null);
             return HomePackage.StepLabel(s);
         }
 
@@ -321,9 +318,9 @@ namespace CcsBackup.Engine
         public static string EarlierNote(EarlierPlan e)
         {
             var go = e.Remove; var kept = e.Copies.Where(c => c.Copy != e.Current && !go.Contains(c.Copy)).ToList();
-            return "Earlier HOME versions: this console keeps " + (e.Keep == 0 ? "none" : e.Keep == 1 ? "one" : e.Keep.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " (Settings > CCS HOME > Earlier HOME versions). "
-                + (kept.Count == 0 ? "No earlier version stays." : kept.Count + " earlier version" + (kept.Count == 1 ? " stays" : "s stay") + ". ")
-                + (go.Count == 0 ? "" : go.Count + " earlier version" + (go.Count == 1 ? " is" : "s are") + " removed after the new one is in use and read back, each checked against its record first; the backup made just now keeps " + (go.Count == 1 ? "it" : "them") + ".");
+            return global::CcsBackup.L10n.Msg.T("workbench.method_engine.earlier_keep", "keep", e.Keep == 0 ? "none" : e.Keep == 1 ? "one" : "other", "count", e.Keep.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " "
+                + (kept.Count == 0 ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.earlier_none_stays") : global::CcsBackup.L10n.Msg.T("workbench.method_engine.earlier_stay", "count", kept.Count.ToString()) + " ")
+                + (go.Count == 0 ? "" : global::CcsBackup.L10n.Msg.T("workbench.method_engine.earlier_removed", "count", go.Count.ToString()));
         }
 
         /// <summary>the method steps' expected answers: "ok SHA" or "ok already SHA" (the same bytes were already waiting)</summary>
@@ -333,9 +330,9 @@ namespace CcsBackup.Engine
         /// <summary>what already waits in the transfer folder may be only this plan's own files (an interrupted earlier run): null, or the reason</summary>
         internal static string WaitingProblem(MethodState s, IDictionary<string, string> mine)
         {
-            if (s.TransferLink) return "hakchi's transfer folder is a link";
+            if (s.TransferLink) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.hakchi_s_transfer_folder_is_a");
             var other = s.Waiting.Where(w => !mine.TryGetValue(w.Key, out var sha) || sha != w.Value).Select(w => w.Key).ToList();
-            return other.Count == 0 ? null : "something else already waits in hakchi's transfer folder for the next start (" + string.Join(", ", other) + ")";
+            return other.Count == 0 ? null : global::CcsBackup.L10n.Msg.T("workbench.method_engine.something_else_already_waits_in_hakchi", "list", string.Join(", ", other));
         }
         static Dictionary<string, string> Mine(MethodPlan p)
         {
@@ -348,13 +345,13 @@ namespace CcsBackup.Engine
         /// pages start from what the console has. refusal: why its add-ons cannot be changed (then st and id may be null)</summary>
         public static (MethodState st, ConsoleIdentity id, string refusal) Current(RecoveryConsole con, EngineContext ctx)
         {
-            if (con.Profile != SessionProfile.Prepare) return (null, null, "The console is not in a preparation session.");
+            if (con.Profile != SessionProfile.Prepare) return (null, null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_preparation"));
             ConsoleIdentity id;
             try { id = con.Identify(); Support.CheckForBackup(id, ctx.RecoveryImageId, "addons"); }
             catch (ConsoleRefusedException ex) { return (null, null, ex.Message); }
-            var dw = ConsoleData.Refusal(id); if (dw != null) return (null, id, dw + " Nothing was changed.");
+            var dw = ConsoleData.Refusal(id); if (dw != null) return (null, id, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", dw));
             var st = con.PrepState();
-            if (!st.Ok) return (null, id, "The console's hakchi packages could not be read (" + st.Problem + "). Nothing was changed.");
+            if (!st.Ok) return (null, id, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_hakchi_packages_could_not", "problem", st.Problem));
             if (st.Hakchi != Preparation.PinnedHakchiVersion) return (st, id, HakchiRequirement.Refusal(HakchiRequirement.Detected(st.Hakchi)));
             return (st, id, null);
         }
@@ -384,22 +381,22 @@ namespace CcsBackup.Engine
         {
             var o = new MethodOutcome();
             MethodOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (con.Profile != SessionProfile.Prepare) return (null, Refuse("The console is not in a preparation session."));
-            if (target == null || target.Problem() != null) return (null, Refuse(target?.Problem() ?? "Choose the add-ons."));
+            if (con.Profile != SessionProfile.Prepare) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_preparation")));
+            if (target == null || target.Problem() != null) return (null, Refuse(target?.Problem() ?? global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_the_add_ons")));
             var (st, id, why0) = Current(con, ctx);
             if (why0 != null) return (null, Refuse(why0));
             var cur = AddonChoice.FromState(st);
             // what opens first other than Original Menu and CCS HOME: only the console's own default, kept as it is (the pages never offer another)
             if (target.Nucleus != "none" && !AddonChoice.Standard(target.Start))
             {
-                if (cur.Nucleus == "none" || target.Start != cur.Start || !st.Options.TryGetValue(target.Start, out var ko)) return (null, Refuse("Choose what opens when the console is turned on: Original Menu or CCS HOME."));
+                if (cur.Nucleus == "none" || target.Start != cur.Start || !st.Options.TryGetValue(target.Start, out var ko)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_what_opens_when_the_console_is_turned")));
                 target.StartName = cur.StartName;
                 if (ko.kind == "owner-root" && !target.Shown)
-                    return (null, Refuse(target.StartMenuName + " opens first only from the startup chooser at start. Choose Original Menu or CCS HOME to open first, or keep the startup chooser showing at start."));
+                    return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.opens_first_only_from_the_startup", "start_menu_name", target.StartMenuName)));
             }
             var earlier = Methods.Earlier(st).Where(target.Keeps).ToList();
             if (cur.SameAs(target) && (target.StartLine == null || st.Start == target.StartLine) && !(target.Update && earlier.Count > 0))
-                return (null, Refuse("This console already has exactly these add-ons" + (earlier.Count > 0 ? ", but " + string.Join(" and ", earlier.Select(Methods.Label)) + (earlier.Count == 1 ? " is" : " are") + " an earlier version. Choose Update to this version to bring " + (earlier.Count == 1 ? "it" : "them") + " up to date." : ". Nothing to change.")));
+                return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.this_console_already_has_exactly_these", "form", (earlier.Count > 0 ? "yes" + "_" + (earlier.Count == 1 ? "yes" : "no") + "_" + (earlier.Count == 1 ? "yes" : "no") : "no"), "list", (earlier.Count > 0) ? (object)(string.Join(" and ", earlier.Select(Methods.Label))) : null)));
             var p = new MethodPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Before = st, Current = cur, Target = target };
             // the add-ons to place, in the order hakchi installs them (CCS Nucleus before its chooser)
             if (target.Mod && !cur.Mod) p.Add.Add(Methods.Mod);
@@ -407,64 +404,63 @@ namespace CcsBackup.Engine
             if (target.Nucleus == "chooser" && cur.Nucleus != "chooser") p.Add.Add(Methods.Chooser);
             // an update: this build's packages placed over the earlier ones the person chose to update (hakchi installs them over)
             if (target.Update) foreach (var a in earlier) if (!p.Add.Contains(a)) p.Updated.Add(a);
-            foreach (var a in p.Add.Concat(p.Updated)) if (!Hex.IsHex(Methods.Sha256(a), 64)) return (null, Refuse("This build does not carry " + Methods.Label(a) + "'s package."));
+            foreach (var a in p.Add.Concat(p.Updated)) if (!Hex.IsHex(Methods.Sha256(a), 64)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.this_build_does_not_carry_s", "label", Methods.Label(a))));
             // the removal list, in the order hakchi runs each package's own removal (the chooser before CCS Nucleus)
             if (cur.Nucleus == "chooser" && target.Nucleus != "chooser") p.Remove.Add(Methods.Chooser);
             if (cur.Nucleus != "none" && target.Nucleus == "none") p.Remove.Add(Methods.Nucleus);
             if (cur.Mod && !target.Mod) p.Remove.Add(Methods.Mod);
             foreach (var a in Methods.Packages.Where(x => p.Add.Contains(x) || p.Updated.Contains(x))) p.Steps.Add("method:" + a);
             if (!target.Update && earlier.Count > 0)
-                p.Notes.Add(string.Join(" and ", earlier.Select(Methods.Label)) + " on this console " + (earlier.Count == 1 ? "is" : "are") + " an earlier version than this Workbench's and " + (earlier.Count == 1 ? "stays" : "stay") + " as " + (earlier.Count == 1 ? "it is" : "they are") + ". Choose Update to this version to bring " + (earlier.Count == 1 ? "it" : "them") + " up to date (a community menu needs this version of CCS Nucleus).");
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.on_this_console_are_an_earlier", "list", string.Join(" and ", earlier.Select(Methods.Label)), "count", earlier.Count));
             // what opens at power-on, set now in CCS Nucleus's registry (its install keeps it); not when CCS Nucleus is removed
             // (an update alone keeps the start setting exactly as it is: the page's choice cannot express every setting, such as Last Used with no countdown)
             if (target.Nucleus != "none" && st.Start != target.StartLine && !(target.Update && cur.SameAs(target))) { p.StartLine = target.StartLine; p.Steps.Add("nstart"); }
             if (p.Remove.Count > 0) { p.ListSha256 = Methods.ListSha256(p.Remove); p.Steps.Add("unlist"); }
             if (target.Nucleus != "chooser" && cur.Nucleus == "chooser" && st.Options.Values.Any(x => x.kind == "owner-root"))
-                p.Notes.Add("Your own system images stay on the console as they are; without CCS Nucleus's chooser they do not start (only a choice on the TV starts one).");
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.your_own_system_images_stay_on"));
             if (target.Nucleus == "direct" && cur.Nucleus == "chooser" && st.Menus.Count > 0)
-                p.Notes.Add("Your community menus stay installed and stay listed in CCS Nucleus. Without its chooser, a menu starts only when it is what opens at power-on; leaving it opens Original Menu.");
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.your_community_menus_stay_installed_and"));
             if (target.Nucleus == "none" && cur.Nucleus != "none" && st.Menus.Count > 0)
-                p.Notes.Add("Your community menus stay installed, but without CCS Nucleus nothing starts them. Remove them in Community Mods, or keep CCS Nucleus.");
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.your_community_menus_stay_installed_but"));
             // CCS HOME's package when CCS Mod arrives, after the add-ons' files (an interruption before it leaves CCS HOME as it was)
             if (target.Mod && !cur.Mod)
             {
                 HomeSteps.Decision hd;
                 try { hd = HomeSteps.Plan(home ?? HomePackage.Embedded(HomePackage.ModLayout), st, id.Hwid, id.Model?.Id ?? StorageSpec.NesModel); }
-                catch (HomePackageException ex) { hd = new HomeSteps.Decision { Refusal = "CCS HOME's package cannot be used: " + ex.Message }; }
+                catch (HomePackageException ex) { hd = new HomeSteps.Decision { Refusal = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_home_s_package_cannot_be", "error", ex.Message) }; }
                 if (hd.Refusal != null) return (null, Refuse(hd.Refusal));
                 if (hd.Steps.Count > 0) { p.Home = hd.Archive; p.HomePrior = hd.Prior; p.Steps.AddRange(hd.Steps); }
                 if (hd.Text != null) p.Notes.Add(hd.Text);
             }
             var wp = WaitingProblem(st, Mine(p));
-            if (wp != null) return (null, Refuse("Changing the add-ons is refused: " + wp + ". Start the console normally once so hakchi applies it, then check again."));
+            if (wp != null) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.changing_the_add_ons_is_refused", "value", wp)));
             p.Text = string.Join(" ", new[] {
-                p.Add.Count == 0 ? null : "Add " + string.Join(" and ", p.Add.Select(Methods.Label)) + ": hakchi installs " + (p.Add.Count == 1 ? "it" : "them") + " at the console's next start.",
+                p.Add.Count == 0 ? null : global::CcsBackup.L10n.Msg.T("workbench.method_engine.add_hakchi_installs_them_at_the", "list", string.Join(" and ", p.Add.Select(Methods.Label)), "count", p.Add.Count),
                 p.Updated.Count == 0 ? null : UpdateText(p.Updated),
-                p.Remove.Count == 0 ? null : "Remove " + string.Join(" and ", p.Remove.Select(Methods.Label)) + ": hakchi runs " + (p.Remove.Count == 1 ? "its" : "each one's") + " own removal at that start, which removes only " + (p.Remove.Count == 1 ? "its" : "their") + " own unchanged files.",
+                p.Remove.Count == 0 ? null : global::CcsBackup.L10n.Msg.T("workbench.method_engine.remove_hakchi_runs_each_one_s", "list", string.Join(" and ", p.Remove.Select(Methods.Label)), "count", p.Remove.Count),
                 target.StartText }.Where(x => x != null));
-            ctx.Say("protect", "Backing up the console as it is now, before anything changes...");
+            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
-            if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok) { o.State = "stopped"; o.Problem = "The backup of the console as it is now did not complete (" + (prot.Problem ?? prot.State) + "), so nothing was written."; return (null, o); }
-            if (!ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || prot.Verification.Simulated != con.Simulated || !prot.Verification.RestoreReady) return (null, Refuse("The backup made just now is not a complete backup of this console, so nothing was written."));
-            p.ProtectiveArchive = BoundArchive.From("backup made just now, before changing the add-ons", prot.PrimaryPath, prot.Verification, con.SessionId);
+            if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State); return (null, o); }
+            if (!ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || prot.Verification.Simulated != con.Simulated || !prot.Verification.RestoreReady) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_made_just_now_is_not")));
+            p.ProtectiveArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.method_engine.backup_made_just_now_before_changing"), prot.PrimaryPath, prot.Verification, con.SessionId);
             if (p.Home != null)   // the earlier versions the setting keeps stay; the others go after the switch, each checked again on the console
             {
                 p.Earlier = EarlierHome.Decide(EarlierHome.FromState(st), p.Home.Copy, p.HomePrior == "absent" ? null : p.HomePrior, ctx.Settings?.EarlierHomeKeep ?? StorageSpec.EarlierKeep(null));
                 foreach (var c in p.Earlier.Remove) p.Steps.Add("hdrop:" + c);
                 p.Notes.Add(EarlierNote(p.Earlier));
             }
-            p.Notes.Add("Only files on the console's data storage are written: hakchi's transfer folder" + (p.StartLine != null ? ", CCS Nucleus's settings" : "") + (p.Home != null ? " and CCS HOME's folder" : "") + ". No kernel, bootloader or system is changed.");
-            p.Notes.Add("Nothing else changes until the console starts normally: then hakchi applies the add-ons and restarts the console once.");
-            p.Notes.Add("Games, saves, settings, other packages and system images are kept.");
-            p.Notes.Add("The backup just made is checked again when you confirm and stays locked until the change ends; if it is missing or changed, nothing is written.");
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.only_files_on_the_console_s", "form", (p.StartLine != null ? "yes" : "no") + "_" + (p.Home != null ? "yes" : "no")));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.nothing_else_changes_until_the_console"));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.games_saves_settings_other_packages_and"));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.backup_just_made_is_checked_again"));
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow;
             p.Digest = DigestOf(p);
             return (p, null);
         }
 
         /// <summary>the review's words for an update of earlier add-ons to this build's packages</summary>
-        public static string UpdateText(IList<string> updated) => "Update " + string.Join(" and ", updated.Select(Methods.Label)) + " to this version: hakchi installs " + (updated.Count == 1 ? "it" : "them") + " over the earlier one at the console's next start. "
-            + "What opens at power-on, the last-used and countdown settings, your system images and community menus in CCS Nucleus's list, games and saves are kept.";
+        public static string UpdateText(IList<string> updated) => global::CcsBackup.L10n.Msg.T("workbench.method_engine.update_to_this_version_hakchi_installs", "list", string.Join(" and ", updated.Select(Methods.Label)), "count", updated.Count);
 
         static string DigestOf(MethodPlan p)
         {
@@ -480,23 +476,23 @@ namespace CcsBackup.Engine
         {
             var o = new MethodOutcome { Plan = plan };
             MethodOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? "No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed change.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the change again.");
-            if (con.SessionId != plan.Session || plan.ProtectiveArchive?.Session != plan.Session) return Refuse("The console was connected again after the review. Review the change again. Nothing was changed.");
+            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session || plan.ProtectiveArchive?.Session != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_was_connected_again_after_the"));
             var id = con.Identify();
-            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
+            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             using (var hold = Evidence.Hold.Open(plan.ProtectivePath))
             {
-                if (hold.Problem != null) return Refuse("The backup the change relies on cannot be used (" + hold.Problem + "). Nothing was changed; review the change again.");
-                ctx.Say("validate", "Checking the backup again...");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.backup_the_change_relies_on_cannot", "problem", hold.Problem));
+                ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.method_engine.checking_the_backup_again"));
                 var why = Evidence.Recheck(plan.ProtectiveArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
-                if (why != null) return Refuse(why + " Nothing was changed; review the change again.");
+                if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_review_the_change", "why", why));
                 var now = con.PrepState();
-                if (!now.Ok || now.Digest() != plan.Before.Digest()) return Refuse("The console's hakchi packages, CCS Nucleus's settings, CCS HOME's copies or its transfer folder changed since the review" + (now.Ok ? "" : " (" + now.Problem + ")") + ". Nothing was changed; review the change again.");
+                if (!now.Ok || now.Digest() != plan.Before.Digest()) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_s_hakchi_packages_ccs_nucleus", "form", (now.Ok ? "yes" : "no"), "problem", !(now.Ok) ? (object)(now.Problem) : null));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "method", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { return Refuse("The change's record could not be saved in " + ctx.Settings.RecordsFolder + " (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.change_s_record_could_not_be", "records_folder", ctx.Settings.RecordsFolder, "error", ex.Message)); }
                 plan.Nonce = null;   // used up only now
                 o.RecordFile = rec.File; var phases = new List<object>();
                 var targets = plan.Steps.Select(s => s.StartsWith("method:", StringComparison.Ordinal) ? "method" : HomeSteps.Target(s)).Distinct().ToArray();
@@ -504,8 +500,8 @@ namespace CcsBackup.Engine
                 rec.State("writing"); con.Card("writing");
                 foreach (var s in plan.Steps)
                 {
-                    if (ctx.Cancelled()) { rec.State("stopped", "canceled between steps"); o.State = "stopped"; o.Problem = "Canceled. Steps done: " + (o.Done.Count == 0 ? "none" : string.Join("; ", o.Done.Select(x => StepLabel(x, plan)))) + ". Nothing else was written."; return o; }
-                    ctx.Say("method", StepLabel(s, plan) + "... (do not unplug the console)");
+                    if (ctx.Cancelled()) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.method_engine.canceled_between_steps")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.canceled_steps_done_nothing_else_was", "done", (o.Done.Count == 0 ? "yes" : "no"), "list", !(o.Done.Count == 0) ? (object)(string.Join("; ", o.Done.Select(x => StepLabel(x, plan)))) : null); return o; }
+                    ctx.Say("method", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.do_not_unplug_the_console", "step_label", StepLabel(s, plan)));
                     phases.Add(new JObj { { "step", s }, { "state", "began" }, { "at", Record.Now() } }); rec.Set("phases", phases).Save();
                     WriteResult r; bool ok;
                     try
@@ -521,7 +517,7 @@ namespace CcsBackup.Engine
                     if (!ok)
                     {
                         auth.Revoke(s + ": " + (r.Problem ?? r.Line)); rec.State("stopped", r.Problem ?? r.Line); con.Card("stopped"); o.State = "stopped";
-                        o.Problem = "Changing the add-ons stopped at: " + StepLabel(s, plan) + " (" + (r.Problem ?? r.Line) + "). Nothing more was written and nothing was retried. Steps done before: " + (o.Done.Count == 0 ? "none" : string.Join("; ", o.Done.Select(x => StepLabel(x, plan)))) + ".";
+                        o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.changing_the_add_ons_stopped_at", "done", (o.Done.Count == 0 ? "yes" : "no"), "step_label", StepLabel(s, plan), "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem ?? r.Line), "list", !(o.Done.Count == 0) ? (object)(string.Join("; ", o.Done.Select(x => StepLabel(x, plan)))) : null);
                         return o;
                     }
                     o.Done.Add(s);
@@ -529,11 +525,11 @@ namespace CcsBackup.Engine
                 var after = con.PrepState();
                 bool waits = after.Ok && plan.Add.Concat(plan.Updated).All(a => after.Waiting.TryGetValue(Methods.Waiting(a), out var sha) && sha == Methods.Sha256(a))
                              && (plan.Remove.Count == 0 || after.Waiting.TryGetValue("uninstall", out var ls) && ls == plan.ListSha256) && WaitingProblem(after, Mine(plan)) == null;
-                if (!waits) { rec.State("stopped", "the transfer folder does not read back as planned"); o.State = "stopped"; o.Problem = "Every step reported success, but hakchi's transfer folder does not read back as planned. It was not changed again; check the console before its next start."; return o; }
-                if (plan.StartLine != null && after.Start != plan.StartLine) { rec.State("stopped", "CCS Nucleus's start does not read back"); o.State = "stopped"; o.Problem = "Every step reported success, but CCS Nucleus's start setting does not read back as planned (" + after.Start + "). It was not changed again."; return o; }
-                if (plan.Home != null && !HomeSteps.InUse(after, plan.Home)) { rec.State("stopped", "CCS HOME's package does not read back in use"); o.State = "stopped"; o.Problem = "Every step reported success, but the console does not report CCS HOME's new package in use. It was not changed again."; return o; }
-                if (plan.Earlier != null && plan.Earlier.Remove.Any(c => after.HomeCopies.ContainsKey(c))) { rec.State("stopped", "an earlier CCS HOME copy still reads back"); o.State = "stopped"; o.Problem = "Every step reported success, but an earlier CCS HOME version that was removed still reads back on the console. Nothing more was changed."; return o; }
-                rec.Set("after", new JObj { { "console_state", after.ToJson() }, { "applies", "at the console's next normal start (hakchi's p7080_hmods)" }, { "target", plan.Target.ToJson() },
+                if (!waits) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.method_engine.transfer_folder_does_not_read_back")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.every_step_reported_success_but_hakchi"); return o; }
+                if (plan.StartLine != null && after.Start != plan.StartLine) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_nucleus_s_start_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.every_step_reported_success_but_ccs", "start", after.Start); return o; }
+                if (plan.Home != null && !HomeSteps.InUse(after, plan.Home)) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_home_s_package_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.every_step_reported_success_but_the"); return o; }
+                if (plan.Earlier != null && plan.Earlier.Remove.Any(c => after.HomeCopies.ContainsKey(c))) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.earlier_ccs_home_copy_still_reads")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.every_step_reported_success_but_an"); return o; }
+                rec.Set("after", new JObj { { "console_state", after.ToJson() }, { "applies", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal") }, { "target", plan.Target.ToJson() },
                     { "earlier_home_removed", plan.Earlier == null ? null : plan.Earlier.Remove.Cast<object>().ToList() }, { "earlier_home_restore", plan.Earlier == null || plan.Earlier.Remove.Count == 0 ? null : EarlierHome.RestoreText } });
                 rec.State("scheduled"); con.Card("done"); o.State = "scheduled"; return o;
             }

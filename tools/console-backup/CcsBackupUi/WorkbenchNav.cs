@@ -60,7 +60,7 @@ namespace CcsBackup.Ui
         /// <summary>the page shown now as a place in the history, or null when it is not one (a task's page, a message, a result)</summary>
         Visit VisitFor(FrameworkElement e, string tag)
         {
-            Visit V(Action restore, string key = null) => new Visit { Tag = tag, Section = section, Title = TitleOf(e) ?? section, Restore = restore, Key = key ?? tag };
+            Visit V(Action restore, string key = null) => new Visit { Tag = tag, Section = section, Title = TitleOf(e) ?? SectionLabel(section), Restore = restore, Key = key ?? tag };
             switch (tag)
             {
                 case "dashboard": return V(ShowDashboard);
@@ -153,7 +153,7 @@ namespace CcsBackup.Ui
                 var r = restoring; int at = visits.IndexOf(r); if (at >= 0) visitAt = at;
                 shownVisit = r; r.Section = section;
                 if (tag == "progress") { r.Page = null; UpdateArrows(); return; }   // it is being opened again (an open backup is checked first)
-                r.Page = e; if (r.Title == null || r.Title == section) r.Title = TitleOf(e) ?? r.Title;
+                r.Page = e; if (r.Title == null || r.Title == SectionLabel(section)) r.Title = TitleOf(e) ?? r.Title;
                 double y = r.Scroll;
                 Dispatcher.BeginInvoke(new Action(() => { if (page.Content == e) scroller?.ScrollToVerticalOffset(y); }), System.Windows.Threading.DispatcherPriority.Loaded);
                 UpdateArrows(); return;
@@ -204,10 +204,10 @@ namespace CcsBackup.Ui
                 b.Click += (s, e) => GoHistory(way);
                 return b;
             }
-            backArrow = Arrow("", "Back", "Alt+Left", -1); forwardArrow = Arrow("", "Forward", "Alt+Right", 1);
+            backArrow = Arrow("", L10n.Msg.T("workbench.nav.back"), "Alt+Left", -1); forwardArrow = Arrow("", L10n.Msg.T("workbench.nav.forward"), "Alt+Right", 1);
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(backArrow); sp.Children.Add(forwardArrow);
-            AutomationProperties.SetName(sp, "Page history");
+            AutomationProperties.SetName(sp, L10n.Msg.T("workbench.nav.page_history"));
             UpdateArrows();
             return sp;
         }
@@ -219,8 +219,8 @@ namespace CcsBackup.Ui
             {
                 b.IsEnabled = on;
                 var title = on ? visits[to].Title : null;
-                b.ToolTip = on ? way + " to " + title + " (" + keys + ")" : (way == "Back" ? "No earlier page" : "No later page");
-                AutomationProperties.SetHelpText(b, on ? way + " to " + title : (way == "Back" ? "No earlier page" : "No later page"));
+                b.ToolTip = on ? L10n.Msg.T("workbench.nav.history_tooltip", "way", way, "page", title, "keys", keys) : L10n.Msg.T("workbench.nav.history_none", "way", way);
+                AutomationProperties.SetHelpText(b, on ? L10n.Msg.T("workbench.nav.history_help", "way", way, "page", title) : L10n.Msg.T("workbench.nav.history_none", "way", way));
             }
             Set(backArrow, CanBack, BackTarget, "Back", "Alt+Left"); Set(forwardArrow, CanForward, ForwardTarget, "Forward", "Alt+Right");
         }
@@ -299,21 +299,21 @@ namespace CcsBackup.Ui
         {
             switch (op)
             {
-                case "backup": return "Back Up Console";
-                case "restore": return "Restore a Backup";
-                case "prepare": return "Prepare Console";
-                case "return": return "Return to Original Software";
-                case "browse": return "The console check-up";
+                case "backup": return L10n.Msg.T("workbench.nav.back_up_console");
+                case "restore": return L10n.Msg.T("workbench.nav.restore_backup");
+                case "prepare": return L10n.Msg.T("workbench.nav.prepare_console");
+                case "return": return L10n.Msg.T("workbench.nav.return_original_software");
+                case "browse": return L10n.Msg.T("workbench.nav.console_check_up");
                 case "rescue": return "Console Rescue";
                 case "compose": return "Console Composer";
                 case "home-design": return "HOME Designer";
-                case "method": return "Add-ons and Startup";
-                case "firmware": return "Your System Images";
-                case "test-boot": return "Developer Mode's test start";
-                case "community": return "Community Mods";
+                case "method": return L10n.Msg.T("workbench.nav.add_ons_startup");
+                case "firmware": return L10n.Msg.T("workbench.nav.system_images");
+                case "test-boot": return L10n.Msg.T("workbench.nav.developer_modes_test_start");
+                case "community": return L10n.Msg.T("workbench.nav.community_mods");
                 case "sega-pictures": return CcsBackup.Browse.SegaPictures.Title;
-                case "files": return filesScope == "dev" ? "Developer Mode" : "Expert Mode";
-                default: return "The console task";
+                case "files": return filesScope == "dev" ? L10n.Msg.T("workbench.nav.developer_mode") : L10n.Msg.T("workbench.nav.expert_mode");
+                default: return L10n.Msg.T("workbench.nav.console_task");
             }
         }
 
@@ -390,8 +390,8 @@ namespace CcsBackup.Ui
         /// <summary>the status strip's Return to Task button (shown only while it can bring something back)</summary>
         Button ReturnButton()
         {
-            returnButton = new Button { Content = "Return to Task", Style = Res<Style>("Btn.Primary"), MinWidth = 0, MinHeight = 30, Padding = new Thickness(14, 3, 14, 4), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-            AutomationProperties.SetName(returnButton, "Return to Task");
+            returnButton = new Button { Content = L10n.Msg.T("workbench.nav.return_task"), Style = Res<Style>("Btn.Primary"), MinWidth = 0, MinHeight = 30, Padding = new Thickness(14, 3, 14, 4), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            AutomationProperties.SetName(returnButton, L10n.Msg.T("workbench.nav.return_task"));
             returnButton.Click += (s, e) => ReturnToTask();
             return returnButton;
         }
@@ -402,18 +402,18 @@ namespace CcsBackup.Ui
         {
             canReturn = false;
             if (!TaskAway) return null;
-            var title = taskTitle ?? "The console task";
+            var title = taskTitle ?? L10n.Msg.T("workbench.nav.console_task");
             if (TaskAlive && !gotResult)
             {
                 canReturn = true;
                 bool waiting = !progressViews.TryGetValue(taskPage, out _);
-                if (waiting && (workerOp == "browse" || workerOp == "files")) return title + " is open: the console waits in its memory program. Return to Task to go on, or to end the session.";
-                return waiting ? title + " is waiting for you on its page. Nothing more happens on the console until you answer."
-                     : writing ? title + " is writing to the console. Keep the USB cable connected and the PC on until it finishes; you can keep using Workbench."
-                     : title + " is still running. You can keep using Workbench while it does.";
+                if (waiting && (workerOp == "browse" || workerOp == "files")) return L10n.Msg.T("workbench.nav.open_console_waits_memory_program_return_task_go", "title", title);
+                return waiting ? L10n.Msg.T("workbench.nav.waiting_page_nothing_more_happens_console_until", "title", title)
+                     : writing ? L10n.Msg.T("workbench.nav.writing_console_keep_usb_cable_connected_pc", "title", title)
+                     : L10n.Msg.T("workbench.nav.still_running_keep_using_workbench_while_does", "title", title);
             }
-            if (TaskAlive) { canReturn = true; return title + " has finished. Its console session is still open: the console waits in its memory program until you end it on the task's page."; }
-            if (taskUnseen) { canReturn = true; return title + " has ended. Return to Task shows what happened."; }
+            if (TaskAlive) { canReturn = true; return L10n.Msg.T("workbench.nav.finished_console_session_still_open_console", "title", title); }
+            if (taskUnseen) { canReturn = true; return L10n.Msg.T("workbench.nav.ended_return_task_shows_happened", "title", title); }
             return null;
         }
 
@@ -423,15 +423,15 @@ namespace CcsBackup.Ui
         bool OwnTaskAllows(string starting)
         {
             if (!TaskAlive) return true;
-            var title = taskTitle ?? "A console task";
-            var sp = PageHead(gotResult ? "A console session is still open" : "A console task is running",
-                gotResult ? title + " has finished, but its console session is still open: the console waits in its memory program. Only one console session runs at a time, so " + starting + " cannot start now."
-                          : title + " is still running in this window. Only one console task runs at a time, so " + starting + " cannot start now. Nothing was started and nothing changed.");
-            sp.Children.Add(Note(gotResult ? "End that session first (nothing is written to the console when it ends), then start " + starting + " again with the console in recovery mode."
-                                           : "Return to the task to see its progress, or wait until it has finished, then start " + starting + " again.", "info"));
-            var back = B("Back", "Btn.Ghost", () => { if (!GoHistory(-1)) BackToSection(); });
-            sp.Children.Add(Buttons(B("Return to Task", "Btn.Primary", ReturnToTask),
-                gotResult && !writing ? B("End That Session", "Btn", () => { EndOpenSession(); if (!GoHistory(-1)) BackToSection(); }) : null, back));
+            var title = taskTitle ?? L10n.Msg.T("workbench.nav.console_task_2");
+            var sp = PageHead(gotResult ? L10n.Msg.T("workbench.nav.console_session_still_open") : L10n.Msg.T("workbench.nav.console_task_running"),
+                gotResult ? L10n.Msg.T("workbench.nav.finished_but_console_session_still_open_console", "title", title, "starting", starting)
+                          : L10n.Msg.T("workbench.nav.still_running_window_only_one_console_task_runs", "title", title, "starting", starting));
+            sp.Children.Add(Note(gotResult ? L10n.Msg.T("workbench.nav.end_session_first_nothing_written_console_when", "starting", starting)
+                                           : L10n.Msg.T("workbench.nav.return_task_see_progress_wait_until_finished", "starting", starting), "info"));
+            var back = B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => { if (!GoHistory(-1)) BackToSection(); });
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.nav.return_task"), "Btn.Primary", ReturnToTask),
+                gotResult && !writing ? B(L10n.Msg.T("workbench.nav.end_session"), "Btn", () => { EndOpenSession(); if (!GoHistory(-1)) BackToSection(); }) : null, back));
             Show(sp, "msg");
             return false;
         }
@@ -442,7 +442,7 @@ namespace CcsBackup.Ui
         {
             var w = worker; if (w == null || !w.Running) return;
             quitting = true; w.Send(new JObj { { "cmd", "quit" } });
-            UpdateStatus("The console session has ended. Switch the console off before you start another console task.");
+            UpdateStatus(L10n.Msg.T("workbench.nav.console_session_ended_switch_console_off_before"));
         }
 
         // ------------------------------------------------------------------ console names
@@ -473,7 +473,7 @@ namespace CcsBackup.Ui
         internal bool RenameConsole(ConsoleSeen s, string name, out string problem)
         {
             problem = null;
-            var e = NameOf(s, true); if (e == null) { problem = "Workbench has not identified this console in this window."; return false; }
+            var e = NameOf(s, true); if (e == null) { problem = L10n.Msg.T("workbench.nav.workbench_not_identified_console_window"); return false; }
             var clean = ConsoleNameBook.CleanName(name);
             if (clean.Length > 0 && ConsoleNameBook.NameProblem(clean) is string why) { problem = why; return false; }
             if ((e.Name ?? "") == clean) return true;
@@ -487,8 +487,8 @@ namespace CcsBackup.Ui
         Button RenameButton()
         {
             var g = new TextBlock { Text = "", FontFamily = Res<FontFamily>("F.Icons") ?? new FontFamily("Segoe MDL2 Assets"), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var b = new Button { Content = g, Style = Res<Style>("Btn.Ghost"), Width = 28, Height = 28, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Rename this console (a name for this PC only)", Visibility = Visibility.Collapsed };
-            AutomationProperties.SetName(b, "Rename Console"); AutomationProperties.SetHelpText(b, "Gives the console a name shown on this PC. It does not change the console or its backups.");
+            var b = new Button { Content = g, Style = Res<Style>("Btn.Ghost"), Width = 28, Height = 28, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = L10n.Msg.T("workbench.nav.rename_console_name_pc_only"), Visibility = Visibility.Collapsed };
+            AutomationProperties.SetName(b, L10n.Msg.T("workbench.nav.rename_console")); AutomationProperties.SetHelpText(b, L10n.Msg.T("workbench.nav.gives_console_name_shown_pc_does_not_change"));
             b.Click += (s, e) => { var who = seenNow; if (who == null) return; Modal(RenameWindow(who)); b.Focus(); };
             return b;
         }
@@ -496,21 +496,21 @@ namespace CcsBackup.Ui
         /// <summary>the Rename Console dialog, not shown yet</summary>
         internal Window RenameWindow(ConsoleSeen s)
         {
-            var dlg = Owned("Rename Console", 520, false);
+            var dlg = Owned(L10n.Msg.T("workbench.nav.rename_console"), 520, false);
             var e = NameOf(s, true);
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 16) };
-            sp.Children.Add(T("Rename Console", 17, true, false, new Thickness(0, 0, 0, 8)));
-            sp.Children.Add(T((e?.ModelShort ?? "Console") + " · " + (s.Simulated ? "Simulated console " : "Console ") + s.Tag + (e != null && !e.Custom ? " · now called " + e.Display : ""), Ty.Small, false, true, new Thickness(0, 0, 0, 10)));
-            var label = T("Name", Ty.Body, true, false, new Thickness(0, 0, 0, 4)); sp.Children.Add(label);
+            sp.Children.Add(T(L10n.Msg.T("workbench.nav.rename_console"), 17, true, false, new Thickness(0, 0, 0, 8)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.nav.remembered_console_line", "case", (s.Simulated ? "simulated" : "console") + (e != null && !e.Custom ? "_renamed" : ""), "model", e?.ModelShort ?? L10n.Msg.T("workbench.nav.model_console"), "tag", s.Tag, "display", e?.Display), Ty.Small, false, true, new Thickness(0, 0, 0, 10)));
+            var label = T(L10n.Msg.T("workbench.nav.name"), Ty.Body, true, false, new Thickness(0, 0, 0, 4)); sp.Children.Add(label);
             var box = new TextBox { Text = e?.Display ?? "", MaxLength = ConsoleNameBook.MaxName + 20 };
-            AutomationProperties.SetName(box, "Console name"); AutomationProperties.SetLabeledBy(box, label);
+            AutomationProperties.SetName(box, L10n.Msg.T("workbench.nav.console_name")); AutomationProperties.SetLabeledBy(box, label);
             sp.Children.Add(box);
             var problem = new ContentControl { Focusable = false }; sp.Children.Add(problem);
-            sp.Children.Add(T("The name is shown on this PC only. It never changes the console, its backups or how Workbench recognizes the console. " + (s.Simulated ? "A simulated console's name is kept until Workbench closes." : Standalone ? "Save Settings keeps it for next time." : "It is saved with your settings."), Ty.Small, false, true, new Thickness(0, 8, 0, 10)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.nav.name_shown_pc_only_never_changes_console_backups", "case", (s.Simulated) ? (Standalone) ? "simulated_console_save_settings" : "simulated_console_saved_your" : (Standalone) ? "save_settings_save_settings" : "save_settings_saved_your"), Ty.Small, false, true, new Thickness(0, 8, 0, 10)));
             var row = new WrapPanel();
-            var save = B("Save Name", "Btn.Primary", () => { if (RenameConsole(s, box.Text, out var why)) dlg.Close(); else problem.Content = Note(why, "warn"); }); save.IsDefault = true;
-            var usual = B("Use the Usual Name", "Btn", () => { if (RenameConsole(s, "", out var why)) dlg.Close(); else problem.Content = Note(why, "warn"); });
-            var cancel = B("Cancel", "Btn.Ghost", () => dlg.Close()); cancel.IsCancel = true;
+            var save = B(L10n.Msg.T("workbench.nav.save_name"), "Btn.Primary", () => { if (RenameConsole(s, box.Text, out var why)) dlg.Close(); else problem.Content = Note(why, "warn"); }); save.IsDefault = true;
+            var usual = B(L10n.Msg.T("workbench.nav.use_usual_name"), "Btn", () => { if (RenameConsole(s, "", out var why)) dlg.Close(); else problem.Content = Note(why, "warn"); });
+            var cancel = B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => dlg.Close()); cancel.IsCancel = true;
             row.Children.Add(save); if (e?.Custom == true) row.Children.Add(usual); row.Children.Add(cancel);
             box.TextChanged += (o, a) => { var c = ConsoleNameBook.CleanName(box.Text); var why = c.Length > 0 ? ConsoleNameBook.NameProblem(c) : null; problem.Content = why != null ? Note(why, "warn") : null; save.IsEnabled = why == null; };
             sp.Children.Add(row);
@@ -521,7 +521,7 @@ namespace CcsBackup.Ui
 
         // ------------------------------------------------------------------ Back Up Console's backup name
         /// <summary>the suggested name: the console's friendly name and the date and time ("NES Classic (1) Backup 2026-11-24 1405")</summary>
-        internal static string SuggestedBackupName(string friendly, DateTime now) => (string.IsNullOrEmpty(friendly) ? "Console" : friendly) + " Backup " + now.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture);
+        internal static string SuggestedBackupName(string friendly, DateTime now) => L10n.Msg.T("workbench.nav.console_backup", "friendly_case", (string.IsNullOrEmpty(friendly)) ? "console" : "value", "friendly", !(string.IsNullOrEmpty(friendly)) ? (object)(friendly) : "", "now", now.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture));
 
         /// <summary>the worker asks for the backup's name: the console is identified and nothing has been read yet</summary>
         void ShowBackupName(Dictionary<string, object> ev)
@@ -530,34 +530,34 @@ namespace CcsBackup.Ui
             var who = seenNow != null && seenNow.Tag == ev.S("console_tag") ? seenNow : new ConsoleSeen { Tag = ev.S("console_tag"), Key = ev.S("console_key"), Model = ev.S("physical_model"), Simulated = sim, At = DateTime.Now };
             var entry = NameOf(who, true);
             var suggested = SuggestedBackupName(entry?.Display ?? ev.S("model"), DateTime.Now);
-            var sp = PageHead("Name the Backup", "Workbench has identified your console. Keep the suggested name or type your own, then start the backup. Nothing has been read from the console yet.");
+            var sp = PageHead(L10n.Msg.T("workbench.nav.name_backup"), L10n.Msg.T("workbench.nav.workbench_identified_console_keep_suggested_name"));
             var c = new StackPanel();
-            c.Children.Add(T((FriendlyName(who) is string fn ? fn + "  ·  " : "") + (sim ? "Simulated console " : "Console ") + who.Tag, Ty.Body, true, false, new Thickness(0, 0, 0, 12)));
-            var label = T("Backup name", Ty.Body, true, false, new Thickness(0, 0, 0, 4)); c.Children.Add(label);
+            c.Children.Add(T(L10n.Msg.T("workbench.nav.simulated_console", "case", (FriendlyName(who) != null) ? (sim) ? "named_simulated" : "named_console" : (sim) ? "unnamed_simulated" : "unnamed_console", "friendly_name", FriendlyName(who) ?? "", "tag", who.Tag), Ty.Body, true, false, new Thickness(0, 0, 0, 12)));
+            var label = T(L10n.Msg.T("workbench.nav.backup_name"), Ty.Body, true, false, new Thickness(0, 0, 0, 4)); c.Children.Add(label);
             var box = new TextBox { Text = suggested, MaxLength = BackupNames.MaxLength + 40 };
-            AutomationProperties.SetName(box, "Backup name"); AutomationProperties.SetLabeledBy(box, label);
+            AutomationProperties.SetName(box, L10n.Msg.T("workbench.nav.backup_name")); AutomationProperties.SetLabeledBy(box, label);
             c.Children.Add(box);
             var file = T("", Ty.Small, false, true, new Thickness(0, 6, 0, 0)); SetNoTerms(file, true); c.Children.Add(file);
             var problem = new ContentControl { Focusable = false }; c.Children.Add(problem);
-            c.Children.Add(T("The name is the backup file's name only. The backup's own record of the console is the same whatever it is called, and renaming the console later does not rename this file." + (string.IsNullOrEmpty(settings.ArchiveFolder) ? "" : " The additional copy gets the same name.") + " If a file with this name is already there, Workbench adds a number; it never replaces a file.", Ty.Small, false, true, new Thickness(0, 10, 0, 0)));
+            c.Children.Add(T(L10n.Msg.T("workbench.nav.name_backup_files_name_only_backups_own_record", "archive_folder", (string.IsNullOrEmpty(settings.ArchiveFolder)) ? "empty" : "additional_copy"), Ty.Small, false, true, new Thickness(0, 10, 0, 0)));
             sp.Children.Add(Card(c));
             Button start = null;
             void Check()
             {
                 var why = BackupNames.Problem(box.Text);
                 problem.Content = why != null ? Note(why, "warn") : null;
-                file.Text = why != null ? "" : "Saved as: " + (sim ? "SIMULATED " : "") + BackupNames.Clean(box.Text) + BackupFormat.Extension;
+                file.Text = why != null ? "" : L10n.Msg.T("workbench.nav.saved_simulated", "sim", (sim) ? "simulated" : "empty", "clean", BackupNames.Clean(box.Text), "extension", BackupFormat.Extension);
                 if (start != null) start.IsEnabled = why == null;
             }
-            start = B("Start Backup", "Btn.Primary", () =>
+            start = B(L10n.Msg.T("workbench.window_shared.start_backup"), "Btn.Primary", () =>
             {
                 if (BackupNames.Problem(box.Text) != null) return;
                 worker?.Send(new JObj { { "cmd", "backup-name" }, { "name", box.Text } });
-                if (progress != null) { Show(progress.Panel, "progress"); progress.Update("Reading the console...", 0, 0); }
+                if (progress != null) { Show(progress.Panel, "progress"); progress.Update(L10n.Msg.T("workbench.nav.reading_console"), 0, 0); }
             });
             start.IsDefault = true;   // Enter accepts the suggested name: no typing needed
-            var again = B("Use the Suggested Name", "Btn", () => { box.Text = suggested; box.Focus(); box.SelectAll(); });
-            var cancel = B("Cancel", "Btn.Ghost", () => { worker?.Cancel(); if (progress != null) { Show(progress.Panel, "progress"); progress.Say("Canceling..."); } });
+            var again = B(L10n.Msg.T("workbench.nav.use_suggested_name"), "Btn", () => { box.Text = suggested; box.Focus(); box.SelectAll(); });
+            var cancel = B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => { worker?.Cancel(); if (progress != null) { Show(progress.Panel, "progress"); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); } });
             box.TextChanged += (s, e) => Check();
             Check();
             sp.Children.Add(Buttons(start, again, cancel));
@@ -573,10 +573,10 @@ namespace CcsBackup.Ui
         {
             if (save != null)
             {
-                int k = Ask("Leave this page?", question, new[] { "Save and Leave", "Leave Without Saving", "Stay Here" }, 2, 2);
+                int k = Ask(L10n.Msg.T("workbench.nav.leave_page"), question, new[] { L10n.Msg.T("workbench.nav.save_leave"), L10n.Msg.T("workbench.nav.leave_without_saving"), L10n.Msg.T("workbench.nav.stay_here") }, 2, 2);
                 return k == 1 || k == 0 && save();
             }
-            return Ask("Leave this page?", question, new[] { "Stay Here", leaveWord ?? "Leave Without Saving" }, 0, 0) == 1;
+            return Ask(L10n.Msg.T("workbench.nav.leave_page"), question, new[] { L10n.Msg.T("workbench.nav.stay_here"), leaveWord ?? L10n.Msg.T("workbench.nav.leave_without_saving") }, 0, 0) == 1;
         }
     }
 }

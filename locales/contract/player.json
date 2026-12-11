@@ -1,0 +1,338 @@
+{
+ "messages": {
+  "player.common.back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that leaves the screen"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.guest.final_check.language": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Guest move: final check (not in this version)",
+     "source": null,
+     "when": "one line"
+    }
+   ],
+   "en": "Menu language: {resulting_choice}",
+   "placeholders": {
+    "resulting_choice": {
+     "fills": "the choice the account will have",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.guest.language_question.text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Guest move: different explicit menu languages (not in this version)",
+     "source": null,
+     "when": "the question; buttons reuse the approved KEEP ACCOUNT CHOICE / USE GUEST CHOICE / CANCEL MOVE"
+    }
+   ],
+   "en": "Keep the account’s {account_choice}, or use Guest’s {guest_choice}?",
+   "placeholders": {
+    "account_choice": {
+     "fills": "the account's choice: Automatic or a language name",
+     "type": "autonym"
+    },
+    "guest_choice": {
+     "fills": "Guest's choice: Automatic or a language name",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.guest.language_question.title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Guest move: different explicit menu languages (not in this version)",
+     "source": null,
+     "when": "question title"
+    }
+   ],
+   "en": "Menu Language",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.added": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "after an import, when the store gives no summary"
+    }
+   ],
+   "en": "The saves were added.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.choose": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "exported files were found; the list of files follows"
+    }
+   ],
+   "en": {
+    "device": "Choose an exported file from this device. Importing adds its saves beside the ones here; the saves in use stay in use.",
+    "documents": "Choose an exported file from the Saved Progress folder in your Documents folder. Importing adds its saves beside the ones here; the saves in use stay in use.",
+    "folder": "Choose an exported file from the import folder. Importing adds its saves beside the ones here; the saves in use stay in use.",
+    "other": "Choose an exported file from {where}. Importing adds its saves beside the ones here; the saves in use stay in use.",
+    "phone": "Choose an exported file from this phone. Importing adds its saves beside the ones here; the saves in use stay in use.",
+    "select": "place"
+   },
+   "placeholders": {
+    "place": {
+     "fills": "where the files come from: documents (Windows app), phone, device (browser), folder (default)",
+     "type": "key"
+    },
+    "where": {
+     "fills": "the place the host names, when it is none of the known ones",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.failed_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "an import was refused or failed: the message title (its reason follows)"
+    }
+   ],
+   "en": "Nothing Was Imported",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.imported_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "after an import: the message title"
+    }
+   ],
+   "en": "Saved Progress Imported",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.list_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the list of exported files could not be read"
+    }
+   ],
+   "en": "{reason} Nothing was changed.",
+   "placeholders": {
+    "reason": {
+     "fills": "the host's own explanation, unchanged",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.none_chosen": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the phone's or the browser's file picker returned no file (closed or nothing chosen)"
+    }
+   ],
+   "en": "No exported file was chosen. Choose Import again and select a file exported from Saved Progress.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.none_in_folder": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a folder-based import found no exported file"
+    }
+   ],
+   "en": {
+    "documents": "There is no exported file in the Saved Progress folder in your Documents folder. Put a file exported from Saved Progress there, then choose Import again.",
+    "folder": "There is no exported file in the import folder. Put a file exported from Saved Progress there, then choose Import again.",
+    "other": "There is no exported file in {where}. Put a file exported from Saved Progress there, then choose Import again.",
+    "select": "place"
+   },
+   "placeholders": {
+    "place": {
+     "fills": "documents, folder, or another place",
+     "type": "key"
+    },
+    "where": {
+     "fills": "the place the host names, when it is none of the known ones",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.import.title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress screen (Saved Progress → Import Saved Progress…)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "title of the screen"
+    }
+   ],
+   "en": "Import Saved Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.phone.file_empty": {
+   "consumers": [
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/Exchange.java",
+     "when": "the chosen file has no bytes (phone call site wired with the phone builds)"
+    },
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "the chosen file has no bytes (phone call site wired with the phone builds)"
+    }
+   ],
+   "en": "That file is empty, so it is not saved progress. Nothing was imported.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.phone.nothing_to_export": {
+   "consumers": [
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/Bridge.java",
+     "when": "Export Saved Progress with no saves (phone call site wired with the phone builds)"
+    },
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "Export Saved Progress with no saves (phone call site wired with the phone builds)"
+    }
+   ],
+   "en": "There is nothing to export.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.phone.picker_busy": {
+   "consumers": [
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "a second file choice while one is open (phone call site wired with the phone builds)"
+    },
+    {
+     "product": "shared player (phone apps)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "a second file choice while one is open (phone call site wired with the phone builds)"
+    }
+   ],
+   "en": "Another file choice is still open. Finish it first.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.settings.menu_language": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "player menu (not in this version)",
+     "source": null,
+     "when": "setting name"
+    }
+   ],
+   "en": "MENU LANGUAGE",
+   "renderers": [
+    "web",
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.settings.menu_language_hint": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "player menu (not in this version)",
+     "source": null,
+     "when": "below the setting"
+    }
+   ],
+   "en": "Changes the language of these menus and messages. The game keeps its own language.\n\nAutomatic follows the game's language when available, and uses this device's language otherwise.",
+   "renderers": [
+    "web",
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "schema": "ccs-messages-contract/1"
+}

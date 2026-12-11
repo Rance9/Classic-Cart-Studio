@@ -9,6 +9,7 @@ waits for it. Turning it Off is in force at once, even when the choice cannot be
 before a decision is checked again at the moment it would be sent, and dropped. The choice is never part of a backup or export, and a restore never sets it. Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import json, os, re, threading, urllib.request
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 COLLECTOR = "https://metrics.classiccartstudio.com/v1/events"   # the only remote address this module ever contacts
 CHOICE_FILE = "usage-reporting.json"; CHOICE_SCHEMA = "ccs-usage-choice/1"
@@ -95,12 +96,12 @@ def relay(d: dict, data_path) -> bool:
 def handle(handler, method: str, path: str, body, data_path, version: str):
     """/api/metrics/choice (GET, POST {choice}) and /api/metrics/event (POST): Classic Cart Studio for Windows only (desktop principal)"""
     b = handler._bearer()
-    if not (b and b.get("desktop")): return handler._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+    if not (b and b.get("desktop")): return handler._json(403, {"ok": False, "error": T("studio.metrics_relay.available_only_classic_cart_studio_windows")})
     if path == "/api/metrics/choice":
         if method == "GET": return handler._json(200, {"ok": True, **effective_choice(data_path)})
         try: return handler._json(200, {"ok": True, **save_choice(data_path, str((body or {}).get("choice") or ""))})
         except ValueError: return handler._json(400, {"ok": False, "error": "not a choice"})
-        except OSError: return handler._json(500, {"ok": False, "error": "The choice could not be saved.", **effective_choice(data_path)})   # Off is still in force
+        except OSError: return handler._json(500, {"ok": False, "error": T("studio.metrics_relay.choice_could_not_saved"), **effective_choice(data_path)})   # Off is still in force
     if path == "/api/metrics/event" and method == "POST":
         if not _permitted(data_path): return handler._json(200, {"ok": True, "sent": False})   # Off (kept or held) or never chosen: nothing leaves
         d = event_from(body, version)

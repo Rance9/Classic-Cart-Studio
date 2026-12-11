@@ -29,7 +29,7 @@ namespace CcsBackup.Driver
         public static string Decode(byte[] b)
         {
             if (b == null) return "";
-            if (b.Length > MaxBytes) throw new FormatException("the INF file is larger than " + MaxBytes + " bytes");
+            if (b.Length > MaxBytes) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.inf.inf_file_is_larger_than_bytes", "max_bytes", MaxBytes.ToString()));
             if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) return Encoding.Unicode.GetString(b, 2, b.Length - 2);
             if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2);
             if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
@@ -43,7 +43,7 @@ namespace CcsBackup.Driver
             arch = arch ?? (Environment.Is64BitOperatingSystem ? "NTamd64" : "NTx86");
             var sections = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase); List<string> cur = null;
             var raw = (text ?? "").Replace("\r\n", "\n").Split('\n');
-            if (raw.Length > MaxLines) throw new FormatException("the INF file has too many lines");
+            if (raw.Length > MaxLines) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.inf.inf_file_has_too_many_lines"));
             var pending = "";
             foreach (var r0 in raw)
             {

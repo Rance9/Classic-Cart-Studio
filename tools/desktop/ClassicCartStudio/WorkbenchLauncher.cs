@@ -35,7 +35,7 @@ namespace ClassicCartStudio
         public static string Open(string[] startupArgs)
         {
             var exe = ExePath;
-            if (!File.Exists(exe)) return "CCS Console Workbench is missing from this installation. Run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept.";
+            if (!File.Exists(exe)) return L10n.Msg.T("studio.launcher.ccs_console_workbench_missing_installation_run");
             var psi = new ProcessStartInfo(exe, CommandLine(Arguments(startupArgs))) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
             AllowSetForegroundWindow(-1);   // ASFW_ANY: the Workbench (or its open window) may come to the front over Studio
             using (var p = Process.Start(psi)) { App.Log("console workbench: started " + exe + " (pid " + p?.Id + ")"); }   // not waited for, never ended by Studio

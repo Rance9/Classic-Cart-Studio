@@ -49,7 +49,7 @@ namespace CcsBackup.Device
                 var k = line.Substring(0, eq).Trim(); var v = line.Substring(eq + 1).Trim();
                 if (Regex.IsMatch(k, "^[a-z0-9_]{1,40}$") && !id.Raw.ContainsKey(k) && v.Length <= 4096) id.Raw[k] = v;
             }
-            if (id.Get("ccsbr") != "1" || id.Get("end") != "1") throw new ConsoleRefusedException("unreadable", "The console's answer was incomplete. Unplug the USB cable and start again.");
+            if (id.Get("ccsbr") != "1" || id.Get("end") != "1") throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_answer_was_incomplete_unplug"));
             foreach (var t in (id.Get("parttable") ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var m = Regex.Match(t, "^(mbr|nand[a-z]):([A-Za-z0-9_-]*):([0-9]{1,12})$");
@@ -133,32 +133,32 @@ namespace CcsBackup.Device
         /// The model comes from the board and REGION the console's own software reports, never from the console chosen in the window.</summary>
         public static List<PartitionEntry> CheckForBackup(ConsoleIdentity id, string expectedImage, string operation = "backup")
         {
-            if (string.IsNullOrEmpty(expectedImage) || id.Image != expectedImage) throw new ConsoleRefusedException("wrong-image", "The console is not running the Classic Cart Studio backup program that was just sent. Unplug the USB cable and start again.");
-            if (id.Kernel != RecoveryKernel) throw new ConsoleRefusedException("wrong-image", "The console answered with an unexpected program. Nothing was read.");
-            if (!Regex.IsMatch(id.Hwid ?? "", "^[0-9a-f]{8}( [0-9a-f]{8}){3}$") || id.Hwid == "00000000 00000000 00000000 00000000") throw new ConsoleRefusedException("no-identity", "The console's own identity could not be read, so its backup could not be matched to it later. Nothing was read.");
+            if (string.IsNullOrEmpty(expectedImage) || id.Image != expectedImage) throw new ConsoleRefusedException("wrong-image", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_is_not_running_the_classic"));
+            if (id.Kernel != RecoveryKernel) throw new ConsoleRefusedException("wrong-image", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_answered_with_an_unexpected_program"));
+            if (!Regex.IsMatch(id.Hwid ?? "", "^[0-9a-f]{8}( [0-9a-f]{8}){3}$") || id.Hwid == "00000000 00000000 00000000 00000000") throw new ConsoleRefusedException("no-identity", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_own_identity_could_not"));
             var model = id.Model;
-            if (model == null) throw new ConsoleRefusedException("unsupported-model", "This console is not an NES Classic Edition or a North American or European Super NES Classic Edition, the consoles Classic Cart Studio supports (board " + (id.Board ?? "unknown") + ", region " + (id.Region ?? "unknown") + "). Nothing was read.");
+            if (model == null) throw new ConsoleRefusedException("unsupported-model", global::CcsBackup.L10n.Msg.T("workbench.console_facts.this_console_is_not_an_nes", "board", id.Board ?? "unknown", "region", id.Region ?? "unknown"));
             var why = model.Refusal("backup") ?? (operation == "backup" ? null : model.Refusal(operation));
-            if (why != null) throw new ConsoleRefusedException("unsupported-operation", why + " Nothing was read.");
-            if (id.NandInfo != model.NandInfo) throw new ConsoleRefusedException("unsupported-layout", "This console's built-in storage is not the layout Classic Cart Studio knows for the " + model.Name + " (" + (id.NandInfo ?? "unknown") + "). Nothing was read.");
+            if (why != null) throw new ConsoleRefusedException("unsupported-operation", global::CcsBackup.L10n.Msg.T("workbench.console_facts.nothing_was_read", "why", why));
+            if (id.NandInfo != model.NandInfo) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.this_console_s_built_in_storage", "name", model.Name, "nand_info", id.NandInfo ?? "unknown"));
             var labels = new HashSet<string>(model.Labels);
-            if (!string.IsNullOrEmpty(id.StorageMounts)) throw new ConsoleRefusedException("storage-mounted", "Part of the console's storage is in use, which the backup program never does. Nothing was read. Unplug the USB cable.");
+            if (!string.IsNullOrEmpty(id.StorageMounts)) throw new ConsoleRefusedException("storage-mounted", global::CcsBackup.L10n.Msg.T("workbench.console_facts.part_of_the_console_s_storage"));
             var sm = id.SystemMounted ?? "";
-            if (sm.Length > 0 && !Regex.IsMatch(sm, "^/dev/(mapper/root-crypt|dm-0):squashfs:ro(,|$)")) throw new ConsoleRefusedException("storage-mounted", "The console's system storage is open in a way the backup program never uses. Nothing was read.");
+            if (sm.Length > 0 && !Regex.IsMatch(sm, "^/dev/(mapper/root-crypt|dm-0):squashfs:ro(,|$)")) throw new ConsoleRefusedException("storage-mounted", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_system_storage_is_open"));
             var parts = id.Table.Where(p => p.Device != "mbr").ToList();
-            if (parts.Count < 3 || parts.Count > 6) throw new ConsoleRefusedException("unsupported-layout", "The console's storage is divided in a way Classic Cart Studio does not know. Nothing was read.");
+            if (parts.Count < 3 || parts.Count > 6) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_storage_is_divided_in"));
             var devs = new HashSet<string>();
             for (int i = 0; i < parts.Count; i++)
             {
                 var p = parts[i];
-                if (p.Device != "nand" + (char)('a' + i) || !devs.Add(p.Device)) throw new ConsoleRefusedException("unsupported-layout", "The console's storage table is not in the expected order. Nothing was read.");
-                if (!labels.Contains(p.Label)) throw new ConsoleRefusedException("unsupported-layout", "The console's storage has a part Classic Cart Studio does not know (" + p.Label + "). Nothing was read.");
-                if (!id.KernelKiB.TryGetValue(p.Device, out var kib) || kib * 2 != p.Blocks512) throw new ConsoleRefusedException("unsupported-layout", "The console's storage table and its running system disagree about " + p.Device + ". Nothing was read.");
-                if (p.Bytes <= 0 || p.Bytes > PhysicalBytes) throw new ConsoleRefusedException("unsupported-layout", "A part of the console's storage has an impossible size. Nothing was read.");
+                if (p.Device != "nand" + (char)('a' + i) || !devs.Add(p.Device)) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_storage_table_is_not"));
+                if (!labels.Contains(p.Label)) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_storage_has_a_part", "label", p.Label));
+                if (!id.KernelKiB.TryGetValue(p.Device, out var kib) || kib * 2 != p.Blocks512) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_storage_table_and_its", "value", p.Device));
+                if (p.Bytes <= 0 || p.Bytes > PhysicalBytes) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.part_of_the_console_s_storage_has_an"));
             }
-            if (!parts.Any(p => p.Label == "rootfs") || !parts.Any(p => p.Label == "data" || p.Label == "rootfs_data")) throw new ConsoleRefusedException("unsupported-layout", "The console's system or data storage was not found. Nothing was read.");
-            if (parts.Sum(p => p.Bytes) > PhysicalBytes) throw new ConsoleRefusedException("unsupported-layout", "The console's storage table adds up to more than its storage. Nothing was read.");
-            if (id.ActiveMd5 == null || id.ActiveMd5 == "none" || id.ActiveSize <= 0) throw new ConsoleRefusedException("no-kernel", "The console's startup software could not be read. Nothing was read.");
+            if (!parts.Any(p => p.Label == "rootfs") || !parts.Any(p => p.Label == "data" || p.Label == "rootfs_data")) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_system_or_data_storage"));
+            if (parts.Sum(p => p.Bytes) > PhysicalBytes) throw new ConsoleRefusedException("unsupported-layout", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_storage_table_adds_up"));
+            if (id.ActiveMd5 == null || id.ActiveMd5 == "none" || id.ActiveSize <= 0) throw new ConsoleRefusedException("no-kernel", global::CcsBackup.L10n.Msg.T("workbench.console_facts.console_s_startup_software_could_not"));
             return parts;
         }
 
@@ -170,7 +170,7 @@ namespace CcsBackup.Device
         {
             var sys = id.Table.FirstOrDefault(p => p.Label == "rootfs"); var data = id.Table.FirstOrDefault(p => p.Label == "data" || p.Label == "rootfs_data");
             if (sys?.Device == "nandb" && data?.Device == "nandc") return null;
-            return "This console's storage table does not have its system on nandb and its data storage on nandc, where hakchi's installation and Classic Cart Studio's console programs find them (system: " + (sys?.Device ?? "not found") + ", data: " + (data?.Device ?? "not found") + "). Nothing was changed.";
+            return global::CcsBackup.L10n.Msg.T("workbench.console_facts.this_console_s_storage_table_does", "sys", sys?.Device ?? global::CcsBackup.L10n.Msg.T("workbench.console_facts.not_found"), "data", data?.Device ?? global::CcsBackup.L10n.Msg.T("workbench.console_facts.not_found"));
         }
 
         /// <summary>the state of the console's startup software, judged against its own model's (and region's) stock kernels</summary>
@@ -182,13 +182,13 @@ namespace CcsBackup.Device
             if (c.ActiveIsStock) { c.OriginalKnown = true; c.OriginalSource = "active"; c.OriginalRelease = KnownKernels.ReleaseFor(m, rg, id.ActiveMd5); }
             else if (slotStock) { c.OriginalKnown = true; c.OriginalSource = "slot68"; c.OriginalRelease = KnownKernels.ReleaseFor(m, rg, id.Slot68Md5); }
             c.Kind = c.ActiveIsStock && !id.Slot68Valid ? "stock" : "modified";
-            if (c.ActiveIsStock && !id.Slot68Valid) c.Text = "Original Nintendo software (" + Short(c.OriginalRelease) + ").";
-            else if (c.ActiveIsStock) c.Text = "Original Nintendo startup software, with a spare copy of a kernel kept by earlier modification software.";
-            else if (c.OriginalKnown) c.Text = "Modified startup software (as installed by console modification software). The original Nintendo kernel (" + Short(c.OriginalRelease) + ") was found in its spare slot and is included.";
-            else c.Text = "Modified startup software. The original Nintendo kernel was not found on the console, so this backup cannot serve as the console's original recovery baseline.";
+            if (c.ActiveIsStock && !id.Slot68Valid) c.Text = global::CcsBackup.L10n.Msg.T("workbench.console_facts.original_nintendo_software", "short", Short(c.OriginalRelease));
+            else if (c.ActiveIsStock) c.Text = global::CcsBackup.L10n.Msg.T("workbench.console_facts.original_nintendo_startup_software_with_a");
+            else if (c.OriginalKnown) c.Text = global::CcsBackup.L10n.Msg.T("workbench.console_facts.modified_startup_software_as_installed_by", "short", Short(c.OriginalRelease));
+            else c.Text = global::CcsBackup.L10n.Msg.T("workbench.console_facts.modified_startup_software_the_original_nintendo");
             return c;
         }
 
-        static string Short(string release) { var m = Regex.Match(release ?? "", "release-(v[0-9.]+)"); return m.Success ? "release " + m.Groups[1].Value : "unknown release"; }
+        static string Short(string release) { var m = Regex.Match(release ?? "", "release-(v[0-9.]+)"); return m.Success ? global::CcsBackup.L10n.Msg.T("workbench.console_facts.release", "groups", m.Groups[1].Value) : global::CcsBackup.L10n.Msg.T("workbench.console_facts.unknown_release"); }
     }
 }

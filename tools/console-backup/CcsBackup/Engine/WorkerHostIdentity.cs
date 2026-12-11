@@ -38,8 +38,8 @@ namespace CcsBackup.Engine
                 Send(ev);
                 var c = Next(DateTime.UtcNow + RestoreEngine.ConfirmWindow, "backup-name");
                 if (c == null || c.S("cmd") != "backup-name")
-                    return new BackupNameAnswer { Stop = cancel || (c != null && c.S("cmd") == "quit") ? "Canceled before anything was read. Nothing on the console changed, and no backup file was made."
-                                                                                                         : "The backup did not start: no name was chosen within 10 minutes. Nothing was read, and no backup file was made." };
+                    return new BackupNameAnswer { Stop = cancel || (c != null && c.S("cmd") == "quit") ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.canceled_before_anything_was_read_nothing")
+                                                                                                         : global::CcsBackup.L10n.Msg.T("workbench.worker_host_identity.backup_did_not_start_no_name") };
                 var name = c.S("name");
                 return new BackupNameAnswer { Name = string.IsNullOrWhiteSpace(name) || BackupNames.Clean(name).Length == 0 ? null : name };
             }

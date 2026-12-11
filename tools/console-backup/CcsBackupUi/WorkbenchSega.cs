@@ -47,17 +47,17 @@ namespace CcsBackup.Ui
         {
             var sp = SectionHead(SegaPictures.Title, SegaPictures.Explanation);
             var c = new System.Windows.Controls.StackPanel();
-            c.Children.Add(T("Removing them is optional. When you start, Workbench first backs up the " + Con + " as it is now, then lists exactly the pictures it can remove, with their sizes. Nothing is removed until you confirm that list, and Put Them Back puts exactly those files back from that backup.", Ty.Text, false, true));
-            c.Children.Add(T("Workbench lists only the pictures Hakchi2 CE made for a game or folder in hakchi's game folders. A picture a menu entry names, or one whose owner is not clear, stays and is listed with the reason.", Ty.Text, false, true, new Thickness(0, 8, 0, 0)));
+            c.Children.Add(T(L10n.Msg.T("workbench.sega.removing_them_optional_when_start_workbench", "console", Con), Ty.Text, false, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.sega.workbench_lists_only_pictures_hakchi2_ce_made"), Ty.Text, false, true, new Thickness(0, 8, 0, 0)));
             c.Children.Add(Note(SegaPictures.Recreated, "info"));
-            c.Children.Add(Buttons(B("Review What Can Be Removed…", "Btn.Primary", () => StartSegaRemove())));
+            c.Children.Add(Buttons(B(L10n.Msg.T("workbench.sega.review_removed"), "Btn.Primary", () => StartSegaRemove())));
             sp.Children.Add(Card(c));
             var removals = SegaRemovals();
             var pb = new System.Windows.Controls.StackPanel();
-            pb.Children.Add(T("Put back pictures removed earlier", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            if (removals.Count == 0) pb.Children.Add(T("No removal is recorded on this PC.", Ty.Text, false, true));
+            pb.Children.Add(T(L10n.Msg.T("workbench.sega.put_back_pictures_removed_earlier"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            if (removals.Count == 0) pb.Children.Add(T(L10n.Msg.T("workbench.sega.no_removal_recorded_pc"), Ty.Text, false, true));
             foreach (var x in removals.Take(10))
-                pb.Children.Add(ActionRow(When(x.made) + " · " + Units.Count(x.files, "picture") + (x.console != null ? " · console " + x.console : ""), "Put Them Back…", () => StartSegaPutBack(x.file)));
+                pb.Children.Add(ActionRow(L10n.Msg.T("workbench.sega.console", "console_case", (x.console != null) ? "console" : "empty", "when", When(x.made), "console", (x.console != null) ? (object)(x.console) : "", "files", L10n.Msg.T("workbench.sega.pictures", "count", x.files)), L10n.Msg.T("workbench.sega.put_them_back"), () => StartSegaPutBack(x.file)));
             sp.Children.Add(Card(pb));
             Show(sp, "sega-pictures");
         }
@@ -76,14 +76,14 @@ namespace CcsBackup.Ui
         {
             segaOp = "remove"; segaProtective = null;
             var r = ConsoleReq("sega-pictures"); r.Add("op", "remove");
-            StartOp("sega-pictures", "Preparing the Review", "The connected console is identified and backed up, and the pictures are listed from that backup. Nothing is removed until you confirm. Keep the USB cable connected.", r);
+            StartOp("sega-pictures", L10n.Msg.T("workbench.window_shared.preparing_review"), L10n.Msg.T("workbench.sega.connected_console_identified_backed_up_pictures"), r);
         }
 
         void StartSegaPutBack(string record)
         {
             segaOp = "put-back"; segaProtective = null;
             var r = ConsoleReq("sega-pictures"); r.Add("op", "put-back"); r.Add("record", record);
-            StartOp("sega-pictures", "Preparing the Review", "The connected console is identified, the backup made before the removal is checked again, and the console is backed up as it is now. Nothing is written until you confirm. Keep the USB cable connected.", r);
+            StartOp("sega-pictures", L10n.Msg.T("workbench.window_shared.preparing_review"), L10n.Msg.T("workbench.sega.connected_console_identified_backup_made_before"), r);
         }
 
         void ShowSegaPlan(Dictionary<string, object> p)
@@ -93,37 +93,37 @@ namespace CcsBackup.Ui
             var ev = (p.A("evidence") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
             segaProtective = ev.LastOrDefault(x => (x.S("role") ?? "").StartsWith("backup made just now", StringComparison.Ordinal))?.S("path");
             var sp = new System.Windows.Controls.StackPanel();
-            sp.Children.Add(PageHead(remove ? "Review: Remove Pictures for the Sega Mini Menu" : "Review: Put Back Pictures for the Sega Mini Menu", SegaPictures.Explanation));
+            sp.Children.Add(PageHead(remove ? L10n.Msg.T("workbench.sega.review_remove_pictures_sega_mini_menu") : L10n.Msg.T("workbench.sega.review_put_back_pictures_sega_mini_menu"), SegaPictures.Explanation));
             var c = new System.Windows.Controls.StackPanel();
-            c.Children.Add(T(remove ? "What is removed from the console" : "What is put back on the console", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            if (changes.Count > 0) c.Children.Add(T(Units.Count(changes.Count, "picture") + ", " + Units.Gb(p.L("bytes")) + " in all.", Ty.Text, false, true));
-            var table = ChangeTable(changes.Select(x => (remove ? "Remove" : "Put back", x.S("path"), Units.Gb(x.L("bytes"))))); SetNoTerms(table, true); c.Children.Add(table);
+            c.Children.Add(T(remove ? L10n.Msg.T("workbench.sega.removed_console") : L10n.Msg.T("workbench.sega.put_back_console"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            if (changes.Count > 0) c.Children.Add(T(L10n.Msg.T("workbench.sega.pictures_all", "size", Units.Gb(p.L("bytes")), "count", changes.Count), Ty.Text, false, true));
+            var table = ChangeTable(changes.Select(x => (remove ? L10n.Msg.T("workbench.window_shared.remove_2") : L10n.Msg.T("workbench.sega.put_back"), x.S("path"), Units.Gb(x.L("bytes"))))); SetNoTerms(table, true); c.Children.Add(table);
             if (remove && p.O("account") is Dictionary<string, object> a && a.L("removed_bytes") > 0)
             {
                 long? av = a.TryGetValue("available_bytes", out var avo) && avo != null ? a.L("available_bytes") : (long?)null;
-                c.Children.Add(Figures(("Space they take on the storage (each file once)", a.L("removed_bytes"), null),
-                                       ("Available on the storage now (outside the reserve)", av, null),
-                                       ("Available after removing them", av + a.L("removed_bytes"), null)));
+                c.Children.Add(Figures((L10n.Msg.T("workbench.sega.space_they_take_storage_each_file_once"), a.L("removed_bytes"), null),
+                                       (L10n.Msg.T("workbench.sega.available_storage_now_outside_reserve"), av, null),
+                                       (L10n.Msg.T("workbench.sega.available_after_removing_them"), av + a.L("removed_bytes"), null)));
             }
             var kept = (p.A("kept") ?? new List<object>()).OfType<string>().ToList();
-            if (kept.Count > 0) { var kd = Details((remove ? "Pictures of this kind that stay" : "Files not put back") + " (" + kept.Count + ")", kept.Cast<object>().ToArray()); SetNoTerms(kd, true); c.Children.Add(kd); }
+            if (kept.Count > 0) { var kd = Details(L10n.Msg.T("workbench.sega.pictures_kind_stay", "remove", (remove) ? "pictures_kind" : "files_not", "count", (kept.Count).ToString()), kept.Cast<object>().ToArray()); SetNoTerms(kd, true); c.Children.Add(kd); }
             foreach (var n in (p.A("notes") ?? new List<object>()).OfType<string>().Where(n => n != SegaPictures.Explanation)) c.Children.Add(T("• " + n, Ty.Text, false, true));
-            if (p.S("refusal") != null) c.Children.Add(Note(p.S("refusal"), "info"));
+            if (p.S("refusal") != null) c.Children.Add(Note(L10n.Msg.Reason(p.S("refusal")), "info"));
             var tech = new List<object>();
-            foreach (var x in ev) tech.Add(Cap(x.S("role") ?? "backup") + ": " + x.S("path") + "; SHA-256 " + x.S("sha256") + "; made " + (x.S("completed_utc") ?? "unknown") + "; console " + (x.S("console") ?? "unknown"));
-            foreach (var x in changes) tech.Add((remove ? "Remove " : "Put back ") + x.S("path") + ": SHA-256 " + x.S("sha256") + ", " + x.L("bytes").ToString("N0", En) + " bytes");
-            tech.Add(remove ? "Each file is checked to be exactly the one the backup holds, removed, and checked gone; the first failure stops every later file, and nothing is retried."
-                            : "Each file is written only where the console has no file of that name, to a new name, renamed into place and read back; the first failure stops every later file.");
-            if (p.S("digest") != null) tech.Add("Review digest " + p.S("digest") + "; the confirmation is good until " + (p.S("expires_utc") ?? "unknown") + " (UTC), once.");
-            c.Children.Add(Details("Technical details", tech.ToArray()));
+            foreach (var x in ev) tech.Add(L10n.Msg.T("workbench.sega.source_backup_line", "role", x.S("role") != null ? Cap(x.S("role")) : L10n.Msg.T("workbench.sega.role_backup"), "path", x.S("path"), "sha256", x.S("sha256"), "made", x.S("completed_utc") ?? L10n.Msg.T("workbench.sega.unknown"), "console", x.S("console") ?? L10n.Msg.T("workbench.sega.unknown")));
+            foreach (var x in changes) tech.Add(L10n.Msg.T("workbench.sega.remove_sha_256_bytes", "remove", (remove) ? "remove" : "put_back", "path", x.S("path"), "sha256", x.S("sha256"), "bytes", x.L("bytes")));
+            tech.Add(remove ? L10n.Msg.T("workbench.sega.each_file_checked_exactly_one_backup_holds")
+                            : L10n.Msg.T("workbench.sega.each_file_written_only_where_console_no_file"));
+            if (p.S("digest") != null) tech.Add(L10n.Msg.T("workbench.window_shared.review_digest_confirmation_good_until_utc_once", "expires_utc_case", (p.S("expires_utc") != null) ? "value" : "unknown", "digest", p.S("digest"), "expires_utc", (p.S("expires_utc") != null) ? (object)(p.S("expires_utc")) : ""));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), tech.ToArray()));
             sp.Children.Add(Card(c));
-            if (p.S("refusal") != null || p.S("nonce") == null) { sp.Children.Add(Buttons(B("Done", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); }))); Show(sp, "sega-plan"); return; }
-            sp.Children.Add(Buttons(B(remove ? "Remove These Pictures" : "Put These Back", "Btn.Primary", () =>
+            if (p.S("refusal") != null || p.S("nonce") == null) { sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); }))); Show(sp, "sega-plan"); return; }
+            sp.Children.Add(Buttons(B(remove ? L10n.Msg.T("workbench.sega.remove_these_pictures") : L10n.Msg.T("workbench.sega.put_these_back"), "Btn.Primary", () =>
             {
-                progress = new ProgressView(this, remove ? "Removing the Pictures" : "Putting the Pictures Back", "Do not unplug the console. Each file is changed once and checked. Stop After This File finishes the file being changed, then stops.", "Stop After This File", () => { worker?.Cancel(); progress.Say("Stopping after this file..."); });
+                progress = new ProgressView(this, remove ? L10n.Msg.T("workbench.sega.removing_pictures") : L10n.Msg.T("workbench.sega.putting_pictures_back"), L10n.Msg.T("workbench.sega.do_not_unplug_console_each_file_changed_once"), L10n.Msg.T("workbench.window_shared.stop_after_file"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.stopping_after_file")); });
                 Show(progress.Panel, "progress");
                 worker?.Send(new JObj { { "cmd", "sega-pictures-confirm" }, { "digest", p.S("digest") }, { "nonce", p.S("nonce") } });
-            }), B("Cancel", "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); })));
+            }), B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); })));
             Show(sp, "sega-plan");
         }
 
@@ -132,16 +132,16 @@ namespace CcsBackup.Ui
             var st = r.S("state"); bool remove = segaOp != "put-back"; var sp = new System.Windows.Controls.StackPanel();
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             var (failTitle, failText) = NotDone(st, done.Count, "file");
-            sp.Children.Add(PageHead(st == "changed" ? (remove ? "Pictures removed and checked" : "Pictures put back and checked") : failTitle,
-                st == "changed" ? (remove ? Units.Count(done.Count, "picture") + " for the Sega Mini menu " + (done.Count == 1 ? "was" : "were") + " removed from your " + Con + "; each was checked gone." : Units.Count(done.Count, "picture") + " " + (done.Count == 1 ? "was" : "were") + " put back on your " + Con + " and read back.") : failText));
-            if (st != "changed") sp.Children.Add(Note(r.S("problem") ?? "", st == "nothing-to-do" ? "info" : st == "canceled" ? "warn" : "bad"));
-            else if (remove) sp.Children.Add(Note(SegaPictures.Recreated + " Put Them Back puts exactly these files back.", "info"));
-            if (segaProtective != null && st != "refused") { sp.Children.Add(T("The backup of the console made just before is kept:", Ty.Small, false, true)); sp.Children.Add(PathText(segaProtective)); }
-            sp.Children.Add(Details("Technical details", done.Count > 0 ? (remove ? "Removed: " : "Put back: ") + string.Join(", ", done) : null, r.S("record") != null ? "Record: " + r.S("record") : null, "Result: " + st));
+            sp.Children.Add(PageHead(st == "changed" ? (remove ? L10n.Msg.T("workbench.sega.pictures_removed_checked") : L10n.Msg.T("workbench.sega.pictures_put_back_checked")) : failTitle,
+                st == "changed" ? (remove ? L10n.Msg.T("workbench.sega.pictures_removed_result", "count", done.Count, "console", Con) : L10n.Msg.T("workbench.sega.pictures_put_back_result", "count", done.Count, "console", Con)) : failText));
+            if (st != "changed") sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "nothing-to-do" ? "info" : st == "canceled" ? "warn" : "bad"));
+            else if (remove) sp.Children.Add(Note(L10n.Msg.T("workbench.sega.put_them_back_puts_exactly_these_files_back", "recreated", SegaPictures.Recreated), "info"));
+            if (segaProtective != null && st != "refused") { sp.Children.Add(T(L10n.Msg.T("workbench.window_shared.backup_console_made_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(segaProtective)); }
+            sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), done.Count > 0 ? L10n.Msg.T("workbench.sega.removed", "remove", (remove) ? "removed" : "put_back", "join", string.Join(", ", done)) : null, r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, L10n.Msg.T("workbench.window_shared.result", "value", st)));
             var rec = r.S("record");
             var buttons = new List<UIElement>();
-            if (remove && rec != null && done.Count > 0) buttons.Add(B("Put Them Back…", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); StartSegaPutBack(rec); }));
-            buttons.Add(B("Done", st == "changed" ? "Btn.Primary" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); }));
+            if (remove && rec != null && done.Count > 0) buttons.Add(B(L10n.Msg.T("workbench.sega.put_them_back"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); StartSegaPutBack(rec); }));
+            buttons.Add(B(L10n.Msg.T("workbench.window_shared.done"), st == "changed" ? "Btn.Primary" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowSegaPictures(); }));
             sp.Children.Add(Buttons(buttons.ToArray()));
             Show(sp, "result");
         }

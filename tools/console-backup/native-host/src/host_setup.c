@@ -18,6 +18,7 @@
 #include <oleacc.h>
 #include <wchar.h>
 #include "host_setup.h"
+#include "host_l10n.h"   /* the window's words, from the one message source (locales/contract) */
 
 /* Workbench's theme (tools/desktop/ClassicCartStudio/Theme.xaml and the Workbench's buttons, Workbench.xaml), as GDI colors; the
  * translucent lines are mixed onto the color they sit on */
@@ -349,7 +350,7 @@ static void accessibility(setup_state *s)
     if (FAILED(CoCreateInstance(&CLSID_ACCPROP, NULL, CLSCTX_INPROC_SERVER, &IID_ACCPROP, (void **)&s->acc)) || !s->acc) { s->acc = NULL; return; }
     VARIANT polite; VariantInit(&polite); polite.vt = VT_I4; polite.lVal = 1;   /* LiveSetting: Polite */
     IAccPropServices_SetHwndProp(s->acc, s->status, (DWORD)OBJID_CLIENT, CHILDID_SELF, LIVE_SETTING, polite);
-    IAccPropServices_SetHwndPropStr(s->acc, s->details, (DWORD)OBJID_CLIENT, CHILDID_SELF, ACC_NAME, L"Technical details");
+    IAccPropServices_SetHwndPropStr(s->acc, s->details, (DWORD)OBJID_CLIENT, CHILDID_SELF, ACC_NAME, W("workbench.host_setup.technical_details"));
 }
 
 static void accessibility_end(setup_state *s)
@@ -387,7 +388,7 @@ static void copy_details(setup_state *s)
     wcscat(t, v->heading); wcscat(t, L"\r\n"); wcscat(t, v->body); wcscat(t, L"\r\n");
     if (v->status[0]) { wcscat(t, v->status); wcscat(t, L"\r\n"); }
     wcscat(t, L"\r\n"); if (s->details_crlf) wcscat(t, s->details_crlf);
-    if (to_clipboard(s->dlg, t)) { SetWindowTextW(s->copy, L"Copied"); SetTimer(s->dlg, TIMER_COPIED, 1500, NULL); }
+    if (to_clipboard(s->dlg, t)) { SetWindowTextW(s->copy, W("workbench.host_setup.copied")); SetTimer(s->dlg, TIMER_COPIED, 1500, NULL); }
     HeapFree(GetProcessHeap(), 0, t);
 }
 
@@ -513,7 +514,7 @@ static void do_continue(setup_state *s)
     if (s->busy || !s->recheck) return;
     s->busy = 1;
     enable_actions(s, FALSE);
-    lstrcpynW(s->v->status, L"Checking this PC again\x2026", SETUP_TEXT); s->v->status_warn = 0;
+    lstrcpynW(s->v->status, W("workbench.host_setup.checking_again"), SETUP_TEXT); s->v->status_warn = 0;
     set_texts(s); layout(s, NULL); UpdateWindow(s->dlg);
     int ready = s->recheck(s->v, s->ctx);
     s->busy = 0;
@@ -541,8 +542,7 @@ static void do_open(setup_state *s)
     else
     {
         s->open_failed = 1;
-        swprintf(s->v->status, SETUP_TEXT, L"Your web browser could not be opened (%ls). Open this address in a web browser yourself: %ls "
-                 L"Copy Address copies it.", why[0] ? why : L"Windows gave no reason", s->v->open_url);
+        WF(s->v->status, SETUP_TEXT, "workbench.host_setup.browser_failed", 2, "reason", why[0] ? why : W("workbench.native_shared.windows_no_reason"), "address", s->v->open_url);
         s->v->status_warn = 1;
         refresh(s, 1);
         focus_on(s, s->copy_url);
@@ -552,7 +552,7 @@ static void do_open(setup_state *s)
 static void do_toggle(setup_state *s)
 {
     s->details_open = !s->details_open;
-    SetWindowTextW(s->toggle, s->details_open ? L"Hide &technical details" : L"Show &technical details");
+    SetWindowTextW(s->toggle, s->details_open ? W("workbench.host_setup.hide_details") : W("workbench.host_setup.show_details"));
     layout(s, NULL);
     InvalidateRect(s->toggle, NULL, FALSE);
 }
@@ -571,11 +571,11 @@ static void init(setup_state *s, HWND dlg)
     s->br_bg = CreateSolidBrush(C_BG); s->br_surface = CreateSolidBrush(C_SURFACE); s->br_red = CreateSolidBrush(C_RED); s->br_boxline = CreateSolidBrush(C_BOXLINE);
     s->heading = make_text(s, IDC_HEADING); s->body = make_text(s, IDC_BODY); s->steps = make_text(s, IDC_STEPS);
     s->offline = make_text(s, IDC_OFFLINE); s->status = make_text(s, IDC_STATUS);
-    s->copy_url = make_button(s, L"Copy &Address", IDC_COPYURL);
-    s->toggle = make_button(s, L"Show &technical details", IDC_TOGGLE);
+    s->copy_url = make_button(s, W("workbench.host_setup.copy_address"), IDC_COPYURL);
+    s->toggle = make_button(s, W("workbench.host_setup.show_details"), IDC_TOGGLE);
     s->details = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 0, 0, 0, 0,
                                  dlg, (HMENU)(INT_PTR)IDC_DETAILS, GetModuleHandleW(NULL), NULL);
-    s->copy = make_button(s, L"Cop&y Details", IDC_COPY);
+    s->copy = make_button(s, W("workbench.host_setup.copy_details"), IDC_COPY);
     s->b_open = make_button(s, L"", IDC_OPEN);
     s->b_continue = make_button(s, L"&Continue", IDC_CONTINUE);
     s->b_close = make_button(s, L"", IDCANCEL);
@@ -644,12 +644,12 @@ static INT_PTR CALLBACK setup_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         case IDCANCEL: if (!s->busy) { s->result = SETUP_CLOSED; EndDialog(dlg, SETUP_CLOSED); } return TRUE;
         case IDC_TOGGLE: do_toggle(s); return TRUE;
         case IDC_COPY: copy_details(s); return TRUE;
-        case IDC_COPYURL: if (to_clipboard(dlg, s->v->open_url)) { SetWindowTextW(s->copy_url, L"Copied"); SetTimer(dlg, TIMER_COPIED, 1500, NULL); } return TRUE;
+        case IDC_COPYURL: if (to_clipboard(dlg, s->v->open_url)) { SetWindowTextW(s->copy_url, W("workbench.host_setup.copied")); SetTimer(dlg, TIMER_COPIED, 1500, NULL); } return TRUE;
         }
         return FALSE;
     }
     case WM_TIMER:
-        if (s && wp == TIMER_COPIED) { KillTimer(dlg, TIMER_COPIED); SetWindowTextW(s->copy, L"Cop&y Details"); SetWindowTextW(s->copy_url, L"Copy &Address");
+        if (s && wp == TIMER_COPIED) { KillTimer(dlg, TIMER_COPIED); SetWindowTextW(s->copy, W("workbench.host_setup.copy_details")); SetWindowTextW(s->copy_url, W("workbench.host_setup.copy_address"));
                                        InvalidateRect(s->copy, NULL, FALSE); InvalidateRect(s->copy_url, NULL, FALSE); return TRUE; }
         return FALSE;
     case WM_DPICHANGED:

@@ -46,9 +46,9 @@ namespace CcsWorker.Shell
                     return cmd.ExitStatus;
                 }
             }
-            catch (SshOperationTimeoutException ex) { throw new ShellTimeoutException("the SSH command timed out (" + ex.Message + ")"); }
-            catch (SshConnectionException ex) { throw new ShellLostException("the SSH connection ended (" + ex.Message + ")", ex); }
-            catch (SocketException ex) { throw new ShellLostException("the SSH connection ended (" + ex.Message + ")", ex); }
+            catch (SshOperationTimeoutException ex) { throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.ssh_net_session.ssh_command_timed_out", "error", ex.Message)); }
+            catch (SshConnectionException ex) { throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ssh_connection_ended", "error", ex.Message), ex); }
+            catch (SocketException ex) { throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ssh_connection_ended", "error", ex.Message), ex); }
         }
 
         public void Disconnect() { if (client.IsConnected) client.Disconnect(); }

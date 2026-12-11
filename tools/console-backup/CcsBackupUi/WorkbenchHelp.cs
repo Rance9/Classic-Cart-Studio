@@ -141,7 +141,7 @@ namespace CcsBackup.Ui
         string helpTopic = "start";
         void ShowHelp()
         {
-            var sp = PageHead("Help and About", "Step-by-step help for every Workbench page and setting, the console Workbench works with, and this program's version and license. Help on This Page, at the top of the window, opens the help for the page you are on.");
+            var sp = PageHead(L10n.Msg.T("workbench.help.help_about"), L10n.Msg.T("workbench.help.step_step_help_every_workbench_page_setting"));
             sp.Children.Add(HelpView(helpTopic, false, out _));
             Show(sp, "help");
         }
@@ -152,7 +152,7 @@ namespace CcsBackup.Ui
         {
             topic = HelpContent.Find(topic) != null ? topic : "start";
             if (helpWindow != null) { helpGo?.Invoke(topic); if (helpWindow.WindowState == WindowState.Minimized) helpWindow.WindowState = WindowState.Normal; helpWindow.Activate(); return; }
-            var w = Owned("Workbench Help", 1080, true); w.Height = Math.Max(560, Math.Min(900, ActualHeight)); w.MinWidth = 760; w.MinHeight = 480; w.ShowInTaskbar = false;
+            var w = Owned(L10n.Msg.T("workbench.help.workbench_help"), 1080, true); w.Height = Math.Max(560, Math.Min(900, ActualHeight)); w.MinWidth = 760; w.MinHeight = 480; w.ShowInTaskbar = false;
             w.Content = HelpView(topic, true, out helpGo);
             w.Closed += (s, e) => { helpWindow = null; helpGo = null; };
             helpWindow = w; w.Show();
@@ -169,12 +169,12 @@ namespace CcsBackup.Ui
         {
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(window ? 270 : 250) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             var left = new StackPanel { Margin = new Thickness(window ? 18 : 0, window ? 16 : 0, 18, 16) };
-            var backButton = BackButton("Back", null); backButton.Margin = new Thickness(0, 0, 0, 14); backButton.IsEnabled = false;
+            var backButton = BackButton(L10n.Msg.T("workbench.help.back"), null); backButton.Margin = new Thickness(0, 0, 0, 14); backButton.IsEnabled = false;
             AutomationProperties.SetAcceleratorKey(backButton, "Alt+Left");
             ToolTipService.SetShowOnDisabled(backButton, true);
             left.Children.Add(backButton);
-            var searchLabel = new TextBlock { Text = "Search Help", FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 0, 0, 5) };
-            var search = new TextBox(); AutomationProperties.SetName(search, "Search Help"); AutomationProperties.SetLabeledBy(search, searchLabel);
+            var searchLabel = new TextBlock { Text = L10n.Msg.T("workbench.help.search_help"), FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 0, 0, 5) };
+            var search = new TextBox(); AutomationProperties.SetName(search, L10n.Msg.T("workbench.help.search_help")); AutomationProperties.SetLabeledBy(search, searchLabel);
             left.Children.Add(searchLabel); left.Children.Add(search);
             var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; left.Children.Add(list);
             var topicHost = new ContentControl();
@@ -198,7 +198,7 @@ namespace CcsBackup.Ui
                 if (q.Length > 0)
                 {
                     var found = HelpContent.Search(q);
-                    list.Children.Add(new TextBlock { Text = found.Count == 0 ? "No topics have all of those words." : Count(found.Count, "topic") + " found", FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
+                    list.Children.Add(new TextBlock { Text = found.Count == 0 ? L10n.Msg.T("workbench.help.no_topics_all_those_words") : L10n.Msg.T("workbench.help.topics_found", "count", found.Count), FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
                     foreach (var t in found) list.Children.Add(TopicRow(t, true));
                     return;
                 }
@@ -223,12 +223,12 @@ namespace CcsBackup.Ui
                 Contents();
                 backButton.IsEnabled = history.Count > 0;
                 var before = history.Count > 0 ? HelpContent.Find(history.Peek().topic)?.Title : null;
-                backButton.ToolTip = before != null ? "Back to " + before + " (Alt+Left)" : "No earlier topic yet";
-                AutomationProperties.SetHelpText(backButton, before != null ? "Back to the topic " + before : "No earlier topic yet");
+                backButton.ToolTip = before != null ? L10n.Msg.T("workbench.help.back_alt_left", "before", before) : L10n.Msg.T("workbench.help.no_earlier_topic_yet");
+                AutomationProperties.SetHelpText(backButton, before != null ? L10n.Msg.T("workbench.help.back_topic", "before", before) : L10n.Msg.T("workbench.help.no_earlier_topic_yet"));
             }
             open = id =>
             {
-                var t = HelpContent.Find(id) ?? HelpContent.Find("start") ?? HelpContent.Topics.FirstOrDefault(); if (t == null) { topicHost.Content = Note("Help is not available in this copy.", "warn"); return; }
+                var t = HelpContent.Find(id) ?? HelpContent.Find("start") ?? HelpContent.Topics.FirstOrDefault(); if (t == null) { topicHost.Content = Note(L10n.Msg.T("workbench.help.help_not_available_copy"), "warn"); return; }
                 if (current != null && current != t.Id) history.Push((current, search.Text, Scroll()?.VerticalOffset ?? 0));
                 ShowTopic(t); Scroll()?.ScrollToTop();
             };
@@ -294,7 +294,7 @@ namespace CcsBackup.Ui
                 else if (m.Groups[2].Success)
                 {
                     var id = m.Groups[3].Value; var h = new Hyperlink(new Run(m.Groups[2].Value)) { Foreground = Res<Brush>("B.Red3") };
-                    h.Click += (s, e) => link(id); AutomationProperties.SetHelpText(h, "Opens the Help topic " + (HelpContent.Find(id)?.Title ?? id));
+                    h.Click += (s, e) => link(id); AutomationProperties.SetHelpText(h, L10n.Msg.T("workbench.help.opens_help_topic", "id", HelpContent.Find(id)?.Title ?? id));
                     tb.Inlines.Add(h);
                 }
                 else tb.Inlines.Add(new Run(m.Value));
@@ -320,9 +320,9 @@ namespace CcsBackup.Ui
                 foreach (Match m in ms)
                 {
                     if (m.Index > at) tb.Inlines.InsertBefore(r, Piece(r.Text.Substring(at, m.Index - at)));
-                    var h = new Hyperlink(Piece(m.Value)) { Foreground = Res<Brush>("B.Red3"), ToolTip = "Rance9.com" };
+                    var h = new Hyperlink(Piece(m.Value)) { Foreground = Res<Brush>("B.Red3"), ToolTip = L10n.Msg.T("workbench.help.rance9_com") };
                     h.Click += (s, e) => Launch(DeveloperUrl);
-                    AutomationProperties.SetName(h, m.Value); AutomationProperties.SetHelpText(h, "Opens Rance9.com in your web browser");
+                    AutomationProperties.SetName(h, m.Value); AutomationProperties.SetHelpText(h, L10n.Msg.T("workbench.help.opens_rance9_com_web_browser"));
                     tb.Inlines.InsertBefore(r, h); at = m.Index + m.Length;
                 }
                 if (at < r.Text.Length) tb.Inlines.InsertBefore(r, Piece(r.Text.Substring(at)));
@@ -358,16 +358,16 @@ namespace CcsBackup.Ui
         {
             var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 16) };
             var src = HelpPicture(name);
-            if (src == null) { sp.Children.Add(Note("Picture not available in this copy: " + caption, "info")); return sp; }
+            if (src == null) { sp.Children.Add(Note(L10n.Msg.T("workbench.help.picture_not_available_copy", "caption", caption), "info")); return sp; }
             var img = new Image { Source = src, Stretch = Stretch.Uniform, MaxWidth = src.PixelWidth, HorizontalAlignment = HorizontalAlignment.Left, SnapsToDevicePixels = true };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             var frame = new Border { BorderBrush = Res<Brush>("B.Line2"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Background = Res<Brush>("B.Bg"), Padding = new Thickness(6), Child = img, HorizontalAlignment = HorizontalAlignment.Left };
             var b = new Button { Content = frame, Style = Res<Style>("Wb.Plain"), HorizontalAlignment = HorizontalAlignment.Left };
-            AutomationProperties.SetName(b, "Screenshot: " + caption + " Select to see it larger."); b.ToolTip = "Select to see it larger";
+            AutomationProperties.SetName(b, L10n.Msg.T("workbench.help.screenshot_select_see_larger", "caption", caption)); b.ToolTip = L10n.Msg.T("workbench.window_shared.select_see_larger");
             // over the window it was chosen in (Help or the main window)
-            b.Click += (s, e) => { ShowPicture(src, "Screenshot from Help", caption, "A screenshot of a Workbench page with sample data: a picture, not the page itself.", Window.GetWindow(b)); b.Focus(); };
+            b.Click += (s, e) => { ShowPicture(src, L10n.Msg.T("workbench.help.screenshot_help"), caption, L10n.Msg.T("workbench.help.screenshot_workbench_page_sample_data_picture"), Window.GetWindow(b)); b.Focus(); };
             sp.Children.Add(b);
-            sp.Children.Add(PictureCaption("Screenshot: " + caption, b));
+            sp.Children.Add(PictureCaption(L10n.Msg.T("workbench.window_shared.screenshot", "caption", caption), b));
             return sp;
         }
 
@@ -419,7 +419,7 @@ namespace CcsBackup.Ui
             foot.ColumnDefinitions.Add(new ColumnDefinition()); foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             foot.Children.Add(new Border { Height = 1, Background = Res<Brush>("B.Line"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 0, 0) }); Grid.SetColumnSpan(foot.Children[0], 2);
             if (note != null) foot.Children.Add(new TextBlock { Text = note, FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 12, 16, 0) });
-            var close = B("Close", "Btn.Primary", () => w.Close()); close.Margin = new Thickness(0, 12, 0, 0); close.IsDefault = true; Grid.SetColumn(close, 1); foot.Children.Add(close);
+            var close = B(L10n.Msg.T("workbench.window_shared.close"), "Btn.Primary", () => w.Close()); close.Margin = new Thickness(0, 12, 0, 0); close.IsDefault = true; Grid.SetColumn(close, 1); foot.Children.Add(close);
             root.Children.Add(foot);
             var img = new Image { Stretch = Stretch.Uniform }; RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             // the picture in a frame of its own: a picture, apart from the window's own controls; its caption directly under the frame, then
@@ -435,14 +435,14 @@ namespace CcsBackup.Ui
                 img.Source = x.Source; AutomationProperties.SetName(img, x.Caption ?? x.Title);
                 title.Text = x.Title; w.Title = x.Title;
                 cap.Text = x.Caption ?? ""; cap.Visibility = string.IsNullOrEmpty(x.Caption) ? Visibility.Collapsed : Visibility.Visible;
-                pos.Text = (at + 1) + " of " + items.Count; AutomationProperties.SetName(pos, x.Title + ", picture " + (at + 1) + " of " + items.Count);
+                pos.Text = L10n.Msg.T("workbench.help.of", "value", ((at + 1)).ToString(), "count", (items.Count).ToString()); AutomationProperties.SetName(pos, L10n.Msg.T("workbench.help.picture", "title", x.Title, "value", ((at + 1)).ToString(), "count", (items.Count).ToString()));
                 if (many) try { System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(pos)?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged); } catch (Exception) { }
             }
             if (many)
             {
                 var nav = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
-                var prev = B("‹  Previous", "Btn", () => Show(at - 1)); prev.Margin = new Thickness(0); prev.MinWidth = 120; AutomationProperties.SetName(prev, "Previous screenshot");
-                var next = B("Next  ›", "Btn", () => Show(at + 1)); next.Margin = new Thickness(0); next.MinWidth = 120; AutomationProperties.SetName(next, "Next screenshot");
+                var prev = B(L10n.Msg.T("workbench.help.previous"), "Btn", () => Show(at - 1)); prev.Margin = new Thickness(0); prev.MinWidth = 120; AutomationProperties.SetName(prev, L10n.Msg.T("workbench.help.previous_screenshot"));
+                var next = B(L10n.Msg.T("workbench.help.next"), "Btn", () => Show(at + 1)); next.Margin = new Thickness(0); next.MinWidth = 120; AutomationProperties.SetName(next, L10n.Msg.T("workbench.help.next_screenshot"));
                 nav.Children.Add(prev); nav.Children.Add(pos); nav.Children.Add(next);
                 under.Children.Add(nav);
                 // the arrow keys move between the pictures wherever the focus is in this window (no text box or list here takes them)
@@ -467,18 +467,18 @@ namespace CcsBackup.Ui
                 case "about-console":
                 {
                     var sp = new StackPanel(); sp.Children.Add(ConsoleInfo(profile)); sp.Children.Add(SessionInfo());
-                    sp.Children.Add(Buttons(B("Open About This Console…", "Btn", OpenAboutConsole)));
+                    sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.help.open_about_console"), "Btn", OpenAboutConsole)));
                     return Card(sp);
                 }
                 case "about-app":
                 {
                     var ab = new StackPanel();
-                    ab.Children.Add(T(ProductTitle + ", version " + VersionLabel, Ty.Body, true));
-                    ab.Children.Add(LinkNames(T("By Rance9 (Rance9 LLC). Independent; not affiliated with Nintendo.", Ty.Text)));
-                    ab.Children.Add(T("Free software under the GNU General Public License, version 3 or later. It includes code from Hakchi2 CE and FelLib (GPL-3.0), LibUsbDotNet (LGPL-3.0) and, in the program it sends to the console, hakchi's recovery kernel and tools (GPL). Credits lists every part and its license.", Ty.Text));
-                    ab.Children.Add(T("Version " + VersionLabel + " · engine " + EngineInfo.Engine, Ty.Fine, false, true));
+                    ab.Children.Add(T(L10n.Msg.T("workbench.help.ccs_console_workbench_version", "version_label", VersionLabel), Ty.Body, true));
+                    ab.Children.Add(LinkNames(T(L10n.Msg.T("workbench.help.rance9_rance9_llc_independent_not_affiliated"), Ty.Text)));
+                    ab.Children.Add(T(L10n.Msg.T("workbench.help.free_software_under_gnu_general_public_license"), Ty.Text));
+                    ab.Children.Add(T(L10n.Msg.T("workbench.window_shared.version_engine", "version_label", VersionLabel, "engine", EngineInfo.Engine), Ty.Fine, false, true));
                     var problem = new ContentControl();
-                    ab.Children.Add(Buttons(B("Credits and Licenses", "Btn", () => { Activate(); Go("Credits"); }), B("Source Code", "Btn.Ghost", () => { if (!Launch(SourceUrl)) problem.Content = Note("The web browser could not be opened. The address is " + SourceUrl, "warn"); })));
+                    ab.Children.Add(Buttons(B(L10n.Msg.T("workbench.help.credits_licenses"), "Btn", () => { Activate(); Go("Credits"); }), B(L10n.Msg.T("workbench.window_shared.source_code"), "Btn.Ghost", () => { if (!Launch(SourceUrl)) problem.Content = Note(L10n.Msg.T("workbench.window_shared.web_browser_could_not_opened_address_https"), "warn"); })));
                     ab.Children.Add(problem);
                     ab.Children.Add(UpdatePanel());   // the version check: Check for Updates and its answer (WorkbenchUpdates.cs)
                     return Card(ab);
@@ -491,7 +491,7 @@ namespace CcsBackup.Ui
                         sp.Children.Add(new TextBlock { Text = t.Word, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap });
                         sp.Children.Add(new TextBlock { Text = t.Text, FontSize = 13.5, LineHeight = 20, TextWrapping = TextWrapping.Wrap });
                         if (t.Detail != null) sp.Children.Add(new TextBlock { Text = t.Detail, FontSize = 12.5, Foreground = Res<Brush>("B.Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-                        if (t.Tech != null) sp.Children.Add(new TextBlock { Text = "Technical name: " + t.Tech, FontSize = 12.5, Foreground = Res<Brush>("B.Muted"), TextWrapping = TextWrapping.Wrap });
+                        if (t.Tech != null) sp.Children.Add(new TextBlock { Text = L10n.Msg.T("workbench.window_shared.technical_name", "tech", t.Tech), FontSize = 12.5, Foreground = Res<Brush>("B.Muted"), TextWrapping = TextWrapping.Wrap });
                     }
                     return sp;
                 }

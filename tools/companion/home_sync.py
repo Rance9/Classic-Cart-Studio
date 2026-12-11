@@ -17,6 +17,7 @@ Rules (the same as studio/home-model.js homeReconcile*, kept identical on purpos
 """
 from __future__ import annotations
 import json, os, time, hashlib
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 SCHEMA_MANIFEST = "ccs-home-sync-manifest/1"; SCHEMA_STATE = "ccs-home-sync-state/1"
 
@@ -101,4 +102,4 @@ def sync(store: MockConsoleStore, manifest: dict, local_state: dict) -> dict:
     merged["favorites"]["items"] = {k: v for k, v in merged["favorites"]["items"].items() if k in installed}   # favorites of removed games are dropped; history stays as facts
     doc["manifest"] = {k: manifest[k] for k in ("schema", "games", "order", "folders", "map_shortcuts", "settings", "theme") if k in manifest}; doc["state"] = merged
     changed = json.dumps(merged, sort_keys=True) != before; store.save(doc)
-    return {"ok": True, "simulation": True, "changed": changed, "state": merged, "console_generation": doc["generation"], "installed": len(installed), "folders": len(manifest.get("folders", [])), "note": "mock console store; no device was contacted (Gate G1 not approved)"}
+    return {"ok": True, "simulation": True, "changed": changed, "state": merged, "console_generation": doc["generation"], "installed": len(installed), "folders": len(manifest.get("folders", [])), "note": T("studio.home_sync.mock_console_store_no_device_contacted")}

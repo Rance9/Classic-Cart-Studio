@@ -32,9 +32,9 @@ namespace CcsBackup
 
         public static Dictionary<string, object> Parse(string text)
         {
-            if (text == null || text.Length > MaxText) throw new FormatException("the JSON text is missing or too large");
+            if (text == null || text.Length > MaxText) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.json.json_text_is_missing_or_too"));
             var o = new JavaScriptSerializer { MaxJsonLength = MaxText, RecursionLimit = 32 }.DeserializeObject(text);
-            return o as Dictionary<string, object> ?? throw new FormatException("not a JSON object");
+            return o as Dictionary<string, object> ?? throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.not_a_json_object"));
         }
 
         public static string Write(object o) { var sb = new StringBuilder(); W(sb, o, 0); sb.Append('\n'); return sb.ToString(); }

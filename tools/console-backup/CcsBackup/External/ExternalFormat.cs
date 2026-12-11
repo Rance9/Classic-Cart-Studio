@@ -139,27 +139,26 @@ namespace CcsBackup.External
         {
             var lines = new List<string>
             {
-                "Classic Cart Studio USB and SD backup",
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.classic_cart_studio_usb_and_sd"),
                 "",
-                "A copy of USB or SD storage made on this PC by CCS Console Workbench. It is not a backup of a console's built-in storage, and",
-                "it is never used as one.",
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.copy_of_usb_or_sd_storage"),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.it_is_never_used_as_one"),
                 "",
-                "Made:      " + m.S("created_utc") + " (UTC, when it started)",
-                "Made with: " + m.O("tool")?.S("name") + " " + m.O("tool")?.S("version"),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.made_utc_when_it_started", "created_utc", m.S("created_utc")),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.made_with", "name", m.O("tool")?.S("name"), "version", m.O("tool")?.S("version")),
                 "",
-                "What is inside",
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.what_is_inside"),
             };
             foreach (var s in (m.A("sources") ?? new List<object>()).OfType<Dictionary<string, object>>())
-                lines.Add("  " + s.S("id") + "  " + s.S("label") + ": " + (s.S("mode") == "image" ? "the whole drive, as an image" : "the selected files and folders"));
+                lines.Add("  " + global::CcsBackup.L10n.Msg.T("workbench.external_format.selected_files_and_folders", "mode", (s.S("mode") == "image" ? "yes" : "no"), "id", s.S("id"), "label", s.S("label")));
             lines.AddRange(new[]
             {
                 "",
-                "Open it with CCS Console Workbench (USB and SD Backup) to check it, browse it, copy files out of it, repair it or restore",
-                "from it. Its files are packed inside it with lists that record each file's checksum; unpacking it with a ZIP program shows",
-                "those packs, not the files themselves.",
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.open_it_with_ccs_console_workbench"),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.from_it_its_files_are_packed"),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.those_packs_not_the_files_themselves"),
                 "",
-                "Keep it private: it holds everything that was on the storage it copied" + ((m.A("sources") ?? new List<object>()).OfType<Dictionary<string, object>>().Any(s => s.S("mode") == "image")
-                    ? ", and a whole drive image also holds its free space, which can contain deleted files." : "."),
+                global::CcsBackup.L10n.Msg.T("workbench.external_format.keep_it_private_it_holds_everything", "form", ((m.A("sources") ?? new List<object>()).OfType<Dictionary<string, object>>().Any(s => s.S("mode") == "image") ? "yes" : "no")),
             });
             return string.Join("\r\n", lines) + "\r\n";
         }
@@ -187,7 +186,7 @@ namespace CcsBackup.External
         public static bool WindowsSafe(string name) => name != null && name.Length > 0 && Component(name, int.MaxValue) == name;
 
         public static string When(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
-            ? t.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : "an unknown time";
+            ? t.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : global::CcsBackup.L10n.Msg.T("workbench.external_format.unknown_time");
         public static string Utc(DateTime t) => t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
         public static string N(long x) => x.ToString("N0", CultureInfo.InvariantCulture);
         public static string Count(long n, string one, string many = null) => N(n) + " " + (n == 1 ? one : many ?? one + "s");

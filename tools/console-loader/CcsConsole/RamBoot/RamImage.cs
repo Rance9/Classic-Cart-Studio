@@ -46,17 +46,17 @@ namespace CcsConsole.RamBoot
         {
             var img = new RamImage { Folder = origin };
             var manBytes = read("MANIFEST.json"); var sumBytes = read("SHA256SUMS");
-            if (manBytes == null || sumBytes == null) throw new RamImageException("MANIFEST.json or SHA256SUMS missing in " + origin);
+            if (manBytes == null || sumBytes == null) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.manifest_json_or_sha256sums_missing_in", "origin", origin));
             Dictionary<string, object> man;
             try { man = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(Encoding.UTF8.GetString(manBytes)); }
-            catch (Exception ex) { throw new RamImageException("MANIFEST.json is not valid JSON: " + ex.Message); }
-            if (!(man.TryGetValue("schema", out var sc) && (sc as string) == Schema)) throw new RamImageException("MANIFEST.json schema is not " + Schema);
+            catch (Exception ex) { throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.manifest_json_is_not_valid_json", "error", ex.Message)); }
+            if (!(man.TryGetValue("schema", out var sc) && (sc as string) == Schema)) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.manifest_json_schema_is_not", "schema", Schema));
             var fel = man.TryGetValue("fel", out var fo) ? fo as Dictionary<string, object> : null;
             if (fel == null || (fel["image_base"] as string) != "0x47400000" || (fel["boot_command"] as string) != BootCommand || (fel["board_id"] as string) != "0x00166700")
-                throw new RamImageException("MANIFEST.json FEL parameters differ from the NES Classic RAM boot (0x47400000, \"" + BootCommand + "\", board 0x00166700)");
+                throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.manifest_json_fel_parameters_differ_from", "boot_command", BootCommand));
             img.Variant = man.TryGetValue("variant", out var vo) ? vo as string : null;
             var imageName = man.TryGetValue("image", out var io) ? io as string : null;
-            if (string.IsNullOrEmpty(imageName) || imageName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0) throw new RamImageException("MANIFEST.json has no plain image file name");
+            if (string.IsNullOrEmpty(imageName) || imageName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.manifest_json_has_no_plain_image"));
             var sums = new Dictionary<string, string>();
             foreach (var line in Encoding.UTF8.GetString(sumBytes).Split((char)10))
             {
@@ -68,30 +68,30 @@ namespace CcsConsole.RamBoot
                 var b = read(name);
                 if (b == null) throw new RamImageException(name + " is missing");
                 var h = Sha256(b);
-                if (!sums.TryGetValue(name, out var listed) || listed != h) throw new RamImageException(name + " does not match SHA256SUMS");
+                if (!sums.TryGetValue(name, out var listed) || listed != h) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.does_not_match_sha256sums", "name", name));
                 var outputs = man["outputs"] as Dictionary<string, object>; var o = outputs != null && outputs.ContainsKey(name) ? outputs[name] as Dictionary<string, object> : null;
-                if (o == null || (o["sha256"] as string) != h) throw new RamImageException(name + " does not match MANIFEST.json");
-                if (pinned != null && h != pinned) throw new RamImageException(name + " is not the expected hakchi 3.9.3 file (SHA-256 " + h + ")");
+                if (o == null || (o["sha256"] as string) != h) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.does_not_match_manifest_json", "name", name));
+                if (pinned != null && h != pinned) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.is_not_the_expected_hakchi_3", "name", name, "value", h));
                 return b;
             }
             var raw = Checked(imageName, null);
             img.Fes1 = Checked("fes1.bin", Fes1Sha256);
             img.UbootSd = Checked("uboot-sd.bin", UbootSdSha256);
-            if (Encoding.ASCII.GetString(img.UbootSd).IndexOf("bootcmd=", StringComparison.Ordinal) < 0) throw new RamImageException("uboot-sd.bin has no bootcmd variable");
+            if (Encoding.ASCII.GetString(img.UbootSd).IndexOf("bootcmd=", StringComparison.Ordinal) < 0) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.uboot_sd_bin_has_no_bootcmd"));
             // Android boot image v0: header checks, then upstream's size arithmetic (Shared.CalcKernelSize) and sector padding (MembootFel)
-            if (raw.Length < 2048 || Encoding.ASCII.GetString(raw, 0, 8) != "ANDROID!") throw new RamImageException("not an Android boot image");
+            if (raw.Length < 2048 || Encoding.ASCII.GetString(raw, 0, 8) != "ANDROID!") throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.engine_shared.not_an_android_boot_image"));
             uint U(int o) => BitConverter.ToUInt32(raw, o);
             uint ksize = U(8), kaddr = U(12), rsize = U(16), raddr = U(20), ssize = U(24), page = U(36), dtsize = U(40);
-            if (page != 2048 || kaddr != 0x40008000 || raddr != 0x41000000) throw new RamImageException("boot image layout differs from hakchi 3.9.3's (page 2048, kernel 0x40008000, ramdisk 0x41000000)");
+            if (page != 2048 || kaddr != 0x40008000 || raddr != 0x41000000) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.boot_image_layout_differs_from_hakchi"));
             ulong pages = 1 + (ksize + (ulong)page - 1) / page + (rsize + (ulong)page - 1) / page + (ssize + (ulong)page - 1) / page + (dtsize + (ulong)page - 1) / page;
             ulong size = pages * page;
-            if (size > (ulong)raw.Length) throw new RamImageException("boot image is truncated (" + raw.Length + " bytes, header says " + size + ")");
-            if (size > ImageMax) throw new RamImageException("boot image is larger than the 32 MiB FEL transfer area");
+            if (size > (ulong)raw.Length) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.boot_image_is_truncated_bytes_header", "raw_count", raw.Length.ToString(), "size", size.ToString()));
+            if (size > ImageMax) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.boot_image_is_larger_than_the"));
             img.Cmdline = Encoding.ASCII.GetString(raw, 64, 512).TrimEnd('\0');
             var words = img.Cmdline.Split(' ');
-            if (!words.Contains("hakchi-shell") || words.Contains("hakchi-clovershell")) throw new RamImageException("boot image command line must select the recovery shell (hakchi-shell) and not clovershell");
+            if (!words.Contains("hakchi-shell") || words.Contains("hakchi-clovershell")) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.boot_image_command_line_must_select"));
             ulong padded = (size + Sector - 1) / Sector * Sector;
-            if (padded > ImageMax) throw new RamImageException("padded image exceeds the FEL transfer area");
+            if (padded > ImageMax) throw new RamImageException(global::CcsConsole.L10n.Msg.T("workbench.ram_image.padded_image_exceeds_the_fel_transfer"));
             var buf = new byte[padded]; Array.Copy(raw, buf, (int)Math.Min((ulong)raw.Length, padded));
             img.Image = buf; img.ImageBytes = (uint)size; img.ImageSha256 = Sha256(raw);
             return img;

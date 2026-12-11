@@ -66,7 +66,7 @@ namespace CcsBackup.External
     public sealed class DiskTarget
     {
         public string ImageFile; public int DiskNumber = -1; public DiskIdentity Disk;
-        public override string ToString() => ImageFile != null ? "the drive image file " + ImageFile : "drive " + DiskNumber;
+        public override string ToString() => ImageFile != null ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_image_file", "image_file", ImageFile) : "drive " + DiskNumber;
     }
 
     public sealed class ImageRestorePlan
@@ -100,17 +100,17 @@ namespace CcsBackup.External
         public static FileRestorePlan PlanFiles(string backup, string sourceId, IList<string> paths, string target, string mode, Func<bool> cancelled = null)
         {
             var p = new FileRestorePlan { Backup = System.IO.Path.GetFullPath(backup), Source = sourceId, Target = target, Mode = mode };
-            if (mode != "merge" && mode != "replace") { p.Problem = "Choose whether files already there are kept or replaced."; return p; }
-            if (string.IsNullOrEmpty(target) || !Directory.Exists(target)) { p.Problem = "Choose an existing folder to restore into."; return p; }
+            if (mode != "merge" && mode != "replace") { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.choose_whether_files_already_there_are"); return p; }
+            if (string.IsNullOrEmpty(target) || !Directory.Exists(target)) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.choose_an_existing_folder_to_restore"); return p; }
             target = p.Target = System.IO.Path.GetFullPath(target);
             foreach (var sys in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) })
-                if (!string.IsNullOrEmpty(sys) && Under(target, sys)) { p.Problem = "Files are never restored into Windows' own folders or its program folders. Choose another folder."; return p; }
-            if (Under(target, System.IO.Path.GetDirectoryName(p.Backup))) { p.Problem = "Choose a folder outside the folder that holds the backup."; return p; }
+                if (!string.IsNullOrEmpty(sys) && Under(target, sys)) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_are_never_restored_into_windows"); return p; }
+            if (Under(target, System.IO.Path.GetDirectoryName(p.Backup))) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.choose_a_folder_outside_the_folder"); return p; }
             var v = StorageVerifier.Verify(p.Backup, null, cancelled);
-            if (!v.Ok) { p.Problem = "The backup did not pass its check, so nothing is restored from it: " + v.Problems[0]; return p; }
+            if (!v.Ok) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_did_not_pass_its_check", "problems", v.Problems[0]); return p; }
             var fi = new FileInfo(p.Backup); p.BackupSha256 = v.ArchiveSha256; p.BackupId = v.BackupId; p.BackupBytes = fi.Length; p.BackupMtime = fi.LastWriteTimeUtc;
             var src = v.SourceList.FirstOrDefault(x => x.S("id") == sourceId);
-            if (src == null) { p.Problem = "The backup has no source " + sourceId + "."; return p; }
+            if (src == null) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_has_no_source", "source_id", sourceId); return p; }
             p.SourceLabel = src.S("label");
             var vol = TargetVolume(target); p.TargetFileSystem = vol.FileSystem; p.FreeBytes = vol.FreeBytes;
             bool fat = vol.FileSystem != null && vol.FileSystem.StartsWith("FAT", StringComparison.OrdinalIgnoreCase);
@@ -122,9 +122,9 @@ namespace CcsBackup.External
                 foreach (var r in v.Inventory[sourceId])
                 {
                     var path = r.S("path"); if (!Chosen(path)) continue; var type = r.S("type"); var t = r.O("times");
-                    if (type == "link") { files.Add((path, "link", 0, null, -1, -1, 0, null, "a link: listed in the backup, never followed or created")); continue; }
+                    if (type == "link") { files.Add((path, "link", 0, null, -1, -1, 0, null, global::CcsBackup.L10n.Msg.T("workbench.storage_restore.link_listed_in_the_backup_never"))); continue; }
                     if (type == "folder") { files.Add((path, "folder", 0, null, t?.L("created", -1) ?? -1, t?.L("modified", -1) ?? -1, (uint)r.L("attributes", 0), null, null)); continue; }
-                    if (r.S("state") != "ok") { files.Add((path, "file", r.L("size"), null, -1, -1, 0, null, "it was not copied unchanged when the backup was made (" + r.S("problem") + ")")); continue; }
+                    if (r.S("state") != "ok") { files.Add((path, "file", r.L("size"), null, -1, -1, 0, null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_was_not_copied_unchanged_when", "problem", r.S("problem")))); continue; }
                     var member = r.S("member"); long off = r.L("offset"), size = r.L("size"); var ze = v.Entries.First(x => x.Name == member);
                     files.Add((path, "file", size, r.S("sha256"), t?.L("created", -1) ?? -1, t?.L("modified", -1) ?? -1, (uint)r.L("attributes", 0),
                         (sink, c) => { using (var f = new FileStream(p.Backup, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16)) { var h = new HashingSink(sink, null, c); Streams.Copy(new SubStream(f, ze.DataOffset + off, size), h, size, c); h.Finish(); return h.Sha256; } }, null));
@@ -138,8 +138,8 @@ namespace CcsBackup.External
                 {
                     var path = "/partition " + r.L("partition") + r.S("path"); if (!Chosen(path)) continue; var type = r.S("type");
                     if (type == "folder") { files.Add((path, "folder", 0, null, -1, -1, 0, null, null)); continue; }
-                    if (type != "file") { files.Add((path, type, 0, null, -1, -1, 0, null, "a " + type + ": listed in the backup, not created")); continue; }
-                    if (r.S("problem") != null || r.S("sha256") == null) { files.Add((path, "file", r.L("size"), null, -1, -1, 0, null, "it could not be read when the backup was made")); continue; }
+                    if (type != "file") { files.Add((path, type, 0, null, -1, -1, 0, null, global::CcsBackup.L10n.Msg.T("workbench.storage_restore.listed_in_the_backup_not_created", "type", type))); continue; }
+                    if (r.S("problem") != null || r.S("sha256") == null) { files.Add((path, "file", r.L("size"), null, -1, -1, 0, null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read_when"))); continue; }
                     var ext = (r.A("extents") ?? new List<object>()).Select(x => ((IEnumerable<object>)x).Select(Convert.ToInt64).ToArray()).ToList(); long size = r.L("size");
                     long mt = r.L("mtime", -1) >= 0 ? DateTime.FromFileTimeUtc(116444736000000000L + r.L("mtime") * 10000000L).ToFileTimeUtc() : DateTime.TryParse(r.S("modified"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var lt) ? lt.ToFileTimeUtc() : -1;
                     files.Add((path, "file", size, r.S("sha256"), -1, mt, (uint)(r.L("attributes", 0) & 0x27), (sink, c) =>
@@ -153,7 +153,7 @@ namespace CcsBackup.External
                     }, null));
                 }
             }
-            if (files.Count == 0) { p.Problem = "Nothing chosen is in this backup."; return p; }
+            if (files.Count == 0) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.nothing_chosen_is_in_this_backup"); return p; }
             // target names: made safe for Windows, case twins kept apart, never outside the target
             var used = new Dictionary<string, string>(StringComparer.Ordinal); var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var x in files.OrderBy(x => x.path, StringComparer.Ordinal))
@@ -167,28 +167,28 @@ namespace CcsBackup.External
                 var it = new RestoreItem { Path = x.path, Rel = rel, Kind = x.kind, Size = x.size, Sha256 = x.sha, Created = x.created, Modified = x.modified, Attributes = x.attr, Copy = x.copy, Renamed = renamed };
                 var full = System.IO.Path.Combine(target, rel);
                 if (x.why != null) { it.Action = "not-restored"; it.Why = x.why; }
-                else if (!System.IO.Path.GetFullPath(full).StartsWith(target.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) { it.Action = "not-restored"; it.Why = "its name would land outside the chosen folder"; }
-                else if (full.Length > 32000) { it.Action = "not-restored"; it.Why = "its path is longer than Windows allows"; }
+                else if (!System.IO.Path.GetFullPath(full).StartsWith(target.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) { it.Action = "not-restored"; it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.its_name_would_land_outside_the"); }
+                else if (full.Length > 32000) { it.Action = "not-restored"; it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.its_path_is_longer_than_windows"); }
                 else if (x.kind == "folder") it.Action = Directory.Exists(NativeFiles.Long(full)) ? "same" : File.Exists(NativeFiles.Long(full)) ? "not-restored" : "create";
-                else if (fat && x.size >= 4294967296L) { it.Action = "not-restored"; it.Why = "the chosen drive is " + vol.FileSystem + ", which holds files up to 4 GB; this file is " + Units.Gb(x.size); }
-                else if (Directory.Exists(NativeFiles.Long(full))) { it.Action = "not-restored"; it.Why = "a folder with its name is there now"; }
+                else if (fat && x.size >= 4294967296L) { it.Action = "not-restored"; it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.chosen_drive_is_which_holds_files", "file_system", vol.FileSystem, "size", Units.Gb(x.size)); }
+                else if (Directory.Exists(NativeFiles.Long(full))) { it.Action = "not-restored"; it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.folder_with_its_name_is_there"); }
                 else if (File.Exists(NativeFiles.Long(full)))
                 {
                     string now; using (var f = new FileStream(NativeFiles.Long(full), FileMode.Open, FileAccess.Read, FileShare.Read)) { var h = new HashingSink(null, null, cancelled); f.CopyTo(h); h.Finish(); now = h.Sha256; }
                     it.Action = now == x.sha ? "same" : mode == "merge" ? "keep" : "replace";
-                    if (it.Action == "keep") it.Why = "a different file with its name is there now and is kept (merge)";
+                    if (it.Action == "keep") it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.different_file_with_its_name_is");
                 }
                 else it.Action = "create";
-                if (it.Action == "not-restored" && it.Why == null) it.Why = "a file with its name is there now where a folder belongs";
-                if (renamed && it.Action != "not-restored") p.Notes.Add(x.path + " is restored as " + rel + " (a name Windows cannot create as it was, or the same name differing only in case).");
+                if (it.Action == "not-restored" && it.Why == null) it.Why = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.file_with_its_name_is_there");
+                if (renamed && it.Action != "not-restored") p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.is_restored_as_a_name_windows", "path", x.path, "rel", rel));
                 p.Items.Add(it);
             }
             long cluster = Math.Max(4096, vol.ClusterBytes);
             p.Bytes = p.Items.Where(i => i.Action == "create" || i.Action == "replace").Sum(i => i.Size);
             p.NeedBytes = p.Items.Where(i => i.Action == "create" || i.Action == "replace").Sum(i => (i.Size + cluster - 1) / cluster * cluster) + 1_000_000;
-            if (p.FreeBytes >= 0 && p.NeedBytes > p.FreeBytes) { p.Problem = "There is not enough free space there: about " + Units.Gb(p.NeedBytes) + " is needed and " + Units.Gb(p.FreeBytes) + " is free."; return p; }
-            p.MetadataText = "Restored: each file's contents, its last-write and creation times and its read-only, hidden, system and archive attributes" + (fat ? " (FAT keeps times in 2-second steps)" : "") + ". Not restored: permissions and owners, links, extended attributes and alternate data streams" + (src.S("mode") == "image" ? ", and the owner, group and permissions an ext file system records" : "") + ".";
-            if (mode == "replace" && p.Count("replace") > 0) p.Notes.Add("Files that would be replaced are first moved, unchanged, into a folder named \"Replaced by restore\" with the date, at the top of the chosen folder. Nothing is deleted.");
+            if (p.FreeBytes >= 0 && p.NeedBytes > p.FreeBytes) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.there_is_not_enough_free_space", "size", Units.Gb(p.NeedBytes), "size_2", Units.Gb(p.FreeBytes)); return p; }
+            p.MetadataText = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.restored_each_file_s_contents_its", "form", (fat ? "yes" : "no") + "_" + (src.S("mode") == "image" ? "yes" : "no"));
+            if (mode == "replace" && p.Count("replace") > 0) p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_that_would_be_replaced_are"));
             p.Digest = Sha(string.Join("\n", new[] { p.Backup, p.BackupSha256, p.Source, p.Target, p.Mode }.Concat(p.Items.Select(i => i.Path + "|" + i.Rel + "|" + i.Action + "|" + i.Sha256))));
             p.Nonce = NewNonce();
             return p;
@@ -197,15 +197,15 @@ namespace CcsBackup.External
         public static StorageRestoreResult RestoreFiles(FileRestorePlan p, string digest, string nonce, Func<bool> cancelled = null, Action<EngineProgress> progress = null)
         {
             var r = new StorageRestoreResult(); cancelled = cancelled ?? (() => false);
-            if (p == null || p.Problem != null) { r.Text = "There is no plan to carry out."; return r; }
-            if (digest != p.Digest || !UseNonce(nonce)) { r.Text = "This plan was not confirmed as reviewed (or its confirmation was already used). Review it again."; return r; }
+            if (p == null || p.Problem != null) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.there_is_no_plan_to_carry"); return r; }
+            if (digest != p.Digest || !UseNonce(nonce)) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.this_plan_was_not_confirmed_as"); return r; }
             var fi = new FileInfo(p.Backup);
-            if (!fi.Exists || fi.Length != p.BackupBytes || fi.LastWriteTimeUtc != p.BackupMtime) { r.Text = "The backup file changed after the plan was made, so nothing was restored. Review it again."; return r; }
+            if (!fi.Exists || fi.Length != p.BackupBytes || fi.LastWriteTimeUtc != p.BackupMtime) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_file_changed_after_the_plan"); return r; }
             string replacedRoot = null; long total = p.Bytes, done = 0;
             foreach (var it in p.Items.Where(i => i.Kind == "folder" && i.Action == "create")) Directory.CreateDirectory(NativeFiles.Long(System.IO.Path.Combine(p.Target, it.Rel)));
             foreach (var it in p.Items.Where(i => i.Kind == "file"))
             {
-                if (cancelled()) { r.Problems.Add("Canceled before " + it.Path + "."); r.NotRestored++; continue; }
+                if (cancelled()) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.canceled_before", "path", it.Path)); r.NotRestored++; continue; }
                 if (it.Action == "same") { r.Same++; continue; }
                 if (it.Action == "keep") { r.Kept++; continue; }
                 if (it.Action != "create" && it.Action != "replace") { r.NotRestored++; continue; }
@@ -215,9 +215,9 @@ namespace CcsBackup.External
                     Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full));
                     string got; long before = done;
                     using (var o = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
-                    { got = it.Copy(new ProgressSink(o, n => progress?.Invoke(new EngineProgress { Phase = "restore", Text = "Restoring " + it.Path + "...", Done = before + n, Total = total })), cancelled); o.Flush(true); }
-                    if (got != it.Sha256) throw new IOException("its bytes in the backup do not match their recorded checksum");
-                    using (var b = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read)) { var h = new HashingSink(null); b.CopyTo(h); h.Finish(); if (h.Sha256 != it.Sha256 || h.Count != it.Size) throw new IOException("the restored copy reads back differently"); }
+                    { got = it.Copy(new ProgressSink(o, n => progress?.Invoke(new EngineProgress { Phase = "restore", Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.restoring", "path", it.Path), Done = before + n, Total = total })), cancelled); o.Flush(true); }
+                    if (got != it.Sha256) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.its_bytes_in_the_backup_do"));
+                    using (var b = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read)) { var h = new HashingSink(null); b.CopyTo(h); h.Finish(); if (h.Sha256 != it.Sha256 || h.Count != it.Size) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.restored_copy_reads_back_differently")); }
                     if (it.Action == "replace")
                     {
                         if (replacedRoot == null) { replacedRoot = System.IO.Path.Combine(p.Target, "Replaced by restore " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture)); Directory.CreateDirectory(NativeFiles.Long(replacedRoot)); r.ReplacedFolder = replacedRoot; }
@@ -236,7 +236,9 @@ namespace CcsBackup.External
             foreach (var it in p.Items.Where(i => i.Kind == "folder" && i.Action == "create" && i.Modified > 0)) { try { Directory.SetLastWriteTimeUtc(NativeFiles.Long(System.IO.Path.Combine(p.Target, it.Rel)), DateTime.FromFileTimeUtc(it.Modified)); } catch (Exception) { } }
             r.NotRestored += p.Count("not-restored");
             r.Ok = r.Problems.Count == 0 && !cancelled();
-            r.Text = Words.Count(r.Written, "file") + " restored (" + Units.Gb(r.Bytes) + "), each checked against its recorded checksum and read back. " + (r.Same > 0 ? Words.Count(r.Same, "file") + " already there with the same contents. " : "") + (r.Kept > 0 ? Words.Count(r.Kept, "different file") + " kept as " + (r.Kept == 1 ? "it was" : "they were") + ". " : "") + (r.Replaced > 0 ? Words.Count(r.Replaced, "file") + " replaced; the earlier versions are in " + System.IO.Path.GetFileName(r.ReplacedFolder) + ". " : "") + (r.NotRestored > 0 ? Words.Count(r.NotRestored, "item") + " not restored (see the list)." : "");
+            r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_restored", "count", r.Written, "size", Units.Gb(r.Bytes)) + " " + (r.Same > 0 ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_same", "count", r.Same) + " " : "")
+                + (r.Kept > 0 ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_kept", "count", r.Kept) + " " : "") + (r.Replaced > 0 ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.files_replaced", "count", r.Replaced, "folder", System.IO.Path.GetFileName(r.ReplacedFolder)) + " " : "")
+                + (r.NotRestored > 0 ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.items_not_restored", "count", r.NotRestored) : "");
             return r;
         }
 
@@ -256,9 +258,9 @@ namespace CcsBackup.External
         {
             var l = new List<ProtectedPath>();
             if (s == null) return l;
-            if (!string.IsNullOrEmpty(s.PrimaryFolder)) l.Add(new ProtectedPath(s.PrimaryFolder, "your backup location"));
-            if (!string.IsNullOrEmpty(s.ArchiveFolder)) l.Add(new ProtectedPath(s.ArchiveFolder, "your additional-copy location"));
-            if (!string.IsNullOrEmpty(s.RecordsFolder)) l.Add(new ProtectedPath(s.RecordsFolder, "Workbench's records"));
+            if (!string.IsNullOrEmpty(s.PrimaryFolder)) l.Add(new ProtectedPath(s.PrimaryFolder, global::CcsBackup.L10n.Msg.T("workbench.storage_restore.your_backup_location")));
+            if (!string.IsNullOrEmpty(s.ArchiveFolder)) l.Add(new ProtectedPath(s.ArchiveFolder, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.your_additional_copy_location")));
+            if (!string.IsNullOrEmpty(s.RecordsFolder)) l.Add(new ProtectedPath(s.RecordsFolder, global::CcsBackup.L10n.Msg.T("workbench.storage_restore.workbench_s_records")));
             return l;
         }
 
@@ -269,57 +271,57 @@ namespace CcsBackup.External
             var p = new ImageRestorePlan { Backup = System.IO.Path.GetFullPath(backup), Source = sourceId, Target = target };
             string Refuse(string why) { p.Refusal = why; return why; }
             var v = StorageVerifier.Verify(p.Backup, null, cancelled);
-            if (!v.Ok) { Refuse("The backup did not pass its check, so nothing is restored from it: " + v.Problems[0]); return p; }
+            if (!v.Ok) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_did_not_pass_its_check", "problems", v.Problems[0])); return p; }
             var src = v.SourceList.FirstOrDefault(x => x.S("id") == sourceId);
-            if (src == null || src.S("mode") != "image") { Refuse("Only a whole drive image can be restored as a whole drive. Restore files instead."); return p; }
+            if (src == null || src.S("mode") != "image") { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.only_a_whole_drive_image_can")); return p; }
             var fi = new FileInfo(p.Backup); p.BackupSha256 = v.ArchiveSha256; p.BackupId = v.BackupId; p.BackupBytes = fi.Length; p.BackupMtime = fi.LastWriteTimeUtc; p.SourceLabel = src.S("label");
             var sid = SourceIdentity.FromJson(src.O("identity")); p.SourceKey = sid?.Key;
             var lay = v.Layouts[sourceId]; p.ImageBytes = lay.L("bytes"); p.RegionSize = lay.L("region_size");
             p.Regions = Enumerable.Range(1, (int)lay.L("regions")).Select(i => { var e = v.Entries.First(x => x.Name == ExternalFormat.Region(sourceId, i)); return (e.DataOffset, e.Size, v.Members[e.Name].sha256); }).ToList();
             var inputs = new List<string> { p.Backup }.Concat(Parity.FilesOf(p.Backup)).ToList();
-            if (target == null || target.ImageFile == null && target.DiskNumber < 0) { Refuse("Choose a target drive or drive image file."); return p; }
+            if (target == null || target.ImageFile == null && target.DiskNumber < 0) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.choose_a_target_drive_or_drive")); return p; }
             if (target.ImageFile != null)
             {
                 var t = System.IO.Path.GetFullPath(target.ImageFile);
-                if (inputs.Any(x => string.Equals(System.IO.Path.GetFullPath(x), t, StringComparison.OrdinalIgnoreCase))) { Refuse("The target is the backup itself (or its recovery data). Choose another file."); return p; }
-                if (sid?.Kind == SourceKind.ImageFile && string.Equals(System.IO.Path.GetFullPath(sid.Root), t, StringComparison.OrdinalIgnoreCase)) { Refuse("The target is the drive image file the backup was made from. A whole drive image is never restored onto its own source: choose a separate file."); return p; }
-                if (Directory.Exists(t)) { Refuse("The target is a folder; choose a file."); return p; }
+                if (inputs.Any(x => string.Equals(System.IO.Path.GetFullPath(x), t, StringComparison.OrdinalIgnoreCase))) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_is_the_backup_itself_or")); return p; }
+                if (sid?.Kind == SourceKind.ImageFile && string.Equals(System.IO.Path.GetFullPath(sid.Root), t, StringComparison.OrdinalIgnoreCase)) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_is_the_drive_image_file")); return p; }
+                if (Directory.Exists(t)) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_is_a_folder_choose_a")); return p; }
                 p.NewFile = !File.Exists(t); p.TargetBytes = p.NewFile ? p.ImageBytes : new FileInfo(t).Length;
-                if (!p.NewFile && p.TargetBytes < p.ImageBytes) { Refuse("The target file is smaller (" + Units.Gb(p.TargetBytes) + ") than the drive image (" + Units.Gb(p.ImageBytes) + ")."); return p; }
+                if (!p.NewFile && p.TargetBytes < p.ImageBytes) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_file_is_smaller_than_the", "size", Units.Gb(p.TargetBytes), "size_2", Units.Gb(p.ImageBytes))); return p; }
                 if (!p.NewFile) using (var f = new FileStream(t, FileMode.Open, FileAccess.Read, FileShare.Read)) p.TargetLayout = PartitionTable.Read(f);
                 p.ProtectFirst = !p.NewFile;
-                p.TargetText = p.NewFile ? "a new drive image file, " + t : "the drive image file " + t + " (" + Units.Gb(p.TargetBytes) + ")";
+                p.TargetText = p.NewFile ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.new_drive_image_file", "value", t) : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_image_file_2", "file", t, "size", Units.Gb(p.TargetBytes));
             }
             else
             {
-                if (!Gate.StorageDiskWrites) { Refuse(Gate.StorageDiskText + " Restore onto a drive image file instead, or restore the files."); return p; }
+                if (!Gate.StorageDiskWrites) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.restore_onto_a_drive_image_file", "storage_disk_text", Gate.StorageDiskText)); return p; }
                 int n = target.DiskNumber; var wanted = target.Disk;
                 if (wanted == null) { var e = facts.Disks().FirstOrDefault(d => d.Number == n); wanted = e == null ? null : facts.Describe(e); }
-                if (wanted == null) { Refuse("Drive " + n + " is not connected now."); return p; }
-                var protect = inputs.Select(x => new ProtectedPath(x, string.Equals(x, p.Backup, StringComparison.OrdinalIgnoreCase) ? "the backup being restored" : "the backup's recovery data")).Concat(alsoProtect ?? Enumerable.Empty<ProtectedPath>())
+                if (wanted == null) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_is_not_connected_now", "drive", n.ToString())); return p; }
+                var protect = inputs.Select(x => new ProtectedPath(x, string.Equals(x, p.Backup, StringComparison.OrdinalIgnoreCase) ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_being_restored") : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_s_recovery_data"))).Concat(alsoProtect ?? Enumerable.Empty<ProtectedPath>())
                     .Concat(RawDiskTarget.Always(RawDiskClient.Program())).ToList();
                 var tc = RawDiskTarget.Check(facts, StorageBackup.WindowPolicy, wanted, protect);
                 if (!tc.Ok) { Refuse(tc.Text); return p; }
                 var id = p.TargetDisk = tc.Now; p.TargetVolumes = tc.Volumes;
-                p.TargetBytes = id.Bytes; if (p.TargetBytes < p.ImageBytes) { Refuse("The drive is smaller (" + Units.Gb(p.TargetBytes) + ") than the drive image (" + Units.Gb(p.ImageBytes) + ")."); return p; }
+                p.TargetBytes = id.Bytes; if (p.TargetBytes < p.ImageBytes) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_is_smaller_than_the_drive", "size", Units.Gb(p.TargetBytes), "size_2", Units.Gb(p.ImageBytes))); return p; }
                 p.ImageSectorBytes = sid?.SectorBytes > 0 ? sid.SectorBytes : 512;
-                if (id.SectorBytes != p.ImageSectorBytes) { Refuse("The drive uses " + id.SectorBytes.ToString("N0", CultureInfo.InvariantCulture) + "-byte sectors and the image " + p.ImageSectorBytes.ToString("N0", CultureInfo.InvariantCulture) + "-byte sectors, so its partitions would not line up on it. Choose another drive, or restore the files."); return p; }
+                if (id.SectorBytes != p.ImageSectorBytes) { Refuse(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_uses_byte_sectors_and_the", "sector_bytes", id.SectorBytes, "image_sector_bytes", p.ImageSectorBytes)); return p; }
                 p.SameAsSource = sid != null && sid.Kind == SourceKind.Disk && id.ToSource().Key == sid.Key;
-                p.TargetText = id.Display + (id.Serial != null ? ", serial number " + id.Serial : ", no serial number reported") + ", connected by " + id.BusText;
-                p.Review.Add("Everything on " + id.Display + " from its first byte up to " + Units.Gb(p.ImageBytes) + " is replaced by the drive image of " + p.SourceLabel + ". What is on that part of the drive now is lost: Workbench does not back it up first. To keep it, cancel and back the drive up first.");
-                if (p.TargetBytes > p.ImageBytes) p.Review.Add("The drive is larger than the image: its last " + Units.Gb(p.TargetBytes - p.ImageBytes) + " stay as they are, and its partitions keep the image's sizes.");
-                p.Review.Add(p.TargetVolumes.Count == 0 ? "Windows shows no volume on the drive now." : "On the drive now: " + string.Join("; ", p.TargetVolumes.Select(v => v.Display)) + ".");
+                p.TargetText = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.no_serial_number_reported_connected_by", "form", (id.Serial != null ? "yes" : "no"), "value", id.Display, "serial", (id.Serial != null) ? (object)(id.Serial) : null, "bus_text", id.BusText);
+                p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.everything_on_from_its_first_byte", "value", id.Display, "size", Units.Gb(p.ImageBytes), "source_label", p.SourceLabel));
+                if (p.TargetBytes > p.ImageBytes) p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_is_larger_than_the_image", "size", Units.Gb(p.TargetBytes - p.ImageBytes)));
+                p.Review.Add(p.TargetVolumes.Count == 0 ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.windows_shows_no_volume_on_the") : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.on_the_drive_now", "list", string.Join("; ", p.TargetVolumes.Select(v => v.Display))));
                 var letters = p.TargetVolumes.SelectMany(v => v.Mounts).Where(m => m.Length <= 3).Select(m => m.TrimEnd('\\')).ToList();
-                if (letters.Count > 0) p.Review.Add("While it is written, " + string.Join(" and ", letters) + " go" + (letters.Count == 1 ? "es" : "") + " away; afterward Windows shows the volumes the image holds.");
-                if (p.SameAsSource) p.Review.Add("This looks like the drive the backup was made from (the same maker, model, serial number and size). Restoring onto it puts back what the backup holds and replaces what is on it now.");
-                p.Review.Add("Windows asks for administrator permission once for this restore. Then the drive is checked again, written, and read back from the drive.");
+                if (letters.Count > 0) p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.while_it_is_written_go_away", "list", string.Join(" and ", letters), "count", letters.Count));
+                if (p.SameAsSource) p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.this_looks_like_the_drive_the"));
+                p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.windows_asks_for_administrator_permission_once"));
             }
             if (p.TargetDisk == null)
             {
-                p.Review.Add(p.NewFile ? "A new file of " + Units.Gb(p.ImageBytes) + " is made, holding the drive image of " + p.SourceLabel + ". Nothing that exists now is replaced."
-                    : "Every byte of the target from its start to " + Units.Gb(p.ImageBytes) + " is replaced by the drive image of " + p.SourceLabel + ". What is on that part of the target now is lost" + (p.ProtectFirst ? " (it is backed up first, as a whole drive image, and checked)" : "") + ".");
-                if (p.TargetBytes > p.ImageBytes) p.Review.Add("The target is larger than the image: the last " + Units.Gb(p.TargetBytes - p.ImageBytes) + " stay as they are, and the drive's partitions keep the image's sizes.");
-                if (p.TargetLayout != null) p.Review.Add("On the target now: " + (p.TargetLayout.Parts.Count == 0 ? "no partition or file system this version recognizes" : string.Join("; ", p.TargetLayout.Parts.Select(x => "partition " + x.Number + ", " + x.FileSystem + (x.Label != null ? " \"" + x.Label + "\"" : "") + ", " + Units.Gb(x.Length)))) + ".");
+                p.Review.Add(p.NewFile ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.new_file_of_is_made_holding", "size", Units.Gb(p.ImageBytes), "source_label", p.SourceLabel)
+                    : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.every_byte_of_the_target_from", "protect_first", (p.ProtectFirst ? "yes" : "no"), "size", Units.Gb(p.ImageBytes), "source_label", p.SourceLabel));
+                if (p.TargetBytes > p.ImageBytes) p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_is_larger_than_the_image", "size", Units.Gb(p.TargetBytes - p.ImageBytes)));
+                if (p.TargetLayout != null) p.Review.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.on_the_target_now", "parts", (p.TargetLayout.Parts.Count == 0 ? "yes" : "no"), "list", !(p.TargetLayout.Parts.Count == 0) ? (object)(string.Join("; ", p.TargetLayout.Parts.Select(x => global::CcsBackup.L10n.Msg.T("workbench.storage_restore.partition", "form", (x.Label != null ? "yes" : "no"), "number", x.Number.ToString(), "file_system", x.FileSystem, "label", (x.Label != null) ? (object)(x.Label) : null, "size", Units.Gb(x.Length))))) : null));
             }
             p.Digest = Sha(string.Join("\n", p.Backup, p.BackupSha256, p.Source, p.TargetText, p.ImageBytes.ToString(CultureInfo.InvariantCulture), p.TargetDisk == null ? "" : Json.Write(p.TargetDisk.ToJson())));
             p.Nonce = NewNonce();
@@ -329,17 +331,17 @@ namespace CcsBackup.External
         public static StorageRestoreResult RestoreImage(ImageRestorePlan p, string digest, string nonce, Settings settings, Func<bool> cancelled = null, Action<EngineProgress> progress = null)
         {
             var r = new StorageRestoreResult(); cancelled = cancelled ?? (() => false);
-            if (p == null || p.Refusal != null) { r.Text = p?.Refusal ?? "There is no plan to carry out."; return r; }
-            if (digest != p.Digest || !UseNonce(nonce)) { r.Text = "This plan was not confirmed as reviewed (or its confirmation was already used). Review it again."; return r; }
+            if (p == null || p.Refusal != null) { r.Text = p?.Refusal ?? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.there_is_no_plan_to_carry"); return r; }
+            if (digest != p.Digest || !UseNonce(nonce)) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.this_plan_was_not_confirmed_as"); return r; }
             var fi = new FileInfo(p.Backup);
-            if (!fi.Exists || fi.Length != p.BackupBytes || fi.LastWriteTimeUtc != p.BackupMtime) { r.Text = "The backup file changed after the plan was made, so nothing was written. Review it again."; r.NothingWritten = true; return r; }
+            if (!fi.Exists || fi.Length != p.BackupBytes || fi.LastWriteTimeUtc != p.BackupMtime) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_file_changed_after_the_plan_was_made"); r.NothingWritten = true; return r; }
             if (p.Target.ImageFile == null) return RestoreDisk(p, settings, cancelled, progress);
             string file = p.Target.ImageFile;
             if (p.ProtectFirst)
             {
-                progress?.Invoke(new EngineProgress { Phase = "protect", Text = "Backing up the target first..." });
-                var pb = StorageBackup.Run(new[] { new StorageRequest { Path = file, Mode = "image" } }, new StorageOptions { Settings = settings, SecondCopy = false, Purpose = "Before a whole drive image was restored onto it", Cancelled = cancelled });
-                if (!pb.Protected) { r.Text = "The target could not be backed up first, so nothing was written: " + (pb.Problem ?? "its backup is not complete"); return r; }
+                progress?.Invoke(new EngineProgress { Phase = "protect", Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backing_up_the_target_first") });
+                var pb = StorageBackup.Run(new[] { new StorageRequest { Path = file, Mode = "image" } }, new StorageOptions { Settings = settings, SecondCopy = false, Purpose = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.before_a_whole_drive_image_was"), Cancelled = cancelled });
+                if (!pb.Protected) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_could_not_be_backed_up", "problem", pb.Problem ?? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.its_backup_is_not_complete")); return r; }
                 r.ProtectionBackup = pb.PrimaryPath;
             }
             try
@@ -356,8 +358,8 @@ namespace CcsBackup.External
                         using (var h = FastHash.Sha256())
                         {
                             src.Position = off; dst.Position = at; long left = size;
-                            while (left > 0) { int n = src.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new IOException("the backup ended early"); h.TransformBlock(buf, 0, n, null, 0); dst.Write(buf, 0, n); left -= n; done += n; progress?.Invoke(new EngineProgress { Phase = "write", Text = "Writing the drive image...", Done = done, Total = p.ImageBytes * 2 }); }
-                            h.TransformFinalBlock(new byte[0], 0, 0); if (Hex.Of(h.Hash) != sha) throw new IOException("a region of the backup does not match its recorded checksum; the target is incomplete");
+                            while (left > 0) { int n = src.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_ended_early")); h.TransformBlock(buf, 0, n, null, 0); dst.Write(buf, 0, n); left -= n; done += n; progress?.Invoke(new EngineProgress { Phase = "write", Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.writing_the_drive_image"), Done = done, Total = p.ImageBytes * 2 }); }
+                            h.TransformFinalBlock(new byte[0], 0, 0); if (Hex.Of(h.Hash) != sha) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.region_of_the_backup_does_not"));
                         }
                     }
                     dst.Flush(true);
@@ -367,17 +369,17 @@ namespace CcsBackup.External
                         using (var h = FastHash.Sha256())
                         {
                             dst.Position = i * p.RegionSize; long left = size;
-                            while (left > 0) { int n = dst.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new IOException("the target ended early"); h.TransformBlock(buf, 0, n, null, 0); left -= n; done += n; progress?.Invoke(new EngineProgress { Phase = "readback", Text = "Reading the target back...", Done = done, Total = p.ImageBytes * 2 }); }
-                            h.TransformFinalBlock(new byte[0], 0, 0); if (Hex.Of(h.Hash) != sha) { r.Problems.Add("Region " + (i + 1) + " reads back differently from the backup."); }
+                            while (left > 0) { int n = dst.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (n <= 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.target_ended_early")); h.TransformBlock(buf, 0, n, null, 0); left -= n; done += n; progress?.Invoke(new EngineProgress { Phase = "readback", Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.reading_the_target_back"), Done = done, Total = p.ImageBytes * 2 }); }
+                            h.TransformFinalBlock(new byte[0], 0, 0); if (Hex.Of(h.Hash) != sha) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.region_reads_back_differently_from_the", "region", (i + 1).ToString())); }
                         }
                     }
                 }
             }
-            catch (OperationCanceledException) { r.Text = "Canceled while writing: the target holds part of the image and part of what was there before. Restore again, or restore the protective backup" + (r.ProtectionBackup != null ? " (" + System.IO.Path.GetFileName(r.ProtectionBackup) + ")" : "") + "."; return r; }
+            catch (OperationCanceledException) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.canceled_while_writing_the_target_holds", "protection_backup", (r.ProtectionBackup != null ? "yes" : "no"), "file", (r.ProtectionBackup != null) ? (object)(System.IO.Path.GetFileName(r.ProtectionBackup)) : null); return r; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            { r.Text = "The restore stopped: " + ex.Message + ". The target may hold part of the image; nothing is retried." + (r.ProtectionBackup != null ? " Its earlier contents are in " + System.IO.Path.GetFileName(r.ProtectionBackup) + "." : ""); return r; }
+            { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.restore_stopped_the_target_may_hold", "protection_backup", (r.ProtectionBackup != null ? "yes" : "no"), "error", ex.Message, "file", (r.ProtectionBackup != null) ? (object)(System.IO.Path.GetFileName(r.ProtectionBackup)) : null); return r; }
             r.Ok = r.Problems.Count == 0; r.Bytes = p.ImageBytes;
-            r.Text = r.Ok ? "The drive image was written to " + p.TargetText + " and read back: every region matches the backup's recorded checksum." : "The drive image was written, but " + r.Problems.Count + " region(s) read back differently: the target cannot be relied on.";
+            r.Text = r.Ok ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_image_was_written_to_and", "target_text", p.TargetText) : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_image_was_written_but_region", "problems_count", r.Problems.Count);
             return r;
         }
 
@@ -393,19 +395,19 @@ namespace CcsBackup.External
                 rec = Record.Start(settings.RecordsFolder, id, "disk-restore", new JObj { { "target", p.TargetDisk.ToJson() }, { "target_text", p.TargetText }, { "backup", p.Backup }, { "backup_sha256", p.BackupSha256 },
                     { "source", p.Source }, { "source_label", p.SourceLabel }, { "image_bytes", p.ImageBytes } });
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { r.Text = "Workbench could not write its record of this restore (" + ex.Message + "), so nothing was written."; r.NothingWritten = true; return r; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.workbench_could_not_write_its_record", "error", ex.Message); r.NothingWritten = true; return r; }
             rec.State("asking");
             var image = new RawImagePlan { Backup = p.Backup, BackupBytes = p.BackupBytes, BackupMtimeUtc = p.BackupMtime, ImageBytes = p.ImageBytes, SectorBytes = p.ImageSectorBytes, RegionSize = p.RegionSize, Regions = p.Regions.ToList() };
-            var protect = Protected(settings); protect.AddRange(Parity.FilesOf(p.Backup).Select(x => new ProtectedPath(x, "the backup's recovery data")));
-            progress?.Invoke(new EngineProgress { Phase = "elevate", Text = "Asking Windows for administrator permission to write the drive..." });
+            var protect = Protected(settings); protect.AddRange(Parity.FilesOf(p.Backup).Select(x => new ProtectedPath(x, global::CcsBackup.L10n.Msg.T("workbench.storage_restore.backup_s_recovery_data"))));
+            progress?.Invoke(new EngineProgress { Phase = "elevate", Text = global::CcsBackup.L10n.Msg.T("workbench.storage_restore.asking_windows_for_administrator_permission_to") });
             var w = RawDiskClient.Write(p.TargetDisk, image, protect, cancelled,
-                (phase, d, t) => progress?.Invoke(new EngineProgress { Phase = phase, Text = phase == "readback" ? "Reading the drive back..." : "Writing the drive image...", Done = phase == "readback" ? t + d : d, Total = t * 2 }),
+                (phase, d, t) => progress?.Invoke(new EngineProgress { Phase = phase, Text = phase == "readback" ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.reading_the_drive_back") : global::CcsBackup.L10n.Msg.T("workbench.storage_restore.writing_the_drive_image"), Done = phase == "readback" ? t + d : d, Total = t * 2 }),
                 () => rec.State("writing"));
             rec.Set("result", new JObj { { "state", w.State }, { "text", w.Text }, { "written", w.Written }, { "checked", w.Checked }, { "bad_regions", w.BadRegions.Cast<object>().ToList() }, { "exit_code", w.ExitCode.HasValue ? (object)(long)w.ExitCode.Value : null } });
             rec.State(w.State);
             r.DiskState = w.State; r.NothingWritten = w.NothingWritten; r.Ok = w.Ok; r.Bytes = w.Written;
-            r.Text = w.Ok ? "The drive image was written to " + p.TargetText + " and read back from the drive: every region matches the backup's recorded checksum." : w.Text;
-            foreach (var b in w.BadRegions) r.Problems.Add("Region " + b + " reads back differently from the backup.");
+            r.Text = w.Ok ? global::CcsBackup.L10n.Msg.T("workbench.storage_restore.drive_image_was_written_to_and_read_back", "target_text", p.TargetText) : w.Text;
+            foreach (var b in w.BadRegions) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_restore.region_reads_back_differently_from_the", "region", b.ToString()));
             return r;
         }
 

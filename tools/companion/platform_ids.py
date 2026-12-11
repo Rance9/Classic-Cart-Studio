@@ -16,6 +16,7 @@ Nothing read from a file, a request, a URL, a setting or the environment can add
 and every value handed out is a copy. Part of Classic Cart Studio: GNU GPL v3 or later."""
 from __future__ import annotations
 import copy, hashlib, json
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 REGISTRY_TEXT = r'''{
   "schema": "ccs-platform-registry/1",
@@ -123,13 +124,13 @@ REGISTRY_TEXT = r'''{
 }
 '''
 REGISTRY_SCHEMA = "ccs-platform-registry/1"; TARGET_SCHEMA = "ccs-target/1"; TARGET_KEY = "ccs_target"; ENTRY_KEY = "game_system"
-DOCUMENT_TEXT = "This file is for a game system or console that this version of Classic Cart Studio does not support, so it was not used. Nothing was changed."
-REQUEST_TEXT = "This request names a game system, console or feature that this version does not support. Nothing was done."
+DOCUMENT_TEXT = T("studio.platform_ids.file_game_system_console_version_classic")
+REQUEST_TEXT = T("studio.platform_ids.request_names_game_system_console_feature")
 FIELDS = (("game_system", "game-system"), ("core", "core"), ("physical_model", "physical-model"), ("firmware", "firmware"), ("method", "method"), ("layout", "layout"))
 REQUEST_KEYS = (("capability", "capability"), ("boot_option", "boot-option"), ("input", "input"), ("save_adapter", "save-adapter"), ("driver", "driver"))
 
 _REG = json.loads(REGISTRY_TEXT)
-if _REG.get("schema") != REGISTRY_SCHEMA: raise RuntimeError("the platform registry is not " + REGISTRY_SCHEMA)
+if _REG.get("schema") != REGISTRY_SCHEMA: raise RuntimeError(T("studio.platform_ids.platform_registry_not", registry_schema=REGISTRY_SCHEMA))
 _ENTRIES = {(e["kind"], e["id"]): e for e in _REG["entries"]}
 _DEFAULTS = {k: {f: v for f, v in d.items() if isinstance(v, str)} for k, d in _REG["document_defaults"].items()}
 _FIELD_NAMES = {f for f, _ in FIELDS}

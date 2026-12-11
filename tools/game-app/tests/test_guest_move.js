@@ -506,3 +506,104 @@ test('a current journal is unaffected: unchanged, the choice is carried out once
   const p = await plan(m); await stopBeforeActivation(m, p, {choices: {[p.conflicts[0].key]: 'guest'}});
   const r = await run(m, await plan(m)); assert.strictEqual(r.kept_account, 0); assert.strictEqual(await activeCart(m.a.store), 'GUEST VERSION');
 });
+
+// ---- the player's interface language: Automatic or one of the eight languages, moved with Guest progress like Button Pictures ----
+const lang = store => M.prefGet(store, 'interface-language');
+const receiptOf = m => { const d = path.join(m.a.data, 'journal'); const r = fs.readdirSync(d).filter(x => x.startsWith('receipt-')); assert.strictEqual(r.length, 1); return JSON.parse(fs.readFileSync(path.join(d, r[0]), 'utf8')); };
+async function guestWithLanguage(m, value) { await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); if (value) await M.prefSet(m.guest.store, 'interface-language', value); }
+test('interface language: only Automatic or the eight languages are kept; no file is no choice; an explicit Automatic is kept as a choice', async () => {
+  const m = await machine();
+  assert.strictEqual(await lang(m.a.store), undefined, 'no choice yet');
+  for (const bad of ['xx', 'en-US', 'pt', '../ja', '', null, 7]) await assert.rejects(() => M.prefSet(m.a.store, 'interface-language', bad), e => e.code === 'value', 'refused: ' + bad);
+  await M.prefSet(m.a.store, 'interface-language', 'automatic'); assert.strictEqual(await lang(m.a.store), 'automatic');
+  await M.prefSet(m.a.store, 'interface-language', 'pt-BR'); assert.strictEqual(await lang(m.a.store), 'pt-BR');
+  await assert.rejects(() => M.prefSet(m.a.store, 'menu-language', 'ja'), e => e.code === 'name', 'only the preferences the player keeps');
+});
+test('interface language: the account has no choice, so Guest\'s moves with the progress; Guest then uses Automatic; the receipt names it', async () => {
+  const m = await machine(); await guestWithLanguage(m, 'ja');
+  const p = await plan(m); assert.deepStrictEqual(p.language, {guest: 'ja', account: null, question: false, equal: false});
+  assert.strictEqual((await run(m, p)).state, 'done');
+  assert.strictEqual(await lang(m.a.store), 'ja'); assert.strictEqual(await lang(m.guest.store), undefined, 'the moved Guest choice is deleted');
+  assert.strictEqual(receiptOf(m).interface_language, 'ja');
+});
+test('interface language: different explicit choices ask; without "use Guest\'s" the account keeps its own and Guest\'s stays in Guest', async () => {
+  const m = await machine(); await guestWithLanguage(m, 'ja'); await M.prefSet(m.a.store, 'interface-language', 'fr');
+  const p = await plan(m); assert.strictEqual(p.language.question, true);
+  assert.strictEqual((await run(m, p)).state, 'done');
+  assert.strictEqual(await lang(m.a.store), 'fr'); assert.strictEqual(await lang(m.guest.store), 'ja', 'not moved, so it stays in Guest');
+  assert.strictEqual(receiptOf(m).interface_language, null);
+});
+test('interface language: answering "use Guest\'s" moves it; an equal choice needs no question and Guest\'s copy goes', async () => {
+  let m = await machine(); await guestWithLanguage(m, 'ja'); await M.prefSet(m.a.store, 'interface-language', 'automatic');
+  let p = await plan(m); assert.strictEqual(p.language.question, true, 'an explicit Automatic is a real choice');
+  assert.strictEqual((await run(m, p, {language: 'guest'})).state, 'done'); assert.strictEqual(await lang(m.a.store), 'ja'); assert.strictEqual(await lang(m.guest.store), undefined);
+  m = await machine(); await guestWithLanguage(m, 'ru'); await M.prefSet(m.a.store, 'interface-language', 'ru');
+  p = await plan(m); assert.deepStrictEqual(p.language, {guest: 'ru', account: 'ru', question: false, equal: true});
+  assert.strictEqual((await run(m, p)).state, 'done'); assert.strictEqual(await lang(m.a.store), 'ru'); assert.strictEqual(await lang(m.guest.store), undefined);
+});
+test('interface language: a choice the account made after the plan is never overwritten by an older plan; Guest\'s stays', async () => {
+  const m = await machine(); await guestWithLanguage(m, 'ja'); await M.prefSet(m.a.store, 'interface-language', 'fr');
+  const p = await plan(m); await M.prefSet(m.a.store, 'interface-language', 'de');
+  const r = await run(m, p, {language: 'guest'}); assert.strictEqual(r.state, 'done'); assert.strictEqual(r.kept_account, 1);
+  assert.strictEqual(await lang(m.a.store), 'de'); assert.strictEqual(await lang(m.guest.store), 'ja');
+});
+test('interface language: a plan made before this preference existed (no language part) moves the progress and leaves the language where it is', async () => {
+  const m = await machine(); await guestWithLanguage(m, 'ja');
+  const p = await plan(m); delete p.language;
+  assert.strictEqual((await run(m, p)).state, 'done');
+  assert.strictEqual(await activeCart(m.a.store), 'GUEST CART'); assert.strictEqual(await lang(m.a.store), undefined); assert.strictEqual(await lang(m.guest.store), 'ja');
+  assert.ok(!('interface_language' in receiptOf(m)), 'the receipt is as before');
+});
+test('interface language: a Guest value outside the eight languages is no choice: never moved, never deleted', async () => {
+  const m = await machine(); await guestWithLanguage(m, null);
+  const p0 = path.join(m.guest.data, 'prefs'); fs.mkdirSync(p0, {recursive: true});
+  fs.writeFileSync(path.join(p0, 'interface-language.json'), JSON.stringify({schema: 'ccs-pref/1', name: 'interface-language', value: 'klingon', updated: '2026-01-01T00:00:00Z'}));
+  const p = await plan(m); assert.strictEqual(p.language.guest, null);
+  assert.strictEqual((await run(m, p)).state, 'done'); assert.strictEqual(await lang(m.a.store), undefined);
+  assert.ok(fs.existsSync(path.join(p0, 'interface-language.json')), 'the unreadable choice is left as it was');
+});
+test('interface language: a Guest area holding only a language choice offers no move', async () => {
+  const m = await machine(); await guestRoot(m); await M.prefSet(m.guest.store, 'interface-language', 'ja');
+  const sc = await M.moveScan(m.guest.store, id(), {steamId: A}); assert.strictEqual(sc.entries.length, 0);
+  assert.strictEqual((await M.offerState(m.guest.store, id(), A)).offer, false);
+});
+
+// ---- a preference Guest changes after the plan is never moved or deleted by that plan (Button Pictures and the interface language) ----
+for (const [name, first, later] of [['interface-language', 'ja', 'es'], ['button-pictures', 'xbox', 'playstation']]) {
+  test(`${name}: changed after the plan: the progress moves, the newer Guest choice stays and the account does not get the earlier one`, async () => {
+    const m = await machine(); await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); await M.prefSet(m.guest.store, name, first);
+    const p = await plan(m); await M.prefSet(m.guest.store, name, later);
+    const r = await run(m, p, {language: 'guest', pictures: 'guest'});
+    assert.strictEqual(r.state, 'done'); assert.strictEqual(r.kept_newer, 1); assert.strictEqual(await activeCart(m.a.store), 'GUEST CART');
+    assert.strictEqual(await M.prefGet(m.a.store, name), undefined, 'the account has no choice from the earlier plan');
+    assert.strictEqual(await M.prefGet(m.guest.store, name), later, 'the newer Guest choice stays');
+  });
+  test(`${name}: changed while the move runs (before it is written): nothing is written or deleted for it`, async () => {
+    const m = await machine(); await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); await M.prefSet(m.guest.store, name, first);
+    const p = await plan(m);
+    const r = await run(m, p, {language: 'guest', pictures: 'guest', stage: async st => { if (st === 'finish') await M.prefSet(m.guest.store, name, later); }});
+    assert.strictEqual(r.state, 'done'); assert.strictEqual(await M.prefGet(m.a.store, name), undefined); assert.strictEqual(await M.prefGet(m.guest.store, name), later);
+  });
+  test(`${name}: changed after it was written, before Guest's copy is deleted: the account keeps the moved choice, Guest keeps the newer one`, async () => {
+    const m = await machine(); await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); await M.prefSet(m.guest.store, name, first);
+    const p = await plan(m);
+    const r = await run(m, p, {language: 'guest', pictures: 'guest', stage: async st => { if (st === 'delete') await M.prefSet(m.guest.store, name, later); }});
+    assert.strictEqual(r.state, 'done'); assert.strictEqual(await M.prefGet(m.a.store, name), first); assert.strictEqual(await M.prefGet(m.guest.store, name), later);
+  });
+  test(`${name}: a plan without the planned file's hash (an earlier version's plan) moves the progress but never this preference`, async () => {
+    const m = await machine(); await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); await M.prefSet(m.guest.store, name, first);
+    const p = await plan(m); delete p.prefs_src;
+    assert.strictEqual((await run(m, p, {language: 'guest', pictures: 'guest'})).state, 'done');
+    assert.strictEqual(await M.prefGet(m.a.store, name), undefined); assert.strictEqual(await M.prefGet(m.guest.store, name), first, 'kept: nothing proves it is the planned file');
+  });
+}
+test('interface language: explicit Automatic moves like any choice and an unchanged source is deleted once moved; a move stopped before deletion finishes on retry', async () => {
+  const m = await machine(); await guestRoot(m); await play(m.guest.store, id(), [['cart.sav', B('GUEST CART')]]); await M.prefSet(m.guest.store, 'interface-language', 'automatic');
+  const p = await plan(m); let stopped = false;
+  const g = faulty(m.guest.store, {apply: (j, go) => { if (!stopped && JSON.stringify(j).includes('interface-language')) { stopped = true; throw power(); } return go(); }});
+  assert.strictEqual((await M.moveRun(g, m.a.store, id(), p, {})).state, 'incomplete', 'a deletion that fails leaves the move to be finished');
+  assert.strictEqual(await M.prefGet(m.a.store, 'interface-language'), 'automatic', 'written before the stop');
+  const p2 = await plan(m); assert.ok(p2.open, 'the unfinished move is found again');
+  assert.strictEqual((await run(m, p2)).state, 'done');
+  assert.strictEqual(await M.prefGet(m.guest.store, 'interface-language'), undefined, 'Guest now uses Automatic');
+});

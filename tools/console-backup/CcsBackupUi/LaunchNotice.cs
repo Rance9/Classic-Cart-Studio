@@ -26,8 +26,8 @@ namespace CcsBackup.Ui
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
             sp.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             sp.Children.Add(new TextBlock { Text = body, FontSize = 13.5, LineHeight = 20, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 18) });
-            var ok = new Button { Content = "OK", MinWidth = 96, MinHeight = 34, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Style = w.TryFindResource("Btn.Primary") as Style };
-            System.Windows.Automation.AutomationProperties.SetName(ok, "OK");
+            var ok = new Button { Content = L10n.Msg.T("workbench.launch_notice.ok"), MinWidth = 96, MinHeight = 34, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Style = w.TryFindResource("Btn.Primary") as Style };
+            System.Windows.Automation.AutomationProperties.SetName(ok, L10n.Msg.T("workbench.launch_notice.ok"));
             ok.Click += (s, e) => w.Close();
             sp.Children.Add(ok);
             w.Content = sp;

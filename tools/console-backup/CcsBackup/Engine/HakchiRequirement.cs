@@ -12,18 +12,18 @@ namespace CcsBackup.Engine
         public const string ConsoleVersion = Preparation.PinnedHakchiVersion;   // v1.0.4-126, what the console reports
         public const string Kernel = "3.4.113.29-madmonkey";
         public const string Url = "https://github.com/TeamShinkansen/Hakchi2-CE/releases/tag/v3.9.3";
-        public const string Title = "Hakchi2 CE 3.9.3 is required";
-        public const string Body = "This console's Hakchi setup does not match the version Workbench needs. Nothing has been changed.";
-        public const string Next = "Install Hakchi2 CE 3.9.3 on your PC, use it to update your console, then return to Workbench.";
-        public const string Button = "Get Hakchi2 CE 3.9.3";
+        public static string Title => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.hakchi2_ce_3_9_3_is");
+        public static string Body => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.this_console_s_hakchi_setup_does");
+        public static string Next => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.install_hakchi2_ce_3_9_3");
+        public static string Button => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.get_hakchi2_ce_3_9_3");
         /// <summary>the first line of a refusal of this kind (a result page shows the notice and the button for it)</summary>
         public const string Marker = "[hakchi-3.9.3-required]";
 
         /// <summary>a refusal text: the marker, the plain words, then what was found (technical details)</summary>
-        public static string Refusal(string detected) => Marker + "\n" + Title + "\n" + Body + "\n" + Next + "\nDetected: " + (string.IsNullOrEmpty(detected) ? "not reported" : detected);
+        public static string Refusal(string detected) => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.detected", "null_or_empty", (string.IsNullOrEmpty(detected) ? "yes" : "no"), "marker", Marker, "title", Title, "body", Body, "next", Next, "detected", !(string.IsNullOrEmpty(detected)) ? (object)(detected) : null);
 
         /// <summary>what the console reports, in words (its hakchi script version and kernel, as read)</summary>
-        public static string Detected(string hakchi, string kernel = null) => (hakchi == null || hakchi == "none" ? "no Hakchi files on its data storage" : "hakchi " + hakchi) + (kernel != null ? ", kernel " + kernel : "");
+        public static string Detected(string hakchi, string kernel = null) => global::CcsBackup.L10n.Msg.T("workbench.hakchi_requirement.hakchi", "form", (hakchi == null || hakchi == "none" ? "yes" : "no") + "_" + (kernel != null ? "yes" : "no"), "hakchi", !(hakchi == null || hakchi == "none") ? (object)(hakchi) : null, "kernel", (kernel != null) ? (object)(kernel) : null);
 
         public static bool Is(string problem) => problem != null && problem.StartsWith(Marker, StringComparison.Ordinal);
 

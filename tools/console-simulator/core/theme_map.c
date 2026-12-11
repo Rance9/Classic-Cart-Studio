@@ -6,6 +6,7 @@
  * landmarks, Down back to the shelf, A enters a landmark, SELECT lists the destinations). Covers are shown whole (N1.1); the
  * Windows map shortcuts (two folders) label their signs. */
 #include "home_int.h"
+#include "l10n_table.h"   /* the theme's words, from the one message source (locales/contract) */
 
 #define NLM 6
 static const char *LM_ID[NLM] = { "allgames", "browse", "favorites", "folder1", "folder2", "settings" };
@@ -41,17 +42,17 @@ static int mp_init(home *h, char *err, size_t errlen) {
 static void mp_fini(home *h) { map *a = MP(h); if (!a) return; if (a->frame.rgb) fb_free(&a->frame); free(a); h->tstate = NULL; }
 
 static const char *lm_label(map *a, int k) {
-    static const char *L[NLM] = { "All Games", "Browse", "Favorites", NULL, NULL, "Settings" };
-    if (k == 3 || k == 4) return a->shortcut[k - 3][0] ? a->shortcut[k - 3] : "No folder set"; return L[k];
+    static const char *L[NLM] = { "home.theme_map.sign_all_games", "home.theme_map.sign_browse", "home.theme_map.sign_favorites", NULL, NULL, "home.theme_map.sign_settings" };
+    if (k == 3 || k == 4) return a->shortcut[k - 3][0] ? a->shortcut[k - 3] : ccs_l10n("home.theme_map.no_folder_set"); return L[k] ? ccs_l10n(L[k]) : NULL;
 }
 static void sprite_box(home *h, framebuffer *fb, const char *name, box4 b, int opacity, int nearest) {
     image tmp; const image *im = sprite_scaled(h, name, b.x1 - b.x0, b.y1 - b.y0, nearest, &tmp); if (im) gfx_image(fb, FULL, im, b.x0, b.y0, opacity); img_free(&tmp);
 }
 static void mp_draw(home *h, framebuffer *fb) {
     map *a = MP(h); memcpy(fb->rgb, h->scene.px, (size_t)fb->w * fb->h * 3);
-    for (int k = 0; k < NLM; k++) {   /* the signs: live labels (cut at 18 characters), plates widened for long labels */
+    for (int k = 0; k < NLM; k++) {   /* the signs: live labels (cut after 17 bytes, never inside a character), plates widened for long labels */
         const char *full = lm_label(a, k); char lab[64], up[64]; size_t L = strlen(full);
-        if (L > 18) { snprintf(lab, sizeof lab, "%.17s", full); size_t e = strlen(lab); while (e && lab[e - 1] == ' ') lab[--e] = 0; snprintf(lab + e, sizeof lab - e, "\xE2\x80\xA6"); } else snprintf(lab, sizeof lab, "%s", full);
+        if (L > 18) { ccs_l10n_copy(lab, 18, full); size_t e = strlen(lab); while (e && lab[e - 1] == ' ') lab[--e] = 0; snprintf(lab + e, sizeof lab - e, "\xE2\x80\xA6"); } else snprintf(lab, sizeof lab, "%s", full);
         upper(lab, up, sizeof up); int chars = 0; for (const char *c = lab; *c; c++) if ((*c & 0xC0) != 0x80) chars++;
         int fs = chars > 10 ? 8 : 9; box4 b = a->lm[k].sign; int need = (int)(chars * (fs + 0.4) + 0.999999) + 26 - (b.x1 - b.x0); if (need < 0) need = 0;
         box4 bb = { b.x0 - iround(need / 2.0), b.y0, b.x1 + iround(need / 2.0), b.y1 };
@@ -79,7 +80,7 @@ static void mp_draw(home *h, framebuffer *fb) {
     { char t[400], fit[400]; upper(g->title, t, sizeof t); static const int TF[5] = { F_PX21, F_PX19, F_PX17, F_PX15, F_PX13 };   /* .mtitle + homeFitText */
       int fid = fit_font(h, TF, 5, t, a->ptitle.x1 - a->ptitle.x0, 1); const font *f = &h->f[fid]; text_fit(f, t, a->ptitle.x1 - a->ptitle.x0, 1, fit, sizeof fit);
       int base = baseline_center(f, a->ptitle.y0, a->ptitle.y1 - a->ptitle.y0); T(fb, FULL, f, a->ptitle.x0, base + 2, fit, 0, 255, 1); T(fb, FULL, f, a->ptitle.x0, base, fit, 0xF3E7D3, 255, 1); LRtext(h, "mtitle", f, a->ptitle.x0, base, fit, strlen(fit), 1); }
-    { const char *tags[3]; char ply[40]; int n = 0; if (g->genre) tags[n++] = g->genre; if (g->players) { snprintf(ply, sizeof ply, "%s player%s", g->players, strcmp(g->players, "1") ? "s" : ""); tags[n++] = ply; } if (g->year) tags[n++] = g->year;
+    { const char *tags[3]; char ply[40]; int n = 0; if (g->genre) tags[n++] = g->genre; if (g->players) { home_players(g->players, ply, sizeof ply); tags[n++] = ply; } if (g->year) tags[n++] = g->year;
       const font *f = &h->f[F_PX7]; double x = a->ptags.x0; int hh = iround(lh_normal(f)) + 8 + 2;
       for (int i = 0; i < n; i++) { char up[120]; upper(tags[i], up, sizeof up); int w = text_w(f, up, strlen(up), .3) + 16 + 2; if (x + w > a->ptags.x1 + 40) break;
           gfx_rrect_ring(fb, FULL, iround(x), a->ptags.y0, w, hh, 0, 1, RGBA(RED2, 255)); T(fb, FULL, f, x + 9, baseline_center(f, a->ptags.y0 + 1, hh - 2), up, 0xFFB3B7, 255, .3); LR(h, "mtag", iround(x), a->ptags.y0, iround(x) + w, a->ptags.y0 + hh); x += w + 10; } }
@@ -116,8 +117,8 @@ static void mp_input(home *h, button b) {
         else if (b == B_A) { int k = h->nav.landmark;
             if (k == 0) home_go_all(h);
             else if (k == 1) home_go_browse(h, -1);
-            else if (k == 3 || k == 4) { if (h->map_folder[k - 3] >= 0) home_go_folder(h, h->map_folder[k - 3]); else notice(h, "NO FOLDER SET", "No folder is assigned to this shortcut. Assign one in Classic Cart Studio for Windows."); }
-            else not_yet(h, k == 2 ? "Favorites" : "Settings");
+            else if (k == 3 || k == 4) { if (h->map_folder[k - 3] >= 0) home_go_folder(h, h->map_folder[k - 3]); else notice(h, ccs_l10n("home.theme_map.no_folder_title"), ccs_l10n("home.theme_map.no_folder_text")); }
+            else not_yet(h, ccs_l10n(k == 2 ? "home.native_shared.item_favorites" : "home.native_shared.item_settings"));
             h->nav.landmark = k; }
         return;
     }

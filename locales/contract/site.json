@@ -1,0 +1,183 @@
+{
+ "messages": {
+  "site.common.independent": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "footer"
+    }
+   ],
+   "en": "An independent, open-source project. Not affiliated with or endorsed by any console maker or game publisher.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.language.dismiss": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "banner (not in this version)",
+     "source": null,
+     "when": "the banner's close button"
+    }
+   ],
+   "en": "Close",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.language.menu_label": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "every page's language control (not in this version)",
+     "source": null,
+     "when": "accessible name"
+    }
+   ],
+   "en": "Language",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.language.suggest": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "banner (not in this version)",
+     "source": null,
+     "when": "the device's language differs from the page's"
+    }
+   ],
+   "en": "This page is also available in {language}.",
+   "placeholders": {
+    "language": {
+     "fills": "the suggested language's name",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.language.switch": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "banner (not in this version)",
+     "source": null,
+     "when": "the banner's button"
+    }
+   ],
+   "en": "{language}",
+   "placeholders": {
+    "language": {
+     "fills": "the suggested language's name",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.manifest.description": {
+   "consumers": [
+    {
+     "product": "website app",
+     "screen": "installed website app",
+     "source": "tools/publish/build_site_ci.py",
+     "when": "the app's description (web app manifest)"
+    }
+   ],
+   "en": "Browse NES games, build collections for NES Classic or SNES Classic, and back them up.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.splash.coming": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "under the tagline"
+    }
+   ],
+   "en": "Coming February 2027",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.splash.description": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "search and link-preview description"
+    }
+   ],
+   "en": "Your classics. Your way. Coming soon.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.splash.sound_off": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "speaker button's name for screen readers, sound on"
+    }
+   ],
+   "en": "Turn sound off",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.splash.sound_on": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "speaker button's name for screen readers, sound off"
+    }
+   ],
+   "en": "Turn sound on",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.splash.tagline": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "coming-soon page (/)",
+     "source": "tools/publish/public_entry.py",
+     "when": "under the wordmark"
+    }
+   ],
+   "en": "Your Classics. Your Way.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "site",
+ "schema": "ccs-messages-contract/1"
+}

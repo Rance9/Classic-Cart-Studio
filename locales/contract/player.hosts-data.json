@@ -1,0 +1,1937 @@
+{
+ "generated_from": [
+  "tools/game-app/shared/steam-text.json",
+  "tools/game-app/shared/ccs-info.json",
+  "tools/game-app/host/page/game.html",
+  "tools/game-app/host/page/play-file.html"
+ ],
+ "messages": {
+  "player.game.press_any_button": {
+   "consumers": [
+    {
+     "product": "fixed-game apps",
+     "screen": "game.html",
+     "source": "tools/game-app/host/page/game.html",
+     "when": "below the page's own message (before the shared screens can run)"
+    }
+   ],
+   "en": "Press any button to close.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps",
+     "screen": "game.html",
+     "source": "tools/game-app/host/page/game.html",
+     "when": "the page's title until the game's own title replaces it"
+    }
+   ],
+   "en": "Game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_1.heading": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 1, its heading"
+    }
+   ],
+   "en": "The game player",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_1.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 1, its text"
+    }
+   ],
+   "en": "This game runs in the Classic Cart Studio game player, an open-source NES game player by Rance9. The player emulates the NES with FCEUmm. Your progress is saved on this device, and the player itself makes no internet connections.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_2.heading": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 2, its heading"
+    }
+   ],
+   "en": "Licenses & Source",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_2.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 2, its text"
+    }
+   ],
+   "en": "The player is free software under the GNU General Public License, version 3 or later. The game itself, its pictures and its music keep their own licenses. Every license is on the Licenses & Source page in this game's menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_3.heading": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 3, its heading"
+    }
+   ],
+   "en": "Not made by Nintendo",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_3.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 3, its text"
+    }
+   ],
+   "en": "Classic Cart Studio is an independent project and is not produced, licensed, sponsored, approved or endorsed by Nintendo. Nintendo Entertainment System and NES are trademarks of Nintendo.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.info.section_4.heading": {
+   "consumers": [
+    {
+     "product": "fixed-game apps and Play on PC",
+     "screen": "the CCS information page (from the game's menu or the CCS mark)",
+     "source": "tools/game-app/shared/ccs-info.json",
+     "when": "section 4, its heading"
+    }
+   ],
+   "en": "On the web",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_file.cannot_start": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "play-file.html",
+     "source": "tools/game-app/host/page/play-file.html",
+     "when": "the heading of the window's message when the page is opened without the app's window"
+    }
+   ],
+   "en": "This game cannot start",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.account_line.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: account line",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam ID {steam_id}",
+   "placeholders": {
+    "steam_id": {
+     "fills": "the account's Steam ID (digits)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.account_message.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: account message",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Steam can't confirm who's playing. To play on your Steam account, open Steam and start {game} from your library.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.account_message.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: account message",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Steam Account Not Confirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.entry": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "entry"
+    }
+   ],
+   "en": "{game_title_and_region} — {slot_name}: {reason}",
+   "placeholders": {
+    "game_title_and_region": {
+     "fills": "the game's title and region (player.game_app.game_and_region)",
+     "type": "text"
+    },
+    "reason": {
+     "fills": "why the entry stays (cannot_move.reasons)",
+     "type": "text"
+    },
+    "slot_name": {
+     "fills": "the slot's name (player.game_app.slot_*, or guest_area)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.family": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: family"
+    }
+   ],
+   "en": "This save’s save family could not be verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.format": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: format"
+    }
+   ],
+   "en": "This player cannot safely transfer this save format.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.integrity": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: integrity"
+    }
+   ],
+   "en": "This item did not pass its integrity check.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.read": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: read"
+    }
+   ],
+   "en": "This item could not be read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.region": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: region"
+    }
+   ],
+   "en": "This save’s regional game ID could not be verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.reasons.state": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "reasons: state"
+    }
+   ],
+   "en": "This save state’s game-build or state-format information could not be verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "These items cannot move. They will stay in Guest unchanged. Everything eligible will still move.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.cannot_move.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: cannot move",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Staying in Guest",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.close_paused.button": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: close paused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "button (draft wording, not yet approved)"
+    }
+   ],
+   "en": "CLOSE GAME",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.close_paused.close": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: close paused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "close (draft wording, not yet approved)"
+    }
+   ],
+   "en": "CLOSE WITHOUT SAVING",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.close_paused.keep": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: close paused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "keep (draft wording, not yet approved)"
+    }
+   ],
+   "en": "KEEP WAITING",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.close_paused.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: close paused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam can't confirm {account} right now, so progress made since then cannot be saved. If you close {game} now, that progress is lost. Progress saved before then stays saved.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.close_paused.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: close paused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Close Without Saving?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.cancel": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "cancel"
+    }
+   ],
+   "en": "CANCEL MOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.col_account": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "col_account"
+    }
+   ],
+   "en": "Account version",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.col_guest": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "col_guest"
+    }
+   ],
+   "en": "Guest version",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.keep": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "keep"
+    }
+   ],
+   "en": "KEEP ACCOUNT ACTIVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.missing_date": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "missing_date"
+    }
+   ],
+   "en": "Not recorded",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.note": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "note"
+    }
+   ],
+   "en": "The other version stays available in your saved history. The recorded dates do not choose the active version.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.row_game": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "row_game"
+    }
+   ],
+   "en": "Game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.row_recorded": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "row_recorded"
+    }
+   ],
+   "en": "Recorded",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.row_slot": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "row_slot"
+    }
+   ],
+   "en": "Slot",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.row_source": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "row_source"
+    }
+   ],
+   "en": "Source",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.source_account": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "source_account"
+    }
+   ],
+   "en": "Steam account: {account}",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.source_guest": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "source_guest"
+    }
+   ],
+   "en": "Guest: this device",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Both versions will be kept in your Steam account. Choose which one this slot uses.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.conflict.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: conflict",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Which Progress Should This Slot Use?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.always": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "always"
+    }
+   ],
+   "en": "Button pictures: {resulting_choice}\n\nAfter the account’s copies pass verification, the moved guest entries will be deleted. No guest recovery archive will be kept.\n\nAnything that cannot move will stay in Guest.\n\nVerification checks the files on this device. It does not confirm a Steam Cloud backup.",
+   "placeholders": {
+    "resulting_choice": {
+     "fills": "the Button Pictures choice the account will have, by its name (pictures_question.names)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "CANCEL MOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.confirm": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "confirm"
+    }
+   ],
+   "en": "MOVE PROGRESS",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.conflicts": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "conflicts"
+    }
+   ],
+   "en": "Both versions of conflicting progress will be kept. Your choices determine which versions are active.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Account: {account}\n\nAll eligible guest progress will move into this account, including its saved generations.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.final_check.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: final check",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Move Guest Progress to This Account?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.finish_after_start.cancel": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: finish after start",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "cancel"
+    }
+   ],
+   "en": "CANCEL MOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.finish_after_start.keep": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: finish after start",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "keep"
+    }
+   ],
+   "en": "KEEP PLAYING AS GUEST",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.finish_after_start.save_quit": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: finish after start",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "save_quit"
+    }
+   ],
+   "en": "SAVE AND QUIT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.finish_after_start.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: finish after start",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Your guest progress is saved on this device.\n\nClose {game}, then start it from your Steam library. You’ll check the move again before anything is transferred.\n\nUntil the move finishes, guest play keeps saving to the guest area.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.finish_after_start.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: finish after start",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Finish the Move After Starting from Steam",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.folder_refused.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: folder refused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "{why}\n\nNothing was read or changed there.",
+   "placeholders": {
+    "why": {
+     "fills": "the host's own reason (player.main.*, player.fs_boundary.*, player.save_store.*)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.folder_refused.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: folder refused",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title (draft wording, not yet approved)"
+    }
+   ],
+   "en": "This game cannot start",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_area.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest area",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "All guest progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_button.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest button",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "PLAY AS GUEST (NO ACCOUNT)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_empty.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest empty",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_empty.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest empty",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "There is no guest progress to move from this guest area.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_empty.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest empty",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "No Guest Progress to Move",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_save_failure.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest save failure",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_save_failure.retry": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest save failure",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "retry"
+    }
+   ],
+   "en": "TRY AGAIN",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_save_failure.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest save failure",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "{game} could not save your guest progress on this device.\n\nKeep the game open and try again.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_save_failure.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest save failure",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Guest Progress Could Not Be Saved",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_warning.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest warning",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_warning.confirm": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest warning",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "confirm"
+    }
+   ],
+   "en": "CONTINUE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_warning.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest warning",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Progress is saved on this device only. Steam Cloud won't back it up. When Steam confirms your account, you can move this progress into it.\n\nEveryone using this guest area shares the same progress and Button pictures choice.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.guest_warning.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: guest warning",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Play as Guest",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.held_full.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: held full",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam can't confirm {account}, and no more progress can be kept until it does. This progress was not saved.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.input_ready.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: input ready",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Input: ready for this game.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.input_starting.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: input starting",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Input: starting.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.input_unavailable.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: input unavailable",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Input: not available, so controllers are read directly.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.input_unconfigured.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: input unconfigured",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Input: not set up for this game, so controllers are read directly.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.menu_command.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: menu command",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "MOVE GUEST PROGRESS TO STEAM ACCOUNT…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.menu_no_account.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: menu no account",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.menu_no_account.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: menu no account",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Steam can't confirm who's playing. To play on your Steam account, open Steam and start {game} from your library.\n\nYour guest progress stays saved on this device.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.menu_no_account.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: menu no account",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Steam Account Not Confirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_account_changed.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move account changed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_account_changed.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move account changed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Steam can no longer confirm {original_account} as the account for this move.\n\nNo further transfers or guest deletions will run. Any guest entries already deleted have checked copies in {original_account}.\n\nStart {game} from Steam with that same account to finish.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    },
+    "original_account": {
+     "fills": "the Steam display name of the account the move began with (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_account_changed.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move account changed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Move Stopped: Account Changed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_failed.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move failed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_failed.retry": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move failed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "retry"
+    }
+   ],
+   "en": "TRY AGAIN",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_failed.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move failed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "The move could not be completed. Your guest progress has not been deleted.\n\nAny account copies already checked have been kept. You can try again from the menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_failed.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move failed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Move Not Finished",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_offer.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move offer",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "KEEP PLAYING AS GUEST",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_offer.confirm": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move offer",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "confirm"
+    }
+   ],
+   "en": "MOVE PROGRESS",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_offer.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move offer",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Steam recognizes {account}.\n\nMove this device’s shared guest progress into that account? Everything eligible moves together. If the account already has progress, both versions will be kept and you’ll choose which is active.\n\nYou can also move it later from the menu.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_offer.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move offer",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Move Guest Progress?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_unfinished.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move unfinished",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_unfinished.finish": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move unfinished",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "finish"
+    }
+   ],
+   "en": "FINISH MOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_unfinished.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move unfinished",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "The account’s copies passed verification, but some moved entries could not be deleted from Guest.\n\nThose entries remain on this device. Their completed transfers are recorded, so they will not be imported again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.move_unfinished.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: move unfinished",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Move Needs Finishing",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.moving.copy": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: moving",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "copy"
+    }
+   ],
+   "en": "Copying progress into {account}…",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.moving.delete": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: moving",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "delete"
+    }
+   ],
+   "en": "Deleting the verified guest copies…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.moving.finish": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: moving",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "finish"
+    }
+   ],
+   "en": "Finishing the move…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.moving.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: moving",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Moving Guest Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.moving.verify": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: moving",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "verify"
+    }
+   ],
+   "en": "Checking the account’s copies…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.not_saved.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: not saved",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "This progress was not saved: the game closed before Steam confirmed {account} again.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.nothing_eligible.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: nothing eligible",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.nothing_eligible.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: nothing eligible",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "None of this guest progress can move with this version of the player. It remains in Guest unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.nothing_eligible.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: nothing eligible",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "No Guest Progress Can Move",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.paused_other_account.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: paused other account",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam now reports a different account than {account}, so {game} is paused. It does not open the other account's saves.\n\nTo play as that account, close {game} and start it again from your Steam library.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.paused_other_account.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: paused other account",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Account Not Confirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.paused_unconfirmed.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: paused unconfirmed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam can no longer confirm {account} as the player, so {game} is paused.\n\nProgress that was not saved yet is kept while {game} stays open, and is saved as soon as Steam confirms {account} again.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.paused_unconfirmed.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: paused unconfirmed",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Account Not Confirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.cancel": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "cancel"
+    }
+   ],
+   "en": "CANCEL MOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.keep": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "keep"
+    }
+   ],
+   "en": "KEEP ACCOUNT CHOICE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.names.automatic": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "names: automatic"
+    }
+   ],
+   "en": "Automatic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.names.generic": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "names: generic"
+    }
+   ],
+   "en": "Generic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Keep the account’s {account_choice}, or use Guest’s {guest_choice}?",
+   "placeholders": {
+    "account_choice": {
+     "fills": "the account's Button Pictures choice, by its name (pictures_question.names)",
+     "type": "text"
+    },
+    "guest_choice": {
+     "fills": "Guest's Button Pictures choice, by its name (pictures_question.names)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.pictures_question.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: pictures question",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Button pictures",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.session_label.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: session label",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "GUEST (NO ACCOUNT)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.success.back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: success",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "back"
+    }
+   ],
+   "en": "BACK TO MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.success.play": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: success",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "play"
+    }
+   ],
+   "en": "PLAY ON ACCOUNT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.success.stayed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: success",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "stayed"
+    }
+   ],
+   "en": "Some progress remains in Guest. See “Staying in Guest” below.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.success.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: success",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text"
+    }
+   ],
+   "en": "Your eligible guest progress is now in {account}.\n\nThe account’s copies passed verification. The moved guest entries were deleted. No guest recovery archive was kept.",
+   "placeholders": {
+    "account": {
+     "fills": "the Steam display name of the account (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.success.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: success",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title"
+    }
+   ],
+   "en": "Guest Progress Moved",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.wrong_app.text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: wrong app",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "text (draft wording, not yet approved)"
+    }
+   ],
+   "en": "This copy of {game} does not match its Steam entry, so it cannot use a Steam account.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (from its package)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.steam_text.wrong_app.title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps, Steam edition",
+     "screen": "the Steam screens: wrong app",
+     "source": "tools/game-app/shared/steam-text.json",
+     "when": "title (draft wording, not yet approved)"
+    }
+   ],
+   "en": "Steam Account Not Confirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "hosts-data",
+ "schema": "ccs-messages-contract/1"
+}

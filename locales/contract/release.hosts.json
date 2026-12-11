@@ -1,0 +1,411 @@
+{
+ "messages": {
+  "release.release_notes.build_heading": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a section heading (after the Markdown ## mark)"
+    }
+   ],
+   "en": "Build information",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.built_at": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item"
+    }
+   ],
+   "en": "Built at: {built} (UTC)",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "built": {
+     "fills": "the build time as the build recorded it",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.built_by": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item"
+    }
+   ],
+   "en": "Built by GitHub Actions: {url}",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "url": {
+     "fills": "the workflow run's address",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.col_file": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the file table's first column"
+    }
+   ],
+   "en": "File",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.col_size": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the file table's last column"
+    }
+   ],
+   "en": "Size",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.description": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the product paragraph (its line breaks are Markdown wraps)"
+    }
+   ],
+   "en": "Build collections of NES games on Windows for an NES Classic or SNES Classic: browse the game library, choose games and versions,\narrange folders, preview the console HOME on your TV screen in four themes, and prepare the collection for your console. The game\nplayer emulates NES games only. Everything works offline; the console tools it uses are included.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.files_heading": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a section heading (after the Markdown ## mark)"
+    }
+   ],
+   "en": "Files",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.install_heading": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a section heading (after the Markdown ## mark)"
+    }
+   ],
+   "en": "Install / upgrade / uninstall",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.install_text": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the install section's paragraph"
+    }
+   ],
+   "en": "Per-user install under `%LOCALAPPDATA%\\Programs\\ClassicCartStudio`, without administrator rights; only Microsoft's own .NET Framework installer, when it is needed, asks Windows for an administrator's permission. Running a newer installer upgrades in place and keeps your data (`%LOCALAPPDATA%\\ClassicCartStudio`). Uninstall from Windows Settings → Apps; your imported games, personal games and collections are kept.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.preview_warning": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a preview release: the first paragraph (Markdown bold kept)"
+    }
+   ],
+   "en": {
+    "select": "signed",
+    "signed": "**Development preview.** Classic Cart Studio and the included CCS Console Workbench work with a real console: each change is backed up first, reviewed and confirmed before anything is written. Classic Cart Studio installs a collection on the console with its own console steps; Install on Console also checks the console's connection on this computer and repairs it with your permission.",
+    "unsigned": "**Development preview — unsigned.** Classic Cart Studio and the included CCS Console Workbench work with a real console: each change is backed up first, reviewed and confirmed before anything is written. Classic Cart Studio installs a collection on the console with its own console steps; Install on Console also checks the console's connection on this computer and repairs it with your permission."
+   },
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "signed": {
+     "fills": "signed when the build recorded its own verified signatures, otherwise unsigned",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.protocol": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item"
+    }
+   ],
+   "en": "Protocol version: {protocol}",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "protocol": {
+     "fills": "the app's protocol version number",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.signing_signed": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item: signed, no publisher recorded"
+    }
+   ],
+   "en": "Code signing: **signed and timestamped** (the publisher is named in `signatures.json`). GitHub build-provenance attestations verify the source and workflow identities separately.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.signing_signed_by": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item: the build recorded its signatures and publisher"
+    }
+   ],
+   "en": "Code signing: **signed by {publisher} and timestamped**. GitHub build-provenance attestations verify the source and workflow identities separately.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "publisher": {
+     "fills": "the publisher the signatures name (never translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.signing_unsigned": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item: not signed"
+    }
+   ],
+   "en": "Code signing: **not signed**. Check the SHA-256 above before running a file (README → Installation → Signed downloads, and how to check one). A build-provenance attestation is attached to the workflow run.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.size_bytes": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a file's size in the file table"
+    }
+   ],
+   "en": "{size} bytes",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "size": {
+     "fills": "the file's size in bytes, grouped as the release writes it",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.source_gap": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the source section's second paragraph (its line breaks are Markdown wraps)"
+    }
+   ],
+   "en": "Several prebuilt upstream components have unresolved corresponding-source or redistribution questions. They remain bundled in this\npreview; available source archives do not resolve those gaps or establish complete source availability. The component-by-component\nrecord is `tools/console-backup/SOURCE-AUDIT.md`. PAR2 library source is attached separately. Included Games source is in\n`site-data/included/source` at this release's source revision.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.source_heading": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a section heading (after the Markdown ## mark)"
+    }
+   ],
+   "en": "Source code and licenses",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.source_revision": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "a build information item"
+    }
+   ],
+   "en": "Source revision: `{revision}`",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "revision": {
+     "fills": "the source commit",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.source_text": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the source section's first paragraph (its line breaks are Markdown wraps)"
+    }
+   ],
+   "en": "Classic Cart Studio is licensed under the GNU General Public License v3 or later (`GPL-3.0-or-later`). Its source code is this\nrepository at the tag of this release. Third-party components and their licenses: `THIRD_PARTY_NOTICES.md`. The installer\nincludes Hakchi2 CE 3.9.3 (GPL v3) unmodified; the source of Hakchi2 CE's own program (tag v3.9.3 with its submodules) is attached to\nthis release, and the prebuilt files the package also contains are listed in `THIRD_PARTY_NOTICES.md`. The source of the LibUsbDotNet\nlibrary the app carries (the commit its package names) is attached as well. CCS Console Workbench (in the installer; also released on\nits own as one program) sends console programs built from Hakchi2 CE 3.9.3's prebuilt hakchi package with a changed start-up: Classic\nCart Studio's changes and tools are `tools/console-backup` in this repository and are recorded in each program's MANIFEST.json; the\nhakchi package's programs they carry keep their own licenses, listed with their notices in `tools/console-backup/NOTICE`.",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.sums_line": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "above the hash check command"
+    }
+   ],
+   "en": "`SHA256SUMS.txt` lists the same hashes. Verify on Windows with:",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.title": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "the heading (after the Markdown # mark)"
+    }
+   ],
+   "en": "Classic Cart Studio for Windows {version}",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "placeholders": {
+    "version": {
+     "fills": "the release's version (x.y.z)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "release.release_notes.utility_note": {
+   "consumers": [
+    {
+     "product": "GitHub release page of Classic Cart Studio for Windows (Markdown)",
+     "screen": "the release's notes",
+     "source": "tools/publish/release_notes.py",
+     "when": "an earlier release that carried the Utility: below the file table"
+    }
+   ],
+   "en": "The second file is the **CCS Console Backup & Restore Utility**: Console Backup & Restore on its own, as one program that\nneeds no installation (the Windows app has the same feature built in).",
+   "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "release",
+ "part": "hosts",
+ "schema": "ccs-messages-contract/1"
+}

@@ -1,0 +1,2994 @@
+{
+ "schema": "ccs-messages-contract/1",
+ "namespace": "studio",
+ "part": "window",
+ "messages": {
+  "studio.about_window.about_classic_cart_studio": {
+   "en": "About Classic Cart Studio",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (DialogWindow...ctor:title)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.all_releases": {
+   "en": "All Releases",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.by_developer_publisher": {
+   "en": "By <a1>Rance9</a1> · Published by <a2>Rance9 LLC</a2>",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "the developer and the publisher; each name is a link to Rance9.com",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ],
+   "markup": [
+    "a"
+   ]
+  },
+  "studio.about_window.classic_cart_studio_independent_open_source": {
+   "en": "Classic Cart Studio is an independent, open-source project and is not produced, licensed, sponsored, approved, or endorsed by Nintendo. Nintendo, Nintendo Entertainment System, NES and NES Classic Edition are trademarks of Nintendo. Apart from its Included Games, which their authors share under their own licenses, no game files or console software are distributed with this software.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Text:s)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.classiccartstudio_com": {
+   "en": "ClassicCartStudio.com",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Link:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.classiccartstudio_com_app": {
+   "en": "ClassicCartStudio.com/app",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Link:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.classiccartstudio_com_source": {
+   "en": "ClassicCartStudio.com/source",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Link:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.download": {
+   "en": "Download",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Row:label)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.gpl_3_0_open_source_credits_licenses": {
+   "en": "GPL-3.0 · open-source credits and licenses",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Link:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.independent_game_collection_manager_nes_classic": {
+   "en": "An independent game collection manager for the NES Classic Edition. Everything it needs, including the Game Library and its artwork, is installed on this computer, so it works without an internet connection (it checks for updates when it can) (sharing links needs one).",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Text:s)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.license": {
+   "en": "License",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Row:label)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.opens_rance9_com_web_browser": {
+   "en": "Opens Rance9.com in your web browser",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "Name(): an accessible help text (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.rance9_com": {
+   "en": "Rance9.com",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "Name(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.source_code": {
+   "en": "Source code",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Row:label)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.website": {
+   "en": "Website",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Row:label)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.about_window.windows_version": {
+   "en": "for Windows · version {version_label}",
+   "placeholders": {
+    "version_label": {
+     "type": "text",
+     "fills": "App.VersionLabel"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Text:s)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.app.classic_cart_studio_does_not_read_set_instead": {
+   "en": "Classic Cart Studio does not read {name_not_read}. Set {name_to_set} instead. Nothing was started or changed.",
+   "placeholders": {
+    "name_not_read": {
+     "type": "text",
+     "fills": "n[0]"
+    },
+    "name_to_set": {
+     "type": "text",
+     "fills": "n[1]"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the window title and start-up checks",
+     "when": "NameNotReadMessage(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/App.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.app.classic_cart_studio_v": {
+   "en": "Classic Cart Studio — v{version_label}",
+   "placeholders": {
+    "version_label": {
+     "type": "text",
+     "fills": "VersionLabel"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the window title and start-up checks",
+     "when": "WindowTitle: text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/App.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.app.version_preview": {
+   "en": "{version} (Preview)",
+   "placeholders": {
+    "version": {
+     "type": "key",
+     "fills": "the version number"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the window title and start-up checks",
+     "when": "the version as people see it (title bar, About, status bar) in a preview release",
+     "source": "tools/desktop/ClassicCartStudio/App.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.app_xaml.classic_cart_studio_hit_unexpected_problem_but": {
+   "en": "Classic Cart Studio hit an unexpected problem but is still running. If the window looks wrong, choose Reload in App Tools; the details are in Diagnostics.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "App.xaml.cs",
+     "when": "StudioApp.ctor: a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/App.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.app_xaml.unexpected_problem": {
+   "en": "Unexpected Problem",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "App.xaml.cs",
+     "when": "StudioApp.ctor: a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/App.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.another_copy_classic_cart_studio_version_already": {
+   "en": "Another copy of Classic Cart Studio (version {version}) is already running on this computer. Close it, then choose Try Again.",
+   "placeholders": {
+    "version": {
+     "type": "text",
+     "fills": "probe.Value.Value"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.another_program_using_port_classic_cart_studio": {
+   "en": "Another program is using port {port}, which Classic Cart Studio needs. Close that program, then choose Try Again.",
+   "placeholders": {
+    "port": {
+     "type": "number",
+     "fills": "Port, written as digits without grouping"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.classic_cart_studio_could_not_start_choose_try": {
+   "en": "Classic Cart Studio could not start ({error}). Choose Try Again, or reinstall Classic Cart Studio; your collections are kept.",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the original error text from Windows, .NET or the engine (shown as it was written)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.classic_cart_studio_did_not_finish_starting": {
+   "en": "Classic Cart Studio did not finish starting within {seconds} seconds. Choose Try Again.",
+   "placeholders": {
+    "seconds": {
+     "type": "number",
+     "fills": "(timeoutMs / 1000), written as digits without grouping"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.classic_cart_studio_stopped_right_after_starting": {
+   "en": "Classic Cart Studio stopped right after starting (exit code {exit_code}). Choose Try Again; if it keeps happening, open Diagnostics or reinstall Classic Cart Studio.",
+   "placeholders": {
+    "exit_code": {
+     "type": "number",
+     "fills": "Process.ExitCode, written as digits without grouping"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.classic_cart_studio_backend.program_file_classic_cart_studio_missing": {
+   "en": "A program file of Classic Cart Studio is missing. Reinstall Classic Cart Studio; your collections are kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting the Background Helper",
+     "when": "Start(): shown text (Backend.LastError)",
+     "source": "tools/desktop/ClassicCartStudio/Backend.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.api_version_api_status_log_last_lines": {
+   "en": "/api/version\n{trim}\n\n/api/status\n{trim_2}\n\nLog (last lines)\n{tail}",
+   "placeholders": {
+    "trim": {
+     "type": "text",
+     "fills": "Trim(ver, 1200)"
+    },
+    "trim_2": {
+     "type": "text",
+     "fills": "Trim(st, 2400)"
+    },
+    "tail": {
+     "type": "text",
+     "fills": "tail"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.application": {
+   "en": "Application",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.background_helper": {
+   "en": "Background Helper",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.classic_cart_studio": {
+   "en": "Classic Cart Studio {version}",
+   "placeholders": {
+    "version": {
+     "type": "text",
+     "fills": "App.Version"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.connected_window": {
+   "en": "Connected to this window",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.connection": {
+   "en": "Connection",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.copy_report": {
+   "en": "Copy Report",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.data_folder": {
+   "en": "Data folder",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.diagnostics": {
+   "en": "Diagnostics",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (DialogWindow...ctor:title)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.installed_copy_loaded": {
+   "en": {
+    "select": "website_shown",
+    "loaded": "installed copy, {start_url} — loaded ({last_navigation})",
+    "not_loaded": "installed copy, {start_url} — not loaded ({last_navigation})"
+   },
+   "placeholders": {
+    "start_url": {
+     "type": "text",
+     "fills": "App.StartUrl"
+    },
+    "last_navigation": {
+     "type": "text",
+     "fills": "main.LastNavigation"
+    },
+    "website_shown": {
+     "type": "key",
+     "fills": "which form: loaded when (main.WebsiteShown) / not_loaded when not (main.WebsiteShown)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.interface": {
+   "en": "Interface",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.log_file": {
+   "en": "Log file",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.not_connected_window_choose_restart_background": {
+   "en": "Not connected to this window. Choose Restart Background Helper.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.open_data_folder": {
+   "en": "Open Data Folder",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.open_log": {
+   "en": "Open Log",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.refresh": {
+   "en": "Refresh",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.report_head": {
+   "en": "Classic Cart Studio {version}\nWebView2 runtime: {runtime}\nInterface (installed copy): {start_url} ({last_navigation})\nBackground Helper: {helper}\nData folder: {data_root}",
+   "placeholders": {
+    "version": {
+     "type": "key",
+     "fills": "this program's version"
+    },
+    "runtime": {
+     "type": "text",
+     "fills": "the WebView2 Runtime line, as the window shows it"
+    },
+    "start_url": {
+     "type": "path",
+     "fills": "the interface's address"
+    },
+    "last_navigation": {
+     "type": "text",
+     "fills": "when the interface last loaded or failed, as the window says it"
+    },
+    "helper": {
+     "type": "text",
+     "fills": "the Background Helper's state (its own message)"
+    },
+    "data_root": {
+     "type": "path",
+     "fills": "the data folder"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Copy Report: the report's first lines",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.report_helper_not_running": {
+   "en": "not running {error}",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "why, as the window says it (may be empty)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Copy Report: the Background Helper when it is not running",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.report_helper_running": {
+   "en": {
+    "select": "case",
+    "plain": "running, version {version} on 127.0.0.1:{port}",
+    "protocol": "running, version {version} on 127.0.0.1:{port}, protocol {protocol}",
+    "plain_capabilities": "running, version {version} on 127.0.0.1:{port}, {capabilities}",
+    "protocol_capabilities": "running, version {version} on 127.0.0.1:{port}, protocol {protocol}, {capabilities}"
+   },
+   "placeholders": {
+    "case": {
+     "type": "key",
+     "fills": "which form: with or without the protocol number and the capabilities"
+    },
+    "version": {
+     "type": "key",
+     "fills": "the Background Helper's version"
+    },
+    "port": {
+     "type": "key",
+     "fills": "its port number (written as digits)"
+    },
+    "protocol": {
+     "type": "key",
+     "fills": "its protocol number"
+    },
+    "capabilities": {
+     "type": "key",
+     "fills": "its capabilities, listed with commas"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Copy Report: the Background Helper while it runs",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.restart_background_helper": {
+   "en": "Restart Background Helper",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.run_classic_cart_studio_installer_again_adds": {
+   "en": "{runtime} (run the Classic Cart Studio installer again: it adds the Runtime)",
+   "placeholders": {
+    "runtime": {
+     "type": "date",
+     "fills": "runtime"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.running": {
+   "en": "Running",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.stopped": {
+   "en": "Stopped",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.stopped_choose_restart_background_helper": {
+   "en": "Stopped. Choose Restart Background Helper.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.unavailable": {
+   "en": "Unavailable: {last_error}",
+   "placeholders": {
+    "last_error": {
+     "type": "text",
+     "fills": "b.LastError"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.version": {
+   "en": "version {runtime}",
+   "placeholders": {
+    "runtime": {
+     "type": "date",
+     "fills": "runtime"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.waiting_background_helper": {
+   "en": "Waiting for the Background Helper",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:value)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.diagnostics_window.webview2_runtime": {
+   "en": "WebView2 Runtime",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "Refresh(): shown text (Add:label)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.dialog_window.close": {
+   "en": "Close",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "message dialogs",
+     "when": "DialogWindow.ctor: a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/DialogWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.dialog_window.details": {
+   "en": "Details",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "message dialogs",
+     "when": "Show(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/DialogWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.dialog_window.ok": {
+   "en": "OK",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "message dialogs",
+     "when": "a message dialog's button when the caller names none",
+     "source": "tools/desktop/ClassicCartStudio/DialogWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.launcher.ccs_console_workbench_missing_installation_run": {
+   "en": "CCS Console Workbench is missing from this installation. Run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "starting CCS Console Workbench",
+     "when": "Open(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/WorkbenchLauncher.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.about": {
+   "en": "About Classic Cart Studio",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.app_tools": {
+   "en": "App tools",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the menu button's and the menu's accessible name",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.app_tools_f10": {
+   "en": "App tools (F10)",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the title bar's menu button tooltip",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.app_tools_heading": {
+   "en": "App Tools",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu's heading",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.check_for_updates": {
+   "en": "Check for Updates",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the status bar's update link and the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.close": {
+   "en": "Close",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the title bar's Close button (tooltip and accessible name)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.collection_label": {
+   "en": "Collection:",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the status bar: the open collection's label",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.collection_none": {
+   "en": "None",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the status bar before a collection is known",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.diagnostics": {
+   "en": "Diagnostics",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.exit": {
+   "en": "Exit",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.games_none": {
+   "en": "· Games: —",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the status bar before a collection is known",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.group_tools": {
+   "en": "TOOLS",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu: a group heading",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.group_updates_about": {
+   "en": "UPDATES & ABOUT",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu: a group heading",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.group_window": {
+   "en": "WINDOW",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu: a group heading",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.maximize": {
+   "en": "Maximize",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the title bar's Maximize button (tooltip and accessible name)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.minimize": {
+   "en": "Minimize",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the title bar's Minimize button (tooltip and accessible name)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.open_data_folder": {
+   "en": "Open Data Folder",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.open_website": {
+   "en": "Open Website",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.open_website_in_browser": {
+   "en": "Open ClassicCartStudio.com in your browser",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item's accessible name",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.reload": {
+   "en": "Reload",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the App Tools menu item",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.starting": {
+   "en": "Starting…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the loading screen's first line",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.status_bar": {
+   "en": "Status bar",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the status bar's accessible name",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window.studio_for_windows": {
+   "en": "Classic Cart Studio for Windows",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (title bar, App Tools menu, status bar, loading)",
+     "when": "the title bar's red dot tooltip and the App Tools menu's subtitle",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.about": {
+   "en": "About",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "Menu_About(): a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.about_window_could_not_open_try_again": {
+   "en": "The About window could not open. Try again.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "Menu_About(): a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.ccs_console_workbench_could_not_open_try_again": {
+   "en": "CCS Console Workbench could not open. Try again. If it happens again, run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OpenConsoleBackup(): a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studio_cannot_start_yet": {
+   "en": "Classic Cart Studio Cannot Start Yet",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "LoadInterface(): shown text (ShowRecovery:title)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studio_could_not_start_window": {
+   "en": "Classic Cart Studio Could Not Start Its Window",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studio_couldnt_load_interface": {
+   "en": "Classic Cart Studio couldn't load its interface.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnNavigationCompleted(): shown text (ShowRecovery:title)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studio_shows_window_microsoft_edge": {
+   "en": "Classic Cart Studio shows its window with the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft. {why} Run the Classic Cart Studio installer again: it adds the Runtime from its own copy, without an internet connection. Your collections are not affected.",
+   "placeholders": {
+    "why": {
+     "type": "text",
+     "fills": "why"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "RuntimeMissing(): a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studio_stopped_responding": {
+   "en": "Classic Cart Studio stopped responding.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): shown text (ShowRecovery:title)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.classic_cart_studios_background_helper_window": {
+   "en": "Classic Cart Studio's background helper for this window is not running. Choose Try Again.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "LoadInterface(): shown text (ShowRecovery:message)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.continue_anyway": {
+   "en": "Continue Anyway",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "ShowBackendProblem(): shown text (Show:secondary)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.diagnostics": {
+   "en": "Diagnostics",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "ShowDiagnostics(): a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.diagnostics_window_could_not_open_try_again": {
+   "en": "The Diagnostics window could not open. Try again.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "ShowDiagnostics(): a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.failed": {
+   "en": "failed: {web_error_status} at {now}",
+   "placeholders": {
+    "web_error_status": {
+     "type": "text",
+     "fills": "e.WebErrorStatus"
+    },
+    "now": {
+     "type": "text",
+     "fills": "DateTime.Now.ToString(\"HH:mm:ss\")"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnNavigationCompleted(): shown text (MainWindow.LastNavigation)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.game_window_classic_cart_studio_open_closing": {
+   "en": "A game window from Classic Cart Studio is open. Closing Classic Cart Studio closes it too: it writes the game's own cartridge save and ends. Anything you have not saved to a save slot is lost.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnClosingWindow(): shown text (Ask:message)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.getting_things_ready": {
+   "en": "Getting things ready…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): shown text (SetLoading:text)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.loaded": {
+   "en": "loaded {now}",
+   "placeholders": {
+    "now": {
+     "type": "text",
+     "fills": "DateTime.Now.ToString(\"HH:mm:ss\")"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnNavigationCompleted(): shown text (MainWindow.LastNavigation)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.loading_classic_cart_studio": {
+   "en": "Loading Classic Cart Studio…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): shown text (SetLoading:text)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.maximize": {
+   "en": "Maximize",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "UpdateMaxGlyph(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.microsoft_edge_webview2_runtime_needed": {
+   "en": "Microsoft Edge WebView2 Runtime needed",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "RuntimeMissing(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.microsoft_edge_webview2_runtime_needed_2": {
+   "en": "Microsoft Edge WebView2 Runtime Needed",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "RuntimeMissing(): a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.not_found_computer": {
+   "en": "It was not found on this computer.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "RuntimeMissing(): text the page shows",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.not_yet": {
+   "en": "not yet",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "LastNavigation: text the page shows",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.part_window_closed_unexpectedly_choose_try_again": {
+   "en": "Part of the window closed unexpectedly. Choose Try Again to reload it; your collections are kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): shown text (ShowRecovery:message)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.part_windows_shows_classic_cart_studios_window": {
+   "en": "The part of Windows that shows Classic Cart Studio's window (the Microsoft Edge WebView2 Runtime) is installed, but it did not start. Close Classic Cart Studio and open it again. If it keeps happening, restart the computer, then run the Classic Cart Studio installer again to repair it. Your collections are not affected.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): a message dialog's text",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.restore": {
+   "en": "Restore",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "UpdateMaxGlyph(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.runtime_from_folder": {
+   "en": "{version} (from {folder})",
+   "placeholders": {
+    "version": {
+     "type": "key",
+     "fills": "the Runtime's version"
+    },
+    "folder": {
+     "type": "path",
+     "fills": "its folder"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "Diagnostics: the WebView2 Runtime found in a verified folder",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.runtime_not_found": {
+   "en": "not found",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "Diagnostics: no WebView2 Runtime",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.runtime_too_old": {
+   "en": "too old: {version}",
+   "placeholders": {
+    "version": {
+     "type": "key",
+     "fills": "the Runtime's version"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "Diagnostics: the WebView2 Runtime is too old",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.starting": {
+   "en": "Starting…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): shown text (SetLoading:text)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.startup_problem": {
+   "en": "Startup Problem",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "ShowBackendProblem(): a message dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.try_again": {
+   "en": "Try Again",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "ShowBackendProblem(): shown text (Show:primary)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.version_computer_too_old_classic_cart_studio": {
+   "en": "The version on this computer ({version}) is too old; Classic Cart Studio needs {minimum} or later.",
+   "placeholders": {
+    "version": {
+     "type": "text",
+     "fills": "rt.Version"
+    },
+    "minimum": {
+     "type": "text",
+     "fills": "Runtime.Minimum (a fixed value: 137.0.3296.44)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "RuntimeMissing(): text the page shows",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.main_window_xaml.window_could_not_start": {
+   "en": "The window could not start",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "InitAsync(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_already_open_classic_cart_studios_player": {
+   "en": "A game is already open in Classic Cart Studio's player. Close it first, then try again.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_could_not_start": {
+   "en": "The game player could not start ({error}).",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the original error text from Windows, .NET or the engine (shown as it was written)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_could_not_start_2": {
+   "en": "The game player could not start.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_could_not_start_window": {
+   "en": "The game player could not start its window ({error}).",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the original error text from Windows, .NET or the engine (shown as it was written)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Start(): shown text (Finish:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_did_not_answer_window_closed": {
+   "en": "The game player did not answer, so its window was closed. Progress the game had not saved by then may be lost.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "OnClosing(): shown text (PlayWindow.ExitMessage)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_ended_error": {
+   "en": "The game player ended with an error.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_lost_saved_games_backend_ended": {
+   "en": "The game player lost its saved games (the backend ended).",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "OnMessage(): shown text (Finish:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "ReadBackend(): shown text (Finish:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_needs_microsoft_edge_webview2": {
+   "en": "The game player needs the Microsoft Edge WebView2 Runtime, which was not found on this computer. Run the Classic Cart Studio installer again: it adds the Runtime.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Start(): shown text (Finish:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.game_player_stopped_unexpectedly_last_saved": {
+   "en": "The game player stopped unexpectedly. Its last saved progress is kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Start(): shown text (Finish:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.no_game_file": {
+   "en": "There is no game file at {file}.",
+   "placeholders": {
+    "file": {
+     "type": "path",
+     "fills": "file"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.not_file_path": {
+   "en": "\"{rest}\" is not a file path.",
+   "placeholders": {
+    "rest": {
+     "type": "text",
+     "fills": "rest[1]"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.program_file_classic_cart_studio_missing": {
+   "en": "A program file of Classic Cart Studio is missing. Reinstall Classic Cart Studio; your collections are kept.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.play_file.use_classiccartstudio_exe_play_c_games_game_nes": {
+   "en": "Use: ClassicCartStudio.exe --play \"C:\\Games\\Game.nes\" (one game file).",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the Play on PC window",
+     "when": "Run(): shown text (Fail:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayFile.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.close_without_save": {
+   "en": "Close Without the Save",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:act)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.closing_classic_cart_studio_closes_too_anything": {
+   "en": "{what}. Closing Classic Cart Studio closes it too. Anything you have not saved to a save slot is lost; the game's own cartridge save is written first. To keep your place, choose Keep Studio Open and save to a slot.",
+   "placeholders": {
+    "what": {
+     "type": "text",
+     "fills": "what"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.game_did_not_answer": {
+   "en": "The Game Did Not Answer",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): a question dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.game_did_not_finish_closing_close_classic_cart": {
+   "en": "The game did not finish closing. If you close Classic Cart Studio now, the game ends by itself as soon as it notices; its cartridge save is attempted then.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.game_open_preview_tv": {
+   "en": "A game is open in Preview on TV",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): text the page shows",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.games_own_cartridge_save_could_not_written_game": {
+   "en": {
+    "select": "why_case",
+    "value": "The game's own cartridge save could not be written: {why} The game is still open with its choices. Return to it to try again, or close without that save.",
+    "empty": "The game's own cartridge save could not be written. The game is still open with its choices. Return to it to try again, or close without that save."
+   },
+   "placeholders": {
+    "why": {
+     "type": "text",
+     "fills": "why"
+    },
+    "why_case": {
+     "type": "key",
+     "fills": "which form: value when (why.Length > 0) / empty when not (why.Length > 0)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:message)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.games_save_not_written": {
+   "en": "The Game's Save Was Not Written",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): a question dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.home_open_preview_tv": {
+   "en": "The HOME is open in Preview on TV",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): text the page shows",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.player_bridge.return_game": {
+   "en": "Return to the Game",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:safe)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.check_took_too_long": {
+   "en": "the check took longer than two minutes",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Setup's runtime check: the error saved in its details file when the check does not finish",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.microsofts_discovery_found_no_runtime": {
+   "en": "Microsoft's discovery found no Runtime ({describe}).",
+   "placeholders": {
+    "describe": {
+     "type": "text",
+     "fills": "Describe(e)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Find(): shown text (Found.Detail)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.microsofts_discovery_found_version_later_needed": {
+   "en": "Microsoft's discovery found version {value}; {minimum} or later is needed.",
+   "placeholders": {
+    "value": {
+     "type": "text",
+     "fills": "v"
+    },
+    "minimum": {
+     "type": "text",
+     "fills": "Minimum (a fixed value: 137.0.3296.44)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Find(): shown text (Found.Detail)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.microsofts_discovery_skipped_check": {
+   "en": "Microsoft's discovery was skipped for this check.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Find(): shown text (Found.Detail)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.no_msedgewebview2_exe": {
+   "en": "no msedgewebview2.exe",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.not_signed_microsoft_corporation": {
+   "en": "not signed by Microsoft Corporation ({value})",
+   "placeholders": {
+    "value": {
+     "type": "text",
+     "fills": "s"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "SignedByMicrosoft(): shown text (Runtime.why)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.not_used": {
+   "en": "not used: {why}",
+   "placeholders": {
+    "why": {
+     "type": "text",
+     "fills": "why"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.not_used_loader_could_not_read": {
+   "en": "not used: the loader could not read it ({describe})",
+   "placeholders": {
+    "describe": {
+     "type": "text",
+     "fills": "Describe(e)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.not_used_loader_found_no_runtime": {
+   "en": "not used: the loader found no Runtime there",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.not_used_version_older": {
+   "en": "not used: version {value} is older than {minimum}",
+   "placeholders": {
+    "value": {
+     "type": "text",
+     "fills": "v"
+    },
+    "minimum": {
+     "type": "text",
+     "fills": "Minimum (a fixed value: 137.0.3296.44)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.runtime_could_not_load_page": {
+   "en": "the Runtime could not load a page",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Probe(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.runtime_did_not_load_page_within_30_seconds": {
+   "en": "the Runtime did not load a page within 30 seconds",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Probe(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.signature_not_valid_0x": {
+   "en": "its signature is not valid (0x{value})",
+   "placeholders": {
+    "value": {
+     "type": "text",
+     "fills": "rc.ToString(\"X8\")"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "SignedByMicrosoft(): shown text (Runtime.why)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.signer_could_not_read": {
+   "en": "its signer could not be read ({error})",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the original error text from Windows, .NET or the engine (shown as it was written)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "SignedByMicrosoft(): shown text (Runtime.why)",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.runtime.usable_version": {
+   "en": "usable, version {value}",
+   "placeholders": {
+    "value": {
+     "type": "text",
+     "fills": "v"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the WebView2 Runtime check",
+     "when": "Verify(): text this function gives to the page",
+     "source": "tools/desktop/ClassicCartStudio/Runtime.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.check_newer_classic_cart_studio_now": {
+   "en": "Check for a newer Classic Cart Studio now",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.check_updates": {
+   "en": "Check for Updates",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.checks_newer_classic_cart_studio_now": {
+   "en": "Checks for a newer Classic Cart Studio now",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): an accessible help text (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.classic_cart_studio_available": {
+   "en": "Classic Cart Studio {label} is available",
+   "placeholders": {
+    "label": {
+     "type": "text",
+     "fills": "label"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.collection_games": {
+   "en": "Collection: {name}. Games: {count}.",
+   "placeholders": {
+    "name": {
+     "type": "text",
+     "fills": "name"
+    },
+    "count": {
+     "type": "text",
+     "fills": "count"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.collection_none_games_none": {
+   "en": "Collection: None. Games: none.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.games": {
+   "en": "· Games: —",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.games_2": {
+   "en": "· Games: {count}",
+   "placeholders": {
+    "count": {
+     "type": "text",
+     "fills": "count"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.my_collection": {
+   "en": "My Collection",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusFromPage(): shown text (MainWindow.name)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.no_collection_open": {
+   "en": "No collection is open",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): a tooltip",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.none": {
+   "en": "None",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.opens_updates_details": {
+   "en": "Opens the update's details",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): an accessible help text (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.update_available": {
+   "en": "Update Available",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): text on the page",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.update_available_classic_cart_studio": {
+   "en": "Update Available: Classic Cart Studio {label}",
+   "placeholders": {
+    "label": {
+     "type": "text",
+     "fills": "label"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShowUpdate(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.update_version_preview": {
+   "en": "{version} (Preview)",
+   "placeholders": {
+    "version": {
+     "type": "key",
+     "fills": "the update's version number"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "the available update's version in a preview release",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.status_bar.version": {
+   "en": "Version {version_label}",
+   "placeholders": {
+    "version_label": {
+     "type": "text",
+     "fills": "App.VersionLabel"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusBarInit(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.window_shared.close": {
+   "en": "Close",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "About window",
+     "when": "AboutWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/AboutWindow.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "Diagnostics window",
+     "when": "DiagnosticsWindow.ctor: shown text (Btn:text)",
+     "source": "tools/desktop/ClassicCartStudio/DiagnosticsWindow.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.window_shared.close_classic_cart_studio": {
+   "en": "Close Classic Cart Studio?",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnClosingWindow(): a question dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): a question dialog's title",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.window_shared.close_studio": {
+   "en": "Close Studio",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnClosingWindow(): shown text (Ask:act)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:act)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "studio.window_shared.keep_studio_open": {
+   "en": "Keep Studio Open",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the main window (loading, recovery, runtime)",
+     "when": "OnClosingWindow(): shown text (Ask:safe)",
+     "source": "tools/desktop/ClassicCartStudio/MainWindow.xaml.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the game player in the window",
+     "when": "ConfirmStudioExit(): shown text (Ask:safe)",
+     "source": "tools/desktop/ClassicCartStudio/PlayerBridge.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  }
+ }
+}

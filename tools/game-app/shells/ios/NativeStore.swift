@@ -37,13 +37,13 @@ final class NativeStore {
     }
 
     private func open(_ k: String) throws {
-        guard Self.m(Self.key, k) else { throw no("This game's storage name is not one the app uses.", "name") }
-        guard k == packagedKey else { throw no("This app keeps the saves of its own game only.", "name") }
+        guard Self.m(Self.key, k) else { throw no(NSLocalizedString("player.hosts_shared.storage_name_not_used", comment: ""), "name") }
+        guard k == packagedKey else { throw no(NSLocalizedString("player.hosts_shared.own_game_only", comment: ""), "name") }
         if data != nil { return }
         let support = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         data = try realDirs(support, ["CCS", k, "Local", "data"], create: true)
     }
-    private func need() throws { if data == nil { throw no("No save folder is open.", "store") } }
+    private func need() throws { if data == nil { throw no(NSLocalizedString("player.hosts_shared.no_save_folder", comment: ""), "store") } }
     private func isLink(_ u: URL) -> Bool { ((try? fm.attributesOfItem(atPath: u.path))?[.type] as? FileAttributeType) == .typeSymbolicLink }
     private func isDir(_ u: URL) -> Bool { ((try? fm.attributesOfItem(atPath: u.path))?[.type] as? FileAttributeType) == .typeDirectory }
     /// base/a/b each a real folder (made when missing when create is set); a link anywhere is refused, never followed
@@ -51,22 +51,22 @@ final class NativeStore {
         var p = base
         for s in segs {
             p = p.appendingPathComponent(s)
-            if isLink(p) { throw no("This game's save folder leads somewhere else through a link, so the app does not use it. Nothing was read or changed there.", "redirect") }
+            if isLink(p) { throw no(NSLocalizedString("player.hosts_shared.phone_folder_link", comment: ""), "redirect") }
             if !fm.fileExists(atPath: p.path) { if !create { return nil }; try fm.createDirectory(at: p, withIntermediateDirectories: false) }
-            if !isDir(p) { throw no("This game's save folder has a file where a folder belongs.", "notdir") }
+            if !isDir(p) { throw no(NSLocalizedString("player.hosts_shared.phone_folder_file", comment: ""), "notdir") }
         }
         return p
     }
     private func file(_ p: String, create: Bool) throws -> URL? {
-        guard p.hasPrefix("/data/"), p.count <= 400 else { throw no("This save path is not one the player uses.", "name") }
+        guard p.hasPrefix("/data/"), p.count <= 400 else { throw no(NSLocalizedString("player.hosts_shared.save_path_not_used", comment: ""), "name") }
         let segs = p.dropFirst(6).split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard !segs.isEmpty, segs.count <= Self.depth, segs.allSatisfy({ Self.m(Self.seg, $0) && !$0.hasSuffix(".") && !Self.m(Self.reserved, $0) && !$0.hasSuffix(".writing") })
-        else { throw no("This save path is not one the player uses.", "name") }
-        guard let root = data else { throw no("No save folder is open.", "store") }
+        else { throw no(NSLocalizedString("player.hosts_shared.save_path_not_used", comment: ""), "name") }
+        guard let root = data else { throw no(NSLocalizedString("player.hosts_shared.no_save_folder", comment: ""), "store") }
         guard let dir = segs.count > 1 ? try realDirs(root, Array(segs.dropLast()), create: create) : root else { return nil }
         let f = dir.appendingPathComponent(segs.last!)
-        if isLink(f) { throw no("This save leads somewhere else through a link, so the app does not use it.", "redirect") }
-        if fm.fileExists(atPath: f.path) && isDir(f) { throw no("This save is not a plain file.", "notfile") }
+        if isLink(f) { throw no(NSLocalizedString("player.hosts_shared.phone_save_link", comment: ""), "redirect") }
+        if fm.fileExists(atPath: f.path) && isDir(f) { throw no(NSLocalizedString("player.hosts_shared.phone_save_not_plain", comment: ""), "notfile") }
         return f
     }
     private func list() throws -> [(String, Int64)] {
@@ -74,39 +74,39 @@ final class NativeStore {
         func walk(_ d: URL, _ rel: String, _ depth: Int) throws {
             for n in try fm.contentsOfDirectory(atPath: d.path) {
                 let c = d.appendingPathComponent(n), shown = rel + "/" + n
-                if isLink(c) { throw no("This game's save folder holds a link, so the app does not read it. Nothing was read or changed there.", "redirect") }
-                if isDir(c) { if depth >= Self.depth { throw no("This game's save folder is nested too deeply.", "bounds") }; try walk(c, shown, depth + 1); continue }
+                if isLink(c) { throw no(NSLocalizedString("player.hosts_shared.phone_folder_holds_link", comment: ""), "redirect") }
+                if isDir(c) { if depth >= Self.depth { throw no(NSLocalizedString("player.hosts_shared.save_folder_too_deep", comment: ""), "bounds") }; try walk(c, shown, depth + 1); continue }
                 if n.hasSuffix(".writing") { continue }
                 let sz = ((try fm.attributesOfItem(atPath: c.path))[.size] as? NSNumber)?.int64Value ?? 0; total += sz
-                if out.count >= Self.files || total > Self.bytes { throw no("This game's save folder holds more than the player reads.", "bounds") }
+                if out.count >= Self.files || total > Self.bytes { throw no(NSLocalizedString("player.hosts_shared.save_folder_holds_too_much", comment: ""), "bounds") }
                 out.append(("/data" + shown, sz))
             }
         }
-        guard let root = data else { throw no("No save folder is open.", "store") }
+        guard let root = data else { throw no(NSLocalizedString("player.hosts_shared.no_save_folder", comment: ""), "store") }
         try walk(root, "", 1); return out
     }
     private func put(_ p: String, _ b: Data) throws -> Bool {
-        guard b.count <= Bridge.write else { throw no("This save is larger than the player writes.", "bounds") }
+        guard b.count <= Bridge.write else { throw no(NSLocalizedString("player.hosts_shared.save_too_large", comment: ""), "bounds") }
         let now = try list(), total = now.reduce(Int64(0)) { $0 + $1.1 }
-        guard let f = try file(p, create: true) else { throw no("This save path is not one the player uses.", "name") }
+        guard let f = try file(p, create: true) else { throw no(NSLocalizedString("player.hosts_shared.save_path_not_used", comment: ""), "name") }
         let old = now.first(where: { $0.0 == p })?.1
-        if now.count + (old == nil ? 1 : 0) > Self.files || total - (old ?? 0) + Int64(b.count) > Self.bytes { throw no("This game's save folder has no room for this save, so it was not written. The previous save is kept.", "full") }
+        if now.count + (old == nil ? 1 : 0) > Self.files || total - (old ?? 0) + Int64(b.count) > Self.bytes { throw no(NSLocalizedString("player.hosts_shared.save_folder_full", comment: ""), "full") }
         let tmp = f.deletingLastPathComponent().appendingPathComponent(f.lastPathComponent + ".writing")
         try? fm.removeItem(at: tmp)
-        guard fm.createFile(atPath: tmp.path, contents: nil) else { throw no("This save could not be written. The previous save is kept.", "write") }
+        guard fm.createFile(atPath: tmp.path, contents: nil) else { throw no(NSLocalizedString("player.ios_native_store.write_failed", comment: ""), "write") }
         do { let h = try FileHandle(forWritingTo: tmp); try h.write(contentsOf: b); try h.synchronize(); try h.close() } catch { try? fm.removeItem(at: tmp); throw error }
         if fm.fileExists(atPath: f.path) { _ = try fm.replaceItemAt(f, withItemAt: tmp) } else { try fm.moveItem(at: tmp, to: f) }
         return true
     }
     private func move(_ a: String, _ b: String) throws -> Bool {
-        guard let fa = try file(a, create: false), fm.fileExists(atPath: fa.path) else { throw no("This save is not there.", "missing") }
-        guard let fb = try file(b, create: true) else { throw no("This save path is not one the player uses.", "name") }
-        if fm.fileExists(atPath: fb.path) { throw no("A save with that name already exists.", "exists") }
+        guard let fa = try file(a, create: false), fm.fileExists(atPath: fa.path) else { throw no(NSLocalizedString("player.hosts_shared.save_missing", comment: ""), "missing") }
+        guard let fb = try file(b, create: true) else { throw no(NSLocalizedString("player.hosts_shared.save_path_not_used", comment: ""), "name") }
+        if fm.fileExists(atPath: fb.path) { throw no(NSLocalizedString("player.hosts_shared.save_name_exists", comment: ""), "exists") }
         try fm.moveItem(at: fa, to: fb); return true
     }
     private func read(_ f: URL, _ max: Int64) throws -> Data {
         let sz = ((try fm.attributesOfItem(atPath: f.path))[.size] as? NSNumber)?.int64Value ?? 0
-        if sz > max { throw no("This save is larger than the player reads.", "bounds") }
+        if sz > max { throw no(NSLocalizedString("player.hosts_shared.save_larger_than_reads", comment: ""), "bounds") }
         return try Data(contentsOf: f)
     }
 }

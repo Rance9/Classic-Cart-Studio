@@ -43,27 +43,27 @@ namespace CcsBackup.Compose
 
         /// <summary>(code, reason) when s is not acceptable plain text of at most max characters; (null, null) when it is. multiline
         /// allows line breaks (\n only). Every class of problem has its own code (text.length, text.control, text.url, ...).</summary>
-        public static (string code, string why) Check(string s, int max, bool multiline = false)
+        public static (string code, global::CcsBackup.L10n.Why why) Check(string s, int max, bool multiline = false)
         {
-            if (s == null) return ("text.type", "is not text");
-            if (s.Length > max) return ("text.length", "is longer than " + max + " characters");
+            if (s == null) return ("text.type", new global::CcsBackup.L10n.Why("workbench.common.is_not_text"));
+            if (s.Length > max) return ("text.length", new global::CcsBackup.L10n.Why("workbench.common.is_longer_than_characters", "max", max.ToString()));
             for (int i = 0; i < s.Length; i++)
             {
                 char c = s[i];
-                if (char.IsHighSurrogate(c)) { if (i + 1 >= s.Length || !char.IsLowSurrogate(s[i + 1])) return ("text.encoding", "has a broken character"); i++; continue; }
-                if (char.IsLowSurrogate(c)) return ("text.encoding", "has a broken character");
+                if (char.IsHighSurrogate(c)) { if (i + 1 >= s.Length || !char.IsLowSurrogate(s[i + 1])) return ("text.encoding", new global::CcsBackup.L10n.Why("workbench.common.has_a_broken_character")); i++; continue; }
+                if (char.IsLowSurrogate(c)) return ("text.encoding", new global::CcsBackup.L10n.Why("workbench.common.has_a_broken_character"));
                 if (c == '\n' && multiline) continue;
                 var cat = char.GetUnicodeCategory(c);
-                if (cat == UnicodeCategory.Control) return ("text.control", "has a control character");
-                if (cat == UnicodeCategory.Format || cat == UnicodeCategory.LineSeparator || cat == UnicodeCategory.ParagraphSeparator) return ("text.control", "has an invisible formatting character");
-                if (cat == UnicodeCategory.PrivateUse || cat == UnicodeCategory.OtherNotAssigned) return ("text.control", "has a character that is not defined");
+                if (cat == UnicodeCategory.Control) return ("text.control", new global::CcsBackup.L10n.Why("workbench.common.has_a_control_character"));
+                if (cat == UnicodeCategory.Format || cat == UnicodeCategory.LineSeparator || cat == UnicodeCategory.ParagraphSeparator) return ("text.control", new global::CcsBackup.L10n.Why("workbench.common.has_an_invisible_formatting_character"));
+                if (cat == UnicodeCategory.PrivateUse || cat == UnicodeCategory.OtherNotAssigned) return ("text.control", new global::CcsBackup.L10n.Why("workbench.common.has_a_character_that_is_not"));
             }
-            if (!s.IsNormalized(NormalizationForm.FormC)) return ("text.encoding", "is not in Unicode normal form C");
-            if (LooksLikeUrl(s)) return ("text.url", "contains a web or file link (links are never followed, and a file may not carry one)");
-            if (LooksLikePath(s)) return ("text.path", "contains a file or folder location");
-            if (LooksLikeMarkup(s)) return ("text.markup", "contains markup (text is shown as plain text only)");
-            if (LooksLikeConsoleId(s)) return ("text.console-id", "contains what looks like a console's identity");
-            if (LooksLikeFingerprint(s)) return ("text.fingerprint", "contains what looks like a file fingerprint (a hash)");
+            if (!s.IsNormalized(NormalizationForm.FormC)) return ("text.encoding", new global::CcsBackup.L10n.Why("workbench.common.is_not_in_unicode_normal_form"));
+            if (LooksLikeUrl(s)) return ("text.url", new global::CcsBackup.L10n.Why("workbench.common.contains_a_web_or_file_link"));
+            if (LooksLikePath(s)) return ("text.path", new global::CcsBackup.L10n.Why("workbench.common.contains_a_file_or_folder_location"));
+            if (LooksLikeMarkup(s)) return ("text.markup", new global::CcsBackup.L10n.Why("workbench.common.contains_markup_text_is_shown_as"));
+            if (LooksLikeConsoleId(s)) return ("text.console-id", new global::CcsBackup.L10n.Why("workbench.common.contains_what_looks_like_a_console"));
+            if (LooksLikeFingerprint(s)) return ("text.fingerprint", new global::CcsBackup.L10n.Why("workbench.common.contains_what_looks_like_a_file"));
             return (null, null);
         }
     }
@@ -128,33 +128,33 @@ namespace CcsBackup.Compose
         {
             Walk(v, where, codePrefix, fingerprintOk, 0);
             int n = Json.Bytes(v).Length;
-            if (n > MaxBytes) throw new ComposeException(codePrefix + ".optional", where + " holds " + Units.Size(n) + " of optional data (at most " + Units.Size(MaxBytes) + ")");
+            if (n > MaxBytes) throw new ComposeException(codePrefix + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.holds_of_optional_data_at_most", "where", where, "size", Units.Size(n), "size_2", Units.Size(MaxBytes)));
         }
 
         static void Walk(object v, string where, string pre, Func<string, bool> fpOk, int depth)
         {
-            if (depth > MaxDepth) throw new ComposeException(pre + ".optional", where + " is nested more than " + MaxDepth + " levels deep");
+            if (depth > MaxDepth) throw new ComposeException(pre + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.is_nested_more_than_levels_deep", "where", where, "max_depth", MaxDepth.ToString()));
             switch (v)
             {
                 case null: case bool _: case long _: case decimal _: return;
                 case string s:
                     if (fpOk != null && fpOk(s)) return;
                     var (code, why) = PlainText.Check(s, MaxString, true);
-                    if (code != null) throw new ComposeException(pre + "." + code.Substring(5), where + " " + why);
+                    if (code != null) throw new ComposeException(pre + "." + code.Substring(5), why.In("where", "where", where));
                     return;
                 case JObj o:
-                    if (o.Count() > MaxItems) throw new ComposeException(pre + ".optional", where + " has more than " + MaxItems + " members");
+                    if (o.Count() > MaxItems) throw new ComposeException(pre + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.has_more_than_members", "where", where, "max_items", MaxItems.ToString()));
                     foreach (var kv in o)
                     {
-                        if (!Key.IsMatch(kv.Key)) throw new ComposeException(pre + ".optional", where + " has a member name that is not allowed (\"" + Display.Line(kv.Key, 40) + "\")");
+                        if (!Key.IsMatch(kv.Key)) throw new ComposeException(pre + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.has_a_member_name_that_is", "where", where, "key", Display.Line(kv.Key, 40)));
                         Walk(kv.Value, where + "." + kv.Key, pre, fpOk, depth + 1);
                     }
                     return;
                 case List<object> a:
-                    if (a.Count > MaxItems) throw new ComposeException(pre + ".optional", where + " has more than " + MaxItems + " items");
+                    if (a.Count > MaxItems) throw new ComposeException(pre + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.has_more_than_items", "where", where, "max_items", MaxItems.ToString()));
                     for (int i = 0; i < a.Count; i++) Walk(a[i], where + "[" + i + "]", pre, fpOk, depth + 1);
                     return;
-                default: throw new ComposeException(pre + ".optional", where + " holds a value of an unknown kind");
+                default: throw new ComposeException(pre + ".optional", global::CcsBackup.L10n.Msg.T("workbench.common.holds_a_value_of_an_unknown", "where", where));
             }
         }
     }
@@ -163,19 +163,9 @@ namespace CcsBackup.Compose
     {
         /// <summary>a count in words: "1 picture", "3 pictures", "1,873 files"</summary>
         public static string Count(long n, string one, string many = null) => n.ToString("N0", CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many ?? one + "s");
-        /// <summary>bytes below 1,000; then KB (1 decimal), MB/GB/TB (2 decimals), trailing zeros dropped; decimal units only</summary>
-        public static string Size(long n)
-        {
-            if (n < 0) n = 0;
-            if (n < 1000) return n.ToString("N0", CultureInfo.InvariantCulture) + " B";
-            var units = new[] { ("KB", 1e3, 1), ("MB", 1e6, 2), ("GB", 1e9, 2), ("TB", 1e12, 2) }; int i = 0;
-            while (i < units.Length - 1 && n >= units[i + 1].Item2) i++;
-            if (i < units.Length - 1 && Math.Round(n / units[i].Item2, units[i].Item3) >= 1000) i++;
-            var (u, d, p) = units[i];
-            var t = (n / d).ToString("N" + p, CultureInfo.InvariantCulture);
-            if (t.Contains(".")) t = t.TrimEnd('0').TrimEnd('.');
-            return t + " " + u;
-        }
+        /// <summary>a size for people in the person's language: the shared rule (decimal units from the exact byte count, the bytes below
+        /// 1,000, one decimal below 100 units and whole units from 100; each language's digits, decimal mark and unit symbols)</summary>
+        public static string Size(long n) => global::CcsBackup.L10n.Msg.Size(global::CcsBackup.L10n.Msg.Locale, Math.Max(0, n));
     }
 
     public static class Sha

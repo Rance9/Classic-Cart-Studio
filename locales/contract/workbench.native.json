@@ -1,0 +1,5109 @@
+{
+ "messages": {
+  "workbench.ccsbr.failed_readback_burn": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsbr",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back} burn={brc}",
+   "placeholders": {
+    "brc": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsbr.failed_readback_received_write": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsbr",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back} received={received} write={wrc}",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "wrc": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsbr.refused_invalid_boot_image": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsbr",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused invalid-boot-image",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsbr.refused_no_device": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsbr",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused no-device",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsbr.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsbr",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_not_installed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed not-installed",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_readback": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back}",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_readback_2": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_remove_not_tried_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed remove (not tried again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_unmount": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed unmount",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_write_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write (not written again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.failed_write_not_written_again_2": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write {path} (not written again)",
+   "placeholders": {
+    "path": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_a_link_is_on_the_way": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused a link is on the way to {path}",
+   "placeholders": {
+    "path": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_another_hmod_already_waits_in_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another {value}.hmod already waits in the transfer folder",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_another_removal_list_already_waits_in": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another removal list already waits in the transfer folder",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_is_not_a_plain_file": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused {path} is not a plain file",
+   "placeholders": {
+    "path": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_is_not_installed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused {value} is not installed",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_nothing_is_kept_for": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused nothing is kept for {value}",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_request": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused request",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_settings_kept_earlier_for_are_still": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused settings kept earlier for {value} are still there (nothing was changed)",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_the_console_changed_while_it_was": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the console changed while it was read",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_the_kept_copy_changed_nothing_was": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the kept copy changed (nothing was put back)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccscomm.refused_the_transfer_folder_changed_while_it": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccscomm",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the transfer folder changed while it was read",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.failed_readback_burn_not_burned_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back} burn={brc} (not burned again)",
+   "placeholders": {
+    "brc": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.failed_readback_write_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back} write={wrc} (not written again)",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "wrc": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_its_compression_is_not_the_current": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused its compression is not the current system's",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_larger_than_the_startup_slot": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused larger than the startup slot",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_larger_than_the_system_part": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused larger than the system part",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_md5": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused md5",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_no_system_part": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused no system part",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_not_a_squashfs_4_0_system": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a SquashFS 4.0 system",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_not_a_valid_startup_image": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a valid startup image",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_not_a_whole_number_of_4": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a whole number of 4,096-byte blocks",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_not_enough_free_memory_to_hold": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not enough free memory to hold it",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_request": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused request",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_console_s_key_is_not": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the console's key is not available",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_staged_image_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged image is not the reviewed one",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_staged_system_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged system is not the reviewed one",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_startup_software_changed_since_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the startup software changed since the review",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_system_part_changed_since_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the system part changed since the review",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_system_part_could_not_be": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the system part could not be opened for writing",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsdev.refused_the_system_part_is_in_use": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsdev",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the system part is in use",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.failed_folder": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed folder",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.failed_readback": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back}",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.failed_remove": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed remove",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.failed_write_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write (not written again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_a_link_on_the_way": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused a link on the way",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_not_a_user_file": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a user file",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_not_something_console_composer_moves": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not something Console Composer moves",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_path": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused path",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_request": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused request",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_scope": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused scope",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_the_data_storage_is_already_mounted": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the data storage is already mounted",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsfiles.refused_the_file_changed_since_the_review": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsfiles",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the file changed since the review ({now})",
+   "placeholders": {
+    "now": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_burn_or_readback": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed burn-or-readback",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_check": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed check",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_copy": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed copy",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_folder": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed folder",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_key": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed key",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_memory": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed memory",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_mod_install": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed mod_install",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_mod_repair": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed mod_repair",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed {result} (not written again)",
+   "placeholders": {
+    "result": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_read": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed read",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {read_back}",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_2": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_3": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {reg} {read_back}",
+   "placeholders": {
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "reg": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_4": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback ({left} {there})",
+   "placeholders": {
+    "left": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "there": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_5": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback ({read_back} {left})",
+   "placeholders": {
+    "left": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_6": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback ({gone} {read_back})",
+   "placeholders": {
+    "gone": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "read_back": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_not_burned_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {value} {value_2} (not burned again)",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value_2": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_readback_the_home_in_use_was": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback (the HOME in use was not changed; nothing was switched)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_removal_stopped_the_backup_made_before": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed removal (stopped; the backup made before keeps the copy)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_remove": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed remove",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_remove_not_tried_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed remove (not tried again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_shrink": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed shrink",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_switch_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed switch (not written again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_the_original_kernel_is_not_in": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed the original kernel is not in the spare slot",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_the_running_kernel_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed the running kernel is not the original",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_the_spare_slot_holds_no_original": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed the spare slot holds no original kernel",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_this_image_s_ccs_nucleus_program": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed this image's CCS Nucleus program",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_unmount": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed unmount",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_write_not_written_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write (not written again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_write_the_home_in_use_was": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write (the HOME in use was not changed; not written again)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.failed_write_the_saves_identity_the_home": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed write (the saves' identity; the HOME in use was not changed)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_a_link_is_on_the_way": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused a link is on the way ({path})",
+   "placeholders": {
+    "path": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_an_entry_of_original_menu_may": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused an entry of Original Menu may name the copy {copy} ({named}; it is kept)",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "named": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_an_owner_s_system_image_opens": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused an owner's system image opens first only with the chooser at start",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_another_copy_named_is_already_there": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another copy named {copy} is already there (it is kept)",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_another_file_is_already_there": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another file is already there ({path})",
+   "placeholders": {
+    "path": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_another_hmod_already_waits_in_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another {name}.hmod already waits in the transfer folder",
+   "placeholders": {
+    "name": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_another_kind_of_choice_has_this": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another kind of choice has this id",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_another_removal_list_already_waits_in": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused another removal list already waits in the transfer folder",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_ccs_nucleus_is_not_installed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused CCS Nucleus is not installed",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_ccs_nucleus_on_the_console_is": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused CCS Nucleus on the console is an earlier version, which cannot list a community menu (and this version's is not waiting to be installed)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_ccs_nucleus_s_list_of_choices": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused CCS Nucleus's list of choices is not on the console",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_larger_than_a_home_package_can": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused larger than a HOME package can be",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_md5": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused md5",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_no_installation_of_is_in_progress": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused no installation of {copy} is in progress",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_not_a_complete_u_boot_image": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a complete u-boot image",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_not_a_home_package_archive_for": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a HOME package archive for {copy}",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_not_enough_memory_to_receive_it": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not enough memory to receive it ({mem} bytes free)",
+   "placeholders": {
+    "mem": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_request": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused request",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_archive_s_files_are_not": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the archive's files are not its copy record's",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_bootloader_changed_since_the_review": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the bootloader changed since the review ({value} {value_2})",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value_2": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_choice_names_another_package_nothing": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the choice names another package (nothing was changed)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_console_s_home_folders_changed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the console's HOME folders changed while it was read",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_copy_is_not_complete_on": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the copy {copy} is not complete on the console (nothing was switched)",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_copy_is_not_exactly_what": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the copy {copy} is not exactly what its record names (it is kept)",
+   "placeholders": {
+    "copy": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_default_is_not_one_of": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the default is not one of CCS Nucleus's choices",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_home_in_use_changed": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the HOME in use changed ({now})",
+   "placeholders": {
+    "now": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_home_in_use_changed_since": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the HOME in use changed since the review ({cur})",
+   "placeholders": {
+    "cur": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_home_in_use_is_not": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the HOME in use is not {keep} ({cur})",
+   "placeholders": {
+    "cur": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "keep": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_image_is_not_ccs_nucleus": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the image is not CCS Nucleus's own unchanged file with that SHA-256 (nothing was changed)",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_spare_slot_changed_since_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the spare slot changed since the review",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_staged_bootloader_is_not_a": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged bootloader is not a complete image",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_the_staged_bootloader_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged bootloader is not the reviewed one",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsprep.refused_this_image_does_not_carry_that": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsprep",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused this image does not carry that package",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.failed_readback_not_burned_again": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {value} {value_2} (not burned again)",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value_2": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.failed_readback_not_burned_again_2": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "failed readback {value} (not burned again)",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_boot0_changed_since_the_review": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused boot0 changed since the review ({value})",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_boot1_changed_since_the_review": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused boot1 changed since the review ({value} {value_2})",
+   "placeholders": {
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value_2": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_md5": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused md5",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_not_a_complete_image": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused not a complete {kind} image",
+   "placeholders": {
+    "kind": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_received_mismatch": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused received-mismatch {received} {value}",
+   "placeholders": {
+    "received": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    },
+    "value": {
+     "fills": "a value the console program writes in its reply (a name, a checksum, a path or another reply)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_request": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused request",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_the_staged_boot0_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged boot0 is not the reviewed one",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.ccsrescue.refused_the_staged_boot1_is_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "the step's result and its Technical details (preparation, community menus, files, Developer Mode, rescue, backup sessions)",
+     "source": "tools/console-backup/ram/ccsrescue",
+     "when": "the console program refused or failed a step"
+    }
+   ],
+   "en": "refused the staged boot1 is not the reviewed one",
+   "relayed": true,
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_failed": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: where the runtime check stopped"
+    }
+   ],
+   "en": "{reason} (step {step}, {code})",
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    },
+    "step": {
+     "fills": "the step (1 to 4), digits",
+     "max_utf8_bytes": 1,
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_failed_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime would not start"
+    }
+   ],
+   "en": "Windows could not start Microsoft .NET Framework for Workbench.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_failed_simulated": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the same, simulated by a test hook"
+    }
+   ],
+   "en": "{reason} (step {step}, {code}) [simulated]",
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    },
+    "step": {
+     "fills": "the step, digits",
+     "max_utf8_bytes": 1,
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_failed_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime would not start: what to do"
+    }
+   ],
+   "en": "Restart this PC, then open Workbench again. If it still cannot start, install the latest updates in Windows Update.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_not_checked": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the runtime check did not run"
+    }
+   ],
+   "en": "not checked (the registry value is too low, or this Windows is not supported)",
+   "max_utf8_bytes": 699,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_ready_in": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the runtime is ready"
+    }
+   ],
+   "en": "ready: {version} in {folder}",
+   "placeholders": {
+    "folder": {
+     "fills": "its folder",
+     "max_utf8_bytes": 520,
+     "type": "path"
+    },
+    "version": {
+     "fills": "the runtime's version",
+     "max_utf8_bytes": 63,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_step_list": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime check: where it stopped (a reason in a sentence)"
+    }
+   ],
+   "en": "Windows could not open its list of .NET Framework runtimes",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_step_loadable": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime check: where it stopped (a reason in a sentence)"
+    }
+   ],
+   "en": "the .NET Framework 4 runtime cannot be loaded into this program",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_step_mscoree": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime check: where it stopped (a reason in a sentence)"
+    }
+   ],
+   "en": "mscoree.dll, the part of Windows that starts .NET Framework, was not found",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_step_ready": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime check: where it stopped (a reason in a sentence)"
+    }
+   ],
+   "en": "the .NET Framework 4 runtime is ready",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.clr_step_runtime": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the runtime check: where it stopped (a reason in a sentence)"
+    }
+   ],
+   "en": "the .NET Framework 4 runtime (v4.0.30319) is missing or turned off",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.damaged_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a damaged copy"
+    }
+   ],
+   "en": "Its program does not match the fingerprint recorded when it was made, so it was not started. This is not a missing part of Windows: installing .NET Framework would not fix it.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details (what this PC has and what was found)"
+    }
+   ],
+   "en": "Result: {result}\nWorkbench {version}, {arch} file; requirements applied: the {edition} edition's (.NET Framework {need}, Release {min_release} or later)\nProcessor: {processor}\nWindows: {windows}; reported {reported} {display}\n.NET Framework Release value: {release} ({release_name}); in the registry: {registry} {real_release}\nRuntime check: {runtime}\nRestart waiting: {restart}\nInternet: {internet}\nMicrosoft's page for .NET Framework {need}: {url}\nThis file: {file}",
+   "max_utf8_bytes": 5999,
+   "placeholders": {
+    "arch": {
+     "fills": "x64 or Arm64",
+     "type": "key"
+    },
+    "display": {
+     "fills": "Windows' own display version (24H2)",
+     "type": "key"
+    },
+    "edition": {
+     "fills": "x64 or Arm64",
+     "type": "key"
+    },
+    "file": {
+     "fills": "this file's path",
+     "type": "path"
+    },
+    "internet": {
+     "fills": "internet_*",
+     "type": "text"
+    },
+    "min_release": {
+     "fills": "the Release value needed, digits",
+     "type": "number"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "processor": {
+     "fills": "the PC's processor, or details_processor_emulated",
+     "type": "text"
+    },
+    "real_release": {
+     "fills": "the registry's own value, digits",
+     "type": "number"
+    },
+    "registry": {
+     "fills": "details_registry_found or details_registry_not_found",
+     "type": "text"
+    },
+    "release": {
+     "fills": "the Release value used, digits",
+     "type": "number"
+    },
+    "release_name": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    },
+    "reported": {
+     "fills": "the version Windows reports, as numbers",
+     "type": "key"
+    },
+    "restart": {
+     "fills": "details_restart_yes or details_restart_no",
+     "type": "text"
+    },
+    "result": {
+     "fills": "the result's code (ready, netfx-missing, ...) or result_ready_restart",
+     "type": "key"
+    },
+    "runtime": {
+     "fills": "clr_ready_in, clr_failed or clr_not_checked",
+     "type": "text"
+    },
+    "url": {
+     "fills": "Microsoft's page",
+     "type": "path"
+    },
+    "version": {
+     "fills": "the host's version",
+     "type": "key"
+    },
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_processor_emulated": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the x64 host on an Arm64 PC"
+    }
+   ],
+   "en": "{processor} (this x64 file runs under emulation)",
+   "placeholders": {
+    "processor": {
+     "fills": "the PC's processor (x64, Arm64)",
+     "max_utf8_bytes": 20,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_registry_found": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the registry has the Release value (the value follows)"
+    }
+   ],
+   "en": "Release =",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_registry_not_found": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the registry has no Release value"
+    }
+   ],
+   "en": "not found",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_restart_no": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: no restart is waiting"
+    }
+   ],
+   "en": "no",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_restart_yes": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: a restart is waiting"
+    }
+   ],
+   "en": "yes ({why})",
+   "placeholders": {
+    "why": {
+     "fills": "restart_* joined by '; '",
+     "max_utf8_bytes": 160,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_simulated": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the last line of Technical details"
+    }
+   ],
+   "en": "Simulated for testing: {list}",
+   "max_utf8_bytes": 5999,
+   "placeholders": {
+    "list": {
+     "fills": "the test hooks in force, or details_simulated_nothing",
+     "max_utf8_bytes": 1000,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.details_simulated_nothing": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: no test hook is in force"
+    }
+   ],
+   "en": "nothing",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.download_installer": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the button that opens Microsoft's page (& marks its access key)"
+    }
+   ],
+   "en": "&Download Installer",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.download_page_opened": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "after Open Download Page"
+    }
+   ],
+   "en": "Your web browser was asked to open ClassicCartStudio.com/app/.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_command_line": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not read its command line.",
+   "max_utf8_bytes": 2047,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_damaged": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "This copy of CCS Console Workbench is damaged (its program does not match its recorded fingerprint). Please download it again.",
+   "max_utf8_bytes": 2047,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_domain": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not open the .NET application domain ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_entry": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench's program has no entry point ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code (0x8000FFFF)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_incomplete": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "This copy of CCS Console Workbench is incomplete (its program is missing). Please download it again.",
+   "max_utf8_bytes": 2047,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_load": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not load its program ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_memory": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench ran out of memory while starting.",
+   "max_utf8_bytes": 2047,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_parity": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not pass its parity functions to the managed program ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code (0x8000FFFF)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_runtime": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench cannot start this PC's .NET Framework runtime: {reason} ({code}). Nothing was installed or changed.",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_start": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not start .NET Framework {version} ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "version": {
+     "fills": "the runtime's version",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_start_simulated": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not start .NET Framework {version} ({code}) [simulated for testing: start=fail].",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "version": {
+     "fills": "the runtime's version",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_thread": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench could not prepare its window thread ({code}).",
+   "max_utf8_bytes": 2047,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code (0x8000FFFF)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.fail_threw": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window (its text) and Technical details (Reported)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed"
+    },
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed with no window"
+    }
+   ],
+   "en": "CCS Console Workbench stopped unexpectedly ({code}). {description}",
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code",
+     "type": "key"
+    },
+    "description": {
+     "fills": "what the program reported, as it wrote it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.have_none": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the status: no .NET Framework 4"
+    }
+   ],
+   "en": "This PC has no .NET Framework 4.",
+   "max_utf8_bytes": 200,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.have_version": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the status: the version this PC has"
+    }
+   ],
+   "en": "This PC has .NET Framework {version}.",
+   "max_utf8_bytes": 200,
+   "placeholders": {
+    "version": {
+     "fills": "the version (4.6.2, 4.7, an earlier 4.x, ...)",
+     "max_utf8_bytes": 40,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_before_open": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is missing, not found or unusable; or a restart is waiting"
+    }
+   ],
+   "en": "Before Workbench can open",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_could_not_start": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a start failed after the checks"
+    }
+   ],
+   "en": "Workbench could not start",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_damaged": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "its program does not match its fingerprint"
+    }
+   ],
+   "en": "This copy of Workbench is damaged",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_incomplete": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "its program is missing from the file"
+    }
+   ],
+   "en": "This copy of Workbench is incomplete",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_stopped": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program stopped with an error it did not handle"
+    }
+   ],
+   "en": "Workbench stopped unexpectedly",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.heading_windows": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this Windows is not supported"
+    }
+   ],
+   "en": "Workbench cannot open on this version of Windows",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.incomplete_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "an incomplete copy"
+    }
+   ],
+   "en": "Its program is missing from the file, so it cannot start. This is not a missing part of Windows: installing .NET Framework would not fix it.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.internet_connected": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: Windows says the PC is online"
+    }
+   ],
+   "en": "connected",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.internet_not_connected": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: Windows says the PC is offline"
+    }
+   ],
+   "en": "not connected",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.internet_not_known": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: Windows does not say"
+    }
+   ],
+   "en": "not known",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.load_failed_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program would not load"
+    }
+   ],
+   "en": "Workbench could not load its program.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.load_failed_steps_download": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program would not load (standalone)"
+    }
+   ],
+   "en": "Restart this PC and open Workbench again. If it still does not open, download CCS Console Workbench again from ClassicCartStudio.com/app/.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.load_failed_steps_studio": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program would not load (installed with Classic Cart Studio)"
+    }
+   ],
+   "en": "Restart this PC and open Workbench again. If it still does not open, run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.missing_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is missing (the x64 edition)"
+    }
+   ],
+   "en": "Workbench needs Microsoft .NET Framework {need}, a Windows component. Download and install it, then choose Continue.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.missing_body_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is missing (the Arm64 edition)"
+    }
+   ],
+   "en": "This Arm64 edition of Workbench needs Microsoft .NET Framework {need}, a Windows component. Download and install it, then choose Continue.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.missing_offline": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is missing: without internet"
+    }
+   ],
+   "en": "No internet on this PC? On a PC that has internet, open {address}. Under Advanced downloads, in the Run apps - Runtime row, choose Runtime under Offline installer. Copy that file to this PC, for example on a USB drive, run it here, then choose Continue.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "address": {
+     "fills": "Microsoft's page, as typed",
+     "max_utf8_bytes": 120,
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.missing_open_done": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "after Download Installer"
+    }
+   ],
+   "en": "Your web browser was asked to open Microsoft's .NET Framework {need} page. Choose Download .NET Framework {need} Runtime there, run the file it downloads, then come back and choose Continue.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.missing_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is missing: what to do"
+    }
+   ],
+   "en": "Download Installer opens Microsoft's .NET Framework {need} page in your web browser. There, choose Download .NET Framework {need} Runtime, not the Developer Pack. Run the file it downloads; Windows asks for an administrator's permission to install it. Then come back here and choose Continue.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.netfx_481_or_later": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this PC's .NET Framework release is 4.8.1 or later (a version in a sentence)"
+    }
+   ],
+   "en": "4.8.1 or later",
+   "max_utf8_bytes": 40,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.netfx_earlier": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this PC's .NET Framework is older than 4.5"
+    }
+   ],
+   "en": "an earlier 4.x",
+   "max_utf8_bytes": 40,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.netfx_none": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this PC has no .NET Framework 4"
+    }
+   ],
+   "en": "none",
+   "max_utf8_bytes": 40,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.no_internet_note": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Windows says the PC is offline"
+    }
+   ],
+   "en": "This PC does not seem to be connected to the internet: follow No internet on this PC? above.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.none_paren": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: no checksum"
+    }
+   ],
+   "en": "(none)",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.not_found_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is part of Windows but not found (x64)"
+    }
+   ],
+   "en": "Workbench needs Microsoft .NET Framework {need}, which is part of this version of Windows, but Workbench could not find it on this PC.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.not_found_body_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the same (Arm64)"
+    }
+   ],
+   "en": "This Arm64 edition of Workbench needs Microsoft .NET Framework {need}, which is part of this version of Windows, but Workbench could not find it on this PC.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.not_found_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework not found: what to do"
+    }
+   ],
+   "en": "Install the latest updates in Windows Update, restart this PC, then choose Continue or open Workbench again. Technical details shows what Workbench found.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.nothing_changed_pc": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a damaged copy"
+    }
+   ],
+   "en": "Nothing was changed on this PC.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.open_download_page": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the button that opens ClassicCartStudio.com/app/ (& marks its access key)"
+    }
+   ],
+   "en": "&Open Download Page",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.payload_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details of a damaged copy"
+    }
+   ],
+   "en": "Result: {result}\nWorkbench {version}, {arch} file\nProgram inside this file: {bytes} bytes\nIts SHA-256 now: {sha256}\nIts SHA-256 recorded when it was made: {expected}\nThis file: {file}",
+   "max_utf8_bytes": 5999,
+   "placeholders": {
+    "arch": {
+     "fills": "x64 or Arm64",
+     "type": "key"
+    },
+    "bytes": {
+     "fills": "the program's size, digits without grouping",
+     "type": "number"
+    },
+    "expected": {
+     "fills": "the recorded SHA-256, or none_paren",
+     "type": "text"
+    },
+    "file": {
+     "fills": "this file's path",
+     "type": "path"
+    },
+    "result": {
+     "fills": "payload missing or payload damaged (the result's code)",
+     "type": "key"
+    },
+    "sha256": {
+     "fills": "its SHA-256, or none_paren",
+     "type": "text"
+    },
+    "version": {
+     "fills": "the host's version",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.payload_steps_download": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a damaged standalone copy"
+    }
+   ],
+   "en": "Download CCS Console Workbench again from ClassicCartStudio.com/app/ and use the new copy. Open Download Page opens that page in your web browser.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.payload_steps_studio": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a damaged copy installed with Classic Cart Studio"
+    }
+   ],
+   "en": "Run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept. Open Download Page opens ClassicCartStudio.com/app/, where the installer is.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_missing": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "CCS Console Workbench needs Microsoft .NET Framework {need} or later, a Windows component. This PC has: {have}. Install the .NET Framework {need} Runtime from {url}, then start Workbench again. Nothing was installed or changed.",
+   "placeholders": {
+    "have": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "url": {
+     "fills": "Microsoft's page",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_missing_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "This Arm64 edition of CCS Console Workbench needs Microsoft .NET Framework {need} or later, a Windows component. This PC has: {have}. Install the .NET Framework {need} Runtime from {url}, then start Workbench again. Nothing was installed or changed.",
+   "placeholders": {
+    "have": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "url": {
+     "fills": "Microsoft's page",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_not_found": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "CCS Console Workbench needs Microsoft .NET Framework {need} or later, which is part of this version of Windows ({windows}), but it was not found (this PC reports: {have}). Install the latest Windows updates and restart this PC. Nothing was installed or changed.",
+   "placeholders": {
+    "have": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_not_found_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "This Arm64 edition of CCS Console Workbench needs Microsoft .NET Framework {need} or later, which is part of this version of Windows ({windows}), but it was not found (this PC reports: {have}). Install the latest Windows updates and restart this PC. Nothing was installed or changed.",
+   "placeholders": {
+    "have": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_simulated": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a test hook is in force (after the words)"
+    }
+   ],
+   "en": "[simulated for testing: {list}]",
+   "placeholders": {
+    "list": {
+     "fills": "the test hooks in force",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_unusable": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "CCS Console Workbench cannot start this PC's Microsoft .NET Framework {version}: {reason} ({code}). Restart this PC; if that does not help, install the latest Windows updates. Nothing was installed or changed.",
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "type": "text"
+    },
+    "version": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_unusable_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "This Arm64 edition of CCS Console Workbench cannot start this PC's Microsoft .NET Framework {version}: {reason} ({code}). Restart this PC; if that does not help, install the latest Windows updates. Nothing was installed or changed.",
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "type": "text"
+    },
+    "version": {
+     "fills": "its version (netfx_*)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_windows_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "This Arm64 edition of CCS Console Workbench needs Microsoft .NET Framework 4.8.1, which Microsoft makes for Arm-based PCs with Windows 11; this PC runs {windows}. Nothing was installed or changed.",
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_windows_old": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "CCS Console Workbench needs Windows 10 or Windows 11; this PC runs {windows}. Nothing was installed or changed.",
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_windows_old_arm64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "This Arm64 edition of CCS Console Workbench needs Windows 10 or Windows 11; this PC runs {windows}. Nothing was installed or changed.",
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.plain_windows_x64": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the host's plain words (no window: the program that started it, or the command line)",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the host cannot start Workbench and shows no window"
+    }
+   ],
+   "en": "CCS Console Workbench needs Microsoft .NET Framework 4.8, which Microsoft makes for Windows 10 version 1607 and later and for Windows 11; this PC runs {windows}. Nothing was installed or changed.",
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.ready_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "everything is there, but a restart is waiting"
+    }
+   ],
+   "en": "This PC now has Microsoft .NET Framework {version}, which Workbench needs.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "version": {
+     "fills": "its version (netfx_*)",
+     "max_utf8_bytes": 40,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.ready_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting: what to do"
+    }
+   ],
+   "en": "If the .NET Framework installer asked you to restart, restart this PC first, then open Workbench again. To open Workbench now, choose Continue.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.restart_files": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting: files wait to be replaced"
+    }
+   ],
+   "en": "files waiting to be replaced",
+   "max_utf8_bytes": 60,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.restart_note": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting (after the status)"
+    }
+   ],
+   "en": "Windows has a restart waiting. If the .NET Framework installer asked you to restart, restart this PC, then open Workbench again.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.restart_servicing": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting: Windows' servicing asked for it (a reason in a list)"
+    }
+   ],
+   "en": "Windows servicing",
+   "max_utf8_bytes": 60,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.restart_update": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting: Windows Update asked for it"
+    }
+   ],
+   "en": "Windows Update",
+   "max_utf8_bytes": 60,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.restart_waiting": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and the host's plain words",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a restart is waiting: why"
+    }
+   ],
+   "en": "Windows has a restart waiting ({why}).",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "why": {
+     "fills": "restart_* joined by '; '",
+     "max_utf8_bytes": 160,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.result_ready_restart": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details: the result when only a restart is waiting"
+    }
+   ],
+   "en": "ready, with a restart waiting",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.start_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Technical details of a failed start"
+    }
+   ],
+   "en": "Result: exit code {code}\nWorkbench {version}, {arch} file\nReported: {reported}",
+   "max_utf8_bytes": 5999,
+   "placeholders": {
+    "arch": {
+     "fills": "x64 or Arm64",
+     "type": "key"
+    },
+    "code": {
+     "fills": "the exit code, digits",
+     "type": "number"
+    },
+    "reported": {
+     "fills": "the fail_* message",
+     "type": "text"
+    },
+    "version": {
+     "fills": "the host's version",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.still_missing": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "after Continue: still missing"
+    }
+   ],
+   "en": "Still missing: .NET Framework {need}. {have}",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "have": {
+     "fills": "what this PC has (have_none / have_version)",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.still_not_found": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "after Continue: still not found"
+    }
+   ],
+   "en": "Still not found: .NET Framework {need}. {have}",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "have": {
+     "fills": "what this PC has (have_none / have_version)",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    },
+    "need": {
+     "fills": "the .NET Framework version this edition needs (4.8 or 4.8.1)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.stopped_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program stopped"
+    }
+   ],
+   "en": "Workbench ran into a problem it could not handle, and closed.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.stopped_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the program stopped: what to do"
+    }
+   ],
+   "en": "Open Workbench again. Technical details shows what was reported; Copy Details copies it.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.unusable_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework is there but Windows cannot start it"
+    }
+   ],
+   "en": "This PC has Microsoft .NET Framework {version}, but Windows could not start it for Workbench.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "version": {
+     "fills": "its version (netfx_*)",
+     "max_utf8_bytes": 40,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.unusable_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework unusable: what to do"
+    }
+   ],
+   "en": "Restart this PC, then choose Continue or open Workbench again. If it still cannot start, install the latest updates in Windows Update. Technical details shows what Windows reported.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_arm64_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the Arm64 edition on Windows 10"
+    }
+   ],
+   "en": "This Arm64 edition of Workbench needs Microsoft .NET Framework 4.8.1, which Microsoft makes for Arm-based PCs with Windows 11. This PC runs {windows}.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_arm64_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the Arm64 edition on Windows 10: what to do"
+    }
+   ],
+   "en": "Workbench can open on this PC once it runs Windows 11. Nothing was installed or changed.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_build": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this PC's Windows when its version has no name here"
+    }
+   ],
+   "en": "{product} (build {build})",
+   "max_utf8_bytes": 95,
+   "placeholders": {
+    "build": {
+     "fills": "the build number, digits",
+     "max_utf8_bytes": 8,
+     "type": "number"
+    },
+    "product": {
+     "fills": "Windows 10 or Windows 11",
+     "max_utf8_bytes": 12,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_old_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Windows 8.1 or earlier"
+    }
+   ],
+   "en": "Workbench needs Windows 10 or Windows 11. This PC runs {windows}.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_old_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Windows 8.1 or earlier: what to do"
+    }
+   ],
+   "en": "Workbench can open on this PC once it runs Windows 10 or Windows 11. Nothing was installed or changed.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_reported": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": ".NET Framework unusable: what Windows reported"
+    }
+   ],
+   "en": "Windows reported that {reason} ({code}).",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_reported_again": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "after Continue: still unusable"
+    }
+   ],
+   "en": "Still not ready. Windows reported that {reason} ({code}).",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "code": {
+     "fills": "Windows' code and words for it, as Windows wrote them (0x80070005: Access is denied)",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "clr_step_*",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_version": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and its Technical details",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "this PC's Windows by its name"
+    }
+   ],
+   "en": "{product} version {name} (build {build})",
+   "max_utf8_bytes": 95,
+   "placeholders": {
+    "build": {
+     "fills": "the build number, digits",
+     "max_utf8_bytes": 8,
+     "type": "number"
+    },
+    "name": {
+     "fills": "the version's name (22H2, 24H2, ...)",
+     "max_utf8_bytes": 8,
+     "type": "text"
+    },
+    "product": {
+     "fills": "Windows 10 or Windows 11 (the product's name)",
+     "max_utf8_bytes": 12,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_x64_body": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Windows 10 before 1607"
+    }
+   ],
+   "en": "Workbench needs Microsoft .NET Framework 4.8, which Microsoft makes for Windows 10 version 1607 and later and for Windows 11. This PC runs {windows}.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "windows": {
+     "fills": "this PC's Windows (windows_version / windows_build, or a product name)",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_main.windows_x64_steps": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "Windows 10 before 1607: what to do"
+    }
+   ],
+   "en": "Update Windows to a current version of Windows 10 or Windows 11, then open Workbench again. Nothing was installed or changed.",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.browser_failed": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the web browser could not be opened"
+    }
+   ],
+   "en": "Your web browser could not be opened ({reason}). Open this address in a web browser yourself: {address} Copy Address copies it.",
+   "max_utf8_bytes": 1399,
+   "placeholders": {
+    "address": {
+     "fills": "the page's address",
+     "max_utf8_bytes": 300,
+     "type": "path"
+    },
+    "reason": {
+     "fills": "Windows' words and code, or windows_no_reason",
+     "max_utf8_bytes": 400,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.checking_again": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "after Continue, while the checks run"
+    }
+   ],
+   "en": "Checking this PC again…",
+   "max_utf8_bytes": 1399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.copied": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "Copy Details or Copy Address just copied"
+    }
+   ],
+   "en": "Copied",
+   "max_utf8_bytes": 31,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.copy_address": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the button that copies the page's address"
+    }
+   ],
+   "en": "Copy &Address",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.copy_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the button that copies Technical details"
+    }
+   ],
+   "en": "Cop&y Details",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.hide_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the button that hides Technical details"
+    }
+   ],
+   "en": "Hide &technical details",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.show_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the button that shows Technical details (& marks its access key)"
+    }
+   ],
+   "en": "Show &technical details",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.host_setup.technical_details": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the accessible name of the Technical details box (screen readers)"
+    }
+   ],
+   "en": "Technical details",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.native_shared.cancel": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the button that closes the window (the checks can go on)"
+    }
+   ],
+   "en": "Cancel",
+   "max_utf8_bytes": 31,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.native_shared.close": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "the button that closes the window (nothing more can be done here)"
+    }
+   ],
+   "en": "Close",
+   "max_utf8_bytes": 31,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.native_shared.join_sentences": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window and the host's plain words",
+     "source": "tools/console-backup/native-host/src/host_main.c",
+     "when": "a sentence after another (a reason and what it means)"
+    }
+   ],
+   "en": "{first} {second}",
+   "placeholders": {
+    "first": {
+     "fills": "the first sentence",
+     "type": "text"
+    },
+    "second": {
+     "fills": "the second sentence",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "workbench.native_shared.windows_no_reason": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (its start-up host)",
+     "screen": "the setup window",
+     "source": "tools/console-backup/native-host/src/host_setup.c",
+     "when": "the web browser could not be opened and Windows gave no reason (a value in a sentence)"
+    }
+   ],
+   "en": "Windows gave no reason",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "workbench",
+ "part": "native",
+ "schema": "ccs-messages-contract/1"
+}

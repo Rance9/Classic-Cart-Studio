@@ -43,7 +43,7 @@ public final class GameActivity extends Activity {
     private WebView web;
     private WebMessagePort port;
     private NativeStore store;
-    private final Exchange exchange = new Exchange();
+    private Exchange exchange;   // made in onCreate: a chosen file without a name gets the app's own word for it
     private final ExecutorService worker = Executors.newSingleThreadExecutor();   // requests answered one after another, in order, off the screen's thread
     private Bridge.Request picking = null; private byte[] exportBytes = null;     // the one request waiting for the person's choice in a picker
     private Lifecycle life;
@@ -52,6 +52,7 @@ public final class GameActivity extends Activity {
         super.onCreate(saved);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         store = new NativeStore(getFilesDir().toPath(), packagedKey());
+        exchange = new Exchange(getString(R.string.player_hosts_shared_chosen_file_name));
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -115,6 +116,35 @@ public final class GameActivity extends Activity {
     }
     private static WebResourceResponse refused() { return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), null); }
 
+    /** a refusal's words: the shell's plain classes (Bridge, Exchange, NativeStore) name each message by its key in the message contract
+     *  (locales/contract); here it is the app's string resource (res/values/strings.xml from shells/l10n/android-strings.xml). A refusal
+     *  that is not a message (a request the page never sends) is kept as it is. */
+    private String text(String key) {
+        switch (key) {
+            case "player.phone.file_empty": return getString(R.string.player_phone_file_empty);
+            case "player.phone.nothing_to_export": return getString(R.string.player_phone_nothing_to_export);
+            case "player.hosts_shared.save_too_large": return getString(R.string.player_hosts_shared_save_too_large);
+            case "player.hosts_shared.import_too_large": return getString(R.string.player_hosts_shared_import_too_large);
+            case "player.hosts_shared.import_not_chosen": return getString(R.string.player_hosts_shared_import_not_chosen);
+            case "player.hosts_shared.storage_name_not_used": return getString(R.string.player_hosts_shared_storage_name_not_used);
+            case "player.hosts_shared.own_game_only": return getString(R.string.player_hosts_shared_own_game_only);
+            case "player.hosts_shared.no_save_folder": return getString(R.string.player_hosts_shared_no_save_folder);
+            case "player.hosts_shared.phone_folder_link": return getString(R.string.player_hosts_shared_phone_folder_link);
+            case "player.hosts_shared.phone_folder_file": return getString(R.string.player_hosts_shared_phone_folder_file);
+            case "player.hosts_shared.save_path_not_used": return getString(R.string.player_hosts_shared_save_path_not_used);
+            case "player.hosts_shared.phone_save_link": return getString(R.string.player_hosts_shared_phone_save_link);
+            case "player.hosts_shared.phone_save_not_plain": return getString(R.string.player_hosts_shared_phone_save_not_plain);
+            case "player.hosts_shared.phone_folder_holds_link": return getString(R.string.player_hosts_shared_phone_folder_holds_link);
+            case "player.hosts_shared.save_folder_too_deep": return getString(R.string.player_hosts_shared_save_folder_too_deep);
+            case "player.hosts_shared.save_folder_holds_too_much": return getString(R.string.player_hosts_shared_save_folder_holds_too_much);
+            case "player.hosts_shared.save_folder_full": return getString(R.string.player_hosts_shared_save_folder_full);
+            case "player.hosts_shared.save_missing": return getString(R.string.player_hosts_shared_save_missing);
+            case "player.hosts_shared.save_name_exists": return getString(R.string.player_hosts_shared_save_name_exists);
+            case "player.hosts_shared.save_larger_than_reads": return getString(R.string.player_hosts_shared_save_larger_than_reads);
+            default: return key;
+        }
+    }
+
     private void send(final String json) { ui(new Runnable() { @Override public void run() { if (port != null) port.postMessage(new WebMessage(json)); } }); }
     private void ui(Runnable r) { runOnUiThread(r); }
     private void later(Runnable r) { worker.execute(r); }
@@ -123,7 +153,7 @@ public final class GameActivity extends Activity {
     private void request(final String json) {
         later(new Runnable() { @Override public void run() {
             final Bridge.Request r;
-            try { r = Bridge.parse(json); } catch (Bridge.Refused e) { send(Bridge.refused(e.id, e.getMessage(), e.code)); return; }
+            try { r = Bridge.parse(json); } catch (Bridge.Refused e) { send(Bridge.refused(e.id, text(e.getMessage()), e.code)); return; }
             try {
                 switch (r.op) {
                     case "export": ui(new Runnable() { @Override public void run() { pick(r, PICK_EXPORT); } }); return;
@@ -134,19 +164,19 @@ public final class GameActivity extends Activity {
                         if ("quit".equals(r.op)) ui(new Runnable() { @Override public void run() { finish(); } });
                     }
                 }
-            } catch (Bridge.Refused e) { send(Bridge.refused(r.id, e.getMessage(), e.code)); }
-            catch (IOException e) { send(Bridge.refused(r.id, "This app could not store it (" + e.getClass().getSimpleName() + "). The previous save is kept.", "write")); }
-            catch (RuntimeException e) { send(Bridge.refused(r.id, "This app could not do this. Nothing was changed.", "write")); }
+            } catch (Bridge.Refused e) { send(Bridge.refused(r.id, text(e.getMessage()), e.code)); }
+            catch (IOException e) { send(Bridge.refused(r.id, getString(R.string.player_game_activity_store_failed, e.getClass().getSimpleName()), "write")); }
+            catch (RuntimeException e) { send(Bridge.refused(r.id, getString(R.string.player_game_activity_could_not_do), "write")); }
         } });
     }
 
     // the phone's own document picker: the person chooses where an export goes, or which file to import
     private void pick(Bridge.Request r, int kind) {
-        if (picking != null) { send(Bridge.refused(r.id, "Another file choice is still open. Finish it first.", "busy")); return; }
+        if (picking != null) { send(Bridge.refused(r.id, getString(R.string.player_phone_picker_busy), "busy")); return; }
         Intent i;
         if (kind == PICK_EXPORT) {
             i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
-                .putExtra(Intent.EXTRA_TITLE, "Saved progress " + new SimpleDateFormat("yyyy-MM-dd HHmmss", Locale.US).format(new Date()) + ".zip");
+                .putExtra(Intent.EXTRA_TITLE, getString(R.string.player_hosts_shared_export_file_name, new SimpleDateFormat("yyyy-MM-dd HHmmss", Locale.US).format(new Date())) + ".zip");
             exportBytes = r.bytes;
         } else {
             i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
@@ -154,7 +184,7 @@ public final class GameActivity extends Activity {
         }
         picking = r;
         try { startActivityForResult(i, kind); }
-        catch (RuntimeException e) { picking = null; exportBytes = null; send(Bridge.refused(r.id, "This phone has no way to choose a file here. Nothing was changed.", "unsupported")); }
+        catch (RuntimeException e) { picking = null; exportBytes = null; send(Bridge.refused(r.id, getString(R.string.player_game_activity_no_picker), "unsupported")); }
     }
     @Override protected void onActivityResult(final int kind, int result, Intent data) {
         super.onActivityResult(kind, result, data);
@@ -164,7 +194,7 @@ public final class GameActivity extends Activity {
         later(new Runnable() { @Override public void run() {
             try {
                 if (kind == PICK_EXPORT) {
-                    if (u == null) { send(Bridge.refused(r.id, "No place was chosen, so nothing was exported.", "cancelled")); return; }
+                    if (u == null) { send(Bridge.refused(r.id, getString(R.string.player_hosts_shared_export_no_place), "cancelled")); return; }
                     try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { if (o == null) throw new IOException("no stream"); o.write(bytes); o.flush(); }
                     send(Bridge.ok(r.id, Json.obj("where", "the place you chose", "name", shownName(u))));
                 } else {
@@ -172,20 +202,20 @@ public final class GameActivity extends Activity {
                     byte[] b; try (InputStream in = getContentResolver().openInputStream(u)) { if (in == null) throw new IOException("no stream"); b = readAll(in, Bridge.EXCHANGE_MAX); }
                     send(Bridge.ok(r.id, exchange.hold(shownName(u), b)));
                 }
-            } catch (Bridge.Refused e) { send(Bridge.refused(r.id, e.getMessage(), e.code)); }
-            catch (IOException | RuntimeException e) { send(Bridge.refused(r.id, kind == PICK_EXPORT ? "The chosen place could not be written." : "The chosen file could not be read. Nothing was imported.", "write")); }
+            } catch (Bridge.Refused e) { send(Bridge.refused(r.id, text(e.getMessage()), e.code)); }
+            catch (IOException | RuntimeException e) { send(Bridge.refused(r.id, getString(kind == PICK_EXPORT ? R.string.player_game_activity_export_write_failed : R.string.player_hosts_shared_import_read_failed), "write")); }
         } });
     }
     private String shownName(Uri u) {
         try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst()) { String n = c.getString(0); if (n != null) return Exchange.cleanName(n); }
+            if (c != null && c.moveToFirst()) { String n = c.getString(0); if (n != null) return Exchange.cleanName(n, getString(R.string.player_hosts_shared_chosen_file_name)); }
         } catch (RuntimeException e) { /* a provider without a name: a plain one below */ }
-        return Exchange.cleanName(null);
+        return Exchange.cleanName(null, getString(R.string.player_hosts_shared_chosen_file_name));
     }
     /** at most max bytes from in; more than that is refused (not cut short) */
     static byte[] readAll(InputStream in, long max) throws IOException, Bridge.Refused {
         ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] buf = new byte[65536]; long n = 0; int k;
-        while ((k = in.read(buf)) > 0) { n += k; if (n > max) throw new Bridge.Refused("That file is larger than an export of saved progress can be. Nothing was imported.", "bounds"); o.write(buf, 0, k); }
+        while ((k = in.read(buf)) > 0) { n += k; if (n > max) throw new Bridge.Refused("player.hosts_shared.import_too_large", "bounds"); o.write(buf, 0, k); }
         return o.toByteArray();
     }
 

@@ -29,7 +29,7 @@ namespace CcsBackup.Library
             var tmp = Path.Combine(dir, "." + Path.GetFileName(path) + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
             { f.Write(bytes, 0, bytes.Length); f.Flush(true); }
-            if (!Move(tmp, path, ReplaceExisting | WriteThrough, out var e)) { try { File.Delete(tmp); } catch { } throw new IOException("could not save " + Path.GetFileName(path) + ": " + new Win32Exception(e).Message); }
+            if (!Move(tmp, path, ReplaceExisting | WriteThrough, out var e)) { try { File.Delete(tmp); } catch { } throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.durable.could_not_save", "file", Path.GetFileName(path), "error", new Win32Exception(e).Message)); }
         }
 
         const int AccessDenied = 5, SharingViolation = 32, LockViolation = 33;
@@ -55,8 +55,8 @@ namespace CcsBackup.Library
 
         public static void Publish(string from, string to)
         {
-            if (File.Exists(to)) throw new IOException("a file named " + Path.GetFileName(to) + " already exists; nothing was replaced");
-            if (!Move(from, to, WriteThrough, out var e)) throw new IOException("could not give the backup its final name: " + new Win32Exception(e).Message);
+            if (File.Exists(to)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.durable.file_named_already_exists_nothing_was", "file", Path.GetFileName(to)));
+            if (!Move(from, to, WriteThrough, out var e)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.durable.could_not_give_the_backup_its", "error", new Win32Exception(e).Message));
         }
 
         public static void Flush(FileStream f) { f.Flush(true); }

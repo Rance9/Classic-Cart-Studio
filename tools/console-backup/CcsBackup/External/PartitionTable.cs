@@ -24,8 +24,8 @@ namespace CcsBackup.External
         public bool Browsable => Problem == null && (FileSystem == "FAT12" || FileSystem == "FAT16" || FileSystem == "FAT32" || FileSystem == "ext2" || FileSystem == "ext3" || FileSystem == "ext4");
         /// <summary>why its files are not listed, in plain words (null when they are)</summary>
         public string NotBrowsable => Browsable ? null : Problem != null ? Problem
-            : FileSystem == "exFAT" || FileSystem == "NTFS" ? "Its file system (" + FileSystem + ") is kept exactly in the image, but this version cannot list or browse the files inside an " + FileSystem + " image. To copy its files one by one, back it up with Files and Folders instead."
-            : "Its file system is not one this version recognizes; it is kept exactly in the image, but its files are not listed.";
+            : FileSystem == "exFAT" || FileSystem == "NTFS" ? global::CcsBackup.L10n.Msg.T("workbench.partition_table.its_file_system_is_kept_exactly", "file_system", FileSystem)
+            : global::CcsBackup.L10n.Msg.T("workbench.partition_table.its_file_system_is_not_one");
         public JObj ToJson() => new JObj { { "number", (long)Number }, { "offset", Offset }, { "length", Length }, { "scheme", Scheme }, { "type", Type }, { "file_system", FileSystem }, { "label", Label }, { "serial", Serial }, { "browsable", Browsable }, { "not_browsable", NotBrowsable } };
     }
 
@@ -55,14 +55,14 @@ namespace CcsBackup.External
         {
             var d = new DriveLayout { Bytes = s.Length };
             var mbr = At(s, 0, Sector);
-            if (mbr == null) { d.Notes.Add("The drive is shorter than one sector."); return d; }
+            if (mbr == null) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.drive_is_shorter_than_one_sector")); return d; }
             // a file system in the first sector, with no partition table
             var whole = Detect(s, 0, s.Length);
             if (whole.FileSystem != null && whole.FileSystem != "unknown" && (whole.FileSystem.StartsWith("ext", StringComparison.Ordinal) || IsBootSector(mbr)))
-            { d.Scheme = "none"; whole.Number = 1; whole.Scheme = "none"; whole.Type = "whole drive"; d.Parts.Add(whole); d.Signature = "none:" + whole.Serial; return d; }
+            { d.Scheme = "none"; whole.Number = 1; whole.Scheme = "none"; whole.Type = global::CcsBackup.L10n.Msg.T("workbench.partition_table.whole_drive"); d.Parts.Add(whole); d.Signature = "none:" + whole.Serial; return d; }
             var gpt = At(s, Sector, Sector);
             if (gpt != null && Encoding.ASCII.GetString(gpt, 0, 8) == "EFI PART") { Gpt(s, gpt, d); return d; }
-            if (mbr[510] != 0x55 || mbr[511] != 0xAA) { d.Notes.Add("No partition table and no file system this version recognizes was found at the start of the drive."); return d; }
+            if (mbr[510] != 0x55 || mbr[511] != 0xAA) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.no_partition_table_and_no_file")); return d; }
             d.Scheme = "mbr"; d.Signature = "mbr:" + U32(mbr, 440).ToString("X8", CultureInfo.InvariantCulture);
             int n = 0;
             for (int i = 0; i < 4; i++)
@@ -81,23 +81,23 @@ namespace CcsBackup.External
             for (int k = 0; k < 128; k++)
             {
                 var b = At(s, ebr * Sector, Sector);
-                if (b == null || b[510] != 0x55 || b[511] != 0xAA) { d.Notes.Add("A logical partition's table is damaged or outside the drive; the logical partitions after it are not listed."); return; }
+                if (b == null || b[510] != 0x55 || b[511] != 0xAA) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.logical_partition_s_table_is_damaged")); return; }
                 byte type = b[446 + 4]; long lba = U32(b, 446 + 8), count = U32(b, 446 + 12);
                 if (type != 0 && count != 0) Add(s, d, ++n, "mbr-logical", "0x" + type.ToString("X2", CultureInfo.InvariantCulture), (ebr + lba) * Sector, count * Sector);
                 long next = U32(b, 462 + 8); if (b[462 + 4] == 0 || next == 0) return;
-                long nx = extStart + next; if (nx <= ebr) { d.Notes.Add("A logical partition chain points backwards; it is not followed further."); return; }
+                long nx = extStart + next; if (nx <= ebr) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.logical_partition_chain_points_backwards_it")); return; }
                 ebr = nx;
             }
-            d.Notes.Add("More than 128 logical partitions; the rest are not listed.");
+            d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.more_than_128_logical_partitions_the"));
         }
 
         static void Gpt(Stream s, byte[] h, DriveLayout d)
         {
             d.Scheme = "gpt"; d.Signature = "gpt:" + Guid(h, 56);
             long table = U64(h, 72); uint count = U32(h, 80), size = U32(h, 84);
-            if (count == 0 || count > 256 || size < 128 || size > 1024 || table < 2) { d.Notes.Add("The GPT header's partition list is not one this version reads (" + count + " entries of " + size + " bytes)."); return; }
+            if (count == 0 || count > 256 || size < 128 || size > 1024 || table < 2) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.gpt_header_s_partition_list_is", "count", count.ToString(), "size", size.ToString())); return; }
             var t = At(s, table * Sector, (int)(count * size));
-            if (t == null) { d.Notes.Add("The GPT partition list lies outside the drive."); return; }
+            if (t == null) { d.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.partition_table.gpt_partition_list_lies_outside_the")); return; }
             int n = 0;
             for (int i = 0; i < count; i++)
             {
@@ -113,7 +113,7 @@ namespace CcsBackup.External
         static PartitionInfo Add(Stream s, DriveLayout d, int n, string scheme, string type, long off, long len)
         {
             PartitionInfo p;
-            if (off <= 0 || len <= 0 || off + len > s.Length) p = new PartitionInfo { Problem = "Its place in the partition table lies outside the drive (from byte " + Words.N(off) + ", " + Words.N(len) + " bytes), so it is not read." };
+            if (off <= 0 || len <= 0 || off + len > s.Length) p = new PartitionInfo { Problem = global::CcsBackup.L10n.Msg.T("workbench.partition_table.its_place_in_the_partition_table", "byte", Words.N(off), "bytes", Words.N(len)) };
             else p = Detect(s, off, len);
             p.Number = n; p.Scheme = scheme; p.Type = type; p.Offset = off; p.Length = len;
             if (p.FileSystem == null) p.FileSystem = "unknown";
@@ -127,7 +127,7 @@ namespace CcsBackup.External
         {
             var p = new PartitionInfo { Offset = off, Length = len };
             var b = At(s, off, Sector);
-            if (b == null) { p.Problem = "It could not be read."; return p; }
+            if (b == null) { p.Problem = global::CcsBackup.L10n.Msg.T("workbench.partition_table.it_could_not_be_read"); return p; }
             var oem = Encoding.ASCII.GetString(b, 3, 8);
             if (oem == "EXFAT   ") { p.FileSystem = "exFAT"; p.Serial = U32(b, 100).ToString("X8", CultureInfo.InvariantCulture); return p; }
             if (oem == "NTFS    ") { p.FileSystem = "NTFS"; p.Serial = U64(b, 0x48).ToString("X16", CultureInfo.InvariantCulture); return p; }

@@ -9,6 +9,7 @@ The music itself (tools/publish/assets/home-music/music.json records its identit
   native  ccs-home-theme.wav   PCM, 16-bit, 48,000 Hz, stereo: the Windows game window's HOME and the console's HOME package
   browser brand/home/music/ccs-home-theme-<hash>.m4a: the song's original AAC stream, copied (the website and the app's Preview)"""
 import json, os
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from common import FROZEN, APP_ROOT, PROJECT, data_path
 
 SCHEMA = "ccs-home-music/1"
@@ -56,7 +57,7 @@ def get() -> dict:
 
 def save(value: str) -> dict:
     """save the person's choice (written to a temporary file, then renamed into place); {"ok": False, "error": ...} when it cannot be written"""
-    if value not in ("on", "off"): return {"ok": False, "error": "HOME Music is On or Off."}
+    if value not in ("on", "off"): return {"ok": False, "error": T("studio.home_music.home_music_off")}
     p = pref_path(); tmp = p + ".tmp"
     try:
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -65,5 +66,5 @@ def save(value: str) -> dict:
     except OSError as e:
         try: os.remove(tmp)
         except OSError: pass
-        return {"ok": False, "error": f"The HOME Music choice could not be saved on this computer ({e.strerror or e})."}
+        return {"ok": False, "error": T("studio.home_music.home_music_choice_could_not_saved", error=e.strerror or e)}
     return {"ok": True, "music": value, "source": "saved"}

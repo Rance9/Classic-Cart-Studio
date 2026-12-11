@@ -155,7 +155,7 @@ namespace CcsBackup.Driver
             byte[] sha1; using (var h = SHA1.Create()) sha1 = h.ComputeHash(File.ReadAllBytes(inf));
             Draft(draft, sha1);
             var unsigned = new SignedCms(); unsigned.Decode(File.ReadAllBytes(draft));
-            if (unsigned.ContentInfo.ContentType.Value != CtlOid) throw new InvalidDataException("Windows' catalog functions did not make a catalog");
+            if (unsigned.ContentInfo.ContentType.Value != CtlOid) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_catalog_functions_did_not_make"));
             var cms = new SignedCms(new ContentInfo(unsigned.ContentInfo.ContentType, unsigned.ContentInfo.Content), false);
             var s = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, signer.Certificate) { DigestAlgorithm = new Oid(Sha256Oid), IncludeOption = X509IncludeOption.EndCertOnly };
             s.SignedAttributes.Add(new AsnEncodedData(new Oid(SpcSpOpusInfo), new byte[] { 0x30, 0x00 }));
@@ -174,22 +174,22 @@ namespace CcsBackup.Driver
             IntPtr H(byte[] b) { var p = Marshal.AllocHGlobal(b.Length); Marshal.Copy(b, 0, p, b.Length); mem.Add(p); return p; }
             IntPtr A(string s) { var p = Marshal.StringToHGlobalAnsi(s); mem.Add(p); return p; }
             var cat = CryptCATOpen(path, CRYPTCAT_OPEN_CREATENEW, IntPtr.Zero, 0, 0);
-            if (cat == IntPtr.Zero || cat == new IntPtr(-1)) throw new IOException("Windows could not create the catalog (error " + Marshal.GetLastWin32Error() + ")");
+            if (cat == IntPtr.Zero || cat == new IntPtr(-1)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_could_not_create_the_catalog", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString()));
             try
             {
                 const uint attr = CRYPTCAT_ATTR_AUTHENTICATED | CRYPTCAT_ATTR_NAMEASCII | CRYPTCAT_ATTR_DATAASCII;
                 var hw = W(PinnedDriver.HardwareId.ToLowerInvariant()); var os = W(CcsDriver.OsList);
                 if (CryptCATPutCatAttrInfo(cat, "HWID1", attr, (uint)hw.Length, hw) == IntPtr.Zero || CryptCATPutCatAttrInfo(cat, "OS", attr, (uint)os.Length, os) == IntPtr.Zero)
-                    throw new IOException("Windows could not write the catalog's attributes (error " + Marshal.GetLastWin32Error() + ")");
+                    throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_could_not_write_the_catalog", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString()));
                 var ind = new SIP_INDIRECT_DATA { DataOid = A(SpcCabDataOid), DataValue = new BLOB { cb = ObsoleteLink.Length, pb = H(ObsoleteLink) }, DigestOid = A(Sha1Oid), Digest = new BLOB { cb = sha1.Length, pb = H(sha1) } };
                 var pind = Marshal.AllocHGlobal(Marshal.SizeOf(ind)); mem.Add(pind); Marshal.StructureToPtr(ind, pind, false);
                 var flat = FlatFileSip;
                 var m = CryptCATPutMemberInfo(cat, null, string.Concat(sha1.Select(x => x.ToString("X2"))), ref flat, 0x200, (uint)Marshal.SizeOf(ind), pind);
-                if (m == IntPtr.Zero) throw new IOException("Windows could not add the INF to the catalog (error " + Marshal.GetLastWin32Error() + ")");
+                if (m == IntPtr.Zero) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_could_not_add_the_inf", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString()));
                 var fn = W(CcsDriver.InfName.ToLowerInvariant()); var oa = W(CcsDriver.OsAttr);
                 if (CryptCATPutAttrInfo(cat, m, "File", attr, (uint)fn.Length, fn) == IntPtr.Zero || CryptCATPutAttrInfo(cat, m, "OSAttr", attr, (uint)oa.Length, oa) == IntPtr.Zero)
-                    throw new IOException("Windows could not write the INF's catalog attributes (error " + Marshal.GetLastWin32Error() + ")");
-                if (!CryptCATPersistStore(cat)) throw new IOException("Windows could not save the catalog (error " + Marshal.GetLastWin32Error() + ")");
+                    throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_could_not_write_the_inf", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString()));
+                if (!CryptCATPersistStore(cat)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_could_not_save_the_catalog", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString()));
             }
             finally { CryptCATClose(cat); foreach (var p in mem) Marshal.FreeHGlobal(p); }
         }
@@ -201,29 +201,29 @@ namespace CcsBackup.Driver
             var r = new CatalogCheck();
             byte[] infBytes, catBytes;
             try { infBytes = File.ReadAllBytes(infPath); catBytes = File.ReadAllBytes(catPath); }
-            catch (Exception ex) { r.Problems.Add("the package files cannot be read: " + ex.Message); return r; }
+            catch (Exception ex) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.package_files_cannot_be_read", "error", ex.Message)); return r; }
             string tag; using (var h = SHA1.Create()) tag = string.Concat(h.ComputeHash(infBytes).Select(x => x.ToString("X2")));
             try
             {
                 var cms = new SignedCms(); cms.Decode(catBytes);
-                if (cms.ContentInfo.ContentType.Value != CtlOid) r.Problems.Add("the catalog's content is not a certificate trust list (" + cms.ContentInfo.ContentType.Value + ")");
+                if (cms.ContentInfo.ContentType.Value != CtlOid) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_s_content_is_not_a", "content_type", cms.ContentInfo.ContentType.Value));
                 r.Signers = cms.SignerInfos.Count;
-                if (r.Signers != 1) r.Problems.Add("the catalog has " + r.Signers + " signers, not one");
+                if (r.Signers != 1) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_has_signers_not_one", "signers", r.Signers.ToString()));
                 else
                 {
                     var si = cms.SignerInfos[0];
                     r.DigestAlgorithm = si.DigestAlgorithm.Value;
-                    if (si.DigestAlgorithm.Value != Sha256Oid) r.Problems.Add("the catalog is not signed with SHA-256");
-                    try { cms.CheckSignature(true); } catch (CryptographicException ex) { r.Problems.Add("the catalog's signature does not verify: " + ex.Message); }
+                    if (si.DigestAlgorithm.Value != Sha256Oid) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_is_not_signed_with_sha"));
+                    try { cms.CheckSignature(true); } catch (CryptographicException ex) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_s_signature_does_not_verify", "error", ex.Message)); }
                     r.SignerThumbprint = si.Certificate == null ? null : UsbId.NormThumbprint(si.Certificate.Thumbprint);
                     r.SignerSubject = si.Certificate?.Subject;
-                    if (si.Certificate == null) r.Problems.Add("the catalog does not carry its signer's certificate");
+                    if (si.Certificate == null) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_does_not_carry_its_signer"));
                 }
             }
-            catch (CryptographicException ex) { r.Problems.Add("the catalog is not a signed message: " + ex.Message); return r; }
+            catch (CryptographicException ex) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_is_not_a_signed_message", "error", ex.Message)); return r; }
 
             var cat = CryptCATOpen(catPath, CRYPTCAT_OPEN_EXISTING, IntPtr.Zero, 0, 0);
-            if (cat == IntPtr.Zero || cat == new IntPtr(-1)) { r.Problems.Add("Windows' catalog reader cannot open it (error " + Marshal.GetLastWin32Error() + ")"); return r; }
+            if (cat == IntPtr.Zero || cat == new IntPtr(-1)) { r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.windows_catalog_reader_cannot_open_it", "get_last_win32_error", (Marshal.GetLastWin32Error()).ToString())); return r; }
             try
             {
                 for (var pa = CryptCATEnumerateCatAttr(cat, IntPtr.Zero); pa != IntPtr.Zero; pa = CryptCATEnumerateCatAttr(cat, pa)) { var a = Marshal.PtrToStructure<CRYPTCATATTRIBUTE>(pa); r.CatalogAttributes[Marshal.PtrToStringUni(a.Tag) ?? ""] = Value(a); }
@@ -232,22 +232,22 @@ namespace CcsBackup.Driver
                     r.Members++;
                     var m = Marshal.PtrToStructure<CRYPTCATMEMBER>(pm);
                     r.MemberTag = Marshal.PtrToStringUni(m.Tag);
-                    if (m.SubjectType != FlatFileSip) r.Problems.Add("the INF's catalog entry is not of the flat-file type");
+                    if (m.SubjectType != FlatFileSip) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.inf_s_catalog_entry_is_not"));
                     if (m.IndirectData != IntPtr.Zero)
                     {
                         var ind = Marshal.PtrToStructure<SIP_INDIRECT_DATA>(m.IndirectData);
                         var d = new byte[ind.Digest.cb]; if (ind.Digest.cb > 0 && ind.Digest.cb <= 64) Marshal.Copy(ind.Digest.pb, d, 0, d.Length);
-                        if (string.Concat(d.Select(x => x.ToString("X2"))) != tag) r.Problems.Add("the catalog entry's digest is not the INF's SHA-1");
-                        if (Marshal.PtrToStringAnsi(ind.DigestOid) != Sha1Oid) r.Problems.Add("the catalog entry's digest is not SHA-1");
+                        if (string.Concat(d.Select(x => x.ToString("X2"))) != tag) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_entry_s_digest_is_not"));
+                        if (Marshal.PtrToStringAnsi(ind.DigestOid) != Sha1Oid) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_entry_s_digest_is_not_sha_1"));
                     }
-                    else r.Problems.Add("the catalog entry has no digest");
+                    else r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_entry_has_no_digest"));
                     for (var pa = CryptCATEnumerateAttr(cat, pm, IntPtr.Zero); pa != IntPtr.Zero; pa = CryptCATEnumerateAttr(cat, pm, pa)) { var a = Marshal.PtrToStructure<CRYPTCATATTRIBUTE>(pa); r.MemberAttributes[Marshal.PtrToStringUni(a.Tag) ?? ""] = Value(a); }
                 }
             }
             finally { CryptCATClose(cat); }
-            if (r.Members != 1) r.Problems.Add("the catalog has " + r.Members + " entries, not one");
-            if (r.MemberTag != tag) r.Problems.Add("the catalog does not list the INF's hash (" + tag + ")");
-            if (!r.MemberAttributes.TryGetValue("File", out var file) || !PinnedDriver.Eq(file, Path.GetFileName(infPath))) r.Problems.Add("the catalog entry does not name the INF");
+            if (r.Members != 1) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_has_entries_not_one", "members", r.Members.ToString()));
+            if (r.MemberTag != tag) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_does_not_list_the_inf", "tag", tag));
+            if (!r.MemberAttributes.TryGetValue("File", out var file) || !PinnedDriver.Eq(file, Path.GetFileName(infPath))) r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_package.catalog_entry_does_not_name_the"));
             return r;
         }
 

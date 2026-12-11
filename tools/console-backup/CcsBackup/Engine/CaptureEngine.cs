@@ -62,7 +62,7 @@ namespace CcsBackup.Engine
         /// <summary>the product version this engine was built as (the build's -p:Version, the repository's VERSION in release builds), as
         /// export records and the window's About show it; never a fixed number of its own</summary>
         public static string Version => typeof(EngineInfo).Assembly.GetName().Version.ToString(3);
-        public static string Engine => "CcsBackup " + typeof(EngineInfo).Assembly.GetName().Version;
+        public static string Engine => global::CcsBackup.L10n.Msg.T("workbench.capture_engine.ccsbackup", "typeof", typeof(EngineInfo).Assembly.GetName().Version);
     }
 
     public sealed class BackupOutcome
@@ -91,7 +91,7 @@ namespace CcsBackup.Engine
             var damaged = new List<object>();
             var o = new BackupOutcome { Simulated = con.Simulated };
             var started = DateTime.Now;
-            ctx.Say("identify", "Checking the console...");
+            ctx.Say("identify", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_console"));
             ConsoleIdentity id; List<PartitionEntry> parts;
             try { id = con.Identify(); parts = Support.CheckForBackup(id, ctx.RecoveryImageId); }
             catch (ConsoleRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return o; }
@@ -99,22 +99,22 @@ namespace CcsBackup.Engine
             ctx.Identified?.Invoke(id);   // the window shows the console now, before anything is read
             var s = ctx.Settings; long need = EstimateBytes(parts);
             try { Directory.CreateDirectory(s.PrimaryFolder); }
-            catch (Exception ex) { o.State = "refused"; o.Problem = "The backup folder could not be created (" + ex.Message + "). Choose another folder."; return o; }
+            catch (Exception ex) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_folder_could_not_be_created", "error", ex.Message); return o; }
             long free = Durable.FreeBytes(s.PrimaryFolder);
-            if (free >= 0 && free < need) { o.State = "refused"; o.Problem = "There is not enough free space in the backup folder: about " + Units.Gb(need) + " is needed and " + Units.Gb(free) + " is free. Nothing was read."; return o; }
+            if (free >= 0 && free < need) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.there_is_not_enough_free_space", "size", Units.Gb(need), "size_2", Units.Gb(free)); return o; }
             bool second = !string.IsNullOrEmpty(s.ArchiveFolder);
             if (second)
             {
-                try { Directory.CreateDirectory(s.ArchiveFolder); } catch (Exception ex) { o.State = "refused"; o.Problem = "The second-copy folder could not be created (" + ex.Message + "). Choose another folder, or turn the second copy off."; return o; }
+                try { Directory.CreateDirectory(s.ArchiveFolder); } catch (Exception ex) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.second_copy_folder_could_not_be", "error", ex.Message); return o; }
                 long f2 = Durable.FreeBytes(s.ArchiveFolder);
                 bool sameVol = Durable.VolumeId(s.ArchiveFolder) == Durable.VolumeId(s.PrimaryFolder);
-                if (f2 >= 0 && f2 < (sameVol ? need * 2 : need)) { o.State = "refused"; o.Problem = "There is not enough free space for the second copy: about " + Units.Gb(sameVol ? need * 2 : need) + " is needed and " + Units.Gb(f2) + " is free. Nothing was read."; return o; }
+                if (f2 >= 0 && f2 < (sameVol ? need * 2 : need)) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.there_is_not_enough_free_space_for_the", "size", Units.Gb(sameVol ? need * 2 : need), "size_2", Units.Gb(f2)); return o; }
             }
             var stem = BackupFormat.FileStem(started, id.ShortTag, con.Simulated, id.Model);
             if (ctx.NameBackup != null)
             {   // Back Up Console's backup name: asked in this same session, before anything is read (the console waits in its memory program)
                 var answer = ctx.NameBackup(id, stem);
-                if (answer == null || answer.Stop != null || ctx.Cancelled()) { o.State = "canceled"; o.Problem = answer?.Stop ?? "Canceled before anything was read. Nothing on the console changed, and no backup file was made."; return o; }
+                if (answer == null || answer.Stop != null || ctx.Cancelled()) { o.State = "canceled"; o.Problem = answer?.Stop ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.canceled_before_anything_was_read_nothing"); return o; }
                 if (answer.Name != null) stem = BackupNames.Stem(answer.Name, con.Simulated, s.PrimaryFolder) ?? stem;
                 started = DateTime.Now;   // the backup starts now, after the person's answer
             }
@@ -131,7 +131,7 @@ namespace CcsBackup.Engine
                     catch (IOException) when (tries < 20 && File.Exists(o.PartialPath)) { }
                 }
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { o.State = "refused"; o.Problem = "The backup folder cannot be written (" + ex.Message + "). Choose another folder. Nothing was read."; o.PartialPath = null; return o; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_folder_cannot_be_written_choose", "error", ex.Message); o.PartialPath = null; return o; }
             var finalPath = o.PartialPath.Substring(0, o.PartialPath.Length - ".partial".Length);
             Record rec;
             try
@@ -141,7 +141,7 @@ namespace CcsBackup.Engine
             catch (Exception ex)
             {   // nothing was read: the empty file made just now to take the name goes again
                 reserved.Dispose(); try { File.Delete(o.PartialPath); } catch (Exception) { } o.PartialPath = null;
-                o.State = "refused"; o.Problem = "The backup folder cannot be written (" + ex.Message + "). Choose another folder. Nothing was read."; return o;
+                o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_folder_cannot_be_written_choose", "error", ex.Message); return o;
             }
             o.RecordFile = rec.File;
             rec.State("reading"); ctx.At("record-started");
@@ -194,10 +194,10 @@ namespace CcsBackup.Engine
                         var res = z.Add(name, t == "parttable", st =>
                         {
                             Stream sink = keep == null ? st : new TeeStream(st, keep);
-                            rr = con.Read(t, sink, exp, n => ctx.Say("read", "Reading " + label + "...", before + n, totalBytes), ctx.Cancelled);
+                            rr = con.Read(t, sink, exp, n => ctx.Say("read", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.reading", "label", label), before + n, totalBytes), ctx.Cancelled);
                             if (!rr.Ok) throw new CaptureException(rr.Problem);
                         }, false, null, ctx.Cancelled);
-                        if (res.sha256 != rr.Sha256) throw new CaptureException("the PC's two checks of " + t + " disagree");
+                        if (res.sha256 != rr.Sha256) throw new CaptureException(global::CcsBackup.L10n.Msg.T("workbench.capture_engine.pc_s_two_checks_of_disagree", "value", t));
                         doneBytes += rr.Bytes;
                         expected[name] = res.sha256;
                         memberRows.Add(new JObj { { "path", name }, { "role", role }, { "target", t }, { "size", rr.Bytes }, { "sha256", res.sha256 }, { "md5", res.md5 }, { "console_md5", rr.ConsoleMd5 }, { "console_bytes", rr.ConsoleBytes }, { "source", Units.SourceText(t) } });
@@ -214,10 +214,10 @@ namespace CcsBackup.Engine
                         var src = cls.OriginalSource == "active" ? active : slot68;
                         var res = z.Add(BackupFormat.OriginalKernelName, false, st => st.Write(src, 0, src.Length));
                         expected[BackupFormat.OriginalKernelName] = res.sha256;
-                        memberRows.Add(new JObj { { "path", BackupFormat.OriginalKernelName }, { "role", "recovery" }, { "target", cls.OriginalSource == "active" ? "boot2" : "boot2-68" }, { "size", (long)src.Length }, { "sha256", res.sha256 }, { "md5", res.md5 }, { "source", "the genuine original Nintendo kernel: the same bytes as " + (cls.OriginalSource == "active" ? "restore/boot2-active.img" : "restore/boot2-slot68.img") + " (" + cls.OriginalRelease + ")" } });
+                        memberRows.Add(new JObj { { "path", BackupFormat.OriginalKernelName }, { "role", "recovery" }, { "target", cls.OriginalSource == "active" ? "boot2" : "boot2-68" }, { "size", (long)src.Length }, { "sha256", res.sha256 }, { "md5", res.md5 }, { "source", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.genuine_original_nintendo_kernel_the_same", "original_source", (cls.OriginalSource == "active" ? "yes" : "no"), "original_release", cls.OriginalRelease) } });
                     }
                     fs.Flush();
-                    ctx.Say("check", "Checking what was read...");
+                    ctx.Say("check", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.checking_what_was_read"));
                     using (var rd = new FileStream(o.PartialPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                     {
                         var pe = z.Entries.First(e => e.Name == "reference/nand-physical.bin");
@@ -229,20 +229,20 @@ namespace CcsBackup.Engine
                         if (dataDev != null)
                         {
                             var de = z.Entries.First(e => e.Name == "restore/" + dataDev + ".img");
-                            ctx.Say("check", "Listing the files on the console's data storage...");
+                            ctx.Say("check", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.listing_the_files_on_the_console"));
                             inv = Inventory.Build(new SubStream(rd, de.DataOffset, de.Size), dataDev, ctx.Cancelled);
                             if (inv.Problem == null)
                             {
                                 export = TryExport(z, rd, de, expected, memberRows, ctx);
                             }
-                            else export = new JObj { { "status", "unavailable" }, { "reason", "The data storage could not be read as a file system on the PC (" + inv.Problem + "); its exact image is still in the backup." } };
+                            else export = new JObj { { "status", "unavailable" }, { "reason", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.data_storage_could_not_be_read", "problem", inv.Problem) } };
                         }
                     }
                     if (inv != null)
                     {
                         var ir = z.Add(BackupFormat.InventoryName, true, st => { var b = Json.Bytes(inv.Document); st.Write(b, 0, b.Length); });
                         expected[BackupFormat.InventoryName] = ir.sha256;
-                        memberRows.Add(new JObj { { "path", BackupFormat.InventoryName }, { "role", "inventory" }, { "size", ir.info.Size }, { "sha256", ir.sha256 }, { "md5", ir.md5 }, { "source", "the data storage's file list, read on the PC from the captured image" } });
+                        memberRows.Add(new JObj { { "path", BackupFormat.InventoryName }, { "role", "inventory" }, { "size", ir.info.Size }, { "sha256", ir.sha256 }, { "md5", ir.md5 }, { "source", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.data_storage_s_file_list_read") } });
                     }
                     var completed = DateTime.UtcNow;
                     var man = Manifest(o, ctx, con, id, parts, cls, rel, inv, export, memberRows, started, completed, damaged);
@@ -257,11 +257,11 @@ namespace CcsBackup.Engine
                         var cmap = RepairMap.Build("chunk-map", mj, z, z.Entries.Where(e => e != desc), hashes).Bytes();
                         var cr = z.Add(BackupFormat.ChunkMapName, true, st => st.Write(cmap, 0, cmap.Length));
                         expected[BackupFormat.ChunkMapName] = cr.sha256; hashes[BackupFormat.ChunkMapName] = (cr.sha256, cr.md5);
-                        memberRows.Add(new JObj { { "path", BackupFormat.ChunkMapName }, { "role", "repair" }, { "size", cr.info.Size }, { "sha256", cr.sha256 }, { "md5", cr.md5 }, { "source", "a second copy of the checksums of every 1,048,576-byte piece of the members before it, so a copy damaged at its start can still be checked and repaired piece by piece" } });
+                        memberRows.Add(new JObj { { "path", BackupFormat.ChunkMapName }, { "role", "repair" }, { "size", cr.info.Size }, { "sha256", cr.sha256 }, { "md5", cr.md5 }, { "source", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.second_copy_of_the_checksums_of") } });
                         var dmap = RepairMap.Build("descriptor", mj, z, z.Entries.Where(e => e != desc), hashes).Bytes(RepairMap.DescriptorReserve);
                         var dr = z.Fill(desc, dmap);
                         expected[BackupFormat.DescriptorName] = dr.sha256;
-                        memberRows.Insert(0, new JObj { { "path", BackupFormat.DescriptorName }, { "role", "repair" }, { "size", (long)dmap.Length }, { "sha256", dr.sha256 }, { "md5", dr.md5 }, { "source", "an early copy of this member list with every member's place, header and piece checksums, first in the file so a copy damaged at its end can still be identified and repaired" } });
+                        memberRows.Insert(0, new JObj { { "path", BackupFormat.DescriptorName }, { "role", "repair" }, { "size", (long)dmap.Length }, { "sha256", dr.sha256 }, { "md5", dr.md5 }, { "source", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.early_copy_of_this_member_list") } });
                     }
                     man.Set("members", memberRows.ToList());
                     z.Add(BackupFormat.ManifestName, true, st => { var b = Json.Bytes(man); st.Write(b, 0, b.Length); });
@@ -272,18 +272,18 @@ namespace CcsBackup.Engine
                 }
                 rec.State("checking"); ctx.At("captured");
             }
-            catch (OperationCanceledException) { rec.State("canceled", "Canceled while reading the console. Nothing was written to the console."); o.State = "canceled"; o.Problem = rec.Data["problem"] as string; return o; }
-            catch (CaptureException ex) { rec.State("stopped", ex.Message); o.State = "stopped"; o.Problem = "The backup stopped: " + ex.Message + ". Nothing was written to the console; the unfinished file is marked Incomplete."; return o; }
+            catch (OperationCanceledException) { rec.State("canceled", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.canceled_while_reading_the_console_nothing")); o.State = "canceled"; o.Problem = rec.Data["problem"] as string; return o; }
+            catch (CaptureException ex) { rec.State("stopped", ex.Message); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_stopped_nothing_was_written_to", "error", ex.Message); return o; }
             catch (Exception ex) when (ex is IOException || ex is CcsWorker.Shell.ShellException || ex is UnauthorizedAccessException)
-            { rec.State("stopped", ex.Message); o.State = "stopped"; o.Problem = "The backup stopped: " + ex.Message + ". Nothing was written to the console; the unfinished file is marked Incomplete."; return o; }
+            { rec.State("stopped", ex.Message); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_stopped_nothing_was_written_to", "error", ex.Message); return o; }
 
             // 4. the closed file, verified from scratch
-            ctx.Say("verify", "Verifying the backup file...");
+            ctx.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.verifying_the_backup_file"));
             Verification v;
-            try { v = Verifier.VerifyFile(o.PartialPath, expected, ctx.Cancelled, (d, t) => ctx.Say("verify", "Verifying the backup file...", d, t)); }
-            catch (OperationCanceledException) { rec.State("canceled", "Canceled while the backup file was being checked; it is not verified."); o.State = "canceled"; o.Problem = rec.Data["problem"] as string; return o; }
+            try { v = Verifier.VerifyFile(o.PartialPath, expected, ctx.Cancelled, (d, t) => ctx.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.verifying_the_backup_file"), d, t)); }
+            catch (OperationCanceledException) { rec.State("canceled", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.canceled_while_the_backup_file_was")); o.State = "canceled"; o.Problem = rec.Data["problem"] as string; return o; }
             o.Verification = v;
-            if (!v.Ok) { rec.State("damaged", string.Join(" ", v.Problems)); o.State = "damaged"; o.Problem = "The backup file did not pass its check: " + v.Problems[0]; return o; }
+            if (!v.Ok) { rec.State("damaged", string.Join(" ", v.Problems)); o.State = "damaged"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_file_did_not_pass_its", "problems", v.Problems[0]); return o; }
             rec.Set("primary", new JObj { { "partial", o.PartialPath }, { "final", finalPath }, { "sha256", v.ArchiveSha256 }, { "bytes", v.Bytes }, { "verified_utc", Record.Now() } })
                .Set("restore_ready", v.RestoreReady).Set("recovery_baseline", v.RecoveryBaseline);
             rec.State("checked"); ctx.At("checked");
@@ -294,20 +294,20 @@ namespace CcsBackup.Engine
             var prim = (JObj)rec.Data["primary"]; prim.Set("mtime_utc", File.GetLastWriteTimeUtc(finalPath).ToString("o", CultureInfo.InvariantCulture));
             rec.State("published"); ctx.At("published");
             // 6. the second copy
-            if (!second) { rec.Set("archive", null).State("complete-one-copy", "No second copy is set up."); o.State = "complete-one-copy"; o.CopyProblem = "No second copy is set up."; ctx.At("complete"); return Done(o, con); }
+            if (!second) { rec.Set("archive", null).State("complete-one-copy", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.no_second_copy_is_set_up")); o.State = "complete-one-copy"; o.CopyProblem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.no_second_copy_is_set_up"); ctx.At("complete"); return Done(o, con); }
             var copyPartial = Unique(s.ArchiveFolder, Path.GetFileNameWithoutExtension(finalPath), BackupFormat.Partial);
             var copyFinal = copyPartial.Substring(0, copyPartial.Length - ".partial".Length);
             rec.Set("archive", new JObj { { "partial", copyPartial } }).State("copying");   // recorded before it exists: an unfinished copy always belongs to this backup
             try
             {
-                ctx.Say("copy", "Making the second copy...");
+                ctx.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.making_the_second_copy"));
                 using (var src = new FileStream(finalPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan))
                 using (var dst = Durable.CreateNew(copyPartial))
-                { Streams.Copy(src, new ProgressSink(ctx.Wrap("copy", dst), n => ctx.Say("copy", "Making the second copy...", n, v.Bytes), ctx.Cancelled), -1, ctx.Cancelled); Durable.Flush(dst); }
+                { Streams.Copy(src, new ProgressSink(ctx.Wrap("copy", dst), n => ctx.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.making_the_second_copy"), n, v.Bytes), ctx.Cancelled), -1, ctx.Cancelled); Durable.Flush(dst); }
                 ctx.At("copy-written");
-                ctx.Say("copy", "Checking the second copy...");
+                ctx.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.checking_the_second_copy"));
                 var h = Durable.HashFile(copyPartial, ctx.Cancelled);
-                if (h.sha256 != v.ArchiveSha256 || h.bytes != v.Bytes) throw new IOException("the second copy does not match the first when read back");
+                if (h.sha256 != v.ArchiveSha256 || h.bytes != v.Bytes) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.capture_engine.second_copy_does_not_match_the"));
                 ctx.At("copy-checked");
                 Durable.Publish(copyPartial, copyFinal);
                 o.ArchivePath = copyFinal; o.TwoCopies = true; var drive = Repair.Drives.Compare(s.ArchiveFolder, s.PrimaryFolder, out _);   // the physical drives; the volume when they cannot be told
@@ -317,7 +317,7 @@ namespace CcsBackup.Engine
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OperationCanceledException)
             {
-                o.CopyProblem = ex is OperationCanceledException ? "The second copy was canceled." : "The second copy could not be made: " + ex.Message;
+                o.CopyProblem = ex is OperationCanceledException ? global::CcsBackup.L10n.Msg.T("workbench.capture_engine.second_copy_was_canceled") : global::CcsBackup.L10n.Msg.T("workbench.capture_engine.second_copy_could_not_be_made", "error", ex.Message);
                 rec.Set("archive", new JObj { { "partial", copyPartial }, { "problem", o.CopyProblem } }).State("complete-one-copy", o.CopyProblem);
                 o.State = "complete-one-copy";
             }
@@ -334,32 +334,32 @@ namespace CcsBackup.Engine
                 var fs = new Ext4Reader(new SubStream(rd, dataEntry.DataOffset, dataEntry.Size));
                 var plan = CcsExport.Plan(fs);
                 if (plan.Status != "included") return plan.Describe();
-                ctx.Say("check", "Packaging the console's Classic Cart Studio HOME as a .ccs file...");
+                ctx.Say("check", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.packaging_the_console_s_classic_cart"));
                 var res = z.Add(BackupFormat.ExportName, false, st => CcsExport.Write(fs, plan, st), false, null, ctx.Cancelled);
                 expected[BackupFormat.ExportName] = res.sha256;
-                rows.Add(new JObj { { "path", BackupFormat.ExportName }, { "role", "export" }, { "size", res.info.Size }, { "sha256", res.sha256 }, { "md5", res.md5 }, { "source", "a convenience copy of the console's Classic Cart Studio HOME as an ordinary .ccs package; a restore never uses it" } });
+                rows.Add(new JObj { { "path", BackupFormat.ExportName }, { "role", "export" }, { "size", res.info.Size }, { "sha256", res.sha256 }, { "md5", res.md5 }, { "source", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.convenience_copy_of_the_console_s") } });
                 return plan.Describe().Set("path", BackupFormat.ExportName).Set("size", res.info.Size);
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { return new JObj { { "status", "unavailable" }, { "reason", "The .ccs export could not be made (" + ex.Message + "); the backup itself is unaffected." } }; }
+            catch (Exception ex) { return new JObj { { "status", "unavailable" }, { "reason", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.ccs_export_could_not_be_made", "error", ex.Message) } }; }
         }
 
         static JObj Manifest(BackupOutcome o, EngineContext ctx, RecoveryConsole con, ConsoleIdentity id, List<PartitionEntry> parts, Classification cls, JObj rel, InventoryResult inv, JObj export, List<object> rows, DateTime started, DateTime completed, List<object> damaged)
         {
-            var notes = inv?.ExternalNotes ?? new List<string> { "The data storage could not be listed, so its settings for USB or SD storage are unknown." };
+            var notes = inv?.ExternalNotes ?? new List<string> { global::CcsBackup.L10n.Msg.T("workbench.capture_engine.data_storage_could_not_be_listed") };
             bool baseline = cls.OriginalKnown && (bool)rel["confirmed"] && damaged.Count == 0;
             var reasons = new List<object>();
-            if (!cls.OriginalKnown) reasons.Add("the original Nintendo kernel was not on the console");
-            if (!(bool)rel["confirmed"]) reasons.Add("the startup software could not be found in the physical NAND image");
-            if (damaged.Count > 0) reasons.Add("a startup stage was damaged when this backup was made");
+            if (!cls.OriginalKnown) reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.original_nintendo_kernel_was_not_on"));
+            if (!(bool)rel["confirmed"]) reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.startup_software_could_not_be_found"));
+            if (damaged.Count > 0) reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.startup_stage_was_damaged_when_this"));
             long kernelPhy = rows.OfType<JObj>().Where(r => (string)r["role"] == "restore" || (string)r["role"] == "recovery").Sum(r => (long)r["size"]);
             var manifest = new JObj
             {
                 { "format", BackupFormat.Format }, { "schema", BackupFormat.Schema }, { "backup_id", o.Id }, { "simulated", con.Simulated },
                 { "created_utc", started.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) },
                 { "completed_utc", completed.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) },
-                { "scope", new JObj { { "kind", "internal" }, { "label", "Internal Console Backup" }, { "text", BackupFormat.ScopeText }, { "external_storage", notes },
-                    { "not_included", new[] { "USB or SD storage connected to the console (left untouched by backup and restore)", "the console's memory (RAM) and other volatile state", "NAND wear, flash-translation tables and free-space history" } } } },
+                { "scope", new JObj { { "kind", "internal" }, { "label", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.internal_console_backup") }, { "text", BackupFormat.ScopeText }, { "external_storage", notes },
+                    { "not_included", new[] { global::CcsBackup.L10n.Msg.T("workbench.capture_engine.usb_or_sd_storage_connected_to"), global::CcsBackup.L10n.Msg.T("workbench.capture_engine.console_s_memory_ram_and_other"), global::CcsBackup.L10n.Msg.T("workbench.capture_engine.nand_wear_flash_translation_tables_and") } } } },
                 { "tool", new JObj { { "name", ctx.ToolName }, { "version", ctx.ToolVersion }, { "engine", EngineInfo.Engine }, { "entry", ctx.Entry }, { "recovery_image", new JObj { { "id", ctx.RecoveryImageId }, { "sha256", ctx.RecoveryImageSha256 } } }, { "transport", con.Kind } } },
                 { "console", new JObj { { "model", (id.Model ?? ConsoleModels.Nes).Name }, { "physical_model", (id.Model ?? ConsoleModels.Nes).Id }, { "board", id.Board }, { "region", id.Region }, { "oem_version", id.OemVersion }, { "hwid", id.Hwid }, { "tag", id.ShortTag } } },
                 { Compose.Capabilities.TargetKey, (id.Model ?? ConsoleModels.Nes).TargetJson() },   // the physical model, its software and storage layout, stated
@@ -369,9 +369,9 @@ namespace CcsBackup.Engine
                     { "original_kernel", cls.OriginalKnown }, { "original_source", cls.OriginalSource }, { "original_release", cls.OriginalRelease },
                     { "relationship_confirmed", (bool)rel["confirmed"] }, { "relationship", rel } } },
                 { "data_partition", inv == null ? null : new JObj { { "summary", inv.Summary }, { "condition", inv.Condition }, { "hakchi", inv.HakchiPresent }, { "classic_cart_studio", inv.CcsPresent } } },
-                { "export", export ?? new JObj { { "status", "none" }, { "reason", "No data storage was captured." } } },
+                { "export", export ?? new JObj { { "status", "none" }, { "reason", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.no_data_storage_was_captured") } } },
                 { "restore_ready", true }, { "recovery_baseline", baseline }, { "recovery_baseline_missing", reasons },
-                { "duplication", new JObj { { "note", "reference/nand-physical.bin holds the same storage as the restore members (and older versions of blocks): it is evidence, kept separately as required, and never written to a console. recovery/original-kernel.img repeats one restore member so the original kernel stands on its own." }, { "restore_and_recovery_bytes", kernelPhy }, { "physical_reference_bytes", Support.PhysicalBytes } } },
+                { "duplication", new JObj { { "note", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.reference_nand_physical_bin_holds_the") }, { "restore_and_recovery_bytes", kernelPhy }, { "physical_reference_bytes", Support.PhysicalBytes } } },
                 { "members", rows },
             };
             if (damaged.Count > 0) manifest.Add("damaged_components", damaged);
@@ -386,7 +386,7 @@ namespace CcsBackup.Engine
                 var p = Path.Combine(folder, name + ext); var fin = Path.Combine(folder, name + BackupFormat.Extension);
                 if (!File.Exists(p) && !File.Exists(fin)) return p;
             }
-            throw new IOException("too many backups with the same name in " + folder);
+            throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.capture_engine.too_many_backups_with_the_same", "folder", folder));
         }
 
         sealed class TeeStream : Stream
@@ -422,30 +422,31 @@ namespace CcsBackup.Engine
         /// <summary>decimal units from bytes (1 GB = 1,000,000,000 bytes), as everywhere in Classic Cart Studio; under 1,000 bytes the bytes themselves (never "0 KB")</summary>
         /// <summary>a count in words: "1 file", "3 files", "1,873 files"</summary>
         public static string Count(long n, string one, string many = null) => n.ToString("N0", CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many ?? one + "s");
-        public static string Gb(long b) => b < 1000 ? Math.Max(0, b).ToString("N0", CultureInfo.InvariantCulture) + " bytes" : b >= 1000000000 ? (b / 1e9).ToString("0.0", CultureInfo.InvariantCulture) + " GB" : b >= 1000000 ? (b / 1e6).ToString("0", CultureInfo.InvariantCulture) + " MB" : (b / 1e3).ToString("0", CultureInfo.InvariantCulture) + " KB";
+        /// <summary>a size for people in the person's language: the same shared rule as Compose.Units.Size</summary>
+        public static string Gb(long b) => global::CcsBackup.L10n.Msg.Size(global::CcsBackup.L10n.Msg.Locale, Math.Max(0, b));
         public static string TargetLabel(string t, List<PartitionEntry> parts)
         {
             switch (t)
             {
-                case "boot2": return "the startup software"; case "boot2-68": return "the spare startup slot"; case "boot0": case "boot1": return "the bootloader";
-                case "parttable": return "the storage table"; case "nand": return "the start of the storage"; case "phy": return "the whole raw storage (reference copy)";
+                case "boot2": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.startup_software"); case "boot2-68": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.spare_startup_slot"); case "boot0": case "boot1": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.bootloader");
+                case "parttable": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.storage_table"); case "nand": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.start_of_the_storage"); case "phy": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.whole_raw_storage_reference_copy");
             }
             var p = parts.FirstOrDefault(x => x.Device == t);
-            switch (p?.Label) { case "data": case "rootfs_data": return "the data storage (games, saves, settings)"; case "rootfs": return "the system storage"; case "boot": return "the boot storage"; case "private": return "the console's private storage"; case "UDISK": return "the user storage"; }
+            switch (p?.Label) { case "data": case "rootfs_data": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.data_storage_games_saves_settings"); case "rootfs": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.system_storage"); case "boot": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.boot_storage"); case "private": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.console_s_private_storage"); case "UDISK": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.user_storage"); }
             return t;
         }
         public static string SourceText(string t)
         {
             switch (t)
             {
-                case "boot2": return "sunxi-flash read_boot2 (the startup software in use)";
-                case "boot2-68": return "sunxi-flash read_boot2 68 (hakchi's spare startup slot)";
-                case "boot0": return "sunxi-flash read_boot0 (reference only)"; case "boot1": return "sunxi-flash read_boot1 (reference only)";
-                case "parttable": return "sunxi-part (the storage table as printed; reference)";
-                case "nand": return "a read of the logical device /dev/nand (reference only)";
-                case "phy": return "sntool sunxi_flash phy_read 0 (the physical NAND, reference only: it also holds older block versions)";
+                case "boot2": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sunxi_flash_read_boot2_the_startup");
+                case "boot2-68": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sunxi_flash_read_boot2_68_hakchi");
+                case "boot0": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sunxi_flash_read_boot0_reference_only"); case "boot1": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sunxi_flash_read_boot1_reference_only");
+                case "parttable": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sunxi_part_the_storage_table_as");
+                case "nand": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.read_of_the_logical_device_dev");
+                case "phy": return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.sntool_sunxi_flash_phy_read_0");
             }
-            return "a read of the logical partition /dev/" + t + " through the console's NAND driver, nothing mounted";
+            return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.read_of_the_logical_partition_dev", "value", t);
         }
     }
 }

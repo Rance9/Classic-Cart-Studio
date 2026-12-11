@@ -1,0 +1,67 @@
+{
+ "messages": {
+  "nucleus.build_home_package.adventures": {
+   "consumers": [
+    {
+     "product": "CCS Mod / CCS Nucleus console packages (built by Classic Cart Studio and CCS Console Workbench)",
+     "screen": "the minimal CCS HOME package build",
+     "source": "tools/console-nucleus/build_home_package.py",
+     "when": "HOME Designer's sample: a folder's name"
+    }
+   ],
+   "en": "Adventures",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "nucleus.build_home_package.factory_version": {
+   "consumers": [
+    {
+     "product": "CCS Mod / CCS Nucleus console packages (built by Classic Cart Studio and CCS Console Workbench)",
+     "screen": "the minimal CCS HOME package build",
+     "source": "tools/console-nucleus/build_home_package.py",
+     "when": "HOME Designer's sample: a built-in game's version label"
+    }
+   ],
+   "en": "factory version",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "nucleus.build_home_package.included_games": {
+   "consumers": [
+    {
+     "product": "CCS Mod / CCS Nucleus console packages (built by Classic Cart Studio and CCS Console Workbench)",
+     "screen": "the minimal CCS HOME package build",
+     "source": "tools/console-nucleus/build_home_package.py",
+     "when": "the minimal CCS HOME package's collection name (shown in CCS HOME on the console; written at release build)"
+    }
+   ],
+   "en": "Included Games",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "nucleus.build_home_package.sample_games": {
+   "consumers": [
+    {
+     "product": "CCS Mod / CCS Nucleus console packages (built by Classic Cart Studio and CCS Console Workbench)",
+     "screen": "the minimal CCS HOME package build",
+     "source": "tools/console-nucleus/build_home_package.py",
+     "when": "HOME Designer's sample: its collection name and label"
+    }
+   ],
+   "en": "Sample games",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "nucleus",
+ "part": "python",
+ "schema": "ccs-messages-contract/1"
+}

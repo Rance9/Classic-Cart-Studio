@@ -33,7 +33,7 @@ namespace CcsBackup.Engine
 
     public static class EarlierHome
     {
-        public const string RestoreText = "The backup made before this change keeps every removed earlier version: Console Restore can put its files back on this console.";
+        public static string RestoreText => global::CcsBackup.L10n.Msg.T("workbench.earlier_home.backup_made_before_this_change_keeps");
 
         /// <summary>CCS HOME's copies as the console reported them in this session (ccsprep mstate: each recorded copy, whether its folder
         /// is there and exactly what its record names, the copy in use before it, its size and the space it takes, its name and games)</summary>

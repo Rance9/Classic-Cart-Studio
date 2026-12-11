@@ -39,47 +39,47 @@ namespace CcsConsole.RamBoot
         public string[] Words => (Cmdline ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         /// <summary>the command line with any key it carries replaced (hakchi-key-file=base64:… holds the console's key: never shown or recorded)</summary>
         public string MaskedCmdline => string.Join(" ", Words.Select(Mask));
-        public static string Mask(string w) => w.StartsWith("hakchi-key-file=", StringComparison.Ordinal) ? "hakchi-key-file=(the console's key, not shown)" : w;
+        public static string Mask(string w) => w.StartsWith("hakchi-key-file=", StringComparison.Ordinal) ? global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.hakchi_key_file_the_console_s") : w;
 
         static uint U(byte[] b, int o) => BitConverter.ToUInt32(b, o);
 
         public static StartupImage Inspect(byte[] raw)
         {
             var s = new StartupImage();
-            if (raw == null || raw.Length < Page || Encoding.ASCII.GetString(raw, 0, 8) != "ANDROID!") { s.Problems.Add("it is not an Android boot image"); return s; }
+            if (raw == null || raw.Length < Page || Encoding.ASCII.GetString(raw, 0, 8) != "ANDROID!") { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.engine_shared.it_is_not_an_android_boot")); return s; }
             uint ks = U(raw, 8), ka = U(raw, 12), rs = U(raw, 16), ra = U(raw, 20), ss = U(raw, 24), ta = U(raw, 32), ps = U(raw, 36), ver = U(raw, 40);
             s.KernelSize = ks; s.RamdiskSize = rs; s.SecondSize = ss;
-            if (ps != Page) { s.Problems.Add("its page size (" + ps + ") is not the console's (2,048)"); return s; }
-            if (ver != 0) s.Problems.Add("it is a newer boot image version (" + ver + ") than the console's startup reads (version 0)");
-            if (ka != KernelAddr || ra != RamdiskAddr || ta != TagsAddr) s.Problems.Add("its load addresses differ from the console's startup images (kernel 0x40008000, ramdisk 0x41000000, tags 0x40000100)");
-            if (ss != 0) s.Problems.Add("it carries a second-stage loader, which the console's startup does not use");
-            if (ks == 0) { s.Problems.Add("it has no kernel"); return s; }
-            if (ks > KernelRoom) s.Problems.Add("its kernel (" + ks.ToString("N0", CultureInfo.InvariantCulture) + " bytes) would overlap the ramdisk in the console's memory (at most " + KernelRoom.ToString("N0", CultureInfo.InvariantCulture) + " bytes)");
+            if (ps != Page) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_page_size_is_not_the", "value", ps.ToString())); return s; }
+            if (ver != 0) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_is_a_newer_boot_image", "ver", ver.ToString()));
+            if (ka != KernelAddr || ra != RamdiskAddr || ta != TagsAddr) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_load_addresses_differ_from_the"));
+            if (ss != 0) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_carries_a_second_stage_loader"));
+            if (ks == 0) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.engine_shared.it_has_no_kernel")); return s; }
+            if (ks > KernelRoom) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_kernel_bytes_would_overlap_the", "bytes", ks, "kernel_room", KernelRoom));
             long Pages(long n) => (n + ps - 1) / ps;
             s.Bytes = ps * (1 + Pages(ks) + Pages(rs) + Pages(ss));
             s.Padded = (s.Bytes + Fel.sector_size - 1) / Fel.sector_size * Fel.sector_size;
-            if (s.Bytes > raw.Length) { s.Problems.Add("it is shorter than its header says (" + raw.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes, " + s.Bytes.ToString("N0", CultureInfo.InvariantCulture) + " described)"); return s; }
-            for (long i = s.Bytes; i < raw.Length; i++) if (raw[i] != 0) { s.Problems.Add("it has bytes after its last part that its header does not describe"); break; }
-            if (s.Padded > RamImage.ImageMax) s.Problems.Add("it is larger than the 32 MiB the console's memory start can take");
+            if (s.Bytes > raw.Length) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_is_shorter_than_its_header", "raw_count", raw.Length, "bytes", s.Bytes)); return s; }
+            for (long i = s.Bytes; i < raw.Length; i++) if (raw[i] != 0) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_has_bytes_after_its_last")); break; }
+            if (s.Padded > RamImage.ImageMax) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_is_larger_than_the_32"));
             int nul = Array.IndexOf(raw, (byte)0, 64, 512);
-            if (nul < 0) s.Problems.Add("its command line has no end");
+            if (nul < 0) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_command_line_has_no_end"));
             else
             {
                 s.Cmdline = Encoding.ASCII.GetString(raw, 64, nul - 64);
-                if (s.Cmdline.Any(ch => ch < 0x20 || ch > 0x7E)) s.Problems.Add("its command line is not plain text");
+                if (s.Cmdline.Any(ch => ch < 0x20 || ch > 0x7E)) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_command_line_is_not_plain"));
             }
-            for (int i = 48; i < 64; i++) if (raw[i] != 0 && (raw[i] < 0x20 || raw[i] > 0x7E)) { s.Problems.Add("its name field is not plain text"); break; }
-            for (int i = 608; i < 1632; i++) if (raw[i] != 0) { s.Problems.Add("it uses the extended command line, which the console's startup does not read"); break; }
+            for (int i = 48; i < 64; i++) if (raw[i] != 0 && (raw[i] < 0x20 || raw[i] > 0x7E)) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_name_field_is_not_plain")); break; }
+            for (int i = 608; i < 1632; i++) if (raw[i] != 0) { s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.it_uses_the_extended_command_line")); break; }
             var kernel = Part(raw, ps, ks); var ramdisk = Part(raw, ps * (1 + Pages(ks)), rs); var second = Part(raw, ps * (1 + Pages(ks) + Pages(rs)), ss);
-            if (ks < 0x30 || U(kernel, 0x24) != ZImageMagic || U(kernel, 0x2C) < U(kernel, 0x28) || U(kernel, 0x2C) - U(kernel, 0x28) > ks) s.Problems.Add("its kernel is not an ARM zImage (the kind the console's startup runs)");
+            if (ks < 0x30 || U(kernel, 0x24) != ZImageMagic || U(kernel, 0x2C) < U(kernel, 0x28) || U(kernel, 0x2C) - U(kernel, 0x28) > ks) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_kernel_is_not_an_arm"));
             using (var h = SHA1.Create())
             {   // mkbootimg's id: SHA-1 over each part and its length (the console's genuine kernels and hakchi's carry it)
                 foreach (var p in new[] { kernel, ramdisk, second }) { h.TransformBlock(p, 0, p.Length, null, 0); var l = BitConverter.GetBytes((uint)p.Length); h.TransformBlock(l, 0, 4, null, 0); }
                 h.TransformFinalBlock(new byte[0], 0, 0);
-                if (!h.Hash.SequenceEqual(raw.Skip(576).Take(20))) s.Problems.Add("its own checksum does not match its parts (it is damaged, or was changed after it was built)");
+                if (!h.Hash.SequenceEqual(raw.Skip(576).Take(20))) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_own_checksum_does_not_match"));
             }
             s.RamdiskFormat = rs == 0 ? "none" : Format(ramdisk);
-            if (s.RamdiskFormat == null) s.Problems.Add("its ramdisk is not in a format a kernel unpacks (gzip, xz, LZO, LZMA, LZ4, bzip2 or plain cpio)");
+            if (s.RamdiskFormat == null) s.Problems.Add(global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.its_ramdisk_is_not_in_a"));
             if (s.RamdiskFormat == "gzip" || s.RamdiskFormat == "cpio" || s.RamdiskFormat == "lzo") ScanRamdisk(s, ramdisk);
             using (var h = SHA256.Create()) s.Sha256 = Hex(h.ComputeHash(raw, 0, (int)Math.Min(raw.Length, s.Bytes)));
             using (var h = MD5.Create()) s.Md5 = Hex(h.ComputeHash(raw, 0, (int)Math.Min(raw.Length, s.Bytes)));
@@ -127,18 +127,18 @@ namespace CcsConsole.RamBoot
         public static TestBootSession Open(IUsbDeviceList devices, Func<IFelUsb> transport, byte[] fes1, byte[] ubootSd, out string why)
         {
             var found = FelDiscovery.FindFel(devices);
-            if (found.Count == 0) { why = "no console in FEL mode was found (USB 1F3A:EFE8 with its driver)"; return null; }
-            if (found.Count > 1) { why = "more than one device in FEL mode is connected; connect only the NES Classic"; return null; }
+            if (found.Count == 0) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.no_console_in_fel_mode_was"); return null; }
+            if (found.Count > 1) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.more_than_one_device_in_fel"); return null; }
             var usb = transport(); var fel = new Fel(usb) { Fes1Bin = fes1, UBootBin = ubootSd };
             try
             {
                 if (!fel.Open(out why)) { usb.Dispose(); return null; }
-                if (fel.UbootCommandOffset < 0) { why = "u-boot has no bootcmd variable"; fel.Dispose(); return null; }
+                if (fel.UbootCommandOffset < 0) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.u_boot_has_no_bootcmd_variable"); fel.Dispose(); return null; }
                 var s = new TestBootSession(usb, fel) { Device = found[0].ToString(), Sid = SidText(fel.ReadSid()) };
-                if (s.Sid == null) { why = "the console's hardware id could not be read"; s.Dispose(); return null; }
+                if (s.Sid == null) { why = global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.console_s_hardware_id_could_not"); s.Dispose(); return null; }
                 why = null; return s;
             }
-            catch (Exception ex) { why = "the console did not answer: " + ex.Message; try { fel.Dispose(); } catch { } return null; }
+            catch (Exception ex) { why = global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.console_did_not_answer", "error", ex.Message); try { fel.Dispose(); } catch { } return null; }
         }
 
         /// <summary>the SID read again on this connection (reads only)</summary>
@@ -149,17 +149,17 @@ namespace CcsConsole.RamBoot
         {
             var res = new RamBootResult { Device = Device }; var t0 = DateTime.UtcNow; var stage = RamBootStage.DramInit;
             void Report(RamBootStage st, string m, long done = 0, long total = 0) => progress?.Invoke(new RamBootProgress { Stage = st, Message = m, Done = done, Total = total });
-            if (sent) { res.Error = "this connection already started an image"; res.FailedAt = stage; return res; }
-            if (padded == null || padded.Length == 0 || padded.Length % Fel.sector_size != 0 || padded.Length > RamImage.ImageMax) { res.Error = "the image is not a padded startup image within 32 MiB"; res.FailedAt = stage; return res; }
+            if (sent) { res.Error = global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.this_connection_already_started_an_image"); res.FailedAt = stage; return res; }
+            if (padded == null || padded.Length == 0 || padded.Length % Fel.sector_size != 0 || padded.Length > RamImage.ImageMax) { res.Error = global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.image_is_not_a_padded_startup"); res.FailedAt = stage; return res; }
             sent = true;
             try
             {
-                Report(stage, "initializing the console's memory (fes1)"); fel.InitDram(true);
+                Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.initializing_the_console_s_memory_fes1")); fel.InitDram(true);
                 stage = RamBootStage.Transfer; long total = padded.Length, done = 0;
-                Report(stage, "transferring the image to RAM at 0x47400000", 0, total);
+                Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.transferring_the_image_to_ram_at"), 0, total);
                 fel.WriteMemory(Fel.transfer_base_m, padded, (a, c) => { done = Math.Min(total, done + Fel.MaxBulkSize); Report(RamBootStage.Transfer, null, done, total); });
                 res.Transferred = true;
-                stage = RamBootStage.BootCommand; Report(stage, "starting the image (" + RamImage.BootCommand + ")");
+                stage = RamBootStage.BootCommand; Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.starting_the_image", "boot_command", RamImage.BootCommand));
                 fel.RunUbootCmd(RamImage.BootCommand);
                 res.BootCommandSent = true; res.Elapsed = DateTime.UtcNow - t0; Report(RamBootStage.Done, RamBootResult.NotProof);
             }

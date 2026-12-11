@@ -21,7 +21,7 @@ namespace CcsWorker.Shell
         {
             foreach (UsbRegistry reg in UsbDevice.AllDevices)
                 if (reg.Vid == Vid && reg.Pid == Pid) { reg.Open(out device); break; }
-            if (device == null) throw new ShellLostException("no clovershell device (USB 1F3A:EFE8) was found");
+            if (device == null) throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.lib_usb_bulk_pipe.no_clovershell_device_usb_1f3a_efe8"));
             var whole = device as IUsbDevice;
             if (!ReferenceEquals(whole, null)) { whole.SetConfiguration(1); whole.ClaimInterface(0); }
             int inEndp = -1, outEndp = -1;
@@ -29,7 +29,7 @@ namespace CcsWorker.Shell
                 foreach (var iface in config.InterfaceInfoList)
                     foreach (var endp in iface.EndpointInfoList)
                         if ((endp.Descriptor.EndpointID & 0x80) != 0) inEndp = endp.Descriptor.EndpointID; else outEndp = endp.Descriptor.EndpointID;
-            if (inEndp != 0x81 || outEndp != 0x01) { Dispose(); throw new ShellLostException("the USB device is not clovershell (unexpected endpoints)"); }
+            if (inEndp != 0x81 || outEndp != 0x01) { Dispose(); throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.lib_usb_bulk_pipe.usb_device_is_not_clovershell_unexpected")); }
             epReader = device.OpenEndpointReader((ReadEndpointID)inEndp, 65536);
             epWriter = device.OpenEndpointWriter((WriteEndpointID)outEndp);
         }
@@ -38,7 +38,7 @@ namespace CcsWorker.Shell
         {
             int l; var r = epReader.Read(buffer, offset, count, timeoutMs, out l);
             if (r == ErrorCode.Ok || r == ErrorCode.IoTimedOut) return l;
-            throw new IOException("USB read: " + r);
+            throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.lib_usb_bulk_pipe.usb_read", "value", r));
         }
 
         public void Write(byte[] buffer, int offset, int count, int timeoutMs)
@@ -50,7 +50,7 @@ namespace CcsWorker.Shell
                 offset += l; count -= l;
                 if (r != ErrorCode.Ok) { if (++repeats > 10) break; Thread.Sleep(100); }
             }
-            if (count > 0) throw new IOException("USB write error");
+            if (count > 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.lib_usb_bulk_pipe.usb_write_error"));
         }
 
         public void Dispose()
