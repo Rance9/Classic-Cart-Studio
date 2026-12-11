@@ -78,10 +78,10 @@ namespace CcsBackup.Ui
             var file = opt.RememberedSettingsFile; var why = opt.RememberedSettingsProblem;
             while (true)
             {
-                int k = Ask("Your settings file could not be opened", "Workbench opens the settings file you used last, " + file + ", but " + why + ".\n\nLocate your settings file, or use the usual settings this time. Nothing is saved over your settings file unless you save it.",
-                            new[] { "Locate the Settings File…", "Use Usual Settings This Time" }, 0, 1);
-                if (k != 0) { UpdateStatus("Using the usual settings this time. Your settings file was not changed; Workbench tries it again next time."); return; }
-                var pick = ChooseFile(false, "Locate your Workbench settings file", null);
+                int k = Ask(L10n.Msg.T("workbench.prefs.settings_file_could_not_opened"), L10n.Msg.T("workbench.prefs.workbench_opens_settings_file_used_last_but", "file", file, "why", why),
+                            new[] { L10n.Msg.T("workbench.prefs.locate_settings_file"), L10n.Msg.T("workbench.prefs.use_usual_settings_time") }, 0, 1);
+                if (k != 0) { UpdateStatus(L10n.Msg.T("workbench.prefs.using_usual_settings_time_settings_file_not")); return; }
+                var pick = ChooseFile(false, L10n.Msg.T("workbench.prefs.locate_workbench_settings_file"), null);
                 if (pick == null) continue;
                 if (LoadPrefsFrom(pick)) { if (page.Content is FrameworkElement fe && fe.Tag as string == "settings") ShowSettings(); return; }
             }
@@ -93,7 +93,7 @@ namespace CcsBackup.Ui
         {
             if (!Standalone || !opt.RememberSettingsFile) return;
             try { LastSettingsFile.Write(file); opt.RememberedSettingsFile = null; opt.RememberedSettingsProblem = null; }
-            catch (Exception ex) { UpdateStatus("Workbench could not note this settings file for next time (" + ex.Message.TrimEnd('.') + "). Load it again next time."); }
+            catch (Exception ex) { UpdateStatus(L10n.Msg.T("workbench.prefs.workbench_could_not_note_settings_file_next_time", "message", ex.Message.TrimEnd('.'))); }
         }
 
         /// <summary>the settings a page should use: the window's own; a settings file is read again (another window may have changed it)
@@ -126,12 +126,12 @@ namespace CcsBackup.Ui
         string WhatChanged()
         {
             var l = new System.Collections.Generic.List<string>();
-            if (savedPrefs == null || (settings.PrimaryFolder ?? "") != (savedPrefs.PrimaryFolder ?? "")) l.Add("the backup location");
-            if (savedPrefs == null || (settings.ArchiveFolder ?? "") != (savedPrefs.ArchiveFolder ?? "")) l.Add("the additional copy");
-            if (savedPrefs == null || FamilyKey(settings.ConsoleProfile) != FamilyKey(savedPrefs.ConsoleProfile)) l.Add("the console chosen at the top of the window");
-            if (savedPrefs == null || settings.EarlierHomeKeep != savedPrefs.EarlierHomeKeep) l.Add("the earlier HOME versions to keep");
-            if (savedPrefs == null || settings.ConsoleNames.Signature() != savedPrefs.ConsoleNames.Signature()) l.Add("your consoles' names");
-            return l.Count == 0 ? "your settings" : l.Count == 1 ? l[0] : string.Join(", ", l.Take(l.Count - 1)) + " and " + l.Last();
+            if (savedPrefs == null || (settings.PrimaryFolder ?? "") != (savedPrefs.PrimaryFolder ?? "")) l.Add(L10n.Msg.T("workbench.prefs.backup_location"));
+            if (savedPrefs == null || (settings.ArchiveFolder ?? "") != (savedPrefs.ArchiveFolder ?? "")) l.Add(L10n.Msg.T("workbench.prefs.additional_copy"));
+            if (savedPrefs == null || FamilyKey(settings.ConsoleProfile) != FamilyKey(savedPrefs.ConsoleProfile)) l.Add(L10n.Msg.T("workbench.prefs.console_chosen_top_window"));
+            if (savedPrefs == null || settings.EarlierHomeKeep != savedPrefs.EarlierHomeKeep) l.Add(L10n.Msg.T("workbench.prefs.earlier_home_versions_keep"));
+            if (savedPrefs == null || settings.ConsoleNames.Signature() != savedPrefs.ConsoleNames.Signature()) l.Add(L10n.Msg.T("workbench.prefs.consoles_names"));
+            return l.Count == 0 ? L10n.Msg.T("workbench.prefs.settings") : l.Count == 1 ? l[0] : L10n.Msg.T("workbench.prefs.and", "join", string.Join(", ", l.Take(l.Count - 1)), "last", l.Last());
         }
 
         // ------------------------------------------------------------------ the Settings page
@@ -153,22 +153,22 @@ namespace CcsBackup.Ui
             int max = (int)StorageSpec.Spec.O("policies").L("earlier_home_versions_max");
             var c = new StackPanel();
             c.Children.Add(T("CCS HOME", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
-            c.Children.Add(T("Earlier HOME versions", Ty.Body, true, false, new Thickness(0, 0, 0, 4)));
-            var head = T("Keep earlier HOME versions on this console", Ty.Text, false, false, new Thickness(0, 0, 0, 6));
+            c.Children.Add(T(L10n.Msg.T("workbench.window_shared.earlier_home_versions"), Ty.Body, true, false, new Thickness(0, 0, 0, 4)));
+            var head = T(L10n.Msg.T("workbench.prefs.keep_earlier_home_versions_console"), Ty.Text, false, false, new Thickness(0, 0, 0, 6));
             c.Children.Add(head);
-            var one = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Keep one earlier version (recommended)" } };
-            var none = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Keep none" } };
-            var pick = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Choose a number" } };
+            var one = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L10n.Msg.T("workbench.prefs.keep_one_earlier_version_recommended") } };
+            var none = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L10n.Msg.T("workbench.prefs.keep_none") } };
+            var pick = new RadioButton { GroupName = "earlier-home", Margin = new Thickness(0, 0, 0, 6), Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L10n.Msg.T("workbench.prefs.choose_number") } };
             foreach (var r in new[] { one, none, pick }) System.Windows.Automation.AutomationProperties.SetLabeledBy(r, head);
             var num = new TextBox { Width = 64, VerticalContentAlignment = VerticalAlignment.Center };
-            System.Windows.Automation.AutomationProperties.SetName(num, "Number of earlier HOME versions to keep (0 to " + max + ")");
+            System.Windows.Automation.AutomationProperties.SetName(num, L10n.Msg.T("workbench.prefs.number_earlier_home_versions_keep_0", "max", (max).ToString()));
             // the number's step arrows (typing it stays): one more / one fewer within 0 to max; the Up and Down keys in the box do the same
             RepeatButton Arrow(string name, string path)
             {
                 var b = new RepeatButton { Style = Res<Style>("Wb.Spin"), Content = new System.Windows.Shapes.Path { Data = Geometry.Parse(path), Stroke = Res<Brush>("B.Ink"), StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 10, Height = 6, Stretch = Stretch.None } };
                 System.Windows.Automation.AutomationProperties.SetName(b, name); b.ToolTip = name; return b;
             }
-            var up = Arrow("One more earlier version", "M1,5 L5,1 L9,5"); var down = Arrow("One fewer earlier version", "M1,1 L5,5 L9,1");
+            var up = Arrow(L10n.Msg.T("workbench.prefs.one_more_earlier_version"), "M1,5 L5,1 L9,5"); var down = Arrow(L10n.Msg.T("workbench.prefs.one_fewer_earlier_version"), "M1,1 L5,5 L9,1");
             var arrows = new Grid { Margin = new Thickness(4, 0, 0, 0) };
             arrows.RowDefinitions.Add(new RowDefinition()); arrows.RowDefinitions.Add(new RowDefinition());
             down.Margin = new Thickness(0, 2, 0, 0); Grid.SetRow(down, 1); arrows.Children.Add(up); arrows.Children.Add(down);
@@ -182,14 +182,14 @@ namespace CcsBackup.Ui
             void Show()
             {
                 num.IsEnabled = pick.IsChecked == true; Arrows();
-                warn.Content = settings.EarlierHomeKeep == 0 ? Note("There will be no earlier HOME version on the console to go back to. Your backups on this PC will not be removed.", "warn") : null;
+                warn.Content = settings.EarlierHomeKeep == 0 ? Note(L10n.Msg.T("workbench.prefs.no_earlier_home_version_console_go_back_backups"), "warn") : null;
             }
             void Set(int v) { if (settings.EarlierHomeVersions == v) { Show(); return; } settings.EarlierHomeVersions = v; problem.Content = null; Show(); PrefsChanged(); }
             void UseNumber()
             {
                 if (pick.IsChecked != true) return;
                 if (int.TryParse(num.Text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) && v >= 0 && v <= max) Set(v);
-                else problem.Content = Note("Not used yet: choose a whole number from 0 to " + max + ".", "warn");
+                else problem.Content = Note(L10n.Msg.T("workbench.prefs.not_used_yet_choose_whole_number_0", "max", (max).ToString()), "warn");
             }
             void Step(int by)
             {
@@ -208,45 +208,45 @@ namespace CcsBackup.Ui
                 else if (e.Key == Key.Down) { Step(-1); e.Handled = true; }
             };
             c.Children.Add(one); c.Children.Add(none); c.Children.Add(pick); c.Children.Add(numRow); c.Children.Add(problem);
-            c.Children.Add(T("When you update CCS HOME, keep this many earlier versions on the console so you can go back to one. Your backups on this PC are kept separately.", Ty.Small, false, true, new Thickness(0, 2, 0, 6)));
+            c.Children.Add(T(L10n.Msg.T("workbench.prefs.when_update_ccs_home_keep_many_earlier_versions"), Ty.Small, false, true, new Thickness(0, 2, 0, 6)));
             c.Children.Add(warn);
             Show();
-            var card = Card(c); System.Windows.Automation.AutomationProperties.SetName(card, "Earlier HOME versions"); return card;
+            var card = Card(c); System.Windows.Automation.AutomationProperties.SetName(card, L10n.Msg.T("workbench.window_shared.earlier_home_versions")); return card;
         }
 
         void ShowSettings()
         {
-            var back = settingsBack; var backLabel = settingsBackLabel ?? "Back to Back Up Console"; bool focusLocation = settingsFocusLocation; settingsBack = null; settingsBackLabel = null; settingsFocusLocation = false;
+            var back = settingsBack; var backLabel = settingsBackLabel ?? L10n.Msg.T("workbench.prefs.back_back_up_console"); bool focusLocation = settingsFocusLocation; settingsBack = null; settingsBackLabel = null; settingsFocusLocation = false;
             settings = Reload();
-            var sp = PageHead("Settings", Standalone ? "Where Workbench saves new console backups, and the settings file that keeps your choices for next time."
-                                                     : "Where Workbench saves new console backups. Changes are saved automatically.");
+            var sp = PageHead(L10n.Msg.T("workbench.prefs.settings_2"), Standalone ? L10n.Msg.T("workbench.prefs.where_workbench_saves_new_console_backups")
+                                                     : L10n.Msg.T("workbench.prefs.where_workbench_saves_new_console_backups_2"));
             if (back != null) { var bb = BackButton(backLabel, () => { if (LeaveOk()) back(); }); bb.Margin = new Thickness(0, 0, 0, 16); sp.Children.Insert(0, bb); }
             var prim = new TextBox { Text = settings.PrimaryFolder };
             var arch = new TextBox { Text = settings.ArchiveFolder ?? "" };
-            var two = new CheckBox { Content = "Also save an additional copy of each new backup", IsChecked = !string.IsNullOrEmpty(settings.ArchiveFolder), Margin = new Thickness(0, 4, 0, 10) };
+            var two = new CheckBox { Content = L10n.Msg.T("workbench.prefs.also_save_additional_copy_each_new_backup"), IsChecked = !string.IsNullOrEmpty(settings.ArchiveFolder), Margin = new Thickness(0, 4, 0, 10) };
             var problem = new ContentControl();
             var loc = new StackPanel();
-            loc.Children.Add(T("Backup locations", Ty.Heading, true, false, new Thickness(0, 0, 0, 10)));
+            loc.Children.Add(T(L10n.Msg.T("workbench.prefs.backup_locations"), Ty.Heading, true, false, new Thickness(0, 0, 0, 10)));
             // a value is used when you leave its box, press Enter, choose a folder with Change… or tick the box (never on every keystroke)
             string Pending()
             {
                 var p = prim.Text.Trim(); var a = two.IsChecked == true ? arch.Text.Trim() : null;
                 if (p == (settings.PrimaryFolder ?? "") && (a ?? "") == (settings.ArchiveFolder ?? "")) { problem.Content = null; return null; }
-                if (!Path.IsPathRooted(p)) return "the backup location is not a full folder path (for example D:\\Console Backups)";
-                if (a != null && a.Length == 0) return "the additional copy needs a folder: choose one with Change…, or clear the box";
-                if (a != null && !Path.IsPathRooted(a)) return "the additional copy's location is not a full folder path (for example E:\\Console Backups)";
+                if (!Path.IsPathRooted(p)) return L10n.Msg.T("workbench.prefs.backup_location_not_full_folder_path_example_d");
+                if (a != null && a.Length == 0) return L10n.Msg.T("workbench.prefs.additional_copy_needs_folder_choose_one_change");
+                if (a != null && !Path.IsPathRooted(a)) return L10n.Msg.T("workbench.prefs.additional_copys_location_not_full_folder_path");
                 settings.PrimaryFolder = p; settings.ArchiveFolder = a; problem.Content = null;
                 PrefsChanged();
                 return null;
             }
-            void Use() { var why = Pending(); if (why != null) problem.Content = Note("Not used yet: " + why + ".", "warn"); }
-            Button Change(TextBox box, string title) => B("Change…", "Btn", () => { Pick(box, title); Use(); });
-            loc.Children.Add(Field("Backup location: new backups are saved here", prim, Change(prim, "Choose the backup location"), 760));
-            loc.Children.Add(LinkRow(("Open the Folder", () => OpenPath(prim.Text)), ("Copy the Path", () => CopyText(prim.Text))));
+            void Use() { var why = Pending(); if (why != null) problem.Content = Note(L10n.Msg.T("workbench.prefs.not_used_yet", "why", why), "warn"); }
+            Button Change(TextBox box, string title) => B(L10n.Msg.T("workbench.prefs.change"), "Btn", () => { Pick(box, title); Use(); });
+            loc.Children.Add(Field(L10n.Msg.T("workbench.prefs.backup_location_new_backups_saved_here"), prim, Change(prim, L10n.Msg.T("workbench.prefs.choose_backup_location")), 760));
+            loc.Children.Add(LinkRow((L10n.Msg.T("workbench.prefs.open_folder"), () => OpenPath(prim.Text)), (L10n.Msg.T("workbench.prefs.copy_path"), () => CopyText(prim.Text))));
             loc.Children.Add(two);
-            var archBox = Field("Additional copy location", arch, Change(arch, "Choose the additional copy location"), 760);
-            var archButtons = LinkRow(("Open the Folder", () => OpenPath(arch.Text)), ("Copy the Path", () => CopyText(arch.Text)));
-            var none = T("Additional copy not configured. Each new backup is saved once, in the backup location.", Ty.Text, false, true, new Thickness(0, 0, 0, 8));
+            var archBox = Field(L10n.Msg.T("workbench.prefs.additional_copy_location"), arch, Change(arch, L10n.Msg.T("workbench.prefs.choose_additional_copy_location")), 760);
+            var archButtons = LinkRow((L10n.Msg.T("workbench.prefs.open_folder"), () => OpenPath(arch.Text)), (L10n.Msg.T("workbench.prefs.copy_path"), () => CopyText(arch.Text)));
+            var none = T(L10n.Msg.T("workbench.prefs.additional_copy_not_configured_each_new_backup"), Ty.Text, false, true, new Thickness(0, 0, 0, 8));
             loc.Children.Add(archBox); loc.Children.Add(archButtons); loc.Children.Add(none);
             bool sameDisk() { try { return two.IsChecked == true && Path.IsPathRooted(arch.Text) && Path.IsPathRooted(prim.Text) && Durable.VolumeId(arch.Text.Trim()) == Durable.VolumeId(prim.Text.Trim()); } catch (Exception) { return false; } }
             var indep = new ContentControl();
@@ -254,8 +254,8 @@ namespace CcsBackup.Ui
             {
                 bool on = two.IsChecked == true;
                 archBox.Visibility = archButtons.Visibility = on ? Visibility.Visible : Visibility.Collapsed; none.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-                indep.Content = on ? Note(sameDisk() ? "The additional copy is on the same drive as the backup location. That protects against a damaged file, but not against losing the drive or the PC. For real protection, choose another drive."
-                                                    : "Each copy is read back and checked on its own. Two folders in the same cloud account, or on the same drive, are not independent protection.", sameDisk() ? "warn" : "info") : null;
+                indep.Content = on ? Note(sameDisk() ? L10n.Msg.T("workbench.prefs.additional_copy_same_drive_backup_location")
+                                                    : L10n.Msg.T("workbench.prefs.each_copy_read_back_checked_own_two_folders_same"), sameDisk() ? "warn" : "info") : null;
             }
             two.Checked += (s, e) => { Refresh(); Use(); }; two.Unchecked += (s, e) => { Refresh(); Use(); };
             arch.TextChanged += (s, e) => Refresh(); prim.TextChanged += (s, e) => Refresh();
@@ -265,7 +265,7 @@ namespace CcsBackup.Ui
                 box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { Use(); e.Handled = true; } };
             }
             loc.Children.Add(indep);
-            loc.Children.Add(T("Changing these affects only new backups. Backups already saved stay where they are; Workbench never moves them.", Ty.Small, false, true, new Thickness(0, 4, 0, 8)));
+            loc.Children.Add(T(L10n.Msg.T("workbench.prefs.changing_these_affects_only_new_backups_backups"), Ty.Small, false, true, new Thickness(0, 4, 0, 8)));
             Refresh();
             loc.Children.Add(problem);
             sp.Children.Add(Card(loc));
@@ -277,31 +277,31 @@ namespace CcsBackup.Ui
             void State()
             {
                 if (Standalone)
-                    state.Content = PrefsUnsaved ? Note("Not saved to a settings file: " + WhatChanged() + ". Workbench uses " + (WhatChanged() == "your settings" ? "them" : "the change") + " now; save to keep " + (WhatChanged() == "your settings" ? "them" : "it") + " for next time.", "warn")
-                                                 : settings.InMemory ? (UIElement)T("Nothing to save: Workbench is using its usual settings.", Ty.Small, false, true) : Note("Saved in your settings file.", "ok");
+                    state.Content = PrefsUnsaved ? Note(L10n.Msg.T("workbench.prefs.not_saved_settings_file_workbench_uses_them_now", "case", (WhatChanged() == "your settings") ? (WhatChanged() == "your settings") ? "them_them" : "them_it" : (WhatChanged() == "your settings") ? "change_them" : "change_it", "what_changed", WhatChanged()), "warn")
+                                                 : settings.InMemory ? (UIElement)T(L10n.Msg.T("workbench.prefs.nothing_save_workbench_using_usual_settings"), Ty.Small, false, true) : Note(L10n.Msg.T("workbench.prefs.saved_settings_file"), "ok");
                 else
-                    state.Content = autoSaveProblem == null && !PrefsUnsaved ? (UIElement)Note("Saved.", "ok")
-                        : new StackPanel { Children = { Note("Your change is used now, but it could not be saved: " + (autoSaveProblem ?? "the settings file was not written") + ". It is lost when Workbench closes unless it is saved.", "bad"), Buttons(B("Try Again", "Btn", () => { AutoSave(); State(); })) } };
+                    state.Content = autoSaveProblem == null && !PrefsUnsaved ? (UIElement)Note(L10n.Msg.T("workbench.prefs.saved"), "ok")
+                        : new StackPanel { Children = { Note(L10n.Msg.T("workbench.prefs.change_used_now_but_could_not_saved_lost_when", "auto_save_problem_case", (autoSaveProblem != null) ? "value" : "settings_file", "auto_save_problem", (autoSaveProblem != null) ? (object)(autoSaveProblem) : ""), "bad"), Buttons(B(L10n.Msg.T("workbench.window_shared.try_again"), "Btn", () => { AutoSave(); State(); })) } };
             }
             if (Standalone)
             {
-                keep.Children.Add(T("Your settings file", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
-                keep.Children.Add(T("Workbench remembers which settings file you used and opens it next time. Save your changes with Save Settings.", Ty.Text, false, true, new Thickness(0, 0, 0, 6)));
-                if (settings.InMemory) keep.Children.Add(T("No settings file is open: Workbench is using these settings now. To keep them, save them to a settings file you choose.", Ty.Text, false, true));
-                else { keep.Children.Add(T("Your settings file:", Ty.Text, false, true)); keep.Children.Add(PathText(settings.Path)); }
+                keep.Children.Add(T(L10n.Msg.T("workbench.prefs.settings_file"), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+                keep.Children.Add(T(L10n.Msg.T("workbench.prefs.workbench_remembers_settings_file_used_opens"), Ty.Text, false, true, new Thickness(0, 0, 0, 6)));
+                if (settings.InMemory) keep.Children.Add(T(L10n.Msg.T("workbench.prefs.no_settings_file_open_workbench_using_these"), Ty.Text, false, true));
+                else { keep.Children.Add(T(L10n.Msg.T("workbench.prefs.settings_file_2"), Ty.Text, false, true)); keep.Children.Add(PathText(settings.Path)); }
                 keep.Children.Add(state);
-                keep.Children.Add(Buttons(B(settings.InMemory ? "Save Settings…" : "Save Settings", "Btn", () => { if (Pending() is string why) { problem.Content = Note("Not used yet: " + why + ".", "warn"); return; } if (SavePrefs(false)) ShowSettings(); }),
-                                          settings.InMemory ? null : B("Save Settings As…", "Btn.Ghost", () => { if (Pending() is string why) { problem.Content = Note("Not used yet: " + why + ".", "warn"); return; } if (SavePrefs(true)) ShowSettings(); }),
-                                          B("Load Settings from a File…", "Btn.Ghost", () => { if (LoadPrefs()) ShowSettings(); })));
+                keep.Children.Add(Buttons(B(settings.InMemory ? L10n.Msg.T("workbench.prefs.save_settings") : L10n.Msg.T("workbench.prefs.save_settings_2"), "Btn", () => { if (Pending() is string why) { problem.Content = Note(L10n.Msg.T("workbench.prefs.not_used_yet", "why", why), "warn"); return; } if (SavePrefs(false)) ShowSettings(); }),
+                                          settings.InMemory ? null : B(L10n.Msg.T("workbench.prefs.save_settings_3"), "Btn.Ghost", () => { if (Pending() is string why) { problem.Content = Note(L10n.Msg.T("workbench.prefs.not_used_yet", "why", why), "warn"); return; } if (SavePrefs(true)) ShowSettings(); }),
+                                          B(L10n.Msg.T("workbench.prefs.load_settings_file"), "Btn.Ghost", () => { if (LoadPrefs()) ShowSettings(); })));
             }
             else
             {
-                keep.Children.Add(T("Where these settings are kept", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
-                keep.Children.Add(T("On this PC, with Classic Cart Studio's settings:", Ty.Text, false, true));
+                keep.Children.Add(T(L10n.Msg.T("workbench.prefs.where_these_settings_kept"), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+                keep.Children.Add(T(L10n.Msg.T("workbench.prefs.pc_classic_cart_studios_settings"), Ty.Text, false, true));
                 keep.Children.Add(PathText(settings.Path));
                 keep.Children.Add(state);
             }
-            keep.Children.Add(T("Kept with your settings: the backup locations above, the earlier HOME versions to keep, the console chosen at the top of the window (now " + profile.Name + ") and the names your consoles are shown by on this PC. A settings file is separate from your console backups.", Ty.Small, false, true, new Thickness(0, 6, 0, 0)));
+            keep.Children.Add(T(L10n.Msg.T("workbench.prefs.kept_settings_backup_locations_above_earlier", "console_name", profile.Name), Ty.Small, false, true, new Thickness(0, 6, 0, 0)));
             sp.Children.Add(Card(keep));
             State();
             Show(sp, "settings");
@@ -309,7 +309,7 @@ namespace CcsBackup.Ui
             leaveCheck = () =>
             {
                 var why = Pending(); if (why == null) return true;
-                return AskToLeave("What you typed in Settings is not used: " + why + ". If you leave, it is not kept.", "Leave Without Saving", null);
+                return AskToLeave(L10n.Msg.T("workbench.prefs.typed_settings_not_used_leave_not_kept", "why", why), L10n.Msg.T("workbench.prefs.leave_without_saving"), null);
             };
             if (focusLocation)   // Edit in Settings: the backup location's box in view, with the keyboard focus and the cursor at its end
                 Dispatcher.BeginInvoke(new Action(() => { if (page.Content != sp) return; prim.BringIntoView(); prim.Focus(); Keyboard.Focus(prim); prim.CaretIndex = prim.Text.Length; }), System.Windows.Threading.DispatcherPriority.Loaded);
@@ -320,7 +320,7 @@ namespace CcsBackup.Ui
         bool SavePrefs(bool saveAs)
         {
             if (TrySavePrefs(saveAs, out var problem)) return true;
-            if (problem != null) Tell("The settings were not saved", "The settings file could not be written: " + problem + "\n\nNothing was saved. Your settings are still used while Workbench is open.");
+            if (problem != null) Tell(L10n.Msg.T("workbench.prefs.settings_not_saved"), L10n.Msg.T("workbench.prefs.settings_file_could_not_written_nothing_saved", "problem", problem));
             return false;
         }
 
@@ -328,7 +328,7 @@ namespace CcsBackup.Ui
         bool TrySavePrefs(bool saveAs, out string problem)
         {
             problem = null;
-            var file = settings.InMemory || saveAs || string.IsNullOrEmpty(settings.Path) ? ChooseFile(true, "Save Workbench settings", "ccs-workbench-settings.json") : settings.Path;
+            var file = settings.InMemory || saveAs || string.IsNullOrEmpty(settings.Path) ? ChooseFile(true, L10n.Msg.T("workbench.prefs.save_workbench_settings"), L10n.Msg.T("workbench.prefs.ccs_workbench_settings_json")) : settings.Path;
             if (file == null) return false;
             try { settings.Write(file); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is ArgumentException || ex is NotSupportedException)
@@ -337,7 +337,7 @@ namespace CcsBackup.Ui
                 return false;
             }
             settings.InMemory = false; settings.Path = file; savedPrefs = settings.Copy();
-            UpdateStatus("Settings saved to " + file + ".");
+            UpdateStatus(L10n.Msg.T("workbench.prefs.settings_saved", "file", file));
             RememberFile(file);
             return true;
         }
@@ -346,14 +346,14 @@ namespace CcsBackup.Ui
         /// settings file changes nothing</summary>
         bool LoadPrefs()
         {
-            if (settingsPending?.Invoke() is string why && Ask("Settings not used", "What you typed in Settings is not used: " + why + ".\n\nLoad another settings file anyway?", new[] { "Keep Editing", "Load Anyway" }, 0, 0) != 1) return false;
+            if (settingsPending?.Invoke() is string why && Ask(L10n.Msg.T("workbench.prefs.settings_not_used"), L10n.Msg.T("workbench.prefs.typed_settings_not_used_load_another_settings", "why", why), new[] { L10n.Msg.T("workbench.prefs.keep_editing"), L10n.Msg.T("workbench.prefs.load_anyway") }, 0, 0) != 1) return false;
             if (PrefsUnsaved)
             {
-                int k = Ask("Save your settings first?", "Your settings have changes that are not saved: " + WhatChanged() + ". Loading another settings file replaces them.", new[] { settings.InMemory ? "Save Settings…" : "Save Settings", "Don't Save", "Cancel" }, 0, 2);
+                int k = Ask(L10n.Msg.T("workbench.prefs.save_settings_first"), L10n.Msg.T("workbench.prefs.settings_changes_not_saved_loading_another", "what_changed", WhatChanged()), new[] { settings.InMemory ? L10n.Msg.T("workbench.prefs.save_settings") : L10n.Msg.T("workbench.prefs.save_settings_2"), L10n.Msg.T("workbench.prefs.dont_save"), L10n.Msg.T("workbench.window_shared.cancel") }, 0, 2);
                 if (k == 2 || k < 0) return false;
                 if (k == 0 && !SavePrefs(false)) return false;
             }
-            var file = ChooseFile(false, "Load Workbench settings", null);
+            var file = ChooseFile(false, L10n.Msg.T("workbench.prefs.load_workbench_settings"), null);
             if (file == null) return false;
             return LoadPrefsFrom(file);
         }
@@ -362,13 +362,13 @@ namespace CcsBackup.Ui
         /// also remembered for next time); otherwise nothing changes and the person is told why</summary>
         bool LoadPrefsFrom(string file)
         {
-            try { if (Json.Parse(File.ReadAllText(file)).S("schema") != "ccs-console-backup-settings/1") { Ask("Not a settings file", "That file is not a Workbench settings file. Nothing was changed.", new[] { "OK" }, 0, 0); return false; } }
-            catch (Exception ex) { Ask("Not a settings file", "That file could not be read as Workbench settings: " + ex.Message + " Nothing was changed.", new[] { "OK" }, 0, 0); return false; }
+            try { if (Json.Parse(File.ReadAllText(file)).S("schema") != "ccs-console-backup-settings/1") { Ask(L10n.Msg.T("workbench.prefs.not_settings_file"), L10n.Msg.T("workbench.prefs.file_not_workbench_settings_file_nothing_changed"), new[] { L10n.Msg.T("workbench.window_shared.ok") }, 0, 0); return false; } }
+            catch (Exception ex) { Ask(L10n.Msg.T("workbench.prefs.not_settings_file"), L10n.Msg.T("workbench.prefs.file_could_not_read_workbench_settings_nothing", "error", ex.Message), new[] { L10n.Msg.T("workbench.window_shared.ok") }, 0, 0); return false; }
             var s = Settings.Load(file); var p = s.ConsoleProfile == null ? ConsoleProfile.Supported[0] : ConsoleProfile.Find(s.ConsoleProfile);   // a file naming no console: the first family
-            if (p != null && p != profile && ProfileBlocked() is string blocked) { Ask("Settings not loaded", blocked + " The settings file names another console, so it was not loaded.", new[] { "OK" }, 0, 0); return false; }
+            if (p != null && p != profile && ProfileBlocked() is string blocked) { Ask(L10n.Msg.T("workbench.prefs.settings_not_loaded"), L10n.Msg.T("workbench.prefs.settings_file_names_another_console_not_loaded", "blocked", blocked), new[] { L10n.Msg.T("workbench.window_shared.ok") }, 0, 0); return false; }
             settings = s; savedPrefs = s.Copy();
             if (p != null && p != profile) { profile = p; ShowProfileInStrip(); }
-            UpdateStatus("Settings loaded from " + file + "." + (s.ConsoleProfile != null && p == null ? " The console it names is not one this version knows; Workbench keeps " + profile.Name + "." : ""));
+            UpdateStatus(L10n.Msg.T("workbench.prefs.settings_loaded_console_names_not_one_version", "p", (s.ConsoleProfile != null && p == null) ? "console_names" : "empty", "file", file, "console_name", (s.ConsoleProfile != null && p == null) ? (object)(profile.Name) : ""));
             RememberFile(file);
             return true;
         }
@@ -376,8 +376,8 @@ namespace CcsBackup.Ui
         string ChooseFile(bool save, string title, string name)
         {
             if (save ? SaveFileHook != null : OpenFileHook != null) return (save ? SaveFileHook : OpenFileHook)(title, name);
-            if (save) return CcsFileDialog.SaveFile(this, title, null, name, "Workbench settings (*.json)|*.json", true, "settings-file");
-            return CcsFileDialog.OpenFile(this, title, null, "Workbench settings (*.json)|*.json", "settings-file");
+            if (save) return CcsFileDialog.SaveFile(this, title, null, name, L10n.Msg.T("workbench.prefs.workbench_settings_json") + "|*.json", true, "settings-file");
+            return CcsFileDialog.OpenFile(this, title, null, L10n.Msg.T("workbench.prefs.workbench_settings_json") + "|*.json", "settings-file");
         }
 
         /// <summary>the preferences' lines in the close review (WB-UX-20): what is typed in Settings and valid is used first (as on leaving
@@ -385,10 +385,10 @@ namespace CcsBackup.Ui
         /// save could not write (installed mode) can be (save). Installed settings are normally saved already, so nothing is listed.</summary>
         void PrefsForReview(System.Collections.Generic.List<string> save, System.Collections.Generic.List<string> lost)
         {
-            if (settingsPending?.Invoke() is string why) lost.Add("What you typed in Settings, which is not used: " + why);
+            if (settingsPending?.Invoke() is string why) lost.Add(L10n.Msg.T("workbench.prefs.typed_settings_not_used", "why", why));
             if (!PrefsUnsaved) return;
-            if (Standalone) save.Add("Your settings: " + WhatChanged() + (settings.InMemory ? " (Save & Close asks where to save them)" : " (Save & Close saves them in " + Path.GetFileName(settings.Path) + ")"));
-            else save.Add("Your settings change, which could not be saved: " + (autoSaveProblem ?? "the settings file was not written"));
+            if (Standalone) save.Add(L10n.Msg.T("workbench.prefs.settings_save_close_asks_where_save_them", "in_memory", (settings.InMemory) ? "yes" : "no", "what_changed", WhatChanged(), "file_name", !(settings.InMemory) ? (object)(Path.GetFileName(settings.Path)) : ""));
+            else save.Add(L10n.Msg.T("workbench.prefs.settings_change_could_not_saved", "auto_save_problem_case", (autoSaveProblem != null) ? "value" : "settings_file", "auto_save_problem", (autoSaveProblem != null) ? (object)(autoSaveProblem) : ""));
         }
 
         /// <summary>the close review's Save &amp; Close for the preferences: the standalone saves to its settings file (choosing one first when
@@ -396,9 +396,9 @@ namespace CcsBackup.Ui
         string SavePrefsForClose()
         {
             if (!PrefsUnsaved) return null;
-            if (Standalone) return TrySavePrefs(false, out var why) ? null : why == null ? "Your settings were not saved: no settings file was chosen." : "Your settings were not saved: the settings file could not be written (" + why + ").";
+            if (Standalone) return TrySavePrefs(false, out var why) ? null : why == null ? L10n.Msg.T("workbench.prefs.settings_not_saved_no_settings_file_chosen") : L10n.Msg.T("workbench.prefs.settings_not_saved_settings_file_could_not", "why", why);
             AutoSave(); settingsRefresh?.Invoke();
-            return PrefsUnsaved ? "Your settings change still could not be saved: " + (autoSaveProblem ?? "the settings file was not written") + "." : null;
+            return PrefsUnsaved ? L10n.Msg.T("workbench.prefs.settings_change_still_could_not_saved", "auto_save_problem_case", (autoSaveProblem != null) ? "value" : "settings_file", "auto_save_problem", (autoSaveProblem != null) ? (object)(autoSaveProblem) : "") : null;
         }
     }
 }

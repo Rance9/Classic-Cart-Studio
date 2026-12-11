@@ -46,11 +46,11 @@ namespace ClassicCartStudio
         public static Found Find(bool skipDiscovery = false)
         {
             var f = new Found(); string v = null;
-            if (skipDiscovery) f.Detail = "Microsoft's discovery was skipped for this check.";
+            if (skipDiscovery) f.Detail = L10n.Msg.T("studio.runtime.microsofts_discovery_skipped_check");
             else try { v = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
-            catch (Exception e) { f.Detail = "Microsoft's discovery found no Runtime (" + Describe(e) + ")."; }
+            catch (Exception e) { f.Detail = L10n.Msg.T("studio.runtime.microsofts_discovery_found_no_runtime", "describe", Describe(e)); }
             if (v != null && Newer(v)) { f.Kind = "default"; f.Version = v; return f; }
-            if (v != null) { f.Kind = "old"; f.Version = v; f.Detail = "Microsoft's discovery found version " + v + "; " + Minimum + " or later is needed."; }
+            if (v != null) { f.Kind = "old"; f.Version = v; f.Detail = L10n.Msg.T("studio.runtime.microsofts_discovery_found_version_later_needed", "value", v, "minimum", Minimum); }
             string best = null, bestV = null;
             foreach (var dir in Candidates())
             {
@@ -82,26 +82,26 @@ namespace ClassicCartStudio
         static string Verify(string dir, out string version)
         {
             version = null; var exe = Path.Combine(dir, "msedgewebview2.exe");
-            if (!File.Exists(exe)) return "no msedgewebview2.exe";
-            if (!SignedByMicrosoft(exe, out var why)) return "not used: " + why;
-            string v; try { v = CoreWebView2Environment.GetAvailableBrowserVersionString(dir); } catch (Exception e) { return "not used: the loader could not read it (" + Describe(e) + ")"; }
-            if (string.IsNullOrEmpty(v)) return "not used: the loader found no Runtime there";
-            if (!Newer(v)) return "not used: version " + v + " is older than " + Minimum;
-            version = v; return "usable, version " + v;
+            if (!File.Exists(exe)) return L10n.Msg.T("studio.runtime.no_msedgewebview2_exe");
+            if (!SignedByMicrosoft(exe, out var why)) return L10n.Msg.T("studio.runtime.not_used", "why", why);
+            string v; try { v = CoreWebView2Environment.GetAvailableBrowserVersionString(dir); } catch (Exception e) { return L10n.Msg.T("studio.runtime.not_used_loader_could_not_read", "describe", Describe(e)); }
+            if (string.IsNullOrEmpty(v)) return L10n.Msg.T("studio.runtime.not_used_loader_found_no_runtime");
+            if (!Newer(v)) return L10n.Msg.T("studio.runtime.not_used_version_older", "value", v, "minimum", Minimum);
+            version = v; return L10n.Msg.T("studio.runtime.usable_version", "value", v);
         }
 
         static bool SignedByMicrosoft(string path, out string why)
         {
             why = "";
             int rc = Trust.Verify(path);
-            if (rc != 0) { why = "its signature is not valid (0x" + rc.ToString("X8") + ")"; return false; }
+            if (rc != 0) { why = L10n.Msg.T("studio.runtime.signature_not_valid_0x", "value", rc.ToString("X8")); return false; }
             try
             {
                 var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
                 var s = c.Subject ?? "";
-                if (s.IndexOf("CN=Microsoft Corporation", StringComparison.Ordinal) < 0 || s.IndexOf("O=Microsoft Corporation", StringComparison.Ordinal) < 0) { why = "not signed by Microsoft Corporation (" + s + ")"; return false; }
+                if (s.IndexOf("CN=Microsoft Corporation", StringComparison.Ordinal) < 0 || s.IndexOf("O=Microsoft Corporation", StringComparison.Ordinal) < 0) { why = L10n.Msg.T("studio.runtime.not_signed_microsoft_corporation", "value", s); return false; }
             }
-            catch (Exception e) { why = "its signer could not be read (" + e.Message + ")"; return false; }
+            catch (Exception e) { why = L10n.Msg.T("studio.runtime.signer_could_not_read", "error", e.Message); return false; }
             return true;
         }
 
@@ -121,8 +121,8 @@ namespace ClassicCartStudio
                 ctl.CoreWebView2.NavigationCompleted += (s, e) => done.TrySetResult(e.IsSuccess);
                 ctl.CoreWebView2.NavigateToString("<!doctype html><title>Classic Cart Studio</title><p>ready</p>");
                 var first = await Task.WhenAny(done.Task, Task.Delay(30000));
-                if (first != done.Task) return "the Runtime did not load a page within 30 seconds";
-                if (!done.Task.Result) return "the Runtime could not load a page";
+                if (first != done.Task) return L10n.Msg.T("studio.runtime.runtime_did_not_load_page_within_30_seconds");
+                if (!done.Task.Result) return L10n.Msg.T("studio.runtime.runtime_could_not_load_page");
                 return null;
             }
             catch (Exception e) { return Describe(e); }
@@ -162,7 +162,7 @@ namespace ClassicCartStudio
                 Dispatcher.Run();
             }) { IsBackground = true, Name = "runtime-check" };
             t.SetApartmentState(ApartmentState.STA); t.Start();
-            if (!t.Join(TimeSpan.FromSeconds(120))) { code = 8; json.Clear().Append("{\"schema\":\"ccs-runtime-check/1\",\"code\":8,\"error\":\"the check took longer than two minutes\"}"); }
+            if (!t.Join(TimeSpan.FromSeconds(120))) { code = 8; json.Clear().Append("{\"schema\":\"ccs-runtime-check/1\",\"code\":8,\"error\":").Append(Q(L10n.Msg.T("studio.runtime.check_took_too_long"))).Append('}'); }
             try { if (!string.IsNullOrEmpty(outPath)) File.WriteAllText(outPath, json.ToString(), new UTF8Encoding(false)); } catch { }
             return code;
         }

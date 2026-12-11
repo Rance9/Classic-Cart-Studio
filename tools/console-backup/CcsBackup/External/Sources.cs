@@ -44,12 +44,12 @@ namespace CcsBackup.External
         {
             get
             {
-                var what = BusType == "SD" || BusType == "MMC" ? "SD card" : Kind == SourceKind.ImageFile ? "Drive image file" : Kind == SourceKind.Folder && !Removable ? "Folder" : "USB drive";
+                var what = BusType == "SD" || BusType == "MMC" ? global::CcsBackup.L10n.Msg.T("workbench.sources.sd_card") : Kind == SourceKind.ImageFile ? global::CcsBackup.L10n.Msg.T("workbench.sources.drive_image_file") : Kind == SourceKind.Folder && !Removable ? global::CcsBackup.L10n.Msg.T("workbench.sources.folder") : global::CcsBackup.L10n.Msg.T("workbench.sources.usb_drive");
                 var name = !string.IsNullOrWhiteSpace(Label) ? Label.Trim() : Kind == SourceKind.ImageFile ? Path.GetFileName(Root) : (Vendor + " " + Product).Trim();
                 var letter = Kind == SourceKind.Volume || Kind == SourceKind.Folder ? Root?.Length >= 2 && Root[1] == ':' ? " (" + Root.Substring(0, 2) + ")" : "" : "";
                 // a folder: its own name and the drive it is on (its whole path is in the identity, not in every name people read)
                 if (Kind == SourceKind.Folder && RelativePath != null && RelativePath != "\\")
-                    return "Folder \"" + RelativePath.TrimEnd('\\').Substring(RelativePath.TrimEnd('\\').LastIndexOf('\\') + 1) + "\" on " + (Removable ? what.ToLowerInvariant() : "drive") + (string.IsNullOrEmpty(name) ? "" : " " + name) + letter;
+                    return global::CcsBackup.L10n.Msg.T("workbench.sources.folder_on_drive", "form", (Removable ? "yes" : "no") + "_" + (string.IsNullOrEmpty(name) ? "yes" : "no"), "relative_path", RelativePath.TrimEnd('\\').Substring(RelativePath.TrimEnd('\\').LastIndexOf('\\') + 1), "what", (Removable) ? (object)(what.ToLowerInvariant()) : null, "name", !(string.IsNullOrEmpty(name)) ? (object)(name) : null, "letter", letter);
                 return what + (string.IsNullOrEmpty(name) ? "" : " " + name) + letter;
             }
         }

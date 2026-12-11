@@ -84,7 +84,7 @@ namespace CcsBackup.Driver
                 // several instances (USB ports) with different drivers: the least compatible decides, so nothing is ever replaced
                 var ranked = deciding.Select(d => (d, k: Classify(d, s.Package(d.InfPath)))).OrderBy(x => Rank(x.k)).ToList();
                 a.Kind = ranked[0].k; a.Device = ranked[0].d; a.Package = s.Package(a.Device.InfPath);
-                if (ranked.Select(x => x.k).Distinct().Count() > 1) a.Notes.Add("Different USB ports on this PC use different drivers for the console.");
+                if (ranked.Select(x => x.k).Distinct().Count() > 1) a.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.different_usb_ports_on_this_pc"));
             }
             else
             {
@@ -101,11 +101,11 @@ namespace CcsBackup.Driver
                 case AssociationKind.PinnedHakchi: a.Message = DriverText.PreExisting; break;
                 case AssociationKind.CcsWinUsb:
                     a.Message = DriverText.PreExisting;
-                    a.Notes.Add("This is the USB driver Workbench sets up (" + (a.Package?.PublishedName ?? a.Device?.InfPath ?? "") + "), from an earlier setup on this PC.");
+                    a.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.this_is_the_usb_driver_workbench", "published_name", a.Package?.PublishedName ?? a.Device?.InfPath ?? ""));
                     break;
                 case AssociationKind.CompatibleWinUsb:
                     a.Message = DriverText.PreExisting;
-                    a.Notes.Add("This WinUSB association is not the one Hakchi2 CE 3.9.3 sets up (" + (a.Package?.OriginalName ?? a.Device?.InfPath ?? "unknown package") + "); the console transport finds any WinUSB device with a registered interface.");
+                    a.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.this_winusb_association_is_not_the", "original_name", a.Package?.OriginalName ?? a.Device?.InfPath ?? global::CcsBackup.L10n.Msg.T("workbench.driver_setup.unknown_package")));
                     break;
                 case AssociationKind.WinUsbWithoutInterface: a.Message = DriverText.WinUsbWithoutInterface; break;
                 case AssociationKind.LibUsb0: a.Message = string.Format(DriverText.IncompatibleFormat, "libusb-win32"); break;
@@ -155,7 +155,7 @@ namespace CcsBackup.Driver
             if (!a.Reusable) throw new InvalidOperationException("only a compatible association is reused");
             var r = c.Ledger.Begin("reuse", c.Host, c.Tool, c.ToolVersion, c.Elevation, null, a.Snapshot);
             r.Result = SetupResult.Reused; r.After = a.Snapshot; r.State = "finished";
-            r.Changes.Add("none: " + a.Kind + (a.StagedOnly ? " (staged package " : " (") + (a.Package?.PublishedName ?? a.Device?.InfPath ?? "") + ")");
+            r.Changes.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.none", "staged_only", (a.StagedOnly ? "yes" : "no"), "kind", a.Kind, "published_name", a.Package?.PublishedName ?? a.Device?.InfPath ?? ""));
             c.Ledger.Save(r); return r;
         }
 
@@ -171,7 +171,7 @@ namespace CcsBackup.Driver
             if (plan.IsCcs) plan.CertificateSubject = CcsDriver.SubjectFor(rec.OperationId);
             var step = c.Ledger.BeginStep(rec, "install");
             ActionReport rep;
-            try { rep = c.Actions.Install(plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = "no report" }; }
+            try { rep = c.Actions.Install(plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_report") }; }
             catch (DriverActionUnavailableException ex) { rep = new ActionReport { Reported = Reported.Unavailable, Detail = ex.Message }; }
             catch (Exception ex) when (!(ex is SimulatedCrashException)) { rep = new ActionReport { Reported = Reported.Failed, Detail = ex.GetType().Name + ": " + ex.Message }; }
             rec.Reported = rep; c.Ledger.EndStep(rec, step, rep.Reported.ToString());
@@ -189,12 +189,12 @@ namespace CcsBackup.Driver
                 rec.BoundByOperation = after.UsersOf(p.PublishedName).ToList();
                 rec.IntroducedCertificates = diff.NewCertificates.Where(x => plan.OwnsCertificate(x, p)).ToList();
                 rec.OtherNewCertificates = diff.NewCertificates.Where(x => !plan.OwnsCertificate(x, p)).ToList();
-                rec.Ownership = "one new package with the planned identity, absent before" + (plan.IsCcs ? ", signed by this operation's own certificate" : "");
+                rec.Ownership = global::CcsBackup.L10n.Msg.T("workbench.driver_setup.one_new_package_with_the_planned", "ccs", (plan.IsCcs ? "yes" : "no"));
             }
             else
             {
                 rec.IntroducedPackages = fresh.Select(x => x.Copy()).ToList(); rec.OtherNewCertificates = diff.NewCertificates;
-                rec.Ownership = after.Error != null ? "the PC could not be read afterward" : fresh.Count == 0 ? "no new package" : fresh.Count + " new package(s), not exactly one with the planned identity";
+                rec.Ownership = after.Error != null ? global::CcsBackup.L10n.Msg.T("workbench.driver_setup.pc_could_not_be_read_afterward") : fresh.Count == 0 ? global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_new_package") : global::CcsBackup.L10n.Msg.T("workbench.driver_setup.new_package_s_not_exactly_one", "fresh_count", fresh.Count);
             }
             rec.RemovedCertificates = diff.RemovedCertificates;
 
@@ -219,7 +219,7 @@ namespace CcsBackup.Driver
                     case Reported.ElevationRefused: res = SetupResult.ElevationRefused; msg = DriverText.SetupRefused + " " + DriverText.NothingChanged; break;
                     case Reported.Canceled: res = SetupResult.Canceled; msg = DriverText.SetupCanceled + " " + DriverText.NothingChanged; break;
                     case Reported.Unavailable: res = SetupResult.Unavailable; msg = DriverActionUnavailableException.Text + " " + DriverText.NothingChanged; break;
-                    case Reported.Failed: res = SetupResult.Failed; msg = string.Format(DriverText.SetupFailedFormat, string.IsNullOrEmpty(rep.Detail) ? "no reason given" : rep.Detail) + (DriverExit.Requirement(rep.ExitCode) is string need ? " " + need : "") + " " + DriverText.NothingChanged; break;
+                    case Reported.Failed: res = SetupResult.Failed; msg = string.Format(DriverText.SetupFailedFormat, string.IsNullOrEmpty(rep.Detail) ? global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_reason_given") : rep.Detail) + (DriverExit.Requirement(rep.ExitCode) is string need ? " " + need : "") + " " + DriverText.NothingChanged; break;
                     default: res = SetupResult.ReportedButMissing; msg = DriverText.SetupReportedButMissing + " " + DriverText.NothingChanged; break;
                 }
             }
@@ -257,7 +257,7 @@ namespace CcsBackup.Driver
             rec.CloseChoice = "remove"; rec.RemovalPlan = d.Plan; rec.RemovalBefore = now; rec.RemovalState = "open"; c.Ledger.Save(rec);
             var step = c.Ledger.BeginStep(rec, "removal");
             ActionReport rep;
-            try { rep = c.Actions.Remove(d.Plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = "no report" }; }
+            try { rep = c.Actions.Remove(d.Plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_report") }; }
             catch (DriverActionUnavailableException ex) { rep = new ActionReport { Reported = Reported.Unavailable, Detail = ex.Message }; }
             catch (Exception ex) when (!(ex is SimulatedCrashException)) { rep = new ActionReport { Reported = Reported.Failed, Detail = ex.GetType().Name + ": " + ex.Message }; }
             rec.RemovalReported = rep; c.Ledger.EndStep(rec, step, rep.Reported.ToString());
@@ -346,7 +346,7 @@ namespace CcsBackup.Driver
             rec.CleanupPlan = d.Plan; rec.CleanupBefore = now; rec.CleanupState = "open"; c.Ledger.Save(rec);
             var step = c.Ledger.BeginStep(rec, "removal-cleanup");
             ActionReport rep;
-            try { rep = c.Actions.CleanUp(d.Plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = "no report" }; }
+            try { rep = c.Actions.CleanUp(d.Plan, c.Elevation) ?? new ActionReport { Reported = Reported.Failed, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_report") }; }
             catch (DriverActionUnavailableException ex) { rep = new ActionReport { Reported = Reported.Unavailable, Detail = ex.Message }; }
             catch (Exception ex) when (!(ex is SimulatedCrashException)) { rep = new ActionReport { Reported = Reported.Failed, Detail = ex.GetType().Name + ": " + ex.Message }; }
             rec.CleanupReported = rep; c.Ledger.EndStep(rec, step, rep.Reported.ToString());
@@ -467,7 +467,7 @@ namespace CcsBackup.Driver
         public static Changes Diff(DriverSnapshot before, DriverSnapshot after)
         {
             var c = new Changes();
-            if (before == null || after == null) { c.Words.Add("the PC could not be compared (a reading is missing)"); return c; }
+            if (before == null || after == null) { c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.pc_could_not_be_compared_a")); return c; }
             foreach (var p in after.Packages.Where(p => !p.IsInbox))
             {
                 var b = before.Package(p.PublishedName);
@@ -481,12 +481,12 @@ namespace CcsBackup.Driver
                 var b = before.Devices.FirstOrDefault(x => PinnedDriver.Eq(x.InstanceId, d.InstanceId));
                 if (b == null ? d.Bound : !PinnedDriver.Eq(b.InfPath, d.InfPath) || !PinnedDriver.Eq(b.Service, d.Service)) c.Rebound.Add(d.InstanceId);
             }
-            foreach (var p in c.NewPackages) c.Words.Add("driver package " + p.PublishedName + " (" + p.OriginalName + ") added");
-            foreach (var p in c.ChangedPackages) c.Words.Add("driver package " + p.PublishedName + " changed");
-            foreach (var p in c.GonePackages) c.Words.Add("driver package " + p.PublishedName + " (" + p.OriginalName + ") removed");
-            foreach (var x in c.NewCertificates) c.Words.Add("certificate " + x.Thumbprint + " added to " + StoreName(x.Store));
-            foreach (var x in c.RemovedCertificates) c.Words.Add("certificate " + x.Thumbprint + " removed from " + StoreName(x.Store));
-            foreach (var i in c.Rebound) c.Words.Add("device " + i + " now uses " + (after.Devices.First(x => PinnedDriver.Eq(x.InstanceId, i)).InfPath is string s && s != "" ? s : "no driver"));
+            foreach (var p in c.NewPackages) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.driver_package_added", "published_name", p.PublishedName, "original_name", p.OriginalName));
+            foreach (var p in c.ChangedPackages) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.driver_package_changed", "published_name", p.PublishedName));
+            foreach (var p in c.GonePackages) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.driver_package_removed", "published_name", p.PublishedName, "original_name", p.OriginalName));
+            foreach (var x in c.NewCertificates) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.certificate_added_to", "thumbprint", x.Thumbprint, "store_name", StoreName(x.Store)));
+            foreach (var x in c.RemovedCertificates) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.certificate_removed_from", "thumbprint", x.Thumbprint, "store_name", StoreName(x.Store)));
+            foreach (var i in c.Rebound) c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.device_now_uses", "device", i, "driver", after.Devices.First(x => PinnedDriver.Eq(x.InstanceId, i)).InfPath is string s && s != "" ? s : global::CcsBackup.L10n.Msg.T("workbench.driver_setup.no_driver")));
             // the trust-store audit: every certificate added to or taken from Root or Trusted Publishers must be one of those listed above
             foreach (CertStore cs in Enum.GetValues(typeof(CertStore)))
             {
@@ -494,7 +494,7 @@ namespace CcsBackup.Driver
                 if (n0 < 0 || n1 < 0) continue;
                 var listed = c.NewCertificates.Count(x => x.Store == cs) - c.RemovedCertificates.Count(x => x.Store == cs);
                 if (n1 - n0 != listed || listed == 0 && !c.NewCertificates.Concat(c.RemovedCertificates).Any(x => x.Store == cs) && d0 != d1)
-                { c.UnexplainedStores.Add(cs); c.Words.Add("other certificates in " + StoreName(cs) + " changed (" + n0 + " before, " + n1 + " after)"); }
+                { c.UnexplainedStores.Add(cs); c.Words.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_setup.other_certificates_in_changed_before_after", "store_name", StoreName(cs), "value", n0.ToString(), "value_2", n1.ToString())); }
             }
             return c;
         }
@@ -508,6 +508,6 @@ namespace CcsBackup.Driver
             return (n, parts.FirstOrDefault(p => p.StartsWith("sha256:")));
         }
 
-        public static string StoreName(CertStore s) => s == CertStore.Root ? "Trusted Root Certification Authorities" : "Trusted Publishers";
+        public static string StoreName(CertStore s) => s == CertStore.Root ? global::CcsBackup.L10n.Msg.T("workbench.driver_setup.trusted_root_certification_authorities") : global::CcsBackup.L10n.Msg.T("workbench.driver_setup.trusted_publishers");
     }
 }

@@ -4,7 +4,8 @@
      when the dialog is shown. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:wb="clr-namespace:CcsBackup.Ui">
+                    xmlns:wb="clr-namespace:CcsBackup.Ui"
+                    xmlns:l10n="clr-namespace:CcsBackup.L10n;assembly=CcsBackup">
 
   <SolidColorBrush x:Key="FD.Chosen" Color="#38E4000F"/>
   <SolidColorBrush x:Key="FD.Field" Color="#FF0B0B0E"/>
@@ -214,7 +215,7 @@
   <DataTemplate x:Key="FD.SizeCell"><TextBlock Text="{Binding SizeText}" FontSize="12.5" Foreground="{DynamicResource B.Ink2}" TextAlignment="Right" HorizontalAlignment="Stretch" Margin="0,0,8,0"/></DataTemplate>
   <!-- choosing several files: each row's check box shows and changes whether that row is chosen (the row stays the keyboard's stop) -->
   <DataTemplate x:Key="FD.CheckCell">
-    <CheckBox x:Name="cb" Style="{StaticResource FD.Check}" Focusable="False" IsTabStop="False" Margin="6,0,0,0" AutomationProperties.Name="Chosen"
+    <CheckBox x:Name="cb" Style="{StaticResource FD.Check}" Focusable="False" IsTabStop="False" Margin="6,0,0,0" AutomationProperties.Name="{x:Static l10n:X.workbench_ccs_backup_ui_file_dialog_chosen}"
               IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Mode=TwoWay}"/>
     <DataTemplate.Triggers>
       <!-- a folder opens; it is not one of the files chosen -->

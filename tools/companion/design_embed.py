@@ -8,13 +8,14 @@ compiler the one converter). Every member it does not know is kept exactly.
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import base64, binascii, hashlib, re
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 FORMAT = "ccs-home-design-embed/1"; MAX_BYTES = 64_000_000
 HEX64 = re.compile(r"^[0-9a-f]{64}$"); B64 = re.compile(r"^[A-Za-z0-9+/]*={0,2}$")
 
 def embed(ccshome: bytes, **ref) -> dict:
     """the reference and the file's bytes, as a collection carries them (the Workbench's own description in ref)"""
-    if not isinstance(ccshome, (bytes, bytearray)) or not 0 < len(ccshome) <= MAX_BYTES: raise ValueError("not a HOME design file")
+    if not isinstance(ccshome, (bytes, bytearray)) or not 0 < len(ccshome) <= MAX_BYTES: raise ValueError(T("studio.design_embed.not_home_design_file"))
     out = {"format": FORMAT, "sha256": hashlib.sha256(ccshome).hexdigest()}
     out.update({k: v for k, v in ref.items() if k not in ("format", "sha256", "data", "bytes")}); out["bytes"] = len(ccshome)
     out["data"] = base64.b64encode(bytes(ccshome)).decode("ascii"); return out
@@ -26,12 +27,12 @@ def reference(obj) -> dict | None:
 
 def check(obj) -> tuple[bytes | None, str | None]:
     """(the .ccshome bytes, None) when the carried design is complete and its bytes are the ones its SHA-256 names; (None, reason) otherwise"""
-    if reference(obj) is None: return None, "the HOME design is not described correctly"
+    if reference(obj) is None: return None, T("studio.design_embed.home_design_not_described_correctly")
     data = obj.get("data")
-    if not isinstance(data, str): return None, "the HOME design's file is not with the collection"
-    if len(data) > MAX_BYTES * 4 // 3 + 4 or not B64.match(data): return None, "the HOME design's file is damaged"
+    if not isinstance(data, str): return None, T("studio.design_embed.home_design_s_file_not_collection")
+    if len(data) > MAX_BYTES * 4 // 3 + 4 or not B64.match(data): return None, T("studio.design_embed.home_design_s_file_damaged")
     try: b = base64.b64decode(data, validate=True)
-    except (binascii.Error, ValueError): return None, "the HOME design's file is damaged"
-    if hashlib.sha256(b).hexdigest() != obj["sha256"]: return None, "the HOME design's file is not the one its fingerprint names (changed or damaged)"
-    if b[:4] != b"PK\x03\x04": return None, "the HOME design's file is not a .ccshome file"
+    except (binascii.Error, ValueError): return None, T("studio.design_embed.home_design_s_file_damaged")
+    if hashlib.sha256(b).hexdigest() != obj["sha256"]: return None, T("studio.design_embed.home_design_s_file_not_one")
+    if b[:4] != b"PK\x03\x04": return None, T("studio.design_embed.home_design_s_file_not_ccshome")
     return b, None

@@ -1,0 +1,430 @@
+{
+ "generated_from": "tools/l10n/compose_python.py",
+ "messages": {
+  "store.index.a_curated_list_of_links_to": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its description",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "A curated list of links to third-party sellers for the NES Classic Edition and its accessories.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.as_an_amazon_associate_i_earn": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "As an Amazon Associate I earn from qualifying purchases.",
+   "english_only": "the Amazon Associates statement, kept in its exact English wording on every language's Store page",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.back_to_classic_cart_studio": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "← Back<span1> to Classic Cart Studio</span1>",
+   "markup": [
+    "span"
+   ],
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.back_to_classic_cart_studio_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Back to Classic Cart Studio",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.check_back_later_for_a_short": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Check back later for a short list of hand-picked links for your NES Classic.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.classic_cart_studio_store": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its title",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio Store",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.classic_cart_studio_store_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio <b1>Store</b1>",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.featured_console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Featured console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_compatibility": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Compatibility:",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_opens_in_tab": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Opens {host} in a new tab",
+   "placeholders": {
+    "host": {
+     "fills": "the link's host name (www. left out)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_paid_link": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Paid link",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_sold_by": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Sold by {seller}",
+   "placeholders": {
+    "seller": {
+     "fills": "the seller's name from the store data, or the platform's or link's name",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_sold_by_on": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Sold by {seller} on {platform}",
+   "placeholders": {
+    "platform": {
+     "fills": "the platform's name (eBay, Amazon)",
+     "type": "text"
+    },
+    "seller": {
+     "fills": "the seller's name from the store data, or the platform's or link's name",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_updated": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "Updated {date}",
+   "placeholders": {
+    "date": {
+     "fills": "the store data's update date, as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_view_at": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "View at {seller}",
+   "placeholders": {
+    "seller": {
+     "fills": "the seller's name from the store data, or the platform's or link's name",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.js_view_on": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/), its script's messages",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "a listed product's card"
+    }
+   ],
+   "en": "View on {platform}",
+   "placeholders": {
+    "platform": {
+     "fills": "the platform's name (eBay, Amazon)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.prices_availability_and_compatibility_are_set": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Prices, availability and compatibility are set by each seller; check the listing before you buy.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.the_classic_cart_studio_store_is": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "The Classic Cart Studio Store is not open yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.index.these_are_personally_selected_links_to": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page (/store/)",
+     "source": "tools/publish/site-static/store/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "These are personally selected links to third-party sellers. Purchases happen on the seller’s site, not here. Classic Cart Studio is an independent fan project. Nintendo, Amazon and eBay do not sponsor or operate it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.console_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "NES Classic Edition console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.controllers_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Controllers",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.intro": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Everything you need to get started with your NES Classic, from the console itself to controllers and useful accessories.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.power_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Power and connectivity",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.setup_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Optional setup accessories",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "store.store.storage_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website Store",
+     "screen": "the Store page: its introduction and category names",
+     "source": "tools/publish/site-static/store/store.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Storage and protection",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "store",
+ "part": "python-docs",
+ "schema": "ccs-messages-contract/1"
+}

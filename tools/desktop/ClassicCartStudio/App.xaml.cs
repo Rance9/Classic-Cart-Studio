@@ -12,7 +12,7 @@ namespace ClassicCartStudio
             {
                 App.Log("unhandled: " + e.Exception);
                 e.Handled = true;
-                try { MessageDialog.Show(MainWindow, "Unexpected Problem", "Classic Cart Studio hit an unexpected problem but is still running. If the window looks wrong, choose Reload in App Tools; the details are in Diagnostics.", e.Exception.Message); } catch { }
+                try { MessageDialog.Show(MainWindow, L10n.Msg.T("studio.app_xaml.unexpected_problem"), L10n.Msg.T("studio.app_xaml.classic_cart_studio_hit_unexpected_problem_but"), e.Exception.Message); } catch { }
             };
         }
     }

@@ -13,7 +13,7 @@ so no Windows font is ever read. N3: all four themes are reachable on the consol
 union of the four designs; each atlas holds only the characters its role can draw (titles, uppercase lettering or all text).
 """
 from __future__ import annotations
-import hashlib, io, os, shutil, struct
+import hashlib, io, os, re, shutil, struct
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,7 +69,8 @@ FONTS += [   # Adventure Map: Press Start 2P labels, Space Mono text; the rpg ST
 FONTS += [("sans600_15", "sans", 600, 15), ("sans400_12", "sans", 400, 12), ("cin700_16", "cin", 700, 16, "titles")]   # Browse (N3.1): tile names and counts, the Box Art Showcase panel heading
 FONT_NAMES = [f[0] for f in FONTS]
 SYMBOLS = "▶☆★✚⌕・◷"   # ▶ ☆ ★ ✚ ⌕ ・ ◷ drawn geometrically
-UI_TEXT = ("AUTOMATIC CATEGORIES Browse › folder folders game games genre year publisher category No folders yet. Create folders in Classic Cart Studio for Windows; automatic categories appear once installed games carry metadata. This folder is empty. Add games using Classic Cart Studio for Windows. No installed games match this category. "
+# the characters HOME's lettering has always carried (kept, so the baked atlases stay as they were), then every message HOME draws
+UI_TEXT_OWN = ("AUTOMATIC CATEGORIES Browse › folder folders game games genre year publisher category No folders yet. Create folders in Classic Cart Studio for Windows; automatic categories appear once installed games carry metadata. This folder is empty. Add games using Classic Cart Studio for Windows. No installed games match this category. "
            "ALL GAMES BROWSE SEARCH FAVORITES RECENT SETTINGS GAMES FOLDERS Launch Details Menu Back Play / Favorite Move Scroll Open "
            "Return to Games Change Theme Sort Games All Games Recently Played MENU CHANGE THEME A applies at once current Arcade Grid Box Art Showcase "
            "Featured Shelf Adventure Map Your Collection Games Folders Favorites Recent of OF YEAR PLAYERS GENRE PUBLISHER version Navigate Travel Enter "
@@ -78,10 +79,29 @@ UI_TEXT = ("AUTOMATIC CATEGORIES Browse › folder folders game games genre year
            "Back to games SELECT START A B Official description Game overview OFFICIAL DESCRIPTION GAME OVERVIEW Version Year Players Genre "
            "Publisher Developer Play Game Add Favorite Remove Favorite No verified official description available. "
            "No game overview available. No further details are available for this game. No description is available for this game. "
-           "· … 0123456789/ LAUNCHING IS NOT AVAILABLE IN THIS PROTOTYPE NOT YET AVAILABLE Press any button to return. "
-           "would start now on the console. This native HOME prototype does not launch games yet; nothing was run. "
-           "is not part of this native HOME prototype yet. The START menu Favorites Browse Search Recently Played Settings Details for this game "
+           "· … 0123456789/ Press any button to return. "
+           "NOT AVAILABLE is not available in CCS HOME. PREVIEW ONLY starts from CCS HOME on the console. This preview does not start games. "
+           "opens on the console, not in this preview. The START menu Favorites Browse Search Recently Played Settings Details for this game "
            + SYMBOLS)
+# every message CCS HOME draws, from the one message source (locales/contract: the keys below, read through the generated ccs_l10n
+# module), every form; the HOME runtime reads the same messages from its own table (tools/console-simulator/core/l10n_table.h)
+HOME_KEY_PREFIXES = ("home.home.", "home.theme_", "home.native_shared.", "home.notice.")
+# and the package builder's own words that HOME draws: a game without a title, a built-in game's version, a folder without a name,
+# the description's headings
+HOME_DRAWS_ALSO = ("home.config.unknown_game", "home.config.factory_version", "home.package.folder_default", "home.package.official_edited",
+                   "home.package.custom_description")
+def home_messages() -> list[str]:
+    import ccs_l10n
+    out = []
+    for k, m in sorted(ccs_l10n.MESSAGES.items()):
+        if not (k.startswith(HOME_KEY_PREFIXES) or k in HOME_DRAWS_ALSO): continue
+        en = m["en"]; out += [en] if isinstance(en, str) else [v for f, v in sorted(en.items()) if f not in ("plural", "select")]
+    return [re.sub(r"\{[A-Za-z_][A-Za-z0-9_]*\}", " ", t) for t in out]   # a placeholder's value brings its own characters
+UI_TEXT = UI_TEXT_OWN + " " + " ".join(home_messages())
+def _autonyms() -> str:
+    import ccs_l10n
+    return " ".join(ccs_l10n.RULES["autonyms"].values())
+AUTONYM_TEXT = _autonyms()   # the eight language names, each in its own language (ENGLISH … 日本語): every HOME package's fonts can draw them
 
 def sha256_bytes(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 def sha256_file(p: str) -> str:
@@ -231,6 +251,55 @@ def open_face(family: str, weight: int, px: int, theme_root: str):
         except Exception: pass
     return f
 
+# ---- other languages' letters: faces after the role's own ----------------------------------------------------------------------
+# A character the role's face lacks (and that is not one of the geometric UI symbols) is drawn from Noto Sans (Latin, Greek,
+# Cyrillic), then the language selector's 日本語 subset, then Noto Sans CJK JP where that face is present (the repository; the
+# Background Helper carries the first two). A character none of them has is reported (the package build warns; the runtime draws '?').
+# The license and copyright files of every face a package's glyphs come from travel with that package.
+FALLBACK_FACES = (("NotoSans-Regular.ttf", ("OFL-NotoSans.txt", "COPYRIGHT-NotoSans.txt")),
+                  ("NotoSansCJKjp-Autonyms.otf", ("OFL-NotoSansCJK.txt", "COPYRIGHT-NotoSansCJK.txt")),
+                  ("NotoSansCJKjp-Regular.otf", ("OFL-NotoSansCJK.txt", "COPYRIGHT-NotoSansCJK.txt")))
+FALLBACK_DIRS = (os.path.normpath(os.path.join(HERE, "..", "..", "l10n", "fonts")), FONTS_DIR)   # the repository's tools/l10n/fonts, or the Helper's copy
+FALLBACK_VERSION = "fb1"   # part of every atlas's cache key: atlases baked before the fallback faces are never reused
+def fallback_path(name: str) -> str | None:
+    for d in FALLBACK_DIRS:
+        p = os.path.join(d, name)
+        if os.path.isfile(p): return p
+    return None
+_FB: dict = {}
+def fallback_faces(px: int) -> list:
+    """[(file name, face at px)] of the fallback faces present here, in order"""
+    if px not in _FB: _FB[px] = [(n, ImageFont.truetype(p, px)) for n, _ in FALLBACK_FACES for p in [fallback_path(n)] if p]
+    return _FB[px]
+def fallback_licenses(used) -> dict[str, str]:
+    """{license file name: path} for the fallback faces in used (file names)"""
+    out = {}
+    for n, lics in FALLBACK_FACES:
+        if n in used:
+            for lic in lics:
+                p = fallback_path(lic)
+                if p: out[lic] = p
+    return out
+def fallback_used(family: str, weight: int, px: int, chars, theme_root: str, glyphs_from: tuple | None = None) -> dict[str, str]:
+    """{fallback face file: the characters an atlas of these characters draws from it} (no drawing: the same choice bake_font makes)"""
+    gfam, gweight, gpx, caps = glyphs_from or (family, weight, px, False)
+    main = open_face(gfam, gweight, gpx, theme_root); out: dict = {}
+    for ch in sorted(set(chars)):
+        g = native_upper(ch) if caps else ch
+        if not ch.strip() or (main is not None and not _missing(main, g)) or ch in SYMBOLS: continue
+        for n, f in fallback_faces(gpx):
+            if not _missing(f, g): out[n] = out.get(n, "") + ch; break
+    return out
+
+def native_upper(c: str) -> str:
+    """the capital the console draws for c (tools/l10n/l10n.py native_upper, through the generated message module)"""
+    try:
+        from ccs_l10n import native_upper as nu
+    except ImportError:   # a program that runs from the repository without the generated module on its path
+        import sys
+        sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "l10n"))); from l10n import native_upper as nu
+    return nu(c)
+
 def _typo_metrics(path: str, px: int) -> tuple[int, int, int]:
     with open(path, "rb") as f: d = f.read()
     t = {}
@@ -277,8 +346,8 @@ def bake_font(name: str, family: str, weight: int, px: int, chars: list[str], th
     the line metrics stay this role's"""
     gfam, gweight, gpx, caps = glyphs_from or (family, weight, px, False)
     main = open_face(gfam, gweight, gpx, theme_root)
-    asc, desc, gap = layout_metrics(family, weight, px, theme_root); glyphs = []; blob = bytearray(); synth = []; missing = []
-    def shape(ch): u = ch.upper(); return u if caps and len(u) == 1 else ch   # the face drawn for ch
+    asc, desc, gap = layout_metrics(family, weight, px, theme_root); glyphs = []; blob = bytearray(); synth = []; missing = []; fb_used = {}
+    def shape(ch): return native_upper(ch) if caps else ch   # the face drawn for ch (the console's capitals)
     curve = bytes(int(255 * (v / 255) ** COVERAGE_EXP + 0.5) for v in range(256))
     for ch in sorted(set(chars)):
         if ch == " " and main is not None:   # the space has no ink, so the ink comparison below cannot tell it is present
@@ -290,6 +359,11 @@ def bake_font(name: str, family: str, weight: int, px: int, chars: list[str], th
             glyphs.append((ord(ch), int(round(adv * 64)), x0, y0, w, h, off))
         elif ch in SYMBOLS:
             im, x0, y0, adv = _symbol(ch, px); off = len(blob); blob += im.tobytes(); glyphs.append((ord(ch), int(round(adv * 64)), x0, y0, im.width, im.height, off)); synth.append(ch)
+        elif ch.strip() and (fb := next(((n, f) for n, f in fallback_faces(gpx) if not _missing(f, shape(ch))), None)):
+            n, f = fb; g = shape(ch); adv = f.getlength(g); x0, y0, x1, y1 = f.getbbox(g, anchor="ls"); w, h = max(0, x1 - x0), max(0, y1 - y0); off = len(blob)
+            if w and h:
+                im = Image.new("L", (w, h), 0); ImageDraw.Draw(im).text((-x0, -y0), g, font=f, fill=255, anchor="ls"); blob += im.tobytes().translate(curve)
+            glyphs.append((ord(ch), int(round(adv * 64)), x0, y0, w, h, off)); fb_used[n] = fb_used.get(n, "") + ch
         elif ch.strip(): missing.append(ch)
     if not any(g[0] == ord("?") for g in glyphs) and main is not None:   # the runtime's replacement glyph must exist
         adv = main.getlength("?"); x0, y0, x1, y1 = main.getbbox("?", anchor="ls"); im = Image.new("L", (x1 - x0, y1 - y0), 0); ImageDraw.Draw(im).text((-x0, -y0), "?", font=main, fill=255, anchor="ls")
@@ -300,7 +374,7 @@ def bake_font(name: str, family: str, weight: int, px: int, chars: list[str], th
     buf.write(struct.pack("<I", len(blob))); buf.write(bytes(blob))
     with open(out, "wb") as f: f.write(buf.getvalue())
     return {"px": px, "family": FAMILY_LABEL[glyphs_from[0] if glyphs_from else family], "weight": weight, "ascent": asc, "descent": desc, "line_gap": gap,
-            "glyphs": len(glyphs), "synthesized": "".join(synth), "missing": "".join(missing)}
+            "glyphs": len(glyphs), "synthesized": "".join(synth), "missing": "".join(missing), "fallback": fb_used}
 
 def font_licenses(theme_root: str) -> dict[str, str]:
     """license texts that travel with the baked fonts (OFL 1.1 requires the license with every redistribution)"""

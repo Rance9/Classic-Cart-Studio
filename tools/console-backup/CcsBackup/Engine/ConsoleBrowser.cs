@@ -74,13 +74,13 @@ namespace CcsBackup.Engine
             var id = con.Identify(); var c = new ConsoleCheckup { ConsoleTag = id.ShortTag, ActiveMd5 = id.ActiveMd5 };
             c.PhysicalModel = id.Model?.Id; c.ModelName = id.Model?.Name; c.StockGames = id.Model?.StockGames ?? 0;
             c.KernelRecognized = KnownKernels.IsStockFor(id.Model, id.Region, id.ActiveMd5);
-            c.KernelText = c.KernelRecognized ? "Nintendo's original startup software (" + KnownKernels.ReleaseFor(id.Model, id.Region, id.ActiveMd5) + ")"
-                : id.ActiveHakchiEntries > 0 ? "Modified startup software (hakchi), not on this version's list of recognized startup software" : "Startup software not on this version's list of recognized startup software";
+            c.KernelText = c.KernelRecognized ? global::CcsBackup.L10n.Msg.T("workbench.console_browser.nintendo_s_original_startup_software", "release_for", KnownKernels.ReleaseFor(id.Model, id.Region, id.ActiveMd5))
+                : id.ActiveHakchiEntries > 0 ? global::CcsBackup.L10n.Msg.T("workbench.console_browser.modified_startup_software_hakchi_not_on") : global::CcsBackup.L10n.Msg.T("workbench.console_browser.startup_software_not_on_this_version");
             List<PartitionEntry> parts;
             try { parts = Support.CheckForBackup(id, expectedImage, "identify"); } catch (ConsoleRefusedException ex) { c.Problem = ex.Message; return c; }
             identified?.Invoke(id);
             var data = parts.FirstOrDefault(p => p.Label == "data" || p.Label == "rootfs_data");
-            if (data == null) { c.Problem = "The console's data storage was not found in its storage table."; return c; }
+            if (data == null) { c.Problem = global::CcsBackup.L10n.Msg.T("workbench.console_browser.console_s_data_storage_was_not"); return c; }
             c.DataDevice = data.Device; c.PartBytes = data.Bytes;
             try
             {
@@ -90,9 +90,9 @@ namespace CcsBackup.Engine
                 c.UsedBytes = c.TotalBytes - c.FreeBytes; c.AvailableBytes = Math.Max(0, c.FreeBytes.Value - c.ReservedBytes.Value);
                 var inv = Inventory.Build(st, data.Device, cancelled);
                 if (inv.Problem == null) { c.Installed = inv.Summary; c.HakchiPresent = inv.HakchiPresent; c.CcsPresent = inv.CcsPresent; }
-                else c.Problem = "The data storage's files could not all be listed: " + inv.Problem;
+                else c.Problem = global::CcsBackup.L10n.Msg.T("workbench.console_browser.data_storage_s_files_could_not", "problem", inv.Problem);
             }
-            catch (Exception ex) when (ex is IOException || ex is Ext4Exception) { c.Problem = "The data storage could not be read: " + ex.Message; }
+            catch (Exception ex) when (ex is IOException || ex is Ext4Exception) { c.Problem = global::CcsBackup.L10n.Msg.T("workbench.console_browser.data_storage_could_not_be_read", "error", ex.Message); }
             return c;
         }
     }

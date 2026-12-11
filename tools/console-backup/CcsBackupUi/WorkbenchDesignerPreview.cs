@@ -79,9 +79,9 @@ namespace CcsBackup.Ui
         /// <summary>the render check's screens, in the order the HOME is used, with the names the wizard gives them</summary>
         static readonly Dictionary<string, string> StateNames = new Dictionary<string, string>
         {
-            ["all-games"] = "All Games", ["long-title"] = "The longest title", ["last-game"] = "The last game", ["details"] = "Game Details", ["details-long-title"] = "Game Details, long title",
-            ["menu"] = "START menu", ["menu-focus"] = "START menu, another row", ["theme-picker"] = "Theme picker", ["browse"] = "Browse", ["browse-focus"] = "Browse, a tile in focus",
-            ["folder"] = "A folder", ["folder-empty"] = "An empty folder", ["navigation-focus"] = "Navigation in focus", ["notice"] = "A notice", ["startup"] = "Startup picture",
+            ["all-games"] = L10n.Msg.T("workbench.designer_preview.all_games"), ["long-title"] = L10n.Msg.T("workbench.designer_preview.longest_title"), ["last-game"] = L10n.Msg.T("workbench.designer_preview.last_game"), ["details"] = L10n.Msg.T("workbench.designer_preview.game_details"), ["details-long-title"] = L10n.Msg.T("workbench.designer_preview.game_details_long_title"),
+            ["menu"] = L10n.Msg.T("workbench.designer_preview.start_menu"), ["menu-focus"] = L10n.Msg.T("workbench.designer_preview.start_menu_another_row"), ["theme-picker"] = L10n.Msg.T("workbench.designer_preview.theme_picker"), ["browse"] = L10n.Msg.T("workbench.designer_preview.browse"), ["browse-focus"] = L10n.Msg.T("workbench.designer_preview.browse_tile_focus"),
+            ["folder"] = L10n.Msg.T("workbench.designer_preview.folder"), ["folder-empty"] = L10n.Msg.T("workbench.designer_preview.empty_folder"), ["navigation-focus"] = L10n.Msg.T("workbench.designer_preview.navigation_focus"), ["notice"] = L10n.Msg.T("workbench.designer_preview.notice"), ["startup"] = L10n.Msg.T("workbench.designer_preview.startup_picture"),
         };
         static int StateOrder(string s) { int i = 0; foreach (var k in StateNames.Keys) { if (k == s) return i; i++; } return i; }
 
@@ -90,18 +90,18 @@ namespace CcsBackup.Ui
         List<PreviewSource> PreviewSources(bool withBackups)
         {
             var l = new List<PreviewSource>();
-            if (sampleIndex.Value != null) l.Add(new PreviewSource { Key = SampleHome, Label = "Sample games (the NES Classic's 30 built-in games, as pictures only, to show the layout)", Short = "sample games", Sample = true });
-            try { if (HomePackage.Embedded("mod") != null) l.Add(new PreviewSource { Key = EmbeddedHome, Label = "The Included Games (the CCS HOME that comes with Workbench)", Short = "the Included Games" }); }
+            if (sampleIndex.Value != null) l.Add(new PreviewSource { Key = SampleHome, Label = L10n.Msg.T("workbench.designer_preview.sample_games_nes_classics_30_built_games"), Short = L10n.Msg.T("workbench.designer_preview.sample_games"), Sample = true });
+            try { if (HomePackage.Embedded("mod") != null) l.Add(new PreviewSource { Key = EmbeddedHome, Label = L10n.Msg.T("workbench.designer_preview.included_games_ccs_home_comes_workbench"), Short = L10n.Msg.T("workbench.designer_preview.included_games") }); }
             catch (HomePackageException) { }
             var app = opt.PreparedHomePackage;
             if (app != null && File.Exists(System.IO.Path.Combine(app, "pack.json")) && File.Exists(System.IO.Path.Combine(app, "games.json")))
-                l.Add(new PreviewSource { Key = "prepared", Label = "Your collection's games (the HOME menu Classic Cart Studio prepared on this PC)", Short = "your collection's games", Path = app });
+                l.Add(new PreviewSource { Key = "prepared", Label = L10n.Msg.T("workbench.designer_preview.collections_games_home_menu_classic_cart_studio"), Short = L10n.Msg.T("workbench.designer_preview.collections_games"), Path = app });
             if (withBackups)
             {
                 if (pvBackupSources == null)
                 {
                     pvBackupSources = new List<PreviewSource>();
-                    try { foreach (var e in History.List(settings).Where(x => x.Status == BackupStatus.Verified || x.Status == BackupStatus.NeedsVerification).Take(12)) pvBackupSources.Add(new PreviewSource { Key = "backup:" + e.PrimaryPath, Label = "The CCS HOME on console " + e.ConsoleTag + ", from its backup of " + e.When, Short = "the games in a backup of console " + e.ConsoleTag, Path = e.PrimaryPath, Backup = true }); }
+                    try { foreach (var e in History.List(settings).Where(x => x.Status == BackupStatus.Verified || x.Status == BackupStatus.NeedsVerification).Take(12)) pvBackupSources.Add(new PreviewSource { Key = "backup:" + e.PrimaryPath, Label = L10n.Msg.T("workbench.designer_preview.ccs_home_console_backup", "console_tag", e.ConsoleTag, "when", e.When), Short = L10n.Msg.T("workbench.designer_preview.games_backup_console", "console_tag", e.ConsoleTag), Path = e.PrimaryPath, Backup = true }); }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException) { }
                 }
                 l.AddRange(pvBackupSources);
@@ -129,12 +129,12 @@ namespace CcsBackup.Ui
         /// <summary>the screens Text &amp; Colors can show large, with what the colors do on each (the console HOME's own use of them)</summary>
         static readonly (string id, string name, string colors)[] ColorScreens =
         {
-            ("menu", "START menu", "the text color on its words, the panel color behind them and the highlight color on the chosen row"),
-            ("browse", "Browse", "the panel color behind the folders and categories, and the highlight color around the one in focus"),
-            ("details", "Game Details", "the highlight color on the button in focus and the button hints; its other colors are the theme's own"),
-            ("start", "HOME screen", "the highlight color on the button hints and on what is in focus; the theme's own pictures keep their colors"),
+            ("menu", L10n.Msg.T("workbench.designer_preview.start_menu"), L10n.Msg.T("workbench.designer_preview.text_color_words_panel_color_behind_them")),
+            ("browse", L10n.Msg.T("workbench.designer_preview.browse"), L10n.Msg.T("workbench.designer_preview.panel_color_behind_folders_categories_highlight")),
+            ("details", L10n.Msg.T("workbench.designer_preview.game_details"), L10n.Msg.T("workbench.designer_preview.highlight_color_button_focus_button_hints_other")),
+            ("start", L10n.Msg.T("workbench.designer_preview.home_screen"), L10n.Msg.T("workbench.designer_preview.highlight_color_button_hints_focus_themes_own")),
         };
-        static string ScreenName(string id) => id == "start" ? "first screen" : ColorScreens.FirstOrDefault(x => x.id == id).name ?? (StateNames.TryGetValue(id, out var n) ? n : id);
+        static string ScreenName(string id) => id == "start" ? L10n.Msg.T("workbench.designer_preview.first_screen") : ColorScreens.FirstOrDefault(x => x.id == id).name ?? (StateNames.TryGetValue(id, out var n) ? n : id);
         void RememberPicture(string key, BitmapSource b)
         {
             pvRecent.RemoveAll(x => x.Key == key); pvRecent.Add(new KeyValuePair<string, BitmapSource>(key, b));
@@ -144,8 +144,8 @@ namespace CcsBackup.Ui
         /// <summary>why the open design cannot be drawn now (null: it can), in a short sentence and the model's words</summary>
         (string text, string detail)? PreviewCannot(HomeDesign h)
         {
-            if (h.InspectOnly) return ("A design from a newer version of Classic Cart Studio cannot be drawn here.", string.Join("; ", h.Unsupported));
-            if (!h.CanApply) { var p = PlainIssues(h.Unsupported); return (p.FirstOrDefault() ?? "This design cannot be drawn as it is.", "Check: " + string.Join("; ", h.Unsupported)); }
+            if (h.InspectOnly) return (L10n.Msg.T("workbench.designer_preview.design_newer_version_classic_cart_studio_cannot"), string.Join("; ", h.Unsupported));
+            if (!h.CanApply) { var p = PlainIssues(h.Unsupported); return (p.FirstOrDefault() ?? L10n.Msg.T("workbench.designer_preview.design_cannot_drawn"), L10n.Msg.T("workbench.designer_preview.check", "join", string.Join("; ", h.Unsupported))); }
             return null;
         }
 
@@ -192,8 +192,8 @@ namespace CcsBackup.Ui
                         finally { try { Directory.Delete(w, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
                     });
                     if (design != h) continue;
-                    if (bmp == null && res.Ok == false && res.Source == "current" && screen != "start") { pvBlocked = "This HOME has no " + ScreenName(screen) + " screen to show."; pvBlockedDetail = res.Why ?? res.Report; break; }
-                    if (bmp == null) { pvBlocked = "The HOME could not use this design as it is."; pvBlockedDetail = res.Why ?? res.Report; break; }
+                    if (bmp == null && res.Ok == false && res.Source == "current" && screen != "start") { pvBlocked = L10n.Msg.T("workbench.designer_preview.home_no_screen_show", "screen_name", ScreenName(screen)); pvBlockedDetail = res.Why ?? res.Report; break; }
+                    if (bmp == null) { pvBlocked = L10n.Msg.T("workbench.designer_preview.home_could_not_use_design"); pvBlockedDetail = res.Why ?? res.Report; break; }
                     pvImage = bmp; pvImageKey = key; pvBlocked = pvBlockedDetail = null; RememberPicture(key, bmp);
                     pvRefresh?.Invoke();
                 }
@@ -303,7 +303,7 @@ namespace CcsBackup.Ui
         /// <summary>the carried package's HOME folder written out for the HOME program, every file checked against the package's own list</summary>
         static string EmbeddedHomeFolder(string outDir)
         {
-            var p = HomePackage.Embedded("mod") ?? throw new InvalidDataException("this copy does not carry a CCS HOME");
+            var p = HomePackage.Embedded("mod") ?? throw new InvalidDataException(L10n.Msg.T("workbench.designer_preview.copy_does_not_carry_ccs_home"));
             foreach (var f in p.Files.Where(x => x.Rel.StartsWith("home/", StringComparison.Ordinal)))
             {
                 var dst = System.IO.Path.Combine(outDir, f.Rel.Substring(5).Replace('/', System.IO.Path.DirectorySeparatorChar)); Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dst));
@@ -315,16 +315,16 @@ namespace CcsBackup.Ui
         /// <summary>the sample games' HOME folder written out for the HOME program, every file checked against sample.json (size and SHA-256)</summary>
         static string SampleHomeFolder(string outDir)
         {
-            var files = sampleIndex.Value?.O("files") ?? throw new InvalidDataException("this copy does not carry the sample games");
+            var files = sampleIndex.Value?.O("files") ?? throw new InvalidDataException(L10n.Msg.T("workbench.designer_preview.copy_does_not_carry_sample_games"));
             var full = System.IO.Path.GetFullPath(outDir);
             foreach (var kv in files)
             {
                 var info = kv.Value as Dictionary<string, object>; var sha = info?.S("sha256"); long size = info?.L("size", -1) ?? -1;
                 var dst = System.IO.Path.GetFullPath(System.IO.Path.Combine(full, kv.Key.Replace('/', System.IO.Path.DirectorySeparatorChar)));
-                if (!dst.StartsWith(full + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !CcsBackup.Hex.IsHex(sha, 64)) throw new InvalidDataException("the sample games list a file they may not carry: " + kv.Key);
+                if (!dst.StartsWith(full + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !CcsBackup.Hex.IsHex(sha, 64)) throw new InvalidDataException(L10n.Msg.T("workbench.designer_preview.sample_games_list_file_they_may_not_carry", "key", kv.Key));
                 var b = CcsBackup.Device.RecoveryImages.HomeResource(sha + ".blob");
-                if (b == null || b.LongLength != size) throw new InvalidDataException(kv.Key + " is missing from the sample games.");
-                using (var h = System.Security.Cryptography.SHA256.Create()) if (CcsBackup.Hex.Of(h.ComputeHash(b)) != sha) throw new InvalidDataException(kv.Key + " differs from the sample games' list.");
+                if (b == null || b.LongLength != size) throw new InvalidDataException(L10n.Msg.T("workbench.designer_preview.missing_sample_games", "key", kv.Key));
+                using (var h = System.Security.Cryptography.SHA256.Create()) if (CcsBackup.Hex.Of(h.ComputeHash(b)) != sha) throw new InvalidDataException(L10n.Msg.T("workbench.designer_preview.differs_sample_games_list", "key", kv.Key));
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dst)); File.WriteAllBytes(dst, b);
             }
             return outDir;
@@ -346,7 +346,7 @@ namespace CcsBackup.Ui
             var placeholder = new Border { Background = new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x1c)), Child = waitText };
             var guides = new Canvas { Width = 1280, Height = 720, IsHitTestVisible = false };
             var pill = new Border { Background = new SolidColorBrush(Color.FromArgb(0xe0, 0x10, 0x10, 0x14)), CornerRadius = new CornerRadius(26), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 26, 26, 0), Visibility = Visibility.Collapsed,
-                                    Child = new TextBlock { Text = "Updating…", FontSize = 30, Foreground = Brushes.White, Margin = new Thickness(22, 8, 22, 10) } };
+                                    Child = new TextBlock { Text = L10n.Msg.T("workbench.designer_preview.updating"), FontSize = 30, Foreground = Brushes.White, Margin = new Thickness(22, 8, 22, 10) } };
             // WB-UX-23: nothing is drawn over the picture (the "Updating…" note only while a new one is drawn); what it shows is said under it
             var stage = new Grid { Width = 1280, Height = 720 }; stage.Children.Add(placeholder); stage.Children.Add(img); stage.Children.Add(guides); stage.Children.Add(pill);
             var frame = new Border { BorderBrush = Res<Brush>("B.Line2"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Background = Brushes.Black, Padding = new Thickness(1), Child = new Viewbox { Child = stage, Stretch = Stretch.Uniform } };
@@ -357,12 +357,12 @@ namespace CcsBackup.Ui
             if (step == StepText)
             {
                 var pick = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-                pick.Children.Add(new TextBlock { Text = "Show:", FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 0) });
+                pick.Children.Add(new TextBlock { Text = L10n.Msg.T("workbench.designer_preview.show"), FontSize = Ty.Small, Foreground = Res<Brush>("B.Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 0) });
                 foreach (var (id, name, _) in ColorScreens)
                 {
                     var sid = id;
                     var b = new RadioButton { Content = name, GroupName = "preview-screen", IsChecked = pvScreenPick == id, Margin = new Thickness(0, 4, 16, 0), VerticalAlignment = VerticalAlignment.Center };
-                    AutomationProperties.SetName(b, "Show " + name); AutomationProperties.SetHelpText(b, "Shows the HOME's " + name + " in the large preview, with your colors");
+                    AutomationProperties.SetName(b, L10n.Msg.T("workbench.designer_preview.show_2", "name", name)); AutomationProperties.SetHelpText(b, L10n.Msg.T("workbench.designer_preview.shows_homes_large_preview_colors", "name", name));
                     b.Checked += (s, e) => { if (pvScreenPick != sid) { pvScreenPick = sid; RequestPreview(); pvRefresh?.Invoke(); } };
                     pick.Children.Add(b);
                 }
@@ -372,8 +372,8 @@ namespace CcsBackup.Ui
 
             var status = PictureCaption(null); status.VerticalAlignment = VerticalAlignment.Center; status.Margin = new Thickness(2, 6, 10, 0);   // the preview's caption: what it shows, or why it is not up to date
             AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-            var retry = Small("Retry", () => { pvFailed = false; pvShotsFailed = false; RequestPreview(); }, true, "Retry the preview"); retry.Visibility = Visibility.Collapsed;
-            var useSample = Small("Preview with Sample Games", () => { pvPick = SampleHome; pvFailed = false; pvBlocked = null; RequestPreview(); ShowDesigner(); }, true, "Preview with the sample games"); useSample.Visibility = Visibility.Collapsed;
+            var retry = Small(L10n.Msg.T("workbench.designer_preview.retry"), () => { pvFailed = false; pvShotsFailed = false; RequestPreview(); }, true, L10n.Msg.T("workbench.designer_preview.retry_preview")); retry.Visibility = Visibility.Collapsed;
+            var useSample = Small(L10n.Msg.T("workbench.designer_preview.preview_sample_games"), () => { pvPick = SampleHome; pvFailed = false; pvBlocked = null; RequestPreview(); ShowDesigner(); }, true, L10n.Msg.T("workbench.designer_preview.preview_sample_games_2")); useSample.Visibility = Visibility.Collapsed;
             var line = new DockPanel(); DockPanel.SetDock(retry, Dock.Right); line.Children.Add(retry); DockPanel.SetDock(useSample, Dock.Right); line.Children.Add(useSample); line.Children.Add(status);
             sp.Children.Add(line);
             var tech = new ContentControl { Focusable = false }; sp.Children.Add(tech);
@@ -400,7 +400,7 @@ namespace CcsBackup.Ui
 
             if (layoutStep)
             {
-                var g = new CheckBox { Content = "Show where the HOME's controls are", IsChecked = designGuides, Margin = new Thickness(0, 10, 0, 0) };
+                var g = new CheckBox { Content = L10n.Msg.T("workbench.designer_preview.show_where_homes_controls"), IsChecked = designGuides, Margin = new Thickness(0, 10, 0, 0) };
                 g.Click += (s, e) => { designGuides = g.IsChecked == true; pvRefresh?.Invoke(); };
                 sp.Children.Add(g);
             }
@@ -413,23 +413,23 @@ namespace CcsBackup.Ui
                 var renderer = PreviewRenderer(); var src = PreviewSourceNow(); var key = PreviewKey();
                 bool current = pvImage != null && pvImageKey == key;
                 string say, techText = null; bool showRetry = false, stale = pvImage != null && !current;
-                if (renderer == null) { say = "The HOME preview is not available in this copy of Workbench: it does not have the console HOME's program."; stale = pvImage != null; }
-                else if (src == null) say = "The HOME preview needs the CCS HOME that comes with Workbench, and this copy does not have it.";
-                else if (pvBusy) say = pvImage == null ? "Drawing your HOME…" : "Updating…";
-                else if (pvFailed) { say = "The preview could not be drawn." + (pvImage != null ? " The picture shows your design before your latest change." : ""); showRetry = true; techText = pvFailDetail; }
-                else if (pvBlocked != null) { say = pvBlocked + (pvImage != null ? " The picture shows your design before your latest change." : ""); techText = pvBlockedDetail; }
+                if (renderer == null) { say = L10n.Msg.T("workbench.designer_preview.home_preview_not_available_copy_workbench_does"); stale = pvImage != null; }
+                else if (src == null) say = L10n.Msg.T("workbench.designer_preview.home_preview_needs_ccs_home_comes_workbench_copy");
+                else if (pvBusy) say = pvImage == null ? L10n.Msg.T("workbench.designer_preview.drawing_home") : L10n.Msg.T("workbench.designer_preview.updating");
+                else if (pvFailed) { say = L10n.Msg.T("workbench.designer_preview.preview_could_not_drawn_picture_shows_design", "pv_image", (pvImage != null) ? "picture_shows" : "empty"); showRetry = true; techText = pvFailDetail; }
+                else if (pvBlocked != null) { say = L10n.Msg.T("workbench.designer_preview.picture_shows_design_before_latest_change", "pv_image", (pvImage != null) ? "picture_shows" : "empty", "pv_blocked", pvBlocked); techText = pvBlockedDetail; }
                 else if (current) say = PreviewCaption();
-                else say = "Updating…";
+                else say = L10n.Msg.T("workbench.designer_preview.updating");
                 bool empty = src != null && !src.Sample && current && IsEmptySource(src.Key);
-                if (empty) say = "There are no games in " + src.Short + ", so the HOME is drawn empty." + (sampleIndex.Value != null ? " Sample games can show how your design looks with a full shelf." : "");
+                if (empty) say = L10n.Msg.T("workbench.designer_preview.no_games_home_drawn_empty_sample_games_show_how", "when", (sampleIndex.Value != null) ? "sample_games" : "empty", "short", src.Short);
                 useSample.Visibility = empty && sampleIndex.Value != null ? Visibility.Visible : Visibility.Collapsed;
-                waitText.Text = pvImage != null ? "" : renderer == null || src == null ? "No preview in this copy" : pvBusy ? "Drawing your HOME…" : pvFailed ? "The preview could not be drawn" : pvBlocked != null ? "Not drawn" : "Drawing your HOME…";
+                waitText.Text = pvImage != null ? "" : renderer == null || src == null ? L10n.Msg.T("workbench.designer_preview.no_preview_copy") : pvBusy ? L10n.Msg.T("workbench.designer_preview.drawing_home") : pvFailed ? L10n.Msg.T("workbench.designer_preview.preview_could_not_drawn") : pvBlocked != null ? L10n.Msg.T("workbench.designer_preview.not_drawn") : L10n.Msg.T("workbench.designer_preview.drawing_home");
                 img.Source = pvImage; img.Opacity = stale ? 0.4 : 1;
                 pill.Visibility = pvBusy && pvImage != null ? Visibility.Visible : Visibility.Collapsed;
                 status.Text = say;
-                if (techText != lastTech) { tech.Content = string.IsNullOrEmpty(techText) ? null : Details("Technical details", techText); lastTech = techText; }
+                if (techText != lastTech) { tech.Content = string.IsNullOrEmpty(techText) ? null : Details(L10n.Msg.T("workbench.window_shared.technical_details"), techText); lastTech = techText; }
                 open.IsEnabled = pvImage != null;
-                AutomationProperties.SetName(open, pvImage == null ? "Preview of your HOME: " + waitText.Text : (current ? "Preview of your HOME's " + ScreenName(PreviewScreen()) + ", as the console HOME draws it" : "Preview of your HOME, before your latest change") + ". Select to see it larger.");
+                AutomationProperties.SetName(open, pvImage == null ? L10n.Msg.T("workbench.designer_preview.preview_home", "text", waitText.Text) : L10n.Msg.T("workbench.designer_preview.preview_homes_console_home_draws_select_see", "current", (current) ? "yes" : "no", "screen_name", (current) ? (object)(ScreenName(PreviewScreen())) : ""));
                 DrawGuides(guides, h, layoutStep && designGuides);
 
                 // the other screens
@@ -441,20 +441,20 @@ namespace CcsBackup.Ui
                     var ok = pvShotsCheck?.States.FirstOrDefault(x => x.Theme == pvShotsCheck.DesignTheme && x.State == st)?.Ok ?? true;
                     b.Visibility = has || pvShots == null ? Visibility.Visible : Visibility.Collapsed; if (has) anyShown = true;
                     im.Source = pic; im.Opacity = shotsCurrent ? 1 : 0.4; b.IsEnabled = has;
-                    cap.Text = StateNames[st] + (has && shotsCurrent && !ok ? "  ·  hard to read" : "");
-                    AutomationProperties.SetName(b, StateNames[st] + (has ? (shotsCurrent ? "" : ", before your latest change") + (has && shotsCurrent && !ok ? ", hard to read" : "") + ". Select to see it larger." : ": not drawn yet"));
+                    cap.Text = L10n.Msg.T("workbench.designer_preview.hard_read", "ok", (has && shotsCurrent && !ok) ? "hard_read" : "empty", "value", StateNames[st]);
+                    AutomationProperties.SetName(b, L10n.Msg.T("workbench.designer_preview.screen_spoken", "state", !has ? "not_drawn" : !shotsCurrent ? "before_change" : !ok ? "hard_to_read" : "drawn", "screen", StateNames[st]));
                 }
                 more.Visibility = renderer == null || src == null || pvBlocked != null && pvShots == null ? Visibility.Collapsed : Visibility.Visible;
                 more.Columns = Math.Max(1, cells.Count(c => c.b.Visibility == Visibility.Visible));
                 string moreSay = null, find = null;
                 if (renderer == null || src == null || PreviewCannot(h) != null) moreSay = null;
-                else if (pvShotsBusy || (!shotsCurrent && !pvShotsFailed && (pvBusy || current))) moreSay = "More screens: " + (anyShown ? "updating…" : "drawing…");
-                else if (pvShotsFailed) { moreSay = "The other screens could not be drawn. Retry draws them again."; showRetry = true; techText = pvShotsFailDetail; }
-                else if (shotsCurrent) { moreSay = "More of your HOME's screens. Review & Save can show every screen."; if (!pvShotsCheck.Ok) find = string.Join("\n", PlainCheck(pvShotsCheck)); }
+                else if (pvShotsBusy || (!shotsCurrent && !pvShotsFailed && (pvBusy || current))) moreSay = L10n.Msg.T("workbench.designer_preview.more_screens_updating", "any_shown", (anyShown) ? "updating" : "drawing");
+                else if (pvShotsFailed) { moreSay = L10n.Msg.T("workbench.designer_preview.other_screens_could_not_drawn_retry_draws_them"); showRetry = true; techText = pvShotsFailDetail; }
+                else if (shotsCurrent) { moreSay = L10n.Msg.T("workbench.designer_preview.more_homes_screens_review_save_show_every_screen"); if (!pvShotsCheck.Ok) find = string.Join("\n", PlainCheck(pvShotsCheck)); }
                 moreStatus.Text = moreSay ?? ""; moreStatus.Visibility = moreSay == null ? Visibility.Collapsed : Visibility.Visible;
                 if (find != lastFindings) { findings.Content = find == null ? null : Note(find, "warn"); lastFindings = find; }
                 retry.Visibility = showRetry ? Visibility.Visible : Visibility.Collapsed;
-                if (pvShotsFailed && techText != lastTech) { tech.Content = string.IsNullOrEmpty(techText) ? null : Details("Technical details", techText); lastTech = techText; }
+                if (pvShotsFailed && techText != lastTech) { tech.Content = string.IsNullOrEmpty(techText) ? null : Details(L10n.Msg.T("workbench.window_shared.technical_details"), techText); lastTech = techText; }
                 with.Visibility = PreviewCannot(h) != null || renderer == null ? Visibility.Collapsed : Visibility.Visible;
                 if (say != lastStatus) { lastStatus = say; try { System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(status)?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged); } catch (Exception) { } }
             }
@@ -467,11 +467,11 @@ namespace CcsBackup.Ui
         string PreviewCaption(string screen)
         {
             var s = PreviewSourceNow();
-            var what = screen == "start" ? "first screen" : ScreenName(screen);
+            var what = screen == "start" ? L10n.Msg.T("workbench.designer_preview.first_screen") : ScreenName(screen);
             var colors = designStep == StepText ? ColorScreens.FirstOrDefault(x => x.id == screen).colors : null;
-            var lead = colors != null ? "Your colors on the HOME's " + what + ": " + colors + ". " : "";
-            if (s != null && s.Sample) return lead + "Sample games: your HOME's " + what + " with the NES Classic's 30 built-in games, drawn by the console HOME's own program on this PC. They are pictures to show the layout, never part of your design, and cannot be played here.";
-            return lead + "Your HOME's " + what + " with " + (s?.Short ?? "games") + ", drawn by the console HOME's own program on this PC.";
+            var lead = colors != null ? L10n.Msg.T("workbench.designer_preview.colors_homes", "what", what, "colors", colors) : "";
+            if (s != null && s.Sample) return L10n.Msg.T("workbench.designer_preview.sample_games_homes_nes_classics_30_built_games", "lead", lead, "what", what);
+            return L10n.Msg.T("workbench.designer_preview.homes_drawn_console_homes_own_program_pc", "short_case", (s?.Short != null) ? "value" : "games", "lead", lead, "what", what, "short", (s?.Short != null) ? (object)(s?.Short) : "");
         }
 
         /// <summary>WB-UX-24: the preview's pictures larger, in one viewer: the large picture, then the other screens drawn for the same design
@@ -480,7 +480,7 @@ namespace CcsBackup.Ui
         void ShowPreviewGallery(string state)
         {
             var items = new List<GalleryPicture>(); int start = 0;
-            const string note = "Drawn on this PC by the console HOME's own program. Nothing on a console changed.";
+            string note = L10n.Msg.T("workbench.designer_preview.drawn_pc_console_homes_own_program_nothing");
             var bigScreen = pvImageKey != null ? pvImageKey.Substring(pvImageKey.LastIndexOf('|') + 1) : null;
             // the pictures shown together are the drawing of the picture chosen. A screen chosen opens itself among the screens drawn
             // with it; the large picture joins them only when it was drawn from the same design and games. The large picture chosen opens
@@ -494,7 +494,7 @@ namespace CcsBackup.Ui
             if (bigInGroup)
             {
                 bool current = pvImageKey == PreviewKey();
-                items.Add(new GalleryPicture { Source = pvImage, Title = current ? "Your HOME: " + (bigScreen == "start" ? "first screen" : ScreenName(bigScreen)) : "Your HOME, before your latest change", Caption = current ? PreviewCaption(bigScreen) : "Your design before your latest change. The new picture is being drawn." });
+                items.Add(new GalleryPicture { Source = pvImage, Title = current ? L10n.Msg.T("workbench.designer_preview.home_first_screen", "start", (bigScreen == "start") ? "first_screen" : "value", "screen_name", !(bigScreen == "start") ? (object)(ScreenName(bigScreen)) : "") : L10n.Msg.T("workbench.designer_preview.home_before_latest_change"), Caption = current ? PreviewCaption(bigScreen) : L10n.Msg.T("workbench.designer_preview.design_before_latest_change_new_picture_being") });
             }
             if (shotsInGroup)
             {
@@ -504,7 +504,7 @@ namespace CcsBackup.Ui
                     if (bigInGroup && (kv.Key == bigScreen || bigScreen == "start" && kv.Key == "all-games")) continue;   // the large picture already shows it
                     var name = StateNames.TryGetValue(kv.Key, out var nm) ? nm : kv.Key;
                     if (kv.Key == state) start = items.Count;
-                    items.Add(new GalleryPicture { Source = kv.Value, Title = name + (older ? ", before your latest change" : ""), Caption = "Your design on the HOME's " + name + " screen" + (older ? ", before your latest change." : ".") });
+                    items.Add(new GalleryPicture { Source = kv.Value, Title = L10n.Msg.T("workbench.designer_preview.before_latest_change", "older", (older) ? "before_your" : "empty", "name", name), Caption = L10n.Msg.T("workbench.designer_preview.design_homes_screen_before_latest_change", "older", (older) ? "before_your" : "empty", "name", name) });
                 }
             }
             if (items.Count > 0) ShowGallery(items, start, note);
@@ -516,8 +516,8 @@ namespace CcsBackup.Ui
         UIElement PreviewWith()
         {
             var body = new StackPanel();
-            var pick = new ComboBox { MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Left }; AutomationProperties.SetName(pick, "Games to preview with");
-            body.Children.Add(T("The HOME is drawn with these games. This changes only the preview, never your design. Sample games are pictures only: they are never added to a collection, a design or a console.", Ty.Small, false, true, new Thickness(0, 0, 0, 6)));
+            var pick = new ComboBox { MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Left }; AutomationProperties.SetName(pick, L10n.Msg.T("workbench.designer_preview.games_preview"));
+            body.Children.Add(T(L10n.Msg.T("workbench.designer_preview.home_drawn_these_games_changes_only_preview"), Ty.Small, false, true, new Thickness(0, 0, 0, 6)));
             body.Children.Add(pick);
             bool filled = false;
             void Fill()
@@ -531,7 +531,7 @@ namespace CcsBackup.Ui
                     pvPick = k; pvFailed = false; pvBlocked = null; RequestPreview(); pvRefresh?.Invoke();
                 };
             }
-            var d = Disclosure("Preview with: " + (PreviewSourceNow()?.Short ?? "no games available"), body, false);
+            var d = Disclosure(L10n.Msg.T("workbench.designer_preview.preview", "short_case", (PreviewSourceNow()?.Short != null) ? "value" : "no_games", "short", (PreviewSourceNow()?.Short != null) ? (object)(PreviewSourceNow()?.Short) : ""), body, false);
             if (d is StackPanel sp && sp.Children[0] is ToggleButton tb) tb.Checked += (s, e) => Fill();
             return d;
         }
@@ -545,7 +545,7 @@ namespace CcsBackup.Ui
             Put(new Rectangle { Width = 1280 - 2 * DesignProfile.Margin, Height = 720 - 2 * DesignProfile.Margin, Stroke = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), StrokeDashArray = new DoubleCollection { 6, 6 }, StrokeThickness = 2 }, DesignProfile.Margin, DesignProfile.Margin);
             Border Box(double w, double hh, Brush line, string text) => new Border { Width = w, Height = hh, BorderBrush = line, BorderThickness = new Thickness(3), Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)),
                 Child = new Border { Background = new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Child = new TextBlock { Text = text, Foreground = Brushes.White, FontSize = 17, Margin = new Thickness(6, 0, 6, 1) } } };
-            foreach (var f in DesignProfile.FixedControls(h.BaseTheme)) Put(Box(f.box[2] - f.box[0], f.box[3] - f.box[1], Brushes.Gray, Cap(f.name) + " (stays)"), f.box[0], f.box[1]);
+            foreach (var f in DesignProfile.FixedControls(h.BaseTheme)) Put(Box(f.box[2] - f.box[0], f.box[3] - f.box[1], Brushes.Gray, L10n.Msg.T("workbench.designer_preview.control_stays", "control", Cap(f.name))), f.box[0], f.box[1]);
             var placed = h.ControlRegions; var ap = h.Document["appearance"] as JObj ?? new JObj();
             foreach (var ui in DesignProfile.UiOrder)
             {
@@ -559,14 +559,14 @@ namespace CcsBackup.Ui
         async void ShowEveryScreen()
         {
             var h = design; if (h == null) { ShowDesigner(); return; }
-            var cannot = PreviewCannot(h); if (cannot != null) { Tell("Every screen cannot be shown yet", cannot.Value.text); return; }
+            var cannot = PreviewCannot(h); if (cannot != null) { Tell(L10n.Msg.T("workbench.designer_preview.every_screen_cannot_shown_yet"), cannot.Value.text); return; }
             var renderer = PreviewRenderer(); var src = PreviewSourceNow();
-            if (renderer == null || src == null) { Tell("Every screen cannot be shown here", renderer == null ? "This copy of Workbench does not have the console HOME's program." : "This copy of Workbench does not have the CCS HOME to draw with."); return; }
+            if (renderer == null || src == null) { Tell(L10n.Msg.T("workbench.designer_preview.every_screen_cannot_shown_here"), renderer == null ? L10n.Msg.T("workbench.designer_preview.copy_workbench_does_not_console_homes_program") : L10n.Msg.T("workbench.designer_preview.copy_workbench_does_not_ccs_home_draw")); return; }
             var key = h.ContentSha256 + "|" + src.Key;
             if (pvShots != null && pvShotsKey == key && pvShotsCheck != null) { EveryScreenPage(h, src, pvShotsCheck, pvShots); return; }
             pvShotsCancel?.Cancel();
             var cts = new CancellationTokenSource(); bool canceled = false;
-            var pv = new ProgressView(this, "Drawing Every Screen", "Your design is drawn on every screen of the HOME with " + src.Short + ", here on this PC. Nothing on a console changes.", "Cancel", () => { canceled = true; cts.Cancel(); ShowDesignEditor(); });
+            var pv = new ProgressView(this, L10n.Msg.T("workbench.designer_preview.drawing_every_screen"), L10n.Msg.T("workbench.designer_preview.design_drawn_every_screen_home_here_pc_nothing", "short", src.Short), L10n.Msg.T("workbench.window_shared.cancel"), () => { canceled = true; cts.Cancel(); ShowDesignEditor(); });
             Show(pv.Panel, "progress");
             RenderCheckResult r; Dictionary<string, BitmapSource> shots;
             try
@@ -582,10 +582,10 @@ namespace CcsBackup.Ui
             {
                 if (canceled) return;
                 var b = ex is AggregateException ae ? ae.GetBaseException() : ex;
-                var ep = SectionHead("Every screen could not be drawn", "Nothing changed, and your design is as it was.");
-                ep.Children.Add(Note(b is ComposeException ce ? Plain(ce).text : "Something went wrong while the screens were being drawn. Try again.", "bad"));
-                ep.Children.Add(Details("Technical details", b.GetType().Name + ": " + b.Message));
-                ep.Children.Add(Buttons(B("Try Again", "Btn", ShowEveryScreen), B("Back to the Design", "Btn.Ghost", () => ShowDesignEditor())));
+                var ep = SectionHead(L10n.Msg.T("workbench.designer_preview.every_screen_could_not_drawn"), L10n.Msg.T("workbench.designer_preview.nothing_changed_design"));
+                ep.Children.Add(Note(b is ComposeException ce ? Plain(ce).text : L10n.Msg.T("workbench.designer_preview.something_went_wrong_while_screens_being_drawn"), "bad"));
+                ep.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), b.GetType().Name + ": " + b.Message));
+                ep.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.try_again"), "Btn", ShowEveryScreen), B(L10n.Msg.T("workbench.window_shared.back_design"), "Btn.Ghost", () => ShowDesignEditor())));
                 Show(ep, "design-screens"); return;
             }
             if (canceled || design != h) return;
@@ -595,7 +595,7 @@ namespace CcsBackup.Ui
 
         void EveryScreenPage(HomeDesign h, PreviewSource src, RenderCheckResult r, Dictionary<string, BitmapSource> shots)
         {
-            var sp = SectionHead("Every Screen", r.Ok ? "Every screen of " + ThemeName(r.DesignTheme ?? h.BaseTheme) + " with your design, drawn on this PC by the console HOME's own program. Every screen passed its checks." : "Some screens need a change before this design can go on a console.");
+            var sp = SectionHead(L10n.Msg.T("workbench.designer_preview.every_screen"), r.Ok ? L10n.Msg.T("workbench.designer_preview.every_screen_design_drawn_pc_console_homes_own", "theme_name", ThemeName(r.DesignTheme ?? h.BaseTheme)) : L10n.Msg.T("workbench.designer_preview.some_screens_need_change_before_design_go"));
             if (!r.Ok) sp.Children.Add(Note(string.Join("\n", PlainCheck(r).Select(x => "• " + x)), "warn"));
             var grid = new CardPanel { MinItemWidth = 240, MaxColumns = 3, Gap = 12 };
             var all = new List<GalleryPicture>();   // every screen here, in this order, in one viewer (WB-UX-24)
@@ -606,18 +606,18 @@ namespace CcsBackup.Ui
                 var cell = new StackPanel();
                 var im = new Image { Source = pic, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 0, 4) }; RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.HighQuality);
                 var b = new Button { Style = Res<Style>("Wb.Plain"), Content = im, Padding = new Thickness(0) };
-                AutomationProperties.SetName(b, name + (ok ? "" : ", hard to read") + ". Select to see it larger.");
-                var at = all.Count; all.Add(new GalleryPicture { Source = pic, Title = name, Caption = "Your design on the HOME's " + name + " screen." });
-                b.Click += (s, e) => { ShowGallery(all, at, "Drawn on this PC by the console HOME's own program. Nothing on a console changed."); b.Focus(); };
+                AutomationProperties.SetName(b, L10n.Msg.T("workbench.designer_preview.select_see_larger", "ok", (ok) ? "empty" : "hard_read", "name", name));
+                var at = all.Count; all.Add(new GalleryPicture { Source = pic, Title = name, Caption = L10n.Msg.T("workbench.designer_preview.design_homes_screen", "name", name) });
+                b.Click += (s, e) => { ShowGallery(all, at, L10n.Msg.T("workbench.designer_preview.drawn_pc_console_homes_own_program_nothing")); b.Focus(); };
                 cell.Children.Add(b);
-                cell.Children.Add(PictureCaption(name + (ok ? "" : "  ·  hard to read")));   // the cell is as wide as its picture
+                cell.Children.Add(PictureCaption(L10n.Msg.T("workbench.designer_preview.text", "ok", (ok) ? "empty" : "hard_read", "name", name)));   // the cell is as wide as its picture
                 grid.Children.Add(cell);
             }
             if (grid.Children.Count > 0) sp.Children.Add(Card(grid, 12));
-            sp.Children.Add(Details("Technical details", "Drawn by " + r.Renderer + " with " + src.Label + ".",
-                r.AddedPeakBytes > 0 ? "Picture memory the design adds at its worst moment, as measured by the HOME program on this PC: " + CcsBackup.Engine.Units.Gb(r.AddedPeakBytes) + " (at most " + CcsBackup.Engine.Units.Gb(r.Budget) + "). The check before applying measures it again; neither is a test on console hardware." : null,
-                r.Problems.Count > 0 ? "Problems: " + string.Join("; ", r.Problems) : null, r.ReportSha256 != null ? "Check report SHA-256: " + r.ReportSha256 : null));
-            sp.Children.Add(Buttons(B("Back to the Design", "Btn.Primary", () => ShowDesignEditor())));
+            sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.designer_preview.drawn", "renderer", r.Renderer, "label", src.Label),
+                r.AddedPeakBytes > 0 ? L10n.Msg.T("workbench.designer_preview.picture_memory_design_adds_worst_moment_measured", "added_peak_bytes", CcsBackup.Engine.Units.Gb(r.AddedPeakBytes), "budget", CcsBackup.Engine.Units.Gb(r.Budget)) : null,
+                r.Problems.Count > 0 ? L10n.Msg.T("workbench.window_shared.problems", "join", string.Join("; ", r.Problems)) : null, r.ReportSha256 != null ? L10n.Msg.T("workbench.window_shared.check_report_sha_256", "report_sha256", r.ReportSha256) : null));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back_design"), "Btn.Primary", () => ShowDesignEditor())));
             Show(sp, "design-screens");
         }
 
@@ -628,15 +628,15 @@ namespace CcsBackup.Ui
             var hard = r.States.Where(s => !s.Ok && (r.DesignTheme == null || s.Theme == r.DesignTheme)).OrderBy(s => StateOrder(s.State)).Select(s => StateNames.TryGetValue(s.State, out var n) ? n : s.State).Distinct().ToList();
             foreach (var p in r.Problems)
             {
-                if (p.Contains("hard to read")) Add(hard.Count > 0 ? "Some text is hard to read over your pictures on: " + string.Join(", ", hard.Take(6)) + "." : "Some text is hard to read over your pictures.");
-                else if (p.Contains("decoded pictures") || p.Contains("memory budget") || p.Contains("decoded memory")) Add("These pictures are too large. Choose smaller pictures.");
-                else if (p.Contains("has no character")) Add("A label uses a letter its font does not have. Change the label's text.");
-                else if (p.Contains("does not fit its panel") || p.Contains("panel reaches the screen's edge")) Add("Some menu text does not fit with these fonts. Choose a smaller font.");
-                else if (p.Contains("startup picture")) Add("The startup picture cannot be shown. Choose another startup picture.");
-                else if (p.Contains("set the design aside") || p.Contains("does not check out")) Add("The HOME could not use this design as it is.");
-                else Add("Some screens did not pass the HOME's checks.");
+                if (p.Contains("hard to read")) Add(hard.Count > 0 ? L10n.Msg.T("workbench.designer_preview.some_text_hard_read_over_pictures", "join", string.Join(", ", hard.Take(6))) : L10n.Msg.T("workbench.designer_preview.some_text_hard_read_over_pictures_2"));
+                else if (p.Contains("decoded pictures") || p.Contains("memory budget") || p.Contains("decoded memory")) Add(L10n.Msg.T("workbench.designer_preview.these_pictures_too_large_choose_smaller_pictures"));
+                else if (p.Contains("has no character")) Add(L10n.Msg.T("workbench.designer_preview.label_uses_letter_font_does_not_change_labels"));
+                else if (p.Contains("does not fit its panel") || p.Contains("panel reaches the screen's edge")) Add(L10n.Msg.T("workbench.designer_preview.some_menu_text_does_not_fit_these_fonts_choose"));
+                else if (p.Contains("startup picture")) Add(L10n.Msg.T("workbench.designer_preview.startup_picture_cannot_shown_choose_another"));
+                else if (p.Contains("set the design aside") || p.Contains("does not check out")) Add(L10n.Msg.T("workbench.designer_preview.home_could_not_use_design"));
+                else Add(L10n.Msg.T("workbench.designer_preview.some_screens_did_not_pass_homes_checks"));
             }
-            if (l.Count == 0 && !r.Ok) Add("Some screens did not pass the HOME's checks.");
+            if (l.Count == 0 && !r.Ok) Add(L10n.Msg.T("workbench.designer_preview.some_screens_did_not_pass_homes_checks"));
             return l;
         }
     }

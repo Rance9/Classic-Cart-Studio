@@ -1,0 +1,139 @@
+{
+ "generated_from": [
+  "tools/desktop/ClassicCartStudio/Loading.html",
+  "tools/desktop/ClassicCartStudio/Recovery.html"
+ ],
+ "messages": {
+  "studio.loading.starting": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the loading page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Loading.html",
+     "when": "the <div> marked studio.loading.starting in Loading.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Starting…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.collections_safe_try_again": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <p> marked studio.recovery.collections_safe_try_again in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Your collections, game files and settings on this computer are safe. Choose Try Again; no internet connection is needed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.could_not_load_interface": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <h1> marked studio.recovery.could_not_load_interface in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Classic Cart Studio couldn't load its interface.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.diagnostics": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <button> marked studio.recovery.diagnostics in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Diagnostics",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.exit": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <button> marked studio.recovery.exit in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Exit",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.keeps_happening": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <div> marked studio.recovery.keeps_happening in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "If this keeps happening, open Diagnostics, or reinstall Classic Cart Studio (your collections are kept).",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.try_again": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <button> marked studio.recovery.try_again in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "Try Again",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.recovery.view_details": {
+   "consumers": [
+    {
+     "adapter": "tools/desktop/ClassicCartStudio/L10n/Messages.g.cs",
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the recovery page before the interface",
+     "source": "tools/desktop/ClassicCartStudio/Recovery.html",
+     "when": "the <button> marked studio.recovery.view_details in Recovery.html (MainWindow.xaml.cs fills it)"
+    }
+   ],
+   "en": "View Details",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "window-data",
+ "schema": "ccs-messages-contract/1"
+}

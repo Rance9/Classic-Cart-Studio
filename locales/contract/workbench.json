@@ -1,0 +1,141 @@
+{
+ "messages": {
+  "workbench.saves.comparison_console": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Backup Browser → Convert a game save (console format)",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "a comparison copy in the console's own format"
+    }
+   ],
+   "en": "Converted as a comparison copy using this console's own file for the game. It can be exported, but it cannot be written to a console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.comparison_raw": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Backup Browser → Convert a game save",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "a comparison copy (raw battery file)"
+    }
+   ],
+   "en": "Converted as a comparison copy. It can be exported, but it cannot be added to your saves.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.converted": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Backup Browser → Convert a game save",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "the conversion succeeded and the result can be imported"
+    }
+   ],
+   "en": "Converted.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.import_refused_comparison": {
+   "consumers": [
+    {
+     "product": "Workbench and Studio",
+     "screen": "Import a game save file",
+     "source": "tools/console-backup/CcsBackup/Saves/SaveImport.cs",
+     "when": "the chosen file is a comparison copy (refused)"
+    }
+   ],
+   "en": "This is a comparison copy. It can be exported, but it cannot be added to your saves. Nothing was changed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.note_comparison": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "conversion report saved beside the file",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "a comparison copy"
+    }
+   ],
+   "en": "Comparison copy: export only.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.note_confirmed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "conversion report saved beside the file",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "the game's entry is recorded as confirmed"
+    }
+   ],
+   "en": "This game's conversion is confirmed by play on a real console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.saves.note_synthetic": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "conversion report saved beside the file",
+     "source": "tools/console-backup/CcsBackup/Saves/StockSave.cs",
+     "when": "a synthetic test entry"
+    }
+   ],
+   "en": "Made from a synthetic test description, never for a console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.settings.language": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Settings (not in this version)",
+     "source": null,
+     "when": "setting name"
+    }
+   ],
+   "en": "Language",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.settings.language_hint": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Settings (not in this version)",
+     "source": null,
+     "when": "below the setting"
+    }
+   ],
+   "en": "Automatic uses this PC's language when Workbench has it, and English otherwise. When Classic Cart Studio opens Workbench, Workbench uses Classic Cart Studio's language.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "workbench",
+ "schema": "ccs-messages-contract/1"
+}

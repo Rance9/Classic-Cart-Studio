@@ -25,7 +25,7 @@ namespace CcsBackup.Engine
                 var dev = (m?.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => x.S("label") == "data" || x.S("label") == "rootfs_data")?.S("device");
                 using (var z = ZipReader.Open(backup, BackupFormat.Allowed))
                 {
-                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { problem = "the backup made just now has no data storage image"; return null; }
+                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { problem = global::CcsBackup.L10n.Msg.T("workbench.capacity.backup_made_just_now_has_no"); return null; }
                     var fs = new Ext4Reader(z.StoredWindow(e)); long bs = fs.BlockSize;
                     return new Dictionary<string, object> { ["source"] = "measured", ["free_bytes"] = fs.FreeBlocks * bs, ["reserved_bytes"] = fs.ReservedBlocks * bs, ["block_bytes"] = bs };
                 }
@@ -52,7 +52,7 @@ namespace CcsBackup.Engine
         {
             needed = available = 0;
             var st = Reading(backup, out var problem);
-            if (st == null) return "The console's free space could not be read (" + problem + ").";
+            if (st == null) return global::CcsBackup.L10n.Msg.T("workbench.capacity.console_s_free_space_could_not", "problem", problem);
             return Why(StorageSpec.Account(Input(st, changes)), out needed, out available);
         }
 
@@ -63,9 +63,9 @@ namespace CcsBackup.Engine
             switch (a["status"] as string)
             {
                 case "fits": case "near": return null;
-                case "over": return "Not enough room on the console: these changes need about " + Units.Gb((long)a["steady_bytes"]) + " of free space, with room kept for saves; the console's data storage has " + Units.Gb(available) + " available (outside the space the system keeps in reserve).";
-                case "over-at-peak": return "Not enough room on the console while each new file is beside the one it replaces: about " + Units.Gb(needed) + " is needed then (they would fit once they are done); the console's data storage has " + Units.Gb(available) + " available (outside the space the system keeps in reserve).";
-                default: return "Whether these changes fit cannot be confirmed: " + string.Join("; ", ((List<object>)a["unknown"]).Cast<string>()) + " is not known.";
+                case "over": return global::CcsBackup.L10n.Msg.T("workbench.capacity.not_enough_room_on_the_console", "size", Units.Gb((long)a["steady_bytes"]), "size_2", Units.Gb(available));
+                case "over-at-peak": return global::CcsBackup.L10n.Msg.T("workbench.capacity.not_enough_room_on_the_console_while_each", "size", Units.Gb(needed), "size_2", Units.Gb(available));
+                default: return global::CcsBackup.L10n.Msg.T("workbench.capacity.whether_these_changes_fit_cannot_be", "list", string.Join("; ", ((List<object>)a["unknown"]).Cast<string>()));
             }
         }
     }

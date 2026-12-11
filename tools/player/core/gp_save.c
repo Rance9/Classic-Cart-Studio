@@ -17,6 +17,7 @@
 #endif
 #include "gp.h"
 #include "../../console-simulator/core/ccs_sim.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,24 +46,24 @@ static void jstr_into(const char *s, char *out, size_t n) { json_escape(s ? s : 
 
 int gp_lib_open(gp_library *L, const char *root, const char *rom_sha, const char *title, char *why, size_t whylen) {
     memset(L, 0, sizeof *L);
-    if (!valid_sha(rom_sha)) { snprintf(why, whylen, "The game has no exact identity, so its saves cannot be kept."); return -1; }
+    if (!valid_sha(rom_sha)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.no_identity")); return -1; }
     snprintf(L->rom_sha, sizeof L->rom_sha, "%s", rom_sha); snprintf(L->title, sizeof L->title, "%s", title ? title : "");
     gp_path(L->dir, sizeof L->dir, root, rom_sha);
-    if (gp_mkdirs(L->dir)) { snprintf(why, whylen, "The folder for saved games could not be created. Check that the disk is not full or read-only."); return -1; }
+    if (gp_mkdirs(L->dir)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.folder_not_created")); return -1; }
     gp_path(L->lock_path, sizeof L->lock_path, L->dir, "session.lock");
     if (gp_remote_active()) goto locked;   /* remote saves: the app's store holds this session's saved games (their one writer); no lock file */
 #ifdef _WIN32
     int n = MultiByteToWideChar(CP_UTF8, 0, L->lock_path, -1, NULL, 0); wchar_t *w = malloc((size_t)n * sizeof *w); MultiByteToWideChar(CP_UTF8, 0, L->lock_path, -1, w, n);
     HANDLE h = CreateFileW(w, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, NULL); free(w);
-    if (h == INVALID_HANDLE_VALUE) { snprintf(why, whylen, "This game is already open in another player, so its saves are in use. Close that game first."); return -2; }
+    if (h == INVALID_HANDLE_VALUE) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.in_use_close")); return -2; }
     L->lock = h;
 #elif defined(__wasi__)
     /* one page, one thread: the browser runtime holds a lock per game (Web Locks) before it opens a session */
 #else
-    if (gp_write_check && gp_write_check(L->lock_path, 0)) { snprintf(why, whylen, "This game's saves cannot be opened here (outside the folders this session may write)."); return -1; }
+    if (gp_write_check && gp_write_check(L->lock_path, 0)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.outside_folders")); return -1; }
     int fd = gp_open_file(L->lock_path, 0);   /* never through a link (P3-F1) */
-    if (fd < 0 && errno == EPERM) { snprintf(why, whylen, "This game's saves cannot be opened here (something other than its own lock file stands in its saves folder)."); return -1; }
-    if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { if (fd >= 0) close(fd); snprintf(why, whylen, "This game is already open in another player, so its saves are in use."); return -2; }
+    if (fd < 0 && errno == EPERM) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.lock_blocked")); return -1; }
+    if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { if (fd >= 0) close(fd); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.in_use")); return -2; }
     L->lock = (void *)(intptr_t)(fd + 1);
 #endif
 locked:;
@@ -88,22 +89,22 @@ static gp_state_status check(gp_library *L, const char *name, gp_state_info *inf
     char p[1200]; state_path(L, name, p, sizeof p); memset(info, 0, sizeof *info); *whole = NULL;
     if (!gp_exists(p)) { info->st = GS_EMPTY; return GS_EMPTY; }
     uint8_t *b; size_t n;
-    if (gp_read_file(p, &b, &n, MAX_STATE + 65536)) { info->st = GS_INVALID; snprintf(info->why, sizeof info->why, "the file cannot be read"); return GS_INVALID; }
+    if (gp_read_file(p, &b, &n, MAX_STATE + 65536)) { info->st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_unreadable")); return GS_INVALID; }
     uint32_t hl = n >= 12 ? (uint32_t)b[8] | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24 : 0;
-    if (n < 12 || memcmp(b, MAGIC, 8) || hl == 0 || hl > 65536 || 12 + (size_t)hl > n) { free(b); info->st = GS_INVALID; snprintf(info->why, sizeof info->why, "not a Classic Cart Studio save"); return GS_INVALID; }
+    if (n < 12 || memcmp(b, MAGIC, 8) || hl == 0 || hl > 65536 || 12 + (size_t)hl > n) { free(b); info->st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_not_ours")); return GS_INVALID; }
     char err[120]; jval *h = json_parse((const char *)b + 12, hl, err, sizeof err);
-    if (!h || h->t != J_OBJ || strcmp(jstr(h, "schema"), "ccs-save-state/1")) { json_free(h); free(b); info->st = GS_INVALID; snprintf(info->why, sizeof info->why, "the save's description is damaged"); return GS_INVALID; }
+    if (!h || h->t != J_OBJ || strcmp(jstr(h, "schema"), "ccs-save-state/1")) { json_free(h); free(b); info->st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_description_damaged")); return GS_INVALID; }
     snprintf(info->created, sizeof info->created, "%s", jstr(h, "created")); snprintf(info->platform, sizeof info->platform, "%s", jstr(h, "platform"));
     snprintf(info->core_version, sizeof info->core_version, "%s", jstr(h, "core_version")); snprintf(info->title, sizeof info->title, "%s", jstr(h, "title"));
     info->frames = (uint64_t)(jnum(h, "frames") > 0 ? jnum(h, "frames") : 0); double sz = jnum(h, "size"); info->size = sz > 0 ? (size_t)sz : 0;
     snprintf(info->crc32, sizeof info->crc32, "%s", jstr(h, "crc32"));
     gp_state_status st = GS_OK;
-    if (strcmp(jstr(h, "rom_content_sha256"), L->rom_sha)) { st = GS_INVALID; snprintf(info->why, sizeof info->why, "it belongs to a different game file"); }
+    if (strcmp(jstr(h, "rom_content_sha256"), L->rom_sha)) { st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_other_game")); }
     else if (strcmp(jstr(h, "core"), GP_CORE_ID) || strcmp(info->core_version, GP_CORE_VERSION) || !gp_platform_ok(info->platform)) {
-        st = GS_INCOMPATIBLE; snprintf(info->why, sizeof info->why, "made by another player version or platform (%s %s)", info->platform, info->core_version); }
+        st = GS_INCOMPATIBLE; { const char *nm[2] = { "platform", "version" }, *vl[2] = { info->platform, info->core_version }; ccs_l10n_fill(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_other_player"), nm, vl, 2); } }
     else {
         size_t pl = n - 12 - hl; char crc[16]; snprintf(crc, sizeof crc, "%08x", gp_crc32(b + 12 + hl, pl));
-        if (pl != info->size || strcmp(crc, jstr(h, "crc32"))) { st = GS_INVALID; snprintf(info->why, sizeof info->why, "the save is damaged (its check does not match)"); }
+        if (pl != info->size || strcmp(crc, jstr(h, "crc32"))) { st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_damaged")); }
         else { *payload = b + 12 + hl; *plen = pl; }
     }
     json_free(h); info->st = st;
@@ -112,35 +113,35 @@ static gp_state_status check(gp_library *L, const char *name, gp_state_info *inf
 void gp_state_info_read(gp_library *L, const char *name, gp_state_info *out) { uint8_t *w = NULL, *p; size_t n; check(L, name, out, &w, &p, &n); free(w); }
 int gp_state_read(gp_library *L, const char *name, uint8_t **data, size_t *len, char *why, size_t whylen) {
     gp_state_info info; uint8_t *w = NULL, *p = NULL; size_t n = 0; *data = NULL; *len = 0;
-    if (check(L, name, &info, &w, &p, &n) != GS_OK) { snprintf(why, whylen, "%s", info.st == GS_EMPTY ? "This slot is empty." : info.why); free(w); return -1; }
-    uint8_t *c = malloc(n); if (!c) { free(w); snprintf(why, whylen, "Out of memory."); return -1; }
+    if (check(L, name, &info, &w, &p, &n) != GS_OK) { if (info.st == GS_EMPTY) ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.slot_empty")); else snprintf(why, whylen, "%s", info.why); free(w); return -1; }
+    uint8_t *c = malloc(n); if (!c) { free(w); ccs_l10n_copy(why, whylen, ccs_l10n("player.native_shared.out_of_memory")); return -1; }
     memcpy(c, p, n); free(w); *data = c; *len = n; return 0; }
 static int slot_name(const char *name) { return !strncmp(name, "slot", 4) && name[4] >= '1' && name[4] < '1' + GP_SLOTS && !name[5]; }
 /* created: the save's own time (NULL: now); origin: where a copied state came from (NULL: saved by playing) */
 static int state_write(gp_library *L, const char *name, const void *data, size_t len, uint64_t frames, const char *created, const char *origin, char *why, size_t whylen) {
-    if (!slot_name(name)) { snprintf(why, whylen, "Only the four save slots are written."); return -1; }   /* never a continuation */
-    if (!data || !len || len > MAX_STATE) { snprintf(why, whylen, "The game could not be saved (the emulator gave no state)."); return -1; }
+    if (!slot_name(name)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.only_slots")); return -1; }   /* never a continuation */
+    if (!data || !len || len > MAX_STATE) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.no_state")); return -1; }
     char hdr[1200], t[400], now[32], og[64] = ""; if (created && created[0]) snprintf(now, sizeof now, "%s", created); else gp_now_iso(now); jstr_into(L->title, t, sizeof t);
     if (origin) snprintf(og, sizeof og, ",\"origin\":\"%s\"", origin);
     int hl = snprintf(hdr, sizeof hdr, "{\"schema\":\"ccs-save-state/1\",\"kind\":\"manual\",\"rom_content_sha256\":\"%s\",\"title\":%s,\"core\":\"%s\",\"core_version\":\"%s\",\"core_build\":\"%s\",\"platform\":\"%s\",\"size\":%zu,\"crc32\":\"%08x\",\"frames\":%llu,\"created\":\"%s\"%s}",
                       L->rom_sha, t, GP_CORE_ID, GP_CORE_VERSION, GP_CORE_BUILD, GP_PLATFORM, len, gp_crc32(data, len), (unsigned long long)frames, now, og);
-    size_t tot = 12 + (size_t)hl + len; uint8_t *b = malloc(tot); if (!b) { snprintf(why, whylen, "Out of memory."); return -1; }
+    size_t tot = 12 + (size_t)hl + len; uint8_t *b = malloc(tot); if (!b) { ccs_l10n_copy(why, whylen, ccs_l10n("player.native_shared.out_of_memory")); return -1; }
     memcpy(b, MAGIC, 8); b[8] = (uint8_t)hl; b[9] = (uint8_t)(hl >> 8); b[10] = (uint8_t)(hl >> 16); b[11] = (uint8_t)(hl >> 24);
     memcpy(b + 12, hdr, (size_t)hl); memcpy(b + 12 + hl, data, len);
     char p[1200]; state_path(L, name, p, sizeof p); int r = gp_write_atomic(p, b, tot); free(b);
-    if (r) { snprintf(why, whylen, "The save could not be written. The disk may be full or read-only; the previous save is unchanged."); return -1; }
+    if (r) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.not_written")); return -1; }
     gp_state_info chk; gp_state_info_read(L, name, &chk);   /* read back: success is reported only for a save that loads */
-    if (chk.st != GS_OK) { snprintf(why, whylen, "The save was written but cannot be read back (%s). The previous save may be lost; try another slot.", chk.why); return -1; }
+    if (chk.st != GS_OK) { { const char *nm[1] = { "reason" }, *vl[1] = { chk.why }; ccs_l10n_fill(why, whylen, ccs_l10n("player.gp_save.not_read_back"), nm, vl, 1); } return -1; }
     return 0; }
 int gp_state_write(gp_library *L, const char *name, const void *data, size_t len, uint64_t frames, char *why, size_t whylen) { return state_write(L, name, data, len, frames, NULL, NULL, why, whylen); }
 int gp_sram_load(gp_library *L, uint8_t *dst, size_t len, char *why, size_t whylen) {
     char p[1200]; gp_path(p, sizeof p, L->dir, "cart.sav"); if (!gp_exists(p)) return 0;
-    uint8_t *b; size_t n; if (gp_read_file(p, &b, &n, 1u << 20)) { snprintf(why, whylen, "This game's cartridge save on this computer could not be read."); return -1; }
-    if (n != len) { free(b); snprintf(why, whylen, "This game's cartridge save on this computer has an unexpected size (%zu bytes; the game uses %zu).", n, len); return -1; }
+    uint8_t *b; size_t n; if (gp_read_file(p, &b, &n, 1u << 20)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.cart_unreadable")); return -1; }
+    if (n != len) { free(b); { char a[24], b2[24]; snprintf(a, sizeof a, "%zu", n); snprintf(b2, sizeof b2, "%zu", len); const char *nm[2] = { "bytes", "game_bytes" }, *vl[2] = { a, b2 }; ccs_l10n_fill(why, whylen, ccs_l10n("player.gp_save.cart_size"), nm, vl, 2); } return -1; }
     memcpy(dst, b, len); free(b); return 1; }
 int gp_sram_save(gp_library *L, const void *src, size_t len, char *why, size_t whylen) {
     char p[1200]; gp_path(p, sizeof p, L->dir, "cart.sav");
-    if (gp_write_atomic(p, src, len)) { snprintf(why, whylen, "The cartridge save could not be written; the disk may be full, or the file read-only."); return -1; }
+    if (gp_write_atomic(p, src, len)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.cart_not_written")); return -1; }
     return 0; }
 int gp_sram_set_aside(gp_library *L, char *name, size_t nlen, char *why, size_t whylen) {   /* the unusable file keeps its bytes under a new name */
     char p[1200], q[1200], iso[32], stamp[24]; gp_path(p, sizeof p, L->dir, "cart.sav"); gp_now_iso(iso); int k = 0;
@@ -148,12 +149,12 @@ int gp_sram_set_aside(gp_library *L, char *name, size_t nlen, char *why, size_t 
     for (int i = 0; i < 100; i++) { if (i) snprintf(name, nlen, "cart-set-aside-%s-%d.sav", stamp, i); else snprintf(name, nlen, "cart-set-aside-%s.sav", stamp);
         gp_path(q, sizeof q, L->dir, name); if (gp_exists(q)) continue;
         if (gp_rename_new(p, q) == 0) return 0; break; }
-    snprintf(why, whylen, "The file could not be renamed; it is unchanged."); return -1; }
+    ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.not_renamed")); return -1; }
 int gp_any_slot(gp_library *L) { gp_state_info i;
     for (int s = 1; s <= GP_SLOTS; s++) { char n[8]; snprintf(n, sizeof n, "slot%d", s); gp_state_info_read(L, n, &i); if (i.st != GS_EMPTY) return 1; } return 0; }
 int gp_legacy_copy(gp_library *L, int slot, char *why, size_t whylen) {
     gp_state_info li; uint8_t *w = NULL, *pl = NULL; size_t n = 0; char sn[8]; snprintf(sn, sizeof sn, "slot%d", slot);
-    if (check(L, GP_LEGACY, &li, &w, &pl, &n) != GS_OK) { snprintf(why, whylen, "%s", li.st == GS_EMPTY ? "There is no earlier automatic save." : li.why); free(w); return -1; }
+    if (check(L, GP_LEGACY, &li, &w, &pl, &n) != GS_OK) { if (li.st == GS_EMPTY) ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.no_legacy")); else snprintf(why, whylen, "%s", li.why); free(w); return -1; }
     int r = state_write(L, sn, pl, n, li.frames, li.created, "legacy_continuation", why, whylen); free(w); return r; }
 /* ---- slot names: {"schema":"ccs-slot-names/1","rom_content_sha256":...,"names":{"1":"Before the castle",...}} ---- */
 static void names_path(gp_library *L, char *p, size_t n) { gp_path(p, n, L->dir, "slot-names.json"); }
@@ -172,16 +173,16 @@ int gp_slot_name_set(gp_library *L, int slot, const char *name) {   /* "" remove
 void gp_last_read(gp_library *L, gp_last *out) {
     memset(out, 0, sizeof *out); char p[1200]; gp_path(p, sizeof p, L->dir, "last-used.json");
     if (!gp_exists(p)) { out->st = LU_NONE; return; }
-    uint8_t *b; size_t n; char err[120]; if (gp_read_file(p, &b, &n, 65536)) { out->st = LU_DAMAGED; snprintf(out->why, sizeof out->why, "the note of the last used save cannot be read"); return; }
+    uint8_t *b; size_t n; char err[120]; if (gp_read_file(p, &b, &n, 65536)) { out->st = LU_DAMAGED; ccs_l10n_copy(out->why, sizeof out->why, ccs_l10n("player.gp_save.last_unreadable")); return; }
     jval *j = json_parse((const char *)b, n, err, sizeof err); free(b);
     double sl = j && j->t == J_OBJ ? jnum(j, "slot") : -1;
     if (!j || j->t != J_OBJ || strcmp(jstr(j, "schema"), "ccs-last-used/1") || strcmp(jstr(j, "rom_content_sha256"), L->rom_sha) || sl < 1 || sl > GP_SLOTS || sl != (int)sl) {
-        json_free(j); out->st = LU_DAMAGED; snprintf(out->why, sizeof out->why, "the note of the last used save is damaged or belongs to another game file"); return; }
+        json_free(j); out->st = LU_DAMAGED; ccs_l10n_copy(out->why, sizeof out->why, ccs_l10n("player.gp_save.last_damaged")); return; }
     out->slot = (int)sl; snprintf(out->at, sizeof out->at, "%s", jstr(j, "at")); snprintf(out->how, sizeof out->how, "%s", jstr(j, "how"));
     char crc[16], created[32]; snprintf(crc, sizeof crc, "%s", jstr(j, "slot_crc32")); snprintf(created, sizeof created, "%s", jstr(j, "slot_created")); json_free(j);
     char sn[8]; snprintf(sn, sizeof sn, "slot%d", out->slot); gp_state_info_read(L, sn, &out->info);
-    if (out->info.st != GS_OK) { out->st = LU_UNUSABLE; snprintf(out->why, sizeof out->why, "%s", out->info.st == GS_EMPTY ? "that slot is now empty" : out->info.why); return; }
-    if (strcmp(crc, out->info.crc32) || strcmp(created, out->info.created)) { out->st = LU_CHANGED; snprintf(out->why, sizeof out->why, "that slot now holds a different save"); return; }
+    if (out->info.st != GS_OK) { out->st = LU_UNUSABLE; snprintf(out->why, sizeof out->why, "%s", out->info.st == GS_EMPTY ? ccs_l10n("player.gp_save.last_slot_empty") : out->info.why); return; }
+    if (strcmp(crc, out->info.crc32) || strcmp(created, out->info.created)) { out->st = LU_CHANGED; ccs_l10n_copy(out->why, sizeof out->why, ccs_l10n("player.gp_save.last_slot_changed")); return; }
     out->st = LU_OK; }
 int gp_last_write(gp_library *L, int slot, const char *how) {
     char sn[8]; snprintf(sn, sizeof sn, "slot%d", slot); gp_state_info i; gp_state_info_read(L, sn, &i); if (i.st != GS_OK) return -1;

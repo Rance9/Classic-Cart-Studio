@@ -112,8 +112,9 @@ def pwa(out: str, entry: dict | None = None):
     home = the HOME's art and music, the five shared scenes included (kept when the app is installed or made ready for offline use). Covers are
     kept as they are used; the retired per-game backgrounds are removed from that kept set (sw.js tidy)."""
     import hashlib
+    sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n as _l10n   # the one message source (locales/contract)
     man = {"name": "Classic Cart Studio", "short_name": "Cart Studio", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
-           "background_color": "#101014", "theme_color": "#101014", "description": "Browse NES games, build your collections, back them up, and plan NES Classic Loadouts.",
+           "background_color": "#101014", "theme_color": "#101014", "description": _l10n.render(_l10n.load()["site.manifest.description"], None, {}),
            "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
                      {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
     json.dump(man, open(os.path.join(out, "manifest.webmanifest"), "w", encoding="utf-8"), indent=1)

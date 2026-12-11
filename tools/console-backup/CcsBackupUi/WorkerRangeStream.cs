@@ -35,17 +35,17 @@ namespace CcsBackup.Ui
         {
             if (cache.TryGetValue(idx, out var b)) { order.Remove(idx); order.AddFirst(idx); return b; }
             long off = idx * Chunk; long n = Math.Min(Chunk, length - off) / 4096 * 4096;
-            if (n <= 0) throw new IOException("the end of the console's data storage cannot be read in whole blocks");
+            if (n <= 0) throw new IOException(L10n.Msg.T("workbench.worker_range_stream.end_consoles_data_storage_cannot_read_whole"));
             var id = Guid.NewGuid().ToString("N"); var ev = new ManualResetEventSlim(false);
             lock (waiting) waiting[id] = (ev, null);
             try
             {
                 worker.Send(new JObj { { "cmd", "range" }, { "id", id }, { "offset", off }, { "length", n } }); Requests++;
-                if (!ev.Wait(Wait) || !worker.Running && !ev.IsSet) throw new IOException("the console did not answer (is the USB cable still connected?)");
+                if (!ev.Wait(Wait) || !worker.Running && !ev.IsSet) throw new IOException(L10n.Msg.T("workbench.worker_range_stream.console_did_not_answer_usb_cable_still_connected"));
                 Dictionary<string, object> a; lock (waiting) a = waiting[id].answer;
-                if (a == null || !a.B("ok")) throw new IOException(a?.S("problem") ?? "the console did not answer");
+                if (a == null || !a.B("ok")) throw new IOException(L10n.Msg.Reason(a?.S("problem")) ?? L10n.Msg.T("workbench.worker_range_stream.console_did_not_answer"));
                 b = Convert.FromBase64String(a.S("data") ?? "");
-                if (b.Length != n) throw new IOException("the console sent a different amount of data than was asked for");
+                if (b.Length != n) throw new IOException(L10n.Msg.T("workbench.worker_range_stream.console_sent_different_amount_data_asked"));
             }
             finally { lock (waiting) waiting.Remove(id); ev.Dispose(); }
             cache[idx] = b; order.AddFirst(idx);

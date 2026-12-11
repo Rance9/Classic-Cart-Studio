@@ -82,8 +82,8 @@ namespace CcsBackup.Engine
         /// baseline). A review uses it to say, before anything proceeds, that returning to Nintendo's original software is unavailable; the
         /// operations themselves check their evidence from scratch, never from this record.</summary>
         public static bool HasRecordedOriginal(Settings s, string consoleTag) => !string.IsNullOrEmpty(consoleTag) && History.List(s).Any(e => e.ConsoleTag == consoleTag && e.RecoveryBaseline && e.Status == BackupStatus.Verified);
-        public const string OriginalUnavailableTitle = "Returning to Nintendo's original software is unavailable";
-        public const string OriginalUnavailableText = "Workbench can back up your current Hakchi setup and add the changes you choose. It cannot return this console to Nintendo's original software without the original material from your own backup.";
+        public static string OriginalUnavailableTitle => global::CcsBackup.L10n.Msg.T("workbench.admission.returning_to_nintendo_s_original_software");
+        public static string OriginalUnavailableText => global::CcsBackup.L10n.Msg.T("workbench.admission.workbench_can_back_up_your_current");
 
         static string ChangesFile(Settings s, string tag) => Path.Combine(s.RecordsFolder, "console-" + tag + "-changes.json");
         static readonly Regex TicketRe = new Regex("^[0-9a-f]{32}$"), ShaRe = new Regex("^[0-9a-f]{64}$");
@@ -117,12 +117,12 @@ namespace CcsBackup.Engine
         public static AdmissionResult Admit(Settings s, string hwid, string op, string subject, Func<bool> cancelled = null, bool simulatedConsole = false, string session = null, bool preview = false)
         {
             var r = new AdmissionResult();
-            if (!Operations.Contains(op)) return Refuse(r, "bad-operation", "Unknown maintenance operation.");
-            if (string.IsNullOrEmpty(hwid)) return Refuse(r, "no-console", "Check the console first.");
-            if (op == "prepare" && string.IsNullOrEmpty(session)) return Refuse(r, "bad-operation", "Preparation is admitted only inside its own console session.");
+            if (!Operations.Contains(op)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.unknown_maintenance_operation"));
+            if (string.IsNullOrEmpty(hwid)) return Refuse(r, "no-console", global::CcsBackup.L10n.Msg.T("workbench.admission.check_the_console_first"));
+            if (op == "prepare" && string.IsNullOrEmpty(session)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.preparation_is_admitted_only_inside_its"));
             var tag = ConsoleIdentity.HwidTag(hwid);
             var candidates = History.List(s).Where(e => e.ConsoleTag == tag && e.Simulated == simulatedConsole && (e.PrimaryPath != null || e.ArchivePath != null)).ToList();
-            if (candidates.Count == 0) return Refuse(r, "backup-required", "Back up this console first: Back Up Console makes a complete backup of its built-in storage, and changes are only made to a console that has one.");
+            if (candidates.Count == 0) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.back_up_this_console_first_back"));
             Verification baseline = null, current = null; string bPath = null, cPath = null; DateTime? bWhen = null, cWhen = null;
             Verification Check(HistoryEntry e, out string path, out DateTime when)
             {
@@ -145,15 +145,15 @@ namespace CcsBackup.Engine
             bool dataOnly = false;
             if (baseline == null)
             {
-                if (!DataOnlyOperations.Contains(op)) return Refuse(r, "backup-required", "None of this console's backups passed its check as a complete recovery baseline (with the original Nintendo kernel). Make a new backup, then try again.");
+                if (!DataOnlyOperations.Contains(op)) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.none_of_this_console_s_backups"));
                 // data-only: only the NEWEST backup can stand for the console now (an older one says nothing about later changes)
                 var newest = candidates.OrderByDescending(x => x.CreatedUtc ?? DateTime.MinValue).First();
                 var v = Check(newest, out var p, out var w);
                 if (v == null || !v.RestoreReady || v.StateKind != "modified")
-                    return Refuse(r, "current-backup-required", "This console's backups hold no original Nintendo material, so Classic Cart Studio's data can be added only with a complete backup of the console as it is now. Back up the console now, then try again.");
+                    return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.this_console_s_backups_hold_no"));
                 current = v; cPath = p; cWhen = w; dataOnly = true;
                 var last0 = LastChange(s, tag);   // an early hint only
-                if (last0 != null && cWhen != null && last0.Value > cWhen.Value) return Refuse(r, "current-backup-required", "Classic Cart Studio changed this console after your newest backup. Back up the console again now, then try again.");
+                if (last0 != null && cWhen != null && last0.Value > cWhen.Value) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.classic_cart_studio_changed_this_console"));
             }
             // the current state's backup for the HOME worker's removal and recovery: the NEWEST verified backup; whether it still matches
             // the console is checked on the console when the worker is about to write (Use, LiveTree)
@@ -164,14 +164,14 @@ namespace CcsBackup.Engine
                     var v = Check(e, out var p, out var w);
                     if (v != null) { current = v; cPath = p; cWhen = w; break; }
                 }
-                if (current == null) return Refuse(r, "current-backup-required", "This change can replace or remove things made since your last backup. Back up the console again now, then try again.");
+                if (current == null) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.this_change_can_replace_or_remove"));
                 var last = LastChange(s, tag);   // an early hint only (no history proves nothing)
-                if (last != null && cWhen != null && last.Value > cWhen.Value) return Refuse(r, "current-backup-required", "Classic Cart Studio changed this console after your newest backup. Back up the console again now, then try again.");
+                if (last != null && cWhen != null && last.Value > cWhen.Value) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.classic_cart_studio_changed_this_console"));
             }
             r.Ok = true; r.Code = dataOnly ? "admitted-data-only" : "admitted"; r.DataOnly = dataOnly; r.BaselinePath = bPath; r.BaselineUtc = bWhen; r.CurrentPath = cPath; r.CurrentUtc = cWhen;
             if (preview)
             {
-                r.Text = dataOnly ? OriginalUnavailableTitle + ": " + OriginalUnavailableText : "Your backups include this console's original Nintendo material.";
+                r.Text = dataOnly ? OriginalUnavailableTitle + ": " + OriginalUnavailableText : global::CcsBackup.L10n.Msg.T("workbench.admission.your_backups_include_this_console_s");
                 return r;
             }
             r.TicketId = Guid.NewGuid().ToString("N");
@@ -187,8 +187,8 @@ namespace CcsBackup.Engine
                 { "session", op == "prepare" ? session : null },
             };
             Durable.WriteAtomic(r.TicketFile, Json.Write(ticket));
-            if (dataOnly) { r.Text = "Admitted with your complete backup of " + When(cWhen) + " of the console as it is now, checked against the console again before anything is written. " + OriginalUnavailableTitle + ": " + OriginalUnavailableText; return r; }
-            r.Text = "Admitted with the verified backup of " + When(bWhen) + (cPath != null ? " and the backup of " + When(cWhen) + ", checked against the console again before anything is written" : op == "prepare" ? "; the console's current state is backed up in this session before anything is written" : "") + ".";
+            if (dataOnly) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.admission.admitted_with_your_complete_backup_of", "when", When(cWhen), "original_unavailable_title", OriginalUnavailableTitle, "original_unavailable_text", OriginalUnavailableText); return r; }
+            r.Text = global::CcsBackup.L10n.Msg.T("workbench.admission.admitted_with_the_verified_backup_of", "form", (cPath != null ? "yes" : "no" + "_" + (op == "prepare" ? "yes" : "no")), "when", When(bWhen), "when_2", (cPath != null) ? (object)(When(cWhen)) : null);
             return r;
         }
 
@@ -203,58 +203,58 @@ namespace CcsBackup.Engine
         public static AdmissionResult Use(Settings s, string ticketId, string op, string subject, string freshHwid, Func<bool> cancelled, bool simulatedConsole, LiveTree live, SessionCapture capture)
         {
             var r = new AdmissionResult();
-            if (string.IsNullOrEmpty(ticketId) || !TicketRe.IsMatch(ticketId)) return Refuse(r, "backup-required", "No backup admission was given for this change.");
+            if (string.IsNullOrEmpty(ticketId) || !TicketRe.IsMatch(ticketId)) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.no_backup_admission_was_given_for"));
             var f = Path.Combine(s.RecordsFolder, "admission-" + ticketId + ".json"); var d = Record.Load(f);
-            if (d == null || d.S("ticket") != ticketId) return Refuse(r, "backup-required", "The backup admission was not found.");
-            if (d.S("schema") != Schema) return Refuse(r, "backup-required", "The backup admission was made by an earlier version. Check the console again.");
-            if (d.S("operation") != op || (d.S("subject") ?? "") != (subject ?? "")) return Refuse(r, "admission-mismatch", "The backup admission was made for a different change.");
-            if (!ConsoleIdentity.SameConsole(d.S("hwid"), freshHwid)) return Refuse(r, "wrong-console", "The backup admission was made for a different console.");
+            if (d == null || d.S("ticket") != ticketId) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_not_found"));
+            if (d.S("schema") != Schema) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_by_an"));
+            if (d.S("operation") != op || (d.S("subject") ?? "") != (subject ?? "")) return Refuse(r, "admission-mismatch", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_for_a"));
+            if (!ConsoleIdentity.SameConsole(d.S("hwid"), freshHwid)) return Refuse(r, "wrong-console", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_for_a_different_console"));
             if (!Utc(d.S("expires_utc"), out var exp) || DateTime.UtcNow > exp || !Utc(d.S("issued_utc"), out var issued) || issued > DateTime.UtcNow.AddMinutes(1) || exp - issued > Ttl + TimeSpan.FromMinutes(1))
-                return Refuse(r, "admission-expired", "The backup admission is more than 10 minutes old. Check the console again.");
+                return Refuse(r, "admission-expired", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_is_more_than_10"));
             var used = Path.Combine(s.RecordsFolder, "admission-" + ticketId + ".used");
-            if (File.Exists(used)) return Refuse(r, "admission-used", "This backup admission was already used.");
-            if (!(d.TryGetValue("simulated", out var sim) && sim is bool sb && sb == simulatedConsole)) return Refuse(r, "backup-changed", "The backup admission does not say whether it is for a simulated console.");
+            if (File.Exists(used)) return Refuse(r, "admission-used", global::CcsBackup.L10n.Msg.T("workbench.admission.this_backup_admission_was_already_used"));
+            if (!(d.TryGetValue("simulated", out var sim) && sim is bool sb && sb == simulatedConsole)) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_say_whether"));
             // the ticket's type: a recovery baseline (required for every change, complete, verified again from scratch) or data-only
             var policy = d.S("policy") ?? "recovery-baseline";
-            if (policy != "recovery-baseline" && policy != "data-only-current") return Refuse(r, "backup-required", "The backup admission is of an unknown type. Nothing was changed.");
+            if (policy != "recovery-baseline" && policy != "data-only-current") return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_is_of_an_unknown"));
             bool dataOnly = policy == "data-only-current";
-            if (dataOnly && !DataOnlyOperations.Contains(op)) return Refuse(r, "backup-required", "A data-only admission cannot admit this change. Nothing was changed.");
+            if (dataOnly && !DataOnlyOperations.Contains(op)) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.data_only_admission_cannot_admit_this"));
             Verification bv = null; string bPath = null; DateTime? bWhen = null;
             if (!dataOnly)
             {
                 string bWhy; (bv, bPath, bWhen, bWhy) = Reverify(d, "baseline", freshHwid, simulatedConsole, cancelled);
                 if (bWhy != null) return Refuse(r, bv == null && bPath == null ? "backup-required" : "backup-changed", bWhy);
-                if (!bv.RecoveryBaseline) return Refuse(r, "backup-changed", "The backup this change relies on is not a complete recovery baseline. Nothing was changed.");
+                if (!bv.RecoveryBaseline) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is"));
             }
-            else if (d.TryGetValue("baseline", out var bo) && bo != null) return Refuse(r, "backup-changed", "A data-only admission names a baseline. Nothing was changed.");
+            else if (d.TryGetValue("baseline", out var bo) && bo != null) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.data_only_admission_names_a_baseline"));
             string cPath = null; DateTime? cWhen = null;
             if (NeedsLiveTree(op) || dataOnly)
             {
-                if (d.S("current_proof") != "console-data-list") return Refuse(r, "current-backup-required", "The backup admission does not say how the console's current state is checked. Check the console again.");
+                if (d.S("current_proof") != "console-data-list") return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_say_how"));
                 var (cv, cp, cw, cWhy) = Reverify(d, "current", freshHwid, simulatedConsole, cancelled);
                 if (cWhy != null) return Refuse(r, cv == null && cp == null ? "current-backup-required" : "backup-changed", cWhy.Replace("baseline", "current-state"));
-                if (dataOnly && (!cv.RestoreReady || cv.StateKind != "modified")) return Refuse(r, "backup-changed", "The backup this data-only change relies on is not a complete backup of the console as it is now. Nothing was changed.");
-                if (live == null) return Refuse(r, "current-unchecked", "The console's Classic Cart Studio data could not be compared with your newest backup, so nothing was changed.");
-                if (live.Problem != null) return Refuse(r, "current-unchecked", "The console's Classic Cart Studio data could not be read completely (" + live.Problem + "), so it could not be compared with your newest backup. Nothing was changed.");
+                if (dataOnly && (!cv.RestoreReady || cv.StateKind != "modified")) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_data_only_change_relies"));
+                if (live == null) return Refuse(r, "current-unchecked", global::CcsBackup.L10n.Msg.T("workbench.admission.console_s_classic_cart_studio_data"));
+                if (live.Problem != null) return Refuse(r, "current-unchecked", global::CcsBackup.L10n.Msg.T("workbench.admission.console_s_classic_cart_studio_data_could_not", "problem", live.Problem));
                 var why = SameCcsData(cp, live);
-                if (why != null) return Refuse(r, "current-backup-required", "The console changed since your newest backup (" + why + "). Back up the console again, then try again. Nothing was changed.");
+                if (why != null) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.console_changed_since_your_newest_backup", "why", why));
                 cPath = cp; cWhen = cw;
             }
             else if (op == "prepare")
             {
-                if (d.S("current_proof") != "session-capture" || string.IsNullOrEmpty(d.S("session"))) return Refuse(r, "current-backup-required", "The preparation admission does not name its session. Check the console again.");
-                if (capture == null || capture.Session != d.S("session")) return Refuse(r, "current-backup-required", "The console's current state was not backed up in this session, so nothing was changed.");
-                if (string.IsNullOrEmpty(capture.Path) || capture.Path == bPath || !ShaRe.IsMatch(capture.Sha256 ?? "")) return Refuse(r, "current-backup-required", "The backup of the console's current state is not a separate, complete backup. Nothing was changed.");
+                if (d.S("current_proof") != "session-capture" || string.IsNullOrEmpty(d.S("session"))) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.preparation_admission_does_not_name_its"));
+                if (capture == null || capture.Session != d.S("session")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.console_s_current_state_was_not"));
+                if (string.IsNullOrEmpty(capture.Path) || capture.Path == bPath || !ShaRe.IsMatch(capture.Sha256 ?? "")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
                 var cv = Verifier.VerifyFile(capture.Path, null, cancelled);
-                if (!cv.Ok || cv.ArchiveSha256 != capture.Sha256 || !ConsoleIdentity.SameConsole(cv.Hwid, freshHwid) || cv.Simulated != simulatedConsole) return Refuse(r, "backup-changed", "The backup of the console's current state is missing, changed or no longer passes its check. Nothing was changed.");
-                if (!Utc(cv.Manifest.S("completed_utc"), out var cw) || cw < issued.AddSeconds(-1)) return Refuse(r, "current-backup-required", "The backup of the console's current state was not made in this session. Nothing was changed.");
+                if (!cv.Ok || cv.ArchiveSha256 != capture.Sha256 || !ConsoleIdentity.SameConsole(cv.Hwid, freshHwid) || cv.Simulated != simulatedConsole) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_is"));
+                if (!Utc(cv.Manifest.S("completed_utc"), out var cw) || cw < issued.AddSeconds(-1)) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_was"));
                 cPath = capture.Path; cWhen = cw;
             }
             try { using (new FileStream(used, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16, FileOptions.WriteThrough)) { } }
-            catch (IOException) { return Refuse(r, "admission-used", "This backup admission was already used."); }
+            catch (IOException) { return Refuse(r, "admission-used", global::CcsBackup.L10n.Msg.T("workbench.admission.this_backup_admission_was_already_used")); }
             NoteChange(s, freshHwid, op);
             r.Ok = true; r.Code = dataOnly ? "admitted-data-only" : "admitted"; r.DataOnly = dataOnly; r.TicketId = ticketId; r.BaselinePath = bPath; r.BaselineUtc = bWhen; r.CurrentPath = cPath; r.CurrentUtc = cWhen;
-            r.Text = "The backup prerequisite was checked again by the console worker.";
+            r.Text = global::CcsBackup.L10n.Msg.T("workbench.admission.backup_prerequisite_was_checked_again_by");
             return r;
         }
 
@@ -262,23 +262,23 @@ namespace CcsBackup.Engine
         static (Verification v, string path, DateTime? when, string why) Reverify(Dictionary<string, object> d, string key, string hwid, bool simulated, Func<bool> cancelled)
         {
             var name = key == "baseline" ? "baseline" : "current-state";
-            if (!d.TryGetValue(key, out var o) || !(o is Dictionary<string, object> b)) return (null, null, null, "The backup admission does not name a " + name + " backup. Nothing was changed.");
+            if (!d.TryGetValue(key, out var o) || !(o is Dictionary<string, object> b)) return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_name_a", "name", name));
             var path = b.TryGetValue("path", out var po) ? po as string : null; var sha = b.TryGetValue("sha256", out var so) ? so as string : null; var at = b.TryGetValue("completed_utc", out var ao) ? ao as string : null;
             if (string.IsNullOrEmpty(path) || !System.IO.Path.IsPathRooted(path) || sha == null || !ShaRe.IsMatch(sha) || at == null || !Utc(at, out var named))
-                return (null, null, null, "The backup admission's " + name + " entry is incomplete. Nothing was changed.");
-            if (!File.Exists(path)) return (null, path, null, "The " + name + " backup this change relies on is missing. Nothing was changed.");
+                return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_s_entry_is_incomplete", "name", name));
+            if (!File.Exists(path)) return (null, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is_missing_nothing", "name", name));
             var v = Verifier.VerifyFile(path, null, cancelled);
-            if (!v.Ok || v.ArchiveSha256 != sha || !ConsoleIdentity.SameConsole(v.Hwid, hwid) || v.Simulated != simulated) return (v, path, null, "The " + name + " backup this change relies on is missing, changed or no longer passes its check. Nothing was changed.");
-            if (!Utc(v.Manifest.S("completed_utc"), out var made) || Math.Abs((made - named).TotalSeconds) > 1) return (v, path, null, "The backup admission's " + name + " entry does not match its backup file. Nothing was changed.");
+            if (!v.Ok || v.ArchiveSha256 != sha || !ConsoleIdentity.SameConsole(v.Hwid, hwid) || v.Simulated != simulated) return (v, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is_missing_changed", "name", name));
+            if (!Utc(v.Manifest.S("completed_utc"), out var made) || Math.Abs((made - named).TotalSeconds) > 1) return (v, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_s_entry_does_not", "name", name));
             return (v, path, made, null);
         }
 
         /// <summary>null when the backup's list of /ccs equals the live list exactly; otherwise the first difference, in plain words</summary>
         public static string SameCcsData(string backup, LiveTree live)
         {
-            if (live.Problem != null) return "its Classic Cart Studio data could not be read completely: " + live.Problem;
+            if (live.Problem != null) return global::CcsBackup.L10n.Msg.T("workbench.admission.its_classic_cart_studio_data_could", "problem", live.Problem);
             var saved = CcsDataOf(backup, out var problem);
-            if (saved == null) return "the backup's file list could not be read" + (problem != null ? ": " + problem : "");
+            if (saved == null) return global::CcsBackup.L10n.Msg.T("workbench.admission.backup_s_file_list_could_not", "form", (problem != null ? "yes" : "no"), "problem", (problem != null) ? (object)(problem) : null);
             foreach (var kv in live.Entries.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 if (!saved.TryGetValue(kv.Key, out var was)) return "/var/lib" + kv.Key + " was added";
@@ -296,9 +296,9 @@ namespace CcsBackup.Engine
             {
                 using (var z = ZipReader.Open(backup, BackupFormat.Allowed))
                 {
-                    var e = z.Find(BackupFormat.InventoryName); if (e == null) { problem = "no file list"; return null; }
+                    var e = z.Find(BackupFormat.InventoryName); if (e == null) { problem = global::CcsBackup.L10n.Msg.T("workbench.admission.no_file_list"); return null; }
                     Dictionary<string, object> d; using (var st = z.OpenMember(e)) using (var rd = new StreamReader(st)) d = Json.Parse(rd.ReadToEnd());
-                    if (d.O("summary")?.TryGetValue("readable", out var ro) == true && ro is bool rb && !rb) { problem = "the data storage was not readable as a file system"; return null; }
+                    if (d.O("summary")?.TryGetValue("readable", out var ro) == true && ro is bool rb && !rb) { problem = global::CcsBackup.L10n.Msg.T("workbench.admission.data_storage_was_not_readable_as"); return null; }
                     var map = new Dictionary<string, string>(StringComparer.Ordinal);
                     foreach (var x in (d.A("entries") ?? new List<object>()).OfType<Dictionary<string, object>>())
                     {

@@ -51,9 +51,8 @@ namespace CcsBackup.Utility
         /// <summary>a launch context this program will not use: Message says why, in words for the person</summary>
         public sealed class Refused : Exception { public Refused(string why) : base(why) { } }
 
-        public const string RefusedTitle = "CCS Console Workbench could not open";
-        public static string RefusedText(string why) => "Classic Cart Studio started CCS Console Workbench with information it cannot use: " + why
-            + ". Nothing was changed. Close this, then open Workbench again from Classic Cart Studio. If it happens again, run the Classic Cart Studio installer again to repair it; your backups and settings are kept.";
+        public static string RefusedTitle => global::CcsBackup.L10n.Msg.T("workbench.installed_launch.ccs_console_workbench_could_not_open");
+        public static string RefusedText(string why) => global::CcsBackup.L10n.Msg.T("workbench.installed_launch.classic_cart_studio_started_ccs_console", "why", why);
 
         /// <summary>null for a start without --studio-launch (portable); the checked context otherwise. self: this program's own file.</summary>
         public static InstalledLaunch FromArgs(string[] args, string self)
@@ -63,28 +62,28 @@ namespace CcsBackup.Utility
             for (int i = 0; i < args.Length; i++)
             {
                 var a = args[i];
-                if (a == Flag) { if (flag) throw new Refused("an option is given twice"); flag = true; continue; }
-                if (Array.IndexOf(Values, a) < 0) throw new Refused("an option it does not know");
-                if (v.ContainsKey(a)) throw new Refused("an option is given twice");
-                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal)) throw new Refused("an option without its value");
+                if (a == Flag) { if (flag) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.option_is_given_twice")); flag = true; continue; }
+                if (Array.IndexOf(Values, a) < 0) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.option_it_does_not_know"));
+                if (v.ContainsKey(a)) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.option_is_given_twice"));
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal)) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.option_without_its_value"));
                 v[a] = args[++i];
             }
             string Get(string k) => v.TryGetValue(k, out var x) ? x : null;
             var c = new InstalledLaunch { StudioVersion = Get("--studio-version"), StudioChannel = Get("--studio-channel") };
-            if (Get("--studio-exe") == null || c.StudioVersion == null || c.StudioChannel == null) throw new Refused("a required part is missing");
-            if (!Ver.IsMatch(c.StudioVersion)) throw new Refused("its version is not a version number");
-            if (c.StudioChannel != "preview" && c.StudioChannel != "production") throw new Refused("its release channel is not one Workbench knows");
+            if (Get("--studio-exe") == null || c.StudioVersion == null || c.StudioChannel == null) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.required_part_is_missing"));
+            if (!Ver.IsMatch(c.StudioVersion)) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.its_version_is_not_a_version"));
+            if (c.StudioChannel != "preview" && c.StudioChannel != "production") throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.its_release_channel_is_not_one"));
             // this program must be the Workbench of a Classic Cart Studio installation: <installation>\workbench\<this file>
-            var me = Full(self) ?? throw new Refused("Workbench could not read where it is installed");
+            var me = Full(self) ?? throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.workbench_could_not_read_where_it"));
             var dir = Path.GetDirectoryName(me);
-            if (!string.Equals(Path.GetFileName(dir), WorkbenchFolder, StringComparison.OrdinalIgnoreCase)) throw new Refused("this copy of Workbench is not part of a Classic Cart Studio installation");
+            if (!string.Equals(Path.GetFileName(dir), WorkbenchFolder, StringComparison.OrdinalIgnoreCase)) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.this_copy_of_workbench_is_not"));
             var studio = Path.Combine(Path.GetDirectoryName(dir), StudioProgram);
             c.StudioExe = Full(Get("--studio-exe"));
-            if (c.StudioExe == null || !string.Equals(c.StudioExe, studio, StringComparison.OrdinalIgnoreCase) || !File.Exists(studio)) throw new Refused("the program that started it is not the Classic Cart Studio installed with this Workbench");
+            if (c.StudioExe == null || !string.Equals(c.StudioExe, studio, StringComparison.OrdinalIgnoreCase) || !File.Exists(studio)) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.program_that_started_it_is_not"));
             c.StudioExe = studio;
-            if (Get("--prepared-home") != null && (c.PreparedHome = Full(Get("--prepared-home"))) == null) throw new Refused("a folder is not a complete path");
-            if (Get("--settings") != null && (c.SettingsFile = Full(Get("--settings"))) == null) throw new Refused("a file is not a complete path");
-            if (Get("--simulated-console") != null && ((c.SimulatedConsole = Full(Get("--simulated-console"))) == null || !Directory.Exists(c.SimulatedConsole))) throw new Refused("the simulated console's folder is not there");
+            if (Get("--prepared-home") != null && (c.PreparedHome = Full(Get("--prepared-home"))) == null) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.folder_is_not_a_complete_path"));
+            if (Get("--settings") != null && (c.SettingsFile = Full(Get("--settings"))) == null) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.file_is_not_a_complete_path"));
+            if (Get("--simulated-console") != null && ((c.SimulatedConsole = Full(Get("--simulated-console"))) == null || !Directory.Exists(c.SimulatedConsole))) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.simulated_console_s_folder_is_not"));
             return c;
         }
 
@@ -141,7 +140,7 @@ namespace CcsBackup.Utility
                 if (DateTime.UtcNow > until) break;
                 Thread.Sleep(300);   // the open window may be starting or just closing: try again
             }
-            notice("CCS Console Workbench is already open", "CCS Console Workbench is already open on this PC, but it did not answer. Switch to its window with the taskbar. If it is busy with a console task, wait for the task to finish.");
+            notice(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.ccs_console_workbench_is_already_open"), global::CcsBackup.L10n.Msg.T("workbench.installed_launch.ccs_console_workbench_is_already_open_on_this"));
             return false;
         }
 

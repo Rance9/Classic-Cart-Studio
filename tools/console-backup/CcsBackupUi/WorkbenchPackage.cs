@@ -18,44 +18,44 @@ namespace CcsBackup.Ui
 {
     public sealed partial class BackupWorkspace
     {
-        const string PackageFilter = "Private Restore Packages (*.zip)|*.zip";
+        static string PackageFilter => L10n.Msg.T("workbench.package.private_restore_packages_zip") + "|*.zip";
 
         void ShowBuildPackage(string start, string policy, List<(string backup, string path)> items, string planName = null)
         {
             var backup = items.First().backup; bool migrate = start == "like-my-other-console";
             var sourceTag = History.Peek(backup)?.O("console")?.S("tag");
-            var sp = SectionHead("Build a Private Restore Package", "Save the " + items.Count + (items.Count == 1 ? " file" : " files") + " you chose into one " + FileKinds.Package + " on this PC, to put on one console later with Console Composer. Building it only reads your backups: no console is needed, and nothing on a console changes.");
+            var sp = SectionHead(L10n.Msg.T("workbench.package.build_private_restore_package"), L10n.Msg.T("workbench.package.save_files_chose_into_one_private_restore", "count", (items.Count).ToString(), "count_2", items.Count));
             void Back() => ShowComposerPlan(start, items, planName, policy);
             var c = new StackPanel();
-            c.Children.Add(T("The console it is for", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+            c.Children.Add(T(L10n.Msg.T("workbench.package.console"), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
             var dest = new ComboBox(); Button build = null; var why = T("", Ty.Small, false, true, new Thickness(0, 0, 0, 0));
             if (migrate)
             {
-                c.Children.Add(T("Choose a backup of the console that will receive these files (not your other console, where they come from). The package takes that console's identity from the backup and can be applied only to it.", Ty.Text));
+                c.Children.Add(T(L10n.Msg.T("workbench.package.choose_backup_console_receive_these_files_not"), Ty.Text));
                 try
                 {
                     foreach (var e in History.List(settings).Where(x => x.Status == BackupStatus.Verified && !string.Equals(x.PrimaryPath, backup, StringComparison.OrdinalIgnoreCase) && (sourceTag == null || x.ConsoleTag != sourceTag)))
-                        dest.Items.Add(new ComboBoxItem { Content = e.When + "  ·  Console " + e.ConsoleTag, Tag = e.PrimaryPath });
+                        dest.Items.Add(new ComboBoxItem { Content = L10n.Msg.T("workbench.window_shared.console", "when", e.When, "console_tag", e.ConsoleTag), Tag = e.PrimaryPath });
                 }
-                catch (Exception ex) { c.Children.Add(Note("Your backup location could not be read: " + ex.Message, "bad")); }
-                c.Children.Add(Field("A backup of the console the package is for", dest));
+                catch (Exception ex) { c.Children.Add(Note(L10n.Msg.T("workbench.window_shared.backup_location_could_not_read", "error", ex.Message), "bad")); }
+                c.Children.Add(Field(L10n.Msg.T("workbench.package.backup_console_package"), dest));
                 if (dest.Items.Count == 0)
                 {
-                    c.Children.Add(Note("There is no checked backup of another console in your backup location. Back up the console the package is for first, then build the package.", "info"));
-                    c.Children.Add(Buttons(B("Back Up Console", "Btn", () => { Enter("Console Backup"); ShowBackup(); })));
+                    c.Children.Add(Note(L10n.Msg.T("workbench.package.no_checked_backup_another_console_backup"), "info"));
+                    c.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { Enter("Console Backup"); ShowBackup(); })));
                 }
             }
-            else c.Children.Add(T("Console " + (sourceTag ?? "unknown") + ", the console these backups came from. The package can be applied only to it.", Ty.Text));
-            c.Children.Add(Note(PrivatePackage.Label + " It holds copies of the chosen files and the identity of the console it is for. It never holds startup software, bootloaders or the storage layout, and it is never a restore point.", "warn"));
+            else c.Children.Add(T(L10n.Msg.T("workbench.package.console_console_these_backups_came_package", "source_tag_case", (sourceTag != null) ? "value" : "unknown", "source_tag", (sourceTag != null) ? (object)(sourceTag) : ""), Ty.Text));
+            c.Children.Add(Note(L10n.Msg.T("workbench.package.holds_copies_chosen_files_identity_console_never", "label", PrivatePackage.Label), "warn"));
             sp.Children.Add(Card(c));
-            build = B("Build the Package…", "Btn.Primary", () =>
+            build = B(L10n.Msg.T("workbench.package.build_package"), "Btn.Primary", () =>
             {
                 var destBackup = migrate ? (dest.SelectedItem as ComboBoxItem)?.Tag as string : backup;
                 if (destBackup == null) return;
                 var tag = History.Peek(destBackup)?.O("console")?.S("tag") ?? "unknown";
-                var chosenFile = CcsFileDialog.SaveFile(this, "Save the Private Restore Package", null, PrivatePackage.FileStem(DateTime.Now, tag) + ".zip", PackageFilter, false, "restore-package");
+                var chosenFile = CcsFileDialog.SaveFile(this, L10n.Msg.T("workbench.package.save_private_restore_package"), null, L10n.Msg.T("workbench.package.zip", "file_stem", PrivatePackage.FileStem(DateTime.Now, tag)), PackageFilter, false, "restore-package");
                 if (chosenFile == null) return;
-                var pv = new ProgressView(this, "Building the Private Restore Package", "Your backups are checked again and the chosen files copied into one file on this PC. Nothing in the backups changes, and no console is needed.", null, null); Show(pv.Panel, "progress");
+                var pv = new ProgressView(this, L10n.Msg.T("workbench.package.building_private_restore_package"), L10n.Msg.T("workbench.package.backups_checked_again_chosen_files_copied_into"), null, null); Show(pv.Panel, "progress");
                 Task.Run(() =>
                 {
                     try { return (PackageComposer.Build(items, destBackup, policy, start, chosenFile, opt.Version), (string)null); }
@@ -65,9 +65,9 @@ namespace CcsBackup.Ui
                     var (info, problem) = t.Result;
                     if (info == null)
                     {
-                        var ep = SectionHead("The package was not built", "Nothing was saved, and your backups are unchanged.");
+                        var ep = SectionHead(L10n.Msg.T("workbench.package.package_not_built"), L10n.Msg.T("workbench.package.nothing_saved_backups_unchanged"));
                         ep.Children.Add(Note(problem ?? "", "bad"));
-                        ep.Children.Add(Buttons(B("Back to the Package", "Btn", () => ShowBuildPackage(start, policy, items, planName)), B("Done", "Btn.Ghost", () => Go("Console Composer"))));
+                        ep.Children.Add(Buttons(B(L10n.Msg.T("workbench.package.back_package"), "Btn", () => ShowBuildPackage(start, policy, items, planName)), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => Go("Console Composer"))));
                         Show(ep, "msg"); return;
                     }
                     long bytes = 0; try { bytes = new FileInfo(chosenFile).Length; } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -76,11 +76,11 @@ namespace CcsBackup.Ui
             }, !migrate || dest.SelectedItem != null);
             if (migrate)
             {
-                why.Text = "Choose the console the package is for to build it.";
+                why.Text = L10n.Msg.T("workbench.package.choose_console_package_build");
                 dest.SelectionChanged += (s, e) => { build.IsEnabled = dest.SelectedItem != null; why.Visibility = build.IsEnabled ? Visibility.Collapsed : Visibility.Visible; };
             }
             else why.Visibility = Visibility.Collapsed;
-            sp.Children.Add(Buttons(build, B("Back", "Btn.Ghost", Back)));
+            sp.Children.Add(Buttons(build, B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", Back)));
             sp.Children.Add(why);
             Show(sp, "build-package");
         }
@@ -88,34 +88,34 @@ namespace CcsBackup.Ui
         /// <summary>the built package: where it was saved, the console it is for, and how to apply it</summary>
         void ShowPackageBuilt(string file, long bytes, PrivatePackageInfo info)
         {
-            var r = SectionHead("Private Restore Package saved", "It was opened again on this PC and every file in it checked. Nothing on a console has changed: apply it to console " + info.DestinationTag + " when that console is connected.");
+            var r = SectionHead(L10n.Msg.T("workbench.package.private_restore_package_saved"), L10n.Msg.T("workbench.package.opened_again_pc_every_file_checked_nothing", "destination_tag", info.DestinationTag));
             var c = new StackPanel();
-            c.Children.Add(T("Saved as:", Ty.Small, false, true, new Thickness(0, 0, 0, 2))); c.Children.Add(PathText(file, 13));
-            c.Children.Add(KeyValues(("For", "Console " + info.DestinationTag + " only"), ("Files", info.Members.Count.ToString(En)), ("Size", bytes > 0 ? CUnits.Size(bytes) : null)));
+            c.Children.Add(T(L10n.Msg.T("workbench.window_shared.saved"), Ty.Small, false, true, new Thickness(0, 0, 0, 2))); c.Children.Add(PathText(file, 13));
+            c.Children.Add(KeyValues((L10n.Msg.T("workbench.package.for"), L10n.Msg.T("workbench.package.console_only", "destination_tag", info.DestinationTag)), (L10n.Msg.T("workbench.package.files"), info.Members.Count.ToString(En)), (L10n.Msg.T("workbench.window_shared.size"), bytes > 0 ? CUnits.Size(bytes) : null)));
             c.Children.Add(Note(PrivatePackage.Label, "warn"));
-            c.Children.Add(Details("Technical details", new object[] { "Package ID: " + info.PackageId }.Concat(info.Members.Take(40).Select(m => (object)(m.Role + " " + string.Join(", ", m.Places) + ": SHA-256 " + m.Sha256 + ", " + CUnits.Size(m.Size)))).ToArray()));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), new object[] { L10n.Msg.T("workbench.package.package_id", "package_id", info.PackageId) }.Concat(info.Members.Take(40).Select(m => (object)L10n.Msg.T("workbench.package.sha_256", "role", m.Role, "join", string.Join(", ", m.Places), "sha256", m.Sha256, "size", CUnits.Size(m.Size)))).ToArray()));
             r.Children.Add(Card(c));
-            r.Children.Add(Buttons(B("Apply It to the Console…", "Btn.Primary", () => ShowApplyPackageReview(file, info)), B("Open Folder", "Btn", () => OpenFolder(file)), B("Done", "Btn.Ghost", () => Go("Console Composer"))));
+            r.Children.Add(Buttons(B(L10n.Msg.T("workbench.package.apply_console"), "Btn.Primary", () => ShowApplyPackageReview(file, info)), B(L10n.Msg.T("workbench.window_shared.open_folder"), "Btn", () => OpenFolder(file)), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => Go("Console Composer"))));
             Show(r, "package-built");
         }
 
         void ShowApplyPackage()
         {
-            var chosenFile = CcsFileDialog.OpenFile(this, "Open a Private Restore Package", null, PackageFilter, "restore-package");
+            var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.package.open_private_restore_package"), null, PackageFilter, "restore-package");
             if (chosenFile == null) return;
             PrivatePackageInfo info = null; string why = null;
             try
             {
                 var role = ShareGuard.Classify(chosenFile);
-                if (role != FileRole.PrivateRestorePackage) throw new ComposeException("private.role", "This is not a private restore package. " + ShareGuard.Describe(role));
+                if (role != FileRole.PrivateRestorePackage) throw new ComposeException("private.role", L10n.Msg.T("workbench.package.not_private_restore_package", "describe", ShareGuard.Describe(role)));
                 info = PrivatePackage.Open(chosenFile, true);
             }
             catch (Exception ex) when (ex is ComposeException || ex is IOException || ex is UnauthorizedAccessException) { why = ex.Message; }
             if (info == null)
             {
-                var ep = SectionHead("This file cannot be applied", "It did not pass the check for a " + FileKinds.Package + ". Nothing was changed.");
+                var ep = SectionHead(L10n.Msg.T("workbench.package.file_cannot_applied"), L10n.Msg.T("workbench.package.did_not_pass_check_private_restore_package"));
                 ep.Children.Add(Note(why ?? "", "bad")); ep.Children.Add(PathText(chosenFile));
-                ep.Children.Add(Buttons(B("Choose Another File…", "Btn", ShowApplyPackage), B("Back", "Btn.Ghost", BackToSection)));
+                ep.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.choose_another_file"), "Btn", ShowApplyPackage), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
                 Show(ep, "msg"); return;
             }
             ShowApplyPackageReview(chosenFile, info);
@@ -124,27 +124,27 @@ namespace CcsBackup.Ui
         /// <summary>a checked private package before a console is connected: the console it is for and the files it holds</summary>
         void ShowApplyPackageReview(string path, PrivatePackageInfo info)
         {
-            var sp = SectionHead("Apply a Private Restore Package", "Put the files in this package on the console it was built for, console " + info.DestinationTag + ". This changes that console: you review every change once it is connected, and it is backed up before anything is written.");
+            var sp = SectionHead(L10n.Msg.T("workbench.package.apply_private_restore_package"), L10n.Msg.T("workbench.package.put_files_package_console_built_console_changes", "destination_tag", info.DestinationTag));
             var c = new StackPanel();
-            c.Children.Add(T("For console " + info.DestinationTag + " only", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            c.Children.Add(T("Any other console is refused. The console keeps its own startup software, bootloaders, storage layout and identity; only the files in the package are written.", Ty.Text));
-            c.Children.Add(T("Package:", Ty.Small, false, true, new Thickness(0, 4, 0, 2))); c.Children.Add(PathText(path, 13));
+            c.Children.Add(T(L10n.Msg.T("workbench.package.console_only_2", "destination_tag", info.DestinationTag), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            c.Children.Add(T(L10n.Msg.T("workbench.package.any_other_console_refused_console_keeps_own"), Ty.Text));
+            c.Children.Add(T(L10n.Msg.T("workbench.package.package"), Ty.Small, false, true, new Thickness(0, 4, 0, 2))); c.Children.Add(PathText(path, 13));
             c.Children.Add(Note(PrivatePackage.Label, "warn"));
             sp.Children.Add(Card(c));
             var w = new StackPanel();
-            w.Children.Add(T("What it holds", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            w.Children.Add(T(info.Members.Count + (info.Members.Count == 1 ? " file" : " files") + ", every one checked just now. Whether each is added or replaces a file is shown in the review, after the console is connected.", Ty.Small, false, true));
-            w.Children.Add(ChangeTable(info.Members.Take(30).Select(m => ("File", string.Join(", ", m.Places.Select(p => p.StartsWith("data:") ? p.Substring(5) : p)), CUnits.Size(m.Size)))));
-            if (info.Members.Count > 30) w.Children.Add(T("…and " + (info.Members.Count - 30) + " more.", 12.5, false, true));
-            w.Children.Add(Details("Technical details", new object[] { "Package ID: " + info.PackageId }.Concat(info.Members.Take(30).Select(m => (object)(string.Join(", ", m.Places) + ": SHA-256 " + m.Sha256))).ToArray()));
+            w.Children.Add(T(L10n.Msg.T("workbench.package.holds"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            w.Children.Add(T(L10n.Msg.T("workbench.package.files_every_one_checked_just_now_whether_each", "info", (info.Members.Count).ToString(), "count", info.Members.Count), Ty.Small, false, true));
+            w.Children.Add(ChangeTable(info.Members.Take(30).Select(m => (L10n.Msg.T("workbench.package.file"), string.Join(", ", m.Places.Select(p => p.StartsWith("data:") ? p.Substring(5) : p)), CUnits.Size(m.Size)))));
+            if (info.Members.Count > 30) w.Children.Add(T(L10n.Msg.T("workbench.window_shared.more", "count", ((info.Members.Count - 30)).ToString()), 12.5, false, true));
+            w.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), new object[] { L10n.Msg.T("workbench.package.package_id", "package_id", info.PackageId) }.Concat(info.Members.Take(30).Select(m => (object)L10n.Msg.T("workbench.package.sha_256_2", "join", string.Join(", ", m.Places), "sha256", m.Sha256))).ToArray()));
             sp.Children.Add(Card(w));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("Nothing is written until you confirm the changes; the console is backed up first.", "compose"));
-            sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? "Connect and Review" : "Connect and Review (Simulated)", "Btn.Primary", () =>
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.window_shared.nothing_written_until_confirm_changes_console"), "compose"));
+            sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.package.connect_review") : L10n.Msg.T("workbench.package.connect_review_simulated"), "Btn.Primary", () =>
             {
                 composePlanKind = composeTag = composeProtective = null;
                 var r = ConsoleReq("compose"); r.Add("kind", "package"); r.Add("package", path);
-                StartOp("compose", "Preparing the Review", "The connected console is identified and backed up, and the package is checked again. Nothing is written until you confirm. Keep the USB cable connected.", r);
-            }), B("Back", "Btn.Ghost", BackToSection)));
+                StartOp("compose", L10n.Msg.T("workbench.window_shared.preparing_review"), L10n.Msg.T("workbench.package.connected_console_identified_backed_up_package"), r);
+            }), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "apply-package");
         }
     }

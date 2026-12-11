@@ -11,11 +11,12 @@ Closing the window stops the companion; nothing keeps running in the background.
 from __future__ import annotations
 import os, sys, json, threading, time, webbrowser, urllib.request, logging, logging.handlers
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "rom-pipeline"))
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from common import DATA_ROOT, SITE_ROOT, FROZEN
 import ccs_backend as nc
 from version import VERSION, PROTOCOL, APP_ID, DEFAULT_PORT, SITE_URL
 
-APP_NAME = "Classic Cart Studio backend"
+APP_NAME = T("studio.companion_app.classic_cart_studio_backend")
 SITE_URL = SITE_URL
 LOG = logging.getLogger("companion")
 
@@ -45,22 +46,22 @@ class App:
         st = ttk.Style(); st.theme_use("clam"); st.configure("TFrame", background="#15161a"); st.configure("TLabel", background="#15161a", foreground="#f2f2f2", font=("Segoe UI", 10))
         st.configure("H.TLabel", font=("Segoe UI Semibold", 14)); st.configure("M.TLabel", foreground="#9a9ba3", font=("Segoe UI", 9)); st.configure("TButton", font=("Segoe UI", 10), padding=6)
         f = ttk.Frame(self.root, padding=18); f.pack(fill="both", expand=True)
-        ttk.Label(f, text=APP_NAME, style="H.TLabel").pack(anchor="w"); ttk.Label(f, text=f"version {VERSION} · protocol {PROTOCOL}", style="M.TLabel").pack(anchor="w", pady=(0, 10))
-        self.status = ttk.Label(f, text="Starting…"); self.status.pack(anchor="w", pady=(0, 12))
+        ttk.Label(f, text=APP_NAME, style="H.TLabel").pack(anchor="w"); ttk.Label(f, text=T("studio.companion_app.version_protocol", version=VERSION, protocol=PROTOCOL), style="M.TLabel").pack(anchor="w", pady=(0, 10))
+        self.status = ttk.Label(f, text=T("studio.companion_app.starting")); self.status.pack(anchor="w", pady=(0, 12))
         b = ttk.Frame(f); b.pack(anchor="w", fill="x")
-        ttk.Button(b, text="Open the Studio website", command=lambda: webbrowser.open(SITE_URL)).grid(row=0, column=0, padx=(0, 8), pady=4, sticky="w")
-        ttk.Button(b, text="Open the Studio on this computer", command=lambda: webbrowser.open(f"http://127.0.0.1:{self.port}/nes-catalog.html")).grid(row=0, column=1, padx=(0, 8), pady=4, sticky="w")
-        ttk.Button(b, text="Open the data folder", command=lambda: os.startfile(DATA_ROOT)).grid(row=1, column=0, padx=(0, 8), pady=4, sticky="w")
-        ttk.Label(f, text="The companion only listens on this computer (127.0.0.1). The website can only hand it a collection or a .ccs package. Closing this window stops the companion. Nothing here reaches the console.", style="M.TLabel", wraplength=480, justify="left").pack(anchor="w", pady=(14, 0))
+        ttk.Button(b, text=T("studio.companion_app.open_studio_website"), command=lambda: webbrowser.open(SITE_URL)).grid(row=0, column=0, padx=(0, 8), pady=4, sticky="w")
+        ttk.Button(b, text=T("studio.companion_app.open_studio_computer"), command=lambda: webbrowser.open(f"http://127.0.0.1:{self.port}/nes-catalog.html")).grid(row=0, column=1, padx=(0, 8), pady=4, sticky="w")
+        ttk.Button(b, text=T("studio.companion_app.open_data_folder"), command=lambda: os.startfile(DATA_ROOT)).grid(row=1, column=0, padx=(0, 8), pady=4, sticky="w")
+        ttk.Label(f, text=T("studio.companion_app.companion_only_listens_computer_127_0"), style="M.TLabel", wraplength=480, justify="left").pack(anchor="w", pady=(14, 0))
         self.root.protocol("WM_DELETE_WINDOW", self.quit); self.srv = None; self.thread = None
     def start_server(self):
         try: self.srv = nc.make_server(self.port)
         except OSError as e:
-            self.status.configure(text=f"Could not start: port {self.port} is in use by another program ({e.strerror or e}). Close it and start the companion again.", foreground="#ff8e8e"); LOG.error("port busy: %s", e); return
+            self.status.configure(text=T("studio.companion_app.could_not_start_port_use_another", port=self.port, error=e.strerror or e), foreground="#ff8e8e"); LOG.error("port busy: %s", e); return
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True); self.thread.start()
         LOG.info("listening on 127.0.0.1:%s version %s protocol %s data=%s site=%s", self.port, VERSION, PROTOCOL, DATA_ROOT, SITE_ROOT); self.refresh()
     def refresh(self):
-        if self.srv: self.status.configure(text=f"Running on 127.0.0.1:{self.port}", foreground="#39d37a")
+        if self.srv: self.status.configure(text=T("studio.companion_app.running_127_0_0_1", port=self.port), foreground="#39d37a")
         self.root.after(2000, self.refresh)
     def quit(self):
         try:
@@ -95,11 +96,11 @@ def play_session_main(argv: list[str]) -> int:
         out = io.TextIOWrapper(os.fdopen(1, "wb", closefd=False), encoding="utf-8", line_buffering=True)
     except OSError as e: LOG.error("play session: no pipes (%s)", e); return play.PLAY_START
     i = argv.index("--play-session")
-    if i + 1 >= len(argv): out.write(json.dumps({"exit": play.PLAY_USAGE, "message": "--play needs one game file."}) + "\n"); out.flush(); return play.PLAY_USAGE
+    if i + 1 >= len(argv): out.write(json.dumps({"exit": play.PLAY_USAGE, "message": T("studio.companion_app.play_needs_one_file")}) + "\n"); out.flush(); return play.PLAY_USAGE
     try: code = play.play_session(argv[i + 1], inp, out)
     except Exception as e:
         LOG.exception("play session"); code = play.PLAY_START
-        try: out.write(json.dumps({"exit": code, "message": f"The game player could not start ({e})."}) + "\n"); out.flush()
+        try: out.write(json.dumps({"exit": code, "message": T("studio.companion_app.player_could_not_start", error=e)}) + "\n"); out.flush()
         except (OSError, ValueError): pass
     LOG.info("play session: exit %s", code); return code
 

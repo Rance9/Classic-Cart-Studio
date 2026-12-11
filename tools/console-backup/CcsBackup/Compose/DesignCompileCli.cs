@@ -34,7 +34,7 @@ namespace CcsBackup.Compose
             try { rc = Compile(design, gamesPath, outDir, map, r); }
             catch (ComposeException ex) { r["ok"] = false; r["code"] = ex.Code; r["error"] = ex.Message; rc = 1; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is ArgumentException || ex is InvalidDataException)
-            { r["ok"] = false; r["code"] = "request"; r["error"] = "The HOME design could not be compiled: " + ex.Message; rc = 2; }
+            { r["ok"] = false; r["code"] = "request"; r["error"] = global::CcsBackup.L10n.Msg.T("workbench.design_compile_cli.home_design_could_not_be_compiled", "error", ex.Message); rc = 2; }
             try { File.WriteAllBytes(resultPath, Json.Bytes(r)); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Console.Error.WriteLine(ex.Message); return 2; }
             Console.Out.Write(Json.Write(r)); return rc;
         }
@@ -43,14 +43,14 @@ namespace CcsBackup.Compose
         {
             var d = HomeDesign.Open(design);
             r["name"] = d.Name; r["theme"] = d.BaseTheme; r["unsupported"] = d.Unsupported.Select(x => (object)x).ToList();
-            if (!d.CanApply) { r["ok"] = false; r["code"] = d.InspectOnly ? "design.inspect-only" : "design.not-applicable"; r["error"] = (d.InspectOnly ? "it was made by a newer version of Classic Cart Studio" : "it cannot be shown by the console HOME") + ": " + string.Join("; ", d.Unsupported); return 1; }
-            if (new FileInfo(gamesPath).Length > MaxGamesJson) throw new InvalidDataException("the game list is too large");
+            if (!d.CanApply) { r["ok"] = false; r["code"] = d.InspectOnly ? "design.inspect-only" : "design.not-applicable"; r["error"] = global::CcsBackup.L10n.Msg.T("workbench.design_compile_cli.it_cannot_be_shown_by_the", "inspect_only", (d.InspectOnly ? "yes" : "no"), "list", string.Join("; ", d.Unsupported)); return 1; }
+            if (new FileInfo(gamesPath).Length > MaxGamesJson) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_compile_cli.game_list_is_too_large"));
             var games = (Json.Parse(File.ReadAllText(gamesPath, Encoding.UTF8)).A("games") ?? new List<object>()).OfType<Dictionary<string, object>>()
                 .Select(g => new ConsoleGame { Id = g.S("id"), Title = g.S("title"), CatalogId = g.S("catalog") }).ToList();
             Dictionary<int, string> ph = null;
             if (map != null)
             {
-                if (new FileInfo(map).Length > MaxMapJson) throw new InvalidDataException("the placeholder choices are too large");
+                if (new FileInfo(map).Length > MaxMapJson) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_compile_cli.placeholder_choices_are_too_large"));
                 ph = new Dictionary<int, string>();
                 foreach (var kv in Json.Parse(File.ReadAllText(map, Encoding.UTF8))) if (int.TryParse(kv.Key, out var n) && kv.Value is string id) ph[n] = id;
             }

@@ -11,6 +11,7 @@ person's confirmation to exactly one operation:
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import hashlib, re, secrets, threading, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from console_engine import gate
 
 OPS = {"install": "install", "update": "install", "uninstall": "install", "recover": "install", "inspect": "inspect", "export": "inspect"}
@@ -28,9 +29,9 @@ class Confirmations:
     def _check(self, op: str, plan_hash: str | None, device: str):
         if op not in OPS: raise ConfirmationRefused("bad-operation", "unknown operation")
         if not self.allowed(OPS[op]): raise gate.GateClosed(OPS[op], f"confirm {op}")   # first: nothing is made while the tier is closed
-        if OPS[op] == "install" and op != "recover" and not (isinstance(plan_hash, str) and PLAN_RE.match(plan_hash)): raise ConfirmationRefused("bad-plan", "the operation needs the plan (or the reviewed removal) it confirms")
-        if op == "recover" and not (isinstance(plan_hash, str) and ATTEMPT_RE.match(plan_hash)): raise ConfirmationRefused("bad-attempt", "a recovery confirms exactly one interrupted attempt")
-        if not (isinstance(device, str) and HWID_RE.match(device)): raise ConfirmationRefused("bad-device", "the console's identity as this session read it is needed")
+        if OPS[op] == "install" and op != "recover" and not (isinstance(plan_hash, str) and PLAN_RE.match(plan_hash)): raise ConfirmationRefused("bad-plan", T("studio.console_confirm.operation_needs_plan_reviewed_removal_confirms"))
+        if op == "recover" and not (isinstance(plan_hash, str) and ATTEMPT_RE.match(plan_hash)): raise ConfirmationRefused("bad-attempt", T("studio.console_confirm.recovery_confirms_exactly_one_interrupted_attempt"))
+        if not (isinstance(device, str) and HWID_RE.match(device)): raise ConfirmationRefused("bad-device", T("studio.console_confirm.console_s_identity_session_read_needed"))
     def mint(self, op: str, plan_hash: str | None, device: str) -> dict:
         self._check(op, plan_hash, device); token = secrets.token_urlsafe(24); now = self.clock()
         with self.lock:
@@ -41,9 +42,9 @@ class Confirmations:
         """the operation may start: the confirmation matches it exactly and was not used; it is used up now (raises otherwise)"""
         self._check(op, plan_hash, device)
         with self.lock: rec = self.live.pop(_h(str(token or "")), None)
-        if not rec: raise ConfirmationRefused("not-confirmed", "this operation was not confirmed (or its confirmation was used already)")
-        if rec["expires"] <= self.clock(): raise ConfirmationRefused("expired", "the confirmation expired: confirm again")
-        if (rec["op"], rec["plan"], rec["device"]) != (op, plan_hash, device): raise ConfirmationRefused("mismatch", "the confirmation was for another operation, plan or console: confirm again")
+        if not rec: raise ConfirmationRefused("not-confirmed", T("studio.console_confirm.operation_not_confirmed_confirmation_used_already"))
+        if rec["expires"] <= self.clock(): raise ConfirmationRefused("expired", T("studio.console_confirm.confirmation_expired_confirm_again"))
+        if (rec["op"], rec["plan"], rec["device"]) != (op, plan_hash, device): raise ConfirmationRefused("mismatch", T("studio.console_confirm.confirmation_another_operation_plan_console_confirm"))
     def invalidate(self, plan_hash: str | None = None, device: str | None = None) -> int:
         with self.lock:
             drop = [k for k, v in self.live.items() if (plan_hash and v["plan"] == plan_hash) or (device and v["device"] == device) or (plan_hash is None and device is None)]

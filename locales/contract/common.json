@@ -1,0 +1,96 @@
+{
+ "messages": {
+  "common.language.applies_after_task": {
+   "consumers": [
+    {
+     "product": "Studio, Workbench",
+     "screen": "Settings (not in this version)",
+     "source": null,
+     "when": "a language was chosen while a task or unsaved step is open"
+    }
+   ],
+   "en": "{product} changes to {language} when the current task is finished.",
+   "placeholders": {
+    "language": {
+     "fills": "the chosen language's name",
+     "type": "autonym"
+    },
+    "product": {
+     "fills": "Classic Cart Studio or CCS Console Workbench",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "common.language.automatic": {
+   "consumers": [
+    {
+     "product": "all products",
+     "screen": "every language selector (not in this version)",
+     "source": null,
+     "when": "first choice, before the eight language names"
+    }
+   ],
+   "en": "Automatic",
+   "renderers": [
+    "web",
+    "wpf",
+    "native"
+   ],
+   "use": "interface"
+  },
+  "common.language.fallback_notice": {
+   "consumers": [
+    {
+     "product": "all products",
+     "screen": "any screen (not in this version)",
+     "source": null,
+     "when": "a supported language's file is missing or damaged"
+    }
+   ],
+   "en": "The {language} text could not be read, so English is shown.",
+   "placeholders": {
+    "language": {
+     "fills": "the language's name",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "web",
+    "wpf",
+    "native"
+   ],
+   "use": "interface"
+  },
+  "common.legal.english_binding": {
+   "consumers": [
+    {
+     "product": "site, Studio, Workbench, player, Setups",
+     "screen": "beside every group of legal links and before the terms in Setup (not in this version)",
+     "source": null,
+     "when": "always shown with the legal links"
+    },
+    {
+     "product": "Windows Setups",
+     "screen": "Before You Install (terms page)",
+     "source": "tools/companion/installer.iss",
+     "when": "above the English terms, only when Setup runs in a language other than English"
+    }
+   ],
+   "en": "The Installation Terms, privacy information and licenses are provided in English, and the English versions are the binding ones.",
+   "renderers": [
+    "web",
+    "wpf",
+    "native",
+    "inno"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "common",
+ "schema": "ccs-messages-contract/1"
+}

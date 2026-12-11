@@ -9,6 +9,7 @@ folder is byte for byte the compiler's output (cross-checked by the engine tests
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import hashlib, json, os, re, sys
+from ccs_l10n import T   # the messages, from the one message source (locales/contract)
 
 SCHEMA = "ccs-home-design-compiled/1"; SCHEMA2 = "ccs-home-design-compiled/2"; SCHEMAS = (SCHEMA, SCHEMA2); PROFILE = "nes-classic-home-1280x720/1"; JSON_NAME = "design.json"
 MAX_JSON = 2_000_000; MAX_FILE = 4_000_000; MAX_TOTAL = 64_000_000; MAX_FILES = 48
@@ -22,27 +23,27 @@ def read(folder: str) -> dict:
     """{"id", "theme", "name", "files": {name: bytes}, "manifest": [{"name", "sha256", "bytes"}]} of a compiled design folder; DesignError
     when it is not one exactly as the compiler wrote it"""
     jp = os.path.join(folder, JSON_NAME)
-    if not os.path.isfile(jp) or os.path.getsize(jp) > MAX_JSON: raise DesignError("this is not a compiled HOME design (no design.json)")
+    if not os.path.isfile(jp) or os.path.getsize(jp) > MAX_JSON: raise DesignError(T("home.design_ingest.not_compiled"))
     jb = open(jp, "rb").read()
     try: doc = json.loads(jb.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as e: raise DesignError(f"design.json is not valid JSON ({e})")
-    if not isinstance(doc, dict) or doc.get("schema") not in SCHEMAS or doc.get("profile") != PROFILE: raise DesignError(f"design.json is not {SCHEMA} or {SCHEMA2} for {PROFILE}")
+    except (UnicodeDecodeError, ValueError) as e: raise DesignError(T("home.design_ingest.not_json", detail=str(e)))
+    if not isinstance(doc, dict) or doc.get("schema") not in SCHEMAS or doc.get("profile") != PROFILE: raise DesignError(T("home.design_ingest.wrong_schema", schema=SCHEMA, schema2=SCHEMA2, profile=PROFILE))
     files = {JSON_NAME: jb}; manifest = [{"name": JSON_NAME, "sha256": _sha(jb), "bytes": len(jb)}]; listed = doc.get("files")
-    if not isinstance(listed, list) or len(listed) > MAX_FILES: raise DesignError("the picture list is missing or too long")
+    if not isinstance(listed, list) or len(listed) > MAX_FILES: raise DesignError(T("home.design_ingest.picture_list"))
     for f in listed:
         name, sha, size = (f or {}).get("name"), (f or {}).get("sha256"), (f or {}).get("bytes")
         m = NAME_RE.match(name or "")
-        if not m or m.group(1) != sha or not isinstance(size, int) or not 0 < size <= MAX_FILE: raise DesignError(f"a picture is listed wrongly ({name!r})")
+        if not m or m.group(1) != sha or not isinstance(size, int) or not 0 < size <= MAX_FILE: raise DesignError(T("home.design_ingest.listed_wrongly", name=repr(name)))
         p = os.path.join(folder, "img", m.group(0)[4:])
-        if not os.path.isfile(p): raise DesignError(f"the picture {name} is missing")
+        if not os.path.isfile(p): raise DesignError(T("home.design_ingest.picture_missing", name=name))
         b = open(p, "rb").read()
-        if len(b) != size or _sha(b) != sha: raise DesignError(f"the picture {name} is not the one design.json names (changed or damaged)")
+        if len(b) != size or _sha(b) != sha: raise DesignError(T("home.design_ingest.picture_changed", name=name))
         files[name] = b; manifest.append({"name": name, "sha256": sha, "bytes": size})
-    if sum(len(b) for k, b in files.items() if k != JSON_NAME) > MAX_TOTAL: raise DesignError("the pictures are larger than a design may be")
+    if sum(len(b) for k, b in files.items() if k != JSON_NAME) > MAX_TOTAL: raise DesignError(T("home.design_ingest.too_large"))
     for r, _, fs in os.walk(folder):
         for fn in fs:
             rel = os.path.relpath(os.path.join(r, fn), folder).replace(os.sep, "/")
-            if rel not in files: raise DesignError(f"the folder holds a file the design does not list ({rel})")
+            if rel not in files: raise DesignError(T("home.design_ingest.extra_file", path=rel))
     manifest[1:] = sorted(manifest[1:], key=lambda x: x["name"])
     src = doc.get("source") or {}
     return {"id": _sha(jb), "theme": doc.get("theme"), "name": src.get("name"), "source": src, "files": files, "manifest": manifest}

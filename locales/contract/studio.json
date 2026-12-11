@@ -1,0 +1,57 @@
+{
+ "messages": {
+  "studio.install.review.home_language": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console → Check This Plan (not in this version)",
+     "source": null,
+     "when": "one line of the plan"
+    }
+   ],
+   "en": "CCS HOME language: {language}",
+   "placeholders": {
+    "language": {
+     "fills": "the language CCS HOME will use",
+     "type": "autonym"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.settings.language": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Settings (not in this version)",
+     "source": null,
+     "when": "setting name"
+    }
+   ],
+   "en": "Language",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.settings.language_hint": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Settings (not in this version)",
+     "source": null,
+     "when": "below the setting"
+    }
+   ],
+   "en": "Automatic uses this device's language when Classic Cart Studio has it, and English otherwise.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "schema": "ccs-messages-contract/1"
+}

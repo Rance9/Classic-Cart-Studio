@@ -34,7 +34,7 @@ namespace CcsBackup.Ui
                 var dev = (m?.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => x.S("label") == "data" || x.S("label") == "rootfs_data")?.S("device");
                 using (var z = ZipReader.Open(backup, BackupFormat.Allowed))
                 {
-                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { why = "This backup has no data storage."; return list; }
+                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { why = L10n.Msg.T("workbench.composer.backup_no_data_storage"); return list; }
                     var fs = new Ext4Reader(z.StoredWindow(e));
                     foreach (var x in fs.List())
                     {
@@ -43,11 +43,11 @@ namespace CcsBackup.Ui
                     }
                 }
             }
-            catch (Exception ex) { why = "This backup's files could not be listed: " + ex.Message; }
+            catch (Exception ex) { why = L10n.Msg.T("workbench.composer.backups_files_could_not_listed", "error", ex.Message); }
             return list;
         }
 
-        static string ComposeGroup(string path) => path.StartsWith("clover/") ? "Saves and settings (Nintendo HOME)" : path.StartsWith("hakchi/games/") ? "Games added with hakchi" : "Classic Cart Studio's data";
+        static string ComposeGroup(string path) => path.StartsWith("clover/") ? L10n.Msg.T("workbench.composer.saves_settings_nintendo_home") : path.StartsWith("hakchi/games/") ? L10n.Msg.T("workbench.composer.games_added_hakchi") : L10n.Msg.T("workbench.composer.classic_cart_studios_data");
 
         /// <summary>start: "like-my-other-console" or "rebuild-from-backups". keep: choices to show again (coming back from a package or a
         /// shared plan), with the plan name and the start method chosen then.</summary>
@@ -56,17 +56,17 @@ namespace CcsBackup.Ui
             settings = Reload();
             composeKind = start == "like-my-other-console" ? "migrate" : "rebuild";
             bool migrate = composeKind == "migrate";
-            var sp = SectionHead(migrate ? "Set Up Like My Other Console" : "Rebuild from My Backups",
-                migrate ? "Copy saves, settings, games added with hakchi and Classic Cart Studio's data from a backup of your other " + Con + " to the " + Con + " connected to this PC. This changes the connected console: you review every change first, and it is backed up before anything is written."
-                        : "Put chosen files from your own backups of this " + Con + " back on it: saves and settings, games added with hakchi and Classic Cart Studio's data. This changes the console: you review every change first, and it is backed up before anything is written.");
+            var sp = SectionHead(migrate ? L10n.Msg.T("workbench.composer.set_up_like_my_other_console") : L10n.Msg.T("workbench.composer.rebuild_my_backups"),
+                migrate ? L10n.Msg.T("workbench.composer.copy_saves_settings_games_added_hakchi_classic", "console", Con)
+                        : L10n.Msg.T("workbench.composer.put_chosen_files_own_backups_back_saves_settings", "console", Con));
 
             // what stays as it is: always on the page, never in Technical details
             var same = new StackPanel();
-            same.Children.Add(T(migrate ? "This console keeps its own startup software and identity" : "Only the files you choose are written", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            same.Children.Add(T(migrate ? "The " + Con + " connected to this PC keeps its own startup software, bootloaders, storage layout and identity. Only the files you choose are copied to it; nothing that starts or identifies your other console moves."
-                                        : "The console's startup software, bootloaders, storage layout and identity are not part of a rebuild. Every backup you choose here must be of the " + Con + " connected to this PC.", Ty.Text));
-            same.Children.Add(T(migrate ? "This is not a restore. To put a whole backup back on the console it came from, use Restore a Backup in Console Restore. To bring back files from backups of the connected console itself, use Rebuild from My Backups."
-                                        : "This is not a full restore. To put a whole backup back exactly as it was, use Restore a Backup in Console Restore. To bring files over from a backup of another console, use Set Up Like My Other Console.", Ty.Small, false, true, new Thickness(0)));
+            same.Children.Add(T(migrate ? L10n.Msg.T("workbench.composer.console_keeps_own_startup_software_identity") : L10n.Msg.T("workbench.composer.only_files_choose_written"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            same.Children.Add(T(migrate ? L10n.Msg.T("workbench.composer.connected_pc_keeps_own_startup_software", "console", Con)
+                                        : L10n.Msg.T("workbench.composer.consoles_startup_software_bootloaders_storage", "console", Con), Ty.Text));
+            same.Children.Add(T(migrate ? L10n.Msg.T("workbench.composer.not_restore_put_whole_backup_back_console_came")
+                                        : L10n.Msg.T("workbench.composer.not_full_restore_put_whole_backup_back_exactly"), Ty.Small, false, true, new Thickness(0)));
             sp.Children.Add(Card(same));
 
             List<HistoryEntry> history; string readProblem = null;
@@ -80,10 +80,10 @@ namespace CcsBackup.Ui
             // select/pre: a backup chosen before and its files checked again (coming back to this page)
             void AddSource(string select = null, HashSet<string> pre = null)
             {
-                var list = new ComboBox(); System.Windows.Automation.AutomationProperties.SetName(list, "Source backup " + (sources.Children.Count + 1));
-                foreach (var e in history) list.Items.Add(new ComboBoxItem { Content = e.When + "  ·  Console " + e.ConsoleTag, Tag = e.PrimaryPath });
+                var list = new ComboBox(); System.Windows.Automation.AutomationProperties.SetName(list, L10n.Msg.T("workbench.composer.source_backup", "count", ((sources.Children.Count + 1)).ToString()));
+                foreach (var e in history) list.Items.Add(new ComboBoxItem { Content = L10n.Msg.T("workbench.window_shared.console", "when", e.When, "console_tag", e.ConsoleTag), Tag = e.PrimaryPath });
                 var files = new StackPanel { Margin = new Thickness(0, 4, 0, 0) }; var block = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-                block.Children.Add(Field(migrate ? "A backup of your other console" : sources.Children.Count == 0 ? "A backup of this console" : "Another backup of this console", list));
+                block.Children.Add(Field(migrate ? L10n.Msg.T("workbench.composer.backup_other_console") : sources.Children.Count == 0 ? L10n.Msg.T("workbench.window_shared.backup_console") : L10n.Msg.T("workbench.composer.another_backup_console"), list));
                 block.Children.Add(new ScrollViewer { Content = files, MaxHeight = 340, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
                 sources.Children.Add(block);
                 var again = select == null ? null : list.Items.OfType<ComboBoxItem>().FirstOrDefault(x => string.Equals(x.Tag as string, select, StringComparison.OrdinalIgnoreCase));
@@ -110,21 +110,21 @@ namespace CcsBackup.Ui
                     all.IsChecked = mine.Count > 0 && mine.All(x => x.IsChecked == true);
                     all.Click += (s, e) => { foreach (var b in mine) b.IsChecked = all.IsChecked; };
                 }
-                if (files.Children.Count == 0) files.Children.Add(T("This backup has nothing Console Composer moves.", 13, false, true));
+                if (files.Children.Count == 0) files.Children.Add(T(L10n.Msg.T("workbench.composer.backup_nothing_console_composer_moves"), 13, false, true));
             }
-            c.Children.Add(T("What to bring", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            c.Children.Add(T(migrate ? "Choose a backup of your other console, then the files to copy. A group's box chooses every file in it."
-                                     : "Choose a backup of this console, then the files to bring back. To take other files from another backup of it, add that backup too; each file comes from the backup you choose it in.", Ty.Small, false, true, new Thickness(0, 0, 0, 12)));
+            c.Children.Add(T(L10n.Msg.T("workbench.composer.bring"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            c.Children.Add(T(migrate ? L10n.Msg.T("workbench.composer.choose_backup_other_console_files_copy_groups")
+                                     : L10n.Msg.T("workbench.composer.choose_backup_console_files_bring_back_take"), Ty.Small, false, true, new Thickness(0, 0, 0, 12)));
             if (readProblem != null)
             {
-                c.Children.Add(Note("Your backup location could not be read, so its backups cannot be listed: " + readProblem + " If it is on a drive that is not connected, connect it and try again, or choose another location in Settings.", "bad"));
-                c.Children.Add(Buttons(B("Try Again", "Btn", () => ShowComposerPlan(start, keep, keepName, keepPolicy)), B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+                c.Children.Add(Note(L10n.Msg.T("workbench.composer.backup_location_could_not_read_backups_cannot", "read_problem", readProblem), "bad"));
+                c.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.try_again"), "Btn", () => ShowComposerPlan(start, keep, keepName, keepPolicy)), B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
             }
             else if (history.Count == 0)
             {
-                c.Children.Add(Note(migrate ? "There are no complete backups in your backup location yet. Connect your other console and back it up first (Back Up Console), then come back here."
-                                            : "There are no complete backups in your backup location yet, so there is nothing to rebuild from. If your backups are in another folder, choose it in Settings.", "info"));
-                c.Children.Add(Buttons(migrate ? B("Back Up Console", "Btn", () => { if (LeaveOk()) { Enter("Console Backup"); ShowBackup(); } }) : null, B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+                c.Children.Add(Note(migrate ? L10n.Msg.T("workbench.composer.no_complete_backups_backup_location_yet_connect")
+                                            : L10n.Msg.T("workbench.composer.no_complete_backups_backup_location_yet_nothing"), "info"));
+                c.Children.Add(Buttons(migrate ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { if (LeaveOk()) { Enter("Console Backup"); ShowBackup(); } }) : null, B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
             }
             else
             {
@@ -132,53 +132,53 @@ namespace CcsBackup.Ui
                 if (again.Count == 0) AddSource();
                 foreach (var b in again) AddSource(b, new HashSet<string>(keep.Where(x => string.Equals(x.backup, b, StringComparison.OrdinalIgnoreCase)).Select(x => x.path), StringComparer.Ordinal));
                 c.Children.Add(sources);
-                if (!migrate) c.Children.Add(Buttons(B("Add Another Backup", "Btn.Ghost", () => AddSource())));
+                if (!migrate) c.Children.Add(Buttons(B(L10n.Msg.T("workbench.composer.add_another_backup"), "Btn.Ghost", () => AddSource())));
             }
-            c.Children.Add(Details("Technical details",
-                "Console Composer moves only files under these folders of the console's data storage: clover/profiles/ (saves and settings of Nintendo's HOME), hakchi/games/ (games added with hakchi) and ccs/ (Classic Cart Studio's data).",
-                "When you review, every chosen backup is checked again in full, and each file is compared with that backup's own file list (SHA-256). Each file is then written to a new name, renamed into place and read back; the first failure stops every later file.",
-                migrate ? "A backup of the connected console is refused here (it belongs in Rebuild from My Backups), and a migration takes one backup of one other console at a time."
-                        : "A backup of another console is refused here (it belongs in Set Up Like My Other Console), and the same file chosen from two backups is refused."));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"),
+                L10n.Msg.T("workbench.composer.console_composer_moves_only_files_under_these"),
+                L10n.Msg.T("workbench.composer.when_review_every_chosen_backup_checked_again"),
+                migrate ? L10n.Msg.T("workbench.composer.backup_connected_console_refused_here_belongs")
+                        : L10n.Msg.T("workbench.composer.backup_another_console_refused_here_belongs_set")));
             sp.Children.Add(Card(c));
 
             List<(string backup, string path)> Chosen()
             {
                 var ch = boxes.Where(x => x.box.IsChecked == true).Select(x => (x.backup, x.path)).ToList();
-                if (ch.Count == 0) { Tell("Choose files first", "Choose a backup and at least one file."); return null; }
+                if (ch.Count == 0) { Tell(L10n.Msg.T("workbench.composer.choose_files_first"), L10n.Msg.T("workbench.composer.choose_backup_least_one_file")); return null; }
                 var twice = ch.GroupBy(x => x.path).FirstOrDefault(g => g.Count() > 1);
-                if (twice != null) { Tell("Chosen twice", twice.Key + " is chosen from more than one backup. Choose it from one."); return null; }
+                if (twice != null) { Tell(L10n.Msg.T("workbench.composer.chosen_twice"), L10n.Msg.T("workbench.composer.chosen_more_one_backup_choose_one", "key", twice.Key)); return null; }
                 return ch;
             }
-            var share = new StackPanel(); share.Children.Add(T("Keep or share these choices (optional)", Ty.Heading, true));
-            share.Children.Add(T("A " + FileKinds.Package + " holds copies of the chosen files for one console: keep it private, and apply it to that console later. A " + FileKinds.Plan + " holds only your choices, never your games, saves or console details: whoever uses it chooses their own files. Neither changes a console by itself.", Ty.Small, false, true, new Thickness(0, 0, 0, 12)));
-            var planName = new TextBox { Text = keepName ?? "" }; System.Windows.Automation.AutomationProperties.SetName(planName, "Plan name");
+            var share = new StackPanel(); share.Children.Add(T(L10n.Msg.T("workbench.composer.keep_share_these_choices_optional"), Ty.Heading, true));
+            share.Children.Add(T(L10n.Msg.T("workbench.composer.private_restore_package_holds_copies_chosen"), Ty.Small, false, true, new Thickness(0, 0, 0, 12)));
+            var planName = new TextBox { Text = keepName ?? "" }; System.Windows.Automation.AutomationProperties.SetName(planName, L10n.Msg.T("workbench.composer.plan_name"));
             var policy = new ComboBox();
             foreach (var code in CcsBackup.Compose.Composition.InstallPolicies) policy.Items.Add(new ComboBoxItem { Content = CcsBackup.Compose.Composition.PolicyName(code), Tag = code, IsSelected = code == (keepPolicy ?? "ccs-mod") });
             if (policy.SelectedIndex < 0) policy.SelectedIndex = 0;
-            System.Windows.Automation.AutomationProperties.SetName(policy, "Add-ons");
-            share.Children.Add(FieldRow(("Plan name (for a shared plan)", planName, 300), ("Add-ons", policy, 300)));
+            System.Windows.Automation.AutomationProperties.SetName(policy, L10n.Msg.T("workbench.composer.add_ons"));
+            share.Children.Add(FieldRow((L10n.Msg.T("workbench.composer.plan_name_shared_plan"), planName, 300), (L10n.Msg.T("workbench.composer.add_ons"), policy, 300)));
             string PolicyTag() => (string)((ComboBoxItem)policy.SelectedItem).Tag;
-            share.Children.Add(Buttons(B("Build a Private Restore Package…", "Btn", () =>
+            share.Children.Add(Buttons(B(L10n.Msg.T("workbench.composer.build_private_restore_package"), "Btn", () =>
             {
                 var ch = Chosen(); if (ch == null) return;
                 ShowBuildPackage(start, PolicyTag(), ch, planName.Text);
-            }), B("Save a Shared Composition Plan…", "Btn", () =>
+            }), B(L10n.Msg.T("workbench.composer.save_shared_composition_plan"), "Btn", () =>
             {
                 var ch = Chosen(); if (ch == null) return; var name = planName.Text; var pol = PolicyTag();
                 ShowSharePlan(DraftFrom(start, pol, name, ch.First().backup, ch.Select(x => x.path).ToList()), () => ShowComposerPlan(start, ch, name, pol));
             })));
             sp.Children.Add(Card(share));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("Nothing is written until you confirm the changes; the console is backed up first.", "compose"));
-            sp.Children.Add(Buttons(B("Review the Changes", "Btn.Primary", () =>
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.window_shared.nothing_written_until_confirm_changes_console"), "compose"));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.composer.review_changes"), "Btn.Primary", () =>
             {
                 var ch = Chosen(); if (ch == null) return;
                 composePlanKind = composeTag = composeProtective = null;
                 var r = ConsoleReq("compose"); r.Add("kind", composeKind); r.Add("items", ch.Select(x => (object)new JObj { { "source", x.backup }, { "path", x.path } }).ToList());
-                StartOp("compose", "Preparing the Review", "The connected console is identified and backed up, and every chosen backup is checked again. Nothing is written until you confirm. Keep the USB cable connected.", r);
-            }), B("Back", "Btn.Ghost", () => { if (LeaveOk()) BackToSection(); })));
+                StartOp("compose", L10n.Msg.T("workbench.window_shared.preparing_review"), L10n.Msg.T("workbench.composer.connected_console_identified_backed_up_every"), r);
+            }), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => { if (LeaveOk()) BackToSection(); })));
             Show(sp, "composer-plan");
-            LeaveGuard(() => !boxes.Any(x => x.box.IsChecked == true) && planName.Text.Trim().Length == 0 ? null : "The files and plan name you chose in Console Composer",
-                       "The files and the plan name you chose on this page are not kept if you leave this setup.", null, "Leave Setup");
+            LeaveGuard(() => !boxes.Any(x => x.box.IsChecked == true) && planName.Text.Trim().Length == 0 ? null : L10n.Msg.T("workbench.composer.files_plan_name_chose_console_composer"),
+                       L10n.Msg.T("workbench.composer.files_plan_name_chose_page_not_kept_leave_setup"), null, L10n.Msg.T("workbench.window_shared.leave_setup"));
         }
 
         /// <summary>the review of a composition (from backups or from a private restore package): the console it changes, where the files
@@ -191,46 +191,46 @@ namespace CcsBackup.Ui
             composeProtective = prot?.S("path");
             var srcs = ev.Where(x => x != prot).ToList();
             var changes = (p.A("changes") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
-            var title = kind == "migrate" ? "Review: Set Up Like My Other Console" : kind == "package" ? "Review: Apply a Private Restore Package" : "Review: Rebuild from My Backups";
+            var title = kind == "migrate" ? L10n.Msg.T("workbench.composer.review_set_up_like_my_other_console") : kind == "package" ? L10n.Msg.T("workbench.composer.review_apply_private_restore_package") : L10n.Msg.T("workbench.composer.review_rebuild_my_backups");
             var originalNote = OriginalUnavailableNote(composeTag);
-            var sp = SectionHead(title, "What would change on your " + Con + ", console " + composeTag + ", the console connected to this PC now. Nothing has been written yet.");
+            var sp = SectionHead(title, L10n.Msg.T("workbench.composer.would_change_console_console_connected_pc_now", "console", Con, "compose_tag", composeTag));
             if (originalNote != null) sp.Children.Add(originalNote);
 
             // the destination and what stays: always visible
             var d = new StackPanel();
-            d.Children.Add(T("The console that changes: console " + composeTag + ", connected to this PC now", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
-            string from = kind == "package" ? "Your " + FileKinds.Package + ", " + Path.GetFileName(p.O("package")?.S("path") ?? "")
-                : string.Join("; ", srcs.Select(x => (kind == "migrate" ? "Your other console's backup of " : "Your backup of ") + When(x.S("completed_utc")) + (x.S("console") != null ? " (console " + x.S("console") + ")" : "")));
-            d.Children.Add(KeyValues(("Files come from", from.Length == 0 ? null : from),
-                                     ("Backed up first", prot == null ? "No backup made just now is named in this review" : Path.GetFileName(prot.S("path")) + ", made in this session")));
-            d.Children.Add(Note(kind == "rebuild" ? "Only the files listed below are written. The console's startup software, bootloaders, storage layout and identity are not changed."
-                                                  : "This console keeps its own startup software, bootloaders, storage layout and identity. Only the files listed below are written to it.", "info"));
+            d.Children.Add(T(L10n.Msg.T("workbench.composer.console_changes_console_connected_pc_now", "compose_tag", composeTag), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+            string from = kind == "package" ? L10n.Msg.T("workbench.composer.private_restore_package", "file_name", Path.GetFileName(p.O("package")?.S("path") ?? ""))
+                : string.Join("; ", srcs.Select(x => L10n.Msg.T("workbench.composer.other_consoles_backup_console", "case", (kind == "migrate") ? (x.S("console") != null) ? "your_other_console" : "your_other_empty" : (x.S("console") != null) ? "your_backup_console" : "your_backup_empty", "completed_utc", When(x.S("completed_utc")), "console", (x.S("console") != null) ? (object)(x.S("console")) : "")));
+            d.Children.Add(KeyValues((L10n.Msg.T("workbench.composer.files_come"), from.Length == 0 ? null : from),
+                                     (L10n.Msg.T("workbench.window_shared.backed_up_first"), prot == null ? L10n.Msg.T("workbench.composer.no_backup_made_just_now_named_review") : L10n.Msg.T("workbench.window_shared.made_session", "file_name", Path.GetFileName(prot.S("path"))))));
+            d.Children.Add(Note(kind == "rebuild" ? L10n.Msg.T("workbench.composer.only_files_listed_below_written_consoles_startup")
+                                                  : L10n.Msg.T("workbench.composer.console_keeps_own_startup_software_bootloaders"), "info"));
             sp.Children.Add(Card(d));
 
             var c = new StackPanel();
-            c.Children.Add(T("What changes on the console", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            c.Children.Add(T(L10n.Msg.T("workbench.window_shared.changes_console"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
             int added = changes.Count(x => x.S("old") == "absent"), replaced = changes.Count - added;
-            if (changes.Count > 0) c.Children.Add(T(changes.Count + (changes.Count == 1 ? " file: " : " files: ") + added + " added, " + replaced + " replaced, " + Units.Gb(changes.Sum(x => x.L("bytes"))) + " in all.", Ty.Text, false, true));
-            c.Children.Add(ChangeTable(changes.Select(x => (x.S("old") == "absent" ? "Add" : "Replace", x.S("path"), Units.Gb(x.L("bytes"))))));
-            foreach (var n in (p.A("skipped") ?? new List<object>()).OfType<string>()) c.Children.Add(Note("Not moved: " + n, "warn"));
+            if (changes.Count > 0) c.Children.Add(T(L10n.Msg.T("workbench.composer.files_added_replaced_all", "count", (changes.Count).ToString(), "added", (added).ToString(), "replaced", (replaced).ToString(), "size", Units.Gb(changes.Sum(x => x.L("bytes"))), "count_2", changes.Count), Ty.Text, false, true));
+            c.Children.Add(ChangeTable(changes.Select(x => (x.S("old") == "absent" ? L10n.Msg.T("workbench.window_shared.add") : L10n.Msg.T("workbench.window_shared.replace"), x.S("path"), Units.Gb(x.L("bytes"))))));
+            foreach (var n in (p.A("skipped") ?? new List<object>()).OfType<string>()) c.Children.Add(Note(L10n.Msg.T("workbench.composer.not_moved", "value", n), "warn"));
             // the engine's notes (its sentence about what this console keeps is said above in the same words)
             foreach (var n in (p.A("notes") ?? new List<object>()).OfType<string>().Where(n => !n.StartsWith("This console keeps its own startup software", StringComparison.Ordinal))) c.Children.Add(T("• " + n, Ty.Text, false, true));
-            if (p.S("refusal") != null) c.Children.Add(Note(p.S("refusal"), "bad"));
+            if (p.S("refusal") != null) c.Children.Add(Note(L10n.Msg.Reason(p.S("refusal")), "bad"));
             var tech = new List<object>();
-            foreach (var x in ev) tech.Add(Cap(x.S("role") ?? "backup") + ": " + x.S("path") + "; SHA-256 " + x.S("sha256") + "; " + Units.Gb(x.L("bytes")) + "; made " + (x.S("completed_utc") ?? "unknown") + "; console " + (x.S("console") ?? "unknown") + (x.B("simulated") ? "; simulated" : "") + "; contents digest " + x.S("coverage"));
-            if (p.O("package") is Dictionary<string, object> pk) tech.Add("Private Restore Package: " + pk.S("path") + "; SHA-256 " + pk.S("sha256") + "; " + Units.Gb(pk.L("bytes")) + "; package ID " + pk.S("id"));
-            foreach (var x in changes) tech.Add((x.S("old") == "absent" ? "Add " : "Replace ") + x.S("path") + ": new SHA-256 " + x.S("new_sha256") + (x.S("old") != "absent" ? ", now " + x.S("old") : ""));
-            tech.Add("Each file is written to a new name, compared, renamed into place and read back; the first failure stops every later file, and nothing is retried.");
-            tech.Add("Review digest " + p.S("digest") + "; the confirmation is good until " + (p.S("expires_utc") ?? "unknown") + " (UTC), once.");
-            c.Children.Add(Details("Technical details", tech.ToArray()));
+            foreach (var x in ev) tech.Add(L10n.Msg.T("workbench.composer.source_backup_line", "simulated", x.B("simulated") ? "simulated" : "real", "role", x.S("role") != null ? Cap(x.S("role")) : L10n.Msg.T("workbench.composer.role_backup"), "path", x.S("path"), "sha256", x.S("sha256"), "size", Units.Gb(x.L("bytes")), "made", x.S("completed_utc") ?? L10n.Msg.T("workbench.composer.unknown"), "console", x.S("console") ?? L10n.Msg.T("workbench.composer.unknown"), "digest", x.S("coverage")));
+            if (p.O("package") is Dictionary<string, object> pk) tech.Add(L10n.Msg.T("workbench.composer.private_restore_package_sha_256_package_id", "path", pk.S("path"), "sha256", pk.S("sha256"), "size", Units.Gb(pk.L("bytes")), "id", pk.S("id")));
+            foreach (var x in changes) tech.Add(L10n.Msg.T("workbench.composer.add_new_sha_256_now", "case", (x.S("old") == "absent") ? (x.S("old") != "absent") ? "add_now" : "add_empty" : (x.S("old") != "absent") ? "replace_now" : "replace_empty", "path", x.S("path"), "new_sha256", x.S("new_sha256"), "old", (x.S("old") != "absent") ? (object)(x.S("old")) : ""));
+            tech.Add(L10n.Msg.T("workbench.composer.each_file_written_new_name_compared_renamed_into"));
+            tech.Add(L10n.Msg.T("workbench.window_shared.review_digest_confirmation_good_until_utc_once", "expires_utc_case", (p.S("expires_utc") != null) ? "value" : "unknown", "digest", p.S("digest"), "expires_utc", (p.S("expires_utc") != null) ? (object)(p.S("expires_utc")) : ""));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), tech.ToArray()));
             sp.Children.Add(Card(c));
-            if (p.S("refusal") != null || p.S("nonce") == null) { sp.Children.Add(Buttons(B("Done", "Btn", () => Leave("Console Composer")))); Show(sp, "compose-plan"); return; }
-            sp.Children.Add(Buttons(B("Apply to This Console", "Btn.Primary", () =>
+            if (p.S("refusal") != null || p.S("nonce") == null) { sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave("Console Composer")))); Show(sp, "compose-plan"); return; }
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.composer.apply_console"), "Btn.Primary", () =>
             {
-                progress = new ProgressView(this, "Writing the Files", "Do not unplug the console. Each file is written once and read back. Stop After This File finishes the file being written, then stops.", "Stop After This File", () => { worker?.Cancel(); progress.Say("Stopping after this file..."); });
+                progress = new ProgressView(this, L10n.Msg.T("workbench.composer.writing_files"), L10n.Msg.T("workbench.window_shared.do_not_unplug_console_each_file_written_once"), L10n.Msg.T("workbench.window_shared.stop_after_file"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.stopping_after_file")); });
                 Show(progress.Panel, "progress");
                 worker?.Send(new JObj { { "cmd", "compose-confirm" }, { "digest", p.S("digest") }, { "nonce", p.S("nonce") } });
-            }), B("Cancel", "Btn.Ghost", () => Leave("Console Composer"))));
+            }), B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => Leave("Console Composer"))));
             Show(sp, "compose-plan");
         }
 
@@ -239,14 +239,14 @@ namespace CcsBackup.Ui
             var st = r.S("state"); var sp = new StackPanel();
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             var (failTitle, failText) = NotDone(st, done.Count, "file");
-            string title = st == "changed" ? "Changes written and checked" : failTitle;
-            sp.Children.Add(PageHead(title, st == "changed" ? "The chosen files are on your " + Con + (composeTag != null ? ", console " + composeTag : "") + ", and each one was read back." : failText));
-            if (st == "changed") sp.Children.Add(Note(done.Count + (done.Count == 1 ? " file was" : " files were") + " written and read back. Restart the console to use " + (done.Count == 1 ? "it" : "them") + ".", "ok"));
-            else sp.Children.Add(Note(r.S("problem") ?? "", st == "nothing-to-do" ? "info" : st == "canceled" ? "warn" : "bad"));
-            if (composeProtective != null && st != "refused") { sp.Children.Add(T("The backup of the console made just before is kept:", Ty.Small, false, true)); sp.Children.Add(PathText(composeProtective)); }
-            sp.Children.Add(Details("Technical details", done.Count > 0 ? "Written: " + string.Join(", ", done) : null, r.S("record") != null ? "Record: " + r.S("record") : null, "Result: " + st));
-            sp.Children.Add(Buttons(B("Restart the Console", st == "changed" ? "Btn.Primary" : "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })),
-                                    B("Done", st == "changed" ? "Btn.Ghost" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Go("Console Composer"); })));
+            string title = st == "changed" ? L10n.Msg.T("workbench.composer.changes_written_checked") : failTitle;
+            sp.Children.Add(PageHead(title, st == "changed" ? L10n.Msg.T("workbench.composer.chosen_files_console_each_one_read_back", "compose_tag_case", (composeTag != null) ? "console" : "empty", "console", Con, "compose_tag", (composeTag != null) ? (object)(composeTag) : "") : failText));
+            if (st == "changed") sp.Children.Add(Note(L10n.Msg.T("workbench.composer.file_written_read_back_restart_console_use", "case", (done.Count == 1) ? (done.Count == 1) ? "file_was_it" : "file_was_them" : (done.Count == 1) ? "files_were_it" : "files_were_them", "count", (done.Count).ToString()), "ok"));
+            else sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "nothing-to-do" ? "info" : st == "canceled" ? "warn" : "bad"));
+            if (composeProtective != null && st != "refused") { sp.Children.Add(T(L10n.Msg.T("workbench.window_shared.backup_console_made_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(composeProtective)); }
+            sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), done.Count > 0 ? L10n.Msg.T("workbench.window_shared.written", "join", string.Join(", ", done)) : null, r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, L10n.Msg.T("workbench.window_shared.result", "value", st)));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), st == "changed" ? "Btn.Primary" : "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })),
+                                    B(L10n.Msg.T("workbench.window_shared.done"), st == "changed" ? "Btn.Ghost" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Go("Console Composer"); })));
             Show(sp, "result");
         }
     }

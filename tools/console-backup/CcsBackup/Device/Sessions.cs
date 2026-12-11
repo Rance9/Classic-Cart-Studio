@@ -43,9 +43,9 @@ namespace CcsBackup.Device
         public static RamImage Load(ImageKind k)
         {
             var v = Variant(k);
-            if (!Embedded(k)) throw new RamImageException("The " + v + " console program is not part of this build.");
+            if (!Embedded(k)) throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_is_not_part_of", "value", v));
             var img = RamImage.FromSource("embedded " + v, n => Resource("ram/" + v + "/" + n));
-            if (img.Variant != v) throw new RamImageException("The embedded console program is not " + v + ".");
+            if (img.Variant != v) throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.embedded_console_program_is_not", "value", v));
             return img;
         }
 
@@ -119,8 +119,8 @@ namespace CcsBackup.Device
             var loader = new RamBootLoader(new LibUsbDeviceList(), () => new LibUsbFelUsb());
             loader.Progress += p => { if (p.Message != null) say?.Invoke(p.Message); };
             var res = loader.Boot(img);
-            if (res.Error != null) throw new ConsoleRefusedException("fel", "The console program could not be sent (" + res.Error + "). Nothing was read or written.");
-            say?.Invoke("Waiting for the console program to start...");
+            if (res.Error != null) throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_could_not_be_sent", "error", res.Error));
+            say?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.sessions.waiting_for_the_console_program_to"));
             var until = DateTime.UtcNow.AddMilliseconds(ClovershellWaitMs); Exception last = null;
             while (DateTime.UtcNow < until)
             {
@@ -130,12 +130,12 @@ namespace CcsBackup.Device
                     var shell = new ClovershellShell(new LibUsbBulkPipe());
                     var con = new RecoveryConsole(shell, RecoveryImages.ProfileOf(kind), false);
                     var id = con.Identify();
-                    if (id.Image != want) { con.Disconnect(); throw new ConsoleRefusedException("wrong-image", "The console is running a different program than the one just sent. Unplug the USB cable and start again."); }
+                    if (id.Image != want) { con.Disconnect(); throw new ConsoleRefusedException("wrong-image", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_is_running_a_different_program")); }
                     return con;
                 }
                 catch (ShellException ex) { last = ex; Thread.Sleep(2000); }
             }
-            throw new ConsoleRefusedException("no-link", "The console did not answer after its program was sent (" + (last?.Message ?? "no connection") + "). Unplug the USB cable: nothing was written.");
+            throw new ConsoleRefusedException("no-link", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_did_not_answer_after_its", "error", last?.Message ?? global::CcsBackup.L10n.Msg.T("workbench.sessions.no_connection")));
         }
     }
 }

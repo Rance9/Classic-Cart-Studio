@@ -28,6 +28,7 @@
 #include "host.h"
 #include "../../console-simulator/core/ccs_sim.h"
 #include "../../console-simulator/core/home.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,44 +56,46 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
+#define TT(k) ccs_l10n("player.gp_session." k)
 #if defined(CCS_CONSOLE)
-#define TX_HERE "this console"
+#define TXK(k) TT(k "_console")   /* the console's own words for this message */
+#define TXKEY(k) "player.gp_session." k "_console"   /* its key (a select message: tsel) */
 #define TX_WINDOW 0              /* no Full Screen / Window item */
 #define TX_PAD_SETUP 0           /* the console's controllers are known controllers: no setup */
-#define TX_NO_PAD "Now: no controller"
-#define TX_PICK_NONE "No Controller"
-#define TX_HOME_MENU "B closes this menu."
-#define TX_SETTINGS_PADS "Controllers\xE2\x80\xA6"
-#define TX_SETTINGS_PADS_SUB "Who plays Players 1 and 2"
-#define TX_RAPID_KEYS "Works with each player's controller."
-#define TX_PIC_DEFAULT "this console's picture setting"
-#define TX_KEYS ""
-#define TX_NAME_ESC ""
-#define TX_LEAVE "Leave the HOME"
-#define TX_LEAVE_SUB ""
 #define TX_LEAVE_SET_SUB ""
 #else
-#define TX_HERE "this computer"
+#define TXK(k) TT(k "_pc")        /* the computer's (and the browser's) words for this message */
+#define TXKEY(k) "player.gp_session." k "_pc"
 #define TX_WINDOW 1
 #define TX_PAD_SETUP 1
-#define TX_NO_PAD "Now: the keyboard"
-#define TX_PICK_NONE "The Keyboard Only"
-#define TX_HOME_MENU "B or Esc closes this menu."
-#define TX_SETTINGS_PADS "Controllers & Keyboard\xE2\x80\xA6"
-#define TX_SETTINGS_PADS_SUB "Who plays Players 1 and 2, controller setup"
-#define TX_RAPID_KEYS "Works with your controller or keyboard."
-#define TX_PIC_DEFAULT "Play on PC Settings in Classic Cart Studio"
-#define TX_KEYS " Keys are set in Play on PC Settings in Classic Cart Studio."
-#define TX_NAME_ESC "  \xC2\xB7  Esc: cancel"
-#define TX_LEAVE "Close and Return to Studio"
-#define TX_LEAVE_SUB ""
-#define TX_LEAVE_SET_SUB "Closes this HOME; Classic Cart Studio stays open"
+#define TX_LEAVE_SET_SUB TT("leave_settings_sub_pc")
 #endif
+#define TX_NO_PAD TXK("pads_now_none")
+#define TX_PICK_NONE TXK("pick_none")
+#define TX_HOME_MENU TXK("home_menu_text")
+#define TX_SETTINGS_PADS TXK("hset_pads")
+#define TX_SETTINGS_PADS_SUB TXK("hset_pads_sub")
+#define TX_LEAVE TXK("leave")
+#define TX_LEAVE_SUB ""
+/* a message with named values: tfill(out, size, text, n, name, value, ...) (every value is text: numbers are written as digits first, dig) */
+static void tfill(char *out, size_t size, const char *t, int n, ...) {
+    const char *nm[8], *vl[8]; va_list a; va_start(a, n); for (int i = 0; i < n && i < 8; i++) { nm[i] = va_arg(a, const char *); vl[i] = va_arg(a, const char *); } va_end(a);
+    ccs_l10n_fill(out, size, t ? t : "", nm, vl, n < 8 ? n : 8); }
+static const char *dig(long v) { static char b[8][24]; static int i; i = (i + 1) & 7; snprintf(b[i], sizeof b[i], "%ld", v); return b[i]; }   /* a number as digits, without grouping */
+static const char *tsel(const char *key, const char *c) {   /* a select message's form for c (its other form when it has none) */
+    char k[160]; snprintf(k, sizeof k, "%s#%s", key, c); const char *t = ccs_l10n(k); if (!t) { snprintf(k, sizeof k, "%s#other", key); t = ccs_l10n(k); } return t ? t : ""; }
+/* two sentences one after the other (the second may be empty: then the first alone) */
+static void tjoin(char *out, size_t size, const char *first, const char *second) {
+    if (!second || !second[0]) { if (out != first) snprintf(out, size, "%s", first); return; }
+    char a[1200]; snprintf(a, sizeof a, "%s", first); tfill(out, size, TT("join_sentences"), 2, "first", a, "second", second); }
+/* the button prompts a host draws as pictures (gp_host_prompts): "dpad=<label>;a=<label>[;b=<label>]" with this screen's words */
+static void prompts(char *out, size_t n, const char *a, const char *b) {
+    if (b) snprintf(out, n, "dpad=%s;a=%s;b=%s", TT("prompt_choose"), a, b); else snprintf(out, n, "dpad=%s;a=%s", TT("prompt_choose"), a); }
 typedef struct { char label[96], sub[160]; int act, enabled; } item;
 typedef struct { char title[96], text[600], hint[160], prompt[160]; item it[12]; int n, focus; } menu;   /* prompt: the button prompts a host draws (gp_host_prompts) */
 
 static struct {
-    gp_cfg c; gp_settings s; host *H; framebuffer fb; font f_lab, f_title, f_item, f_sub; int fonts_ok; home *hm;
+    gp_cfg c; gp_settings s; host *H; framebuffer fb; font f_lab, f_title, f_item, f_sub; int fonts_ok; font_pages *pages; home *hm;   /* pages: <fonts>/pages, when present */
     int st, prev_st, slot_mode; menu m; gp_game *cur; gp_library L; int lib_open; gp_rom rom; int game_on;
     gp_pad pad, prevpad; uint8_t mask[GP_PLAYERS][GA_COUNT]; input_state hin;
     uint8_t gin[GP_PLAYERS][GA_COUNT], gprev[GP_PLAYERS][GA_COUNT]; ss_gate ssg[GP_PLAYERS][2];   /* what the HOME and the menus get */
@@ -171,6 +174,10 @@ static int fonts_load(void) {
     for (int i = 0; i < 4; i++) { gp_path(p, sizeof p, P.c.fonts, n[i]); if (font_load(f[i], p, err, sizeof err)) ok = 0;
         if (ccs_scale == 2) { char n2[64]; snprintf(n2, sizeof n2, "%.*s-2x.ccsf", (int)(strlen(n[i]) - 5), n[i]); gp_path(p, sizeof p, P.c.fonts, n2);   /* the same face at twice the size */
             font *hf = calloc(1, sizeof *hf); if (hf && !font_load(hf, p, err, sizeof err)) f[i]->hi = hf; else free(hf); } }
+    /* the shared fallback pages beside the menu fonts (Japanese): only their index is read here, a page when one of its characters is
+       first drawn. Without a pages folder nothing changes. */
+    font_pages_close(P.pages); P.pages = NULL; gp_path(p, sizeof p, P.c.fonts, "pages");
+    if (ok && (P.pages = font_pages_open(p, 0, err, sizeof err)) != NULL) for (int i = 0; i < 4; i++) font_use_pages(f[i], P.pages);
     return ok; }
 static void txt(const font *f, int x, int y, const char *s, uint32_t rgb, int a) {
     rect clip = { 0, 0, CCS_FB_W, CCS_FB_H };   /* stage pixels: the primitives scale to the canvas */
@@ -231,10 +238,10 @@ static void draw_menu(void) {
     { uint64_t now = host_now(P.H); int su = setup_drawn(now) && P.st != ST_LEARN && P.st != ST_MESSAGE && (P.su_uid >= 0 || P.st != ST_START);   /* a controller not set up: the note (the start choices say it in their text), or the hold's progress */
       /* the button prompts: a host that draws them as pictures of the actual controls gets them (with this screen's words), else they are text */
       int pr = gp_host_prompts && !su && P.st != ST_LEARN && P.st != ST_WAIT && (!m->hint[0] || m->prompt[0]);
-      if (pr) gp_host_prompts(P.H, m->prompt[0] ? m->prompt : b_acts() ? "dpad=Choose;a=Select;b=Back" : "dpad=Choose;a=Select", x + 30, y + H - 50, W - 60, 40);
+      if (pr) { char dp[160]; prompts(dp, sizeof dp, TT("prompt_select"), b_acts() ? TT("prompt_back") : NULL); gp_host_prompts(P.H, m->prompt[0] ? m->prompt : dp, x + 30, y + H - 50, W - 60, 40); }
       else { if (gp_host_prompts) gp_host_prompts(P.H, "", 0, 0, 0, 0);
-        txt_fit(&P.f_sub, x + 36, y + H - 26, W - 72, su ? (P.su_uid >= 0 ? "Keep holding to set up this controller" : "A controller is not set up yet: press one of its buttons to set it up")
-              : m->hint[0] ? m->hint : b_acts() ? "D-pad: choose  ·  A: select  ·  B: back" : "D-pad: choose  ·  A: select", su ? 0xFFFFFF : 0x9A96AC, 255); } }
+        txt_fit(&P.f_sub, x + 36, y + H - 26, W - 72, su ? (P.su_uid >= 0 ? TT("setup_keep_holding") : TT("setup_not_set_up_hint"))
+              : m->hint[0] ? m->hint : b_acts() ? TT("hint_select_back") : TT("hint_select"), su ? 0xFFFFFF : 0x9A96AC, 255); } }
     host_present_canvas(P.H, &P.fb); }
 static void present_play(void);
 /* holding SELECT+START: a note shows how long is left. Over a game (game 1) it also says that the game gets those buttons too: the game
@@ -244,8 +251,8 @@ static void present_play(void);
 static void bar_rect(int game, int *x, int *y, int *w, int *h) { *w = game ? BAR_W : 520; *h = game ? 118 : 92; *x = (CCS_FB_W - *w) / 2; *y = CCS_FB_H - 38 - *h; }
 static void hold_bar(int ms, int game) {
     rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W, H, x, y; bar_rect(game, &x, &y, &W, &H); int by = y + H - 36;
-    gfx_rrect(&P.fb, clip, x, y, W, H, 14, RGBA(0x15131F, 236)); txt(&P.f_item, x + 24, y + 36, "Keep holding SELECT + START for the menu", 0xFFFFFF, 255);
-    if (game) txt_fit(&P.f_sub, x + 24, y + 66, W - 48, "The game gets SELECT and START too, so it may react to them.", 0xC9C5D8, 255);
+    gfx_rrect(&P.fb, clip, x, y, W, H, 14, RGBA(0x15131F, 236)); txt(&P.f_item, x + 24, y + 36, TT("hold_menu"), 0xFFFFFF, 255);
+    if (game) txt_fit(&P.f_sub, x + 24, y + 66, W - 48, TT("hold_game_gets_buttons"), 0xC9C5D8, 255);
     gfx_rrect(&P.fb, clip, x + 24, by, W - 48, 12, 6, RGBA(0x3A3550, 255)); int fw = (W - 48) * (ms > HOLD_MS ? HOLD_MS : ms) / HOLD_MS; if (fw > 12) gfx_rrect(&P.fb, clip, x + 24, by, fw, 12, 6, RGBA(0xE4000F, 255)); }
 static void bar_off(void) { if (P.bar_on && gp_host_overlay) gp_host_overlay(P.H, NULL, 0, 0, 0, 0); if (P.bar_on) host_trace(P.H, "{\"ev\":\"hold_note\",\"on\":0}"); P.bar_on = 0; }
 /* the note over the running game: a host with an overlay (the browser) shows the game's own picture and the note above it, drawn again at
@@ -261,7 +268,7 @@ static int setup_drawn(uint64_t now) { return P.su_uid >= 0 ? now - P.su_t0 >= H
 static void setup_bar(uint64_t now) {   /* a controller that is not set up: how to set it up, or how long to keep holding */
     if (!setup_drawn(now) || !P.fonts_ok) return; rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W = 860, x = (CCS_FB_W - W) / 2, y = 28, holding = P.su_uid >= 0;
     gfx_rrect(&P.fb, clip, x, y, W, holding ? 92 : 64, 14, RGBA(0x15131F, 232)); gfx_rrect_ring(&P.fb, clip, x, y, W, holding ? 92 : 64, 14, 2, RGBA(0x3A3550, 255));
-    txt_fit(&P.f_sub, x + 24, y + 38, W - 48, holding ? "Keep holding to set up this controller" : "This controller is not set up yet: press one of its buttons to set it up.", 0xFFFFFF, 255);
+    txt_fit(&P.f_sub, x + 24, y + 38, W - 48, holding ? TT("setup_keep_holding") : TT("setup_not_set_up_note"), 0xFFFFFF, 255);
     if (holding) { int ms = (int)(now - P.su_t0); gfx_rrect(&P.fb, clip, x + 24, y + 58, W - 48, 12, 6, RGBA(0x3A3550, 255)); int fw = (W - 48) * (ms > SETUP_HOLD_MS ? SETUP_HOLD_MS : ms) / SETUP_HOLD_MS;
         if (fw > 12) gfx_rrect(&P.fb, clip, x + 24, y + 58, fw, 12, 6, RGBA(0xE4000F, 255)); } }
 
@@ -286,14 +293,16 @@ static void go(int st) { g_dirty = 1; g_back_st = -1;   /* a new screen: its own
 /* a save's time as people read it (F4): the date with its year, the time with seconds and the time zone as an offset from UTC, in
    this device's local time ("Nov 6, 2026, 4:38:16 AM UTC-6"); stored in UTC as the moment the save was written. gp_local_time (gp_util.c)
    does the conversion: the browser's own time zone in the browser build */
-static void when(const char *iso, char *out, size_t n) { if (gp_local_time(iso, out, n)) snprintf(out, n, "at an unknown time"); }
+static void when(const char *iso, char *out, size_t n) { if (gp_local_time(iso, out, n)) ccs_l10n_copy(out, n, TT("time_unknown")); }
 static int home_mode(void) { return !strcmp(P.c.mode, "home"); }
 
 /* Slot 2 or Slot 2 · Before the castle; and Saved Nov 6, 2026, 4:38:16 AM UTC-6 (a save without a recorded time says so: F4) */
-static void slot_label(int s, char *out, size_t n) { char nm[GP_NAME_MAX * 4 + 1]; gp_slot_name(&P.L, s, nm, sizeof nm); if (nm[0]) snprintf(out, n, "Slot %d \xC2\xB7 %s", s, nm); else snprintf(out, n, "Slot %d", s); }
-static void slot_named(int s, char *out, size_t n) { char nm[GP_NAME_MAX * 4 + 1]; gp_slot_name(&P.L, s, nm, sizeof nm); if (nm[0]) snprintf(out, n, "Slot %d (\xE2\x80\x9C%s\xE2\x80\x9D)", s, nm); else snprintf(out, n, "Slot %d", s); }
-static void saved_at(const gp_state_info *i, char *out, size_t n) { char w[64]; if (gp_local_time(i->created, w, sizeof w)) snprintf(out, n, "saved time not recorded"); else snprintf(out, n, "saved %s", w); }
-static void show_message(const char *title, const char *text, int back_st) { m_begin(title, text); m_add("OK", "", A_OK, 1); P.msg_back_st = back_st; go(ST_MESSAGE); }
+static void slot_label(int s, char *out, size_t n) { char nm[GP_NAME_MAX * 4 + 1]; gp_slot_name(&P.L, s, nm, sizeof nm); if (nm[0]) tfill(out, n, TT("slot_with_name"), 2, "slot", dig(s), "name", nm); else tfill(out, n, TT("slot"), 1, "slot", dig(s)); }
+static void slot_named(int s, char *out, size_t n) { char nm[GP_NAME_MAX * 4 + 1]; gp_slot_name(&P.L, s, nm, sizeof nm); if (nm[0]) tfill(out, n, TT("slot_with_quoted_name"), 2, "slot", dig(s), "name", nm); else tfill(out, n, TT("slot"), 1, "slot", dig(s)); }
+static void saved_at_as(const gp_state_info *i, char *out, size_t n, int cap) {   /* cap: the words that begin a line ("Saved ...") */
+    char w[64]; if (gp_local_time(i->created, w, sizeof w)) ccs_l10n_copy(out, n, cap ? TT("saved_unknown_line") : TT("saved_unknown")); else tfill(out, n, cap ? TT("saved_time_line") : TT("saved_time"), 1, "time", w); }
+static void saved_at(const gp_state_info *i, char *out, size_t n) { saved_at_as(i, out, n, 0); }
+static void show_message(const char *title, const char *text, int back_st) { m_begin(title, text); m_add(TT("ok"), "", A_OK, 1); P.msg_back_st = back_st; go(ST_MESSAGE); }
 static const char *slot_n(int k) { static char n[GP_SLOTS][8]; snprintf(n[k - 1], 8, "slot%d", k); return n[k - 1]; }
 static int slots_valid(void) { int v = 0; for (int k = 1; k <= GP_SLOTS; k++) { gp_state_info i; gp_state_info_read(&P.L, slot_n(k), &i); v += i.st == GS_OK; } return v; }
 /* every launch, before any game frame: the person chooses. Nothing here writes a save; Start New Game boots the game as switched on */
@@ -302,48 +311,48 @@ static int slots_valid(void) { int v = 0; for (int k = 1; k <= GP_SLOTS; k++) { 
 static int more_from = ST_MENU;   /* the menu More was opened from (the start choices or the Game Menu): its Back returns there */
 static void panel_items(void) {
     int has = gp_host_panels ? gp_host_panels(P.H) : 0;
-    if (has & GP_PANEL_SAVES) m_add("Saved Progress\xE2\x80\xA6", "Every kept save of this game; export, import and remove", A_PANEL_SAVES, 1);
+    if (has & GP_PANEL_SAVES) m_add(TT("saved_progress"), TT("saved_progress_sub"), A_PANEL_SAVES, 1);
     if ((has & GP_PANEL_HOST) && gp_host_panel_label) { char l[96]; if (gp_host_panel_label(P.H, GP_PANEL_HOST, l, sizeof l) && l[0]) m_add(l, "", A_PANEL_HOST, 1); }   /* the host's own command, in its words */
-    if (has & (GP_PANEL_PICTURES | GP_PANEL_INFO | GP_PANEL_LICENSES)) m_add("More\xE2\x80\xA6", "Button pictures, about Classic Cart Studio, licenses", A_MORE, 1); }
+    if (has & (GP_PANEL_PICTURES | GP_PANEL_INFO | GP_PANEL_LICENSES)) m_add(TT("more_item"), TT("more_sub"), A_MORE, 1); }
 static void open_more(int from) {
-    int has = gp_host_panels ? gp_host_panels(P.H) : 0; more_from = from; m_begin("More", "");
-    if (has & GP_PANEL_PICTURES) m_add("Button Pictures\xE2\x80\xA6", "How the buttons are drawn on these screens", A_PANEL_PICTURES, 1);
-    if (has & GP_PANEL_INFO) m_add("About Classic Cart Studio", "The player this game runs in", A_PANEL_INFO, 1);
-    if (has & GP_PANEL_LICENSES) m_add("Licenses & Source", "The licenses of this game and of the player", A_PANEL_LICENSES, 1);
-    m_add("Back", "", A_MORE_BACK, 1); go(ST_MORE); }
+    int has = gp_host_panels ? gp_host_panels(P.H) : 0; more_from = from; m_begin(TT("more_title"), "");
+    if (has & GP_PANEL_PICTURES) m_add(TT("button_pictures"), TT("button_pictures_sub"), A_PANEL_PICTURES, 1);
+    if (has & GP_PANEL_INFO) m_add(TT("about"), TT("about_sub"), A_PANEL_INFO, 1);
+    if (has & GP_PANEL_LICENSES) m_add(TT("licenses"), TT("licenses_sub"), A_PANEL_LICENSES, 1);
+    m_add(TT("back"), "", A_MORE_BACK, 1); go(ST_MORE); }
 static void open_panel(int which) { host_trace(P.H, "{\"ev\":\"panel_open\",\"which\":%d,\"state\":%d}", which, P.st); if (gp_host_panel_open) gp_host_panel_open(P.H, which, 0); }
 static void open_start(void) {
     gp_last lu; gp_last_read(&P.L, &lu); int valid = slots_valid(), any = gp_any_slot(&P.L); gp_state_info li; gp_state_info_read(&P.L, GP_LEGACY, &li);
     char sub[200], w[48];
     { int ids[8], n = host_pad_list(P.H, ids, 8), un = 0; for (int i = 0; i < n; i++) un |= !host_pad_configured(P.H, ids[i]);
-      char lt[300] = ""; if (lu.st == LU_OK) { char nm[120], at[96]; slot_named(lu.slot, nm, sizeof nm); saved_at(&lu.info, at, sizeof at); snprintf(lt, sizeof lt, " Last used: %s, %s.", nm, at); }
-      char tx[600]; snprintf(tx, sizeof tx, "Choose how to start. Start New Game keeps every save as it is.%s%s", lt, un ? " A controller is not set up yet: press one of its buttons to set it up." : "");
+      char lt[300] = ""; if (lu.st == LU_OK) { char nm[120], at[96]; slot_named(lu.slot, nm, sizeof nm); saved_at(&lu.info, at, sizeof at); tfill(lt, sizeof lt, TT("start_last_used"), 2, "slot", nm, "time", at); }
+      char tx[600], t2[600]; tjoin(t2, sizeof t2, TT("start_intro"), lt); tjoin(tx, sizeof tx, t2, un ? TT("start_setup_note") : "");
       m_begin(P.cur->title, tx); }
-    if (lu.st == LU_OK) { char lb[120], at[96]; slot_label(lu.slot, lb, sizeof lb); saved_at(&lu.info, at, sizeof at); snprintf(sub, sizeof sub, "%s \xC2\xB7 %s", lb, at); }
-    else if (lu.st == LU_NONE) snprintf(sub, sizeof sub, "%s", valid ? "Not known for these saves: use Load a Save Slot" : "No save used yet");
-    else if (lu.st == LU_DAMAGED) snprintf(sub, sizeof sub, "Not known: %s", lu.why);
-    else snprintf(sub, sizeof sub, "Slot %d cannot be used: %s", lu.slot, lu.why);
-    m_add("Load Last Used Save", sub, A_LAST, lu.st == LU_OK);
-    if (valid) snprintf(sub, sizeof sub, "%d of %d slots saved", valid, GP_SLOTS); else snprintf(sub, sizeof sub, "%s", any ? "No slot can be loaded on " TX_HERE : "No slot saved yet");
-    m_add("Load a Save Slot\xE2\x80\xA6", sub, A_LOADSLOTS, valid > 0);
-    m_add("Start New Game", "From the title screen \xC2\xB7 every save is kept", A_TITLE, 1);
-    if (li.st != GS_EMPTY) { when(li.created, w, sizeof w); if (li.st == GS_OK) snprintf(sub, sizeof sub, "From %s \xC2\xB7 copy it into a slot you choose", w); else snprintf(sub, sizeof sub, "Cannot be used: %s (the file is kept)", li.why);
-        m_add("Recover an Earlier Automatic Save\xE2\x80\xA6", sub, A_LEGACY, li.st == GS_OK); }
-    m_add("Game Settings\xE2\x80\xA6", "Rapid fire, controls and picture for this game, before it starts", A_GSET, 1);   /* F8: the same record and screens as in the game menu */
+    if (lu.st == LU_OK) { char lb[120], at[96]; slot_label(lu.slot, lb, sizeof lb); saved_at(&lu.info, at, sizeof at); tfill(sub, sizeof sub, TT("last_used_sub"), 2, "slot", lb, "time", at); }
+    else if (lu.st == LU_NONE) ccs_l10n_copy(sub, sizeof sub, valid ? TT("last_used_not_known") : TT("last_used_none"));
+    else if (lu.st == LU_DAMAGED) tfill(sub, sizeof sub, TT("last_used_damaged"), 1, "reason", lu.why);
+    else tfill(sub, sizeof sub, TT("last_used_unusable"), 2, "slot", dig(lu.slot), "reason", lu.why);
+    m_add(TT("load_last_used"), sub, A_LAST, lu.st == LU_OK);
+    if (valid) tfill(sub, sizeof sub, TT("slots_saved"), 2, "saved", dig(valid), "slots", dig(GP_SLOTS)); else ccs_l10n_copy(sub, sizeof sub, any ? TXK("no_slot_loadable") : TT("no_slot_saved"));
+    m_add(TT("load_slot_item"), sub, A_LOADSLOTS, valid > 0);
+    m_add(TT("start_new_game"), TT("start_new_game_sub"), A_TITLE, 1);
+    if (li.st != GS_EMPTY) { when(li.created, w, sizeof w); if (li.st == GS_OK) tfill(sub, sizeof sub, TT("legacy_sub"), 1, "time", w); else tfill(sub, sizeof sub, TT("legacy_unusable"), 1, "reason", li.why);
+        m_add(TT("legacy_item"), sub, A_LEGACY, li.st == GS_OK); }
+    m_add(TT("game_settings_item"), TT("game_settings_start_sub"), A_GSET, 1);   /* F8: the same record and screens as in the game menu */
     panel_items();
-    m_add(home_mode() ? "Back to HOME" : "Close Game", "Nothing is changed", A_BACK, 1);
+    m_add(home_mode() ? TT("back_to_home") : TT("close_game"), TT("nothing_changes"), A_BACK, 1);
     m_focus(lu.st == LU_OK ? A_LAST : A_TITLE); go(ST_START);
     host_trace(P.H, "{\"ev\":\"start_menu\",\"last\":%d,\"last_slot\":%d,\"valid\":%d,\"legacy\":%d}", (int)lu.st, lu.slot, valid, (int)li.st); }
 static void open_menu(void) {
     host_audio_pause(P.H, 1); int valid = slots_valid();
-    m_begin("Game Menu", "The game is paused. Nothing is saved unless you save to a slot.");
-    m_add("Keep Playing", "", A_KEEP, 1);
-    m_add("Save to a Slot\xE2\x80\xA6", "Choose one of four slots, then keep playing or leave", A_SAVESLOTS, 1);
-    m_add("Load a Save Slot\xE2\x80\xA6", valid ? "" : "No slot saved yet", A_LOADSLOTS, valid > 0);
-    m_add(home_mode() ? "Return to HOME Without Saving" : "Exit Without Saving", "No slot is written (the game's own save is kept)", A_EXIT_NOSAVE, 1);
-    m_add("Game Settings\xE2\x80\xA6", "Rapid fire, controls and picture for this game", A_GSET, 1);
-    m_add("Controllers\xE2\x80\xA6", "Players 1 and 2, controller setup", A_PADS, 1);
-    if (TX_WINDOW) m_add(host_fullscreen(P.H) ? "Window" : "Full Screen", "Alt+Enter also switches", A_FULLSCREEN, 1);
+    m_begin(TT("game_menu_title"), TT("game_menu_text"));
+    m_add(TT("keep_playing"), "", A_KEEP, 1);
+    m_add(TT("save_slot_item"), TT("save_slot_sub"), A_SAVESLOTS, 1);
+    m_add(TT("load_slot_item"), valid ? "" : TT("no_slot_saved"), A_LOADSLOTS, valid > 0);
+    m_add(home_mode() ? TT("return_home_without_saving") : TT("exit_without_saving"), TT("no_slot_written_own_kept"), A_EXIT_NOSAVE, 1);
+    m_add(TT("game_settings_item"), TT("game_settings_sub"), A_GSET, 1);
+    m_add(TT("controllers_item"), TT("controllers_sub"), A_PADS, 1);
+    if (TX_WINDOW) m_add(host_fullscreen(P.H) ? TT("window") : TT("full_screen"), TT("fullscreen_sub"), A_FULLSCREEN, 1);
     panel_items();
     m_focus(A_KEEP); go(ST_MENU); host_trace(P.H, "{\"ev\":\"menu_open\",\"frames\":%llu}", (unsigned long long)emu_frames()); }
 /* mode 0 load, 1 save, 2 copy the earlier automatic save into a slot */
@@ -351,17 +360,17 @@ static void open_slots(int mode) {
     if (P.st == ST_START) P.slots_from_start = 1; else if (P.st == ST_MENU) P.slots_from_start = 0;
     gp_last lu; gp_last_read(&P.L, &lu); gp_state_info li; char lw[48] = ""; if (mode == 2) { gp_state_info_read(&P.L, GP_LEGACY, &li); when(li.created, lw, sizeof lw); }
     P.slot_mode = mode; char t[300];
-    if (mode == 3) snprintf(t, sizeof t, "Choose the slot to name. A name only labels the slot: its save and the time it was saved stay as they are.");
-    else if (mode == 1) snprintf(t, sizeof t, "Choose a slot for this moment. Saving over a slot asks first; the other slots are not changed.");
-    else if (mode == 2) snprintf(t, sizeof t, "The earlier automatic save from %s is copied into the slot you choose; the earlier file itself is kept. Copying over a slot asks first.", lw);
-    else snprintf(t, sizeof t, "%s", P.slots_from_start ? "Choose the slot to load." : "Loading replaces the game's current moment with the slot's.");
-    m_begin(mode == 1 ? "Save to a Slot" : mode == 2 ? "Copy the Earlier Save to a Slot" : mode == 3 ? "Name a Slot" : "Load a Save Slot", t);
-    for (int s = 1; s <= GP_SLOTS; s++) { gp_state_info i; char lab[120], sub[160], at[96]; gp_state_info_read(&P.L, slot_n(s), &i); saved_at(&i, at, sizeof at); at[0] = (char)(at[0] - 32); slot_label(s, lab, sizeof lab);
-        if (i.st == GS_EMPTY) snprintf(sub, sizeof sub, "Empty"); else if (i.st == GS_OK) snprintf(sub, sizeof sub, "%s%s", at, lu.st == LU_OK && lu.slot == s ? " \xC2\xB7 last used" : "");
-        else snprintf(sub, sizeof sub, "%s: %s", i.st == GS_INCOMPATIBLE ? "Cannot be used" : "Damaged", i.why);
+    if (mode == 3) ccs_l10n_copy(t, sizeof t, TT("slots_name_text"));
+    else if (mode == 1) ccs_l10n_copy(t, sizeof t, TT("slots_save_text"));
+    else if (mode == 2) tfill(t, sizeof t, TT("slots_copy_text"), 1, "time", lw);
+    else ccs_l10n_copy(t, sizeof t, P.slots_from_start ? TT("slots_load_text_start") : TT("slots_load_text_game"));
+    m_begin(mode == 1 ? TT("slots_save_title") : mode == 2 ? TT("slots_copy_title") : mode == 3 ? TT("slots_name_title") : TT("slots_load_title"), t);
+    for (int s = 1; s <= GP_SLOTS; s++) { gp_state_info i; char lab[120], sub[160], at[96]; gp_state_info_read(&P.L, slot_n(s), &i); saved_at_as(&i, at, sizeof at, 1); slot_label(s, lab, sizeof lab);
+        if (i.st == GS_EMPTY) ccs_l10n_copy(sub, sizeof sub, TT("slot_empty")); else if (i.st == GS_OK) { if (lu.st == LU_OK && lu.slot == s) tfill(sub, sizeof sub, TT("slot_last_used"), 1, "time", at); else snprintf(sub, sizeof sub, "%s", at); }
+        else tfill(sub, sizeof sub, i.st == GS_INCOMPATIBLE ? TT("slot_cannot_be_used") : TT("slot_damaged"), 1, "reason", i.why);
         m_add(lab, sub, A_SLOT1 + s - 1, mode ? 1 : i.st == GS_OK); }
-    if (mode == 0 || mode == 1) m_add("Name a Slot\xE2\x80\xA6", "Optional: a name you choose, shown with the slot number", A_NAMESLOTS, 1);
-    m_add("Back", "", A_BACK, 1); m_focus(A_SLOT1); if (!mode) for (int s = 1; s <= GP_SLOTS; s++) if (P.m.it[s - 1].enabled) { m_focus(A_SLOT1 + s - 1); break; }
+    if (mode == 0 || mode == 1) m_add(TT("name_slot_item"), TT("name_slot_sub"), A_NAMESLOTS, 1);
+    m_add(TT("back"), "", A_BACK, 1); m_focus(A_SLOT1); if (!mode) for (int s = 1; s <= GP_SLOTS; s++) if (P.m.it[s - 1].enabled) { m_focus(A_SLOT1 + s - 1); break; }
     go(ST_SLOTS);
     { gp_state_info i[GP_SLOTS]; for (int s = 0; s < GP_SLOTS; s++) gp_state_info_read(&P.L, slot_n(s + 1), &i[s]);
       host_trace(P.H, "{\"ev\":\"slots\",\"mode\":\"%s\",\"status\":[%d,%d,%d,%d]}", mode == 1 ? "save" : mode == 2 ? "legacy" : mode == 3 ? "name" : "load", i[0].st, i[1].st, i[2].st, i[3].st); } }
@@ -371,27 +380,26 @@ static void open_focus_paused(void) {   /* the game window lost focus while the 
                                            taken at the next check, as any other */
     sram_flush(1);
     host_audio_pause(P.H, 1); host_trace(P.H, "{\"ev\":\"focus_pause\",\"frames\":%llu}", (unsigned long long)emu_frames());
-    m_begin("Game Paused", "The game window is no longer in front, so the game paused. Choose Keep Playing to go on.");
-    m_add("Keep Playing", "", A_KEEP, 1); m_add("Game Menu…", "Save, exit, slots, controllers", A_GAME_MENU, 1); m_focus(A_KEEP); go(ST_MESSAGE); P.msg_back_st = -1; P.focus_modal = 1; }
+    m_begin(TT("paused_title"), TT("paused_text"));
+    m_add(TT("keep_playing"), "", A_KEEP, 1); m_add(TT("game_menu_item"), TT("game_menu_sub"), A_GAME_MENU, 1); m_focus(A_KEEP); go(ST_MESSAGE); P.msg_back_st = -1; P.focus_modal = 1; }
 static const char *leave_label(void) { return P.c.leave_label[0] ? P.c.leave_label : TX_LEAVE; }
 static void open_home_menu(void) {   /* the 3-second SELECT + START or Esc on a HOME: everything a controller needs there, closing included */
-    m_begin("HOME Menu", TX_HOME_MENU); m_add("Keep Browsing", "", A_KEEP_BROWSING, 1); m_add("Controllers…", "Players 1 and 2, controller setup", A_PADS, 1);
-    if (TX_WINDOW) m_add(host_fullscreen(P.H) ? "Window" : "Full Screen", "Alt+Enter also switches", A_FULLSCREEN, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SUB, A_CLOSE_HOME, 1); go(ST_HOMEMENU); }
+    m_begin(TT("home_menu_title"), TX_HOME_MENU); m_add(TT("keep_browsing"), "", A_KEEP_BROWSING, 1); m_add(TT("controllers_item"), TT("controllers_sub"), A_PADS, 1);
+    if (TX_WINDOW) m_add(host_fullscreen(P.H) ? TT("window") : TT("full_screen"), TT("fullscreen_sub"), A_FULLSCREEN, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SUB, A_CLOSE_HOME, 1); go(ST_HOMEMENU); }
 #ifdef __wasm__   /* the browser host sets up only controllers without the standard layout (host_web.c), as Windows sets up only the ones that are not Xbox-compatible */
-#define PAD_SETUP_FOR "For controllers this browser does not already know"
-#define PAD_NO_SETUP "Controllers this browser already knows need no setup."
+#define PADK(k) TT(k "_browser")
 #else
-#define PAD_SETUP_FOR "For controllers that are not Xbox-compatible"
-#define PAD_NO_SETUP "Xbox-compatible controllers need no setup."
+#define PADK(k) TT(k "_windows")
 #endif
+#define PAD_SETUP_FOR PADK("pad_setup_for")
 static void open_pads(void) {
-    char t[600]; host_pads(P.H, t, sizeof t); m_begin("Controllers", t); int n = host_pad_count(P.H);
+    char t[600]; host_pads(P.H, t, sizeof t); m_begin(TT("pads_title"), t); int n = host_pad_count(P.H);
     if (n) for (int p = 0; p < GP_PLAYERS; p++) {   /* who plays each player, and the way to choose (every connected controller) */
-        char sub[160] = TX_NO_PAD, l[128]; for (int i = 0; i < n; i++) { int who; host_pad_info(P.H, i, l, sizeof l, &who); if (who == p) { snprintf(sub, sizeof sub, "Now: the %s", l); break; } }
-        m_add(p ? "Choose Player 2's Controller\xE2\x80\xA6" : "Choose Player 1's Controller\xE2\x80\xA6", sub, p ? A_PICK2 : A_PICK1, 1); }
-    m_add("Swap Players 1 and 2", "The two first controllers trade places", A_SWAP, 1);
-    if (TX_PAD_SETUP) m_add("Set Up a Controller…", PAD_SETUP_FOR, A_LEARN, 1);
-    m_add("Back", "", A_BACK, 1); m_focus(A_BACK); go(ST_PADS); }
+        char sub[160], l[128]; ccs_l10n_copy(sub, sizeof sub, TX_NO_PAD); for (int i = 0; i < n; i++) { int who; host_pad_info(P.H, i, l, sizeof l, &who); if (who == p) { tfill(sub, sizeof sub, TT("pads_now"), 1, "controller", l); break; } }
+        m_add(p ? TT("pick_player2") : TT("pick_player1"), sub, p ? A_PICK2 : A_PICK1, 1); }
+    m_add(TT("swap_players"), TT("swap_players_sub"), A_SWAP, 1);
+    if (TX_PAD_SETUP) m_add(TT("set_up_pad_item"), PAD_SETUP_FOR, A_LEARN, 1);
+    m_add(TT("back"), "", A_BACK, 1); m_focus(A_BACK); go(ST_PADS); }
 
 static void home_cb(void *ctx, button b, in_kind k, uint64_t clock);
 #define PICK_MAX 5   /* controllers listed in the chooser (the menu fits the screen) */
@@ -399,14 +407,14 @@ static void act(int a);
 static void wait_begin(int kind, int arg, const char *title);
 static int io_async(void);
 static void open_pick(int p) {   /* every connected controller; a button on one highlights it here and its A chooses it */
-    char ti[64], t[300]; P.pick_player = p; snprintf(ti, sizeof ti, "Player %d's Controller", p + 1);
-    snprintf(t, sizeof t, "Press a button on a controller to find it in this list. A on that controller chooses it for Player %d.", p + 1);
+    char ti[64], t[300]; P.pick_player = p; tfill(ti, sizeof ti, TT("pick_title"), 1, "player", dig(p + 1));
+    tfill(t, sizeof t, TT("pick_text"), 1, "player", dig(p + 1));
     m_begin(ti, t); int n = host_pad_count(P.H), cur = -1;
     for (int i = 0; i < n && i < PICK_MAX; i++) { char l[128]; int who; host_pad_info(P.H, i, l, sizeof l, &who);
-        m_add(l, who == 0 ? "Plays Player 1" : who == 1 ? "Plays Player 2" : "Not playing", A_PICK_DEV + i, 1); if (who == p) cur = i; }
-    m_add(TX_PICK_NONE, "No controller plays this player", A_PICK_NONE, 1);
-    m_add("Connection Order", "The first two controllers, in the order they were connected", A_PICK_AUTO, 1);
-    m_add("Back", "", A_BACK, 1); if (cur >= 0) m_focus(A_PICK_DEV + cur); else m_focus(A_BACK); go(ST_PICK); }
+        m_add(l, who == 0 ? TT("plays_player1") : who == 1 ? TT("plays_player2") : TT("not_playing"), A_PICK_DEV + i, 1); if (who == p) cur = i; }
+    m_add(TX_PICK_NONE, TT("pick_none_sub"), A_PICK_NONE, 1);
+    m_add(TT("connection_order"), TT("connection_order_sub"), A_PICK_AUTO, 1);
+    m_add(TT("back"), "", A_BACK, 1); if (cur >= 0) m_focus(A_PICK_DEV + cur); else m_focus(A_BACK); go(ST_PICK); }
 static void pick_by_controller(void) {   /* in the chooser: the controller whose button went down is highlighted; its A chooses it */
     int a, d = host_pad_pressed(P.H, &a); if (d < 0 || d >= PICK_MAX) return;
     host_trace(P.H, "{\"ev\":\"pick_press\",\"device\":%d,\"action\":%d}", d, a);
@@ -417,13 +425,14 @@ static void pick_by_controller(void) {   /* in the chooser: the controller whose
    until Save Settings; Cancel or B drops them. A running game uses them when Keep Playing resumes it; a game started later reads them. */
 enum { GS_FROM_GAME, GS_FROM_DETAILS, GS_FROM_HSET, GS_FROM_START };
 enum { GP_TOP, GP_RAPID, GP_CTRL, GP_PIC };
-static const char *onoff(int v) { return v ? "On" : "Off"; }
-static const char *SPEED_LABEL[3] = { "Slow", "Medium", "Fast" };
+static const char *onoff(int v) { return v ? TT("on") : TT("off"); }
+static const char *SPEED_KEY[3] = { "player.gp_session.speed_slow", "player.gp_session.speed_medium", "player.gp_session.speed_fast" };
+#define SPEED_LABEL(i) ccs_l10n(SPEED_KEY[i])
 static void gs_current(gp_defaults *d, gp_effective *e) {   /* the defaults on disk and what the draft resolves to */
     gp_defaults_load(P.c.gset, d); gp_resolve(d, &P.gs_draft, &P.s, e); }
 static int gs_changed(void) { return memcmp(&P.gs_draft, &X.gs_orig, sizeof P.gs_draft) != 0; }
 static void field_sub(char *out, size_t n, int v, const char *on, const char *off, int eff) {
-    if (v == GP_UNSET) snprintf(out, n, "Use Default (%s)", eff ? on : off); else snprintf(out, n, "%s", v ? on : off); }
+    if (v == GP_UNSET) tfill(out, n, TT("use_default"), 1, "value", eff ? on : off); else snprintf(out, n, "%s", v ? on : off); }
 static void open_gset(void);
 static void open_hset(void);
 static void open_start(void);
@@ -434,34 +443,34 @@ static void open_gset(void) {
     gp_game *g = P.gs_game; if (!g) { gs_back_to_caller(); return; }
     int keep = P.st == ST_GSET ? P.m.focus : 0; gp_defaults d; gp_effective e; gs_current(&d, &e); char t[600], sub[200];
     if (P.gs_page == GP_TOP) {
-        snprintf(t, sizeof t, "%s%s%s. %sChanges are used only after Save Settings; Discard Changes keeps the settings saved before. Use Default follows the Gameplay Defaults in HOME Settings (rapid fire) and " TX_PIC_DEFAULT " (picture).",
-                 g->title, g->version[0] ? " \xC2\xB7 " : "", g->version, gs_changed() ? "You have changes that are not saved yet. " : "");
-        m_begin("Game Settings", t);
-        snprintf(sub, sizeof sub, "Player 1: A %s, B %s \xC2\xB7 Player 2: A %s, B %s \xC2\xB7 %s", onoff(e.rapid[0][0]), onoff(e.rapid[0][1]), onoff(e.rapid[1][0]), onoff(e.rapid[1][1]), SPEED_LABEL[e.speed]);
-        m_add("Rapid Fire (Turbo)\xE2\x80\xA6", sub, A_GSET_FIELD + 0, 1);
-        field_sub(sub, sizeof sub, P.gs_draft.swap_ab, "On", "Off", e.swap_ab); { char s2[200]; snprintf(s2, sizeof s2, "Swap A and B: %s", sub); m_add("Controls\xE2\x80\xA6", s2, A_GSET_FIELD + 1, 1); }
-        snprintf(sub, sizeof sub, "%s \xC2\xB7 whole-number scaling %s", e.tv_aspect ? "TV proportions" : "Square pixels", e.integer_scale ? "on" : "off"); m_add("Picture\xE2\x80\xA6", sub, A_GSET_FIELD + 2, 1);
-        m_add("Save Settings", P.gs_from == GS_FROM_GAME ? "Keep these choices for this game; used when it goes on" : "Keep these choices for this game; used when it starts", A_GSET_SAVE, 1);
-        m_add("Reset Settings for This Game", "Every choice back to Use Default; saves are kept", A_GSET_RESET, 1);
-        m_add(gs_changed() ? "Discard Changes" : "Back", gs_changed() ? "Go back with the settings saved before" : "Nothing was changed", A_GSET_CANCEL, 1);
+        char gt[420]; if (g->version[0]) tfill(gt, sizeof gt, TT("game_with_version"), 2, "title", g->title, "version", g->version); else snprintf(gt, sizeof gt, "%s", g->title);
+        tfill(t, sizeof t, tsel(TXKEY("gset_intro"), gs_changed() ? "unsaved" : "other"), 1, "game", gt);
+        m_begin(TT("game_settings_title"), t);
+        tfill(sub, sizeof sub, TT("rapid_summary"), 5, "p1a", onoff(e.rapid[0][0]), "p1b", onoff(e.rapid[0][1]), "p2a", onoff(e.rapid[1][0]), "p2b", onoff(e.rapid[1][1]), "speed", SPEED_LABEL(e.speed));
+        m_add(TT("rapid_item"), sub, A_GSET_FIELD + 0, 1);
+        field_sub(sub, sizeof sub, P.gs_draft.swap_ab, TT("on"), TT("off"), e.swap_ab); { char s2[200]; tfill(s2, sizeof s2, TT("swap_summary"), 1, "value", sub); m_add(TT("controls_item"), s2, A_GSET_FIELD + 1, 1); }
+        tfill(sub, sizeof sub, TT("picture_summary"), 2, "shape", e.tv_aspect ? TT("tv_proportions") : TT("square_pixels"), "scaling", e.integer_scale ? TT("scaling_on") : TT("scaling_off")); m_add(TT("picture_item"), sub, A_GSET_FIELD + 2, 1);
+        m_add(TT("save_settings"), P.gs_from == GS_FROM_GAME ? TT("save_settings_sub_game") : TT("save_settings_sub_start"), A_GSET_SAVE, 1);
+        m_add(TT("reset_settings_item"), TT("reset_settings_sub"), A_GSET_RESET, 1);
+        m_add(gs_changed() ? TT("discard_changes") : TT("back"), gs_changed() ? TT("discard_settings_sub") : TT("nothing_was_changed_sub"), A_GSET_CANCEL, 1);
     } else if (P.gs_page == GP_RAPID) {
-        m_begin("Rapid Fire (Turbo)", "Hold A or B and it is pressed again and again for you. Speed is how often the press repeats; how many shots that gives depends on the game. " TX_RAPID_KEYS " A changes a choice; Left and Right too.");
-        static const char *LAB[4] = { "Player 1 \xC2\xB7 Rapid Fire A", "Player 1 \xC2\xB7 Rapid Fire B", "Player 2 \xC2\xB7 Rapid Fire A", "Player 2 \xC2\xB7 Rapid Fire B" };
-        for (int i = 0; i < 4; i++) { field_sub(sub, sizeof sub, P.gs_draft.rapid[i / 2][i % 2], "On", "Off", e.rapid[i / 2][i % 2]); m_add(LAB[i], sub, A_GSET_FIELD + 3 + i, 1); }
-        if (P.gs_draft.speed == GP_UNSET) snprintf(sub, sizeof sub, "Use Default (%s)", SPEED_LABEL[e.speed]); else snprintf(sub, sizeof sub, "%s", SPEED_LABEL[P.gs_draft.speed]);
-        m_add("Speed", sub, A_GSET_FIELD + 7, 1); m_add("Back to Game Settings", "Your changes wait there for Save Settings", A_GSET_FIELD + 15, 1);
+        m_begin(TT("rapid_title"), TXK("rapid_text"));
+        static const char *LAB[4] = { "player.gp_session.rapid_p1a", "player.gp_session.rapid_p1b", "player.gp_session.rapid_p2a", "player.gp_session.rapid_p2b" };
+        for (int i = 0; i < 4; i++) { field_sub(sub, sizeof sub, P.gs_draft.rapid[i / 2][i % 2], TT("on"), TT("off"), e.rapid[i / 2][i % 2]); m_add(ccs_l10n(LAB[i]), sub, A_GSET_FIELD + 3 + i, 1); }
+        if (P.gs_draft.speed == GP_UNSET) tfill(sub, sizeof sub, TT("use_default"), 1, "value", SPEED_LABEL(e.speed)); else snprintf(sub, sizeof sub, "%s", SPEED_LABEL(P.gs_draft.speed));
+        m_add(TT("speed"), sub, A_GSET_FIELD + 7, 1); m_add(TT("back_to_game_settings"), TT("changes_wait"), A_GSET_FIELD + 15, 1);
     } else if (P.gs_page == GP_CTRL) {
-        m_begin("Controls", "Swap A and B changes the two buttons in this game only; menus and the HOME keep them as they are." TX_KEYS);
-        field_sub(sub, sizeof sub, P.gs_draft.swap_ab, "On", "Off", e.swap_ab); m_add("Swap A and B", sub, A_GSET_FIELD + 8, 1);
-        m_add("Back to Game Settings", "Your change waits there for Save Settings", A_GSET_FIELD + 15, 1);
+        m_begin(TT("controls_title"), TXK("controls_text"));
+        field_sub(sub, sizeof sub, P.gs_draft.swap_ab, TT("on"), TT("off"), e.swap_ab); m_add(TT("swap_ab"), sub, A_GSET_FIELD + 8, 1);
+        m_add(TT("back_to_game_settings"), TT("change_waits"), A_GSET_FIELD + 15, 1);
     } else {
-        m_begin("Picture", "How this game's picture is shaped. Use Default follows " TX_PIC_DEFAULT ".");
-        field_sub(sub, sizeof sub, P.gs_draft.tv_aspect, "TV proportions", "Square pixels", e.tv_aspect); m_add("Proportions", sub, A_GSET_FIELD + 9, 1);
-        field_sub(sub, sizeof sub, P.gs_draft.integer_scale, "On", "Off", e.integer_scale); m_add("Whole-Number Scaling", sub, A_GSET_FIELD + 10, 1);
-        m_add("Back to Game Settings", "Your changes wait there for Save Settings", A_GSET_FIELD + 15, 1);
+        m_begin(TT("picture_title"), TXK("picture_text"));
+        field_sub(sub, sizeof sub, P.gs_draft.tv_aspect, TT("tv_proportions"), TT("square_pixels"), e.tv_aspect); m_add(TT("proportions"), sub, A_GSET_FIELD + 9, 1);
+        field_sub(sub, sizeof sub, P.gs_draft.integer_scale, TT("on"), TT("off"), e.integer_scale); m_add(TT("whole_number_scaling"), sub, A_GSET_FIELD + 10, 1);
+        m_add(TT("back_to_game_settings"), TT("changes_wait"), A_GSET_FIELD + 15, 1);
     }
-    if (keep < P.m.n) P.m.focus = keep; snprintf(P.m.hint, sizeof P.m.hint, "D-pad: choose  \xC2\xB7  A: select or change  \xC2\xB7  B: %s", P.gs_page != GP_TOP ? "back (not saved yet)" : gs_changed() ? "discard changes" : "back");
-    snprintf(P.m.prompt, sizeof P.m.prompt, "dpad=Choose;a=Select or change;b=%s", P.gs_page != GP_TOP ? "Back (not saved yet)" : gs_changed() ? "Discard changes" : "Back");
+    if (keep < P.m.n) P.m.focus = keep; ccs_l10n_copy(P.m.hint, sizeof P.m.hint, P.gs_page != GP_TOP ? TT("hint_change_back_not_saved") : gs_changed() ? TT("hint_change_discard") : TT("hint_change_back"));
+    prompts(P.m.prompt, sizeof P.m.prompt, TT("prompt_select_or_change"), P.gs_page != GP_TOP ? TT("prompt_back_not_saved") : gs_changed() ? TT("prompt_discard") : TT("prompt_back"));
     if (P.st != ST_GSET) go(ST_GSET); else g_dirty = 1;
     char id[400]; json_escape(g->id, id, sizeof id); host_trace(P.H, "{\"ev\":\"game_settings\",\"id\":%s,\"page\":%d,\"from\":%d}", id, P.gs_page, P.gs_from); }
 static void gset_begin(gp_game *g, int from) {   /* a fresh draft from the game's record on disk */
@@ -572,13 +581,13 @@ static void mu_tick(void) {
         host_audio_push(P.H, b, k); } }
 
 static void open_hset(void) {   /* the HOME's own Settings on the computer */
-    char sub[260]; m_begin("HOME Settings", "Controllers, HOME Music, the defaults for every game, and the settings of the game you highlighted.");
+    char sub[260]; m_begin(TT("hset_title"), TT("hset_text"));
     m_add(TX_SETTINGS_PADS, TX_SETTINGS_PADS_SUB, A_HSET_PADS, 1);
-    m_add("Gameplay Defaults\xE2\x80\xA6", "Rapid fire for every game without its own choice", A_HSET_DEFAULTS, 1);
-    if (P.gs_game) snprintf(sub, sizeof sub, "%s", P.gs_game->title); else snprintf(sub, sizeof sub, "Highlight a game on the HOME first, then open Settings");
-    m_add("Selected Game Settings\xE2\x80\xA6", sub, A_HSET_GAME, P.gs_game != NULL);
-    m_add(MU.on ? "HOME Music: On" : "HOME Music: Off", !MU.avail ? "Not part of this installation" : MU.source == 2 ? "The saved choice could not be read; choose On or Off" : "The HOME's theme music; games keep their own sound", A_HSET_MUSIC, MU.avail);
-    m_add("Back to HOME", "", A_KEEP_BROWSING, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(A_HSET_PADS); go(ST_HSET); }
+    m_add(TT("defaults_item"), TT("defaults_sub"), A_HSET_DEFAULTS, 1);
+    if (P.gs_game) snprintf(sub, sizeof sub, "%s", P.gs_game->title); else ccs_l10n_copy(sub, sizeof sub, TT("selected_game_none"));
+    m_add(TT("selected_game_item"), sub, A_HSET_GAME, P.gs_game != NULL);
+    m_add(MU.on ? TT("music_on") : TT("music_off"), !MU.avail ? TT("music_not_installed") : MU.source == 2 ? TT("music_unreadable") : TT("music_sub"), A_HSET_MUSIC, MU.avail);
+    m_add(TT("back_to_home"), "", A_KEEP_BROWSING, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(A_HSET_PADS); go(ST_HSET); }
 static void mu_pref_reload(void) {   /* in front again: the saved choice may have changed meanwhile (the Preview's toggle saves the same file) */
     if (!MU.avail || MU.session) return; int on = MU.on, src = MU.source; mu_pref_load(); if (MU.on == on && MU.source == src) return;
     mu_trace("music_pref_changed"); mu_offer(); if (P.st == ST_HSET) { int fa = P.m.it[P.m.focus].act; open_hset(); m_focus(fa); } }   /* its Settings and the badge show it at once */
@@ -588,16 +597,16 @@ static void mu_badge(void) {   /* a click on the HOME's music badge: the HOME to
     if (P.st == ST_HSET) { int fa = P.m.it[P.m.focus].act; open_hset(); m_focus(fa); } }
 static void open_gdef(void) {
     char sub[80]; int keep = P.st == ST_GDEF ? P.m.focus : 0;
-    m_begin("Gameplay Defaults", "These defaults apply to all games unless you\xE2\x80\x99ve set rapid fire separately for that game. To customize one game, open its Game Details and choose Game Settings.");
-    static const char *LAB[4] = { "Player 1 \xC2\xB7 Rapid Fire A", "Player 1 \xC2\xB7 Rapid Fire B", "Player 2 \xC2\xB7 Rapid Fire A", "Player 2 \xC2\xB7 Rapid Fire B" };
-    for (int i = 0; i < 4; i++) m_add(LAB[i], onoff(P.gd_draft.rapid[i / 2][i % 2]), A_GSET_FIELD + 3 + i, 1);
-    snprintf(sub, sizeof sub, "%s", SPEED_LABEL[P.gd_draft.speed]); m_add("Rapid Fire Speed", sub, A_GSET_FIELD + 7, 1);
+    m_begin(TT("defaults_title"), TT("defaults_text"));
+    static const char *LAB[4] = { "player.gp_session.rapid_p1a", "player.gp_session.rapid_p1b", "player.gp_session.rapid_p2a", "player.gp_session.rapid_p2b" };
+    for (int i = 0; i < 4; i++) m_add(ccs_l10n(LAB[i]), onoff(P.gd_draft.rapid[i / 2][i % 2]), A_GSET_FIELD + 3 + i, 1);
+    snprintf(sub, sizeof sub, "%s", SPEED_LABEL(P.gd_draft.speed)); m_add(TT("rapid_speed"), sub, A_GSET_FIELD + 7, 1);
     int ch = memcmp(&P.gd_draft, &X.gd_orig, sizeof P.gd_draft) != 0;
-    m_add("Save Defaults", "Keep these defaults; games with their own choices keep them", A_GDEF_SAVE, 1);
-    m_add("Restore Built-In Defaults", "Rapid fire off, Medium (Save Defaults keeps it)", A_GDEF_BUILTIN, 1);
-    m_add(ch ? "Discard Changes" : "Back", ch ? "Go back with the defaults saved before" : "Nothing was changed", A_GDEF_CANCEL, 1);
-    if (keep < P.m.n) P.m.focus = keep; snprintf(P.m.hint, sizeof P.m.hint, "D-pad: choose  \xC2\xB7  A: select or change  \xC2\xB7  B: %s", ch ? "discard changes" : "back");
-    snprintf(P.m.prompt, sizeof P.m.prompt, "dpad=Choose;a=Select or change;b=%s", ch ? "Discard changes" : "Back");
+    m_add(TT("save_defaults"), TT("save_defaults_sub"), A_GDEF_SAVE, 1);
+    m_add(TT("restore_defaults"), TT("restore_defaults_sub"), A_GDEF_BUILTIN, 1);
+    m_add(ch ? TT("discard_changes") : TT("back"), ch ? TT("discard_defaults_sub") : TT("nothing_was_changed_sub"), A_GDEF_CANCEL, 1);
+    if (keep < P.m.n) P.m.focus = keep; ccs_l10n_copy(P.m.hint, sizeof P.m.hint, ch ? TT("hint_change_discard") : TT("hint_change_back"));
+    prompts(P.m.prompt, sizeof P.m.prompt, TT("prompt_select_or_change"), ch ? TT("prompt_discard") : TT("prompt_back"));
     if (P.st != ST_GDEF) go(ST_GDEF); else g_dirty = 1; host_trace(P.H, "{\"ev\":\"gameplay_defaults\"}"); }
 static void gdef_field(int f, int dir) {
     if (f >= 3 && f <= 6) P.gd_draft.rapid[(f - 3) / 2][(f - 3) % 2] = !P.gd_draft.rapid[(f - 3) / 2][(f - 3) % 2];
@@ -642,20 +651,20 @@ static int sram_flush(int force) {   /* 0 written or nothing to write; 1 not wri
 static const char *cart_status(void) { size_t n; uint8_t *s = emu_sram(&n); return !s || !n ? "none" : P.cart_refused ? "kept_unusable_file" : P.cart_failed ? "not_written" : "ok"; }
 static void start_choice(void) { open_start(); }   /* every launch asks, saves or not (no remembered choice skips it) */
 static void open_cart_refused(void) {
-    char t[600]; snprintf(t, sizeof t, "%s It is kept as it is; nothing is written over it.", P.cart_why); host_audio_pause(P.H, 1);
-    m_begin("The Cartridge Save Cannot Be Used", t);
-    m_add("Play Without It", "What the game saves on its cartridge this time is not kept", A_CART_PLAY, 1);
-    m_add("Set It Aside and Start a New One", "The file is kept in the same folder under a new name", A_CART_ASIDE, 1);
-    m_add(home_mode() ? "Back to HOME" : "Close Game", "Nothing is changed", A_CART_CLOSE, 1);
+    char t[600]; tjoin(t, sizeof t, P.cart_why, TT("cart_kept_as_is")); host_audio_pause(P.H, 1);
+    m_begin(TT("cart_refused_title"), t);
+    m_add(TT("cart_play_without"), TT("cart_play_without_sub"), A_CART_PLAY, 1);
+    m_add(TT("cart_set_aside"), TT("cart_set_aside_sub"), A_CART_ASIDE, 1);
+    m_add(home_mode() ? TT("back_to_home") : TT("close_game"), TT("nothing_changes"), A_CART_CLOSE, 1);
     m_focus(A_CART_PLAY); P.msg_back_st = -1; go(ST_MESSAGE); host_trace(P.H, "{\"ev\":\"cart_refused_shown\"}"); }
 static void open_cart_failed(int at_exit, int saved_slot) {
-    char t[600], pre[120] = ""; host_audio_pause(P.H, 1); if (saved_slot) snprintf(pre, sizeof pre, "Slot %d is saved, but the game's own cartridge save is not. ", saved_slot);
-    if (at_exit) snprintf(t, sizeof t, "%s%s The cartridge save from before is unchanged.", pre, P.cart_fail_why);
-    else snprintf(t, sizeof t, "%s The game is paused. What it saved this session stays in memory and is written as soon as that works.", P.cart_fail_why);
-    m_begin("The Cartridge Save Was Not Written", t);
-    m_add("Try Again", "", at_exit ? A_RETRY : A_CART_RETRY, 1);
-    m_add("Keep Playing", "", A_KEEP, 1);
-    if (at_exit) m_add(home_mode() ? "Return Without It" : "Exit Without It", "What the game saved on its cartridge this session is not kept", A_EXIT_ANYWAY, 1);
+    char t[600], pre[120] = ""; host_audio_pause(P.H, 1); if (saved_slot) tfill(pre, sizeof pre, TT("cart_slot_saved_not_cart"), 1, "slot", dig(saved_slot));
+    if (at_exit) { char t2[600]; if (pre[0]) tjoin(t2, sizeof t2, pre, P.cart_fail_why); else snprintf(t2, sizeof t2, "%s", P.cart_fail_why); tjoin(t, sizeof t, t2, TT("cart_before_unchanged")); }
+    else tjoin(t, sizeof t, P.cart_fail_why, TT("cart_paused_in_memory"));
+    m_begin(TT("cart_failed_title"), t);
+    m_add(TT("try_again"), "", at_exit ? A_RETRY : A_CART_RETRY, 1);
+    m_add(TT("keep_playing"), "", A_KEEP, 1);
+    if (at_exit) m_add(home_mode() ? TT("return_without_it") : TT("exit_without_it"), TT("cart_not_kept_sub"), A_EXIT_ANYWAY, 1);
     m_focus(A_KEEP); P.msg_back_st = -1; go(ST_MESSAGE); host_trace(P.H, "{\"ev\":\"cart_failed_shown\",\"at_exit\":%d}", at_exit); }
 static void stop_game(const char *how) {
     if (!P.game_on) return; char t[400]; json_escape(P.cur->id, t, sizeof t); const char *cs = cart_status();
@@ -663,7 +672,7 @@ static void stop_game(const char *how) {
     host_trace(P.H, "{\"ev\":\"game_stop\",\"how\":\"%s\",\"cart\":\"%s\",\"frames\":%llu}", how, cs, (unsigned long long)emu_frames());
     emu_unload(); gp_rom_free(&P.rom); gp_lib_close(&P.L); P.lib_open = 0; P.game_on = 0; P.cur = NULL; host_audio_pause(P.H, 1); P.cart_refused = P.cart_failed = P.cart_fail_shown = 0;
     gp_prefs_none(&P.gpref); gp_resolve(&P.gdef, &P.gpref, &P.s, &P.eff); host_set_picture(P.H, P.s.tv_aspect, P.s.integer_scale);
-    host_set_title(P.H, home_mode() ? "Classic Cart Studio · HOME" : "Classic Cart Studio"); }
+    host_set_title(P.H, home_mode() ? TT("window_title_home") : "Classic Cart Studio"); }
 /* back to HOME: its controller state starts clean (nothing it saw before the launch is still "held") and what is held now settles */
 static void reload_home(void);
 static void leave_game(void) {
@@ -672,7 +681,7 @@ static void leave_game(void) {
 /* 1: started (START or PLAY); 0: refused (why) */
 static int start_game(gp_game *g, char *why, size_t n) {
     memset(P.gsent, 0, sizeof P.gsent);   /* a new game has been given nothing yet */
-    if (!g->available) { snprintf(why, n, "%s", g->why[0] ? g->why : "The game file for this game is not on " TX_HERE "."); return 0; }
+    if (!g->available) { if (g->why[0]) snprintf(why, n, "%s", g->why); else ccs_l10n_copy(why, n, TXK("game_file_missing")); return 0; }
     if (gp_rom_load(g->rom, g->header, g->sha, &P.rom, why, n)) return 0;
     if (gp_lib_open(&P.L, P.c.saves, g->sha, g->title, why, n)) { gp_rom_free(&P.rom); return 0; }
     P.lib_open = 1;
@@ -681,19 +690,19 @@ static int start_game(gp_game *g, char *why, size_t n) {
     if (s && sn) { int r = gp_sram_load(&P.L, s, sn, sw, sizeof sw);
         if (r < 0) { P.cart_refused = 1; snprintf(P.cart_why, sizeof P.cart_why, "%s", sw); char e[400]; json_escape(sw, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_refused\",\"why\":%s}", e); }
         if (r == 1) emu_reset(); P.sram_crc = gp_crc32(s, sn); }
-    P.last_sram = host_now(P.H); char t[260]; snprintf(t, sizeof t, "%s · Classic Cart Studio", g->title); host_set_title(P.H, t);
+    P.last_sram = host_now(P.H); char t[260]; tfill(t, sizeof t, TT("window_title_game"), 1, "title", g->title); host_set_title(P.H, t);
     char tid[400]; json_escape(g->id, tid, sizeof tid); host_trace(P.H, "{\"ev\":\"game_start\",\"id\":%s,\"sram\":%zu,\"state_size\":%zu,\"slots\":%d}", tid, sn, emu_state_size(), gp_any_slot(&P.L));
     audio_at((int)emu_rate());   /* the game's rate (HOME Music may have opened the device at 48,000 Hz) */
     if (P.cart_refused) open_cart_refused(); else start_choice();
     return 1; }
 static int save_state(const char *name, char *why, size_t n) {
-    size_t sz = emu_state_size(); if (!sz) { snprintf(why, n, "The emulator gave no state to save."); return -1; }
-    uint8_t *b = malloc(sz); if (!b) { snprintf(why, n, "Out of memory."); return -1; }
-    int r; if (emu_save_state(b, sz)) { snprintf(why, n, "The emulator could not save the game."); r = -1; } else r = gp_state_write(&P.L, name, b, sz, emu_frames(), why, n);
+    size_t sz = emu_state_size(); if (!sz) { ccs_l10n_copy(why, n, TT("emu_no_state")); return -1; }
+    uint8_t *b = malloc(sz); if (!b) { ccs_l10n_copy(why, n, ccs_l10n("player.native_shared.out_of_memory")); return -1; }
+    int r; if (emu_save_state(b, sz)) { ccs_l10n_copy(why, n, TT("emu_cannot_save")); r = -1; } else r = gp_state_write(&P.L, name, b, sz, emu_frames(), why, n);
     host_trace(P.H, "{\"ev\":\"%s\",\"name\":\"%s\",\"bytes\":%zu,\"crc\":\"%08x\",\"frames\":%llu}", r ? "save_failed" : "saved", name, sz, gp_crc32(b, sz), (unsigned long long)emu_frames()); free(b); return r; }
 static int load_state(const char *name, char *why, size_t n) {
     uint8_t *b; size_t len; if (gp_state_read(&P.L, name, &b, &len, why, n)) return -1;
-    int r = emu_load_state(b, len); uint32_t crc = gp_crc32(b, len); free(b); if (r) snprintf(why, n, "The emulator could not use this save."); memset(P.rf, 0, sizeof P.rf);
+    int r = emu_load_state(b, len); uint32_t crc = gp_crc32(b, len); free(b); if (r) ccs_l10n_copy(why, n, TT("emu_cannot_load")); memset(P.rf, 0, sizeof P.rf);
     host_trace(P.H, "{\"ev\":\"%s\",\"name\":\"%s\",\"crc\":\"%08x\"}", r ? "load_failed" : "loaded", name, crc); return r; }
 
 /* HOME mode: A on a game */
@@ -709,11 +718,11 @@ static void home_trace(const char *j) {
    shared saved-games model (an earlier player's files caught up, the approved question when this version may not be able to use the
    existing progress); the player waits meanwhile (ST_PREP) and starts the game with exactly the files the model presents ---- */
 static struct { gp_game *g; uint64_t t0; int asked; } PR;
-static void prep_wait(gp_game *g) { char t[300]; snprintf(t, sizeof t, "Opening the saved games of %s.", g->title[0] ? g->title : "this game");
-    m_begin("Opening the Game", t); snprintf(P.m.hint, sizeof P.m.hint, "One moment"); PR.t0 = gp_remote_clock(); go(ST_PREP); }
+static void prep_wait(gp_game *g) { char t[300]; if (g->title[0]) tfill(t, sizeof t, TT("prep_text"), 1, "title", g->title); else ccs_l10n_copy(t, sizeof t, TT("prep_text_untitled"));
+    m_begin(TT("prep_title"), t); ccs_l10n_copy(P.m.hint, sizeof P.m.hint, TT("one_moment")); PR.t0 = gp_remote_clock(); go(ST_PREP); }
 static int launch_game(gp_game *g, char *why, size_t n) {
     if (!P.c.saves_remote) return start_game(g, why, n);
-    if (!g->available) { snprintf(why, n, "%s", g->why[0] ? g->why : "The game file for this game is not on " TX_HERE "."); return 0; }
+    if (!g->available) { if (g->why[0]) snprintf(why, n, "%s", g->why); else ccs_l10n_copy(why, n, TXK("game_file_missing")); return 0; }
     PR.g = g; PR.asked = 0; gp_remote_prepare(g->id, g->sha, g->title); char t[400]; json_escape(g->id, t, sizeof t);
     host_trace(P.H, "{\"ev\":\"saves_prepare\",\"id\":%s}", t); prep_wait(g); return 1; }
 /* the game did not start: said, then back to the HOME (or the session ends: a direct game); the person's own Back says nothing */
@@ -721,14 +730,14 @@ static void prep_failed(const char *why) {
     int back = home_mode() ? ST_HOME : ST_QUIT; char e[500]; json_escape(why, e, sizeof e); host_trace(P.H, "{\"ev\":\"saves_refused\",\"why\":%s}", e); PR.g = NULL;
     if (!why[0]) { if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); } go(back); return; }
     if (!home_mode()) snprintf(P.err, sizeof P.err, "%s", why);
-    show_message("This Game Cannot Start", why, back); }
+    show_message(TT("cannot_start_title"), why, back); }
 /* the approved question: this version of the game may not be able to use the existing progress */
 static void prep_ask(void) {
-    char t[500]; snprintf(t, sizeof t, "This version of %s may not be able to use your existing progress. Your existing progress stays saved either way.", PR.g && PR.g->title[0] ? PR.g->title : "this game");
-    m_begin("Use your existing progress?", t); m_add("USE MY PROGRESS", "", A_PROG_USE, 1); m_add("START WITHOUT IT", "", A_PROG_FRESH, 1); m_add("BACK", "", A_PROG_BACK, 1);
+    char t[500]; if (PR.g && PR.g->title[0]) tfill(t, sizeof t, TT("progress_text"), 1, "title", PR.g->title); else ccs_l10n_copy(t, sizeof t, TT("progress_text_untitled"));
+    m_begin(TT("progress_title"), t); m_add(TT("progress_use"), "", A_PROG_USE, 1); m_add(TT("progress_fresh"), "", A_PROG_FRESH, 1); m_add(TT("progress_back"), "", A_PROG_BACK, 1);
     m_focus(A_PROG_USE); P.msg_back_st = -1; PR.asked = 1; host_trace(P.H, "{\"ev\":\"saves_ask\"}"); go(ST_MESSAGE); }
 static void prep_choice(const char *choice) { host_trace(P.H, "{\"ev\":\"saves_choice\",\"choice\":\"%s\"}", choice); PR.asked = 0;
-    if (gp_remote_choice(choice)) { prep_failed("Classic Cart Studio's saved games could not be reached, so this game did not start."); return; }
+    if (gp_remote_choice(choice)) { prep_failed(ccs_l10n("player.native_shared.saves_unreachable_start")); return; }
     if (PR.g) prep_wait(PR.g); }
 static void prep_step(void) {
     char why[400]; int r = gp_remote_reply(why, sizeof why);
@@ -737,10 +746,10 @@ static void prep_step(void) {
         if (!start_game(g, w2, sizeof w2)) prep_failed(w2); return; }
     if (r == 2) { prep_ask(); return; }
     if (r == 3) { prep_failed(why); return; }
-    if (gp_remote_clock() - PR.t0 > 60000) prep_failed("The saved games of this game did not open in time, so it did not start. Nothing was changed."); }
+    if (gp_remote_clock() - PR.t0 > 60000) prep_failed(TT("prep_timeout")); }
 static int on_launch(void *ctx, const char *id, const char *title, char *why, size_t whylen) {
     (void)ctx; (void)title; gp_game *g = game_by_id(id); char t[400]; json_escape(id, t, sizeof t);
-    if (!g) { snprintf(why, whylen, "This game is not part of this HOME's game list."); host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
+    if (!g) { ccs_l10n_copy(why, whylen, TT("not_in_home_list")); host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
     if (!launch_game(g, why, whylen)) { host_trace(P.H, "{\"ev\":\"launch_refused\",\"id\":%s}", t); return 0; }
     return 1; }
 
@@ -750,23 +759,26 @@ static int on_launch(void *ctx, const char *id, const char *title, char *why, si
    nothing is saved before the last step, and only the keyboard's Esc or closing the window cancels: every controller input, B included,
    is something to learn. Xbox-compatible controllers need no setup (XInput). */
 static const int LEARN_ORDER[GA_COUNT] = { GA_A, GA_B, GA_SELECT, GA_START, GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT };
-static const char *ACT_LABEL[GA_COUNT] = { "Up", "Down", "Left", "Right", "A", "B", "SELECT", "START" };
+static const char *ACT_KEY[GA_COUNT] = { "player.gp_session.button_up", "player.gp_session.button_down", "player.gp_session.button_left", "player.gp_session.button_right", NULL, NULL, NULL, NULL };
+static const char *act_label(int a) { static const char *PRINTED[GA_COUNT] = { "", "", "", "", "A", "B", "SELECT", "START" }; return ACT_KEY[a] ? ccs_l10n(ACT_KEY[a]) : PRINTED[a]; }   /* A, B, SELECT and START as printed on the controller */
 static void learn_draw(void) {
     char t[600], name[160] = "", done[400] = ""; size_t o = 0;
-    if (P.learn_uid >= 0) { char nm[100]; host_pad_name(P.H, P.learn_uid, nm, sizeof nm); snprintf(name, sizeof name, "the %s", nm); }
-    for (int k = 0; k < P.learn_action && o < sizeof done - 60; k++) { char in[48]; gp_input_name(P.learn_map[LEARN_ORDER[k]], in, sizeof in); o += (size_t)snprintf(done + o, sizeof done - o, "%s%s %s", k ? ", " : "", ACT_LABEL[LEARN_ORDER[k]], in); }
-    if (P.learn_uid < 0) snprintf(t, sizeof t, "Press A on the controller you want to set up.%s%s", P.learn_hint[0] ? " " : "", P.learn_hint);
-    else snprintf(t, sizeof t, "Step %d of %d on %s: press %s.%s%s%s%s", P.learn_action + 1, GA_COUNT, name[0] ? name : "this controller", ACT_LABEL[LEARN_ORDER[P.learn_action]],
-                  P.learn_hint[0] ? " " : "", P.learn_hint, done[0] ? " Set so far: " : "", done);
-    m_begin("Set Up a Controller", t); snprintf(P.m.hint, sizeof P.m.hint, "Esc on the keyboard cancels  ·  nothing is saved until the last step"); }
+    if (P.learn_uid >= 0) host_pad_name(P.H, P.learn_uid, name, sizeof name);   /* the controller's own name (a step names it) */
+    for (int k = 0; k < P.learn_action && o < sizeof done - 60; k++) { char in[48], one[120]; gp_input_name(P.learn_map[LEARN_ORDER[k]], in, sizeof in); tfill(one, sizeof one, TT("learn_set_one"), 2, "button", act_label(LEARN_ORDER[k]), "input", in);
+        if (k) { char prev[400]; snprintf(prev, sizeof prev, "%s", done); tfill(done, sizeof done, TT("learn_set_list"), 2, "list", prev, "next", one); } else snprintf(done, sizeof done, "%s", one); o = strlen(done); }
+    if (P.learn_uid < 0) tjoin(t, sizeof t, TT("learn_press_a"), P.learn_hint);
+    else { char st[300], t2[600], sf[500] = ""; if (name[0]) tfill(st, sizeof st, TT("learn_step_named"), 4, "step", dig(P.learn_action + 1), "steps", dig(GA_COUNT), "controller", name, "button", act_label(LEARN_ORDER[P.learn_action]));
+        else tfill(st, sizeof st, TT("learn_step_this"), 3, "step", dig(P.learn_action + 1), "steps", dig(GA_COUNT), "button", act_label(LEARN_ORDER[P.learn_action]));
+        tjoin(t2, sizeof t2, st, P.learn_hint); if (done[0]) tfill(sf, sizeof sf, TT("learn_set_so_far"), 1, "list", done); tjoin(t, sizeof t, t2, sf); }
+    m_begin(TT("learn_title"), t); ccs_l10n_copy(P.m.hint, sizeof P.m.hint, TT("learn_hint")); }
 static void learn_cancel(const char *why) { host_trace(P.H, "{\"ev\":\"pad_learn_cancel\",\"step\":%d}", P.learn_action);
     if (P.learn_uid >= 0 && X.ndeclined < 8) X.declined[X.ndeclined++] = P.learn_uid;   /* not offered again by a single press: the 3-second hold still opens it */
-    show_message("Controller Setup Canceled", why, ST_PADS); }
+    show_message(TT("learn_canceled_title"), why, ST_PADS); }
 static void learn_begin(void) {
     P.learn_action = 0; P.learn_uid = -1; P.learn_hint[0] = 0; for (int a = 0; a < GA_COUNT; a++) P.learn_map[a] = -1;
     P.learn_n = host_pad_list(P.H, P.learn_uids, 8);
     for (int i = 0; i < P.learn_n; i++) { gp_raw r; memset(&r, 0, sizeof r); r.pov = -1; host_pad_raw(P.H, P.learn_uids[i], &r); gp_learn_begin(&P.learn[i], &r); }
-    if (!P.learn_n) { show_message("No Controller to Set Up", "Connect the controller, then choose Set Up a Controller again. " PAD_NO_SETUP, ST_PADS); return; }
+    if (!P.learn_n) { show_message(TT("no_pad_title"), PADK("no_pad_text"), ST_PADS); return; }
     host_trace(P.H, "{\"ev\":\"pad_learn_begin\",\"controllers\":%d}", P.learn_n); learn_draw(); go(ST_LEARN); }
 static void learn_begin_for(int uid) {   /* the setup hold: this controller from the first step; the button still held counts only after release */
     learn_begin(); if (P.st != ST_LEARN) return;
@@ -795,49 +807,49 @@ static void learn_step(void) {
     for (int i = 0; i < n; i++) {
         int uid = P.learn_uid < 0 ? P.learn_uids[i] : P.learn_uid; gp_learn *l = P.learn_uid < 0 ? &P.learn[i] : &P.learn[0];
         gp_raw r; memset(&r, 0, sizeof r); r.pov = -1;
-        if (!host_pad_raw(P.H, uid, &r)) { if (P.learn_uid >= 0) { learn_cancel("The controller was disconnected. Nothing was changed."); return; } continue; }
+        if (!host_pad_raw(P.H, uid, &r)) { if (P.learn_uid >= 0) { learn_cancel(TT("learn_disconnected")); return; } continue; }
         int code = gp_learn_poll(l, &r); if (code < 0) continue;
         char in[48]; gp_input_name(code, in, sizeof in); int dup = -1;
         if (P.learn_uid >= 0 || uid == P.learn_uid) for (int k = 0; k < P.learn_action; k++) if (P.learn_map[LEARN_ORDER[k]] == code) dup = LEARN_ORDER[k];
-        if (dup >= 0) { snprintf(P.learn_hint, sizeof P.learn_hint, "(%s is already %s; press another.)", in, ACT_LABEL[dup]); host_trace(P.H, "{\"ev\":\"pad_learn_duplicate\",\"code\":%d}", code); learn_draw(); return; }
+        if (dup >= 0) { tfill(P.learn_hint, sizeof P.learn_hint, TT("learn_duplicate"), 2, "input", in, "button", act_label(dup)); host_trace(P.H, "{\"ev\":\"pad_learn_duplicate\",\"code\":%d}", code); learn_draw(); return; }
         if (P.learn_uid < 0) { P.learn_uid = uid; if (i) P.learn[0] = *l; }   /* this controller from now on; what it still holds stays unarmed */
         P.learn_map[LEARN_ORDER[P.learn_action]] = code; host_trace(P.H, "{\"ev\":\"pad_learned\",\"action\":\"%s\",\"code\":%d}", gp_action_name(LEARN_ORDER[P.learn_action]), code);
         P.learn_action++; P.learn_hint[0] = 0;
         if (P.learn_action >= GA_COUNT) { int ok = host_pad_set_map(P.H, P.learn_uid, P.learn_map) == 0; host_trace(P.H, "{\"ev\":\"pad_learn_done\",\"saved\":%d}", ok);
-            if (ok && io_async()) { wait_begin(W_PAD, 0, "Saving the Controller Setup\xE2\x80\xA6"); return; }
-            show_message(ok ? "Controller Set Up" : "The Setup Was Not Saved", ok ? "Its buttons are saved for this controller." : "Its buttons work now but could not be saved on this computer.", ST_PADS); return; }
+            if (ok && io_async()) { wait_begin(W_PAD, 0, TT("saving_pad")); return; }
+            show_message(ok ? TT("pad_set_up_title") : TT("pad_not_saved_title"), ok ? TT("pad_saved") : TT("pad_not_saved_computer"), ST_PADS); return; }
         learn_draw(); return; } }
 
 /* ---------------- waiting for storage (the browser build: a write is complete only when the browser confirms it) ---------------- */
 static void wait_begin(int kind, int arg, const char *title) {
-    X.wait = kind; X.warg = arg; m_begin(title, "Writing it to this browser\xE2\x80\x99s storage. Keep this page open.");
-    snprintf(P.m.hint, sizeof P.m.hint, "One moment"); go(ST_WAIT); host_trace(P.H, "{\"ev\":\"io_wait\",\"kind\":%d,\"arg\":%d}", kind, arg); }
+    X.wait = kind; X.warg = arg; m_begin(title, TT("wait_text"));
+    ccs_l10n_copy(P.m.hint, sizeof P.m.hint, TT("one_moment")); go(ST_WAIT); host_trace(P.H, "{\"ev\":\"io_wait\",\"kind\":%d,\"arg\":%d}", kind, arg); }
 static int io_async(void) { return gp_io_pending() > 0; }
 static void slot_saved(int s);
 static void slot_save_failed(int s, const char *why) {
-    char ti[64]; snprintf(ti, sizeof ti, "Slot %d Was Not Saved", s); m_begin(ti, why); m_add("Try Again", "", A_RETRY_SLOT, 1); m_add("Choose Another Slot\xE2\x80\xA6", "", A_SAVESLOTS, 1);
-    m_add("Keep Playing", "", A_KEEP, 1); m_add(home_mode() ? "Return to HOME Without Saving" : "Exit Without Saving", "No slot is written", A_EXIT_NOSAVE, 1); m_focus(A_KEEP); P.msg_back_st = -1; go(ST_MESSAGE); }
+    char ti[64]; tfill(ti, sizeof ti, TT("slot_not_saved_title"), 1, "slot", dig(s)); m_begin(ti, why); m_add(TT("try_again"), "", A_RETRY_SLOT, 1); m_add(TT("choose_another_slot"), "", A_SAVESLOTS, 1);
+    m_add(TT("keep_playing"), "", A_KEEP, 1); m_add(home_mode() ? TT("return_home_without_saving") : TT("exit_without_saving"), TT("no_slot_written"), A_EXIT_NOSAVE, 1); m_focus(A_KEEP); P.msg_back_st = -1; go(ST_MESSAGE); }
 static void open_name(int s, int ret);
 static void wait_done(void) {
     char why[300]; int failed = gp_io_failed(why, sizeof why); int k = X.wait, a = X.warg; X.wait = W_NONE;
     host_trace(P.H, "{\"ev\":\"io_done\",\"kind\":%d,\"failed\":%d}", k, failed);
     if (P.cart_wpending) { P.cart_wpending = 0; if (failed && k != W_CART && k != W_EXIT) P.cart_failed = 1; }   /* a cartridge save handed over meanwhile: a refusal seen here may be its own, so it is written again */
     if (k == W_CART) { if (failed) { P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", why); host_trace(P.H, "{\"ev\":\"cart_save_failed\",\"stored\":1}"); open_cart_failed(0, 0); return; }
-        P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"stored\":1}"); show_message("Cartridge Save Written", "The game's cartridge save is up to date.", ST_PLAY); return; }
-    if (k == W_SLOT) { if (failed) { char t[400]; snprintf(t, sizeof t, "%s The previous save in this slot is unchanged.", why); P.saved_slot = 0; slot_save_failed(a, t); } else slot_saved(a); return; }
-    if (k == W_GSET) { if (failed) { m_begin("Game Settings Were Not Saved", why); m_add("Try Again", "", A_GSET_SAVE, 1); m_add("Back to Game Settings", "Your changes are kept here", A_GSET_FIELD + 14, 1); m_add("Discard Changes", "", A_GSET_CANCEL, 1); m_focus(A_GSET_FIELD + 14); P.msg_back_st = -1; go(ST_MESSAGE); return; }
+        P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"stored\":1}"); show_message(TT("cart_written_title"), TT("cart_written"), ST_PLAY); return; }
+    if (k == W_SLOT) { if (failed) { char t[400]; tjoin(t, sizeof t, why, TT("slot_previous_unchanged")); P.saved_slot = 0; slot_save_failed(a, t); } else slot_saved(a); return; }
+    if (k == W_GSET) { if (failed) { m_begin(TT("gset_not_saved_title"), why); m_add(TT("try_again"), "", A_GSET_SAVE, 1); m_add(TT("back_to_game_settings"), TT("changes_kept_here"), A_GSET_FIELD + 14, 1); m_add(TT("discard_changes"), "", A_GSET_CANCEL, 1); m_focus(A_GSET_FIELD + 14); P.msg_back_st = -1; go(ST_MESSAGE); return; }
         gp_game *g = P.gs_game; host_trace(P.H, "{\"ev\":\"game_settings_saved\"}"); if (g && P.game_on && P.cur && !strcmp(P.cur->sha, g->sha)) apply_prefs(); gs_back_to_caller(); return; }
-    if (k == W_GDEF) { if (failed) { show_message("The Defaults Were Not Saved", why, ST_HSET); return; } host_trace(P.H, "{\"ev\":\"defaults_saved\"}"); open_hset(); return; }
-    if (k == W_NAME) { if (failed) { show_message("The Name Was Not Saved", why, -1); return; } if (X.name_ret == 1) slot_saved(a); else open_slots(X.name_ret_mode); return; }
-    if (k == W_PAD) { show_message(failed ? "The Setup Was Not Saved" : "Controller Set Up", failed ? "Its buttons work now but could not be saved in this browser." : "Its buttons are saved for this controller.", ST_PADS); return; }
+    if (k == W_GDEF) { if (failed) { show_message(TT("defaults_not_saved_title"), why, ST_HSET); return; } host_trace(P.H, "{\"ev\":\"defaults_saved\"}"); open_hset(); return; }
+    if (k == W_NAME) { if (failed) { show_message(TT("name_not_saved_title"), why, -1); return; } if (X.name_ret == 1) slot_saved(a); else open_slots(X.name_ret_mode); return; }
+    if (k == W_PAD) { show_message(failed ? TT("pad_not_saved_title") : TT("pad_set_up_title"), failed ? TT("pad_not_saved_browser") : TT("pad_saved"), ST_PADS); return; }
     if (k == W_EXIT) { if (failed) { P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", why); open_cart_failed(1, P.saved_slot); return; }
         stop_game(a == A_EXIT_SAVED ? "saved_slot" : "not_saved"); leave_game(); return; } }
 static void slot_saved(int s) {   /* F4: the slot, its name and the exact time it now holds */
     gp_state_info i; gp_state_info_read(&P.L, slot_n(s), &i); char t[500], ti[64], nm[120], at[96]; slot_named(s, nm, sizeof nm); saved_at(&i, at, sizeof at);
-    snprintf(ti, sizeof ti, "Saved to Slot %d", s);
-    snprintf(t, sizeof t, "%s now holds this moment, %s.%s", nm, at, P.pending_load == 2 ? " It could not be noted as the last used save; Load a Save Slot still finds it." : "");
-    m_begin(ti, t); m_add("Keep Playing", "", A_KEEP, 1); m_add("Name This Slot\xE2\x80\xA6", "Optional: a name shown with Slot number and time", A_NAME_SAVED, 1);
-    m_add(home_mode() ? "Return to HOME" : "Exit Game", "Slot saved", A_EXIT_SAVED, 1); m_focus(A_KEEP); P.msg_back_st = -1; go(ST_MESSAGE); }
+    tfill(ti, sizeof ti, TT("saved_slot_title"), 1, "slot", dig(s));
+    { char t2[500]; tfill(t2, sizeof t2, TT("saved_slot_text"), 2, "slot", nm, "time", at); tjoin(t, sizeof t, t2, P.pending_load == 2 ? TT("saved_not_noted") : ""); }
+    m_begin(ti, t); m_add(TT("keep_playing"), "", A_KEEP, 1); m_add(TT("name_this_slot"), TT("name_this_slot_sub"), A_NAME_SAVED, 1);
+    m_add(home_mode() ? TT("return_to_home") : TT("exit_game"), TT("slot_saved_sub"), A_EXIT_SAVED, 1); m_focus(A_KEEP); P.msg_back_st = -1; go(ST_MESSAGE); }
 
 /* ---------------- naming a slot (F4): an on-screen keyboard for the controller, the mouse and arrow keys; typing works too ---------------- */
 static const char *NAME_ROWS[4] = { "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-'!?", "0123456789" };
@@ -845,7 +857,7 @@ static const char *NAME_ROWS[4] = { "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-'!?", "0
 enum { NK_CASE = NK_LETTERS, NK_SPACE, NK_DEL, NK_DONE, NK_CANCEL, NK_COUNT };
 static void open_name(int s, int ret) {
     X.name_slot = s; X.name_ret = ret; X.name_caps = 1; X.name_focus = 0; gp_slot_name(&P.L, s, X.name_buf, sizeof X.name_buf); X.name_len = (int)strlen(X.name_buf);
-    char ti[64]; snprintf(ti, sizeof ti, "Name Slot %d", s); m_begin(ti, ""); go(ST_NAME); host_text_input(P.H, 1); host_trace(P.H, "{\"ev\":\"name_open\",\"slot\":%d}", s); }
+    char ti[64]; tfill(ti, sizeof ti, TT("name_title"), 1, "slot", dig(s)); m_begin(ti, ""); go(ST_NAME); host_text_input(P.H, 1); host_trace(P.H, "{\"ev\":\"name_open\",\"slot\":%d}", s); }
 static void name_close(void) { host_text_input(P.H, 0); }
 static void name_key(int k) {
     if (k < NK_LETTERS) { if (X.name_len < GP_NAME_MAX) { char c = NAME_ROWS[k / 10][k % 10]; if (!X.name_caps && c >= 'A' && c <= 'Z') c = (char)(c + 32); X.name_buf[X.name_len++] = c; X.name_buf[X.name_len] = 0; } }
@@ -855,8 +867,8 @@ static void name_key(int k) {
     else if (k == NK_CANCEL) { name_close(); host_trace(P.H, "{\"ev\":\"name_cancel\"}"); if (X.name_ret == 1) slot_saved(X.name_slot); else open_slots(X.name_ret_mode); return; }
     else if (k == NK_DONE) { while (X.name_len && X.name_buf[X.name_len - 1] == ' ') X.name_buf[--X.name_len] = 0; name_close();
         int r = gp_slot_name_set(&P.L, X.name_slot, X.name_buf); char e2[120]; json_escape(X.name_buf, e2, sizeof e2); host_trace(P.H, "{\"ev\":\"slot_named\",\"slot\":%d,\"name\":%s,\"saved\":%d}", X.name_slot, e2, r == 0);
-        if (r) { show_message("The Name Was Not Saved", "It could not be written on this device. The slot and its save are unchanged.", -1); return; }
-        if (io_async()) { wait_begin(W_NAME, X.name_slot, "Saving the Name\xE2\x80\xA6"); return; }
+        if (r) { show_message(TT("name_not_saved_title"), TT("name_not_written"), -1); return; }
+        if (io_async()) { wait_begin(W_NAME, X.name_slot, TT("saving_name")); return; }
         if (X.name_ret == 1) slot_saved(X.name_slot); else open_slots(X.name_ret_mode); return; }
     g_dirty = 1; }
 static void name_text(const char *t) {   /* typed characters (the host's text input): letters, digits, space and - ' ! ? . , & ( ); Backspace and Enter */
@@ -870,26 +882,39 @@ static void draw_name(void) {
     draw_back(); rect clip = { 0, 0, CCS_FB_W, CCS_FB_H }; int W = 940, H = 600, x = (CCS_FB_W - W) / 2, y = (CCS_FB_H - H) / 2;
     gfx_shadow(&P.fb, clip, x, y + 8, W, H, 18, RGBA(0x000000, 170)); gfx_rrect(&P.fb, clip, x, y, W, H, 18, RGBA(0x15131F, 246)); gfx_rrect_ring(&P.fb, clip, x, y, W, H, 18, 3, RGBA(0xE4000F, 255));   /* a popup's red border */
     gfx_fill(&P.fb, clip, x + 32, y + 30, 40, 4, RGBA(0xE4000F, 255)); txt(&P.f_lab, x + 32, y + 62, P.m.title, 0xFFFFFF, 255);
-    txt_fit(&P.f_sub, x + 36, y + 92, W - 72, "A name only labels the slot: the save and its time do not change. Leave it empty for no name.", 0xC9C5D8, 255);
+    txt_fit(&P.f_sub, x + 36, y + 92, W - 72, TT("name_text"), 0xC9C5D8, 255);
     gfx_rrect(&P.fb, clip, x + 32, y + 110, W - 64, 56, 10, RGBA(0x0B0A12, 255)); gfx_rrect_ring(&P.fb, clip, x + 32, y + 110, W - 64, 56, 10, 2, RGBA(0x4A4560, 255));
     char shown[GP_NAME_MAX + 4]; snprintf(shown, sizeof shown, "%s_", X.name_buf); txt(&P.f_item, x + 52, y + 147, shown, 0xFFFFFF, 255);
     char cnt[24]; snprintf(cnt, sizeof cnt, "%d / %d", X.name_len, GP_NAME_MAX); txt(&P.f_sub, x + W - 120, y + 146, cnt, 0x9A96AC, 255);
     X.nk = 0; int gx = x + 40, gy = y + 186, kw = 80, kh = 56, gap = 6;
     for (int k = 0; k < NK_COUNT; k++) { int kx, ky, w2; char lab[16];
         if (k < NK_LETTERS) { kx = gx + (k % 10) * (kw + gap); ky = gy + (k / 10) * (kh + gap); w2 = kw; char c = NAME_ROWS[k / 10][k % 10]; if (!X.name_caps && c >= 'A' && c <= 'Z') c = (char)(c + 32); snprintf(lab, sizeof lab, "%c", c); }
-        else { int j = k - NK_LETTERS; w2 = kw * 2 + gap; kx = gx + j * (w2 + gap); ky = gy + 4 * (kh + gap) + 8; static const char *AL[5] = { "abc", "Space", "Delete", "Done", "Cancel" }; snprintf(lab, sizeof lab, "%s", j == 0 && !X.name_caps ? "ABC" : AL[j]); }
+        else { int j = k - NK_LETTERS; w2 = kw * 2 + gap; kx = gx + j * (w2 + gap); ky = gy + 4 * (kh + gap) + 8; static const char *AL[5] = { NULL, "player.gp_session.key_space", "player.gp_session.key_delete", "player.gp_session.key_done", "player.gp_session.key_cancel" }; snprintf(lab, sizeof lab, "%s", j == 0 ? (X.name_caps ? "abc" : "ABC") : ccs_l10n(AL[j])); }
         int foc = k == X.name_focus; gfx_rrect(&P.fb, clip, kx, ky, w2, kh, 10, RGBA(foc ? 0x2A2340 : 0x221F2E, 255)); if (foc) gfx_rrect_ring(&P.fb, clip, kx, ky, w2, kh, 10, 3, RGBA(0xE4000F, 255));
         char fit[16]; if (P.fonts_ok) text_fit(&P.f_item, lab, w2 - 12, 0, fit, sizeof fit); else snprintf(fit, sizeof fit, "%s", lab);
         int tw = P.fonts_ok ? text_w(&P.f_item, fit, strlen(fit), 0) : 0; txt(&P.f_item, kx + (w2 - tw) / 2, ky + 37, fit, 0xFFFFFF, 255);
         X.kx[k] = kx; X.ky[k] = ky; X.kw[k] = w2; X.kh[k] = kh; X.nk = k + 1; }
-    txt_fit(&P.f_sub, x + 36, y + H - 26, W - 72, "D-pad: choose  \xC2\xB7  A: type  \xC2\xB7  B: delete  \xC2\xB7  START: done  \xC2\xB7  SELECT: abc / ABC" TX_NAME_ESC, 0x9A96AC, 255);
+    {   /* the controls line: one line when it fits (as always). A language whose line is longer reflows it upward, whole "button: action"
+           parts (between the line's "  ·  " separators) per line, up to three lines between the keys (they end at y + 498) and the
+           dialog's bottom edge; what three lines cannot hold stays on the third, fitted */
+        static const char SEP[] = "  \xc2\xb7  "; const char *h = TXK("name_hint"); int hw = W - 72;
+        if (!P.fonts_ok || text_w(&P.f_sub, h, strlen(h), 0) <= hw) txt_fit(&P.f_sub, x + 36, y + H - 26, hw, h, 0x9A96AC, 255);
+        else { char ln[3][300] = { "" }; int n = 0; const char *p = h;
+            while (*p) { const char *q = strstr(p, SEP); int pl = q ? (int)(q - p) : (int)strlen(p); char c[300];
+                snprintf(c, sizeof c, "%s%s%.*s", ln[n], ln[n][0] ? SEP : "", pl, p);
+                if (ln[n][0] && text_w(&P.f_sub, c, strlen(c), 0) > hw) {
+                    if (n == 2) { snprintf(c, sizeof c, "%s%s%s", ln[n], SEP, p); snprintf(ln[n], sizeof ln[n], "%s", c); break; }   /* the rest, fitted */
+                    snprintf(ln[++n], sizeof ln[0], "%.*s", pl, p); }
+                else snprintf(ln[n], sizeof ln[n], "%s", c);
+                p = q ? q + strlen(SEP) : p + pl; }
+            for (int i = 0; i <= n; i++) txt_fit(&P.f_sub, x + 36, y + H - 26 - (n - i) * 26, hw, ln[i], 0x9A96AC, 255); } }
     host_present_canvas(P.H, &P.fb); }
 
 /* ---------------- actions ---------------- */
 static void act(int a) {
     char why[400];
     switch (a) {
-    case A_LAST: { gp_last lu; gp_last_read(&P.L, &lu); if (lu.st != LU_OK) { show_message("The Last Used Save Cannot Be Loaded", lu.why[0] ? lu.why : "It is not known.", ST_START); return; }
+    case A_LAST: { gp_last lu; gp_last_read(&P.L, &lu); if (lu.st != LU_OK) { show_message(TT("last_used_cannot_load_title"), lu.why[0] ? lu.why : TT("last_used_not_known_text"), ST_START); return; }
         P.pending_slot = lu.slot; P.pending_load = 1; P.slots_from_start = 1; act(A_YES); return; }
     case A_LEGACY: open_slots(2); return;
     case A_TITLE: go(ST_PLAY); host_audio_pause(P.H, 0); return;
@@ -911,23 +936,23 @@ static void act(int a) {
     case A_GAME_MENU: open_menu(); return;
     case A_FULLSCREEN: host_toggle_fullscreen(P.H); if (P.game_on) open_menu(); else open_home_menu(); return;
     case A_EXIT_SAVED:   /* leaving after a successful save to a slot: the game's own cartridge save is written as at every exit */
-        P.exit_pending = A_EXIT_SAVED; if (sram_flush(1) < 0) { open_cart_failed(1, P.saved_slot); return; } if (io_async()) { wait_begin(W_EXIT, A_EXIT_SAVED, "Saving the Game\xE2\x80\x99s Own Save\xE2\x80\xA6"); return; } stop_game("saved_slot"); leave_game(); return;
+        P.exit_pending = A_EXIT_SAVED; if (sram_flush(1) < 0) { open_cart_failed(1, P.saved_slot); return; } if (io_async()) { wait_begin(W_EXIT, A_EXIT_SAVED, TT("saving_cart")); return; } stop_game("saved_slot"); leave_game(); return;
     case A_RETRY: act(P.exit_pending ? P.exit_pending : A_EXIT_NOSAVE); return;
     case A_RETRY_SLOT: P.pending_load = 0; P.slot_mode = 1; act(A_YES); return;
-    case A_EXIT_NOSAVE: P.exit_pending = A_EXIT_NOSAVE; if (sram_flush(1) < 0) { open_cart_failed(1, 0); return; } if (io_async()) { wait_begin(W_EXIT, A_EXIT_NOSAVE, "Saving the Game\xE2\x80\x99s Own Save\xE2\x80\xA6"); return; } stop_game("not_saved"); leave_game(); return;
+    case A_EXIT_NOSAVE: P.exit_pending = A_EXIT_NOSAVE; if (sram_flush(1) < 0) { open_cart_failed(1, 0); return; } if (io_async()) { wait_begin(W_EXIT, A_EXIT_NOSAVE, TT("saving_cart")); return; } stop_game("not_saved"); leave_game(); return;
     case A_EXIT_ANYWAY: stop_game(P.exit_pending == A_EXIT_SAVED ? "saved_slot_without_cartridge_save" : "not_saved_without_cartridge_save"); leave_game(); return;
     case A_CART_RETRY: if (sram_flush(1) < 0) { open_cart_failed(0, 0); return; }
-        if (io_async()) { wait_begin(W_CART, 0, "Saving the Game\xE2\x80\x99s Own Save\xE2\x80\xA6"); return; }   /* said written only once the store answered */
-        show_message("Cartridge Save Written", "The game's cartridge save is up to date.", ST_PLAY); return;
+        if (io_async()) { wait_begin(W_CART, 0, TT("saving_cart")); return; }   /* said written only once the store answered */
+        show_message(TT("cart_written_title"), TT("cart_written"), ST_PLAY); return;
     case A_CART_PLAY: host_trace(P.H, "{\"ev\":\"cart_play_without\"}"); start_choice(); return;
     case A_CART_PROMPT: open_cart_refused(); return;
     case A_START_CHOICE: start_choice(); return;
     case A_CART_CLOSE: stop_game("closed_unusable_cartridge_save"); leave_game(); return;
     case A_CART_ASIDE: { char nm[160];
-        if (gp_sram_set_aside(&P.L, nm, sizeof nm, why, sizeof why)) { m_begin("The File Was Not Set Aside", why); m_add("OK", "", A_CART_PROMPT, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
+        if (gp_sram_set_aside(&P.L, nm, sizeof nm, why, sizeof why)) { m_begin(TT("cart_not_set_aside_title"), why); m_add(TT("ok"), "", A_CART_PROMPT, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
         P.cart_refused = 0; char e[200]; json_escape(nm, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_set_aside\",\"name\":%s}", e);
-        char t[400]; snprintf(t, sizeof t, "The unusable file is kept in this game's save folder as %s. A new cartridge save starts now.", nm);
-        m_begin("Cartridge Save Set Aside", t); m_add("OK", "", A_START_CHOICE, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
+        char t[400]; tfill(t, sizeof t, TT("cart_set_aside_text"), 1, "file", nm);
+        m_begin(TT("cart_set_aside_title"), t); m_add(TT("ok"), "", A_START_CHOICE, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
     case A_BACK:
         if (P.st == ST_PICK) { open_pads(); return; }
         if (P.st == ST_PADS && P.pads_from_settings && !P.game_on) { P.pads_from_settings = 0; open_hset(); return; }   /* opened from HOME Settings */
@@ -946,7 +971,7 @@ static void act(int a) {
     case A_CLOSE_HOME:
 #if defined(CCS_CONSOLE)
         {   /* the console: leaving its HOME ends the session there (the RAM test restarts the console): asked first */
-            m_begin(P.c.leave_title[0] ? P.c.leave_title : "Leave the HOME?", P.c.leave_text); m_add(leave_label(), "", A_LEAVE_YES, 1); m_add("Keep Browsing", "", A_KEEP_BROWSING, 1); m_focus(A_KEEP_BROWSING); go(ST_HOMEMENU); return; }
+            m_begin(P.c.leave_title[0] ? P.c.leave_title : TT("leave_title_console"), P.c.leave_text); m_add(leave_label(), "", A_LEAVE_YES, 1); m_add(TT("keep_browsing"), "", A_KEEP_BROWSING, 1); m_focus(A_KEEP_BROWSING); go(ST_HOMEMENU); return; }
     case A_LEAVE_YES: host_trace(P.H, "{\"ev\":\"leave_home\"}"); go(ST_QUIT); return;
 #endif
         if (host_embedded(P.H)) host_send(P.H, "close-preview"); go(ST_QUIT); return;   /* embedded: the Preview closes with it */
@@ -959,18 +984,18 @@ static void act(int a) {
     case A_YES: {
         int s = P.pending_slot; const char *n = slot_n(s); char t[400], ti[64], w[48];
         if (P.pending_load) {   /* an explicit load: only the running game's moment changes; no file is written but the last-used note */
-            if (load_state(n, why, sizeof why)) { size_t L = strlen(why); snprintf(why + L, sizeof why - L, " Nothing was changed."); show_message("The Slot Was Not Loaded", why, P.slots_from_start ? ST_START : ST_MENU); return; }
+            if (load_state(n, why, sizeof why)) { char w2[400]; tjoin(w2, sizeof w2, why, TT("nothing_was_changed")); show_message(TT("slot_not_loaded_title"), w2, P.slots_from_start ? ST_START : ST_MENU); return; }
             if (gp_last_write(&P.L, s, "load")) host_trace(P.H, "{\"ev\":\"last_used_not_noted\",\"slot\":%d}", s);
             go(ST_PLAY); host_audio_pause(P.H, 0); return; }
         if (P.slot_mode == 2) {   /* the earlier automatic save, copied into the chosen slot; the earlier file stays */
-            if (gp_legacy_copy(&P.L, s, why, sizeof why)) { host_trace(P.H, "{\"ev\":\"legacy_copy_failed\",\"slot\":%d}", s); show_message("The Earlier Save Was Not Copied", why, ST_START); return; }
-            host_trace(P.H, "{\"ev\":\"legacy_copied\",\"slot\":%d}", s); snprintf(ti, sizeof ti, "Copied to Slot %d", s);
-            snprintf(t, sizeof t, "Slot %d now holds the earlier automatic save. The earlier file is kept as it was. Choose Load a Save Slot to play it.", s); show_message(ti, t, ST_START); return; }
+            if (gp_legacy_copy(&P.L, s, why, sizeof why)) { host_trace(P.H, "{\"ev\":\"legacy_copy_failed\",\"slot\":%d}", s); show_message(TT("legacy_not_copied_title"), why, ST_START); return; }
+            host_trace(P.H, "{\"ev\":\"legacy_copied\",\"slot\":%d}", s); tfill(ti, sizeof ti, TT("legacy_copied_title"), 1, "slot", dig(s));
+            tfill(t, sizeof t, TT("legacy_copied_text"), 1, "slot", dig(s)); show_message(ti, t, ST_START); return; }
         if (save_state(n, why, sizeof why)) { slot_save_failed(s, why); return; }   /* failed: the slot is as it was; nothing leaves */
         P.saved_slot = s; int noted = gp_last_write(&P.L, s, "save") == 0; (void)t; (void)w;
         if (!noted) host_trace(P.H, "{\"ev\":\"last_used_not_noted\",\"slot\":%d}", s);
         P.pending_load = noted ? 0 : 2;   /* slot_saved says when the last-used note could not be written */
-        if (io_async()) { snprintf(ti, sizeof ti, "Saving to Slot %d\xE2\x80\xA6", s); wait_begin(W_SLOT, s, ti); return; }
+        if (io_async()) { tfill(ti, sizeof ti, TT("saving_slot"), 1, "slot", dig(s)); wait_begin(W_SLOT, s, ti); return; }
         slot_saved(s); return; }
     case A_NO: if (P.st == ST_CONFIRM && P.confirm_act == A_GSET_RESET_YES) { P.confirm_act = 0; P.st = ST_MENU; open_gset(); return; } open_slots(P.slot_mode); return;
     case A_GSET: if (P.cur) gset_begin(P.cur, P.st == ST_START ? GS_FROM_START : GS_FROM_GAME); return;
@@ -984,22 +1009,22 @@ static void act(int a) {
     case A_GSET_SAVE: {
         gp_game *g = P.gs_game; if (!g) { gs_back_to_caller(); return; }
         if (gp_prefs_save(P.c.gset, g->sha, g->title, g->version, &P.gs_draft)) {
-            host_trace(P.H, "{\"ev\":\"game_settings_save_failed\"}"); m_begin("Game Settings Were Not Saved", "They could not be written on " TX_HERE " (the disk may be full or read-only). The earlier settings are unchanged.");
-            m_add("Try Again", "", A_GSET_SAVE, 1); m_add("Back to Game Settings", "Your changes are kept here", A_GSET_FIELD + 14, 1); m_add("Discard Changes", "", A_GSET_CANCEL, 1); m_focus(A_GSET_FIELD + 14); P.msg_back_st = -1; go(ST_MESSAGE); return; }
-        if (io_async()) { wait_begin(W_GSET, 0, "Saving Game Settings\xE2\x80\xA6"); return; }
+            host_trace(P.H, "{\"ev\":\"game_settings_save_failed\"}"); m_begin(TT("gset_not_saved_title"), TXK("gset_not_written"));
+            m_add(TT("try_again"), "", A_GSET_SAVE, 1); m_add(TT("back_to_game_settings"), TT("changes_kept_here"), A_GSET_FIELD + 14, 1); m_add(TT("discard_changes"), "", A_GSET_CANCEL, 1); m_focus(A_GSET_FIELD + 14); P.msg_back_st = -1; go(ST_MESSAGE); return; }
+        if (io_async()) { wait_begin(W_GSET, 0, TT("saving_gset")); return; }
         host_trace(P.H, "{\"ev\":\"game_settings_saved\"}"); if (P.game_on && P.cur && !strcmp(P.cur->sha, g->sha)) apply_prefs(); gs_back_to_caller(); return; }
-    case A_GSET_RESET: { char t[400]; snprintf(t, sizeof t, "Every choice for %s goes back to Use Default. Saved games, save slots and the cartridge save are kept.", P.gs_game ? P.gs_game->title : "this game");
-        m_begin("Reset Settings for This Game?", t); m_add("Reset Settings", "", A_GSET_RESET_YES, 1); m_add("Cancel", "", A_NO, 1); m_focus(A_NO); P.confirm_act = A_GSET_RESET_YES; go(ST_CONFIRM); return; }
+    case A_GSET_RESET: { char t[400]; if (P.gs_game) tfill(t, sizeof t, TT("reset_text"), 1, "title", P.gs_game->title); else ccs_l10n_copy(t, sizeof t, TT("reset_text_untitled"));
+        m_begin(TT("reset_title"), t); m_add(TT("reset_settings"), "", A_GSET_RESET_YES, 1); m_add(TT("cancel"), "", A_NO, 1); m_focus(A_NO); P.confirm_act = A_GSET_RESET_YES; go(ST_CONFIRM); return; }
     case A_GSET_RESET_YES: { P.confirm_act = 0; gp_prefs_none(&P.gs_draft); act(A_GSET_SAVE); return; }
     case A_GDEF_SAVE:
-        if (gp_defaults_save(P.c.gset, &P.gd_draft)) { host_trace(P.H, "{\"ev\":\"defaults_save_failed\"}"); show_message("The Defaults Were Not Saved", "They could not be written on " TX_HERE ". The earlier defaults are unchanged.", ST_HSET); return; }
-        if (io_async()) { wait_begin(W_GDEF, 0, "Saving the Defaults\xE2\x80\xA6"); return; }
+        if (gp_defaults_save(P.c.gset, &P.gd_draft)) { host_trace(P.H, "{\"ev\":\"defaults_save_failed\"}"); show_message(TT("defaults_not_saved_title"), TXK("defaults_not_written"), ST_HSET); return; }
+        if (io_async()) { wait_begin(W_GDEF, 0, TT("saving_defaults")); return; }
         host_trace(P.H, "{\"ev\":\"defaults_saved\"}"); open_hset(); return;
     case A_GDEF_BUILTIN: gp_defaults_builtin(&P.gd_draft); open_gdef(); return;
     case A_GDEF_CANCEL: open_hset(); return;
     case A_HSET_MUSIC: { MU.on = !MU.on; MU.source = 1; int r = mu_pref_save(); MU.session = r != 0; mu_offer(); host_trace(P.H, "{\"ev\":\"home_music\",\"on\":%s,\"saved\":%s}", MU.on ? "true" : "false", r ? "false" : "true");
         mu_trace("music_choice"); mu_tick();   /* the Studio's Preview shows the choice made here (its music button and note) */
-        if (r) { m_begin("HOME Music Was Not Saved", "It stays as you chose until this window closes, but it could not be saved on " TX_HERE "."); m_add("OK", "", A_HSET, 1); go(ST_MESSAGE); return; }
+        if (r) { m_begin(TT("music_not_saved_title"), TXK("music_not_saved")); m_add(TT("ok"), "", A_HSET, 1); go(ST_MESSAGE); return; }
         open_hset(); m_focus(A_HSET_MUSIC); return; }
     default:
         if (a >= A_PICK_DEV && a < A_PICK_DEV + PICK_MAX) { host_pad_choose(P.H, P.pick_player, a - A_PICK_DEV); P.settle_next = 1; open_pads(); return; }
@@ -1008,13 +1033,13 @@ static void act(int a) {
             int s = a - A_SLOT1 + 1; gp_state_info i; gp_state_info_read(&P.L, slot_n(s), &i); P.pending_slot = s; char t[500], ti[64], yes[48], w[96], nm[120]; saved_at(&i, w, sizeof w); slot_named(s, nm, sizeof nm);
             if (P.slot_mode == 3) { open_name(s, 0); return; }   /* Name a Slot */
             if (P.slot_mode) { P.pending_load = 0; if (i.st == GS_EMPTY) { act(A_YES); return; }   /* saving over (or copying over) a slot asks first */
-                if (P.slot_mode == 2) { snprintf(ti, sizeof ti, "Copy Over Slot %d?", s); snprintf(t, sizeof t, "%s holds a save, %s. Copying replaces it with the earlier automatic save; the other slots are not changed.", nm, w); snprintf(yes, sizeof yes, "Copy Over Slot %d", s); }
-                else { snprintf(ti, sizeof ti, "Save Over Slot %d?", s); snprintf(t, sizeof t, "%s holds a save, %s. Saving replaces it with this moment; the other slots are not changed.", nm, w); snprintf(yes, sizeof yes, "Save Over Slot %d", s); }
-                m_begin(ti, t); m_add(yes, "", A_YES, 1); m_add("Cancel", "Slot unchanged", A_NO, 1); m_focus(A_NO); go(ST_CONFIRM); return; }
+                if (P.slot_mode == 2) { tfill(ti, sizeof ti, TT("copy_over_title"), 1, "slot", dig(s)); tfill(t, sizeof t, TT("copy_over_text"), 2, "slot", nm, "time", w); tfill(yes, sizeof yes, TT("copy_over_yes"), 1, "slot", dig(s)); }
+                else { tfill(ti, sizeof ti, TT("save_over_title"), 1, "slot", dig(s)); tfill(t, sizeof t, TT("save_over_text"), 2, "slot", nm, "time", w); tfill(yes, sizeof yes, TT("save_over_yes"), 1, "slot", dig(s)); }
+                m_begin(ti, t); m_add(yes, "", A_YES, 1); m_add(TT("cancel"), TT("slot_unchanged"), A_NO, 1); m_focus(A_NO); go(ST_CONFIRM); return; }
             P.pending_load = 1;
             if (P.slots_from_start || !P.game_on) { act(A_YES); return; }   /* chosen from the start choices: nothing has been played yet */
-            snprintf(ti, sizeof ti, "Load Slot %d?", s); snprintf(t, sizeof t, "The game goes back to the moment in %s, %s. What you played since your last save is lost unless you save it to a slot first.", nm, w); snprintf(yes, sizeof yes, "Load Slot %d", s);
-            m_begin(ti, t); m_add(yes, "", A_YES, 1); m_add("Cancel", "", A_NO, 1); m_focus(A_NO); go(ST_CONFIRM); return; }
+            tfill(ti, sizeof ti, TT("load_slot_title"), 1, "slot", dig(s)); tfill(t, sizeof t, TT("load_slot_text"), 2, "slot", nm, "time", w); tfill(yes, sizeof yes, TT("load_slot_yes"), 1, "slot", dig(s));
+            m_begin(ti, t); m_add(yes, "", A_YES, 1); m_add(TT("cancel"), "", A_NO, 1); m_focus(A_NO); go(ST_CONFIRM); return; }
     } }
 
 /* ---------------- input ---------------- */
@@ -1130,7 +1155,7 @@ int gp_open(const char *session_path, const host_config *hc_in) {
     if (P.c.saves_remote && gp_remote_on(P.c.saves)) { fprintf(stderr, "ccs-player: this session's saved games are the app's own, and this program cannot reach them\n"); return 2; }
     gp_settings_default(&P.s); if (P.c.settings[0]) gp_settings_load(&P.s, P.c.settings); if (P.c.display[0]) gp_settings_load(&P.s, P.c.display);
     gp_defaults_builtin(&P.gdef); gp_prefs_none(&P.gpref); gp_resolve(&P.gdef, &P.gpref, &P.s, &P.eff);
-    host_config hc = *hc_in; hc.session_path = session_path; hc.settings_path = P.c.settings; hc.display_path = P.c.display; hc.studio_pid = P.c.studio_pid; if (P.c.embed[0]) hc.embed_pipe = P.c.embed; if (!hc.title) hc.title = home_mode() ? "Classic Cart Studio · HOME" : "Classic Cart Studio";
+    host_config hc = *hc_in; hc.session_path = session_path; hc.settings_path = P.c.settings; hc.display_path = P.c.display; hc.studio_pid = P.c.studio_pid; if (P.c.embed[0]) hc.embed_pipe = P.c.embed; if (!hc.title) hc.title = home_mode() ? TT("window_title_home") : "Classic Cart Studio";
     P.H = host_open(&hc, &P.s, why, sizeof why); if (!P.H) { snprintf(P.err, sizeof P.err, "%s", why); write_result("error"); fprintf(stderr, "ccs-player: %s\n", why); return 3; }
     ccs_scale = host_canvas_scale(); fb_init(&P.fb, CCS_FB_W * ccs_scale, CCS_FB_H * ccs_scale); host_trace(P.H, "{\"ev\":\"canvas\",\"w\":%d,\"h\":%d,\"scale\":%d}", P.fb.w, P.fb.h, ccs_scale);
     P.fonts_ok = fonts_load(); if (!P.fonts_ok) host_trace(P.H, "{\"ev\":\"fonts_missing\"}");
@@ -1138,12 +1163,12 @@ int gp_open(const char *session_path, const host_config *hc_in) {
     host_poll(P.H, &P.pad, &(host_events){ 0 }); settle();   /* whatever is held when the player opens counts only after release */
     if (home_mode()) {
         char err[300]; P.hm = home_load3(P.c.pack, P.c.state[0] ? P.c.state : NULL, P.c.design_root[0] ? P.c.design_root : NULL, NULL, home_trace, err, sizeof err);
-        if (!P.hm) { snprintf(P.err, sizeof P.err, "The HOME could not be loaded: %s", err); write_result("error"); host_close(P.H); return 4; }
+        if (!P.hm) { tfill(P.err, sizeof P.err, TT("home_not_loaded"), 1, "reason", err); write_result("error"); host_close(P.H); return 4; }
         home_set_launch(P.hm, on_launch, NULL); home_set_settings(P.hm, on_settings, NULL); home_set_game_settings(P.hm, on_game_settings, NULL); home_set_cover_budget(P.hm, home_covers()); P.st = ST_HOME; mu_open(); mu_offer();
         if (P.c.select[0]) for (int i = 0; i < P.c.ng; i++) if (!strcmp(P.c.g[i].id, P.c.select)) { home_select(P.hm, i); break; }
     } else {
         gp_game *g = game_by_id(P.c.direct);
-        if (!g || !launch_game(g, why, sizeof why)) { snprintf(P.err, sizeof P.err, "%s", g ? why : "The game is not in the session."); m_begin("This Game Cannot Start", P.err); m_add("Close", "", A_OK, 1); P.msg_back_st = ST_QUIT; go(ST_MESSAGE); }
+        if (!g || !launch_game(g, why, sizeof why)) { if (g) snprintf(P.err, sizeof P.err, "%s", why); else ccs_l10n_copy(P.err, sizeof P.err, TT("game_not_in_session")); m_begin(TT("cannot_start_title"), P.err); m_add(TT("close"), "", A_OK, 1); P.msg_back_st = ST_QUIT; go(ST_MESSAGE); }
     }
     g_next = host_now(P.H); return 0; }
 /* one pass: the window, input, the state; 1 while the session runs, 0 once it ended */
@@ -1174,7 +1199,7 @@ int gp_step(void) {
         if (P.game_on) { int cr = sram_flush(1);
             if (!cr && P.c.saves_remote) {   /* remote saves: the cartridge save counts as written only once the app's model stored it */
                 uint64_t t0 = gp_remote_clock(); while (gp_io_pending() && gp_remote_clock() - t0 < 8000) gp_remote_wait();
-                char fw[300]; if (gp_io_pending()) { cr = -1; snprintf(fw, sizeof fw, "Classic Cart Studio did not confirm that it stored it."); } else if (!gp_io_failed(fw, sizeof fw)) fw[0] = 0; else cr = -1;
+                char fw[300]; if (gp_io_pending()) { cr = -1; ccs_l10n_copy(fw, sizeof fw, TT("studio_not_confirmed")); } else if (!gp_io_failed(fw, sizeof fw)) fw[0] = 0; else cr = -1;
                 if (cr < 0) { P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", fw); } }
             if (cr < 0 && ev.studio_exit == 1) { char e2[400], l[600]; json_escape(P.cart_fail_why, e2, sizeof e2); snprintf(l, sizeof l, "exit-failed %s", e2); host_send(P.H, l); XA.studio = 1; open_cart_failed(1, P.saved_slot); }
             else { stop_game(cr < 0 ? "studio_closed_without_cartridge_save" : "studio_closed"); go(ST_QUIT); } }
@@ -1190,20 +1215,20 @@ int gp_step(void) {
         ev.close_requested = ev.preview_close = 0;
         if (!P.game_on) { if (back) { host_popout(P.H, 0); if (P.st == ST_HOMEMENU || P.st == ST_HSET) go(ST_HOME); } else { if (pop) host_popout(P.H, 0); go(ST_QUIT); } }
         else { if (back) XA.popin = 1; else { if (pop) host_popout(P.H, 0); XA.quit = 1; }   /* a game is open: its own choices first (Keep Playing cancels); the Preview's Close asks in the Preview */
-            if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_START) act(A_BACK); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel("Nothing was changed."); } }
+            if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_START) act(A_BACK); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel(TT("nothing_was_changed")); } }
     if (ev.close_requested) {
         host_trace(P.H, "{\"ev\":\"close_requested\",\"state\":%d}", P.st);
-        if (P.st == ST_HOME) { m_begin("Close the HOME?", "You return to Classic Cart Studio."); m_add("Close and Return to Studio", "", A_CLOSE_HOME, 1); m_add("Keep Browsing", "", A_KEEP_BROWSING, 1); m_focus(A_KEEP_BROWSING); go(ST_HOMEMENU); }
+        if (P.st == ST_HOME) { m_begin(TT("close_home_title"), TT("close_home_text")); m_add(TT("leave_pc"), "", A_CLOSE_HOME, 1); m_add(TT("keep_browsing"), "", A_KEEP_BROWSING, 1); m_focus(A_KEEP_BROWSING); go(ST_HOMEMENU); }
         else if (P.st == ST_PLAY) open_menu();
         else if (!P.game_on && P.st == ST_MESSAGE) go(ST_QUIT);
         else if (P.st == ST_MESSAGE && P.focus_modal) open_menu();
         else if (P.st == ST_START) act(A_BACK);
-        else if (P.st == ST_LEARN) learn_cancel("Nothing was changed.");
+        else if (P.st == ST_LEARN) learn_cancel(TT("nothing_was_changed"));
         else if (P.st == ST_PREP || (P.st == ST_MESSAGE && PR.asked)) go(ST_QUIT);   /* closed while the game's saved games were opening: no game started */
     }
     if (ev.menu_key && P.st == ST_NAME) { name_key(NK_CANCEL); ev.menu_key = 0; }
     if (ev.close_requested && P.st == ST_NAME) name_key(NK_CANCEL);
-    if (ev.menu_key) { if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_HOME) open_home_menu(); else if (P.st == ST_MENU) act(A_KEEP); else if (P.st == ST_MORE) act(A_MORE_BACK); else if (P.st == ST_GSET || P.st == ST_HSET || P.st == ST_GDEF) menu_back(); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel("Nothing was changed."); }
+    if (ev.menu_key) { if (P.st == ST_PLAY) open_menu(); else if (P.st == ST_HOME) open_home_menu(); else if (P.st == ST_MENU) act(A_KEEP); else if (P.st == ST_MORE) act(A_MORE_BACK); else if (P.st == ST_GSET || P.st == ST_HSET || P.st == ST_GDEF) menu_back(); else if (P.st == ST_MESSAGE && P.focus_modal) open_menu(); else if (P.st == ST_LEARN) learn_cancel(TT("nothing_was_changed")); }
     mu_badge(); mu_tick();   /* HOME Music: the badge's choice, then plays, pauses or goes on, as the HOME's state says */
     if (P.st == ST_QUIT) return 0;
     switch (P.st) {
@@ -1279,6 +1304,7 @@ int gp_close(void) {
     if (MU.mp3) { gp_mp3_close(MU.mp3); MU.mp3 = NULL; } free(MU.mp3buf); MU.mp3buf = NULL;
 #endif
     host_return_focus(P.H); if (P.hm) home_free(P.hm); host_close(P.H); fb_free(&P.fb); (void)quit_kind;
+    { font *f[4] = { &P.f_lab, &P.f_title, &P.f_item, &P.f_sub }; for (int i = 0; i < 4; i++) font_use_pages(f[i], NULL); font_pages_close(P.pages); P.pages = NULL; }   /* the menu fonts' pages end with the session */
     return 0; }
 /* for a host that paces the steps itself: what the session shows now (GPV_*: a game playing, SELECT + START held, a menu or message, the HOME) */
 int gp_view(void) { return P.st == ST_PLAY ? (P.holding ? GPV_HOLD : GPV_PLAY) : P.st == ST_HOME ? GPV_HOME : P.st == ST_QUIT ? GPV_ENDED : GPV_MENU; }

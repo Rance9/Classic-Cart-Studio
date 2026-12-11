@@ -24,7 +24,10 @@ colls = open(os.path.join(HERE, "studio", "collections.js"), encoding="utf-8").r
 def fn(src, name):   # one top-level function of the page script, by its name, up to the next top-level line
     i = src.index("function " + name + "(")
     j = re.search(r"\n(function |const |let |var |\$\(|//)", src[i + 1:]); return src[i:i + 1 + j.start()] if j else src[i:]
-JS = "\n".join(fn(page, n) for n in ("needsHardware", "gameLabel", "exportWarnings", "exportWarningsHtml", "exportWarningsAny", "ccsAskHtml", "confirmExportWarnings"))
+def block(t):   # a script's messages (the block tools/l10n/generate.py writes between its markers): the code cut from it reads them
+    a, b = t.find("/* ccs-l10n:begin */"), t.find("/* ccs-l10n:end */"); return t[a:b] if 0 <= a < b else ""
+msgs = open(os.path.join(HERE, "studio", "page-messages.js"), encoding="utf-8").read()   # the page script's messages
+JS = "\n".join([block(msgs), block(studio)] + [fn(page, n) for n in ("needsHardware", "gameLabel", "exportWarnings", "exportWarningsHtml", "exportWarningsAny", "ccsAskHtml", "confirmExportWarnings")])
 # the Included Games' records as the page gets them (build_html._included_covers over the real site-data/included/index.json), and the page's
 # own personal-game row (studio.js perRow) that a kept Included Game becomes
 sys.path.insert(0, HERE); import build_html as BH
@@ -32,7 +35,7 @@ INDEX = os.path.join(HERE, "..", "..", "site-data", "included", "index.json")
 with open(INDEX, encoding="utf-8") as f: INCL = json.load(f)["games"]
 JS += "\nconst INCL_COVERS=" + BH._included_covers(INDEX) + ";\n" + re.search(r"^const INCL_INPUT_KEYS=.*$", studio, re.M).group(0) + "\n" + "\n".join(fn(studio, n) for n in ("prT", "prN", "inclInput", "perRow"))
 HARNESS = r"""
-const JS=process.argv[1]; const vm=require('vm');
+const JS=require('fs').readFileSync(0,'utf8'); const vm=require('vm');   // the page's code comes on stdin (with its messages it is too long for a command line)
 const els={}; const obsList=[];
 function mkEl(id){ const cls=new Set(); const e={id, innerHTML:'', textContent:'', onclick:null, classList:{add(c){ cls.add(c); obsList.forEach(o=>o.t===e&&o.f()); }, remove(c){ cls.delete(c); obsList.forEach(o=>o.t===e&&o.f()); }, contains(c){ return cls.has(c); }}}; return e; }
 const $=id=>els[id]||(els[id]=mkEl(id));
@@ -68,7 +71,7 @@ const INCL=JSON.parse(process.argv[2]);
 """
 node = shutil.which("node")
 if not node: print("SKIPPED: node is not installed (not a pass)"); sys.exit(2)
-r = subprocess.run([node, "-e", HARNESS, JS, json.dumps(INCL)], capture_output=True, text=True, encoding="utf-8", timeout=120)
+r = subprocess.run([node, "-e", HARNESS, "stdin", json.dumps(INCL)], input=JS, capture_output=True, text=True, encoding="utf-8", timeout=120)
 out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr[-800:]}
 ok("harness_ran", "error" not in out, out.get("error"))
 if "error" not in out:
@@ -102,7 +105,9 @@ ok("check_step_asks_in_the_ccs_dialog", "await confirmExportWarnings()" in check
 ok("check_step_one_check_at_a_time", "if(INST.checking) return;" in check and "tok!==INST.checkTok" in check)
 ok("check_step_shows_its_wait", "id=\"hkChecking\"" in check and "setInterval" in check)
 ok("check_step_follows_this_computers_checks", "checkEnvFollow(can, cf)" in check and "function checkEnvFollow" in studio)
-ok("a_failed_check_says_what_failed", "The collection could not be checked." in check and "Check Again" in check)
+sys.path.insert(0, os.path.join(HERE, "..", "l10n")); import l10n as L10N   # the page's words are keyed messages (locales/contract)
+said = lambda key, en: f"CCSL10N.t('{key}'" in check and en in L10N.T(key)
+ok("a_failed_check_says_what_failed", said("studio.studio_studio2.could_not_check", "The collection could not be checked.") and said("studio.studio_studio2.check_again", "Check Again"))
 hw = re.search(r"const HK_WAITS=/(.*)/;", connect).group(1)
 ok("the_check_is_a_long_wait", "|preview|" in hw, hw[:200])
 ok("saves_await_the_dialog", "await confirmExportWarnings()" in colls and "$('export').onclick=async()=>{ if(!(await confirmExportWarnings()))" in studio and "$('export').onclick=async()=>{ if(!(await confirmExportWarnings()))" in page)

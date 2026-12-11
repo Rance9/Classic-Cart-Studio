@@ -114,7 +114,7 @@ try {
   await until(`document.body.innerText.includes('Saved Progress Was Not Exported')`, 10000, 'not exported');
   ok('export with the picker closed: "Saved Progress Was Not Exported", no place was chosen, nothing changed', await js(`document.body.innerText.includes('No place was chosen')`));
   await screenBtn('CLOSE'); await js('window.__shell.chooseImport=null, 1'); await screenBtn('Import Saved Progress');
-  await until(`document.body.innerText.includes('There is no exported file in this phone')`, 10000, 'no import');
+  await until(`document.body.innerText.includes('No exported file was chosen. Choose Import again and select a file exported from Saved Progress.')`, 10000, 'no import');
   ok('import with the picker closed: nothing listed, nothing changed', true); await screenBtn('BACK');
   await js(`window.__shell.chooseImport={name:'Saved progress.zip', b64:window.__shell.exported}, 1`); await screenBtn('Import Saved Progress');
   await until(`[...document.querySelectorAll('.cpui .cpui-btn')].some(b=>b.textContent.startsWith('Saved progress.zip'))`, 10000, 'the chosen file offered');

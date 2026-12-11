@@ -32,7 +32,7 @@ namespace CcsBackup.Device
         public readonly string Folder;
         readonly Dictionary<string, string> last = new Dictionary<string, string>();
         volatile bool online = true;
-        public SimulatedConsole(string folder) { Folder = Path.GetFullPath(folder); if (!File.Exists(Path.Combine(Folder, "console.json"))) throw new ConsoleRefusedException("no-console", "This folder is not a simulated console."); }
+        public SimulatedConsole(string folder) { Folder = Path.GetFullPath(folder); if (!File.Exists(Path.Combine(Folder, "console.json"))) throw new ConsoleRefusedException("no-console", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_folder_is_not_a_simulated")); }
         public string Kind => "simulated";
         public bool IsOnline => online;
         public void Disconnect() { online = false; }
@@ -54,7 +54,7 @@ namespace CcsBackup.Device
 
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
-            if (!online) throw new ShellLostException("the simulated console is disconnected");
+            if (!online) throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.simulated_console.simulated_console_is_disconnected"));
             if (command.StartsWith("/ccs/bin/ccsfiles ", StringComparison.Ordinal))
             { var sp = Session()?.S("profile") ?? "none"; if (sp != "files") { Err(stderr, "ccsfiles: this image cannot change files"); return 13; } return FilesVerb(Tokens(command).Skip(1).ToArray(), stdin, stdout); }
             var parts = command.Split(' ');
@@ -147,7 +147,7 @@ namespace CcsBackup.Device
                     if (faulty && after >= 0 && n + got > after)
                     {
                         int keep = (int)(after - n);
-                        if (mode == "disconnect") { if (send && keep > 0) stdout.Write(buf, 0, keep); online = false; throw new ShellLostException("the simulated console was disconnected during " + t); }
+                        if (mode == "disconnect") { if (send && keep > 0) stdout.Write(buf, 0, keep); online = false; throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.simulated_console.simulated_console_was_disconnected_during", "during", t)); }
                         if (mode == "short") { got = keep; md5.TransformBlock(buf, 0, got, null, 0); if (send && got > 0) stdout.Write(buf, 0, got); n += got; src = 1; break; }
                         if (mode == "corrupt") { var copy = (byte[])buf.Clone(); copy[keep] ^= 0x5A; md5.TransformBlock(buf, 0, got, null, 0); if (send) stdout.Write(copy, 0, got); n += got; faulty = false; continue; }
                         if (mode == "hang") { if (send && keep > 0) stdout.Write(buf, 0, keep); Thread.Sleep(ft.L("ms", 5000) > 60000 ? 60000 : (int)ft.L("ms", 5000)); faulty = false; }
@@ -324,7 +324,7 @@ namespace CcsBackup.Device
         public static string TestBoot(string folder, byte[] padded)
         {
             var f = Path.Combine(folder, "faults.json");
-            if (File.Exists(f) && Json.Parse(File.ReadAllText(f)).TryGetValue("test_boot_fail", out var tf) && tf is bool tb && tb) return "the transfer stopped (simulated USB error)";
+            if (File.Exists(f) && Json.Parse(File.ReadAllText(f)).TryGetValue("test_boot_fail", out var tf) && tf is bool tb && tb) return global::CcsBackup.L10n.Msg.T("workbench.simulated_console.transfer_stopped_simulated_usb_error");
             Restart(folder);
             string sh; using (var h = SHA256.Create()) sh = Hex.Of(h.ComputeHash(padded));
             File.WriteAllBytes(Path.Combine(folder, "ram-test-boot.bin"), padded);
@@ -984,7 +984,7 @@ namespace CcsBackup.Device
         /// (boot0, boot1, boot2, boot2-68, nand, phy and the partitions; a missing partition is filled with a deterministic pattern).</summary>
         public static void Create(string folder, string hwid, IList<(string dev, string label, long bytes)> parts, IDictionary<string, Action<Stream>> files, int hakchiEntries = 0, string region = "EUR_USA", string oem = "release-v1.0.7-0-g4ea4041", string board = "dp-nes", string nandinfo = Support.NandInfo)
         {
-            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) throw new IOException("the simulated console folder must be new");
+            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.simulated_console.simulated_console_folder_must_be_new"));
             Directory.CreateDirectory(Path.Combine(folder, "dev"));
             var table = "mbr:mbr:32 " + string.Join(" ", parts.Select(p => p.dev + ":" + p.label + ":" + (p.bytes / 512).ToString(CultureInfo.InvariantCulture)));
             File.WriteAllText(Path.Combine(folder, "console.json"), Json.Write(new JObj { { "hwid", hwid }, { "board", board }, { "region", region }, { "oem_version", oem }, { "nandinfo", nandinfo }, { "parttable", table }, { "active_hakchi_entries", hakchiEntries } }));

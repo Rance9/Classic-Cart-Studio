@@ -67,9 +67,9 @@ namespace ClassicCartStudio
         }
         public static bool IsPreview => Channel != "production";
         /// <summary>the version as people see it: "0.11.4 (Preview)", or "1.0.0" for a production release</summary>
-        public static string VersionLabel => Version + (IsPreview ? " (Preview)" : "");
+        public static string VersionLabel => IsPreview ? L10n.Msg.T("studio.app.version_preview", "version", Version) : Version;
         /// <summary>the main window's title (its own title bar and the taskbar): the running version, never another product's</summary>
-        public static string WindowTitle => "Classic Cart Studio — v" + VersionLabel;
+        public static string WindowTitle => L10n.Msg.T("studio.app.classic_cart_studio_v", "version_label", VersionLabel);
 
         // The production website. The github.io project URL is a legacy redirect, not a production dependency.
         public const string CanonicalOrigin = "https://classiccartstudio.com";
@@ -106,7 +106,7 @@ namespace ClassicCartStudio
         {
             foreach (var n in NamesNotRead)
                 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(n[0])))
-                    return "Classic Cart Studio does not read " + n[0] + ". Set " + n[1] + " instead. Nothing was started or changed.";
+                    return L10n.Msg.T("studio.app.classic_cart_studio_does_not_read_set_instead", "name_not_read", n[0], "name_to_set", n[1]);
             return null;
         }
         public static string AppDir => AppDomain.CurrentDomain.BaseDirectory;

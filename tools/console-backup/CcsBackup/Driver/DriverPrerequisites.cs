@@ -74,7 +74,7 @@ namespace CcsBackup.Driver
         public static Needs ForThisPc(ElevationState e) => Check(e, WindowsSystemDriverApi.NativeProblem(), RegistryPolicyReader.Instance);
 
         /// <summary>the plain words for a need's state, as the setup page shows them</summary>
-        public static string StateWords(NeedState s) => s == NeedState.Met ? "Met" : s == NeedState.Asked ? "Asked for during setup" : s == NeedState.MayStop ? "May stop the setup" : "Not met";
+        public static string StateWords(NeedState s) => s == NeedState.Met ? global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.met") : s == NeedState.Asked ? global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.asked_for_during_setup") : s == NeedState.MayStop ? global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.may_stop_the_setup") : global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.not_met");
 
         /// <summary>every need, read now; notNative: why this process cannot set up drivers (null when it can)</summary>
         public static Needs Check(ElevationState e, string notNative, IPolicyReader pol)
@@ -83,16 +83,16 @@ namespace CcsBackup.Driver
             void Add(string title, NeedState st, string text) => n.Items.Add(new Need { Title = title, State = st, Text = text });
             switch (e)
             {
-                case ElevationState.Elevated: Add("Administrator permission", NeedState.Met, "Workbench already has administrator permission, so Windows does not ask again."); break;
-                case ElevationState.StandardUser: Add("Administrator permission", NeedState.Asked, "Your Windows account is not an administrator: Windows asks for an administrator's name and password. Without them the setup does not run."); break;
-                case ElevationState.CanElevate: Add("Administrator permission", NeedState.Asked, "Windows asks you to confirm, once, in its permission prompt."); break;
-                default: Add("Administrator permission", NeedState.Asked, "Windows asks for administrator permission once."); break;
+                case ElevationState.Elevated: Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.administrator_permission"), NeedState.Met, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.workbench_already_has_administrator_permission_so")); break;
+                case ElevationState.StandardUser: Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.administrator_permission"), NeedState.Asked, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.your_windows_account_is_not_an")); break;
+                case ElevationState.CanElevate: Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.administrator_permission"), NeedState.Asked, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.windows_asks_you_to_confirm_once")); break;
+                default: Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.administrator_permission"), NeedState.Asked, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.windows_asks_for_administrator_permission_once")); break;
             }
-            if (notNative == null) Add("A copy of Workbench made for this PC", NeedState.Met, "This copy of Workbench is made for this PC's processor.");
-            else Add("A copy of Workbench made for this PC", NeedState.NotMet, "Windows sets up drivers only from a program made for the PC's own processor, and this copy of Workbench is " + notNative + ". Use the CCS Console Workbench download made for this PC (Arm64 for an Arm-based PC, x64 for others).");
-            Add("Device installation allowed", Devices(pol, out var dt), dt);
-            Add("Windows accepts the setup's certificate", Trust(pol, out var tt), tt);
-            Add("Driver signature enforcement and Secure Boot", NeedState.Met, "Not changed and not needed: the package holds no driver program of its own. Windows' own WinUSB driver, which Microsoft signs, does the work.");
+            if (notNative == null) Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.copy_of_workbench_made_for_this"), NeedState.Met, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.this_copy_of_workbench_is_made"));
+            else Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.copy_of_workbench_made_for_this"), NeedState.NotMet, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.windows_sets_up_drivers_only_from", "not_native", notNative));
+            Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.device_installation_allowed"), Devices(pol, out var dt), dt);
+            Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.windows_accepts_the_setup_s_certificate"), Trust(pol, out var tt), tt);
+            Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.driver_signature_enforcement_and_secure_boot"), NeedState.Met, global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.not_changed_and_not_needed_the"));
             return n;
         }
 
@@ -105,23 +105,23 @@ namespace CcsBackup.Driver
         static NeedState Devices(IPolicyReader p, out string text)
         {
             const string K = RestrictionsKey;
-            if (!p.KeyExists(K)) { text = "No Windows policy on this PC restricts setting up devices."; return NeedState.Met; }
+            if (!p.KeyExists(K)) { text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.no_windows_policy_on_this_pc"); return NeedState.Met; }
             bool admins = p.Dword(K, "AllowAdminInstall") == 1;
             var why = new List<string>();
-            if (p.Dword(K, "DenyAll") == 1) why.Add("it does not allow setting up any device");
-            if (p.Dword(K, "DenyDeviceIDs") == 1 && Listed(p.Strings(K + @"\DenyDeviceIDs"), PinnedDriver.HardwareId)) why.Add("it names the console's USB identity (" + PinnedDriver.HardwareId + ")");
+            if (p.Dword(K, "DenyAll") == 1) why.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.it_does_not_allow_setting_up"));
+            if (p.Dword(K, "DenyDeviceIDs") == 1 && Listed(p.Strings(K + @"\DenyDeviceIDs"), PinnedDriver.HardwareId)) why.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.it_names_the_console_s_usb", "hardware_id", PinnedDriver.HardwareId));
             if (p.Dword(K, "DenyDeviceClasses") == 1 && p.Strings(K + @"\DenyDeviceClasses").Any(x => string.Equals((x ?? "").Trim(), PackageClass, StringComparison.OrdinalIgnoreCase)))
-                why.Add("it names the class of USB devices Workbench's driver package belongs to");
-            if (p.Dword(K, "DenyRemovableDevices") == 1) why.Add("it does not allow setting up removable devices, and the console is one");
+                why.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.it_names_the_class_of_usb"));
+            if (p.Dword(K, "DenyRemovableDevices") == 1) why.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.it_does_not_allow_setting_up_removable_devices"));
             if (p.Dword(K, "DenyUnspecified") == 1 && !(p.Dword(K, "AllowDeviceIDs") == 1 && Listed(p.Strings(K + @"\AllowDeviceIDs"), PinnedDriver.HardwareId)))
-                why.Add("it allows only devices it names, and it does not name the console");
+                why.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.it_allows_only_devices_it_names"));
             if (why.Count > 0 && !admins)
             {
-                text = "A device installation policy set by whoever manages this PC stops this setup: " + string.Join("; ", why) + ". Workbench changes no policy. Someone who manages this PC can allow the console's USB identity " + PinnedDriver.HardwareId + ", or set up a driver for it that this PC allows.";
+                text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.device_installation_policy_set_by_whoever", "list", string.Join("; ", why), "hardware_id", PinnedDriver.HardwareId);
                 return NeedState.NotMet;
             }
-            if (why.Count > 0) { text = "A device installation policy on this PC would stop it (" + string.Join("; ", why) + "), but it lets administrators set up devices anyway. Windows may still refuse the console when it is connected; if it does, Workbench says what Windows reported."; return NeedState.MayStop; }
-            text = "This PC has device installation rules set by whoever manages it. None of them names the console, but Windows may still refuse the setup; if it does, Workbench says what Windows reported and changes nothing else.";
+            if (why.Count > 0) { text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.device_installation_policy_on_this_pc", "list", string.Join("; ", why)); return NeedState.MayStop; }
+            text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.this_pc_has_device_installation_rules");
             return NeedState.MayStop;
         }
 
@@ -129,15 +129,15 @@ namespace CcsBackup.Driver
         {
             if ((p.Dword(PublisherKey, "AuthenticodeFlags") ?? 0) == 2)
             {
-                text = "Not met: this PC lets only its organization's administrators decide which publishers Windows trusts (its Trusted Publisher management setting). Windows would not accept the certificate Workbench's setup makes for its driver package, so the setup is not offered. Workbench changes no trust setting. Someone who manages this PC can set up a driver for the console that this PC accepts.";
+                text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.not_met_this_pc_lets_only");
                 return NeedState.NotMet;
             }
             if (((p.Dword(RootsKey, "Flags") ?? 0) & 0x8) != 0)
             {
-                text = "This PC may trust only root certificates its organization's policy provides. The setup adds a certificate it makes for this PC; if Windows does not accept it, Workbench takes it back and says what Windows reported.";
+                text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.this_pc_may_trust_only_root");
                 return NeedState.MayStop;
             }
-            text = "The setup adds a certificate it makes for this PC to its Trusted Root Certification Authorities and Trusted Publishers lists, and Windows checks the package with it before setting it up. If Windows does not accept it, Workbench takes the certificate back and says what Windows reported.";
+            text = global::CcsBackup.L10n.Msg.T("workbench.driver_prerequisites.setup_adds_a_certificate_it_makes");
             return NeedState.Asked;
         }
     }

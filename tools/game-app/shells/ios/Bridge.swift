@@ -40,10 +40,10 @@ enum Bridge {
     }
     /// canonical base64 of at most max bytes (its length checked before decoding)
     static func decode(_ s: String, _ max: Int64, _ id: Int64, nonEmpty: Bool) throws -> Data {
-        guard s.utf8.count <= b64Max(max) else { throw Refused(why: "This save is larger than the player writes.", code: "bounds", id: id) }
+        guard s.utf8.count <= b64Max(max) else { throw Refused(why: NSLocalizedString("player.hosts_shared.save_too_large", comment: ""), code: "bounds", id: id) }
         guard s.utf8.count % 4 == 0, let d = Data(base64Encoded: s), d.base64EncodedString() == s else { throw malformed(id) }
-        guard Int64(d.count) <= max else { throw Refused(why: "This save is larger than the player writes.", code: "bounds", id: id) }
-        if nonEmpty && d.isEmpty { throw Refused(why: "There is nothing to export.", code: "bounds", id: id) }
+        guard Int64(d.count) <= max else { throw Refused(why: NSLocalizedString("player.hosts_shared.save_too_large", comment: ""), code: "bounds", id: id) }
+        if nonEmpty && d.isEmpty { throw Refused(why: NSLocalizedString("player.phone.nothing_to_export", comment: ""), code: "bounds", id: id) }
         return d
     }
 
@@ -59,19 +59,19 @@ final class Exchange {
     static func cleanName(_ shown: String?) -> String {
         var n = String((shown ?? "").unicodeScalars.filter { $0.value >= 0x20 && $0.value != 0x7f && $0 != "/" && $0 != "\\" }.prefix(116).map(Character.init)).trimmingCharacters(in: .whitespaces)
         if n.lowercased().hasSuffix(".zip") { n = String(n.dropLast(4)).trimmingCharacters(in: .whitespaces) }
-        return (n.isEmpty ? "Chosen file" : n) + ".zip"
+        return (n.isEmpty ? NSLocalizedString("player.hosts_shared.chosen_file_name", comment: "") : n) + ".zip"
     }
     func hold(_ shown: String?, _ d: Data) throws -> [String: Any] {
         lock.lock(); defer { lock.unlock() }
-        if d.isEmpty { throw Bridge.Refused(why: "That file is empty, so it is not saved progress. Nothing was imported.", code: "bounds") }
-        if Int64(d.count) > Bridge.exchangeMax { throw Bridge.Refused(why: "That file is larger than an export of saved progress can be. Nothing was imported.", code: "bounds") }
+        if d.isEmpty { throw Bridge.Refused(why: NSLocalizedString("player.phone.file_empty", comment: ""), code: "bounds") }
+        if Int64(d.count) > Bridge.exchangeMax { throw Bridge.Refused(why: NSLocalizedString("player.hosts_shared.import_too_large", comment: ""), code: "bounds") }
         let n = Self.cleanName(shown); heldName = n; held = d
         return ["where": "this phone", "files": [["name": n, "size": d.count]]]
     }
     static func none() -> [String: Any] { ["where": "this phone", "files": [[String: Any]]()] }
     func take(_ name: String) throws -> Data {
         lock.lock(); defer { lock.unlock() }
-        guard let d = held, heldName == name else { throw Bridge.Refused(why: "That file is not chosen any more. Nothing was imported.", code: "missing") }
+        guard let d = held, heldName == name else { throw Bridge.Refused(why: NSLocalizedString("player.hosts_shared.import_not_chosen", comment: ""), code: "missing") }
         held = nil; heldName = nil; return d
     }
 }

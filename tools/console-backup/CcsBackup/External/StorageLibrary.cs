@@ -28,13 +28,13 @@ namespace CcsBackup.External
             {
                 switch (Status)
                 {
-                    case "complete": return "Verified";
-                    case "incomplete-scope": return "Verified · not everything was copied";
-                    case "not-checked": return "Not checked";
-                    case "changed": return "Changed since last check";
-                    case "unfinished": return "Incomplete";
-                    case "damaged": return "Damaged";
-                    default: return "Missing";
+                    case "complete": return global::CcsBackup.L10n.Msg.T("workbench.storage_library.verified");
+                    case "incomplete-scope": return global::CcsBackup.L10n.Msg.T("workbench.storage_library.verified_not_everything_was_copied");
+                    case "not-checked": return global::CcsBackup.L10n.Msg.T("workbench.storage_library.not_checked");
+                    case "changed": return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.changed_since_last_check");
+                    case "unfinished": return global::CcsBackup.L10n.Msg.T("workbench.storage_library.incomplete");
+                    case "damaged": return global::CcsBackup.L10n.Msg.T("workbench.storage_library.damaged");
+                    default: return global::CcsBackup.L10n.Msg.T("workbench.storage_library.missing");
                 }
             }
         }
@@ -54,16 +54,16 @@ namespace CcsBackup.External
             {
                 var prim = d.O("primary"); var final = prim?.S("final"); var partial = prim?.S("partial"); var state = d.S("state");
                 bool published = state == "published" || state == "copying" || state == "complete" || state == "complete-one-copy";
-                if (final != null && File.Exists(final)) { rows.Add(Row(final, "First copy", d, log)); done.Add(final); }
-                else if (published && final != null) rows.Add(new StorageBackupRow { Path = final, Copy = "First copy", BackupId = d.S("id"), Label = d.S("label"), Status = "missing", MadeUtc = BackupList.Parse(d.S("created_utc")), Detail = "The backup was finished and saved here, but the file is no longer there." });
-                else if (!published && partial != null) { rows.Add(new StorageBackupRow { Path = partial, Copy = "Unfinished", BackupId = d.S("id"), Label = d.S("label"), Status = "unfinished", MadeUtc = BackupList.Parse(d.S("created_utc")), Bytes = File.Exists(partial) ? new FileInfo(partial).Length : 0, Detail = "The backup did not finish (" + (state == "canceled" ? "it was canceled" : "it stopped while " + state) + "), so it is not a backup." + (d.S("problem") != null ? " " + d.S("problem") : "") }); done.Add(partial); }
-                var arc = d.O("archive")?.S("final"); if (arc != null && File.Exists(arc)) { rows.Add(Row(arc, "Additional copy", d, log)); done.Add(arc); }
+                if (final != null && File.Exists(final)) { rows.Add(Row(final, global::CcsBackup.L10n.Msg.T("workbench.storage_library.first_copy"), d, log)); done.Add(final); }
+                else if (published && final != null) rows.Add(new StorageBackupRow { Path = final, Copy = global::CcsBackup.L10n.Msg.T("workbench.storage_library.first_copy"), BackupId = d.S("id"), Label = d.S("label"), Status = "missing", MadeUtc = BackupList.Parse(d.S("created_utc")), Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_was_finished_and_saved_here") });
+                else if (!published && partial != null) { rows.Add(new StorageBackupRow { Path = partial, Copy = global::CcsBackup.L10n.Msg.T("workbench.storage_library.unfinished"), BackupId = d.S("id"), Label = d.S("label"), Status = "unfinished", MadeUtc = BackupList.Parse(d.S("created_utc")), Bytes = File.Exists(partial) ? new FileInfo(partial).Length : 0, Detail = global::CcsBackup.L10n.Msg.T("workbench.storage_library.backup_did_not_finish_it_stopped", "form", (state == "canceled" ? "yes" : "no") + "_" + (d.S("problem") != null ? "yes" : "no"), "state", !(state == "canceled") ? (object)(state) : null, "problem", (d.S("problem") != null) ? (object)(d.S("problem")) : null) }); done.Add(partial); }
+                var arc = d.O("archive")?.S("final"); if (arc != null && File.Exists(arc)) { rows.Add(Row(arc, global::CcsBackup.L10n.Msg.T("workbench.storage_library.additional_copy"), d, log)); done.Add(arc); }
             }
             foreach (var folder in new[] { StorageBackup.Folder(s), StorageBackup.SecondFolder(s) }.Where(x => x != null && Directory.Exists(x)))
             {
-                foreach (var f in Directory.GetFiles(folder, "*" + ExternalFormat.Extension).Where(x => !done.Contains(x))) { rows.Add(Row(f, "File", null, log)); done.Add(f); }
+                foreach (var f in Directory.GetFiles(folder, "*" + ExternalFormat.Extension).Where(x => !done.Contains(x))) { rows.Add(Row(f, global::CcsBackup.L10n.Msg.T("workbench.storage_library.file"), null, log)); done.Add(f); }
                 foreach (var f in Directory.GetFiles(folder, "*" + ExternalFormat.Partial).Where(x => !done.Contains(x)))
-                    rows.Add(new StorageBackupRow { Path = f, Copy = "Unfinished", Status = "unfinished", MadeUtc = File.GetCreationTimeUtc(f), Bytes = new FileInfo(f).Length, Detail = "This file was never finished, so it is not a backup. Nothing in it is used." });
+                    rows.Add(new StorageBackupRow { Path = f, Copy = global::CcsBackup.L10n.Msg.T("workbench.storage_library.unfinished"), Status = "unfinished", MadeUtc = File.GetCreationTimeUtc(f), Bytes = new FileInfo(f).Length, Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_was_never_finished_so") });
             }
             return rows.OrderByDescending(r => r.MadeUtc ?? DateTime.MinValue).ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToList();
         }
@@ -87,7 +87,7 @@ namespace CcsBackup.External
             var fi = new FileInfo(path); var mtime = fi.LastWriteTimeUtc.ToString("o", CultureInfo.InvariantCulture);
             var r = new StorageBackupRow { Path = path, Copy = copy, Bytes = fi.Length, BackupId = rec?.S("id"), Label = rec?.S("label"), Purpose = rec?.S("purpose"), MadeUtc = BackupList.Parse(rec?.S("created_utc")) };
             var m = Peek(path);
-            if (m == null) { r.Status = "damaged"; r.Detail = "This file is not a readable USB and SD backup."; r.MadeUtc = r.MadeUtc ?? fi.LastWriteTimeUtc; return r; }
+            if (m == null) { r.Status = "damaged"; r.Detail = global::CcsBackup.L10n.Msg.T("workbench.storage_library.this_file_is_not_a_readable"); r.MadeUtc = r.MadeUtc ?? fi.LastWriteTimeUtc; return r; }
             r.BackupId = m.S("backup_id"); r.MadeUtc = BackupList.Parse(m.S("created_utc")) ?? r.MadeUtc; r.ScopeComplete = m.O("scope")?.B("complete"); r.Purpose = r.Purpose ?? m.S("purpose");
             foreach (var x in (m.A("sources") ?? new List<object>()).OfType<Dictionary<string, object>>()) r.Sources.Add((x.S("label"), x.S("mode")));
             r.Label = r.Label ?? (r.Sources.Count == 1 ? r.Sources[0].label : r.Sources.Count + " sources");
@@ -99,12 +99,12 @@ namespace CcsBackup.External
             {
                 r.Status = r.ScopeComplete == false ? "incomplete-scope" : "complete";
                 r.LastVerifiedUtc = logSame ? BackupList.Parse(lg.S("utc")) : BackupList.Parse(prim.S("verified_utc"));
-                var when = "Last full check: " + r.LastVerifiedUtc?.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) + (logSame ? "." : " (when it was made).");
-                r.Detail = r.Status == "incomplete-scope" ? when + " Not everything selected was copied as it was (files that could not be read or changed while they were copied). The rest can be used." : when;
+                var when = global::CcsBackup.L10n.Msg.T("workbench.storage_library.last_full_check_when_it_was", "log_same", (logSame ? "yes" : "no"), "to_local_time", r.LastVerifiedUtc?.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")));
+                r.Detail = r.Status == "incomplete-scope" ? global::CcsBackup.L10n.Msg.T("workbench.storage_library.not_everything_selected_was_copied_as", "when", when) : when;
                 return r;
             }
             r.Status = lg != null || prim != null ? "changed" : "not-checked";
-            r.Detail = r.Status == "changed" ? "The file has changed since it was last checked. Check it again before relying on it." : "No full check of this file is recorded here.";
+            r.Detail = r.Status == "changed" ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_has_changed_since_it_was") : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_full_check_of_this_file");
             return r;
         }
 

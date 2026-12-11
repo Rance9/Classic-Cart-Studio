@@ -32,8 +32,9 @@ namespace CcsBackup.Compose
     public static class DesignProfile
     {
         public const string Format = "classic-cart-studio-home-design", Schema = "ccs-home-design/1", Profile = "nes-classic-home-1280x720/1";
-        public const string ManifestName = "ccs-home-design.json", ReadmeName = "README.txt", Extension = ".ccshome", TypeName = "Shared HOME Design";
-        public const string Label = "Shared HOME Design: pictures and appearance settings; no games or saves.";
+        public const string ManifestName = "ccs-home-design.json", ReadmeName = "README.txt", Extension = ".ccshome";
+        public static string TypeName => global::CcsBackup.L10n.Msg.T("workbench.home_design.type_name");
+        public static string Label => global::CcsBackup.L10n.Msg.T("workbench.home_design.shared_home_design_pictures_and_appearance");
         public const int StageW = 1280, StageH = 720, Margin = 12;
         public const long FrameBytes = ImageRules.FrameBytes;
         /// <summary>MEASURED, ENFORCED: the most decoded-picture memory (decoded pictures plus the decoder's and
@@ -61,7 +62,7 @@ namespace CcsBackup.Compose
         /// <summary>does this theme's console renderer draw this picture place (the four themes' own sprites)</summary>
         public static bool ThemeDraws(string theme, string slot) => ThemeSlots.TryGetValue(theme ?? "", out var s) && s.Contains(slot);
         public static IReadOnlyList<string> SlotsOf(string theme) => ThemeSlots.TryGetValue(theme ?? "", out var s) ? s : new string[0];
-        public static string ThemeName(string theme) => theme == "arcade-grid" ? "Arcade Grid" : theme == "box-art-showcase" ? "Box Art Showcase" : theme == "featured-shelf" ? "Featured Shelf" : theme == "adventure-map" ? "Adventure Map" : theme;
+        public static string ThemeName(string theme) => theme == "arcade-grid" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.arcade_grid") : theme == "box-art-showcase" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.box_art_showcase") : theme == "featured-shelf" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.featured_shelf") : theme == "adventure-map" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.adventure_map") : theme;
         public const int MaxImages = 48, MaxRegions = 40, MaxDecorations = 32, MaxDecorLayer = 7, MaxFolders = 200, MaxFolderDepth = 5,
                          MaxOrder = 5000, MaxFolderGames = 2000, MaxRefs = 20000, MaxCredits = 64, MaxFocus = 16, MinLabelPx = 13;
         public const long MaxManifestBytes = 1000000, MaxReadmeBytes = 16000, MaxImageBytes = 4000000, MaxArchiveBytes = 64000000;
@@ -88,16 +89,16 @@ namespace CcsBackup.Compose
         /// <summary>every place a picture can go (slots by id; "startup", "folder-art" and "decoration" are named by their own fields)</summary>
         public static readonly Dictionary<string, ImageSlotRule> Slots = new[]
         {
-            R("scene", 1280, 720, true, true, true, false, MaxImageBytes, "the HOME background"),
-            R("details-backdrop", 1272, 712, true, true, true, false, MaxImageBytes, "the game details background"),
-            R("plate", 1256, 696, false, true, false, true, MaxImageBytes, "the frame or plate over the background"),
-            R("icon-games", 128, 128, false, true, false, true, 200000, "the All Games icon"),
-            R("icon-folder", 128, 128, false, true, false, true, 200000, "the folder icon"),
-            R("icon-star", 128, 128, false, true, false, true, 200000, "the favorites icon"),
-            R("icon-clock", 128, 128, false, true, false, true, 200000, "the recently played icon"),
-            R("icon-gear", 128, 128, false, true, false, true, 200000, "the settings icon"),
-            R("startup", 1280, 720, true, false, true, false, 450000, "the startup picture"),
-            R("folder-art", 544, 148, false, true, true, false, 1000000, "a folder picture"),
+            R("scene", 1280, 720, true, true, true, false, MaxImageBytes, global::CcsBackup.L10n.Msg.T("workbench.home_design.home_background")),
+            R("details-backdrop", 1272, 712, true, true, true, false, MaxImageBytes, global::CcsBackup.L10n.Msg.T("workbench.home_design.game_details_background")),
+            R("plate", 1256, 696, false, true, false, true, MaxImageBytes, global::CcsBackup.L10n.Msg.T("workbench.home_design.frame_or_plate_over_the_background")),
+            R("icon-games", 128, 128, false, true, false, true, 200000, global::CcsBackup.L10n.Msg.T("workbench.home_design.all_games_icon")),
+            R("icon-folder", 128, 128, false, true, false, true, 200000, global::CcsBackup.L10n.Msg.T("workbench.home_design.folder_icon")),
+            R("icon-star", 128, 128, false, true, false, true, 200000, global::CcsBackup.L10n.Msg.T("workbench.home_design.favorites_icon")),
+            R("icon-clock", 128, 128, false, true, false, true, 200000, global::CcsBackup.L10n.Msg.T("workbench.home_design.recently_played_icon")),
+            R("icon-gear", 128, 128, false, true, false, true, 200000, global::CcsBackup.L10n.Msg.T("workbench.home_design.settings_icon")),
+            R("startup", 1280, 720, true, false, true, false, 450000, global::CcsBackup.L10n.Msg.T("workbench.home_design.startup_picture")),
+            R("folder-art", 544, 148, false, true, true, false, 1000000, global::CcsBackup.L10n.Msg.T("workbench.home_design.folder_picture")),
             R("decoration", 1256, 696, false, true, true, true, MaxImageBytes, "a decoration"),
         }.ToDictionary(r => r.Id);
         public static readonly string[] SlotIds = { "scene", "details-backdrop", "plate", "icon-games", "icon-folder", "icon-star", "icon-clock", "icon-gear" };
@@ -107,8 +108,8 @@ namespace CcsBackup.Compose
         { ["games"] = (400, 100), ["details"] = (320, 100), ["title"] = (160, 28), ["status"] = (96, 28), ["hints"] = (240, 24) };
         public static readonly string[] UiOrder = { "games", "details", "title", "status", "hints" };
         /// <summary>why a design that moves a control group needs its own background (the console HOME checks the same: design_layout)</summary>
-        public const string MovedNeedsScene = "each theme's own background has the panels of its controls painted where the theme puts them";
-        public static string UiName(string ui) => ui == "games" ? "game list" : ui == "details" ? "game details" : ui == "title" ? "title" : ui == "status" ? "collection status" : ui == "hints" ? "button hints" : ui;
+        public static string MovedNeedsScene => global::CcsBackup.L10n.Msg.T("workbench.home_design.each_theme_s_own_background_has");
+        public static string UiName(string ui) => ui == "games" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.game_list") : ui == "details" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.game_details") : ui == "title" ? "title" : ui == "status" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.collection_status") : ui == "hints" ? global::CcsBackup.L10n.Msg.T("workbench.home_design.button_hints") : ui;
 
         // ---- the control regions: the same numbers and rules as the console HOME's home.c
         //      (region_default, region_fixed, design_layout), which computes them from its package's geometry; the render check's "layout"
@@ -123,9 +124,9 @@ namespace CcsBackup.Compose
         /// <summary>each theme's controls that never move; the first is its navigation (the game list's Up)</summary>
         static readonly Dictionary<string, (string name, int[] box)[]> FixedBoxes = new Dictionary<string, (string, int[])[]>
         {
-            ["arcade-grid"] = new[] { ("tab bar", new[] { 312, 46, 1142, 95 }) },
-            ["box-art-showcase"] = new[] { ("top navigation", new[] { 681, 14, 1133, 51 }) },
-            ["featured-shelf"] = new[] { ("sidebar", new[] { 18, 112, 237, 424 }), ("featured picture", new[] { 243, 90, 880, 445 }) },
+            ["arcade-grid"] = new[] { (global::CcsBackup.L10n.Msg.T("workbench.home_design.tab_bar"), new[] { 312, 46, 1142, 95 }) },
+            ["box-art-showcase"] = new[] { (global::CcsBackup.L10n.Msg.T("workbench.home_design.top_navigation"), new[] { 681, 14, 1133, 51 }) },
+            ["featured-shelf"] = new[] { ("sidebar", new[] { 18, 112, 237, 424 }), (global::CcsBackup.L10n.Msg.T("workbench.home_design.featured_picture"), new[] { 243, 90, 880, 445 }) },
             ["adventure-map"] = new[] { ("map", new[] { 9, 84, 1257, 343 }) },
         };
         /// <summary>the Browse panel, drawn over each theme's games area (the hints stay below it)</summary>
@@ -134,15 +135,15 @@ namespace CcsBackup.Compose
         /// <summary>why a theme has no movable group of that kind (the exact dependency in its renderer)</summary>
         static readonly Dictionary<string, string> NoRegion = new Dictionary<string, string>
         {
-            ["arcade-grid/details"] = "its selected game's card is part of the cover grid (the grid's first two rows sit beside the card and its last row under it), so the card moves with the game list",
-            ["arcade-grid/title"] = "its selected game's title is the caption inside the card, which moves with the game list",
-            ["featured-shelf/status"] = "it shows no collection status (the section's name is part of its title area)",
-            ["adventure-map/title"] = "its selected game's title is drawn inside the information panel's frame, which moves as the game details",
-            ["adventure-map/status"] = "it shows no collection status",
+            ["arcade-grid/details"] = global::CcsBackup.L10n.Msg.T("workbench.home_design.its_selected_game_s_card_is"),
+            ["arcade-grid/title"] = global::CcsBackup.L10n.Msg.T("workbench.home_design.its_selected_game_s_title_is"),
+            ["featured-shelf/status"] = global::CcsBackup.L10n.Msg.T("workbench.home_design.it_shows_no_collection_status_the"),
+            ["adventure-map/title"] = global::CcsBackup.L10n.Msg.T("workbench.home_design.its_selected_game_s_title_is_drawn_inside"),
+            ["adventure-map/status"] = global::CcsBackup.L10n.Msg.T("workbench.home_design.it_shows_no_collection_status"),
         };
         /// <summary>the theme's own place of a control group (x0, y0, x1, y1), or null when the theme has none (RegionUnavailable says why)</summary>
         public static int[] RegionBox(string theme, string ui) => RegionBoxes.TryGetValue(theme ?? "", out var t) && t.TryGetValue(ui ?? "", out var b) ? (int[])b.Clone() : null;
-        public static string RegionUnavailable(string theme, string ui) => RegionBox(theme, ui) != null ? null : ThemeName(theme) + " has no " + UiName(ui) + " that can move" + (NoRegion.TryGetValue(theme + "/" + ui, out var w) ? ": " + w : "");
+        public static string RegionUnavailable(string theme, string ui) => RegionBox(theme, ui) != null ? null : global::CcsBackup.L10n.Msg.T("workbench.home_design.region_unavailable", "form", NoRegion.TryGetValue(theme + "/" + ui, out var w) ? "yes" : "no", "theme", ThemeName(theme), "part", UiName(ui), "detail", w);
         public static IReadOnlyList<(string name, int[] box)> FixedControls(string theme) => FixedBoxes.TryGetValue(theme ?? "", out var f) ? f : new (string, int[])[0];
         public static int[] BrowsePanel(string theme) => BrowsePanels.TryGetValue(theme ?? "", out var b) ? (int[])b.Clone() : null;
         static bool Hit(int[] a, int[] b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -159,20 +160,20 @@ namespace CcsBackup.Compose
             {
                 var b = RegionBox(theme, kv.Key); if (b == null) { p.Add(RegionUnavailable(theme, kv.Key)); continue; }
                 int w = b[2] - b[0], h = b[3] - b[1]; var (x, y, rw, rh) = kv.Value;
-                if (rw != w || rh != h) { p.Add("the " + UiName(kv.Key) + " keeps " + tn + "'s size (" + w + " x " + h + "), not " + rw + " x " + rh); continue; }
-                if (x < Margin || y < Margin || x + w > StageW - Margin || y + h > StageH - Margin) { p.Add("the " + UiName(kv.Key) + " reaches the screen's edge"); continue; }
+                if (rw != w || rh != h) { p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.keeps_s_size_x_not_x", "ui_name", UiName(kv.Key), "keeps", tn, "value_2", w.ToString(), "value_3", h.ToString(), "value_4", rw.ToString(), "value_5", rh.ToString())); continue; }
+                if (x < Margin || y < Margin || x + w > StageW - Margin || y + h > StageH - Margin) { p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.reaches_the_screen_s_edge", "ui_name", UiName(kv.Key))); continue; }
                 eff[kv.Key] = new[] { (int)x, (int)y, (int)x + w, (int)y + h };
             }
             if (p.Count > 0) return p;
             var us = UiOrder.Where(eff.ContainsKey).ToList(); var fx = FixedControls(theme);
             for (int i = 0; i < us.Count; i++)
             {
-                for (int k = i + 1; k < us.Count; k++) if (Hit(eff[us[i]], eff[us[k]])) p.Add("the " + UiName(us[i]) + " would cover the " + UiName(us[k]));
-                foreach (var f in fx) if (Hit(eff[us[i]], f.box)) p.Add("the " + UiName(us[i]) + " would cover " + tn + "'s " + f.name + ", which does not move");
+                for (int k = i + 1; k < us.Count; k++) if (Hit(eff[us[i]], eff[us[k]])) p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.would_cover_the", "ui_name", UiName(us[i]), "ui_name_2", UiName(us[k])));
+                foreach (var f in fx) if (Hit(eff[us[i]], f.box)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.would_cover_s_which_does_not", "ui_name", UiName(us[i]), "cover", tn, "name", f.name));
             }
-            if (eff.TryGetValue("games", out var g) && fx.Count > 0 && g[1] < fx[0].box[3]) p.Add("the game list must stay below the " + fx[0].name + " (the controller's Up goes there)");
-            if (eff.TryGetValue("hints", out var hb) && g != null && hb[1] < g[3]) p.Add("the button hints must stay below the game list (the controller's Down goes there)");
-            if (hb != null && hb[1] < BrowsePanels[theme][3]) p.Add("the button hints must stay below the Browse panel, which is drawn over the game list");
+            if (eff.TryGetValue("games", out var g) && fx.Count > 0 && g[1] < fx[0].box[3]) p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.game_list_must_stay_below_the", "name", fx[0].name));
+            if (eff.TryGetValue("hints", out var hb) && g != null && hb[1] < g[3]) p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.button_hints_must_stay_below_the"));
+            if (hb != null && hb[1] < BrowsePanels[theme][3]) p.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.button_hints_must_stay_below_the_browse_panel"));
             return p;
         }
     }
@@ -182,7 +183,7 @@ namespace CcsBackup.Compose
     {
         public string Catalog, Title; public int Placeholder;
         public bool IsPlaceholder => Catalog == null;
-        public string DisplayName => IsPlaceholder ? "Your game " + Placeholder : Title ?? "Game " + Catalog;
+        public string DisplayName => IsPlaceholder ? global::CcsBackup.L10n.Msg.T("workbench.home_design.your_game", "placeholder", Placeholder.ToString()) : Title ?? global::CcsBackup.L10n.Msg.T("workbench.home_design.game", "catalog", Catalog);
         public static readonly Regex CatalogId = new Regex("^[0-9a-f]{16}$", RegexOptions.CultureInvariant);
         public JObj ToJson() => IsPlaceholder ? new JObj { { "placeholder", (long)Placeholder } } : Title == null ? new JObj { { "catalog", Catalog } } : new JObj { { "catalog", Catalog }, { "title", Title } };
         public static GameRef Of(JObj o) => o == null ? null : o.Has("placeholder") ? new GameRef { Placeholder = (int)Doc.Int(o["placeholder"]) } : new GameRef { Catalog = o["catalog"] as string, Title = o["title"] as string };
@@ -202,9 +203,7 @@ namespace CcsBackup.Compose
         /// renderer's measurement by the render check (an estimate over the limit is a warning here, not a refusal)</summary>
         public bool Ok => DecodeWorkBytes <= WorkLimit && StartupDecodedBytes <= DesignProfile.FrameBytes;
         public bool PeakEstimateOver => PeakDecodedBytes > Limit;
-        public string Text => "Memory: " + (DecodeWorkBytes > 0 ? "your pictures need " + Units.Size(DecodeWorkBytes) + " of decoding when the console starts (the limit is " + Units.Size(WorkLimit) + "; one full-screen picture is "
-            + Units.Size(DesignProfile.FrameBytes) + ")" : "no pictures of yours need decoding when the console starts") + ", and the HOME needs about " + Units.Size(PeakDecodedBytes) + " of memory at once (the limit is " + Units.Size(Limit) + ")"
-            + (StartupDecodedBytes > 0 ? "; the startup picture needs " + Units.Size(StartupDecodedBytes) + " by itself" : "") + ".";
+        public string Text => global::CcsBackup.L10n.Msg.T("workbench.home_design.memory_no_pictures_of_yours_need", "form", (DecodeWorkBytes > 0 ? "yes" : "no") + "_" + (StartupDecodedBytes > 0 ? "yes" : "no"), "size", (DecodeWorkBytes > 0) ? (object)(Units.Size(DecodeWorkBytes)) : null, "size_2", (DecodeWorkBytes > 0) ? (object)(Units.Size(WorkLimit)) : null, "size_3", (DecodeWorkBytes > 0) ? (object)(Units.Size(DesignProfile.FrameBytes)) : null, "size_4", Units.Size(PeakDecodedBytes), "size_5", Units.Size(Limit), "size_6", (StartupDecodedBytes > 0) ? (object)(Units.Size(StartupDecodedBytes)) : null);
         /// <summary>the renderer's decode of one picture, as an upper bound: its pixels (out channels) plus the decoder's working memory
         /// (JPEG: the sample planes of three full-size components; PNG: the compressed data twice, the inflated rows and one converted copy)</summary>
         public static long DecodeBytes(int w, int h, bool png, long fileBytes, int outChannels)
@@ -269,7 +268,7 @@ namespace CcsBackup.Compose
         // ------------------------------------------------------------------ editing (each edit validates a copy, then replaces)
         void Edit(Action<JObj, Dictionary<string, byte[]>> change)
         {
-            if (InspectOnly) throw new ComposeException("design.inspect-only", "This HOME design was made by a newer version of Classic Cart Studio. It can be viewed and its original file exported, but not changed here.");
+            if (InspectOnly) throw new ComposeException("design.inspect-only", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_made_by"));
             var d = (JObj)StrictJson.Clone(doc); var im = new Dictionary<string, byte[]>(images);
             change(d, im);
             var h = new HomeDesign { doc = d, images = im, facts = facts }; h.Validate();
@@ -296,7 +295,7 @@ namespace CcsBackup.Compose
         static string AddImageTo(JObj d, Dictionary<string, byte[]> im, byte[] b)
         {
             var info = ImageRules.Inspect(b, DesignProfile.StageW, (long)DesignProfile.StageW * DesignProfile.StageH);
-            if (!info.Canonical) throw new ComposeException("design.image", "The picture is not in the console profile yet (" + info.NotCanonical + "); add it through the picture converter.");
+            if (!info.Canonical) throw new ComposeException("design.image", global::CcsBackup.L10n.Msg.T("workbench.home_design.picture_is_not_in_the_console", "not_canonical", info.NotCanonical));
             string sha = Sha.Of(b);
             if (!im.ContainsKey(sha))
             {
@@ -310,7 +309,7 @@ namespace CcsBackup.Compose
         /// <summary>the picture in one of DesignProfile.SlotIds (null clears it); a picture nothing else uses any more leaves the design</summary>
         public void SetSlot(string slot, byte[] canonical) => Edit((d, im) =>
         {
-            if (!DesignProfile.SlotIds.Contains(slot)) throw new ComposeException("design.slot", "There is no picture place called \"" + Display.Line(slot, 40) + "\" in this version.");
+            if (!DesignProfile.SlotIds.Contains(slot)) throw new ComposeException("design.slot", global::CcsBackup.L10n.Msg.T("workbench.home_design.there_is_no_picture_place_called", "slot", Display.Line(slot, 40)));
             var slots = Sub(d, "slots"); string old = (slots[slot] as JObj)?["image"] as string;
             if (canonical == null) d["slots"] = Doc.Without(slots, slot);
             else { var sha = AddImageTo(d, im, canonical); if (slots[slot] is JObj s) s["image"] = sha; else slots[slot] = new JObj { { "image", sha } }; }
@@ -345,13 +344,13 @@ namespace CcsBackup.Compose
             if (box == null) throw new ComposeException("design.layout-place", DesignProfile.RegionUnavailable(theme, ui) + ".");
             int w = box[2] - box[0], h = box[3] - box[1], M = DesignProfile.Margin;
             if (x < M || y < M || x + w > DesignProfile.StageW - M || y + h > DesignProfile.StageH - M)
-                throw new ComposeException("design.layout-place", "The " + DesignProfile.UiName(ui) + " (" + w + " x " + h + ") fits on the screen with x from " + M + " to " + (DesignProfile.StageW - M - w) + " and y from " + M + " to " + (DesignProfile.StageH - M - h) + ".");
+                throw new ComposeException("design.layout-place", global::CcsBackup.L10n.Msg.T("workbench.home_design.x_fits_on_the_screen_with", "ui_name", DesignProfile.UiName(ui), "value", w.ToString(), "value_2", h.ToString(), "m", M.ToString(), "m_2", (DesignProfile.StageW - M - w).ToString(), "m_3", (DesignProfile.StageH - M - h).ToString()));
             if ((x != box[0] || y != box[1]) && ImageFor("scene") == null)
-                throw new ComposeException("design.layout-place", "Moving the " + DesignProfile.UiName(ui) + " needs the design's own background picture (Pictures: " + DesignProfile.Slots["scene"].Text + "): " + DesignProfile.MovedNeedsScene + ".");
+                throw new ComposeException("design.layout-place", global::CcsBackup.L10n.Msg.T("workbench.home_design.moving_the_needs_the_design_s", "ui_name", DesignProfile.UiName(ui), "slots", DesignProfile.Slots["scene"].Text, "moved_needs_scene", DesignProfile.MovedNeedsScene));
             var placed = ControlRegions.ToDictionary(kv => kv.Key, kv => (Doc.Int(kv.Value["x"]), Doc.Int(kv.Value["y"]), Doc.Int(kv.Value["w"]), Doc.Int(kv.Value["h"])));
             placed[ui] = (x, y, w, h);
             var problems = DesignProfile.LayoutProblems(theme, placed);
-            if (problems.Count > 0) throw new ComposeException("design.layout-place", "That place cannot be used: " + string.Join("; ", problems) + ".");
+            if (problems.Count > 0) throw new ComposeException("design.layout-place", global::CcsBackup.L10n.Msg.T("workbench.home_design.that_place_cannot_be_used", "list", string.Join("; ", problems)));
             var existing = ControlRegions.TryGetValue(ui, out var r0) ? r0["id"] as string : null;
             UpsertRegion(existing ?? NewRegionId(ui), r =>
             {
@@ -377,7 +376,7 @@ namespace CcsBackup.Compose
         public void RemoveFolder(string id) => Edit((d, im) =>
         {
             var fs = List(d, "folders"); var f = fs.OfType<JObj>().FirstOrDefault(x => x["id"] as string == id); if (f == null) return;
-            if (fs.OfType<JObj>().Any(x => x["parent"] as string == id)) throw new ComposeException("design.folder-parent", "Move or remove the folders inside \"" + Display.Line(f["name"] as string, 40) + "\" first.");
+            if (fs.OfType<JObj>().Any(x => x["parent"] as string == id)) throw new ComposeException("design.folder-parent", global::CcsBackup.L10n.Msg.T("workbench.home_design.move_or_remove_the_folders_inside", "string", Display.Line(f["name"] as string, 40)));
             fs.Remove(f);
             if (d["map_shortcuts"] is List<object> ms) for (int i = 0; i < ms.Count; i++) if (ms[i] as string == id) ms[i] = null;
             DropIfUnused(d, im, f["art"] as string);
@@ -401,7 +400,7 @@ namespace CcsBackup.Compose
         // ------------------------------------------------------------------ receiving
         static ZipLimits Limits => new ZipLimits
         {
-            What = "HOME design", MaxMembers = DesignProfile.MaxImages + 2, MaxArchiveBytes = DesignProfile.MaxArchiveBytes, MaxTotalBytes = DesignProfile.MaxArchiveBytes, MaxRatio = 100,
+            What = global::CcsBackup.L10n.Msg.T("workbench.home_design.home_design"), MaxMembers = DesignProfile.MaxImages + 2, MaxArchiveBytes = DesignProfile.MaxArchiveBytes, MaxTotalBytes = DesignProfile.MaxArchiveBytes, MaxRatio = 100,
             MaxMemberBytes = n => n == DesignProfile.ManifestName ? DesignProfile.MaxManifestBytes : n == DesignProfile.ReadmeName ? DesignProfile.MaxReadmeBytes : DesignProfile.MaxImageBytes,
             MustBeStored = n => n.StartsWith("images/"),
         };
@@ -410,7 +409,7 @@ namespace CcsBackup.Compose
         public static HomeDesign Open(string path)
         {
             var len = new FileInfo(path).Length;
-            if (len > DesignProfile.MaxArchiveBytes) throw new ComposeException("zip.too-large", "This HOME design was refused: it is " + Units.Size(len) + "; at most " + Units.Size(DesignProfile.MaxArchiveBytes) + " is accepted.");
+            if (len > DesignProfile.MaxArchiveBytes) throw new ComposeException("zip.too-large", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_it", "size", Units.Size(len), "size_2", Units.Size(DesignProfile.MaxArchiveBytes)));
             return Open(File.ReadAllBytes(path));
         }
 
@@ -419,8 +418,8 @@ namespace CcsBackup.Compose
         {
             using (var z = SafeZip.Open(new MemoryStream(file, false), Limits))
             {
-                var me = z.Find(DesignProfile.ManifestName) ?? throw new ComposeException("design.manifest", "This file is not a HOME design: it has no " + DesignProfile.ManifestName + ".");
-                var doc = StrictJson.ParseObject(z.ReadAll(me, DesignProfile.MaxManifestBytes), new JsonLimits { MaxBytes = (int)DesignProfile.MaxManifestBytes, MaxDepth = 24, MaxValues = 200000, MaxString = 4000 }, "The design's manifest");
+                var me = z.Find(DesignProfile.ManifestName) ?? throw new ComposeException("design.manifest", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_file_is_not_a_home", "manifest_name", DesignProfile.ManifestName));
+                var doc = StrictJson.ParseObject(z.ReadAll(me, DesignProfile.MaxManifestBytes), new JsonLimits { MaxBytes = (int)DesignProfile.MaxManifestBytes, MaxDepth = 24, MaxValues = 200000, MaxString = 4000 }, "design_manifest");
                 var h = new HomeDesign { doc = doc, images = new Dictionary<string, byte[]>(), OriginalFile = file, Members = z.Entries.Select(e => (e.Name, e.Size)).ToList() };
                 h.Envelope();
                 if (h.InspectOnly) { h.InspectScan(); return h; }
@@ -432,22 +431,22 @@ namespace CcsBackup.Compose
                     {
                         string t;
                         try { t = new UTF8Encoding(false, true).GetString(z.ReadAll(e, DesignProfile.MaxReadmeBytes)).Replace("\r\n", "\n"); }
-                        catch (ArgumentException) { throw new ComposeException("design.readme", "This HOME design was refused: its README is not UTF-8 text."); }
+                        catch (ArgumentException) { throw new ComposeException("design.readme", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_its")); }
                         var (c, w) = PlainText.Check(t, (int)DesignProfile.MaxReadmeBytes, true);
-                        if (c == "text.control" || c == "text.encoding" || c == "text.length") throw new ComposeException("design.readme", "This HOME design was refused: its README " + w + ".");
+                        if (c == "text.control" || c == "text.encoding" || c == "text.length") throw new ComposeException("design.readme", w.In("readme"));
                         continue;
                     }
                     var m = ImageMember.Match(e.Name);
-                    if (!m.Success || !listed.Contains(m.Groups[1].Value)) throw new ComposeException("zip.unlisted", "This HOME design was refused: member \"" + Display.Line(e.Name, 80) + "\" is not one of its listed pictures.");
+                    if (!m.Success || !listed.Contains(m.Groups[1].Value)) throw new ComposeException("zip.unlisted", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_member", "name", Display.Line(e.Name, 80)));
                 }
                 foreach (var li in (Doc.Arr(doc["images"]) ?? new List<object>()).OfType<JObj>())
                 {
                     string sha = li["sha256"] as string, file2 = li["file"] as string;
                     if (!Sha.Is(sha) || file2 == null) continue;   // Validate names the problem
-                    var e = z.Find(file2) ?? throw new ComposeException("design.missing-image", "This HOME design was refused: its picture " + file2 + " is listed but not in the file.");
-                    if (e.Size != Doc.Int(li["bytes"])) throw new ComposeException("design.image-size", "This HOME design was refused: picture " + file2 + " is not the size its listing says.");
+                    var e = z.Find(file2) ?? throw new ComposeException("design.missing-image", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_its_picture_is", "file2", file2));
+                    if (e.Size != Doc.Int(li["bytes"])) throw new ComposeException("design.image-size", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_picture", "file2", file2));
                     var bytes = z.ReadAll(e, DesignProfile.MaxImageBytes);
-                    if (Sha.Of(bytes) != sha) throw new ComposeException("design.image-hash", "This HOME design was refused: picture " + file2 + " is not the picture its fingerprint names (changed or damaged).");
+                    if (Sha.Of(bytes) != sha) throw new ComposeException("design.image-hash", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_picture_is_not", "file2", file2));
                     h.images[sha] = bytes;
                 }
                 h.Validate();
@@ -459,32 +458,27 @@ namespace CcsBackup.Compose
         /// over the console profile's picture budget</summary>
         public void RequireApplicable()
         {
-            if (!CanApply) throw new ComposeException("design.not-applicable", "This HOME design cannot be applied: " + string.Join("; ", Unsupported) + ".");
+            if (!CanApply) throw new ComposeException("design.not-applicable", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_cannot_be_applied", "list", string.Join("; ", Unsupported)));
         }
 
         /// <summary>the original file exactly as it was received (for a design this version can only inspect)</summary>
         public void ExportOriginal(string path)
         {
-            if (OriginalFile == null) throw new ComposeException("design.no-original", "This design was changed here; save it as a new file instead.");
+            if (OriginalFile == null) throw new ComposeException("design.no-original", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_design_was_changed_here_save"));
             using (var f = new FileStream(path, FileMode.CreateNew, FileAccess.Write)) f.Write(OriginalFile, 0, OriginalFile.Length);
         }
 
         // ------------------------------------------------------------------ writing
-        public const string Readme =
-            "Classic Cart Studio - Shared HOME Design (.ccshome)\r\n\r\n" +
-            "This file holds a design for CCS HOME: its pictures, layout and appearance settings, and a folder and game-order template.\r\n" +
-            "It holds no games, no saves, no console system files and nothing that identifies a console. Games are named by their public\r\n" +
-            "catalog entries only; when you apply the design, games you do not have are shown so you can choose a replacement or skip them.\r\n\r\n" +
-            "Open it with HOME Designer in CCS Console Workbench (on its own, or opened from Classic Cart Studio for Windows).\r\n" +
-            "Sharing pictures requires the right to share them; the credits inside name who made them.\r\n";
+        public static string Readme =>
+            (global::CcsBackup.L10n.Msg.T("workbench.home_design.readme_p1") + "\n\n" + global::CcsBackup.L10n.Msg.T("workbench.home_design.readme_p2") + "\n\n" + global::CcsBackup.L10n.Msg.T("workbench.home_design.readme_p3") + "\n").Replace("\n", "\r\n");
 
         /// <summary>writes the design as a .ccshome (pictures stored, sorted by fingerprint; the manifest last), checks the written file by
         /// opening it again, then puts it in place; an existing file is never replaced unless overwrite is true</summary>
         public void Save(string path, bool overwrite = false)
         {
-            if (InspectOnly) throw new ComposeException("design.inspect-only", "This HOME design was made by a newer version of Classic Cart Studio; export the original file instead.");
+            if (InspectOnly) throw new ComposeException("design.inspect-only", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_made_by_a_newer"));
             Validate();
-            if (File.Exists(path) && !overwrite) throw new ComposeException("design.exists", "A file with that name already exists; choose another name (Save As).");
+            if (File.Exists(path) && !overwrite) throw new ComposeException("design.exists", global::CcsBackup.L10n.Msg.T("workbench.home_design.file_with_that_name_already_exists"));
             var tmp = path + ".partial";
             try
             {
@@ -498,7 +492,7 @@ namespace CcsBackup.Compose
                     w.Finish(); f.Flush(true);
                 }
                 var back = Open(File.ReadAllBytes(tmp));
-                if (back.ContentSha256 != ContentSha256) throw new IOException("the written design does not read back the same");
+                if (back.ContentSha256 != ContentSha256) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.home_design.written_design_does_not_read_back"));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(tmp, path);
             }
@@ -512,7 +506,7 @@ namespace CcsBackup.Compose
         public DesignSharePreview PrepareShare(Func<string, string> publicCatalogTitle, IEnumerable<string> privateValues)
         {
             var p = new DesignSharePreview();
-            if (InspectOnly) { p.Refusals.Add("This design was made by a newer version; it can only be passed on as its original file."); return p; }
+            if (InspectOnly) { p.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.this_design_was_made_by_a")); return p; }
             var num = new Dictionary<string, int>(); int next = Math.Max(0, AllRefs(doc).Where(r => r.IsPlaceholder).Select(r => r.Placeholder).DefaultIfEmpty(0).Max()); int removedGames = 0;
             JObj Map(JObj r)
             {
@@ -529,16 +523,16 @@ namespace CcsBackup.Compose
             try { shared.Validate(); } catch (ComposeException ex) { p.Refusals.Add(ex.Message); return p; }
             var text = Json.Write(d).ToLowerInvariant();
             foreach (var v in (privateValues ?? Enumerable.Empty<string>()).Where(v => !string.IsNullOrWhiteSpace(v) && v.Length >= 4))
-                if (text.Contains(Json.Write(v).Trim().Trim('"').ToLowerInvariant())) p.Refusals.Add("Some text in the design contains one of your private details (\"" + Display.Line(v, 40) + "\"); change it before sharing.");
+                if (text.Contains(Json.Write(v).Trim().Trim('"').ToLowerInvariant())) p.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.some_text_in_the_design_contains", "value", Display.Line(v, 40)));
             var refs = AllRefs(d);
-            p.Included.Add("Design \"" + Display.Line(Name, 60) + "\" for the " + DesignProfile.ThemeName(BaseTheme) + " theme");
-            p.Included.Add(Units.Count(images.Count, "picture") + ", " + Units.Size(images.Values.Sum(b => (long)b.Length)) + " (picture metadata was removed when each picture was added)");
-            p.Included.Add(Units.Count(Doc.Arr(d["folders"])?.Count ?? 0, "folder") + " and a game order of " + Units.Count(Doc.Arr(d["order"])?.Count ?? 0, "game"));
-            p.Included.Add(Units.Count(refs.Count(r => !r.IsPlaceholder), "game reference") + " to the public catalog (titles only; no game files)");
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.design_for_the_theme", "name", Display.Line(Name, 60), "theme_name", DesignProfile.ThemeName(BaseTheme)));
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.pictures_picture_metadata_was_removed_when", "count", images.Count, "size", Units.Size(images.Values.Sum(b => (long)b.Length))));
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.folders_and_game_order", "folders", global::CcsBackup.L10n.Msg.T("workbench.home_design.count_folders", "count", Doc.Arr(d["folders"])?.Count ?? 0), "games", global::CcsBackup.L10n.Msg.T("workbench.home_design.count_games", "count", Doc.Arr(d["order"])?.Count ?? 0)));
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.game_references_to_the_public_catalog", "count", refs.Count(r => !r.IsPlaceholder)));
             var cr = (Doc.Arr(d["credits"]) ?? new List<object>()).OfType<JObj>().Select(c => Display.Line(c["by"] as string, 60)).ToList();
-            if (cr.Count > 0) p.Included.Add("Credits: " + string.Join(", ", cr));
-            if (removedGames > 0) p.Removed.Add(removedGames.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " of your own games that are not in the public catalog: shown to the receiver as \"Your game N\" placeholders (no names or fingerprints)");
-            p.Included.Add("Never part of a design: games, saves, console system files, a console's identity, file locations or notes");
+            if (cr.Count > 0) p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.credits", "list", string.Join(", ", cr)));
+            if (removedGames > 0) p.Removed.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.of_your_own_games_that_are", "removed_games", removedGames));
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.never_part_of_a_design_games"));
             p.Shared = shared; p.CanShare = p.Refusals.Count == 0; return p;
         }
 
@@ -607,28 +601,28 @@ namespace CcsBackup.Compose
         }
 
         // ------------------------------------------------------------------ validation
-        static ComposeException Refuse(string code, string where, string why) => new ComposeException(code, "This HOME design was refused: " + where + " " + why + ".");
+        static ComposeException Refuse(string code, string where, string why) => new ComposeException(code, global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused", "where", where, "why", why));
 
         void Envelope()
         {
-            if (doc["format"] as string != DesignProfile.Format) throw Refuse("design.format", "the file", "is not a HOME design (its format is not " + DesignProfile.Format + ")");
+            if (doc["format"] as string != DesignProfile.Format) throw new ComposeException("design.format", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.file"), "format", DesignProfile.Format));
             var schema = doc["schema"] as string; var m = Regex.Match(schema ?? "", "^ccs-home-design/([0-9]{1,3})$");
-            if (!m.Success) throw Refuse("design.format", "the file", "does not name a HOME design schema");
+            if (!m.Success) throw new ComposeException("design.format", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_does", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.file")));
             Unsupported = new List<string>(); InspectOnly = false;
-            if (m.Groups[1].Value != "1") { Unsupported.Add("it was made with a newer HOME design format (" + Display.Line(schema, 40) + ")"); InspectOnly = true; }
+            if (m.Groups[1].Value != "1") { Unsupported.Add(global::CcsBackup.L10n.Msg.T("workbench.home_design.it_was_made_with_a_newer", "schema", Display.Line(schema, 40))); InspectOnly = true; }
             if (doc.Has("requires"))
             {
-                var req = Doc.Arr(doc["requires"]) ?? throw Refuse("design.type", "\"requires\"", "is not a list");
-                if (req.Count > 16) throw Refuse("design.bounds", "\"requires\"", "lists more than 16 capabilities");
+                var req = Doc.Arr(doc["requires"]) ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", "\"requires\""));
+                if (req.Count > 16) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_lists", "where", "\"requires\""));
                 foreach (var r in req)
                 {
-                    if (!(r is string s) || !Regex.IsMatch(s, "^[a-z][a-z0-9-]{0,39}(/[0-9]{1,3})?$")) throw Refuse("design.type", "\"requires\"", "has an entry that is not a capability name");
-                    if (!DesignProfile.KnownCapabilities.Contains(s)) { Unsupported.Add("it needs a capability this version does not have (" + s + ")"); InspectOnly = true; }
+                    if (!(r is string s) || !Regex.IsMatch(s, "^[a-z][a-z0-9-]{0,39}(/[0-9]{1,3})?$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has", "where", "\"requires\""));
+                    if (!DesignProfile.KnownCapabilities.Contains(s)) { Unsupported.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_needs_a_capability_this_version", "value", s)); InspectOnly = true; }
                 }
             }
-            var design = doc["design"] as JObj ?? throw Refuse("design.type", "\"design\"", "is missing");
-            if (!NewId.Is(design["id"] as string)) throw Refuse("design.type", "the design id", "is not 32 lowercase hex digits");
-            Text(design["name"] as string, "the design name", 60, required: true);
+            var design = doc["design"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", "\"design\""));
+            if (!NewId.Is(design["id"] as string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_32", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.design_id")));
+            Text(design["name"] as string, global::CcsBackup.L10n.Msg.T("workbench.home_design.design_name"), 60, required: true);
             CanApply = !InspectOnly;
         }
 
@@ -639,23 +633,23 @@ namespace CcsBackup.Compose
             bool Fp(string s) => Sha.Is(s) || NewId.Is(s) || GameRef.CatalogId.IsMatch(s) || Regex.IsMatch(s, "^images/[0-9a-f]{64}\\.(png|jpg)$");
             void Walk(object v, string where, int depth)
             {
-                if (depth > 24) throw Refuse("design.bounds", where, "is nested too deeply");
+                if (depth > 24) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_nested_too", "where", where));
                 switch (v)
                 {
-                    case string s: if (Fp(s)) return; var (c, w) = PlainText.Check(s, 4000, true); if (c != null) throw Refuse("design." + c.Substring(5), where, w); return;
-                    case JObj o: foreach (var kv in o) { if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9_-]{0,47}$")) throw Refuse("design.key", where, "has a member name that is not allowed (\"" + Display.Line(kv.Key, 40) + "\")"); Walk(kv.Value, where + "." + kv.Key, depth + 1); } return;
+                    case string s: if (Fp(s)) return; var (c, w) = PlainText.Check(s, 4000, true); if (c != null) throw new ComposeException("design." + c.Substring(5), w.In("design", "where", where)); return;
+                    case JObj o: foreach (var kv in o) { if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9_-]{0,47}$")) throw new ComposeException("design.key", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_a_member", "where", where, "key", Display.Line(kv.Key, 40))); Walk(kv.Value, where + "." + kv.Key, depth + 1); } return;
                     case List<object> a: for (int i = 0; i < a.Count; i++) Walk(a[i], where + "[" + i + "]", depth + 1); return;
                 }
             }
-            Walk(doc, "the design", 0);
+            Walk(doc, global::CcsBackup.L10n.Msg.T("workbench.home_design.design"), 0);
         }
 
         static void Text(string s, string where, int max, bool required = false, bool multiline = false)
         {
-            if (s == null) { if (required) throw Refuse("design.type", where, "is missing"); return; }
-            if (required && s.Trim().Length == 0) throw Refuse("design.type", where, "is empty");
+            if (s == null) { if (required) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", where)); return; }
+            if (required && s.Trim().Length == 0) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_empty", "where", where));
             var (c, w) = PlainText.Check(s, max, multiline);
-            if (c != null) throw Refuse("design." + c.Substring(5), where, w);
+            if (c != null) throw new ComposeException("design." + c.Substring(5), w.In("design", "where", where));
         }
 
         sealed class V
@@ -666,37 +660,37 @@ namespace CcsBackup.Compose
             {
                 foreach (var kv in o)
                 {
-                    if (kv.Key == "optional") { Inert.Check(kv.Value is JObj ? kv.Value : throw Refuse("design.type", where + ".optional", "is not an object"), where + ".optional", "design", s => Listed.Contains(s)); continue; }
-                    if (!allowed.Contains(kv.Key)) throw Refuse("design.key", where, "has \"" + Display.Line(kv.Key, 40) + "\", which is not part of a HOME design");
+                    if (kv.Key == "optional") { Inert.Check(kv.Value is JObj ? kv.Value : throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", where + ".optional")), where + ".optional", "design", s => Listed.Contains(s)); continue; }
+                    if (!allowed.Contains(kv.Key)) throw new ComposeException("design.key", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_which_is", "where", where, "key", Display.Line(kv.Key, 40)));
                 }
             }
             public long Int(JObj o, string k, string where, long min, long max, bool required = false)
             {
-                if (!o.Has(k)) { if (required) throw Refuse("design.type", where + "." + k, "is missing"); return long.MinValue; }
-                if (!(o[k] is long v)) throw Refuse("design.type", where + "." + k, "is not a whole number");
-                if (v < min || v > max) throw Refuse("design.bounds", where + "." + k, "is outside " + min + " to " + max);
+                if (!o.Has(k)) { if (required) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", where + "." + k)); return long.MinValue; }
+                if (!(o[k] is long v)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_whole_number", "where", where + "." + k));
+                if (v < min || v > max) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_outside_to", "where", where + "." + k, "min", min.ToString(), "max", max.ToString()));
                 return v;
             }
-            public bool? Bool(JObj o, string k, string where) { if (!o.Has(k)) return null; if (!(o[k] is bool b)) throw Refuse("design.type", where + "." + k, "is not true or false"); return b; }
+            public bool? Bool(JObj o, string k, string where) { if (!o.Has(k)) return null; if (!(o[k] is bool b)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_true", "where", where + "." + k)); return b; }
             public string Enum(JObj o, string k, string where, string[] values, bool required = false)
             {
-                if (!o.Has(k)) { if (required) throw Refuse("design.type", where + "." + k, "is missing"); return null; }
-                if (!(o[k] is string s) || !Regex.IsMatch(s, "^[a-z0-9][a-z0-9_-]{0,47}$")) throw Refuse("design.type", where + "." + k, "is not a name");
-                if (!values.Contains(s)) { Unsupported(where + "." + k + " is \"" + s + "\", which this version does not know"); return null; }
+                if (!o.Has(k)) { if (required) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", where + "." + k)); return null; }
+                if (!(o[k] is string s) || !Regex.IsMatch(s, "^[a-z0-9][a-z0-9_-]{0,47}$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_name", "where", where + "." + k));
+                if (!values.Contains(s)) { Unsupported(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.is_which_this_version_does_not", "where", where, "value", k, "value_2", s)); return null; }
                 return s;
             }
             public string Image(JObj o, string k, string where, string rule, bool required = false)
             {
-                if (!o.Has(k) || o[k] == null) { if (required) throw Refuse("design.type", where + "." + k, "is missing"); return null; }
-                if (!(o[k] is string s) || !Sha.Is(s)) throw Refuse("design.type", where + "." + k, "is not a picture fingerprint");
-                if (!Listed.Contains(s)) throw Refuse("design.missing-image", where + "." + k, "names a picture the design does not carry");
+                if (!o.Has(k) || o[k] == null) { if (required) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", where + "." + k)); return null; }
+                if (!(o[k] is string s) || !Sha.Is(s)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_picture_fingerprint", "where", where + "." + k));
+                if (!Listed.Contains(s)) throw new ComposeException("design.missing-image", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names", "where", where + "." + k));
                 var li = ListedInfo[s]; var r = DesignProfile.Slots[rule];
                 var info = new ImageInfo { Format = li["format"] as string, Width = (int)Doc.Int(li["width"]), Height = (int)Doc.Int(li["height"]), Alpha = li["alpha"] is bool a && a };
                 var (c, w) = r.Check(info, Doc.Int(li["bytes"]));
-                if (c != null) throw Refuse(c, where + "." + k + " (" + r.Text + ")", w);
+                if (c != null) throw new ComposeException(c, w.In("design", "where", where + "." + k, "slot", r.Text));
                 return s;
             }
-            public string Color(JObj o, string k, string where) { if (!o.Has(k)) return null; if (!(o[k] is string s) || !Regex.IsMatch(s, "^#[0-9a-f]{6}$")) throw Refuse("design.type", where + "." + k, "is not a color (#rrggbb)"); return s; }
+            public string Color(JObj o, string k, string where) { if (!o.Has(k)) return null; if (!(o[k] is string s) || !Regex.IsMatch(s, "^#[0-9a-f]{6}$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_color_rrggbb", "where", where + "." + k)); return s; }
         }
 
         static double Luminance(string hex)
@@ -714,59 +708,59 @@ namespace CcsBackup.Compose
             if (InspectOnly) { InspectScan(); return; }
             var v = new V { H = this };
             // pictures first: everything else (optional data included) may name them
-            var imgs = Doc.Arr(doc["images"]) ?? throw Refuse("design.type", "\"images\"", "is missing or not a list");
-            if (imgs.Count > DesignProfile.MaxImages) throw Refuse("design.bounds", "\"images\"", "lists more than " + DesignProfile.MaxImages + " pictures");
+            var imgs = Doc.Arr(doc["images"]) ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing_or", "where", "\"images\""));
+            if (imgs.Count > DesignProfile.MaxImages) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_lists_more_than", "where", "\"images\"", "max_images", DesignProfile.MaxImages.ToString()));
             for (int i = 0; i < imgs.Count; i++)
             {
-                var w = "images[" + i + "]"; var li = imgs[i] as JObj ?? throw Refuse("design.type", w, "is not an object");
+                var w = "images[" + i + "]"; var li = imgs[i] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", w));
                 v.Keys(li, w, "sha256", "file", "bytes", "format", "width", "height", "alpha");
-                var sha = li["sha256"] as string; if (!Sha.Is(sha)) throw Refuse("design.type", w + ".sha256", "is not a SHA-256 fingerprint");
-                if (!v.Listed.Add(sha)) throw Refuse("design.duplicate", w, "lists a picture twice");
-                var fmt = li["format"] as string; if (fmt != "png" && fmt != "jpeg") throw Refuse("design.type", w + ".format", "is not png or jpeg");
-                if (li["file"] as string != FileFor(sha, fmt)) throw Refuse("design.type", w + ".file", "is not images/<its fingerprint>." + (fmt == "png" ? "png" : "jpg"));
+                var sha = li["sha256"] as string; if (!Sha.Is(sha)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_sha_256", "where", w + ".sha256"));
+                if (!v.Listed.Add(sha)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_lists_a_picture", "where", w));
+                var fmt = li["format"] as string; if (fmt != "png" && fmt != "jpeg") throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_png", "where", w + ".format"));
+                if (li["file"] as string != FileFor(sha, fmt)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_images", "fmt", (fmt == "png" ? "yes" : "no"), "where", w + ".file", "open_angle", "<", "close_angle", ">"));
                 v.Int(li, "bytes", w, 1, DesignProfile.MaxImageBytes, true); v.Int(li, "width", w, 1, DesignProfile.StageW, true); v.Int(li, "height", w, 1, DesignProfile.StageH, true);
-                if (v.Bool(li, "alpha", w) == null) throw Refuse("design.type", w + ".alpha", "is missing");
-                if (!images.TryGetValue(sha, out var bytes)) throw Refuse("design.missing-image", w, "is listed but not carried");
+                if (v.Bool(li, "alpha", w) == null) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", w + ".alpha"));
+                if (!images.TryGetValue(sha, out var bytes)) throw new ComposeException("design.missing-image", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_listed_but", "where", w));
                 ImageInfo info;
                 try { if (!facts.TryGetValue(sha, out info)) facts[sha] = info = ImageRules.Inspect(bytes, DesignProfile.StageW, (long)DesignProfile.StageW * DesignProfile.StageH); }
-                catch (ComposeException ex) { throw new ComposeException(ex.Code, "This HOME design was refused: " + li["file"] + ": " + ex.Message); }
-                if (!info.Canonical) throw Refuse("design.image-profile", li["file"] as string, "is not in the console profile (" + info.NotCanonical + ")");
+                catch (ComposeException ex) { throw new ComposeException(ex.Code, global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_2", "file", li["file"], "error", ex.Message)); }
+                if (!info.Canonical) throw new ComposeException("design.image-profile", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_in", "where", li["file"] as string, "not_canonical", info.NotCanonical));
                 if (info.Format != fmt || info.Width != Doc.Int(li["width"]) || info.Height != Doc.Int(li["height"]) || info.Alpha != (bool)li["alpha"] || bytes.Length != Doc.Int(li["bytes"]))
-                    throw Refuse("design.image-listing", li["file"] as string, "is not what its listing says (kind, size or transparency)");
+                    throw new ComposeException("design.image-listing", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_what", "where", li["file"] as string));
                 v.ListedInfo[sha] = li;
             }
             foreach (var extra in images.Keys.Where(k => !v.Listed.Contains(k)).ToList()) images.Remove(extra);
             v.Keys(doc, "the design", "format", "schema", "minor", "requires", "profile", "design", "credits", "images", "slots", "appearance", "layout", "folders", "order", "map_shortcuts", "settings", "startup");
             v.Int(doc, "minor", "the design", 0, 999);
-            if (doc.Has("profile") && doc["profile"] as string != DesignProfile.Profile) v.Unsupported("it was made for another screen profile (" + Display.Line(doc["profile"] as string, 40) + ")");
+            if (doc.Has("profile") && doc["profile"] as string != DesignProfile.Profile) v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.it_was_made_for_another_screen", "string", Display.Line(doc["profile"] as string, 40)));
             // the design itself
             var design = (JObj)doc["design"]; v.Keys(design, "design", "id", "revision", "name", "base_theme", "author");
             v.Int(design, "revision", "design", 1, 1000000, true); v.Enum(design, "base_theme", "design", DesignProfile.Themes, true);
-            Text(design["author"] as string, "design.author", 60); if (design.Has("author") && !(design["author"] is string)) throw Refuse("design.type", "design.author", "is not text");
+            Text(design["author"] as string, "design.author", 60); if (design.Has("author") && !(design["author"] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_text", "where", "design.author"));
             // credits
-            var credits = Doc.Arr(doc["credits"]) ?? (doc.Has("credits") ? throw Refuse("design.type", "\"credits\"", "is not a list") : new List<object>());
-            if (credits.Count > DesignProfile.MaxCredits) throw Refuse("design.bounds", "\"credits\"", "has more than " + DesignProfile.MaxCredits + " entries");
+            var credits = Doc.Arr(doc["credits"]) ?? (doc.Has("credits") ? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", "\"credits\"")) : new List<object>());
+            if (credits.Count > DesignProfile.MaxCredits) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than", "where", "\"credits\"", "max_credits", DesignProfile.MaxCredits.ToString()));
             for (int i = 0; i < credits.Count; i++)
             {
-                var w = "credits[" + i + "]"; var c = credits[i] as JObj ?? throw Refuse("design.type", w, "is not an object");
+                var w = "credits[" + i + "]"; var c = credits[i] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", w));
                 v.Keys(c, w, "by", "title", "license", "image");
                 Text(c["by"] as string, w + ".by", 80, required: true); Text(c["title"] as string, w + ".title", 120); Text(c["license"] as string, w + ".license", 80);
-                foreach (var k in new[] { "title", "license" }) if (c.Has(k) && !(c[k] is string)) throw Refuse("design.type", w + "." + k, "is not text");
-                if (c.Has("image") && c["image"] != null && !(c["image"] is string s && v.Listed.Contains(s))) throw Refuse("design.missing-image", w + ".image", "names a picture the design does not carry");
+                foreach (var k in new[] { "title", "license" }) if (c.Has(k) && !(c[k] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_text", "where", w + "." + k));
+                if (c.Has("image") && c["image"] != null && !(c["image"] is string s && v.Listed.Contains(s))) throw new ComposeException("design.missing-image", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names", "where", w + ".image"));
             }
             // slots
             if (doc.Has("slots"))
             {
-                var slots = doc["slots"] as JObj ?? throw Refuse("design.type", "\"slots\"", "is not an object");
+                var slots = doc["slots"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "\"slots\""));
                 foreach (var kv in slots)
                 {
                     if (kv.Key == "optional") { v.Keys(new JObj { { "optional", kv.Value } }, "slots"); continue; }
-                    var w = "slots." + Display.Line(kv.Key, 40); var s = kv.Value as JObj ?? throw Refuse("design.type", w, "is not an object");
+                    var w = "slots." + Display.Line(kv.Key, 40); var s = kv.Value as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", w));
                     if (!DesignProfile.SlotIds.Contains(kv.Key))
                     {
-                        if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9-]{0,39}$")) throw Refuse("design.key", "slots", "has a slot name that is not allowed");
-                        v.Unsupported("it uses a picture place this version does not know (" + kv.Key + ")"); v.Keys(s, w, "image");
-                        if (!(s["image"] is string si && v.Listed.Contains(si))) throw Refuse("design.missing-image", w + ".image", "names a picture the design does not carry");
+                        if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9-]{0,39}$")) throw new ComposeException("design.key", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_a_slot", "where", "slots"));
+                        v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.it_uses_a_picture_place_this", "key", kv.Key)); v.Keys(s, w, "image");
+                        if (!(s["image"] is string si && v.Listed.Contains(si))) throw new ComposeException("design.missing-image", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names", "where", w + ".image"));
                         continue;
                     }
                     v.Keys(s, w, "image"); v.Image(s, "image", w, kv.Key, true);
@@ -775,76 +769,76 @@ namespace CcsBackup.Compose
             // appearance
             if (doc.Has("appearance"))
             {
-                var a = doc["appearance"] as JObj ?? throw Refuse("design.type", "\"appearance\"", "is not an object");
+                var a = doc["appearance"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "\"appearance\""));
                 v.Keys(a, "appearance", "text_color", "accent_color", "panel_color", "panel_opacity", "title_font", "text_font");
                 var tc = v.Color(a, "text_color", "appearance"); var ac = v.Color(a, "accent_color", "appearance"); var pc = v.Color(a, "panel_color", "appearance");
-                if (ac != null && Contrast(ac, "#ffffff") < 4.5) v.Unsupported("appearance.accent_color is too light for the white lettering the console HOME draws on it (focused menu rows and buttons, the A and B badges: contrast " + Contrast(ac, "#ffffff").ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ":1; at least 4.5:1)");
+                if (ac != null && Contrast(ac, "#ffffff") < 4.5) v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.appearance_accent_color_is_too_light", "contrast", Contrast(ac, "#ffffff").ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)));
                 v.Int(a, "panel_opacity", "appearance", 0, 100); var tf = v.Enum(a, "title_font", "appearance", DesignProfile.Fonts); var xf = v.Enum(a, "text_font", "appearance", DesignProfile.Fonts);
-                if (tf != null && DesignProfile.FontPx(tf) > DesignProfile.MaxMenuTitlePx) v.Unsupported("appearance.title_font is " + DesignProfile.FontPx(tf) + " px; the console HOME's menu titles are at most " + DesignProfile.MaxMenuTitlePx + " px");
-                if (xf != null && (DesignProfile.FontPx(xf) < DesignProfile.MinMenuTextPx || DesignProfile.FontPx(xf) > DesignProfile.MaxMenuTextPx)) v.Unsupported("appearance.text_font is " + DesignProfile.FontPx(xf) + " px; the console HOME's menu text is " + DesignProfile.MinMenuTextPx + " to " + DesignProfile.MaxMenuTextPx + " px");
-                if (tc != null && pc != null && Contrast(tc, pc) < 4.5) throw Refuse("design.contrast", "appearance.text_color", "is too close to the panel color to read (contrast " + Contrast(tc, pc).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ":1; at least 4.5:1)");
+                if (tf != null && DesignProfile.FontPx(tf) > DesignProfile.MaxMenuTitlePx) v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.appearance_title_font_is_px_the", "font_px", (DesignProfile.FontPx(tf)).ToString(), "max_menu_title_px", DesignProfile.MaxMenuTitlePx.ToString()));
+                if (xf != null && (DesignProfile.FontPx(xf) < DesignProfile.MinMenuTextPx || DesignProfile.FontPx(xf) > DesignProfile.MaxMenuTextPx)) v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.appearance_text_font_is_px_the", "font_px", (DesignProfile.FontPx(xf)).ToString(), "min_menu_text_px", DesignProfile.MinMenuTextPx.ToString(), "max_menu_text_px", DesignProfile.MaxMenuTextPx.ToString()));
+                if (tc != null && pc != null && Contrast(tc, pc) < 4.5) throw new ComposeException("design.contrast", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_too_close", "where", "appearance.text_color", "contrast", Contrast(tc, pc).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)));
             }
             // layout
             if (doc.Has("layout"))
             {
-                var lay = doc["layout"] as JObj ?? throw Refuse("design.type", "\"layout\"", "is not an object");
+                var lay = doc["layout"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "\"layout\""));
                 v.Keys(lay, "layout", "regions");
-                var regs = Doc.Arr(lay["regions"]) ?? (lay.Has("regions") ? throw Refuse("design.type", "layout.regions", "is not a list") : new List<object>());
-                if (regs.Count > DesignProfile.MaxRegions) throw Refuse("design.bounds", "layout.regions", "has more than " + DesignProfile.MaxRegions + " regions");
+                var regs = Doc.Arr(lay["regions"]) ?? (lay.Has("regions") ? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", "layout.regions")) : new List<object>());
+                if (regs.Count > DesignProfile.MaxRegions) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than_regions", "where", "layout.regions", "max_regions", DesignProfile.MaxRegions.ToString()));
                 var ids = new HashSet<string>(); var uiSeen = new HashSet<string>(); var focus = new HashSet<long>(); var uiRects = new List<(string id, long x, long y, long w, long h)>(); int deco = 0;
                 var placed = new Dictionary<string, (long x, long y, long w, long h)>();
                 for (int i = 0; i < regs.Count; i++)
                 {
-                    var r = regs[i] as JObj ?? throw Refuse("design.type", "layout.regions[" + i + "]", "is not an object");
-                    var id = r["id"] as string; var w = "layout region " + (id != null && Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$") ? "\"" + id + "\"" : "#" + (i + 1));
-                    if (id == null || !Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$")) throw Refuse("design.type", w, "has no valid id");
-                    if (!ids.Add(id)) throw Refuse("design.duplicate", w, "uses an id another region uses");
+                    var r = regs[i] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "layout.regions[" + i + "]"));
+                    var id = r["id"] as string; var w = global::CcsBackup.L10n.Msg.T("workbench.home_design.layout_region", "form", (id != null && Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$") ? "yes" : "no"), "region", (id != null && Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$")) ? (object)(id) : null, "value_2", !(id != null && Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$")) ? (object)((i + 1).ToString()) : null);
+                    if (id == null || !Regex.IsMatch(id, "^[a-z][a-z0-9-]{0,31}$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_no_valid", "where", w));
+                    if (!ids.Add(id)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_uses", "where", w));
                     var kind = r["kind"] as string;
                     if (kind != "ui" && kind != "image" && kind != "label" && kind != "panel")
                     {
-                        if (kind == null || !Regex.IsMatch(kind, "^[a-z][a-z0-9-]{0,31}$")) throw Refuse("design.type", w + ".kind", "is missing or not a name");
-                        v.Unsupported(w + " is of a kind this version does not know (" + kind + ")"); Inert.Check(Doc.Without(Doc.Without(r, "id"), "kind"), w, "design", s => v.Listed.Contains(s)); continue;
+                        if (kind == null || !Regex.IsMatch(kind, "^[a-z][a-z0-9-]{0,31}$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing_or_not_a", "where", w + ".kind"));
+                        v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.is_of_a_kind_this_version", "value", w, "kind", kind)); Inert.Check(Doc.Without(Doc.Without(r, "id"), "kind"), w, "design", s => v.Listed.Contains(s)); continue;
                     }
                     long x = v.Int(r, "x", w, 0, 1280, true), y = v.Int(r, "y", w, 0, 720, true), rw = v.Int(r, "w", w, 1, 1280, true), rh = v.Int(r, "h", w, 1, 720, true);
                     int M = DesignProfile.Margin;
                     if (x < M || y < M || x + rw > DesignProfile.StageW - M || y + rh > DesignProfile.StageH - M)
-                        throw Refuse("design.layout-bounds", w, "reaches within " + M + " px of the screen edge or beyond it (" + x + "," + y + " " + rw + "x" + rh + "; the area is " + M + "," + M + " to " + (DesignProfile.StageW - M) + "," + (DesignProfile.StageH - M) + ")");
+                        throw new ComposeException("design.layout-bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_reaches", "where", w, "within", M.ToString(), "value", x.ToString(), "value_2", y.ToString(), "value_3", rw.ToString(), "value_4", rh.ToString(), "m_2", (DesignProfile.StageW - M).ToString(), "m_3", (DesignProfile.StageH - M).ToString()));
                     if (kind == "ui")
                     {
                         v.Keys(r, w, "id", "kind", "ui", "x", "y", "w", "h", "focus", "hit");
                         var ui = v.Enum(r, "ui", w, DesignProfile.UiRegions.Keys.ToArray(), true);
                         if (ui == null) continue;
-                        if (!uiSeen.Add(ui)) throw Refuse("design.duplicate", w, "places the HOME's " + ui + " region a second time");
+                        if (!uiSeen.Add(ui)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_places", "where", w, "value", ui));
                         placed[ui] = (x, y, rw, rh);
                         var (mw, mh) = DesignProfile.UiRegions[ui];
-                        if (rw < mw || rh < mh) throw Refuse("design.layout-size", w, "is smaller than the " + ui + " region can be read at (" + mw + "x" + mh + ")");
+                        if (rw < mw || rh < mh) throw new ComposeException("design.layout-size", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_smaller_than", "where", w, "value", ui, "value_2", mw.ToString(), "value_3", mh.ToString()));
                         var f = v.Int(r, "focus", w, 1, DesignProfile.MaxFocus);
-                        if (f != long.MinValue && !focus.Add(f)) throw Refuse("design.layout-focus", w, "uses a focus position another region uses");
+                        if (f != long.MinValue && !focus.Add(f)) throw new ComposeException("design.layout-focus", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_uses_a_focus", "where", w));
                         if (r.Has("hit"))
                         {
-                            var hit = r["hit"] as JObj ?? throw Refuse("design.type", w + ".hit", "is not an object");
+                            var hit = r["hit"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", w + ".hit"));
                             v.Keys(hit, w + ".hit", "x", "y", "w", "h");
                             long hx = v.Int(hit, "x", w + ".hit", 0, 1280, true), hy = v.Int(hit, "y", w + ".hit", 0, 720, true), hw = v.Int(hit, "w", w + ".hit", 1, 1280, true), hh = v.Int(hit, "h", w + ".hit", 1, 720, true);
-                            if (hx < x || hy < y || hx + hw > x + rw || hy + hh > y + rh) throw Refuse("design.layout-hit", w, "has a pointer area outside the region");
+                            if (hx < x || hy < y || hx + hw > x + rw || hy + hh > y + rh) throw new ComposeException("design.layout-hit", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_a_pointer", "where", w));
                         }
-                        foreach (var o in uiRects) if (x < o.x + o.w && o.x < x + rw && y < o.y + o.h && o.y < y + rh) throw Refuse("design.layout-overlap", w, "overlaps the HOME's region \"" + o.id + "\" (controls must not cover each other)");
+                        foreach (var o in uiRects) if (x < o.x + o.w && o.x < x + rw && y < o.y + o.h && o.y < y + rh) throw new ComposeException("design.layout-overlap", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_overlaps", "where", w, "region", o.id));
                         uiRects.Add((id, x, y, rw, rh));
                         continue;
                     }
-                    if (++deco > DesignProfile.MaxDecorations) throw Refuse("design.bounds", "layout.regions", "has more than " + DesignProfile.MaxDecorations + " decorations");
+                    if (++deco > DesignProfile.MaxDecorations) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than_decorations", "where", "layout.regions", "max_decorations", DesignProfile.MaxDecorations.ToString()));
                     v.Int(r, "layer", w, 0, DesignProfile.MaxDecorLayer); v.Int(r, "opacity", w, 0, 100);
                     if (kind == "image") { v.Keys(r, w, "id", "kind", "x", "y", "w", "h", "layer", "opacity", "image"); v.Image(r, "image", w, "decoration", true); }
-                    else if (kind == "panel") { v.Keys(r, w, "id", "kind", "x", "y", "w", "h", "layer", "opacity", "color"); if (v.Color(r, "color", w) == null) throw Refuse("design.type", w + ".color", "is missing"); }
+                    else if (kind == "panel") { v.Keys(r, w, "id", "kind", "x", "y", "w", "h", "layer", "opacity", "color"); if (v.Color(r, "color", w) == null) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_missing", "where", w + ".color")); }
                     else
                     {
                         v.Keys(r, w, "id", "kind", "x", "y", "w", "h", "layer", "opacity", "text", "font", "color", "align");
-                        Text(r["text"] as string, w + ".text", 60, required: true); if (!(r["text"] is string)) throw Refuse("design.type", w + ".text", "is not text");
+                        Text(r["text"] as string, w + ".text", 60, required: true); if (!(r["text"] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_text", "where", w + ".text"));
                         var font = v.Enum(r, "font", w, DesignProfile.Fonts, true); v.Color(r, "color", w); v.Enum(r, "align", w, new[] { "left", "center", "right" });
                         if (font != null)
                         {
                             int px = DesignProfile.FontPx(font);
-                            if (px < DesignProfile.MinLabelPx) throw Refuse("design.layout-size", w, "uses a font smaller than " + DesignProfile.MinLabelPx + " px (too small to read on a TV)");
-                            if (rh < px + 4 || rw < 24) throw Refuse("design.layout-size", w, "is too small for its text (at least 24 px wide and " + (px + 4) + " px high)");
+                            if (px < DesignProfile.MinLabelPx) throw new ComposeException("design.layout-size", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_uses_a_font", "where", w, "min_label_px", DesignProfile.MinLabelPx.ToString()));
+                            if (rh < px + 4 || rw < 24) throw new ComposeException("design.layout-size", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_too_small", "where", w, "value", (px + 4).ToString()));
                         }
                     }
                 }
@@ -852,28 +846,28 @@ namespace CcsBackup.Compose
                 var bt = (doc["design"] as JObj)?["base_theme"] as string;
                 if (placed.Count > 0 && DesignProfile.Themes.Contains(bt))
                 {
-                    foreach (var why in DesignProfile.LayoutProblems(bt, placed)) v.Unsupported("layout: " + why);
+                    foreach (var why in DesignProfile.LayoutProblems(bt, placed)) v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.layout", "why", why));
                     if (ImageFor("scene") == null && placed.Any(kv => { var b = DesignProfile.RegionBox(bt, kv.Key); return b != null && (kv.Value.x != b[0] || kv.Value.y != b[1]); }))
-                        v.Unsupported("layout: moving the HOME's controls needs the design's own background picture: " + DesignProfile.MovedNeedsScene);
+                        v.Unsupported(global::CcsBackup.L10n.Msg.T("workbench.home_design.layout_moving_the_home_s_controls", "moved_needs_scene", DesignProfile.MovedNeedsScene));
                 }
             }
             // folders: unique ids, existing parents, no cycles, at most five levels
-            var folders = Doc.Arr(doc["folders"]) ?? (doc.Has("folders") ? throw Refuse("design.type", "\"folders\"", "is not a list") : new List<object>());
-            if (folders.Count > DesignProfile.MaxFolders) throw Refuse("design.bounds", "\"folders\"", "has more than " + DesignProfile.MaxFolders + " folders");
+            var folders = Doc.Arr(doc["folders"]) ?? (doc.Has("folders") ? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", "\"folders\"")) : new List<object>());
+            if (folders.Count > DesignProfile.MaxFolders) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than_folders", "where", "\"folders\"", "max_folders", DesignProfile.MaxFolders.ToString()));
             var parent = new Dictionary<string, string>(); long refs = 0;
             for (int i = 0; i < folders.Count; i++)
             {
-                var f = folders[i] as JObj ?? throw Refuse("design.type", "folders[" + i + "]", "is not an object");
-                var id = f["id"] as string; var w = "folder " + (id != null && Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$") ? "\"" + id + "\"" : "#" + (i + 1));
-                if (id == null || !Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$")) throw Refuse("design.type", w, "has no valid id");
-                if (parent.ContainsKey(id)) throw Refuse("design.duplicate", w, "uses an id another folder uses");
+                var f = folders[i] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "folders[" + i + "]"));
+                var id = f["id"] as string; var w = global::CcsBackup.L10n.Msg.T("workbench.home_design.folder", "form", (id != null && Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$") ? "yes" : "no"), "folder", (id != null && Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$")) ? (object)(id) : null, "value_2", !(id != null && Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$")) ? (object)((i + 1).ToString()) : null);
+                if (id == null || !Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,39}$")) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_no_valid", "where", w));
+                if (parent.ContainsKey(id)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_uses_an_id", "where", w));
                 v.Keys(f, w, "id", "name", "parent", "pos", "art", "games");
-                Text(f["name"] as string, w + ".name", 40, required: true); if (!(f["name"] is string)) throw Refuse("design.type", w + ".name", "is not text");
-                if (f.Has("parent") && f["parent"] != null && !(f["parent"] is string)) throw Refuse("design.type", w + ".parent", "is not a folder id");
+                Text(f["name"] as string, w + ".name", 40, required: true); if (!(f["name"] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_text", "where", w + ".name"));
+                if (f.Has("parent") && f["parent"] != null && !(f["parent"] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_folder_id", "where", w + ".parent"));
                 parent[id] = f["parent"] as string;
                 v.Int(f, "pos", w, 0, 9999); v.Image(f, "art", w, "folder-art");
-                var gs = Doc.Arr(f["games"]) ?? (f.Has("games") ? throw Refuse("design.type", w + ".games", "is not a list") : new List<object>());
-                if (gs.Count > DesignProfile.MaxFolderGames) throw Refuse("design.bounds", w + ".games", "has more than " + DesignProfile.MaxFolderGames + " games");
+                var gs = Doc.Arr(f["games"]) ?? (f.Has("games") ? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", w + ".games")) : new List<object>());
+                if (gs.Count > DesignProfile.MaxFolderGames) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than_games", "where", w + ".games", "max_folder_games", DesignProfile.MaxFolderGames.ToString()));
                 refs += gs.Count; Refs(v, gs, w + ".games");
             }
             foreach (var id in parent.Keys)
@@ -881,36 +875,36 @@ namespace CcsBackup.Compose
                 int depth = 0; var cur = id; var path = new HashSet<string>();
                 while (cur != null)
                 {
-                    if (!path.Add(cur)) throw Refuse("design.folder-cycle", "folder \"" + id + "\"", "is inside itself (a folder cycle)");
-                    if (!parent.ContainsKey(cur)) throw Refuse("design.folder-parent", "folder \"" + id + "\"", "is inside a folder the design does not have");
-                    if (++depth > DesignProfile.MaxFolderDepth) throw Refuse("design.folder-depth", "folder \"" + id + "\"", "is nested more than " + DesignProfile.MaxFolderDepth + " levels deep");
+                    if (!path.Add(cur)) throw new ComposeException("design.folder-cycle", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_inside_itself", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.folder_2", "folder", id)));
+                    if (!parent.ContainsKey(cur)) throw new ComposeException("design.folder-parent", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_inside_a", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.folder_2", "folder", id)));
+                    if (++depth > DesignProfile.MaxFolderDepth) throw new ComposeException("design.folder-depth", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_nested_more", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.folder_2", "folder", id), "max_folder_depth", DesignProfile.MaxFolderDepth.ToString()));
                     cur = parent[cur];
                 }
             }
             // order, shortcuts, settings, startup
-            var order = Doc.Arr(doc["order"]) ?? (doc.Has("order") ? throw Refuse("design.type", "\"order\"", "is not a list") : new List<object>());
-            if (order.Count > DesignProfile.MaxOrder) throw Refuse("design.bounds", "\"order\"", "has more than " + DesignProfile.MaxOrder + " games");
+            var order = Doc.Arr(doc["order"]) ?? (doc.Has("order") ? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a", "where", "\"order\"")) : new List<object>());
+            if (order.Count > DesignProfile.MaxOrder) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_has_more_than_games_2", "where", "\"order\"", "max_order", DesignProfile.MaxOrder.ToString()));
             refs += order.Count; Refs(v, order, "order", unique: true);
-            if (refs > DesignProfile.MaxRefs) throw Refuse("design.bounds", "the design", "names more than " + DesignProfile.MaxRefs + " games in all");
+            if (refs > DesignProfile.MaxRefs) throw new ComposeException("design.bounds", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names_more_than", "where", global::CcsBackup.L10n.Msg.T("workbench.home_design.design"), "max_refs", DesignProfile.MaxRefs.ToString()));
             if (doc.Has("map_shortcuts"))
             {
                 var ms = Doc.Arr(doc["map_shortcuts"]);
-                if (ms == null || ms.Count != 2) throw Refuse("design.type", "\"map_shortcuts\"", "is not a list of two entries");
-                foreach (var s in ms) if (s != null && !(s is string sid && parent.ContainsKey(sid))) throw Refuse("design.folder-parent", "\"map_shortcuts\"", "names a folder the design does not have");
+                if (ms == null || ms.Count != 2) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_list_of", "where", "\"map_shortcuts\""));
+                foreach (var s in ms) if (s != null && !(s is string sid && parent.ContainsKey(sid))) throw new ComposeException("design.folder-parent", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names_a_folder", "where", "\"map_shortcuts\""));
             }
             if (doc.Has("settings"))
             {
-                var s = doc["settings"] as JObj ?? throw Refuse("design.type", "\"settings\"", "is not an object");
+                var s = doc["settings"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "\"settings\""));
                 v.Keys(s, "settings", "reduced_motion", "hints", "music"); v.Bool(s, "reduced_motion", "settings"); v.Bool(s, "hints", "settings"); v.Bool(s, "music", "settings");
             }
             if (doc.Has("startup"))
             {
-                var s = doc["startup"] as JObj ?? throw Refuse("design.type", "\"startup\"", "is not an object");
+                var s = doc["startup"] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_an", "where", "\"startup\""));
                 var mode = v.Enum(s, "mode", "startup", new[] { "random", "builtin", "image" }, true);
                 v.Keys(s, "startup", "mode", "builtin", "image");
                 if (mode == "builtin") v.Enum(s, "builtin", "startup", DesignProfile.StartupBuiltins, true);
                 if (mode == "image") v.Image(s, "image", "startup", "startup", true);
-                if (mode != "builtin" && s.Has("builtin") || mode != "image" && s.Has("image") && mode != null) throw Refuse("design.type", "\"startup\"", "names a picture its mode does not use");
+                if (mode != "builtin" && s.Has("builtin") || mode != "image" && s.Has("image") && mode != null) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_names_a_picture", "where", "\"startup\""));
             }
             var budget = Budget();
             if (!budget.Ok) v.Unsupported(budget.Text);
@@ -921,18 +915,18 @@ namespace CcsBackup.Compose
             var seen = new HashSet<string>();
             for (int i = 0; i < refs.Count; i++)
             {
-                var w = where + "[" + i + "]"; var r = refs[i] as JObj ?? throw Refuse("design.type", w, "is not a game reference");
+                var w = where + "[" + i + "]"; var r = refs[i] as JObj ?? throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_game_reference", "where", w));
                 if (r.Has("placeholder"))
                 {
                     v.Keys(r, w, "placeholder"); var n = v.Int(r, "placeholder", w, 1, 99999, true);
-                    if (unique && !seen.Add("p" + n)) throw Refuse("design.duplicate", w, "lists the same game twice");
+                    if (unique && !seen.Add("p" + n)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_lists_the_same", "where", w));
                     continue;
                 }
                 v.Keys(r, w, "catalog", "title");
                 if (!(r["catalog"] is string c) || !GameRef.CatalogId.IsMatch(c))
-                    throw Refuse(r["catalog"] is string pc && pc.StartsWith("p_") ? "design.private-game" : "design.type", w + ".catalog", "is not a public catalog reference (a game of the sender's own is never named in a design)");
-                Text(r["title"] as string, w + ".title", 120); if (r.Has("title") && !(r["title"] is string)) throw Refuse("design.type", w + ".title", "is not text");
-                if (unique && !seen.Add(c)) throw Refuse("design.duplicate", w, "lists the same game twice");
+                    throw new ComposeException(r["catalog"] is string pc && pc.StartsWith("p_") ? "design.private-game" : "design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_a_public_catalog", "where", w + ".catalog"));
+                Text(r["title"] as string, w + ".title", 120); if (r.Has("title") && !(r["title"] is string)) throw new ComposeException("design.type", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_is_not_text", "where", w + ".title"));
+                if (unique && !seen.Add(c)) throw new ComposeException("design.duplicate", global::CcsBackup.L10n.Msg.T("workbench.home_design.this_home_design_was_refused_lists_the_same", "where", w));
             }
         }
     }

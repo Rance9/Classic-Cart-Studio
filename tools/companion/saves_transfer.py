@@ -22,6 +22,7 @@ game identity, not to a collection; nothing joins a collection): adding that exa
 Part of Classic Cart Studio: GNU GPL v3 or later."""
 from __future__ import annotations
 import hashlib, json, os, re, stat, time, zipfile, zlib
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import studio_backup as sb, platform_ids
 
 SCHEMA = "ccs-game-saves/1"; MANIFEST = "ccs-game-saves.json"
@@ -29,8 +30,7 @@ SLOTS = tuple(f"slot{n}.ccsstate" for n in range(1, 5))
 FILES = ("cart.sav",) + SLOTS + ("slot-names.json", "last-used.json", "game.json")
 MEMBER = re.compile(r"^saves/([0-9a-f]{64})/(cart\.sav|slot[1-4]\.ccsstate|slot-names\.json|last-used\.json|game\.json)$")
 MAX_MEMBERS = 4001; MAX_TOTAL = 2_000_000_000; MAX_RATIO = 400; MAX_MANIFEST = 4_000_000
-NOTE = ("Saved games from Classic Cart Studio. No game files are included: each game's saves load only with that exact game, added separately. "
-        "A save can hold bytes from the game's own memory.")
+NOTE = (T("studio.saves_transfer.saved_games_from_classic_cart_studio"))
 
 class SavesError(Exception): pass
 
@@ -56,9 +56,9 @@ def describe(name: str, b: bytes, sha: str, names: dict, mtime: float | None = N
 class ReadFailed(SavesError):
     """the saved games on this computer could not be read, so what exists is not known (never taken for "no saved games")"""
 
-def _read_failed(e: OSError, what: str) -> ReadFailed:
-    return ReadFailed(f"Classic Cart Studio could not read {what} on this computer ({e.strerror or e}), so no Game Saves file was made. "
-                      "Nothing was changed. Check that the folder can be opened, then try again.")
+def _read_failed(e: OSError, what: str, name: str = "") -> ReadFailed:
+    """what: folder (the saved games folder), game (a game's saved games) or file (a saved game, with its name)"""
+    return ReadFailed(T("studio.saves_transfer.read_failed", what=what, name=name, error=e.strerror or e))
 
 def collect(data_path, shas=None) -> tuple[list, list]:
     """every game's saved games on this computer that the player would load: [{sha, title, files: [(name, bytes, mtime)]}], skipped files
@@ -67,7 +67,7 @@ def collect(data_path, shas=None) -> tuple[list, list]:
     root = data_path("saves"); games, skipped = [], []
     # the games the shared saved-games layout holds: their saves in use, as the game player is given them (studio_backup.library_in_use)
     try: lib = sb.library_in_use(data_path)
-    except sb.LibraryReadError as e: raise ReadFailed(f"This computer's saved games could not be read, because {e}. Nothing was written.")
+    except sb.LibraryReadError as e: raise ReadFailed(T("studio.saves_transfer.computer_s_saved_games_could_not", error=e))
     for sha, have in sorted(lib.items()):
         if shas is not None and sha not in shas: continue
         files = []
@@ -79,14 +79,14 @@ def collect(data_path, shas=None) -> tuple[list, list]:
         if any(n == "cart.sav" or n in SLOTS for n, _, _ in files): games.append({"sha": sha, "title": _title(have.get("game.json")), "files": files})
     try: dirs = sorted(os.listdir(root))
     except FileNotFoundError: return games, skipped   # no earlier per-game folder on this computer
-    except OSError as e: raise _read_failed(e, "the saved games folder")
+    except OSError as e: raise _read_failed(e, "folder")
     for sha in dirs:
         if not sb.SHA.match(sha) or (shas is not None and sha not in shas) or sha in lib: continue
         d = os.path.join(root, sha); files = []
         try: here = set(os.listdir(d))
         except NotADirectoryError: continue   # a file with a game's name is not a game's saves
         except FileNotFoundError: continue    # removed while being read
-        except OSError as e: raise _read_failed(e, "a game's saved games")
+        except OSError as e: raise _read_failed(e, "game")
         for name in FILES:
             if name not in here: continue
             p = os.path.join(d, name)
@@ -94,7 +94,7 @@ def collect(data_path, shas=None) -> tuple[list, list]:
                 if not stat.S_ISREG(os.stat(p).st_mode): continue
                 b = sb._read(p); mt = os.path.getmtime(p)
             except FileNotFoundError: continue
-            except OSError as e: raise _read_failed(e, f"a saved game ({name})")
+            except OSError as e: raise _read_failed(e, "file", name)
             st, why, _ = sb.file_check(name, b, sha)
             if st != "ok": skipped.append({"sha": sha, "name": name, "why": why}); continue
             files.append((name, b, mt))
@@ -105,7 +105,7 @@ def collect(data_path, shas=None) -> tuple[list, list]:
 def export(data_path, out: str, shas=None, version: str = "") -> dict:
     try: games, skipped = collect(data_path, shas)
     except ReadFailed as e: return {"ok": False, "read_error": True, "error": str(e)}   # nothing written; a file already at `out` stays as it was
-    if not games: return {"ok": False, "error": "There are no saved games to export yet. Save a game in a slot, or play a game that keeps a cartridge save, first."}
+    if not games: return {"ok": False, "error": T("studio.saves_transfer.there_no_saved_games_export_yet")}
     man = {"schema": SCHEMA, "app": "Classic Cart Studio", "app_version": str(version or "")[:40], "made": _iso(time.time()), "platform": sb.PLATFORM,
            "core": f"{sb.CORE_ID} {sb.CORE_VERSION}", "note": NOTE, "games": []}
     for g in games:
@@ -122,7 +122,7 @@ def export(data_path, out: str, shas=None, version: str = "") -> dict:
     except (OSError, SavesError) as e:
         try: os.remove(tmp)
         except OSError: pass
-        return {"ok": False, "error": f"The Game Saves file could not be written ({getattr(e, 'strerror', None) or e}). Nothing was saved."}
+        return {"ok": False, "error": T("studio.saves_transfer.game_saves_file_could_not_written", error=getattr(e, 'strerror', None) or e)}
     return {"ok": True, "path": out, "name": os.path.basename(out), "games": len(games), "files": sum(len(g["files"]) for g in games),
             "bytes": os.path.getsize(out), "skipped": skipped}
 
@@ -138,8 +138,8 @@ def _method(b: bytes) -> int:
 def _member(z: zipfile.ZipFile, name: str, limit: int) -> bytes:
     try:
         with z.open(name) as f: b = f.read(limit + 1)
-    except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError) as e: raise SavesError(f"The file is damaged ({name} could not be read: {e}).")
-    if len(b) > limit: raise SavesError(f"The file is damaged ({name} is larger than it can be).")
+    except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError) as e: raise SavesError(T("studio.saves_transfer.file_damaged_could_not_read", name=name, error=e))
+    if len(b) > limit: raise SavesError(T("studio.saves_transfer.file_damaged_larger_than_can", name=name))
     return b
 
 def read(path: str) -> dict:
@@ -147,41 +147,41 @@ def read(path: str) -> dict:
     try:
         with open(path, "rb") as f: token = hashlib.sha256(f.read()).hexdigest()
         z = zipfile.ZipFile(path)
-    except (zipfile.BadZipFile, OSError): raise SavesError("This file is not a Classic Cart Studio Game Saves file (it is not a ZIP file).")
+    except (zipfile.BadZipFile, OSError): raise SavesError(T("studio.saves_transfer.file_not_classic_cart_studio_game"))
     with z:
         infos = z.infolist(); seen = set(); total = 0
-        if len(infos) > MAX_MEMBERS: raise SavesError("The file holds more than a Game Saves file can.")
+        if len(infos) > MAX_MEMBERS: raise SavesError(T("studio.saves_transfer.file_holds_more_than_game_saves"))
         for i in infos:
             n = i.filename
-            if n in seen: raise SavesError(f"The file names {n[:80]} twice, so it was not used.")
+            if n in seen: raise SavesError(T("studio.saves_transfer.file_names_twice_so_not_used", file=n[:80]))
             seen.add(n)
             if i.is_dir() or (i.external_attr >> 16) & 0o170000 == 0o120000 or i.flag_bits & 1 or i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-                raise SavesError("The file holds a folder, a link, an encrypted or unusually compressed entry, so it was not used.")
-            if n != MANIFEST and not MEMBER.match(n): raise SavesError(f"The file holds something that is not a saved game ({n[:80]}), so it was not used.")
+                raise SavesError(T("studio.saves_transfer.file_holds_folder_link_encrypted_unusually"))
+            if n != MANIFEST and not MEMBER.match(n): raise SavesError(T("studio.saves_transfer.file_holds_something_not_saved_game", file=n[:80]))
             lim = MAX_MANIFEST if n == MANIFEST else _limit(n.rsplit("/", 1)[-1])
-            if i.file_size > lim or (i.compress_size and i.file_size / max(1, i.compress_size) > MAX_RATIO): raise SavesError(f"The file is damaged ({n[:80]} is larger than it can be).")
+            if i.file_size > lim or (i.compress_size and i.file_size / max(1, i.compress_size) > MAX_RATIO): raise SavesError(T("studio.saves_transfer.file_damaged_larger_than_can_2", file=n[:80]))
             total += i.file_size
-        if total > MAX_TOTAL: raise SavesError("The file holds more than a Game Saves file can.")
-        if MANIFEST not in seen: raise SavesError("This file is not a Classic Cart Studio Game Saves file (it has no ccs-game-saves.json).")
+        if total > MAX_TOTAL: raise SavesError(T("studio.saves_transfer.file_holds_more_than_game_saves"))
+        if MANIFEST not in seen: raise SavesError(T("studio.saves_transfer.file_not_classic_cart_studio_game_2"))
         try: man = json.loads(_member(z, MANIFEST, MAX_MANIFEST).decode("utf-8"))
-        except (UnicodeDecodeError, ValueError): raise SavesError("The file's list of saves is damaged, so it was not used.")
-        if not isinstance(man, dict) or man.get("schema") != SCHEMA: raise SavesError("This file is not a Game Saves file this version can read.")
+        except (UnicodeDecodeError, ValueError): raise SavesError(T("studio.saves_transfer.file_s_list_saves_damaged_so"))
+        if not isinstance(man, dict) or man.get("schema") != SCHEMA: raise SavesError(T("studio.saves_transfer.file_not_game_saves_file_version"))
         tgt = platform_ids.resolve_target(man, "game-saves", man.get("games"))   # saves for a game system this version does not support
         if not tgt["ok"]: raise SavesError(tgt["text"])
         listed = {}
         for g in man.get("games") if isinstance(man.get("games"), list) else []:
             sha = g.get("content_sha256") if isinstance(g, dict) else None
-            if not isinstance(sha, str) or not sb.SHA.match(sha) or not isinstance(g.get("files"), list): raise SavesError("The file's list of saves is damaged, so it was not used.")
+            if not isinstance(sha, str) or not sb.SHA.match(sha) or not isinstance(g.get("files"), list): raise SavesError(T("studio.saves_transfer.file_s_list_saves_damaged_so"))
             for f in g["files"]:
                 nm = f.get("name") if isinstance(f, dict) else None; key = f"saves/{sha}/{nm}"
                 if not isinstance(nm, str) or not MEMBER.match(key) or key in listed or not isinstance(f.get("bytes"), int) or not isinstance(f.get("sha256"), str):
-                    raise SavesError("The file's list of saves is damaged, so it was not used.")
+                    raise SavesError(T("studio.saves_transfer.file_s_list_saves_damaged_so"))
                 listed[key] = (f["bytes"], f["sha256"])
-        if set(listed) != seen - {MANIFEST}: raise SavesError("The file's list of saves does not match what it holds, so it was not used.")
+        if set(listed) != seen - {MANIFEST}: raise SavesError(T("studio.saves_transfer.file_s_list_saves_does_not"))
         members = {}
         for n, (size, sh) in listed.items():
             b = _member(z, n, _limit(n.rsplit("/", 1)[-1]))
-            if len(b) != size or _sha(b) != sh: raise SavesError(f"The file is damaged ({n.rsplit('/', 1)[-1]} does not match its check value).")
+            if len(b) != size or _sha(b) != sh: raise SavesError(T("studio.saves_transfer.file_damaged_does_not_match_check", file=n.rsplit('/', 1)[-1]))
             members[n] = b
     return {"manifest": man, "members": members, "token": token}
 
@@ -206,13 +206,13 @@ def plan(data_path, path: str, rom_state=None) -> dict:
             if st != "ok": rejected.append({"sha": sha, "title": title, "name": name, "why": why, "status": st})
             else: ok[name] = b
         try: cur = _current(os.path.join(root, sha))
-        except OSError as e: raise SavesError(f"This computer's saved games for {title or 'a game'} could not be read ({e.strerror or e}). Nothing was changed.")
+        except OSError as e: raise SavesError(T("studio.saves_transfer.saves_unreadable_named", title=title, error=e.strerror or e) if title else T("studio.saves_transfer.saves_unreadable", error=e.strerror or e))
         inn, cn = _names(ok.get("slot-names.json")), _names(cur.get("slot-names.json")); items = []
         for name in ("cart.sav",) + SLOTS:
             if name not in ok: continue
             b = ok[name]; it = describe(name, b, sha, inn); c = cur.get(name)
             if name == "cart.sav" and c is not None and len(c) != len(b):
-                rejected.append({"sha": sha, "title": title, "name": name, "why": "this game's cartridge save here has a different size, so the imported one belongs to a different cartridge layout", "status": "incompatible"}); continue
+                rejected.append({"sha": sha, "title": title, "name": name, "why": T("studio.saves_transfer.game_s_cartridge_save_here_has"), "status": "incompatible"}); continue
             it["status"] = "add" if c is None else "same" if c == b else "conflict"
             if it["status"] == "conflict": it["current"] = describe(name, c, sha, cn)
             items.append(it)
@@ -231,7 +231,7 @@ def _decide(sha: str, ok: dict, cur: dict, choice: dict) -> tuple[list, list]:
         c = cur.get("cart.sav"); ch = choice.get("cart.sav") or ("add" if c is None else "keep")
         if c is None and ch in ("add", "replace"): out.append(("cart.sav", ok["cart.sav"]))
         elif c is not None and c != ok["cart.sav"] and ch == "replace":
-            if len(c) != len(ok["cart.sav"]): raise SavesError("The cartridge save here has a different size, so it was not replaced.")
+            if len(c) != len(ok["cart.sav"]): raise SavesError(T("studio.saves_transfer.cartridge_save_here_has_different_size"))
             out.append(("cart.sav", ok["cart.sav"]))
     for name in SLOTS:
         if name not in ok: continue
@@ -240,9 +240,9 @@ def _decide(sha: str, ok: dict, cur: dict, choice: dict) -> tuple[list, list]:
         if ch == "replace": tgt = name
         elif re.fullmatch(r"slot[1-4]", ch or ""):
             tgt = ch + ".ccsstate"
-            if tgt in cur: raise SavesError(f"Slot {ch[4]} is not empty any more, so nothing was imported. Look at the choices again.")
-        else: raise SavesError("A choice for the import was not understood, so nothing was imported.")
-        if tgt in taken: raise SavesError(f"Two saves were set to go into Slot {tgt[4]}, so nothing was imported.")
+            if tgt in cur: raise SavesError(T("studio.saves_transfer.slot_not_empty_any_more_so", slot=ch[4]))
+        else: raise SavesError(T("studio.saves_transfer.choice_import_not_understood_so_nothing"))
+        if tgt in taken: raise SavesError(T("studio.saves_transfer.two_saves_were_set_go_into", tgt=tgt[4]))
         taken.add(tgt); out.append((tgt, b)); moved[n] = tgt[4]
         if inn.get(n): names[tgt[4]] = inn[n]
         elif tgt[4] in names: names.pop(tgt[4])   # an unnamed imported save: the slot's old name does not describe it
@@ -262,11 +262,11 @@ def apply(data_path, path: str, token: str, choices: dict, player_open: bool = F
     with sb.player_state(data_path()) as st:
         player = "open" if player_open else st
         pend = sb.pending(data_path)
-        if pend: return {"ok": False, "nothing_changed": True, "pending": pend, "error": "An earlier restore did not finish putting everything back, so nothing was imported. Choose Try Again on that restore first. Nothing was changed."}
-        if player != "closed": return {"ok": False, "nothing_changed": True, "player": player, "error": sb._player_refusal(player, "imported") + " Nothing was changed."}
+        if pend: return {"ok": False, "nothing_changed": True, "pending": pend, "error": T("studio.saves_transfer.earlier_restore_did_not_finish_putting")}
+        if player != "closed": return {"ok": False, "nothing_changed": True, "player": player, "error": sb._player_refusal(player, "import")}
         try: r = read(path)
-        except SavesError as e: return {"ok": False, "nothing_changed": True, "error": f"{e} Nothing was changed."}
-        if r["token"] != token: return {"ok": False, "nothing_changed": True, "error": "The Game Saves file changed since it was opened. Open it again. Nothing was changed."}
+        except SavesError as e: return {"ok": False, "nothing_changed": True, "error": T("studio.saves_transfer.nothing_changed_2", error=e)}
+        if r["token"] != token: return {"ok": False, "nothing_changed": True, "error": T("studio.saves_transfer.game_saves_file_changed_since_opened")}
         root = data_path("saves"); todo, written = [], []
         try:
             for g in r["manifest"]["games"]:
@@ -282,6 +282,6 @@ def apply(data_path, path: str, token: str, choices: dict, player_open: bool = F
                     it.cur = cur.get(name); it.action = "replace" if it.cur is not None else "add"; todo.append(it)
                     written.append({"sha": sha, "file": name, "action": it.action})
         except SavesError as e: return {"ok": False, "nothing_changed": True, "error": str(e)}
-        except OSError as e: return {"ok": False, "nothing_changed": True, "error": f"This computer's saved games could not be read ({e.strerror or e}). Nothing was changed."}
+        except OSError as e: return {"ok": False, "nothing_changed": True, "error": T("studio.saves_transfer.computer_s_saved_games_could_not_2", error=e.strerror or e)}
         res = sb.apply_items(data_path, todo, {"written": written}, "import")
         return res

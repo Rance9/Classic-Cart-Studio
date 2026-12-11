@@ -67,9 +67,9 @@ namespace CcsBackup.Repair
         public static string Compare(string a, string b, out string text)
         {
             var x = PhysicalDisks(a); var y = PhysicalDisks(b);
-            if (x == null || y == null) { text = "Whether the copy is on the same physical drive as the backup could not be determined."; return "unknown"; }
-            if (x.Intersect(y).Any()) { text = "The copy is on the same physical drive as the backup. If that drive fails, both copies can be lost; a copy on another drive protects better."; return "same"; }
-            text = "The copy is on a different physical drive from the backup."; return "different";
+            if (x == null || y == null) { text = global::CcsBackup.L10n.Msg.T("workbench.second_copy.whether_the_copy_is_on_the"); return "unknown"; }
+            if (x.Intersect(y).Any()) { text = global::CcsBackup.L10n.Msg.T("workbench.second_copy.copy_is_on_the_same_physical"); return "same"; }
+            text = global::CcsBackup.L10n.Msg.T("workbench.second_copy.copy_is_on_a_different_physical"); return "different";
         }
     }
 
@@ -79,37 +79,37 @@ namespace CcsBackup.Repair
         public static RepairResult Make(string source, string destinationFolder, RepairOptions opt = null)
         {
             opt = opt ?? new RepairOptions();
-            var rep = new RepairReport("second-copy", "Make a second copy"); var res = new RepairResult { Report = rep }; string partial = null;
+            var rep = new RepairReport("second-copy", global::CcsBackup.L10n.Msg.T("workbench.second_copy.make_a_second_copy")); var res = new RepairResult { Report = rep }; string partial = null;
             long len0 = -1; DateTime t0 = default(DateTime);
             RepairResult End(string outcome, string summary)
             {
                 rep.Outcome = res.Outcome = outcome; rep.Summary = summary; rep.FinishedUtc = DateTime.UtcNow;
-                if (partial != null && File.Exists(partial)) { try { File.Delete(partial); } catch (IOException ex) { rep.Errors.Add("The unfinished copy " + partial + " could not be removed: " + ex.Message); } }
+                if (partial != null && File.Exists(partial)) { try { File.Delete(partial); } catch (IOException ex) { rep.Errors.Add(global::CcsBackup.L10n.Msg.T("workbench.second_copy.unfinished_copy_could_not_be_removed", "partial", partial, "error", ex.Message)); } }
                 if (len0 >= 0) { var fi = new FileInfo(source); rep.Originals.Add(new JObj { { "file", source }, { "unchanged", fi.Exists && fi.Length == len0 && fi.LastWriteTimeUtc == t0 } }); }
                 if (opt.SaveReport && outcome == "copied")
                 {
                     try { (res.ReportJson, res.ReportText) = rep.Save(destinationFolder, Path.GetFileNameWithoutExtension(res.OutputPath) + " (copy report)"); }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add("The report could not be saved: " + ex.Message); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { rep.Errors.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.report_could_not_be_saved", "error", ex.Message)); }
                 }
                 return res;
             }
             try
             {
-                if (string.IsNullOrEmpty(source) || !File.Exists(source)) return End("refused", "The backup file was not found.");
-                if (string.IsNullOrEmpty(destinationFolder)) return End("refused", "No folder was chosen for the copy.");
+                if (string.IsNullOrEmpty(source) || !File.Exists(source)) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_file_was_not_found"));
+                if (string.IsNullOrEmpty(destinationFolder)) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.second_copy.no_folder_was_chosen_for_the"));
                 source = Path.GetFullPath(source); var fi0 = new FileInfo(source); len0 = fi0.Length; t0 = fi0.LastWriteTimeUtc;
                 Directory.CreateDirectory(destinationFolder);
                 // 1. the backup itself, checked in full
-                opt.Say("verify", "Checking the backup before copying it...");
-                var v = External.AnyBackup.Verify(source, null, opt.Cancelled, (d, t) => opt.Say("verify", "Checking the backup before copying it...", d, t));
-                rep.Original = new JObj { { "role", "backup" }, { "label", "the backup file" }, { "file", Path.GetFileName(source) }, { "folder", Path.GetDirectoryName(source) }, { "bytes", fi0.Length }, { "sha256_as_read", v.ArchiveSha256 },
-                    { "backup_id", v.Manifest?.S("backup_id") }, { "console_tag", v.ConsoleTag }, { "made_utc", v.Manifest?.S("completed_utc") }, { "condition", v.Ok ? "it passed the full check" + (v.RestoreReady ? " and is restore-ready" : "") : "it did not pass its check: " + string.Join(" ", v.Problems) } };
-                if (!v.Ok) return End("refused", "This backup did not pass its check, so it was not copied (" + v.Problems[0] + "). A damaged backup is repaired into a new file instead (Repair).");
+                opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.second_copy.checking_the_backup_before_copying_it"));
+                var v = External.AnyBackup.Verify(source, null, opt.Cancelled, (d, t) => opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.second_copy.checking_the_backup_before_copying_it"), d, t));
+                rep.Original = new JObj { { "role", "backup" }, { "label", global::CcsBackup.L10n.Msg.T("workbench.second_copy.backup_file") }, { "file", Path.GetFileName(source) }, { "folder", Path.GetDirectoryName(source) }, { "bytes", fi0.Length }, { "sha256_as_read", v.ArchiveSha256 },
+                    { "backup_id", v.Manifest?.S("backup_id") }, { "console_tag", v.ConsoleTag }, { "made_utc", v.Manifest?.S("completed_utc") }, { "condition", v.Ok ? global::CcsBackup.L10n.Msg.T("workbench.second_copy.it_passed_the_full_check", "restore_ready", (v.RestoreReady ? "yes" : "no")) : global::CcsBackup.L10n.Msg.T("workbench.second_copy.it_did_not_pass_its_check", "list", string.Join(" ", v.Problems)) } };
+                if (!v.Ok) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.second_copy.this_backup_did_not_pass_its", "problems", v.Problems[0]));
                 // 2. where the copy goes
                 res.SameDrive = Drives.Compare(source, destinationFolder, out var driveText);
                 rep.Notes.Add(driveText);
                 long free = Durable.FreeBytes(destinationFolder);
-                if (free >= 0 && free < v.Bytes + CaptureEngine.Reserve) return End("refused", "There is not enough free space in the chosen folder: about " + Units.Gb(v.Bytes + CaptureEngine.Reserve) + " is needed and " + Units.Gb(free) + " is free. Nothing was copied.");
+                if (free >= 0 && free < v.Bytes + CaptureEngine.Reserve) return End("refused", global::CcsBackup.L10n.Msg.T("workbench.second_copy.there_is_not_enough_free_space", "size", Units.Gb(v.Bytes + CaptureEngine.Reserve), "size_2", Units.Gb(free)));
                 // 3. copied (hashed on the way), flushed, read back in full and compared
                 partial = CaptureEngine.Unique(destinationFolder, Path.GetFileNameWithoutExtension(source), BackupFormat.Partial);
                 var h = new HashingSink(null);
@@ -120,27 +120,27 @@ namespace CcsBackup.Repair
                     while ((n = src.Read(buf, 0, buf.Length)) > 0)
                     {
                         if (opt.Cancelled()) throw new OperationCanceledException();
-                        h.Write(buf, 0, n); dst.Write(buf, 0, n); done += n; opt.Say("copy", "Copying...", done, v.Bytes);
+                        h.Write(buf, 0, n); dst.Write(buf, 0, n); done += n; opt.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.second_copy.copying"), done, v.Bytes);
                     }
                     Durable.Flush(dst);
                 }
                 h.Finish();
-                if (h.Sha256 != v.ArchiveSha256 || h.Count != v.Bytes) return End("failed", "The backup file changed while it was being copied; the copy was deleted.");
-                opt.Say("copy", "Reading the copy back...");
-                var back = Durable.HashFile(partial, opt.Cancelled, d => opt.Say("copy", "Reading the copy back...", d, v.Bytes));
-                if (back.sha256 != v.ArchiveSha256 || back.bytes != v.Bytes) return End("failed", "The copy did not read back the same as the backup, so it was deleted. Try another folder or drive.");
+                if (h.Sha256 != v.ArchiveSha256 || h.Count != v.Bytes) return End("failed", global::CcsBackup.L10n.Msg.T("workbench.second_copy.backup_file_changed_while_it_was"));
+                opt.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.second_copy.reading_the_copy_back"));
+                var back = Durable.HashFile(partial, opt.Cancelled, d => opt.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.second_copy.reading_the_copy_back"), d, v.Bytes));
+                if (back.sha256 != v.ArchiveSha256 || back.bytes != v.Bytes) return End("failed", global::CcsBackup.L10n.Msg.T("workbench.second_copy.copy_did_not_read_back_the"));
                 var final = partial.Substring(0, partial.Length - ".partial".Length);
                 Durable.Publish(partial, final); partial = null;
                 res.OutputPath = final; res.RestorePoint = true;
-                rep.Methods.Add("The backup was checked in full first (every part, its checksums and the console facts).");
-                rep.Methods.Add("It was copied byte for byte, the copy flushed to the drive, then read back in full: its SHA-256 equals the checked backup's.");
+                rep.Methods.Add(global::CcsBackup.L10n.Msg.T("workbench.second_copy.backup_was_checked_in_full_first"));
+                rep.Methods.Add(global::CcsBackup.L10n.Msg.T("workbench.second_copy.it_was_copied_byte_for_byte"));
                 rep.Output = new JObj { { "path", final }, { "bytes", back.bytes }, { "sha256", back.sha256 }, { "backup_id", v.Manifest?.S("backup_id") }, { "same_drive", res.SameDrive },
-                    { "checked", "It is byte-for-byte the backup, which passed the full check" + (v.RestoreReady ? " and is restore-ready" : "") + "." }, { "container", "The same file, byte for byte (the same SHA-256)." } };
-                return End("copied", "A verified second copy was made: " + Path.GetFileName(final) + ". " + driveText);
+                    { "checked", global::CcsBackup.L10n.Msg.T("workbench.second_copy.it_is_byte_for_byte_the", "restore_ready", (v.RestoreReady ? "yes" : "no")) }, { "container", global::CcsBackup.L10n.Msg.T("workbench.second_copy.same_file_byte_for_byte_the") } };
+                return End("copied", global::CcsBackup.L10n.Msg.T("workbench.second_copy.verified_second_copy_was_made", "file", Path.GetFileName(final), "drive_text", driveText));
             }
-            catch (OperationCanceledException) { rep.Canceled = true; return End("canceled", "Canceled. The unfinished copy was deleted; the backup is unchanged."); }
+            catch (OperationCanceledException) { rep.Canceled = true; return End("canceled", global::CcsBackup.L10n.Msg.T("workbench.second_copy.canceled_the_unfinished_copy_was_deleted")); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            { rep.Errors.Add(ex.Message); return End("failed", "The copy could not be made: " + ex.Message + ". The unfinished copy was deleted; the backup is unchanged."); }
+            { rep.Errors.Add(ex.Message); return End("failed", global::CcsBackup.L10n.Msg.T("workbench.second_copy.copy_could_not_be_made_the", "error", ex.Message)); }
         }
     }
 }

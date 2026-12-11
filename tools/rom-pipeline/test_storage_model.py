@@ -194,7 +194,8 @@ def main():
     # ---- Include HOME music on the install page: selected by default, sent with the HOME the backend prepares, and a change makes a prepared
     # package out of date (prepared again)
     ins = open(os.path.join(HERE, "studio", "install.js"), encoding="utf-8").read()
-    ok("install_page_include_home_music_default_selected_and_sent", "music:true" in ins and "> Include HOME music</label>" in ins and "include_music:NHP.music!==false" in ins
+    sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n as L10N   # the page's words are keyed messages (locales/contract)
+    ok("install_page_include_home_music_default_selected_and_sent", "music:true" in ins and "> ${CCSL10N.t('studio.studio_install.include_music')}</label>" in ins and L10N.T("studio.studio_install.include_music") == "Include HOME music" and "include_music:NHP.music!==false" in ins
        and "(NHP.music===false?'|no-music':'')" in ins and "NHP.music=mu.checked" in ins)
 
     # ---- the website is built with this specification

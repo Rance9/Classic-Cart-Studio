@@ -58,28 +58,28 @@ namespace CcsBackup.External
         {
             s = stream; baseOff = offset; length = len;
             var b = Read(0, 512);
-            if (!ValidBpb(b)) throw new FatException("its boot sector is not a valid FAT boot sector");
+            if (!ValidBpb(b)) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.its_boot_sector_is_not_a"));
             Kind = KindOf(b); BytesPerSector = BitConverter.ToUInt16(b, 11); SectorsPerCluster = b[13]; ClusterBytes = BytesPerSector * SectorsPerCluster;
             reserved = BitConverter.ToUInt16(b, 14); fatCount = b[16]; rootEntries = BitConverter.ToUInt16(b, 17);
             totalSectors = BitConverter.ToUInt16(b, 19); if (totalSectors == 0) totalSectors = BitConverter.ToUInt32(b, 32);
             fatSectors = BitConverter.ToUInt16(b, 22); if (fatSectors == 0) fatSectors = BitConverter.ToUInt32(b, 36);
-            if (totalSectors * BytesPerSector > len) throw new FatException("the file system says it is larger than its partition");
+            if (totalSectors * BytesPerSector > len) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.file_system_says_it_is_larger"));
             long rootSec = (rootEntries * 32 + BytesPerSector - 1) / BytesPerSector;
             rootStart = reserved + fatCount * fatSectors; dataStart = rootStart + rootSec;
             Clusters = (totalSectors - dataStart) / SectorsPerCluster;
-            if (Clusters <= 0) throw new FatException("it has no data area");
-            if (Kind == "FAT32") { rootCluster = BitConverter.ToUInt32(b, 44); if (rootCluster < 2 || rootCluster >= Clusters + 2) throw new FatException("its root folder's cluster is outside the file system"); }
+            if (Clusters <= 0) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.it_has_no_data_area"));
+            if (Kind == "FAT32") { rootCluster = BitConverter.ToUInt32(b, 44); if (rootCluster < 2 || rootCluster >= Clusters + 2) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.its_root_folder_s_cluster_is")); }
             long fatBytes = fatSectors * BytesPerSector;
-            if (fatBytes > 512L * 1024 * 1024) throw new FatException("its allocation table is too large for this version to read (" + Words.N(fatBytes) + " bytes)");
+            if (fatBytes > 512L * 1024 * 1024) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.its_allocation_table_is_too_large", "bytes", Words.N(fatBytes)));
             fat = Read(reserved * BytesPerSector, (int)fatBytes);
             int lo = Kind == "FAT32" ? 0x47 : 0x2B; if (b[lo - 5] == 0x29) { var l = Encoding.ASCII.GetString(b, lo, 11).Trim(); if (l.Length > 0 && l != "NO NAME") Label = l; }
         }
 
         byte[] Read(long pos, int n)
         {
-            if (pos < 0 || pos + n > length) throw new FatException("a structure lies outside the file system");
+            if (pos < 0 || pos + n > length) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.structure_lies_outside_the_file_system"));
             var b = new byte[n]; s.Position = baseOff + pos; int got = 0;
-            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new FatException("the image ended inside the file system"); got += r; }
+            while (got < n) { int r = s.Read(b, got, n - got); if (r <= 0) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.image_ended_inside_the_file_system")); got += r; }
             return b;
         }
 
@@ -98,12 +98,12 @@ namespace CcsBackup.External
             var l = new List<uint>(); var seen = new HashSet<uint>(); uint c = first;
             while (true)
             {
-                if (c < 2 || c >= Clusters + 2) throw new FatException("a cluster chain leaves the data area (cluster " + c + ")");
-                if (!seen.Add(c)) throw new FatException("a cluster chain loops back on itself");
-                l.Add(c); if (l.Count > maxClusters) throw new FatException("a cluster chain is longer than its file");
+                if (c < 2 || c >= Clusters + 2) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.cluster_chain_leaves_the_data_area", "cluster", c.ToString()));
+                if (!seen.Add(c)) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.cluster_chain_loops_back_on_itself"));
+                l.Add(c); if (l.Count > maxClusters) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.cluster_chain_is_longer_than_its"));
                 var n = Next(c);
                 if (End(n)) return l;
-                if (Bad(n) || n == 0) throw new FatException("a cluster chain is broken (a free or bad-cluster mark inside it)");
+                if (Bad(n) || n == 0) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.cluster_chain_is_broken_a_free"));
                 c = n;
             }
         }
@@ -176,17 +176,17 @@ namespace CcsBackup.External
             }
             foreach (var e in kids)
             {
-                if (all.Count >= ExternalFormat.MaxEntries) throw new FatException("the file system holds more than " + Words.N(ExternalFormat.MaxEntries) + " entries");
+                if (all.Count >= ExternalFormat.MaxEntries) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.file_system_holds_more_than_entries", "entries", Words.N(ExternalFormat.MaxEntries)));
                 all.Add(e);
                 if (e.Directory)
                 {
-                    if (depth + 1 > 64) { e.Problem = "it is more than 64 folders deep; what is inside it is not listed"; continue; }
+                    if (depth + 1 > 64) { e.Problem = global::CcsBackup.L10n.Msg.T("workbench.fat.it_is_more_than_64_folders"); continue; }
                     if (e.FirstCluster == 0) continue;
                     stack.Push((e.Path, e.FirstCluster, depth + 1));
                 }
                 else if (e.Size > 0)
                 {
-                    try { var ch = Chain(e.FirstCluster, (e.Size + ClusterBytes - 1) / ClusterBytes); if ((long)ch.Count * ClusterBytes < e.Size) e.Problem = "its cluster chain ends before the file does"; }
+                    try { var ch = Chain(e.FirstCluster, (e.Size + ClusterBytes - 1) / ClusterBytes); if ((long)ch.Count * ClusterBytes < e.Size) e.Problem = global::CcsBackup.L10n.Msg.T("workbench.fat.its_cluster_chain_ends_before_the"); }
                     catch (FatException ex) { e.Problem = ex.Message; }
                 }
             }
@@ -213,7 +213,7 @@ namespace CcsBackup.External
                 else runs.Add((at, n));
                 left -= n; if (left == 0) break;
             }
-            if (left > 0) throw new FatException("its cluster chain ends before the file does");
+            if (left > 0) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.its_cluster_chain_ends_before_the"));
             return runs;
         }
 
@@ -226,7 +226,7 @@ namespace CcsBackup.External
                 while (left > 0)
                 {
                     if (cancelled != null && cancelled()) throw new OperationCanceledException();
-                    int r = s.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (r <= 0) throw new FatException("the image ended inside a file");
+                    int r = s.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (r <= 0) throw new FatException(global::CcsBackup.L10n.Msg.T("workbench.fat.image_ended_inside_a_file"));
                     sink.Write(buf, 0, r); left -= r;
                 }
             }

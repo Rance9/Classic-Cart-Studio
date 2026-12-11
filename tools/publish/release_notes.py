@@ -14,6 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.pa
 sys.path.insert(0, os.path.join(REPO, "tools", "companion")); sys.path.insert(0, HERE)
 from version import PROTOCOL, RELEASES_REPO
 import release_streams as RS
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # the release text's words: the message contract (release.release_notes.*)
+def T(key: str, **args) -> str: return l10n.T(key, **args)
 import re
 UTILITY_PREFIX = "CCS-Console-Backup-Restore-Utility-"   # earlier app releases carried the standalone Utility (CCS-Console-Backup-Restore-Utility-<version>.exe)
 
@@ -45,66 +47,67 @@ def select_release(releases: list, product: str, include_prereleases: bool = Fal
 
 def utility_row(bi: dict) -> str:
     u = bi.get("utility") or {}
-    return f"| `{u.get('name','')}` | `{u.get('sha256','')}` | {u.get('size', 0):,} bytes |\n" if u.get("name") else ""
+    return f"| `{u.get('name','')}` | `{u.get('sha256','')}` | {T('release.release_notes.size_bytes', size=u.get('size', 0))} |\n" if u.get("name") else ""
 
 def utility_note(bi: dict) -> str:
     if not (bi.get("utility") or {}).get("name"): return ""
-    return ("The second file is the **CCS Console Backup & Restore Utility**: Console Backup & Restore on its own, as one program that\n"
-            "needs no installation (the Windows app has the same feature built in).\n\n")
+    return T("release.release_notes.utility_note") + "\n\n"
+
+SETUP_ORDER = ("x64", "arm64", "offline")   # the order of the download page: Intel or AMD, Windows 11 on Arm, then the complete offline installer
+
+def setup_rows(bi: dict) -> str:
+    """one row per Setup the build recorded (build-info "setups"); an earlier build that recorded only its one installer keeps that one row"""
+    setups = bi.get("setups") or {}
+    kinds = [k for k in SETUP_ORDER if k in setups] + sorted(k for k in setups if k not in SETUP_ORDER)
+    rows = [setups[k] for k in kinds if (setups[k] or {}).get("name")]
+    if not rows: rows = [{"name": bi.get("installer", ""), "sha256": bi.get("sha256", ""), "size": bi.get("size", 0)}]
+    return "".join(f"| `{r.get('name','')}` | `{r.get('sha256','')}` | {T('release.release_notes.size_bytes', size=int(r.get('size') or 0))} |\n" for r in rows)
+
+def signing_line(bi: dict) -> str:
+    """what the build recorded from its own verified signatures (sign_report.py: every file Valid, the expected publisher and an RFC 3161
+    timestamp), never assumed from a version or a setting; build-provenance attestations are a separate check and are said separately"""
+    if bi.get("signed") is True:
+        who = bi.get("publisher")
+        return "- " + (T("release.release_notes.signing_signed_by", publisher=who) if who else T("release.release_notes.signing_signed"))
+    return "- " + T("release.release_notes.signing_unsigned")
 
 def notes(version: str, bi: dict, preview: bool = False) -> str:
     signed = bi.get("signed") is True   # what the build recorded from its own verified signatures (signing.py), never assumed
-    warning = (f"**Development preview{'' if signed else ' — unsigned'}.** Classic Cart Studio and the included CCS Console Workbench work with a real console: "
-               "each change is backed up first, reviewed and confirmed before anything is written. The tasks that change a console have not "
-               "all been tried on real consoles yet. Classic Cart Studio installs a collection on the console with its own console steps; "
-               "Install on Console also checks the console's connection on this computer and repairs it with your permission.\n\n") if preview else ""
-    return f"""# Classic Cart Studio for Windows {version}
+    warning = (T("release.release_notes.preview_warning", signed="signed" if signed else "unsigned") + "\n\n") if preview else ""
+    return f"""# {T('release.release_notes.title', version=version)}
 
 {warning}
 
-Build your NES Classic Edition collection on Windows: browse the game library, choose games and versions, arrange folders,
-preview the console HOME on your TV screen in four themes, and prepare the collection for your console. Everything works
-offline; the console tools it uses are included.
+{T('release.release_notes.description')}
 
-## Files
+## {T('release.release_notes.files_heading')}
 
-| File | SHA-256 | Size |
+| {T('release.release_notes.col_file')} | SHA-256 | {T('release.release_notes.col_size')} |
 |---|---|---|
-| `{bi.get('installer','')}` | `{bi.get('sha256','')}` | {bi.get('size', 0):,} bytes |
-{utility_row(bi)}
-{utility_note(bi)}`SHA256SUMS.txt` lists the same hashes. Verify on Windows with:
+{setup_rows(bi)}{utility_row(bi)}
+{utility_note(bi)}{T('release.release_notes.sums_line')}
 
 ```powershell
 Get-FileHash -Algorithm SHA256 "$env:USERPROFILE\\Downloads\\{bi.get('installer','')}"
 ```
 
-## Build information
+## {T('release.release_notes.build_heading')}
 
-- Source revision: `{bi.get('source_revision','')}`
-- Built by GitHub Actions: {bi.get('workflow_run','')}
-- Built at: {bi.get('built','')} (UTC)
-- Protocol version: {PROTOCOL}
-- Code signing: **not signed** (see README → Installation → Why the installer is not signed). A build-provenance attestation is attached to the workflow run.
+- {T('release.release_notes.source_revision', revision=bi.get('source_revision',''))}
+- {T('release.release_notes.built_by', url=bi.get('workflow_run',''))}
+- {T('release.release_notes.built_at', built=bi.get('built',''))}
+- {T('release.release_notes.protocol', protocol=PROTOCOL)}
+{signing_line(bi)}
 
-## Install / upgrade / uninstall
+## {T('release.release_notes.install_heading')}
 
-Per-user install under `%LOCALAPPDATA%\\Programs\\ClassicCartStudio`; no administrator rights. Running a newer installer upgrades in place and keeps your data (`%LOCALAPPDATA%\\ClassicCartStudio`). Uninstall from Windows Settings → Apps; your imported games, personal games and collections are kept.
+{T('release.release_notes.install_text')}
 
-## Source code and licenses
+## {T('release.release_notes.source_heading')}
 
-Classic Cart Studio is licensed under the GNU General Public License v3 or later (`GPL-3.0-or-later`). Its source code is this
-repository at the tag of this release. Third-party components and their licenses: `THIRD_PARTY_NOTICES.md`. The installer
-includes Hakchi2 CE 3.9.3 (GPL v3) unmodified; the source of Hakchi2 CE's own program (tag v3.9.3 with its submodules) is attached to
-this release, and the prebuilt files the package also contains are listed in `THIRD_PARTY_NOTICES.md`. The source of the LibUsbDotNet
-library the app carries (the commit its package names) is attached as well. CCS Console Workbench (in the installer; also released on
-its own as one program) sends console programs built from Hakchi2 CE 3.9.3's prebuilt hakchi package with a changed start-up: Classic
-Cart Studio's changes and tools are `tools/console-backup` in this repository and are recorded in each program's MANIFEST.json; the
-hakchi package's programs they carry keep their own licenses, listed with their notices in `tools/console-backup/NOTICE`.
+{T('release.release_notes.source_text')}
 
-Several prebuilt upstream components have unresolved corresponding-source or redistribution questions. They remain bundled in this
-preview; available source archives do not resolve those gaps or establish complete source availability. The component-by-component
-record is `tools/console-backup/SOURCE-AUDIT.md`. PAR2 library source is attached separately. Included Games source is in
-`site-data/included/source` at this release's source revision.
+{T('release.release_notes.source_gap')}
 """
 
 def _gh(*args, timeout=60):

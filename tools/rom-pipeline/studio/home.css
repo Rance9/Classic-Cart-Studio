@@ -44,7 +44,7 @@
 .hm .themes .th{width:200px;border:3px solid transparent;border-radius:8px;padding:6px;background:#1a1a20;text-align:center;font-size:14px;color:#e4e2dc}
 .hm .themes .th img{width:100%;height:auto;border-radius:4px;display:block;margin-bottom:6px;aspect-ratio:16/9;object-fit:cover}
 .hm .themes .th.focus{border-color:var(--red);box-shadow:0 0 22px rgba(228,0,15,.6);color:#fff}
-.hm .themes .th.current::after{content:"current";display:block;font-size:11px;color:#ffb3b7;margin-top:4px}
+.hm .themes .th.current::after{content:var(--ccs-l10n-home-current);display:block;font-size:11px;color:#ffb3b7;margin-top:4px}
 .hm-adventure-map .menu.rpg{background:#0e0b0a;border:4px double #ffb3b7;border-radius:4px;box-shadow:0 0 0 2px #000,0 0 30px rgba(228,0,15,.5);font-family:var(--px)}
 .hm-adventure-map .menu.rpg h3{color:#ffd166;font-size:10px}.hm-adventure-map .menu.rpg .it{font-size:13px;padding:10px 22px}.hm-adventure-map .menu.rpg .it.focus{background:transparent;color:#ffd166}.hm-adventure-map .menu.rpg .it.focus::before{content:"▶ ";color:var(--red2)}
 /* ---- Game Details (full screen, over the theme's scene) ---- */

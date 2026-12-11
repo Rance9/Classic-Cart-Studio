@@ -26,7 +26,7 @@ namespace CcsBackup.Device
         {
             var data = (id?.Table ?? new System.Collections.Generic.List<PartitionEntry>()).Where(p => p.Label == "data" || p.Label == "rootfs_data").ToList();
             if (data.Count == 1 && data[0].Device == DataDevice) return null;
-            return "This console's data storage is not on the part of its storage where Classic Cart Studio's console programs change files (" + DataDevice + "), so they do not change it.";
+            return global::CcsBackup.L10n.Msg.T("workbench.console_data.this_console_s_data_storage_is", "data_device", DataDevice);
         }
 
         /// <summary>whether files of this model belong to its region (its built-in games and hakchi's game folders differ by region)</summary>
@@ -36,7 +36,7 @@ namespace CcsBackup.Device
         public static string RegionRefusal(ConsoleModel m, string fromRegion, string toRegion)
         {
             if (!RegionBound(m) || string.Equals(fromRegion, toRegion, StringComparison.Ordinal) && !string.IsNullOrEmpty(fromRegion)) return null;
-            return "The two consoles are " + m.Name + "s of different regions (" + (fromRegion ?? "unknown") + " and " + (toRegion ?? "unknown") + "): their built-in games and hakchi's game folders differ, so files move only between consoles of the same region.";
+            return global::CcsBackup.L10n.Msg.T("workbench.console_data.two_consoles_are_s_of_different", "name", m.Name, "from_region", fromRegion ?? "unknown", "to_region", toRegion ?? "unknown");
         }
     }
 }

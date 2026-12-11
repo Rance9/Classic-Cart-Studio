@@ -43,36 +43,36 @@ final class NativeStore {
     }
 
     private Object open(String key) throws Bridge.Refused, IOException {
-        if (!KEY.matcher(key).matches()) throw no("This game's storage name is not one the app uses.", "name");
-        if (!key.equals(packagedKey)) throw no("This app keeps the saves of its own game only.", "name");
+        if (!KEY.matcher(key).matches()) throw no("player.hosts_shared.storage_name_not_used", "name");
+        if (!key.equals(packagedKey)) throw no("player.hosts_shared.own_game_only", "name");
         Path want = base.resolve("CCS").resolve(key).resolve("Local").resolve("data");
         if (data != null) return Json.NULL;   // already open (the same game: the only one this app carries)
         realDirs(base, "CCS/" + key + "/Local/data", true);
         data = want; return Json.NULL;
     }
-    private void need() throws Bridge.Refused { if (data == null) throw no("No save folder is open.", "store"); }
+    private void need() throws Bridge.Refused { if (data == null) throw no("player.hosts_shared.no_save_folder", "store"); }
     /** base/a/b/c each a real folder (made when missing when create is set); a link anywhere is refused, never followed */
     private static Path realDirs(Path from, String rel, boolean create) throws Bridge.Refused, IOException {
         Path p = from;
         for (String s : rel.split("/")) {
             p = p.resolve(s);
-            if (Files.isSymbolicLink(p)) throw no("This game's save folder leads somewhere else through a link, so the app does not use it. Nothing was read or changed there.", "redirect");
+            if (Files.isSymbolicLink(p)) throw no("player.hosts_shared.phone_folder_link", "redirect");
             if (!Files.exists(p, LinkOption.NOFOLLOW_LINKS)) { if (!create) return null; Files.createDirectory(p); }
-            if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw no("This game's save folder has a file where a folder belongs.", "notdir");
+            if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw no("player.hosts_shared.phone_folder_file", "notdir");
         }
         return p;
     }
     /** "/data/a/b.json" to its file (its folders checked, made when create is set), or null when a folder is missing */
     private Path file(String p, boolean create) throws Bridge.Refused, IOException {
-        if (p == null || !p.startsWith("/data/") || p.length() > 400) throw no("This save path is not one the player uses.", "name");
+        if (p == null || !p.startsWith("/data/") || p.length() > 400) throw no("player.hosts_shared.save_path_not_used", "name");
         String[] segs = p.substring(6).split("/", -1);
-        if (segs.length == 0 || segs.length > DEPTH) throw no("This save path is not one the player uses.", "name");
-        for (String s : segs) if (!SEG.matcher(s).matches() || s.endsWith(".") || RESERVED.matcher(s).matches() || s.endsWith(".writing")) throw no("This save path is not one the player uses.", "name");
+        if (segs.length == 0 || segs.length > DEPTH) throw no("player.hosts_shared.save_path_not_used", "name");
+        for (String s : segs) if (!SEG.matcher(s).matches() || s.endsWith(".") || RESERVED.matcher(s).matches() || s.endsWith(".writing")) throw no("player.hosts_shared.save_path_not_used", "name");
         Path dir = data;
         if (segs.length > 1) { dir = realDirs(data, String.join("/", java.util.Arrays.copyOf(segs, segs.length - 1)), create); if (dir == null) return null; }
         Path f = dir.resolve(segs[segs.length - 1]);
-        if (Files.isSymbolicLink(f)) throw no("This save leads somewhere else through a link, so the app does not use it.", "redirect");
-        if (Files.exists(f, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) throw no("This save is not a plain file.", "notfile");
+        if (Files.isSymbolicLink(f)) throw no("player.hosts_shared.phone_save_link", "redirect");
+        if (Files.exists(f, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) throw no("player.hosts_shared.phone_save_not_plain", "notfile");
         return f;
     }
     private List<Object[]> walkAll() throws Bridge.Refused, IOException { List<Object[]> out = new ArrayList<>(); walk(data, "", 1, out, new long[]{0}); return out; }
@@ -80,11 +80,11 @@ final class NativeStore {
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
             for (Path c : ds) {
                 String n = c.getFileName().toString(), shown = rel + "/" + n;
-                if (Files.isSymbolicLink(c)) throw no("This game's save folder holds a link, so the app does not read it. Nothing was read or changed there.", "redirect");
-                if (Files.isDirectory(c, LinkOption.NOFOLLOW_LINKS)) { if (depth >= DEPTH) throw no("This game's save folder is nested too deeply.", "bounds"); walk(c, shown, depth + 1, out, total); continue; }
+                if (Files.isSymbolicLink(c)) throw no("player.hosts_shared.phone_folder_holds_link", "redirect");
+                if (Files.isDirectory(c, LinkOption.NOFOLLOW_LINKS)) { if (depth >= DEPTH) throw no("player.hosts_shared.save_folder_too_deep", "bounds"); walk(c, shown, depth + 1, out, total); continue; }
                 if (n.endsWith(".writing")) continue;
                 long sz = Files.size(c); total[0] += sz;
-                if (out.size() >= FILES || total[0] > BYTES) throw no("This game's save folder holds more than the player reads.", "bounds");
+                if (out.size() >= FILES || total[0] > BYTES) throw no("player.hosts_shared.save_folder_holds_too_much", "bounds");
                 out.add(new Object[]{"/data" + shown, sz});
             }
         }
@@ -92,10 +92,10 @@ final class NativeStore {
     // one request at a time (handle is synchronized), so the room counted here is the room the write uses
     private Object put(String p, byte[] b) throws Bridge.Refused, IOException {
         if (b == null) throw Bridge.malformed();
-        if (b.length > Bridge.WRITE) throw no("This save is larger than the player writes.", "bounds");
+        if (b.length > Bridge.WRITE) throw no("player.hosts_shared.save_too_large", "bounds");
         List<Object[]> now = walkAll(); long total = 0; for (Object[] o : now) total += (Long) o[1];
         Path f = file(p, true); long old = Files.exists(f, LinkOption.NOFOLLOW_LINKS) ? Files.size(f) : -1;
-        if (now.size() + (old < 0 ? 1 : 0) > FILES || total - Math.max(old, 0) + b.length > BYTES) throw no("This game's save folder has no room for this save, so it was not written. The previous save is kept.", "full");
+        if (now.size() + (old < 0 ? 1 : 0) > FILES || total - Math.max(old, 0) + b.length > BYTES) throw no("player.hosts_shared.save_folder_full", "full");
         Path tmp = f.resolveSibling(f.getFileName() + ".writing");
         Files.deleteIfExists(tmp);
         try (FileOutputStream o = new FileOutputStream(tmp.toFile())) { o.write(b); o.getFD().sync(); }
@@ -104,12 +104,12 @@ final class NativeStore {
         return Boolean.TRUE;
     }
     private Object move(String a, String b) throws Bridge.Refused, IOException {
-        Path fa = file(a, false); if (fa == null || !Files.exists(fa, LinkOption.NOFOLLOW_LINKS)) throw no("This save is not there.", "missing");
-        Path fb = file(b, true); if (Files.exists(fb, LinkOption.NOFOLLOW_LINKS)) throw no("A save with that name already exists.", "exists");
+        Path fa = file(a, false); if (fa == null || !Files.exists(fa, LinkOption.NOFOLLOW_LINKS)) throw no("player.hosts_shared.save_missing", "missing");
+        Path fb = file(b, true); if (Files.exists(fb, LinkOption.NOFOLLOW_LINKS)) throw no("player.hosts_shared.save_name_exists", "exists");
         Files.move(fa, fb, StandardCopyOption.ATOMIC_MOVE); return Boolean.TRUE;
     }
     private static byte[] read(Path f, long max) throws Bridge.Refused, IOException {
-        if (Files.size(f) > max) throw no("This save is larger than the player reads.", "bounds");
+        if (Files.size(f) > max) throw no("player.hosts_shared.save_larger_than_reads", "bounds");
         return Files.readAllBytes(f);
     }
 }

@@ -1,0 +1,4 @@
+Copyright 2015-2021 Google LLC. All Rights Reserved.
+Copyright 2018 The Noto Project Authors (github.com/googlei18n/noto-fonts)
+
+NotoSans-Regular.ttf is licensed under the SIL Open Font License, Version 1.1: OFL-NotoSans.txt in this folder.

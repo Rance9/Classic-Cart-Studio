@@ -14,6 +14,7 @@ configured Hakchi tree, hashes every custom game's ROM, matches by content hash,
 Nothing is written to the tree."""
 from __future__ import annotations
 import os, sys, json, hashlib, zlib, zipfile, time, shutil, re, secrets
+from ccs_l10n import T, english   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 HERE = os.path.dirname(os.path.abspath(__file__)); PIPE = os.path.normpath(os.path.join(HERE, "..", "rom-pipeline")); sys.path.insert(0, PIPE)
 from common import PROJECT, REPORTS, DB_PATH, detect_format, SITE_ROOT, DATA_ROOT, site_path, data_path
 from catalog import compat
@@ -133,33 +134,37 @@ def _zip_roms(z: zipfile.ZipFile, path: str) -> list:
     for m in z.infolist():
         name = m.filename.replace("\\", "/")
         if m.is_dir() or os.path.splitext(name)[1].lower() not in ROM_EXT: continue
-        if name.startswith("/") or ".." in name.split("/") or (len(name) > 1 and name[1] == ":"): raise ValueError(f"The ZIP file contains an unsafe path ({name[:80]}), so it was not used.")
-        if (m.external_attr >> 16) & 0o170000 == 0o120000: raise ValueError(f"The ZIP file contains a link ({name[:80]}), so it was not used.")
-        if m.flag_bits & 0x1: raise ValueError(f"{os.path.basename(path)} is password-protected, so it was not opened.")
-        if name.lower() in seen: raise ValueError(f"The ZIP file lists {name[:80]} more than once, so it was not used.")
-        if m.file_size and (m.compress_size == 0 or m.file_size / m.compress_size > MAX_RATIO): raise ValueError(f"{name[:80]} has an unsafe compression ratio, so the ZIP file was not opened.")
+        if name.startswith("/") or ".." in name.split("/") or (len(name) > 1 and name[1] == ":"): raise ValueError(T("studio.personal.zip_file_contains_unsafe_path_so", name=name[:80]))
+        if (m.external_attr >> 16) & 0o170000 == 0o120000: raise ValueError(T("studio.personal.zip_file_contains_link_so_not", name=name[:80]))
+        if m.flag_bits & 0x1: raise ValueError(T("studio.personal.password_protected_so_not_opened", path=os.path.basename(path)))
+        if name.lower() in seen: raise ValueError(T("studio.personal.zip_file_lists_more_than_once", name=name[:80]))
+        if m.file_size and (m.compress_size == 0 or m.file_size / m.compress_size > MAX_RATIO): raise ValueError(T("studio.personal.has_unsafe_compression_ratio_so_zip", name=name[:80]))
         seen.add(name.lower()); out.append(m)
     return out
 
 def _candidates(path: str, single: bool = False):
     """Yield (open function, declared size, display file name, note) for every ROM in a file: the file itself, or each ROM member of a ZIP.
     single: the file must hold exactly one ROM (Add Your Own Game, Locate). Untrusted input rules apply; nothing is read here."""
-    if not os.path.isfile(path): raise ValueError("The file was not found. Choose it again.")
-    if os.path.islink(path): raise ValueError("Links to files are not accepted. Choose the game file itself.")
+    if not os.path.isfile(path): raise ValueError(T("studio.personal.file_not_found_choose_again"))
+    if os.path.islink(path): raise ValueError(T("studio.personal.links_files_not_accepted_choose_game"))
     ext = os.path.splitext(path)[1].lower()
     if ext == ".zip":
         try: z = zipfile.ZipFile(path)
-        except (zipfile.BadZipFile, OSError, ValueError): raise ValueError(f"{os.path.basename(path)} is not a readable ZIP file (it may be damaged).")
+        except (zipfile.BadZipFile, OSError, ValueError): raise ValueError(T("studio.personal.not_readable_zip_file_may_damaged", path=os.path.basename(path)))
         with z:
             roms = _zip_roms(z, path)
-            if not roms: raise ValueError("The ZIP file has no game file (.nes, .unh, .bin or .fds) in it.")
-            if single and len(roms) > 1: raise ValueError("The ZIP file holds more than one game file. Use Add Games from Files to add them all, or extract the one you want.")
-            for m in roms: yield (lambda m=m: z.open(m)), m.file_size, os.path.basename(m.filename.replace("\\", "/")), f"from archive {os.path.basename(path)}"
+            if not roms: raise ValueError(T("studio.personal.zip_file_has_no_game_file"))
+            if single and len(roms) > 1: raise ValueError(T("studio.personal.zip_file_holds_more_than_one"))
+            for m in roms: yield (lambda m=m: z.open(m)), m.file_size, os.path.basename(m.filename.replace("\\", "/")), T("studio.personal.from_archive", path=os.path.basename(path))
         return
-    if ext in (".7z", ".rar"): raise ValueError("7z and RAR files are not supported. Extract the game file first.")
-    if ext not in ROM_EXT: raise ValueError(f"This is an unsupported file type ({ext or 'no extension'}). Choose an NES game file or a ZIP file.")
+    if ext in (".7z", ".rar"): raise ValueError(T("studio.personal.7z_rar_files_not_supported_extract"))
+    if ext not in ROM_EXT: raise ValueError(T("studio.personal.unsupported_type", extension=ext) if ext else T("studio.personal.unsupported_type_no_extension"))
     yield (lambda: open(path, "rb")), os.path.getsize(path), os.path.basename(path), ""
 
+class NoSpace(ValueError):
+    """spool: not enough free space on this computer (a caller stops a whole import for it)"""
+class SpoolCanceled(ValueError):
+    """spool: canceled by the caller"""
 def spool(open_fn, declared: int, fname: str, cancel=lambda: False) -> tuple[str, dict]:
     """Copy one ROM into a temporary file under the personal folder while identifying it, 1 MB at a time (memory stays bounded whatever
     its size). Refuses more or less data than declared (a decompression bomb stops at its declared size) and a drive without the space.
@@ -168,22 +173,22 @@ def spool(open_fn, declared: int, fname: str, cancel=lambda: False) -> tuple[str
     os.makedirs(INCOMING, exist_ok=True)
     try: free = shutil.disk_usage(INCOMING).free
     except OSError: free = None
-    if free is not None and declared + SPACE_MARGIN > free: raise ValueError(f"There isn't enough free space on this computer to add {fname}. Free up some space, then try again.")
+    if free is not None and declared + SPACE_MARGIN > free: raise NoSpace(T("studio.personal.there_isn_t_enough_free_space_2", fname=fname))
     tmp = os.path.join(INCOMING, f"{os.getpid()}-{threading.get_ident()}-{time.time_ns()}.part"); h = IdentityHasher(); n = 0
     try:
         with open_fn() as src, open(tmp, "wb") as out:
             while True:
-                if cancel(): raise ValueError("Canceled.")
+                if cancel(): raise SpoolCanceled(T("studio.personal.canceled"))
                 b = src.read(min(CHUNK, declared - n + 1))
                 if not b: break
                 n += len(b)
-                if n > declared: raise ValueError(f"{fname} holds more data than its archive declares, so it was not used.")
+                if n > declared: raise ValueError(T("studio.personal.holds_more_data_than_archive_declares", fname=fname))
                 h.update(b); out.write(b)
-        if n != declared: raise ValueError(f"{fname} ended early (the file is damaged or changed while it was read).")
+        if n != declared: raise ValueError(T("studio.personal.ended_early_file_damaged_changed_while", fname=fname))
         got = h.finish()
-        if got["size"] - (16 if got["magic"] else 0) < MIN_CONTENT: raise ValueError("The file is too small to be an NES game file.")
+        if got["size"] - (16 if got["magic"] else 0) < MIN_CONTENT: raise ValueError(T("studio.personal.file_too_small_nes_game_file"))
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
-        _rm(tmp); raise ValueError(f"{fname} is damaged or uses an unsupported compression, so it was not used.")
+        _rm(tmp); raise ValueError(T("studio.personal.damaged_uses_unsupported_compression_so_not", fname=fname))
     except BaseException:
         _rm(tmp); raise
     hdr = parse_header(got["head"]) if got["magic"] else {}
@@ -199,7 +204,7 @@ def _file_sha(p: str) -> str:
 def _place(tmp: str, managed: str, sha: str, replace: bool = False):
     """Move a spooled file to its managed path after checking it again; an identical existing copy is kept (deduplicated)."""
     if not replace and os.path.exists(managed) and _file_sha(managed) == sha: _rm(tmp); return
-    if _file_sha(tmp) != sha: _rm(tmp); raise ValueError("The copy saved on this computer did not match the original, so it was not kept. Try again.")
+    if _file_sha(tmp) != sha: _rm(tmp); raise ValueError(T("studio.personal.copy_saved_computer_did_not_match"))
     os.replace(tmp, managed)
 
 def _spool_one(path: str) -> tuple[str, dict, str, str]:
@@ -209,8 +214,6 @@ def _spool_one(path: str) -> tuple[str, dict, str, str]:
     return tmp, ident, fname, note
 
 MIN_CONTENT = 8192   # no NES program is smaller than one 8 KiB bank; anything smaller is not a game file
-UNH_WHY = ("has no NES header, and its contents are not a game Classic Cart Studio knows, so the cartridge hardware it needs cannot be "
-           "determined. Use the .nes file with its header")
 def known_header(content_sha256: str) -> str:
     """the recorded iNES header of an Included Games build or a known build (site included/index.json, ccs-included/1 or /2) of exactly this
     content, else "" (never guessed from a name)"""
@@ -222,7 +225,7 @@ def known_header(content_sha256: str) -> str:
     return ""
 def version_known(version_id: str) -> bool: return version_id in _lib()["by_id"]
 def identify_bytes(data: bytes) -> dict:
-    if len(data) - (16 if data[:4] == NES_MAGIC else 0) < MIN_CONTENT: raise ValueError("The file is too small to be an NES game file.")
+    if len(data) - (16 if data[:4] == NES_MAGIC else 0) < MIN_CONTENT: raise ValueError(T("studio.personal.file_too_small_nes_game_file"))
     fmt = detect_format(data)
     if fmt == "unknown":
         fmt = "iNES" if data[:4] == NES_MAGIC else "headerless"
@@ -275,12 +278,12 @@ def _personal_entry(tmp: str, ident: dict, fname: str, src: str, note: str, orig
     if not hdr:   # F2: a headerless file is usable only when its exact content's header is known
         kh = known_header(ident["content_sha256"])
         if kh: hdr = parse_header(bytes.fromhex(kh)); hdr["header_hex"] = kh
-        elif origin == "file": raise ValueError(f"{fname} {UNH_WHY}.")   # Add ROM Files and Locate; a restore keeps a backup's exact files as before
+        elif origin == "file": raise ValueError(T("studio.personal.no_header_unknown", file_name=fname))   # Add ROM Files and Locate; a restore keeps a backup's exact files as before
     det = {"title": re.sub(r"\s*\(.*?\)|\s*\[.*?\]", "", os.path.splitext(fname)[0]).strip() or fname, **{k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")}}
     if hdr:
         cp = compat({"title": det["title"], "mapper": hdr["mapper"], "four_screen": hdr["mirroring"] == "four-screen", "licensed": "unknown", "cart_system": "", "mesen_system": "", "mesen_mapper": None, "cart_board": ""})
         det.update(emulator=cp["recommended_emulator"], core=cp["core"], launch_command=cp["launch_command"], compat_notes=cp["compat_notes"], compat_confidence=cp["compat_confidence"])
-    else: det.update(emulator="unknown", core="", launch_command="", compat_notes="no header: the game file's mapper is unknown, so it cannot be prepared for the console", compat_confidence="none")
+    else: det.update(emulator="unknown", core="", launch_command="", compat_notes=english("studio.personal.no_header_game_file_s_mapper"), compat_confidence="none")   # the record keeps English; the page shows it in the person's language
     with _REV_LOCK:
         idx = load_index(); eid = "p_" + ident["content_sha256"][:16]; os.makedirs(FILES_DIR, exist_ok=True)
         ext = ".nes" if ident["format"] != "headerless" else ".unh"; old = idx["entries"].get(eid, {})
@@ -321,12 +324,12 @@ def public(e: dict) -> dict:
 
 def relink(entry_id: str, path: str) -> dict:
     idx = load_index(); e = idx["entries"].get(entry_id)
-    if not e: raise ValueError("That game is no longer among your own games.")
+    if not e: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
     tmp, ident, fname, note = _spool_one(path)
     try:
-        if ident["content_sha256"] != e["content_sha256"]: raise ValueError("This is a different game file than the one this game was added with, so nothing was changed.")
+        if ident["content_sha256"] != e["content_sha256"]: raise ValueError(T("studio.personal.different_game_file_than_one_game"))
         if e.get("file_sha256") and ident["file_sha256"] != e["file_sha256"]:   # the same game with another header: a replacement, reviewed as one
-            raise ValueError("This file has the same game with a different header, so nothing was changed. To use it, choose Replace with Rebuilt File.")
+            raise ValueError(T("studio.personal.file_has_same_game_different_header"))
         os.makedirs(FILES_DIR, exist_ok=True); managed = e.get("managed_copy") or os.path.join(FILES_DIR, entry_id + (".nes" if ident["format"] != "headerless" else ".unh"))
         _place(tmp, managed, ident["file_sha256"], replace=True)
     finally: _rm(tmp)
@@ -336,14 +339,14 @@ def locate_exact(entry_id: str, path: str, content_sha256: str) -> dict:
     """Locate for a game a collection names by its exact content when this computer has no record of it yet (Codex v1p4 F2): the chosen
     file is kept only when its content IS that game, the way Add ROM Files keeps it (a known Game Library version's managed copy, else a
     personal entry); anything else changes nothing."""
-    if not re.fullmatch(r"[0-9a-f]{64}", content_sha256 or "") or entry_id != "p_" + content_sha256[:16]: raise ValueError("That game is no longer among your own games.")
+    if not re.fullmatch(r"[0-9a-f]{64}", content_sha256 or "") or entry_id != "p_" + content_sha256[:16]: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
     tmp, ident, fname, note = _spool_one(path)
-    if ident["content_sha256"] != content_sha256: _rm(tmp); raise ValueError("This is a different game file than the one the collection names, so nothing was changed.")
+    if ident["content_sha256"] != content_sha256: _rm(tmp); raise ValueError(T("studio.personal.different_game_file_than_one_collection"))
     return adopt(tmp, ident, fname, path, note)
 
 def update_user(entry_id: str, user: dict) -> dict:
     idx = load_index(); e = idx["entries"].get(entry_id)
-    if not e: raise ValueError("That game is no longer among your own games.")
+    if not e: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
     allowed = ("title", "version_label", "description", "year", "publisher"); edited = set(e["user"].get("edited") or [])
     for k in allowed:
         if k in user:
@@ -355,10 +358,10 @@ def update_user(entry_id: str, user: dict) -> dict:
 def set_art(entry_id: str, path: str) -> dict:
     from PIL import Image
     idx = load_index(); e = idx["entries"].get(entry_id)
-    if not e: raise ValueError("That game is no longer among your own games.")
+    if not e: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
     if (Image.MAX_IMAGE_PIXELS or 0) < 200_000_000: Image.MAX_IMAGE_PIXELS = 200_000_000   # no file-size limit (N3.1); only the decompression-bomb ceiling
     os.makedirs(ART_DIR, exist_ok=True); im = Image.open(path); im.verify(); im = Image.open(path)
-    if im.width * im.height > 200_000_000: raise ValueError("The image is too large (more than 200 million pixels).")
+    if im.width * im.height > 200_000_000: raise ValueError(T("studio.personal.image_too_large_more_than_200"))
     im = im.convert("RGB"); im.thumbnail((480, 640)); out = os.path.join(ART_DIR, entry_id + ".jpg"); im.save(out, "JPEG", quality=88)
     e["user"]["art"] = "personal/art/" + entry_id + ".jpg"; e["user"]["edited"] = sorted(set(e["user"].get("edited") or []) | {"art"}); save_index(idx); return {"entry": public(e)}
 
@@ -409,7 +412,7 @@ def thumb(data: bytes) -> bytes | None:
 def keep_art(entry_id: str, data: bytes) -> str:
     """Store a package's artwork for a personal game id as personal/art/<id>.jpg (a checked, re-encoded thumbnail). An image already kept
     for that id is never replaced. Returns the relative path, or "" when the image was not usable (not a JPEG/PNG, too large, damaged)."""
-    if not PERSONAL_ID.match(entry_id or ""): raise ValueError("Artwork can be kept only for a personal game.")
+    if not PERSONAL_ID.match(entry_id or ""): raise ValueError(T("studio.personal.artwork_can_kept_only_personal_game"))
     if _kept_art(entry_id): return _kept_art(entry_id)
     b = thumb(data)
     if not b: return ""
@@ -429,12 +432,12 @@ def portable_edits(user) -> dict | None:
     if not isinstance(user, dict) or user.get("edited") is None: return None
     ed = user["edited"]
     if not isinstance(ed, list) or len(ed) > len(EDITABLE) or not all(isinstance(x, str) and x in EDITABLE for x in ed) or len(set(ed)) != len(ed):
-        raise ValueError("its record of the person's own edits is damaged")
+        raise ValueError(T("studio.personal.record_person_s_own_edits_damaged"))
     fields = {}
     for f in ed:
         if f == "art": continue
         v = user.get(f)
-        if v is not None and not isinstance(v, str): raise ValueError("an edited value in it is not text")
+        if v is not None and not isinstance(v, str): raise ValueError(T("studio.personal.edited_value_not_text"))
         fields[f] = _clean_text(v or "", f)
     return {"fields": fields, "art": "art" in ed} if ed else None
 
@@ -471,9 +474,9 @@ def plan_details(e: dict, meta: dict, edits: dict | None = None, replace: bool =
 def merge_metadata(entry_id: str, meta: dict, art: bytes | None = None, edits: dict | None = None) -> dict:
     """Apply a package's (or a collection's kept) details to a personal game under the merge policy above. edits: a Studio backup's own
     edits kept with a collection (portable_edits; keep-current: never over an edit or a real value here). {"entry", "changed": [fields]}"""
-    if not PERSONAL_ID.match(entry_id or ""): raise ValueError("Details can be merged only into a personal game.")
+    if not PERSONAL_ID.match(entry_id or ""): raise ValueError(T("studio.personal.details_can_merged_only_into_personal"))
     idx = load_index(); e = idx["entries"].get(entry_id)
-    if not e: raise ValueError("That game is not among your own games on this computer.")
+    if not e: raise ValueError(T("studio.personal.game_not_among_your_own_games"))
     u, out = plan_details(e, meta, edits); changed = [f for f in META_LIMITS if out.get(f) in ("added", "marked")]; edited = set(u.get("edited") or [])
     if "art" not in edited and not (u.get("art") and os.path.isfile(os.path.join(ART_DIR, os.path.basename(str(u["art"]))))):
         kept = _kept_art(entry_id); rel = kept or (keep_art(entry_id, art) if art else "")
@@ -530,8 +533,8 @@ def replace_review(entry_id: str, path: str) -> dict:
     review's token is used by replace_apply (once, within REPLACE_TTL seconds)."""
     _drop_pending(); recover_replacements()
     idx = load_index(); e = idx["entries"].get(entry_id)
-    if not e: raise ValueError("That game is no longer among your own games.")
-    if e.get("replaced_by"): raise ValueError("This game was already replaced by a rebuilt file. Use that game instead.")
+    if not e: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
+    if e.get("replaced_by"): raise ValueError(T("studio.personal.game_already_replaced_rebuilt_file_use"))
     tmp, ident, fname, note = _spool_one(path)
     try:
         old_hdr = parse_header(bytes.fromhex(e["detected"]["header_hex"])) if (e.get("detected") or {}).get("header_hex") else {}
@@ -542,19 +545,21 @@ def replace_review(entry_id: str, path: str) -> dict:
         elif known: kind = "known"
         elif ident["content_sha256"] == e.get("content_sha256"): kind = "header"
         else: kind = "payload"
-        if kind == "payload" and not ident["header"] and not known_header(ident["content_sha256"]): raise ValueError(f"{fname} {UNH_WHY}.")
+        if kind == "payload" and not ident["header"] and not known_header(ident["content_sha256"]): raise ValueError(T("studio.personal.no_header_unknown", file_name=fname))
         new_id = entry_id if kind in ("same", "header") else (known["version_id"] if known else "p_" + ident["content_sha256"][:16])
         title = (e.get("user") or {}).get("title") or (e.get("detected") or {}).get("title") or fname
         changes = []
-        if kind == "same": changes.append("The chosen file is exactly the file this game already uses: nothing would change.")
+        if kind == "same": changes.append(T("studio.personal.chosen_file_exactly_file_game_already"))
         else:
-            if ident["file_size"] == e.get("file_size"): changes.append("The chosen file is the same size as the kept one, but its bytes differ.")
-            if kind == "header": changes.append("The game's program and graphics are the same; only its 16-byte header differs: " + (", ".join(f"{k} {old['header'].get(k)} → {new['header'].get(k)}" for k in new["header"] if old["header"].get(k) != new["header"].get(k)) or "its unused bytes") + ".")
-            if kind == "payload": changes.append("The game's program or graphics differ: this is a rebuilt game. Your collections use the rebuilt file instead, with this game's title, details and picture.")
-            if kind == "known": changes.append(f"The chosen file is a version in the Game Library ({known['name']}): your collections use that version instead.")
-            changes.append("The file this game used is removed from Classic Cart Studio's own copies; your original file is never changed.")
-            changes.append("Saved games made with the earlier file stay as they are; a game whose program changed may not load them.")
-            changes.append("A console gets the rebuilt file only when you install the collection on it again; Install on Console shows it as replaced in its review.")
+            if ident["file_size"] == e.get("file_size"): changes.append(T("studio.personal.chosen_file_same_size_kept_one"))
+            if kind == "header":
+                diff = ", ".join(f"{k} {old['header'].get(k)} → {new['header'].get(k)}" for k in new["header"] if old["header"].get(k) != new["header"].get(k))
+                changes.append(T("studio.personal.only_header_differs", fields=diff) if diff else T("studio.personal.only_header_unused_bytes"))
+            if kind == "payload": changes.append(T("studio.personal.game_s_program_graphics_differ_rebuilt"))
+            if kind == "known": changes.append(T("studio.personal.chosen_file_version_game_library_your", name=known['name']))
+            changes.append(T("studio.personal.file_game_used_removed_from_classic"))
+            changes.append(T("studio.personal.saved_games_made_earlier_file_stay"))
+            changes.append(T("studio.personal.console_gets_rebuilt_file_only_when"))
         token = None
         if kind != "same":   # (an identical file has nothing to apply: its copy goes now)
             for k in [k for k, v in PENDING.items() if v["entry"] == entry_id]: _rm(PENDING.pop(k)["tmp"])   # one open review per game
@@ -577,17 +582,17 @@ def replace_apply(token: str) -> dict:
     """Make the change a review described (its token, once). The kept file is checked again against the identity the review read."""
     _drop_pending()
     p = PENDING.pop(str(token or ""), None)
-    if not p: raise ValueError("This review is no longer current. Choose the rebuilt file again.")
+    if not p: raise ValueError(T("studio.personal.review_no_longer_current_choose_rebuilt"))
     _REV_LOCK.acquire()
     try:
         recover_replacements()
         idx = load_index(); e = idx["entries"].get(p["entry"])
-        if not e or e.get("replaced_by"): raise ValueError("That game changed since the review. Choose the rebuilt file again.")
+        if not e or e.get("replaced_by"): raise ValueError(T("studio.personal.game_changed_since_review_choose_rebuilt"))
         mc = e.get("managed_copy") or ""   # the kept file is still the one the review described
         moved = (mc or p["old_managed"]) and not _same_path(mc, p["old_managed"])
         if (e.get("file_sha256") or "") != p["old_file_sha256"] or moved or (mc and os.path.exists(mc) and _file_sha(mc) != p["old_file_sha256"]):
-            raise ValueError("That game changed since the review. Choose the rebuilt file again.")
-        if _file_sha(p["tmp"]) != p["ident"]["file_sha256"]: raise ValueError("The copy read for the review changed. Choose the rebuilt file again.")
+            raise ValueError(T("studio.personal.game_changed_since_review_choose_rebuilt"))
+        if _file_sha(p["tmp"]) != p["ident"]["file_sha256"]: raise ValueError(T("studio.personal.copy_read_review_changed_choose_rebuilt"))
         ident, kind, now = p["ident"], p["kind"], time.strftime("%Y-%m-%dT%H:%M:%S")
         if kind == "same": return {"kind": "same", "old_id": e["id"], "new_id": e["id"], "entry": public(e)}
         step = {"at": now, "kind": kind, "from_file_sha256": e.get("file_sha256"), "from_file_bytes": e.get("file_size"), "to_file_sha256": ident["file_sha256"], "to_file_bytes": ident["file_size"]}
@@ -623,7 +628,7 @@ def finish_replacement(entry_id: str) -> dict:
     """After the collections use the rebuilt file: the replaced entry and its managed copy go (only an entry a replacement marked)."""
     recover_replacements(); idx = load_index(); e = idx["entries"].get(entry_id)
     if not e: return {"removed": None}
-    if not e.get("replaced_by"): raise ValueError("That game was not replaced, so it was kept.")
+    if not e.get("replaced_by"): raise ValueError(T("studio.personal.game_not_replaced_so_kept"))
     return remove(entry_id, delete_copy=True)
 
 def remove(entry_id: str, delete_copy: bool = False) -> dict:
@@ -631,7 +636,7 @@ def remove(entry_id: str, delete_copy: bool = False) -> dict:
     removed now stays listed and is removed later (recover_replacements)."""
     with _REV_LOCK:
         idx = load_index(); e = idx["entries"].pop(entry_id, None)
-        if not e: raise ValueError("That game is no longer among your own games.")
+        if not e: raise ValueError(T("studio.personal.game_no_longer_among_your_own"))
         mc = e.get("managed_copy") or ""
         if delete_copy and mc: _retire(idx, mc, "")
         save_index(idx); left = _tidy(load_index()).get("cleanup") or []
@@ -651,7 +656,7 @@ def read_local_library(root: str) -> dict:
             except ValueError as e: rec.update(file_name=roms[0], format="unknown", file_sha256=sha256(data), content_sha256=sha256(data), content_size=len(data), match=None, unreadable=str(e)); entries.append(rec); continue
             rec.update(file_name=roms[0], format=ident["format"], file_sha256=ident["file_sha256"], content_sha256=ident["content_sha256"], content_size=ident["content_size"], header=ident["header"])
             if (ident["header"] or {}).get("mapper") == 30 and rec["emulator"] == "kachikachi":   # set to Nintendo's emulator, which cannot run it
-                rec["notice"] = "This game needs CCS’s player. Nintendo’s built-in NES emulator does not support its cartridge type."
+                rec["notice"] = T("studio.personal.game_needs_ccss_player_nintendos_built")
             k = lib["by_sha"].get(ident["content_sha256"]); rec["match"] = {"version_id": k["id"], "name": k["name"], "title": lib["titles"][k["title_id"]]["title"], "title_id": k["title_id"], "curated": k["curated"]} if k else None
             mk = os.path.join(d, "nes-classic-catalog.json")
             if os.path.exists(mk):
@@ -739,14 +744,13 @@ def locate_version(version_id: str, path: str) -> dict:
     """Locate Game File for a known version that has no file on this computer: accept the chosen file only when its content hash IS that
     version (exact identity; never a substitute), then keep a managed copy."""
     lib = _lib(); v = lib["by_id"].get(version_id)
-    if not v: raise ValueError("This game version is not in the Game Library.")
+    if not v: raise ValueError(T("studio.personal.game_version_not_game_library"))
     for open_fn, declared, fname, note in _candidates(path):
         try: tmp, ident = spool(open_fn, declared, fname)
-        except ValueError as e:
-            if "free space" in str(e): raise
-            continue   # a member that is not a ROM; the others are still checked
+        except NoSpace: raise
+        except ValueError: continue   # a member that is not a ROM; the others are still checked
         try:
             if ident["content_sha256"] == v.get("content_sha256", v["sha256"]) or ident["file_sha256"] == v["sha256"]:
                 return {"version_id": version_id, "name": v.get("name"), "library_copy": keep_known_copy(version_id, tmp, ident, fname, path, note)}
         finally: _rm(tmp)
-    raise ValueError(f"The chosen file is not this version ({v.get('name', version_id)}), so it was not used.")
+    raise ValueError(T("studio.personal.chosen_file_not_version_so_not", name=v.get('name', version_id)))

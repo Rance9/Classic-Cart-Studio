@@ -5,7 +5,7 @@
  *   ccs-home-armv7 --choose FILE [--fonts DIR] [--map FILE] [--fb /dev/fb0] [--input auto|PATH[,PATH]] [--input-settle-ms 400]
  *                  [--release-wait-ms 1500] [--watchdog-ms 10000]
  *   ccs-sim-core --choose FILE --script [--fonts DIR] [--final-ppm FILE]   commands on stdin: tick MS | input press|release BUTTON |
- *                  frame FILE.ppm | state | quit; JSON events on stdout (the answer as {"ev":"answer"}, then the picture after it)
+ *                  frame FILE.ppm | state | pages | quit; JSON events on stdout (the answer as {"ev":"answer"}, then the picture after it)
  *   test seams (host tests only, never on the console): --fb-file PATH --fb-geometry SPEC, --input PATH (a file or FIFO of input events),
  *   --dump-ppm PATH (the last picture at exit)
  *
@@ -19,6 +19,7 @@
 #define _GNU_SOURCE
 #endif
 #include "chooser.h"
+#include "l10n_table.h"   /* the chooser's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,13 +46,16 @@ static int id_ok(const char *s) {
     return 1; }
 static int text_ok(const char *s) { for (const unsigned char *p = (const unsigned char *)s; *p; p++) if (*p < 0x20 || *p == 0x7F) return 0; return 1; }
 static int put(char *d, size_t n, const char *s) { if (strlen(s) >= n) return -1; memcpy(d, s, strlen(s) + 1); return 0; }   /* never shortened silently */
+/* a text CCS Nucleus wrote for the TV, in this program's words (its relayed messages: ccs_l10n_reason; an unknown text as written),
+ * refused like put() when the text as written does not fit */
+static int putr(char *d, size_t n, const char *s) { if (put(d, n, s)) return -1; ccs_l10n_reason(s, d, n); return 0; }
 static int fields(char *s, char **f, int max) {   /* splits at '|': the last field keeps the rest of the line */
     int k = 0; f[k++] = s;
     while (k < max) { char *b = strchr(s, '|'); if (!b) break; *b = 0; s = b + 1; f[k++] = s; }
     return k; }
 
 int chooser_parse(chooser *c, const char *text, size_t len, char *err, size_t n) {
-    memset(c, 0, sizeof *c); c->auto_idx = -1; snprintf(c->title, sizeof c->title, "Choose a System");
+    memset(c, 0, sizeof *c); c->auto_idx = -1; ccs_l10n_copy(c->title, sizeof c->title, ccs_l10n("nucleus.chooser.title"));
     char autoid[33] = "", panel[16] = "main"; int ln = 0, have_schema = 0;
 #define BAD(...) do { snprintf(err, n, __VA_ARGS__); return -1; } while (0)
     for (const char *p = text, *e = text + len; p < e; ) {
@@ -66,13 +70,13 @@ int chooser_parse(chooser *c, const char *text, size_t len, char *err, size_t n)
         *eq = 0; const char *k = line; char *v = eq + 1;
         if (!text_ok(v)) BAD("line %d holds a control character", ln);
         if (!strcmp(k, "mode")) { if (!strcmp(v, "menu")) c->menu_mode = 1; else if (strcmp(v, "boot")) BAD("mode is boot or menu"); }
-        else if (!strcmp(k, "title")) { if (!*v || put(c->title, sizeof c->title, v)) BAD("title"); }
+        else if (!strcmp(k, "title")) { if (!*v || putr(c->title, sizeof c->title, v)) BAD("title"); }
         else if (!strcmp(k, "highlight")) { if (*v && (!id_ok(v) || put(c->highlight, sizeof c->highlight, v))) BAD("highlight"); }
         else if (!strcmp(k, "auto")) { if (*v && (!id_ok(v) || put(autoid, sizeof autoid, v))) BAD("auto"); }
         else if (!strcmp(k, "timeout")) { char *x; long t = strtol(v, &x, 10); if (!*v || *x || t < 0 || t > 99) BAD("timeout is 0 to 99 seconds"); c->timeout_s = (int)t; }
-        else if (!strcmp(k, "notice")) { if (put(c->notice, sizeof c->notice, v)) BAD("notice is too long"); }
-        else if (!strcmp(k, "help")) { if (put(c->help, sizeof c->help, v)) BAD("help is too long"); }
-        else if (!strcmp(k, "settings")) { if (put(c->settings_label, sizeof c->settings_label, v)) BAD("settings is too long"); }
+        else if (!strcmp(k, "notice")) { if (putr(c->notice, sizeof c->notice, v)) BAD("notice is too long"); }
+        else if (!strcmp(k, "help")) { if (putr(c->help, sizeof c->help, v)) BAD("help is too long"); }
+        else if (!strcmp(k, "settings")) { if (putr(c->settings_label, sizeof c->settings_label, v)) BAD("settings is too long"); }
         else if (!strcmp(k, "panel")) { if (put(panel, sizeof panel, v) || (strcmp(v, "main") && strcmp(v, "settings"))) BAD("panel is main or settings"); }
         else if (!strcmp(k, "choice")) {
             char *f[6]; if (c->nopt >= CH_MAX_OPT) BAD("more than %d choices", CH_MAX_OPT);
@@ -86,14 +90,14 @@ int chooser_parse(chooser *c, const char *text, size_t len, char *err, size_t n)
             if (!strcmp(f[2], "restart")) o->restart = 1; else if (strcmp(f[2], "same")) BAD("choice %s: root is same or restart", o->id);
             if (!strcmp(f[3], "ok")) o->state = CH_OK; else if (!strcmp(f[3], "retry")) o->state = CH_RETRY;
             else if (!strcmp(f[3], "unavailable")) o->state = CH_UNAVAILABLE; else BAD("choice %s: state", o->id);
-            if (!*f[4] || put(o->label, sizeof o->label, f[4])) BAD("choice %s: label", o->id);
-            if (put(o->reason, sizeof o->reason, f[5])) BAD("choice %s: reason is too long", o->id);
-            if (o->state != CH_OK && !o->reason[0]) snprintf(o->reason, sizeof o->reason, "It cannot start now.");   /* refused, never without a reason */
+            if (!*f[4] || putr(o->label, sizeof o->label, f[4])) BAD("choice %s: label", o->id);
+            if (putr(o->reason, sizeof o->reason, f[5])) BAD("choice %s: reason is too long", o->id);
+            if (o->state != CH_OK && !o->reason[0]) ccs_l10n_copy(o->reason, sizeof o->reason, ccs_l10n("nucleus.chooser.cannot_start"));   /* refused, never without a reason */
             c->nopt++; }
         else if (!strcmp(k, "setting")) {
             char *f[2]; if (c->nset >= CH_MAX_SET) BAD("more than %d settings", CH_MAX_SET);
             if (fields(v, f, 2) != 2 || !id_ok(f[0]) || !*f[1]) BAD("line %d: a setting is KEY|LABEL", ln);
-            ch_set *s = &c->set[c->nset]; if (put(s->key, sizeof s->key, f[0]) || put(s->label, sizeof s->label, f[1])) BAD("line %d: setting", ln);
+            ch_set *s = &c->set[c->nset]; if (put(s->key, sizeof s->key, f[0]) || putr(s->label, sizeof s->label, f[1])) BAD("line %d: setting", ln);
             c->nset++; }
         /* any other key: something a later CCS Nucleus adds; this program shows what it knows */
     }
@@ -101,7 +105,7 @@ int chooser_parse(chooser *c, const char *text, size_t len, char *err, size_t n)
     int nat = -1; for (int i = 0; i < c->nopt; i++) if (!strcmp(c->opt[i].id, "native")) nat = i;
     if (nat < 0) BAD("the console's own system is not among the choices");
     if (c->opt[nat].state != CH_OK) BAD("the console's own system must always be a choice that can start");
-    if (!c->nset) c->settings_label[0] = 0; else if (!c->settings_label[0]) snprintf(c->settings_label, sizeof c->settings_label, "Settings");
+    if (!c->nset) c->settings_label[0] = 0; else if (!c->settings_label[0]) ccs_l10n_copy(c->settings_label, sizeof c->settings_label, ccs_l10n("nucleus.chooser.settings"));
     if (autoid[0] && c->timeout_s > 0) for (int i = 0; i < c->nopt; i++) if (!strcmp(c->opt[i].id, autoid) && c->opt[i].state == CH_OK) c->auto_idx = i;
     c->focus = c->auto_idx >= 0 ? c->auto_idx : nat;
     for (int i = 0; i < c->nopt; i++) if (!strcmp(c->opt[i].id, c->highlight)) c->focus = i;
@@ -114,8 +118,10 @@ int chooser_fonts(chooser *c, const char *dir) {
     const char *n[3] = { "silk17.ccsf", "sans600_22.ccsf", "sans400_17.ccsf" }; font *f[3] = { &c->f_title, &c->f_item, &c->f_text }; char p[1200], e[200]; int ok = 1;
     for (int i = 0; i < 3; i++) { snprintf(p, sizeof p, "%s/%s", dir, n[i]); if (font_load(f[i], p, e, sizeof e)) ok = 0; }
     if (!ok) for (int i = 0; i < 3; i++) font_free(f[i]);   /* all three or none: one picture, never a mixture */
+    if (ok) { snprintf(p, sizeof p, "%s/pages", dir); c->pages = font_pages_open(p, 0, e, sizeof e);   /* the index only; a page is read when first drawn */
+        if (c->pages) for (int i = 0; i < 3; i++) font_use_pages(f[i], c->pages); }
     c->fonts = ok; c->gen++; return ok; }
-void chooser_free(chooser *c) { if (c->fonts) { font_free(&c->f_title); font_free(&c->f_item); font_free(&c->f_text); c->fonts = 0; } }
+void chooser_free(chooser *c) { if (c->fonts) { font_free(&c->f_title); font_free(&c->f_item); font_free(&c->f_text); c->fonts = 0; } font_pages_close(c->pages); c->pages = NULL; }
 
 /* ---------------- the controller and the countdown ---------------- */
 static int main_rows(const chooser *c) { return c->nopt + (c->settings_label[0] ? 1 : 0); }
@@ -141,7 +147,7 @@ void chooser_input(chooser *c, button b, in_kind k, uint64_t now) {
         if (b == B_A || b == B_START) {
             if (c->focus >= c->nopt) { c->panel = CH_SETTINGS; c->sfocus = 0; c->refusal[0] = 0; c->gen++; return; }
             const ch_opt *o = &c->opt[c->focus];
-            if (o->state == CH_UNAVAILABLE) { snprintf(c->refusal, sizeof c->refusal, "%s cannot start now. %s", o->label, o->reason); c->gen++; return; }   /* refused, with its reason */
+            if (o->state == CH_UNAVAILABLE) { const char *nm[2] = { "label", "reason" }, *vl[2] = { o->label, o->reason }; ccs_l10n_fill(c->refusal, sizeof c->refusal, ccs_l10n("nucleus.chooser.refused"), nm, vl, 2); c->gen++; return; }   /* refused, with its reason */
             answer(c, "choice %s %s", o->id, b == B_A ? "a" : "start");
         } else if (b == B_B && c->menu_mode) answer(c, "back");
         return; }
@@ -198,7 +204,8 @@ static int scroll(chooser *c, int th) {   /* how many rows fit under the text; t
 /* the footer's first line: the countdown, or why the focused choice cannot start (or did not last time) */
 static uint32_t status_text(const chooser *c, char *out, size_t n) {
     int s = secs_left(c); out[0] = 0; if (c->panel == CH_SETTINGS) return C_NOTE;
-    if (s >= 0) { snprintf(out, n, "%s starts in %d second%s. Press any button to stay here.", c->opt[c->auto_idx].label, s, s == 1 ? "" : "s"); return C_NOTE; }
+    if (s >= 0) { char sec[12]; snprintf(sec, sizeof sec, "%d", s); const char *nm[2] = { "label", "seconds" }, *vl[2] = { c->opt[c->auto_idx].label, sec };
+        ccs_l10n_fill(out, n, ccs_l10n_count("nucleus.chooser.countdown", "en", s), nm, vl, 2); return C_NOTE; }
     if (c->focus < c->nopt && c->opt[c->focus].state != CH_OK && !c->refusal[0]) { snprintf(out, n, "%s", c->opt[c->focus].reason); return c->opt[c->focus].state == CH_UNAVAILABLE ? C_WARN : C_NOTE; }
     return C_NOTE; }
 
@@ -214,8 +221,8 @@ void chooser_render(chooser *c, framebuffer *fb) {
     if (t.n) cy += 12;
     for (int r = c->top; r < c->top + vis; r++) {
         int fy = cy + (r - c->top) * ROW_H, foc = r == focus; char lab[120]; uint32_t col = 0xFFFFFF;
-        if (settings) snprintf(lab, sizeof lab, "%s", r < c->nset ? c->set[r].label : "Back");
-        else if (r < c->nopt) { const ch_opt *o = &c->opt[r]; if (o->state == CH_UNAVAILABLE) { snprintf(lab, sizeof lab, "%s (Not Available)", o->label); col = C_DIM; } else snprintf(lab, sizeof lab, "%s", o->label); }
+        if (settings) snprintf(lab, sizeof lab, "%s", r < c->nset ? c->set[r].label : ccs_l10n("nucleus.chooser.back"));
+        else if (r < c->nopt) { const ch_opt *o = &c->opt[r]; if (o->state == CH_UNAVAILABLE) { const char *nm[1] = { "label" }, *vl[1] = { o->label }; ccs_l10n_fill(lab, sizeof lab, ccs_l10n("nucleus.chooser.not_available"), nm, vl, 1); col = C_DIM; } else snprintf(lab, sizeof lab, "%s", o->label); }
         else snprintf(lab, sizeof lab, "%s", c->settings_label);
         if (foc) { gfx_rrect(fb, FULL, x + 22, fy, PANEL_W - 44, ROW_H - 8, 12, RGBA(C_FOCUS, 255)); gfx_rrect_ring(fb, FULL, x + 22, fy, PANEL_W - 44, ROW_H - 8, 12, 3, RGBA(C_RED, 255)); }
         say(c, fb, T_ITEM, x + 44, fy + 33, PANEL_W - 100, lab, col); }
@@ -224,13 +231,13 @@ void chooser_render(chooser *c, framebuffer *fb) {
     /* the footer: the countdown or the focused choice's reason; then what the buttons do */
     char status[400]; uint32_t scol = status_text(c, status, sizeof status);
     if (status[0]) say(c, fb, T_TEXT, x + 36, y + H - 52, PANEL_W - 72, status, scol);
-    say(c, fb, T_TEXT, x + 36, y + H - 22, PANEL_W - 72, settings ? "D-pad: choose  \xC2\xB7  A: select  \xC2\xB7  B: back" : c->menu_mode ? "D-pad: choose  \xC2\xB7  A: start  \xC2\xB7  B: back" : "D-pad: choose  \xC2\xB7  A: start", C_HINT); }
+    say(c, fb, T_TEXT, x + 36, y + H - 22, PANEL_W - 72, settings ? ccs_l10n("nucleus.chooser.hint_settings") : c->menu_mode ? ccs_l10n("nucleus.chooser.hint_menu") : ccs_l10n("nucleus.chooser.hint_boot"), C_HINT); }
 
 void chooser_render_final(chooser *c, framebuffer *fb) {
     const ch_opt *o = NULL; char id[40] = "";
     if (!strncmp(c->answer, "choice ", 7)) { sscanf(c->answer + 7, "%32s", id); for (int i = 0; i < c->nopt; i++) if (!strcmp(c->opt[i].id, id)) o = &c->opt[i]; }
     if (!o) { chooser_render(c, fb); return; }
-    char line[200]; snprintf(line, sizeof line, o->restart ? "Restarting the console into %s\xE2\x80\xA6" : "Starting %s\xE2\x80\xA6", o->label);
+    char line[200]; const char *nm[1] = { "label" }, *vl[1] = { o->label }; ccs_l10n_fill(line, sizeof line, ccs_l10n(o->restart ? "nucleus.chooser.restarting" : "nucleus.chooser.starting"), nm, vl, 1);
     backdrop(fb); int H = HEAD_H + 40, x = (CCS_FB_W - PANEL_W) / 2, y = (CCS_FB_H - H) / 2; panel(fb, x, y, PANEL_W, H);
     say(c, fb, T_TITLE, x + 32, y + 62, PANEL_W - 64, c->title, 0xFFFFFF); say(c, fb, T_ITEM, x + 36, y + 112, PANEL_W - 72, line, 0xFFFFFF); }
 
@@ -266,6 +273,7 @@ static int script_main(chooser *c, const char *final) {   /* final: the picture 
         else if (!strcmp(cmd, "frame") && arg) { uint32_t crc = 0; if (c->done) chooser_render_final(c, &fb); else chooser_render(c, &fb); int rc = fb_write_ppm(&fb, arg, &crc); json_escape(arg, esc, sizeof esc);
             jemit(rc ? "{\"ev\":\"frame_failed\",\"path\":%s}" : "{\"ev\":\"frame_written\",\"path\":%s,\"crc32\":\"%08x\"}", esc, crc); }
         else if (!strcmp(cmd, "state")) emit_state(c);
+        else if (!strcmp(cmd, "pages")) { char d[1500]; font_pages_describe(c->pages, d, sizeof d); jemit("{\"ev\":\"chooser_pages\",\"pages\":%s}", d); }   /* tests: what its own pages hold now */
         else if (!strcmp(cmd, "quit")) { jemit("{\"ev\":\"quit\"}"); fb_free(&fb); return 0; }
         else { json_escape(cmd, esc, sizeof esc); jemit("{\"ev\":\"error\",\"error\":\"unknown command\",\"command\":%s}", esc); }
         if (c->gen != seen && !c->done) { seen = c->gen; emit_state(c); } }

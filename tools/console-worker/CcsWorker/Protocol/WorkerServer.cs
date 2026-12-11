@@ -62,7 +62,7 @@ namespace CcsWorker.Protocol
                               Func<string, string, string, string, CcsBackup.Engine.LiveTree, CcsBackup.Engine.AdmissionResult> admitter = null, bool startAdmitted = false)
         {
             this.input = input; this.output = output; this.packageRoot = packageRoot; this.opener = opener; shell = attached; this.writesOpen = writesOpen ?? (() => Gate.PhysicalWriteEnabled);
-            this.admitter = admitter ?? ((t, o, s, h, l) => new CcsBackup.Engine.AdmissionResult { Ok = false, Code = "backup-required", Text = "No backup admission is possible here." });
+            this.admitter = admitter ?? ((t, o, s, h, l) => new CcsBackup.Engine.AdmissionResult { Ok = false, Code = "backup-required", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_backup_admission_is_possible_here") });
             if (startAdmitted) admitted = new CcsBackup.Engine.AdmissionResult { Ok = true, Code = "test-attached-shell", Text = "a test's own attached shell" };   // tests only (this internal constructor)
         }
 
@@ -94,7 +94,7 @@ namespace CcsWorker.Protocol
                     {
                         if (buf[i] != (byte)'\n') continue;
                         Append(cur, buf, start, i - start, ref discarding); start = i + 1;
-                        if (discarding) Enqueue(new Line { Error = "too-large", Text = "a request line may be at most 1,000,000 bytes" });
+                        if (discarding) Enqueue(new Line { Error = "too-large", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.request_line_may_be_at_most") });
                         else if (cur.Length > 0) Parsed(Encoding.UTF8.GetString(cur.ToArray()).TrimEnd('\r'));
                         cur.SetLength(0); discarding = false;
                     }
@@ -118,10 +118,10 @@ namespace CcsWorker.Protocol
             if (text.Trim().Length == 0) return;
             Dictionary<string, object> req;
             try { req = json.DeserializeObject(text) as Dictionary<string, object>; }
-            catch (Exception) { Enqueue(new Line { Error = "bad-json", Text = "the request is not JSON" }); return; }
-            if (req == null) { Enqueue(new Line { Error = "bad-json", Text = "the request is not a JSON object" }); return; }
+            catch (Exception) { Enqueue(new Line { Error = "bad-json", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.request_is_not_json") }); return; }
+            if (req == null) { Enqueue(new Line { Error = "bad-json", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.request_is_not_a_json_object") }); return; }
             req.TryGetValue("id", out var id);
-            if (!(req.TryGetValue("v", out var v) && v is int iv && iv == ProtocolVersion)) { Enqueue(new Line { Id = id, Error = "bad-version", Text = "protocol version 1 required" }); return; }
+            if (!(req.TryGetValue("v", out var v) && v is int iv && iv == ProtocolVersion)) { Enqueue(new Line { Id = id, Error = "bad-version", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.protocol_version_1_required") }); return; }
             if (busy && req.TryGetValue("cmd", out var c) && c as string == "cancel")
             {
                 cancelRequested = true;
@@ -152,7 +152,7 @@ namespace CcsWorker.Protocol
             var cmd = req.TryGetValue("cmd", out var c) ? c as string : null;
             req.TryGetValue("args", out var ao);
             var a = ao == null ? new Dictionary<string, object>() : ao as Dictionary<string, object>;
-            if (cmd == null || !Commands.Contains(cmd) || a == null) { Error(id, "bad-command", "unknown command or arguments"); return false; }
+            if (cmd == null || !Commands.Contains(cmd) || a == null) { Error(id, "bad-command", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command_or_arguments")); return false; }
             // a request that names a game system, console model, provider or capability this version does not support stops here, before
             // any connection or console command; one that names none is the NES Classic, as always
             var target = CcsBackup.Compose.Capabilities.CheckRequest(a);
@@ -167,16 +167,16 @@ namespace CcsWorker.Protocol
                         var kind = a.TryGetValue("transport", out var t) ? t as string : null;
                         var s = opener(kind);   // Gate G1: RealTransports refuses before any device, socket or discovery
                         admitted = null;
-                        if (consoleLock == null) { consoleLock = CcsBackup.Engine.ConsoleLock.TryAcquire("Classic Cart Studio (console worker)", "HOME maintenance", out var busyWith); if (consoleLock == null) { try { s.Disconnect(); } catch { } throw new OpException("busy", "Another console operation is running in " + busyWith + "."); } }
+                        if (consoleLock == null) { consoleLock = CcsBackup.Engine.ConsoleLock.TryAcquire(global::CcsBackup.L10n.Msg.T("workbench.worker_server.classic_cart_studio_console_worker"), global::CcsBackup.L10n.Msg.T("workbench.worker_server.home_maintenance"), out var busyWith); if (consoleLock == null) { try { s.Disconnect(); } catch { } throw new OpException("busy", global::CcsBackup.L10n.Msg.T("workbench.worker_server.another_console_operation_is_running_in", "busy_with", busyWith)); } }
                         shell = s; brokenWhy = null; Result(id, new Dictionary<string, object> { ["transport"] = s.Kind }); return false;
-                    case "cancel": Result(id, new Dictionary<string, object> { ["accepted"] = false, ["text"] = "no operation is running" }); return false;
+                    case "cancel": Result(id, new Dictionary<string, object> { ["accepted"] = false, ["text"] = global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_operation_is_running") }); return false;
                     case "disconnect": try { shell?.Disconnect(); } catch { } shell = null; brokenWhy = null; admitted = null; consoleLock?.Dispose(); consoleLock = null; Result(id, new Dictionary<string, object>()); return false;
                     case "shutdown": Result(id, new Dictionary<string, object>()); return true;
                 }
                 if (WriteCommands.Contains(cmd) && !writesOpen()) throw new GateClosedException("write " + cmd);   // the write tier, for this command, before anything else
-                if (WriteCommands.Contains(cmd) && admitted == null) throw new OpException("backup-required", "No verified backup admission for this change: back up the console first (Console Backup & Restore), then check it again.");
-                if (shell == null) throw new OpException("not-connected", "no console is connected");
-                if (brokenWhy != null || !shell.IsOnline) throw new OpException("connection-lost", brokenWhy ?? "the console connection ended");
+                if (WriteCommands.Contains(cmd) && admitted == null) throw new OpException("backup-required", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_verified_backup_admission_for_this"));
+                if (shell == null) throw new OpException("not-connected", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_console_is_connected"));
+                if (brokenWhy != null || !shell.IsOnline) throw new OpException("connection-lost", brokenWhy ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.console_connection_ended"));
                 var ops = new ConsoleOps(shell, packageRoot, () => cancelRequested, (done, total) => Send(new Dictionary<string, object> { ["id"] = id, ["event"] = "progress", ["bytes"] = done, ["total"] = total }));
                 Dictionary<string, object> r;
                 switch (cmd)
@@ -189,7 +189,7 @@ namespace CcsWorker.Protocol
                         CcsBackup.Engine.LiveTree live = null;
                         if (CcsBackup.Engine.Admission.MayNeedLiveTree(opName)) { try { live = ops.Tree(); } catch (Exception ex) when (!(ex is OperationCanceledException)) { live = CcsBackup.Engine.LiveTree.Unreadable(ex.Message); } }
                         var ar = admitter(Str(a, "ticket"), opName, Str(a, "subject"), hw, live);
-                        if (ar == null || !ar.Ok) { admitted = null; throw new OpException(ar?.Code ?? "backup-required", ar?.Text ?? "The backup admission was refused."); }
+                        if (ar == null || !ar.Ok) { admitted = null; throw new OpException(ar?.Code ?? "backup-required", ar?.Text ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.backup_admission_was_refused")); }
                         admitted = ar; r = new Dictionary<string, object> { ["admitted"] = true, ["baseline"] = ar.BaselinePath, ["current"] = ar.CurrentPath };
                         break;
                     }
@@ -208,7 +208,7 @@ namespace CcsWorker.Protocol
                     case "rename": r = ops.Rename(Str(a, "from"), Str(a, "to")); break;
                     case "remove": r = ops.Remove(Str(a, "path"), Str(a, "sha256")); break;
                     case "pointer":
-                        if (a.ContainsKey("expect") && !(a["expect"] is string)) throw new OpException("bad-args", "expect: \"absent\" or a SHA-256");
+                        if (a.ContainsKey("expect") && !(a["expect"] is string)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.worker_server.expect_absent_or_a_sha_256"));
                         r = ops.Pointer(Str(a, "path"), Str(a, "value"), Str(a, "expect")); break;
                     case "module-install": r = ops.ModuleInstall(a); break;
                     case "module-uninstall": r = ops.ModuleUninstall(Str(a, "name")); break;
@@ -216,14 +216,14 @@ namespace CcsWorker.Protocol
                     case "collections": r = ops.Collections(Str(a, "command"), Str(a, "stage")); break;
                     case "menu-refs": r = ops.MenuRefs(a.TryGetValue("names", out var mn) && mn is object[] marr ? marr.ToList() : (mn as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
                     case "nucleus-start": r = ops.NucleusStart(Str(a, "default"), Str(a, "chooser"), Str(a, "home"), Str(a, "selection") ?? "default", Str(a, "timeout") ?? "10"); break;
-                    default: throw new OpException("bad-command", "unknown command");
+                    default: throw new OpException("bad-command", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command"));
                 }
                 Result(id, r);
             }
             catch (GateClosedException ex) { Error(id, "physical-disabled", ex.Message); }
             catch (OpException ex) { Error(id, ex.Code, ex.Message); }
             catch (OperationCanceledException ex) { Error(id, "cancelled", ex.Message); }
-            catch (ShellTimeoutException ex) { brokenWhy = "an earlier command timed out: " + ex.Message; Error(id, "timeout", ex.Message); }
+            catch (ShellTimeoutException ex) { brokenWhy = global::CcsBackup.L10n.Msg.T("workbench.worker_server.earlier_command_timed_out", "error", ex.Message); Error(id, "timeout", ex.Message); }
             catch (ShellLostException ex) { brokenWhy = ex.Message; Error(id, "connection-lost", ex.Message); }
             catch (Exception ex) { Error(id, "worker-error", ex.GetType().Name + ": " + ex.Message); }
             finally { busy = false; cancelRequested = false; }

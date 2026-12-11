@@ -52,12 +52,12 @@ namespace CcsBackup.Repair
         {
             var r = new ParityResult();
             if (!Par2Native.Available) { r.Text = Par2Native.UnavailableReason; return r; }
-            if (FilesOf(backup).Count > 0) { r.Text = "This backup already has recovery data; check it instead (nothing is replaced)."; return r; }
-            var v = External.AnyBackup.Verify(backup, null, () => cancel.IsCancellationRequested, (d, t) => progress?.Invoke("Checking the backup", d, t));
-            if (!v.Ok) { r.Text = "Recovery data is made only for a backup that passes its full check (" + v.Problems.FirstOrDefault() + ")."; return r; }
-            var c = Par2Native.Create(backup, IndexOf(backup), percent, 1, 0, Stages(progress, "Making recovery data"), cancel); r.Report = c;
+            if (FilesOf(backup).Count > 0) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.this_backup_already_has_recovery_data"); return r; }
+            var v = External.AnyBackup.Verify(backup, null, () => cancel.IsCancellationRequested, (d, t) => progress?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.parity.checking_the_backup"), d, t));
+            if (!v.Ok) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.recovery_data_is_made_only_for", "problems", v.Problems.FirstOrDefault()); return r; }
+            var c = Par2Native.Create(backup, IndexOf(backup), percent, 1, 0, Stages(progress, global::CcsBackup.L10n.Msg.T("workbench.parity.making_recovery_data")), cancel); r.Report = c;
             if (!c.Ok) { r.Text = c.Message; return r; }
-            var k = Par2Native.Verify(IndexOf(backup), backup, 0, Stages(progress, "Checking the recovery data"), cancel);
+            var k = Par2Native.Verify(IndexOf(backup), backup, 0, Stages(progress, global::CcsBackup.L10n.Msg.T("workbench.parity.checking_the_recovery_data")), cancel);
             var rec = new JObj
             {
                 { "schema", RecordSchema }, { "backup", Path.GetFileName(backup) }, { "backup_sha256", v.ArchiveSha256 }, { "backup_bytes", v.Bytes },
@@ -67,7 +67,7 @@ namespace CcsBackup.Repair
                 { "created_utc", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) }, { "check", k.Status.ToString() }, { "check_text", k.Message },
             };
             Durable.WriteAtomic(RecordOf(backup), Json.Bytes(rec)); r.RecordPath = RecordOf(backup);
-            r.Ok = k.Ok; r.Report = c; r.Text = c.Message + " " + (k.Ok ? "The recovery data was checked against the backup: it matches." : "The recovery data did not pass its check: " + k.Message);
+            r.Ok = k.Ok; r.Report = c; r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.recovery_data_did_not_pass_its", "form", (k.Ok ? "yes" : "no"), "error", c.Message, "error_2", !(k.Ok) ? (object)(k.Message) : null);
             return r;
         }
 
@@ -75,8 +75,8 @@ namespace CcsBackup.Repair
         {
             var r = new ParityResult();
             if (!Par2Native.Available) { r.Text = Par2Native.UnavailableReason; return r; }
-            if (!File.Exists(IndexOf(backup))) { r.Text = "This backup has no recovery data."; return r; }
-            var k = Par2Native.Verify(IndexOf(backup), backup, 0, Stages(progress, "Checking against the recovery data"), cancel);
+            if (!File.Exists(IndexOf(backup))) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.this_backup_has_no_recovery_data"); return r; }
+            var k = Par2Native.Verify(IndexOf(backup), backup, 0, Stages(progress, global::CcsBackup.L10n.Msg.T("workbench.parity.checking_against_the_recovery_data")), cancel);
             r.Report = k; r.Ok = k.Ok; r.Text = k.Message; return r;
         }
 
@@ -87,22 +87,22 @@ namespace CcsBackup.Repair
             var dir = Path.GetDirectoryName(backup);
             var outName = Path.GetFileNameWithoutExtension(backup) + " (repaired with parity " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture) + ").zip";
             var output = Path.Combine(dir, outName);
-            if (File.Exists(output)) { r.Text = "A file with the repaired name already exists; nothing was written."; return r; }
+            if (File.Exists(output)) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.file_with_the_repaired_name_already"); return r; }
             // The native rebuild works in a hidden folder named after its output, beside it, holding a file with the backup's own name, and
             // checks and names its result with ordinary Windows paths (at most 260 characters). Two long names in one path passed that limit
             // in an ordinary backup folder (the parity library wrote the file, the host could not find it, and its working folder with a
             // whole backup in it was left behind), so the rebuild gets a short new name and the result is renamed beside it once the native
             // rebuild succeeds.
             var temp = Path.Combine(dir, "~ccs-rebuild-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
-            var k = Par2Native.Repair(IndexOf(backup), backup, temp, 0, Stages(progress, "Rebuilding from the recovery data"), cancel); r.Report = k;
-            if (k.Status == Par2Status.NotNeeded) { r.Ok = true; r.Text = "The backup is intact; nothing needed rebuilding."; return r; }
+            var k = Par2Native.Repair(IndexOf(backup), backup, temp, 0, Stages(progress, global::CcsBackup.L10n.Msg.T("workbench.parity.rebuilding_from_the_recovery_data")), cancel); r.Report = k;
+            if (k.Status == Par2Status.NotNeeded) { r.Ok = true; r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.backup_is_intact_nothing_needed_rebuilding"); return r; }
             k.Message = (k.Message ?? "").Replace(Path.GetFileName(temp), outName);
             if (!k.Ok) { r.Text = k.Message; return r; }
             try { File.Move(temp, output); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            { try { File.Delete(temp); } catch (Exception) { } r.Text = "The rebuilt file could not be named " + outName + " (" + ex.Message.TrimEnd('.') + "); nothing was kept."; return r; }
-            var v = External.AnyBackup.Verify(output, null, () => cancel.IsCancellationRequested, (d, t) => progress?.Invoke("Checking the rebuilt backup", d, t)); r.OutputCheck = v; r.OutputPath = output;
-            r.Ok = v.Ok; r.Text = k.Message + (v.Ok ? " The rebuilt backup passes its full check." : " The rebuilt file does not pass the backup's full check (" + v.Problems.FirstOrDefault() + "), so it is not a backup.");
+            { try { File.Delete(temp); } catch (Exception) { } r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.rebuilt_file_could_not_be_named", "out_name", outName, "message", ex.Message.TrimEnd('.')); return r; }
+            var v = External.AnyBackup.Verify(output, null, () => cancel.IsCancellationRequested, (d, t) => progress?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.parity.checking_the_rebuilt_backup"), d, t)); r.OutputCheck = v; r.OutputPath = output;
+            r.Ok = v.Ok; r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.rebuilt_file_does_not_pass_the", "form", (v.Ok ? "yes" : "no"), "error", k.Message, "problems", !(v.Ok) ? (object)(v.Problems.FirstOrDefault()) : null);
             return r;
         }
 
@@ -110,10 +110,10 @@ namespace CcsBackup.Repair
         {
             var r = new ParityResult();
             var files = FilesOf(backup);
-            if (files.Count == 0) { r.Text = "Make the backup's recovery data first; the one-file copy carries the backup with its recovery data."; return r; }
-            var k = Check(backup, progress, cancel); if (!k.Ok) { r.Text = "The backup does not match its recovery data, so no one-file copy was made (" + k.Text + ")."; return r; }
+            if (files.Count == 0) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.make_the_backup_s_recovery_data"); return r; }
+            var k = Check(backup, progress, cancel); if (!k.Ok) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.backup_does_not_match_its_recovery", "text", k.Text); return r; }
             var outPath = Path.Combine(destinationFolder, Path.GetFileNameWithoutExtension(backup) + " (one file with parity).zip");
-            if (File.Exists(outPath)) { r.Text = "A file with that name already exists in the folder; nothing was written."; return r; }
+            if (File.Exists(outPath)) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.file_with_that_name_already_exists"); return r; }
             var tmp = outPath + ".partial"; var rows = new List<object>();
             try
             {
@@ -125,7 +125,7 @@ namespace CcsBackup.Repair
                     foreach (var (src, name) in new[] { (backup, "backup/" + Path.GetFileName(backup)) }.Concat(files.Select(p => (p, "parity/" + Path.GetFileName(p)))))
                     {
                         if (cancel.IsCancellationRequested) throw new OperationCanceledException();
-                        progress?.Invoke("Copying " + Path.GetFileName(src), 0, 0);
+                        progress?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.parity.copying", "file", Path.GetFileName(src)), 0, 0);
                         var e = w.Add(name, false, o => { using (var s = File.OpenRead(src)) Streams.Copy(s, o, -1, () => cancel.IsCancellationRequested); }, true);
                         rows.Add(new JObj { { "name", name }, { "bytes", e.info.Size }, { "sha256", e.sha256 } });
                     }
@@ -135,9 +135,9 @@ namespace CcsBackup.Repair
                 }
                 File.Move(tmp, outPath);
             }
-            catch (OperationCanceledException) { r.Text = "Canceled; no one-file copy was kept."; return r; }
+            catch (OperationCanceledException) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.canceled_no_one_file_copy_was"); return r; }
             finally { if (File.Exists(tmp)) File.Delete(tmp); }
-            r.Ok = true; r.OutputPath = outPath; r.Text = "Made " + Path.GetFileName(outPath) + ": the backup and its " + files.Count + " recovery data file(s), each listed with its checksum.";
+            r.Ok = true; r.OutputPath = outPath; r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.made_the_backup_and_its_recovery", "file", Path.GetFileName(outPath), "files_count", files.Count);
             return r;
         }
 
@@ -148,17 +148,17 @@ namespace CcsBackup.Repair
             {
                 using (var z = ZipReader.Open(transport, n => n == "README.txt" || n == TransportDescriptor || n.StartsWith("backup/") || n.StartsWith("parity/")))
                 {
-                    var de = z.Find(TransportDescriptor) ?? throw new InvalidDataException("it is not a one-file copy (no " + TransportDescriptor + ")");
+                    var de = z.Find(TransportDescriptor) ?? throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.parity.it_is_not_a_one_file", "transport_descriptor", TransportDescriptor));
                     Dictionary<string, object> d; using (var s = z.OpenMember(de)) using (var t = new StreamReader(s)) d = Json.Parse(t.ReadToEnd());
-                    if (d.S("schema") != TransportSchema) throw new InvalidDataException("it is not a one-file copy this version reads");
+                    if (d.S("schema") != TransportSchema) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.parity.it_is_not_a_one_file_copy_this"));
                     string backupOut = null;
                     foreach (var m in (d.A("members") ?? new List<object>()).OfType<Dictionary<string, object>>())
                     {
                         var name = m.S("name") ?? ""; var file = name.Substring(name.IndexOf('/') + 1);
-                        if (!(name.StartsWith("backup/") || name.StartsWith("parity/")) || file.Length == 0 || file.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || file.Contains("..")) throw new InvalidDataException("it names a file that is not allowed (" + name + ")");
-                        var e = z.Find(name) ?? throw new InvalidDataException(name + " is listed but missing");
+                        if (!(name.StartsWith("backup/") || name.StartsWith("parity/")) || file.Length == 0 || file.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || file.Contains("..")) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.parity.it_names_a_file_that_is", "name", name));
+                        var e = z.Find(name) ?? throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.parity.is_listed_but_missing", "name", name));
                         var target = Path.Combine(destinationFolder, file);
-                        if (File.Exists(target)) throw new IOException(file + " already exists in the folder; nothing is overwritten");
+                        if (File.Exists(target)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.parity.already_exists_in_the_folder_nothing", "file", file));
                         progress?.Invoke("Unpacking " + file, 0, 0);
                         string sha;
                         // stored parts are read raw: a part damaged on the way is still unpacked, for the parity to rebuild
@@ -166,20 +166,20 @@ namespace CcsBackup.Repair
                         if (sha != m.S("sha256") || new FileInfo(target).Length != m.L("bytes")) damaged.Add(file);
                         if (name == d.S("backup")) backupOut = target;
                     }
-                    if (backupOut == null) throw new InvalidDataException("it holds no backup");
+                    if (backupOut == null) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.parity.it_holds_no_backup"));
                     r.OutputPath = backupOut;
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is ZipFormatException || ex is OperationCanceledException)
             {
                 foreach (var w in written) try { File.Delete(w); } catch { }
-                r.Text = ex is OperationCanceledException ? "Canceled; nothing was kept." : "The one-file copy could not be unpacked: " + ex.Message + ". Nothing was kept."; r.OutputPath = null; return r;
+                r.Text = ex is OperationCanceledException ? global::CcsBackup.L10n.Msg.T("workbench.parity.canceled_nothing_was_kept") : global::CcsBackup.L10n.Msg.T("workbench.parity.one_file_copy_could_not_be", "error", ex.Message); r.OutputPath = null; return r;
             }
-            var hurt = damaged.Count == 0 ? "" : "Damaged on the way: " + string.Join(", ", damaged) + ". ";
+            var hurt = damaged.Count == 0 ? "" : global::CcsBackup.L10n.Msg.T("workbench.parity.damaged_on_the_way", "list", string.Join(", ", damaged)) + " ";
             var k = Check(r.OutputPath, progress, cancel);
-            if (k.Report?.Status == Par2Status.DamagedRepairable) { var b = Rebuild(r.OutputPath, progress, cancel); b.Text = "Unpacked to " + destinationFolder + ". " + hurt + "The backup inside was damaged: " + b.Text; return b; }
+            if (k.Report?.Status == Par2Status.DamagedRepairable) { var b = Rebuild(r.OutputPath, progress, cancel); b.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.unpacked_to_the_backup_inside_was", "destination_folder", destinationFolder, "hurt", hurt, "text", b.Text); return b; }
             var v = External.AnyBackup.Verify(r.OutputPath, null, () => cancel.IsCancellationRequested); r.OutputCheck = v; r.Ok = v.Ok;
-            r.Text = "Unpacked to " + destinationFolder + ". " + hurt + (k.Ok ? "It matches its recovery data. " : Par2Native.Available ? "Recovery data: " + k.Text + " " : "") + (v.Ok ? "The backup passes its full check." : "The backup does not pass its full check (" + v.Problems.FirstOrDefault() + "), so it is not a backup.");
+            r.Text = global::CcsBackup.L10n.Msg.T("workbench.parity.unpacked_to_the_backup_does_not", "form", (k.Ok ? "yes" : "no" + "_" + (Par2Native.Available ? "yes" : "no")) + "_" + (v.Ok ? "yes" : "no"), "destination_folder", destinationFolder, "hurt", hurt, "text", !(k.Ok) && (Par2Native.Available) ? (object)(k.Text) : null, "problems", !(v.Ok) ? (object)(v.Problems.FirstOrDefault()) : null);
             return r;
         }
     }

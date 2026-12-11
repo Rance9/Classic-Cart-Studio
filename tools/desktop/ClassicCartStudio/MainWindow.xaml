@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:local="clr-namespace:ClassicCartStudio"
+        xmlns:l10n="clr-namespace:ClassicCartStudio.L10n"
         Title="Classic Cart Studio" MinWidth="720" MinHeight="480" Width="1440" Height="920"
         Background="{StaticResource B.Bg}" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal" Icon="pack://application:,,,/app.ico">
@@ -71,14 +72,14 @@
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
         <Image x:Name="titleIcon" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
         <TextBlock x:Name="titleText" Text="Classic Cart Studio" Margin="9,0,0,1" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource B.Ink}"/>
-        <Border Width="6" Height="6" CornerRadius="3" Background="{StaticResource B.Red}" Margin="8,1,0,0" VerticalAlignment="Center" ToolTip="Classic Cart Studio for Windows" x:Name="accentDot"/>
+        <Border Width="6" Height="6" CornerRadius="3" Background="{StaticResource B.Red}" Margin="8,1,0,0" VerticalAlignment="Center" ToolTip="{x:Static l10n:X.studio_main_window_studio_for_windows}" x:Name="accentDot"/>
         <TextBlock x:Name="stateText" Margin="10,0,0,1" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource B.Muted}" Text=""/>
       </StackPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal">
-        <Button x:Name="menuBtn" Style="{StaticResource Caption}" Content="&#xE713;" FontSize="14" ToolTip="App tools (F10)" AutomationProperties.Name="App tools" Click="MenuBtn_Click"/>
-        <Button x:Name="minBtn" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="Minimize" AutomationProperties.Name="Minimize" Click="Min_Click"/>
-        <Button x:Name="maxBtn" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Maximize" AutomationProperties.Name="Maximize" Click="Max_Click"/>
-        <Button x:Name="closeBtn" Style="{StaticResource Caption.Close}" Content="&#xE8BB;" ToolTip="Close" AutomationProperties.Name="Close" Click="Close_Click"/>
+        <Button x:Name="menuBtn" Style="{StaticResource Caption}" Content="&#xE713;" FontSize="14" ToolTip="{x:Static l10n:X.studio_main_window_app_tools_f10}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_app_tools}" Click="MenuBtn_Click"/>
+        <Button x:Name="minBtn" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="{x:Static l10n:X.studio_main_window_minimize}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_minimize}" Click="Min_Click"/>
+        <Button x:Name="maxBtn" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="{x:Static l10n:X.studio_main_window_maximize}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_maximize}" Click="Max_Click"/>
+        <Button x:Name="closeBtn" Style="{StaticResource Caption.Close}" Content="&#xE8BB;" ToolTip="{x:Static l10n:X.studio_main_window_close}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_close}" Click="Close_Click"/>
       </StackPanel>
     </Grid>
     <Border Grid.Row="0" VerticalAlignment="Bottom" Height="1" Background="{StaticResource B.Line}"/>
@@ -100,25 +101,25 @@
           <Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/>
           <Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/><Border Width="18" Height="8" Margin="2,0" Background="{StaticResource B.Surface2}"/>
         </StackPanel>
-        <TextBlock x:Name="loadingText" Text="Starting…" HorizontalAlignment="Center" Style="{StaticResource T.Muted}"/>
+        <TextBlock x:Name="loadingText" Text="{x:Static l10n:X.studio_main_window_starting}" HorizontalAlignment="Center" Style="{StaticResource T.Muted}"/>
       </StackPanel>
     </Grid>
 
     <!-- the status bar (StatusBar.cs): a row of its own below the page, so the page, its dialogs and a wizard's buttons always end above
          it. Left: the open collection and its game count (the page reports them); the middle stays empty; right: this program's running
          version and Check for Updates. One row while it fits; then only the collection name is shortened; then two centered rows. -->
-    <local:StatusBarPanel Grid.Row="2" x:Name="statusBar" Background="{StaticResource SB.Back}" LineBrush="{StaticResource SB.Line}" AutomationProperties.Name="Status bar">
+    <local:StatusBarPanel Grid.Row="2" x:Name="statusBar" Background="{StaticResource SB.Back}" LineBrush="{StaticResource SB.Line}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_status_bar}">
       <local:StatusItem x:Name="sbCollection" FocusVisualStyle="{StaticResource SB.Focus}" Background="Transparent">
         <DockPanel LastChildFill="True">
-          <TextBlock DockPanel.Dock="Left" Style="{StaticResource SB.Text}" Text="Collection:" Margin="0,0,5,0"/>
-          <TextBlock DockPanel.Dock="Right" Style="{StaticResource SB.Text}" x:Name="sbGames" Text="· Games: —" Margin="5,0,0,0"/>
-          <TextBlock x:Name="sbName" Style="{StaticResource SB.Text}" Text="None" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+          <TextBlock DockPanel.Dock="Left" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_label}" Margin="0,0,5,0"/>
+          <TextBlock DockPanel.Dock="Right" Style="{StaticResource SB.Text}" x:Name="sbGames" Text="{x:Static l10n:X.studio_main_window_games_none}" Margin="5,0,0,0"/>
+          <TextBlock x:Name="sbName" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_none}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
         </DockPanel>
       </local:StatusItem>
       <StackPanel Orientation="Horizontal" x:Name="sbApp">
         <TextBlock x:Name="sbVersion" Style="{StaticResource SB.Text}"/>
         <TextBlock Style="{StaticResource SB.Text}" Text="·" Margin="5,0,0,0"/>
-        <Button x:Name="sbUpdate" Style="{StaticResource SB.LinkButton}" Content="Check for Updates" VerticalAlignment="Center" Click="StatusUpdate_Click"/>
+        <Button x:Name="sbUpdate" Style="{StaticResource SB.LinkButton}" Content="{x:Static l10n:X.studio_main_window_check_for_updates}" VerticalAlignment="Center" Click="StatusUpdate_Click"/>
       </StackPanel>
     </local:StatusBarPanel>
 
@@ -127,27 +128,27 @@
     <!-- opaque popup on purpose: WebView2's child window shows through layered (transparent) popups -->
     <Popup x:Name="menuPopup" PlacementTarget="{Binding ElementName=menuBtn}" Placement="Custom" StaysOpen="False" AllowsTransparency="False" PopupAnimation="None">
       <Border Background="{StaticResource B.MenuSurface}" BorderBrush="{StaticResource B.MenuEdge}" BorderThickness="1" Width="312">
-        <StackPanel x:Name="menuItems" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="App tools">
+        <StackPanel x:Name="menuItems" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_app_tools}">
           <Border Height="3" Background="{StaticResource B.Accent}"/>
           <Grid Margin="12,10,12,6">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource B.Badge}"><Image x:Name="menuIcon" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/></Border>
             <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="App Tools" FontSize="15" FontWeight="Bold"/>
-              <TextBlock Text="Classic Cart Studio for Windows" Style="{StaticResource T.Muted}" FontSize="12"/>
+              <TextBlock Text="{x:Static l10n:X.studio_main_window_app_tools_heading}" FontSize="15" FontWeight="Bold"/>
+              <TextBlock Text="{x:Static l10n:X.studio_main_window_studio_for_windows}" Style="{StaticResource T.Muted}" FontSize="12"/>
             </StackPanel>
           </Grid>
-          <TextBlock Style="{StaticResource MenuGroup}" Text="WINDOW"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Reload" AutomationProperties.Name="Reload" Tag="&#xE72C;" Content="Reload"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_OpenSite" AutomationProperties.Name="Open ClassicCartStudio.com in your browser" Tag="&#xE774;" Content="Open Website"/>
-          <TextBlock Style="{StaticResource MenuGroup}" Text="TOOLS"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_DataFolder" AutomationProperties.Name="Open Data Folder" Tag="&#xE8B7;" Content="Open Data Folder"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Diagnostics" AutomationProperties.Name="Diagnostics" Tag="&#xE9D9;" Content="Diagnostics"/>
-          <TextBlock Style="{StaticResource MenuGroup}" Text="UPDATES &amp; ABOUT"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Updates" AutomationProperties.Name="Check for Updates" Tag="&#xE896;" Content="Check for Updates"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_About" AutomationProperties.Name="About Classic Cart Studio" Tag="&#xE946;" Content="About Classic Cart Studio"/>
+          <TextBlock Style="{StaticResource MenuGroup}" Text="{x:Static l10n:X.studio_main_window_group_window}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Reload" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_reload}" Tag="&#xE72C;" Content="{x:Static l10n:X.studio_main_window_reload}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_OpenSite" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_open_website_in_browser}" Tag="&#xE774;" Content="{x:Static l10n:X.studio_main_window_open_website}"/>
+          <TextBlock Style="{StaticResource MenuGroup}" Text="{x:Static l10n:X.studio_main_window_group_tools}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_DataFolder" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_open_data_folder}" Tag="&#xE8B7;" Content="{x:Static l10n:X.studio_main_window_open_data_folder}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Diagnostics" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_diagnostics}" Tag="&#xE9D9;" Content="{x:Static l10n:X.studio_main_window_diagnostics}"/>
+          <TextBlock Style="{StaticResource MenuGroup}" Text="{x:Static l10n:X.studio_main_window_group_updates_about}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Updates" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_check_for_updates}" Tag="&#xE896;" Content="{x:Static l10n:X.studio_main_window_check_for_updates}"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_About" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_about}" Tag="&#xE946;" Content="{x:Static l10n:X.studio_main_window_about}"/>
           <Border Style="{StaticResource MenuSep}"/>
-          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Exit" AutomationProperties.Name="Exit" Tag="&#xE7E8;" Content="Exit" Margin="0,0,0,6"/>
+          <Button Style="{StaticResource MenuItemBtn}" Click="Menu_Exit" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_exit}" Tag="&#xE7E8;" Content="{x:Static l10n:X.studio_main_window_exit}" Margin="0,0,0,6"/>
         </StackPanel>
       </Border>
     </Popup>

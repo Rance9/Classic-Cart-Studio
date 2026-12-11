@@ -54,15 +54,15 @@ namespace CcsBackup.Library
         {
             var cur = Version(running);
             if ((product != "app" && product != "workbench") || !Channels.Contains(channel) || cur == null)
-                return UpdateAnswer.Fail(product, channel, running, "this program's version or channel is not known");
+                return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.this_program_s_version_or_channel"));
             Dictionary<string, object> doc;
-            try { doc = Json.Parse(json); } catch (Exception) { return UpdateAnswer.Fail(product, channel, running, "the answer is not readable"); }
-            if (!(doc.TryGetValue("schema", out var sc) && sc as string == Schema)) return UpdateAnswer.Fail(product, channel, running, "the answer is not release information");
-            if (!(doc.TryGetValue("complete", out var cp) && cp is bool b && b)) return UpdateAnswer.Fail(product, channel, running, "the release information is incomplete");
+            try { doc = Json.Parse(json); } catch (Exception) { return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.answer_is_not_readable")); }
+            if (!(doc.TryGetValue("schema", out var sc) && sc as string == Schema)) return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.answer_is_not_release_information"));
+            if (!(doc.TryGetValue("complete", out var cp) && cp is bool b && b)) return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.release_information_is_incomplete"));
             var streams = (doc.TryGetValue("streams", out var so) ? so as object[] : null);
-            if (streams == null) return UpdateAnswer.Fail(product, channel, running, "the release information lists no streams");
+            if (streams == null) return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.release_information_lists_no_streams"));
             var mine = streams.OfType<Dictionary<string, object>>().Where(s => S(s, "product") == product && S(s, "channel") == channel).ToList();
-            if (mine.Count != 1 || !(mine[0].TryGetValue("releases", out var ro) && ro is object[] listed)) return UpdateAnswer.Fail(product, channel, running, "the release information has no " + product + "/" + channel + " stream");
+            if (mine.Count != 1 || !(mine[0].TryGetValue("releases", out var ro) && ro is object[] listed)) return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.release_information_has_no_stream", "product", product, "channel", channel));
 
             var ok = new List<(int[] v, Dictionary<string, object> e)>();
             foreach (var e in listed.OfType<Dictionary<string, object>>())
@@ -73,7 +73,7 @@ namespace CcsBackup.Library
                 if (!(e.TryGetValue("asset", out var ao) && ao is Dictionary<string, object> a && S(a, "name") == MainFile(product, vs))) continue;
                 ok.Add((v, e));
             }
-            if (listed.Length > 0 && ok.Count == 0) return UpdateAnswer.Fail(product, channel, running, "no release in the answer is well formed");
+            if (listed.Length > 0 && ok.Count == 0) return UpdateAnswer.Fail(product, channel, running, global::CcsBackup.L10n.Msg.T("workbench.release_streams.no_release_in_the_answer_is"));
             var fit = ok.Where(x => product != "app" || BundleOk(x.e, channel, Version(installedWorkbench))).ToList();
             var best = fit.Count == 0 ? default : fit.Aggregate((x, y) => Compare(y.v, x.v) > 0 ? y : x);
             var r = new UpdateAnswer { Product = product, Channel = channel, Running = running, Newest = best.e != null ? S(best.e, "version") : null, Ahead = ok.Count > 0 && ok.All(x => Compare(x.v, cur) < 0) };

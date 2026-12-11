@@ -2,7 +2,7 @@
 // covers the page, its dialogs or a wizard's buttons. Left: the open collection and its game count, as the page reports them; the middle
 // stays empty (progress belongs to the page's own windows); right: this program's running version (App.VersionLabel) and Check for Updates.
 //
-//   Collection: My Collection · Games: 23                                v0.13.0 (Preview) · Check for Updates
+//   Collection: My Collection · Games: 23                                v0.14.0 (Preview) · Check for Updates
 //
 // The name has no width limit of its own: the empty middle gives its room to the name first, and the name is shortened (an ellipsis; the full
 // name is the item's tooltip and its spoken name) only when "Collection: <name> · Games: N", the normal gap and "v<version> · Check for
@@ -134,7 +134,7 @@ namespace ClassicCartStudio
         {
             statusBar.NameElement = sbName;
             sbVersion.Text = "v" + App.VersionLabel;   // the running program's own version and channel, never a release's
-            AutomationProperties.SetName(sbVersion, "Version " + App.VersionLabel);
+            AutomationProperties.SetName(sbVersion, L10n.Msg.T("studio.status_bar.version", "version_label", App.VersionLabel));
             StatusReset();
         }
 
@@ -145,16 +145,16 @@ namespace ClassicCartStudio
         {
             if (name == null)
             {
-                sbName.Text = "None"; sbName.Foreground = (Brush)FindResource("SB.Muted"); sbGames.Text = "· Games: —";
-                sbCollection.ToolTip = "No collection is open";
-                AutomationProperties.SetName(sbCollection, "Collection: None. Games: none.");
+                sbName.Text = L10n.Msg.T("studio.status_bar.none"); sbName.Foreground = (Brush)FindResource("SB.Muted"); sbGames.Text = L10n.Msg.T("studio.status_bar.games");
+                sbCollection.ToolTip = L10n.Msg.T("studio.status_bar.no_collection_open");
+                AutomationProperties.SetName(sbCollection, L10n.Msg.T("studio.status_bar.collection_none_games_none"));
             }
             else
             {
                 var count = games.ToString("N0", CultureInfo.GetCultureInfo("en-US"));
-                sbName.Text = name; sbName.Foreground = (Brush)FindResource("SB.Name"); sbGames.Text = "· Games: " + count;
+                sbName.Text = name; sbName.Foreground = (Brush)FindResource("SB.Name"); sbGames.Text = L10n.Msg.T("studio.status_bar.games_2", "count", count);
                 sbCollection.ToolTip = name;   // the full name, also when the bar shortens it
-                AutomationProperties.SetName(sbCollection, "Collection: " + name + ". Games: " + count + ".");
+                AutomationProperties.SetName(sbCollection, L10n.Msg.T("studio.status_bar.collection_games", "name", name, "count", count));
             }
             // the bar lays itself out again with its whole width: on its own, WPF measures a changed text only within the room the earlier
             // text had (a name that replaced "None" stayed "Inclu…" at any window width)
@@ -164,11 +164,11 @@ namespace ClassicCartStudio
         void StatusShowUpdate(string version)
         {
             statusUpdate = version;
-            var label = version == null ? null : version + (App.IsPreview ? " (Preview)" : "");
-            sbUpdate.Content = version == null ? "Check for Updates" : "Update Available";
-            sbUpdate.ToolTip = version == null ? "Check for a newer Classic Cart Studio now" : "Classic Cart Studio " + label + " is available";
-            AutomationProperties.SetName(sbUpdate, version == null ? "Check for Updates" : "Update Available: Classic Cart Studio " + label);
-            AutomationProperties.SetHelpText(sbUpdate, version == null ? "Checks for a newer Classic Cart Studio now" : "Opens the update's details");
+            var label = version == null ? null : App.IsPreview ? L10n.Msg.T("studio.status_bar.update_version_preview", "version", version) : version;
+            sbUpdate.Content = version == null ? L10n.Msg.T("studio.status_bar.check_updates") : L10n.Msg.T("studio.status_bar.update_available");
+            sbUpdate.ToolTip = version == null ? L10n.Msg.T("studio.status_bar.check_newer_classic_cart_studio_now") : L10n.Msg.T("studio.status_bar.classic_cart_studio_available", "label", label);
+            AutomationProperties.SetName(sbUpdate, version == null ? L10n.Msg.T("studio.status_bar.check_updates") : L10n.Msg.T("studio.status_bar.update_available_classic_cart_studio", "label", label));
+            AutomationProperties.SetHelpText(sbUpdate, version == null ? L10n.Msg.T("studio.status_bar.checks_newer_classic_cart_studio_now") : L10n.Msg.T("studio.status_bar.opens_updates_details"));
             statusBar.InvalidateMeasure();   // the link's words changed: the whole bar is laid out again (see StatusShow)
         }
 
@@ -186,7 +186,7 @@ namespace ClassicCartStudio
                     var c = o["collection"] as Dictionary<string, object>;
                     if (c == null || !(c.TryGetValue("name", out var n) && n is string) || !c.TryGetValue("games", out var g) || !(g is int || g is long)) return;
                     games = Convert.ToInt64(g); if (games < 0 || games > 10000000) return;
-                    name = Plain((string)n); if (name.Length == 0) name = "My Collection";
+                    name = Plain((string)n); if (name.Length == 0) name = L10n.Msg.T("studio.status_bar.my_collection");
                 }
                 string version = null;
                 if (o["update"] != null)

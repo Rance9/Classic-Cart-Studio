@@ -28,39 +28,39 @@ namespace CcsBackup.Ui
     {
         void ShowCredits()
         {
-            var sp = PageHead("Credits", "The people and projects Classic Cart Studio and Workbench are built on, the licenses that come with this program, and where to get its source code.");
+            var sp = PageHead(L10n.Msg.T("workbench.credits.credits"), L10n.Msg.T("workbench.credits.people_projects_classic_cart_studio_workbench"));
 
             var cc = new StackPanel();
-            cc.Children.Add(T("Classic Cart Studio's Credits", Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
-            cc.Children.Add(T("CCS Console Workbench is part of Classic Cart Studio. These are Classic Cart Studio's Credits, as its Help shows them.", Ty.Small, false, true, new Thickness(0, 0, 0, 10)));
+            cc.Children.Add(T(L10n.Msg.T("workbench.credits.classic_cart_studios_credits"), Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
+            cc.Children.Add(T(L10n.Msg.T("workbench.credits.ccs_console_workbench_part_classic_cart_studio"), Ty.Small, false, true, new Thickness(0, 0, 0, 10)));
             var blocks = ApprovedCredits();
-            if (blocks.Count == 0) cc.Children.Add(Note("Classic Cart Studio's Credits could not be read in this copy.", "warn"));
+            if (blocks.Count == 0) cc.Children.Add(Note(L10n.Msg.T("workbench.credits.classic_cart_studios_credits_could_not_read_copy"), "warn"));
             foreach (var b in blocks) cc.Children.Add(b);
             sp.Children.Add(Card(cc));
 
             var own = new StackPanel();
-            own.Children.Add(T("In this program", Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
-            own.Children.Add(LinkNames(T(ProductTitle + ", version " + VersionLabel + ". By Rance9 (Rance9 LLC). Independent; not affiliated with Nintendo.", Ty.Text)));
-            own.Children.Add(T("Its code from Hakchi2 CE comes from Hakchi2 CE 3.9.3 as released (tag v3.9.3, commit 25bfcfd). Later Hakchi2 CE changes are not part of this version.", Ty.Text));
+            own.Children.Add(T(L10n.Msg.T("workbench.credits.program"), Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
+            own.Children.Add(LinkNames(T(L10n.Msg.T("workbench.credits.ccs_console_workbench_version_rance9_rance9_llc", "version_label", VersionLabel), Ty.Text)));
+            own.Children.Add(T(L10n.Msg.T("workbench.credits.code_hakchi2_ce_comes_hakchi2_ce_3_9_3_released"), Ty.Text));
             foreach (var b in NoticeOverview()) own.Children.Add(b);
             sp.Children.Add(Card(own));
 
             var lic = new StackPanel();
-            lic.Children.Add(T("Licenses and notices", Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
-            lic.Children.Add(T("This program's notice, then the CCS HOME package this program places on a console: its notice of each part, the license texts beside it and the HOME's own license files.", Ty.Small, false, true));
-            if (!string.IsNullOrEmpty(opt.NoticeText)) lic.Children.Add(Details("This program's notice (NOTICE)", NoticeBox(opt.NoticeText)));
-            foreach (var (name, text) in HomeLicenseFiles()) lic.Children.Add(Details("CCS HOME, carried in this program: " + name, NoticeBox(text)));
+            lic.Children.Add(T(L10n.Msg.T("workbench.credits.licenses_notices"), Ty.Heading, true, false, new Thickness(0, 0, 0, 4)));
+            lic.Children.Add(T(L10n.Msg.T("workbench.credits.programs_notice_ccs_home_package_program_places"), Ty.Small, false, true));
+            if (!string.IsNullOrEmpty(opt.NoticeText)) lic.Children.Add(Details(L10n.Msg.T("workbench.credits.programs_notice_notice"), NoticeBox(opt.NoticeText)));
+            foreach (var (name, text) in HomeLicenseFiles()) lic.Children.Add(Details(L10n.Msg.T("workbench.credits.ccs_home_carried_program", "name", name), NoticeBox(text)));
             sp.Children.Add(Card(lic));
 
             var src = new StackPanel();
-            src.Children.Add(T("Source code", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            src.Children.Add(T(L10n.Msg.T("workbench.credits.source_code"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
             var corr = NoticeParagraph("Corresponding source");
             if (corr != null) src.Children.Add(T(corr, Ty.Text));
-            src.Children.Add(T("The button opens classiccartstudio.com/source/ in your web browser.", Ty.Small, false, true));
+            src.Children.Add(T(L10n.Msg.T("workbench.credits.button_opens_classiccartstudio_com_source_web"), Ty.Small, false, true));
             var problem = new ContentControl();
-            src.Children.Add(Buttons(B("Source Code", "Btn", () => { if (!Launch(SourceUrl)) problem.Content = Note("The web browser could not be opened. The address is " + SourceUrl, "warn"); })));
+            src.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.source_code"), "Btn", () => { if (!Launch(SourceUrl)) problem.Content = Note(L10n.Msg.T("workbench.window_shared.web_browser_could_not_opened_address_https"), "warn"); })));
             src.Children.Add(problem);
-            src.Children.Add(T("Version " + VersionLabel + " · engine " + EngineInfo.Engine, Ty.Fine, false, true));
+            src.Children.Add(T(L10n.Msg.T("workbench.window_shared.version_engine", "version_label", VersionLabel, "engine", EngineInfo.Engine), Ty.Fine, false, true));
             sp.Children.Add(Card(src));
             SetNoTerms(sp, true);   // approved Credits words, notices and license texts: exactly as they are
             Show(sp, "credits");

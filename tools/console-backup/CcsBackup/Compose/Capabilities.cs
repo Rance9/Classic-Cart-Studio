@@ -45,8 +45,8 @@ namespace CcsBackup.Compose
     public static class Capabilities
     {
         public const string RegistrySchema = "ccs-platform-registry/1", TargetSchema = "ccs-target/1", TargetKey = "ccs_target", EntryKey = "game_system";
-        public const string DocumentText = "This file is for a game system or console that this version of Classic Cart Studio does not support, so it was not used. Nothing was changed.";
-        public const string RequestText = "This request names a game system, console or feature that this version does not support. Nothing was done.";
+        public static string DocumentText => global::CcsBackup.L10n.Msg.T("workbench.capabilities.this_file_is_for_a_game");
+        public static string RequestText => global::CcsBackup.L10n.Msg.T("workbench.capabilities.this_request_names_a_game_system");
         /// <summary>the ccs_target fields, in the order they are checked, and the registry kind each one names</summary>
         public static readonly IReadOnlyList<(string field, string kind)> Fields = new[]
         { ("game_system", "game-system"), ("core", "core"), ("physical_model", "physical-model"), ("firmware", "firmware"), ("method", "method"), ("layout", "layout") };
@@ -104,7 +104,7 @@ namespace CcsBackup.Compose
             return d.Where(kv => kv.Value is string).ToDictionary(kv => kv.Key, kv => (string)kv.Value);
         }
 
-        static TargetDecision Deny(TargetDecision d, string code, string field = null, string value = null, string text = DocumentText) { d.Ok = false; d.Code = code; d.Field = field; d.Value = value; d.Text = text; return d; }
+        static TargetDecision Deny(TargetDecision d, string code, string field = null, string value = null, string text = null) { d.Ok = false; d.Code = code; d.Field = field; d.Value = value; d.Text = text ?? DocumentText; return d; }
 
         /// <summary>the decision for one document: doc is the parsed JSON object; entryLists are the document's lists whose items may carry
         /// game_system (a collection's selections, a saves file's games). Every refusal names its reason; nothing is ever assumed to be NES

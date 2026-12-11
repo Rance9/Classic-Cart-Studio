@@ -19,14 +19,17 @@ def src(n):
     with open(os.path.join(S, n), encoding="utf-8") as f: return f.read()
 cv, cn, cc = src("collview.js"), src("connect.js"), src("ccs.js")
 def cut(t, a, b=None): i = t.index(a); return t[i:t.index(b, i)] if b else t[i:]
-JS = "\n".join([next(l for l in cc.split("\n") if l.startswith("function ccsAppPackages")),
+def block(t):   # a script's messages (the block tools/l10n/generate.py writes between its markers): the code cut from it reads them
+    a, b = t.find("/* ccs-l10n:begin */"), t.find("/* ccs-l10n:end */"); return t[a:b] if 0 <= a < b else ""
+JS = "\n".join([block(cn), block(cv),
+                next(l for l in cc.split("\n") if l.startswith("function ccsAppPackages")),
                 cut(cv, "var RDY", "// ---- the mark on a card"),           # the check, a check soon, checked again on coming back
                 cut(cv, "function rdyTexts", "function rdyExplain"),      # the mark on a card
                 cut(cv, "async function rdyGate", "function cvToast"),     # every way into HOME
                 cut(cv, "function statsHtml"),                             # the status line
                 cut(cn, "async function companionStatusOnce", "// Stage 4:")])   # the connection step
 HARNESS = r"""
-const JS=process.argv[1]; const vm=require('vm');
+const JS=require('fs').readFileSync(0,'utf8'); const vm=require('vm');   // the page's code comes on stdin (with its messages it is too long for a command line)
 const A='p_1111111111111111', B='p_2222222222222222', C='0123456789abcdef';
 const idle=async(n)=>{ for(let i=0;i<(n||20);i++){ await new Promise(r=>setImmediate(r)); await new Promise(r=>setTimeout(r,0)); } };
 function page(o){
@@ -45,7 +48,8 @@ function page(o){
   connPill(){}, connDbg(){}, loadPair(){}, savePair(){}, lnaInit:x=>x, hdrs:()=>({}), lnaDenied:async()=>false, desktopRetry(){}, bundleNotice(){}, diagFollow(){},
   fetch:async()=>({json:async()=>({desktop:!!o.desktop, version:'0.13.0', protocol:1, paired:true, capabilities:['ccs-package']})}),
   capi:async(path)=>path==='/api/status'?{ok:true, version:'0.13.0', protocol:1, diag:{state:'ok'}}:{ok:true, store:{}},
-  refreshPersonal:async()=>{}, titleRows:()=>[], games:[], updateStatusLine(){}};
+  refreshPersonal:async()=>{}, titleRows:()=>[], games:[], updateStatusLine(){},
+  STATUS_P:null, DESKT:null, companionStatus:async()=>{}};   // (connect.js's own: the status check in progress and the start-up retry timer)
  vm.createContext(ctx); vm.runInContext(JS, ctx);
  return {T, CO, ctx, run:(s)=>vm.runInContext(s, ctx)};
 }
@@ -79,7 +83,7 @@ function page(o){
 def main() -> int:
     node = shutil.which("node")
     if not node: print("node is required"); return 2
-    r = subprocess.run([node, "-e", HARNESS, JS], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    r = subprocess.run([node, "-e", HARNESS], input=JS, capture_output=True, text=True, encoding="utf-8", timeout=120)
     try: o = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception: print(r.stdout[-2000:], r.stderr[-2000:]); ok("harness_ran", False); return 1
     if "error" in o: ok("harness_ran", False, o["error"]); return 1

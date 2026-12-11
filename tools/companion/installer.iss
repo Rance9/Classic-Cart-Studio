@@ -1,5 +1,5 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-;   ISCC.exe /DAppVersion=0.13.0 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;   ISCC.exe /DAppVersion=0.14.0 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
 ;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
 ; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
 ; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
@@ -84,6 +84,12 @@
 #if Ver < EncodeVer(6, 7, 0)
   #error Inno Setup 6.7.0 or later is required (WizardStyle dark with hidebevels, WizardBackColor, WizardBackImageFile)
 #endif
+; Every word a person reads comes from the one message source (locales/contract; tools/l10n/generate.py writes installer-l10n.iss, included
+; below): {cm:...} in the sections and CustomMessage() in the code. The Setup directives and Setup's own message overrides take no {cm:...},
+; so they read the same generated file while this script is compiled (Msg below; Windows' INI reader, so those messages are plain ASCII); a
+; missing one stops the build.
+#define L10nFile AddBackslash(SourcePath) + "installer-l10n.iss"
+#define Msg(str Name) Local[0] = ReadIni(L10nFile, "CustomMessages", "english." + Name, ""), Local[0] == "" ? Error("installer-l10n.iss has no message " + Name) : Local[0]
 
 [Setup]
 #ifdef CCS_SIGN
@@ -156,70 +162,60 @@ UsePreviousAppDir=no
 UsePreviousGroup=no
 ChangesAssociations=yes
 VersionInfoVersion={#AppVersion}
-#if Edition == "offline"
-VersionInfoDescription={#AppName} installer (complete, offline, x64 and Arm64 Windows)
-#elif Edition == "x64"
-VersionInfoDescription={#AppName} installer (x64 Windows)
-#else
-VersionInfoDescription={#AppName} installer (Arm64 Windows)
-#endif
+; this edition's own description (the Setup file's properties and Task Manager)
+VersionInfoDescription={#Msg("setup_installer_file_description_" + Edition)}
 VersionInfoProductName={#AppName}
 
 [Messages]
 ; every page in plain words (no technical terms anywhere in the installer)
-SetupWindowTitle=Install %1
-WelcomeLabel1=Welcome to Classic Cart Studio
-WelcomeLabel2=Classic Cart Studio helps you choose your NES games, organize them into collections and put them on your NES Classic.%n%nIt installs just for you on this computer. Your games and collections stay on this computer.
-ClickNext=Click Next to get started.
-ExitSetupTitle=Stop Installing?
-ExitSetupMessage=Classic Cart Studio is not installed yet. You can run this installer again anytime.%n%nStop now?
-WizardSelectTasks=Shortcuts
-SelectTasksDesc=Where would you like to find Classic Cart Studio?
-SelectTasksLabel2=Classic Cart Studio will be in your Start menu. You can also put it on your desktop. Then click Install.
-WizardPreparing=Getting Ready
-PreparingDesc=Getting ready to install Classic Cart Studio.
-ApplicationsFound=Classic Cart Studio is open. It needs to close so it can be updated.
-ApplicationsFound2=Classic Cart Studio is open. It needs to close so it can be updated.
-CloseApplications=&Close it for me (recommended)
-DontCloseApplications=&Don't close it (restart the computer later to finish)
-WizardInstalling=Installing
-InstallingLabel=Please wait while Classic Cart Studio is installed. This can take a minute or two.
-StatusClosingApplications=Closing Classic Cart Studio...
-StatusCreateDirs=Getting ready...
-StatusExtractFiles=Copying files...
-StatusCreateIcons=Adding shortcuts...
-StatusCreateIniEntries=Finishing up...
-StatusCreateRegistryEntries=Finishing up...
-StatusRegisterFiles=Finishing up...
-StatusSavingUninstall=Finishing up...
-StatusRunProgram=Finishing up...
-StatusRestartingApplications=Starting Classic Cart Studio...
-StatusRollback=Undoing changes...
-FinishedHeadingLabel=Classic Cart Studio is ready
-FinishedLabel=Classic Cart Studio is installed. You will find it in your Start menu.
-FinishedLabelNoIcons=Classic Cart Studio is installed. You will find it in your Start menu.
-ClickFinish=Click Finish to close this window.
-UninstallAppFullTitle=Remove %1
-ConfirmUninstall=Remove Classic Cart Studio from this computer?%n%nYour collections, games and backups are kept.
-UninstallStatusLabel=Please wait while Classic Cart Studio is removed.
+SetupWindowTitle={#Msg("setup_installer_window_title")}
+WelcomeLabel1={#Msg("setup_installer_welcome_title")}
+WelcomeLabel2={#Msg("setup_installer_welcome_text")}
+ClickNext={#Msg("setup_installer_welcome_click_next")}
+ExitSetupTitle={#Msg("setup_installer_exit_title")}
+ExitSetupMessage={#Msg("setup_installer_exit_text")}
+WizardSelectTasks={#Msg("setup_installer_shortcuts_title")}
+SelectTasksDesc={#Msg("setup_installer_shortcuts_subtitle")}
+SelectTasksLabel2={#Msg("setup_installer_shortcuts_text")}
+WizardPreparing={#Msg("setup_installer_preparing_title")}
+PreparingDesc={#Msg("setup_installer_preparing_subtitle")}
+ApplicationsFound={#Msg("setup_installer_app_open")}
+ApplicationsFound2={#Msg("setup_installer_app_open")}
+CloseApplications={#Msg("setup_installer_close_for_me")}
+DontCloseApplications={#Msg("setup_installer_dont_close")}
+WizardInstalling={#Msg("setup_installer_installing_title")}
+InstallingLabel={#Msg("setup_installer_installing_text")}
+StatusClosingApplications={#Msg("setup_installer_status_closing")}
+StatusCreateDirs={#Msg("setup_installer_status_getting_ready")}
+StatusExtractFiles={#Msg("setup_installer_status_copying")}
+StatusCreateIcons={#Msg("setup_installer_status_shortcuts")}
+StatusCreateIniEntries={#Msg("setup_installer_status_finishing")}
+StatusCreateRegistryEntries={#Msg("setup_installer_status_finishing")}
+StatusRegisterFiles={#Msg("setup_installer_status_finishing")}
+StatusSavingUninstall={#Msg("setup_installer_status_finishing")}
+StatusRunProgram={#Msg("setup_installer_status_finishing")}
+StatusRestartingApplications={#Msg("setup_installer_status_starting")}
+StatusRollback={#Msg("setup_installer_status_undoing")}
+FinishedHeadingLabel={#Msg("setup_installer_finished_title")}
+FinishedLabel={#Msg("setup_installer_finished_text")}
+FinishedLabelNoIcons={#Msg("setup_installer_finished_text")}
+ClickFinish={#Msg("setup_installer_finished_click_finish")}
+UninstallAppFullTitle={#Msg("setup_installer_uninstall_window_title")}
+ConfirmUninstall={#Msg("setup_installer_uninstall_confirm")}
+UninstallStatusLabel={#Msg("setup_installer_uninstall_status")}
 ; Inno Setup shows WindowsVersionNotSupported (not OnlyOnTheseArchitectures) when this computer's processor is not one this Setup allows, so
 ; each edition's two messages say the same whole thing: which PCs it is for and which download fits the other kind
-#if Edition == "x64"
-  #define WrongPc "This installer is for 64-bit Windows 10 (version 1809 or later) or Windows 11 on Intel or AMD processors (x64). For Windows 11 on an Arm processor, download the Arm64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported."
-#elif Edition == "arm64"
-  #define WrongPc "This installer is for Windows 11 on Arm (Arm64). For a PC with an Intel or AMD processor, download the x64 installer, or the complete offline installer, from classiccartstudio.com/app. Windows 10 on Arm is not supported."
-#else
-  #define WrongPc "Classic Cart Studio needs 64-bit Windows 10 (version 1809 or later) or Windows 11 on an Intel or AMD processor, or Windows 11 on an Arm processor. Windows 10 on Arm is not supported."
-#endif
-OnlyOnTheseArchitectures={#WrongPc}
-WindowsVersionNotSupported={#WrongPc}
+OnlyOnTheseArchitectures={#Msg("setup_installer_wrong_pc_" + Edition)}
+WindowsVersionNotSupported={#Msg("setup_installer_wrong_pc_" + Edition)}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+#include "installer-l10n.iss"
+
 [Tasks]
 ; checked unless the person unchecked it in an earlier installation
-Name: "desktopicon"; Description: "Put Classic Cart Studio on my &desktop"
+Name: "desktopicon"; Description: "{cm:setup_installer_desktop_task}"
 
 [Files]
 ; FIRST, the small files the pages need before anything is installed (extracted for them): with solid compression a file is reached only
@@ -287,7 +283,7 @@ Source: "{#WorkbenchDir}\arm64\{#WorkbenchExe}"; DestDir: "{app}\workbench"; Fla
 
 [Icons]
 ; one Start menu entry, no folder and no website shortcut
-Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\ClassicCartStudio.ico"; Comment: "Build and prepare your NES Classic game collection"
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\ClassicCartStudio.ico"; Comment: "{cm:setup_installer_shortcut_comment}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
@@ -301,10 +297,10 @@ Root: HKCU; Subkey: "Software\Classes\classiccartstudio\shell\open\command"; Val
 ; .ccs collection packages (per user). The file type shows the application's own icon (the icon resource of ClassicCartStudio.exe).
 ; The extension's default is set only when none exists, so a default the person chose is never overridden; Classic Cart Studio is
 ; always offered under Open With.
-Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection"; ValueType: string; ValueName: ""; ValueData: "Classic Cart Studio Collection"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Classic Cart Studio Collection"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection"; ValueType: string; ValueName: ""; ValueData: "{cm:setup_installer_file_type}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "{cm:setup_installer_file_type}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection\shell\open"; ValueType: string; ValueName: ""; ValueData: "Open with Classic Cart Studio"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection\shell\open"; ValueType: string; ValueName: ""; ValueData: "{cm:setup_installer_open_with}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ClassicCartStudio.Collection\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\.ccs"; ValueType: string; ValueName: ""; ValueData: "ClassicCartStudio.Collection"; Flags: createvalueifdoesntexist
 Root: HKCU; Subkey: "Software\Classes\.ccs"; ValueType: string; ValueName: "Content Type"; ValueData: "application/vnd.classiccartstudio.collection+zip"; Flags: createvalueifdoesntexist
@@ -313,7 +309,7 @@ Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; Va
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Start Classic Cart Studio now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:setup_installer_start_now}"; Flags: nowait postinstall skipifsilent
 ; an update the app started (Update Now): quiet, so it starts the app again itself
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: UpdateRunQuiet
 
@@ -361,12 +357,10 @@ const
   CHECK_GAP = 8;
   WORDMARK_W = 100; WORDMARK_H = 26;   // the wordmark's size at 100 % (tools/publish/make_installer_art.py draws it at every scale)
   HORIZON_PCT = 80;   // the background's glowing horizon line, in percent of the window's height (make_installer_art.py back()): no words reach it
-  USAGE_LABEL = 'Send optional usage and diagnostic data (recommended)';
   // where the usage box starts unchecked: the EU, the EEA (Iceland, Liechtenstein, Norway), the UK and Switzerland, with their European
   // territories, by Windows region (ISO 3166 code) or by Windows time zone
   OPTIN_REGIONS = ',AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE,IS,LI,NO,GB,CH,GF,GP,MQ,RE,YT,MF,AX,GI,JE,GG,IM,';
   OPTIN_ZONES = ',GMT Standard Time,Greenwich Standard Time,W. Europe Standard Time,Central Europe Standard Time,Romance Standard Time,Central European Standard Time,GTB Standard Time,FLE Standard Time,Azores Standard Time,';
-  AGREE_LABEL = 'I agree to the terms and understand the risks.';
 var
   TermsPage: TWizardPage; TermsShow: TNewComboBox; TermsText: TNewMemo; TermsAgree: TNewCheckListBox; TermsSave: TNewButton;
   TermsFiles: array[0..2] of String; TermsNames: array[0..2] of String;
@@ -433,9 +427,10 @@ procedure TermsSaveClick(Sender: TObject);
 var F: String;
 begin
   F := TermsNames[TermsShow.ItemIndex];
-  if GetSaveFileName('Save a copy of ' + TermsShow.Text, F, ExpandConstant('{userdocs}'), 'Text files (*.txt)|*.txt|All files (*.*)|*.*', 'txt') then
+  if GetSaveFileName(FmtMessage(CustomMessage('setup_installer_terms_save_title'), [TermsShow.Text]), F, ExpandConstant('{userdocs}'),
+      CustomMessage('setup_installer_save_filter_text') + '|*.txt|' + CustomMessage('setup_installer_save_filter_all') + '|*.*', 'txt') then
     if not CopyFile(ExpandConstant('{tmp}\') + TermsFiles[TermsShow.ItemIndex], F, False) then
-      MsgBox('The copy could not be saved there. Choose another folder.', mbError, MB_OK);
+      MsgBox(CustomMessage('setup_installer_terms_save_failed'), mbError, MB_OK);
 end;
 
 procedure TermsAgreeClick(Sender: TObject);
@@ -510,10 +505,10 @@ var F: TSetupForm; M: TNewMemo; B: TNewButton;
 begin
   F := CreateCustomForm(ScaleX(560), ScaleY(440), False, True);
   try
-    F.Caption := 'Usage and Diagnostics: Details';
+    F.Caption := CustomMessage('setup_installer_usage_details_title');
     F.ClientWidth := WizardForm.ClientWidth; F.ClientHeight := WizardForm.ClientHeight;
     F.Position := poDesigned; F.Left := WizardForm.Left + (WizardForm.Width - F.Width) div 2; F.Top := WizardForm.Top + (WizardForm.Height - F.Height) div 2;   // the setup's own size, over it (at 200% scaling the requested size came out about 2.5 times larger)
-    B := TNewButton.Create(F); B.Parent := F; B.Caption := 'Close'; B.Width := ScaleX(90); B.Height := ScaleY(26);
+    B := TNewButton.Create(F); B.Parent := F; B.Caption := CustomMessage('setup_installer_usage_details_close'); B.Width := ScaleX(90); B.Height := ScaleY(26);
     B.Left := F.ClientWidth - B.Width - ScaleX(12); B.Top := F.ClientHeight - B.Height - ScaleY(12); B.ModalResult := mrOk; B.Cancel := True; B.Default := True;
     M := TNewMemo.Create(F); M.Parent := F; M.Left := ScaleX(12); M.Top := ScaleY(12); M.Width := F.ClientWidth - ScaleX(24); M.Height := B.Top - ScaleY(24);
     M.ReadOnly := True; M.WordWrap := True; M.ScrollBars := ssVertical; M.Text := ReadUtf8(ExpandConstant('{tmp}\ccs-usage.txt'));
@@ -527,18 +522,18 @@ procedure CreateUsagePage;
 var Desc: TNewStaticText; More: TNewButton;
 begin
   ExtractTemporaryFile('ccs-usage.txt'); UsageStored := UsageChoiceKept;
-  UsagePage := CreateCustomPage(TermsPage.ID, 'Usage and Diagnostics', 'Choose whether to share usage and diagnostic data.');
+  UsagePage := CreateCustomPage(TermsPage.ID, CustomMessage('setup_installer_usage_title'), CustomMessage('setup_installer_usage_subtitle'));
   UsageBox := TNewCheckListBox.Create(UsagePage);
   UsageBox.Parent := UsagePage.Surface; UsageBox.Left := 0; UsageBox.Top := 0; UsageBox.Width := UsagePage.SurfaceWidth; UsageBox.Height := ScaleY(22);
   UsageBox.Flat := True; UsageBox.BorderStyle := bsNone; UsageBox.ParentColor := True; RoomyChecks(UsageBox);
   UsageBox.WantTabs := True;   // a plain check box on the page: no list background or selection bar on the dark style (as the terms' agreement)
-  UsageBox.AddCheckBox(USAGE_LABEL, '', 0, UsageStartsChecked, True, False, False, nil);   // checked, or unchecked where opt-in applies (see above)
-  FitCheckRow(UsageBox, USAGE_LABEL);   // as tall as its words wrap (a one-line row cut them off)
+  UsageBox.AddCheckBox(CustomMessage('setup_installer_usage_choice'), '', 0, UsageStartsChecked, True, False, False, nil);   // checked, or unchecked where opt-in applies (see above)
+  FitCheckRow(UsageBox, CustomMessage('setup_installer_usage_choice'));   // as tall as its words wrap (a one-line row cut them off)
   Desc := TNewStaticText.Create(UsagePage);
   Desc.Parent := UsagePage.Surface; Desc.Left := LabelIndent; Desc.Top := UsageBox.Top + UsageBox.Height + ScaleY(6); Desc.Width := UsagePage.SurfaceWidth - LabelIndent; Desc.WordWrap := True; Desc.AutoSize := True;
-  Desc.Caption := 'Help improve Classic Cart Studio''s performance and reliability. Reports contain no personal identifiers and are never used for advertising or marketing. You can change this setting at any time under Studio ' + #$2192 + ' Usage Reporting.';
+  Desc.Caption := CustomMessage('setup_installer_usage_text');
   More := TNewButton.Create(UsagePage);
-  More.Parent := UsagePage.Surface; More.Caption := '&View Details'; More.Width := ScaleX(150); More.Height := ScaleY(26);
+  More.Parent := UsagePage.Surface; More.Caption := CustomMessage('setup_installer_usage_view_details'); More.Width := ScaleX(150); More.Height := ScaleY(26);
   More.Left := LabelIndent; More.Top := Desc.Top + Desc.Height + ScaleY(14); More.OnClick := @UsageDetailsClick;
   UsageBox.TabOrder := 0; More.TabOrder := 1;
 end;
@@ -595,7 +590,8 @@ const
   RUNONCE_KEY = 'Software\Microsoft\Windows\CurrentVersion\RunOnce'; RUNONCE_NAME = 'ClassicCartStudioSetup';
 var
   RuntimePage: TOutputMarqueeProgressWizardPage; RuntimeLog: String;
-  CompPage: TWizardPage; CompNet, CompWv, CompNote: TNewStaticText; CompInstall, CompManual: TNewButton; CompUrl: TNewEdit; ManualNote: String;
+  CompPage: TWizardPage; CompIntro, CompNet, CompWv, CompNote: TNewStaticText; CompInstall, CompManual: TNewButton; CompUrl: TNewEdit; ManualNote: String;
+  CompNoteTop: Integer;
   NetState, WvState: Integer; CompChecked, RestartNeeded, AppExtracted, WbDamaged, ResumeFailed: Boolean; CompProblem, CompEvents: String;
   ClosingForRestart: Boolean;
   SimRead: Boolean; SimRelease, SimBuild: Cardinal; SimArm: Boolean;
@@ -695,7 +691,7 @@ end;
 function RuntimeLogNote: String;   // where the details are, in words that wrap on the page
 begin
   Result := '';
-  if RuntimeLog <> '' then Result := ' The details are saved in setup-prerequisites.json, in the logs folder of %LOCALAPPDATA%\' + ExtractFileName(UsageDataDir) + '.';
+  if RuntimeLog <> '' then Result := ' ' + FmtMessage(CustomMessage('setup_installer_log_note'), [ExtractFileName(UsageDataDir)]);
 end;
 
 function RuntimeCheck(const Tag: String; var Json: String): Integer;
@@ -784,7 +780,7 @@ end;
 procedure CheckShown;
 begin
   ManualNote := ''; if CompUrl <> nil then CompUrl.Text := '';   // a page that could not be opened belongs to the check before this one
-  Busy('Checking this computer' + #$2026, 'Looking for ' + NetName + ' and the WebView2 Runtime.');
+  Busy(CustomMessage('setup_installer_checking_title'), FmtMessage(CustomMessage('setup_installer_checking_text'), [NetName]));
   try CheckComponents; finally NotBusy; end;
 end;
 
@@ -804,9 +800,6 @@ begin
   Result := (Copy(H, 1, 4) = '8007') and (Low >= $2EE0) and (Low <= $2F8F);
 end;
 
-const
-  NOT_MATCHING = ' inside this installer is not the one it was built with, so it was not started. Download this installer again from classiccartstudio.com/app.';
-
 function InstallWebView2: Boolean;   // True when Microsoft's installer finished (the check that follows decides)
 var F, Sha: String; Code: Integer;
 begin
@@ -819,12 +812,12 @@ begin
   ExtractTemporaryFile(F);
   if not PinnedOk(F, Sha) then begin
     CompLog('{"install":"webview2","file":"' + F + '","pinned":false}');
-    CompProblem := 'Microsoft''s WebView2 installer' + NOT_MATCHING; Exit;
+    CompProblem := CustomMessage('setup_installer_webview2_not_matching'); Exit;
   end;
 #if Edition == "offline"
-  Busy('Adding the Microsoft Edge WebView2 Runtime' + #$2026, 'This can take a few minutes. Please wait.');
+  Busy(CustomMessage('setup_installer_adding_webview2_title'), CustomMessage('setup_installer_adding_webview2_text_offline'));
 #else
-  Busy('Adding the Microsoft Edge WebView2 Runtime' + #$2026, 'Microsoft''s installer downloads it. This can take a few minutes.');
+  Busy(CustomMessage('setup_installer_adding_webview2_title'), CustomMessage('setup_installer_adding_webview2_text_download'));
 #endif
   try
     if not Exec(ExpandConstant('{tmp}\') + F, '/silent /install', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
@@ -834,12 +827,12 @@ begin
   CompLog('{"install":"webview2","file":"' + F + '","pinned":true,"exit":' + IntToStr(Code) + '}');
   if Code = 0 then begin Result := True; Exit; end;
   if NetError(Code) then
-    CompProblem := 'Microsoft''s installer could not download the WebView2 Runtime. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.'
+    CompProblem := CustomMessage('setup_installer_webview2_download_failed')
   else
 #if Edition == "offline"
-    CompProblem := 'Microsoft''s WebView2 installer stopped before it finished.' + RuntimeLogNote;
+    CompProblem := CustomMessage('setup_installer_webview2_stopped') + RuntimeLogNote;
 #else
-    CompProblem := 'Microsoft''s WebView2 installer stopped before it finished. It downloads the Runtime from Microsoft: check that this computer is connected to the internet, then choose Try Again.' + RuntimeLogNote;
+    CompProblem := CustomMessage('setup_installer_webview2_stopped_download') + RuntimeLogNote;
 #endif
 end;
 
@@ -858,16 +851,16 @@ begin
     F := '{#NetFx}'; Sha := '{#NetFxSha}';
 #endif
   end;
-  if F = '' then begin CompProblem := 'This installer does not carry Microsoft''s installer for this computer.'; Exit; end;
+  if F = '' then begin CompProblem := CustomMessage('setup_installer_netfx_not_carried'); Exit; end;
   ExtractTemporaryFile(F);
   if not PinnedOk(F, Sha) then begin
     CompLog('{"install":"netfx","file":"' + F + '","pinned":false}');
-    CompProblem := 'Microsoft''s .NET Framework installer' + NOT_MATCHING; Exit;
+    CompProblem := CustomMessage('setup_installer_netfx_not_matching'); Exit;
   end;
 #if Edition == "offline"
-  Busy('Adding Microsoft ' + NetName + #$2026, 'Windows asks for permission, then Microsoft''s installer runs.');
+  Busy(FmtMessage(CustomMessage('setup_installer_adding_netfx_title'), [NetName]), CustomMessage('setup_installer_adding_netfx_text_offline'));
 #else
-  Busy('Adding Microsoft ' + NetName + #$2026, 'Windows asks for permission; Microsoft''s installer downloads it.');
+  Busy(FmtMessage(CustomMessage('setup_installer_adding_netfx_title'), [NetName]), CustomMessage('setup_installer_adding_netfx_text_download'));
 #endif
   try
     Started := ShellExec('', ExpandConstant('{tmp}\') + F, '/passive /norestart', ExpandConstant('{tmp}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code);
@@ -876,24 +869,24 @@ begin
   end;
   CompLog('{"install":"netfx","file":"' + F + '","pinned":true,"started":' + JsonBool(Started) + ',"code":' + IntToStr(Code) + '}');
   if not Started then begin
-    if Code = 1223 then CompProblem := 'Nothing was added: Windows asked for permission and the answer was No. Choose Try Again to be asked again.'
-    else CompProblem := 'Microsoft''s .NET Framework installer could not be started (' + SysErrorMessage(Code) + ').';
+    if Code = 1223 then CompProblem := CustomMessage('setup_installer_netfx_permission_declined')
+    else CompProblem := FmtMessage(CustomMessage('setup_installer_netfx_not_started'), [SysErrorMessage(Code)]);
     Exit;
   end;
   if GetEnv('CCS_SETUP_SIMULATE_RESTART') = '1' then begin RestartNeeded := True; Result := True; CompLog('{"simulated":"restart"}'); Exit; end;
   case Code of
     0: Result := True;
     1641, 3010: begin RestartNeeded := True; Result := True; end;
-    1602: CompProblem := 'Microsoft''s .NET Framework installer was stopped before it finished.';
-    5100: CompProblem := 'Microsoft''s installer says this computer does not meet the requirements of ' + NetName + '.' + RuntimeLogNote;
+    1602: CompProblem := CustomMessage('setup_installer_netfx_cancelled');
+    5100: CompProblem := FmtMessage(CustomMessage('setup_installer_netfx_requirements'), [NetName]) + RuntimeLogNote;
   else
     if NetError(Code) then
-      CompProblem := 'Microsoft''s installer could not download ' + NetName + '. Check that this computer is connected to the internet (a proxy or firewall can also block it), then choose Try Again.'
+      CompProblem := FmtMessage(CustomMessage('setup_installer_netfx_download_failed'), [NetName])
     else
 #if Edition == "offline"
-      CompProblem := 'Microsoft''s .NET Framework installer stopped before it finished.' + RuntimeLogNote;
+      CompProblem := CustomMessage('setup_installer_netfx_stopped') + RuntimeLogNote;
 #else
-      CompProblem := 'Microsoft''s .NET Framework installer stopped before it finished. It downloads .NET Framework from Microsoft: check that this computer is connected to the internet, then choose Try Again.' + RuntimeLogNote;
+      CompProblem := CustomMessage('setup_installer_netfx_stopped_download') + RuntimeLogNote;
 #endif
   end;
 end;
@@ -901,62 +894,62 @@ end;
 function StateWords(S: Integer): String;
 begin
   case S of
-    ST_READY: Result := 'Ready';
-    ST_MISSING: Result := 'Missing';
-    ST_BROKEN: Result := 'On this computer, but not working';
+    ST_READY: Result := CustomMessage('setup_installer_state_ready');
+    ST_MISSING: Result := CustomMessage('setup_installer_state_missing');
+    ST_BROKEN: Result := CustomMessage('setup_installer_state_broken');
   else
-    if RestartNeeded then Result := 'Waiting for Windows to restart' else Result := 'Checked once ' + NetName + ' is ready';
+    if RestartNeeded then Result := CustomMessage('setup_installer_state_waiting_restart') else Result := FmtMessage(CustomMessage('setup_installer_state_waiting_netfx'), [NetName]);
   end;
 end;
-
-const
-  WORKBENCH_DAMAGED = 'CCS Console Workbench inside this installer is not the one it was built with, so nothing was installed. Download this installer again from classiccartstudio.com/app.';
 
 procedure ShowComponents;   // the page's words and buttons for what is there now
 var Note: String; CanInstall: Boolean;
 begin
-  CompNet.Caption := 'Microsoft ' + NetName + ':  ' + StateWords(NetState);
-  if RestartNeeded then CompNet.Caption := 'Microsoft ' + NetName + ':  Added; Windows needs to restart to finish';
-  CompWv.Caption := 'Microsoft Edge WebView2 Runtime:  ' + StateWords(WvState);
-  CanInstall := False; CompManual.Visible := True; CompManual.Caption := '&Microsoft''s Download Page';
-  WizardForm.NextButton.Caption := '&Continue';
+  // a damaged Workbench in this Setup is told alone: Setup then checks neither component, so their rows (and the subtitle about them)
+  // would not describe this computer
+  CompIntro.Visible := not WbDamaged; CompNet.Visible := not WbDamaged; CompWv.Visible := not WbDamaged;
+  if WbDamaged then CompNote.Top := 0 else CompNote.Top := CompNoteTop;
+  if WbDamaged then WizardForm.PageDescriptionLabel.Caption := '' else WizardForm.PageDescriptionLabel.Caption := CompPage.Description;
+  CompNet.Caption := FmtMessage(CustomMessage('setup_installer_component_netfx'), [NetName, StateWords(NetState)]);
+  if RestartNeeded then CompNet.Caption := FmtMessage(CustomMessage('setup_installer_component_netfx_restart'), [NetName]);
+  CompWv.Caption := FmtMessage(CustomMessage('setup_installer_component_webview2'), [StateWords(WvState)]);
+  CanInstall := False; CompManual.Visible := True; CompManual.Caption := CustomMessage('setup_installer_button_download_page');
+  WizardForm.NextButton.Caption := CustomMessage('setup_installer_button_continue');
   if RestartNeeded then begin
     if ResumeFailed then
-      Note := 'Windows needs to restart to finish adding ' + NetName + '. Classic Cart Studio itself is not installed or updated yet.' + #13#10#13#10 +
-        'Choose Restart Now to try again. Or save your work in other programs, restart Windows from the Start menu, then run this installer again.'
+      Note := FmtMessage(CustomMessage('setup_installer_restart_needed'), [NetName]) + #13#10#13#10 + CustomMessage('setup_installer_restart_retry')
     else
-      Note := 'Windows needs to restart to finish adding ' + NetName + '. Classic Cart Studio itself is not installed or updated yet.' + #13#10#13#10 +
-        'Choose Restart Now and save your work in other programs first: after the restart, this installer opens again by itself. Or choose Cancel and run this installer again after you restart.';
-    CompManual.Visible := False; WizardForm.NextButton.Caption := '&Restart Now';
+      Note := FmtMessage(CustomMessage('setup_installer_restart_needed'), [NetName]) + #13#10#13#10 + CustomMessage('setup_installer_restart_hint');
+    CompManual.Visible := False; WizardForm.NextButton.Caption := CustomMessage('setup_installer_button_restart_now');
   end else if WbDamaged then begin
-    Note := WORKBENCH_DAMAGED; CompManual.Visible := False;
+    Note := CustomMessage('setup_installer_workbench_damaged'); CompManual.Visible := False;
   end else if NetState = ST_MISSING then begin
     if NetInstallable then begin
       CanInstall := True;
-      Note := 'Choose Install for Me to add it; Windows asks for an administrator''s permission. Or install it yourself from Microsoft''s download page (choose the Runtime), then choose Continue.';
+      Note := CustomMessage('setup_installer_netfx_missing_hint');
     end else begin
-      Note := 'On this version of Windows 11, ' + NetName + ' comes with Windows, but Setup did not find it. Update Windows with Windows Update, then choose Continue.';
-      CompManual.Caption := '&Open Windows Update';
+      Note := FmtMessage(CustomMessage('setup_installer_netfx_missing_windows_update'), [NetName]);
+      CompManual.Caption := CustomMessage('setup_installer_button_windows_update');
     end;
   end else if NetState = ST_BROKEN then
-    Note := 'Windows reports ' + NetName + ', but Classic Cart Studio could not start with it. Restart the computer, then choose Continue. If that does not help, repair or install ' + NetName + ' from Microsoft''s download page, then choose Continue.'
+    Note := FmtMessage(CustomMessage('setup_installer_netfx_broken_hint'), [NetName])
   else if WvState = ST_MISSING then begin
     CanInstall := True;
 #if Edition == "offline"
-    Note := 'Choose Install for Me to add it from this installer (no internet needed). Or install it yourself from Microsoft''s download page, then choose Continue.';
+    Note := CustomMessage('setup_installer_webview2_missing_hint_offline');
 #else
-    Note := 'Choose Install for Me to download it from Microsoft and add it. Or install it yourself from Microsoft''s download page, then choose Continue.';
+    Note := CustomMessage('setup_installer_webview2_missing_hint_download');
 #endif
   end else if WvState = ST_BROKEN then
-    Note := 'The WebView2 Runtime is on this computer, but it did not start. Restart the computer, then choose Continue. If that does not help, install it again from Microsoft''s download page, then choose Continue.'
+    Note := CustomMessage('setup_installer_webview2_broken_hint')
   else begin
-    Note := 'Everything Classic Cart Studio needs is on this computer. Choose Continue.'; CompManual.Visible := False;
+    Note := CustomMessage('setup_installer_components_ready'); CompManual.Visible := False;
   end;
   if CompProblem <> '' then Note := CompProblem + #13#10#13#10 + Note;
   if ManualNote <> '' then Note := Note + #13#10#13#10 + ManualNote;   // last, right above the address box
   CompNote.Caption := Note;
   CompInstall.Visible := CanInstall;
-  if CompProblem <> '' then CompInstall.Caption := '&Try Again' else CompInstall.Caption := '&Install for Me';
+  if CompProblem <> '' then CompInstall.Caption := CustomMessage('setup_installer_button_try_again') else CompInstall.Caption := CustomMessage('setup_installer_button_install_for_me');
   if CanInstall then CompManual.Left := CompInstall.Left + CompInstall.Width + ScaleX(10) else CompManual.Left := 0;
   // the address a page could not be opened at, in a box the person can select and copy (a long address does not wrap in words)
   CompUrl.Visible := CompUrl.Text <> '';
@@ -973,12 +966,12 @@ begin
     if InstallNetFx and not RestartNeeded then begin
       CheckShown;
       if (CompProblem = '') and (NetState <> ST_READY) then
-        CompProblem := 'Microsoft''s installer finished, but ' + NetName + ' is still not ready. Restart the computer, then choose Continue.' + RuntimeLogNote;
+        CompProblem := FmtMessage(CustomMessage('setup_installer_netfx_still_not_ready'), [NetName]) + RuntimeLogNote;
     end;
   end;
   if (not RestartNeeded) and (NetState = ST_READY) and (WvState = ST_MISSING) and (CompProblem = '') then begin
     if InstallWebView2 then CheckShown;
-    if (CompProblem = '') and (WvState <> ST_READY) then CompProblem := 'Microsoft''s installer finished, but the WebView2 Runtime is still not ready.' + RuntimeLogNote;
+    if (CompProblem = '') and (WvState <> ST_READY) then CompProblem := CustomMessage('setup_installer_webview2_still_not_ready') + RuntimeLogNote;
   end;
   ShowComponents;
 end;
@@ -993,9 +986,9 @@ begin
   if not ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then begin
     CompLog('{"manual_opened":false,"code":' + IntToStr(Code) + '}');
     if Url = WINDOWS_UPDATE then
-      ManualNote := 'Setup could not open Windows Update here (' + SysErrorMessage(Code) + '). Open Settings from the Start menu, then choose Windows Update.'
+      ManualNote := FmtMessage(CustomMessage('setup_installer_windows_update_not_opened'), [SysErrorMessage(Code)])
     else begin
-      ManualNote := 'Setup could not open Microsoft''s page here (' + SysErrorMessage(Code) + '). Open this address in a web browser yourself (you can copy it from the box below):';
+      ManualNote := FmtMessage(CustomMessage('setup_installer_page_not_opened'), [SysErrorMessage(Code)]);
       CompUrl.Text := Url;
     end;
   end;
@@ -1010,7 +1003,7 @@ function RestartForComponents: Boolean;
 var Code: Integer; Cmd, Back, Sim: String; Written, Registered, Started: Boolean;
 begin
   Result := False;
-  if MsgBox('Restart Windows now? Save your work in other programs first. This installer opens again after the restart.', mbConfirmation, MB_YESNO) <> IDYES then begin
+  if MsgBox(CustomMessage('setup_installer_restart_confirm'), mbConfirmation, MB_YESNO) <> IDYES then begin
     CompLog('{"restart":"declined"}'); Exit;
   end;
   Cmd := '"' + ExpandConstant('{srcexe}') + '"'; Sim := GetEnv('CCS_SETUP_SIMULATE_RUNONCE');
@@ -1021,7 +1014,7 @@ begin
     if Written and RegQueryStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Back) and (Back = Cmd) then RegDeleteValue(HKCU, RUNONCE_KEY, RUNONCE_NAME);
     if Written then CompLog('{"restart":"not-requested","resume":"read-back-differs"}') else CompLog('{"restart":"not-requested","resume":"not-written"}');
     ResumeFailed := True;
-    CompProblem := 'Setup could not arrange to open again by itself after a restart, so Windows was not restarted.';
+    CompProblem := CustomMessage('setup_installer_restart_not_arranged');
     ShowComponents; Exit;
   end;
   CompLog('{"restart":"requested","resume":"registered"}');
@@ -1033,22 +1026,22 @@ begin
   if RegQueryStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Back) and (Back = Cmd) then RegDeleteValue(HKCU, RUNONCE_KEY, RUNONCE_NAME);
   CompLog('{"restart":"refused","code":' + IntToStr(Code) + ',"resume":"removed"}');
   ResumeFailed := True;
-  CompProblem := 'Windows did not restart.';
+  CompProblem := CustomMessage('setup_installer_restart_refused');
   ShowComponents;
 end;
 
 procedure CreateComponentsPage;
-var Intro: TNewStaticText; W: Integer;
+var W: Integer;
 begin
-  CompPage := CreateCustomPage(UsagePage.ID, 'Windows Components', 'Classic Cart Studio needs these free parts of Windows from Microsoft.');
+  CompPage := CreateCustomPage(UsagePage.ID, CustomMessage('setup_installer_components_title'), CustomMessage('setup_installer_components_subtitle'));
   W := CompPage.SurfaceWidth;
-  Intro := TNewStaticText.Create(CompPage); Intro.Parent := CompPage.Surface; Intro.Left := 0; Intro.Top := 0; Intro.Width := W; Intro.WordWrap := True; Intro.AutoSize := True;
-  Intro.Caption := 'Setup checked this computer. Something is missing or not working:';
-  CompNet := TNewStaticText.Create(CompPage); CompNet.Parent := CompPage.Surface; CompNet.Left := ScaleX(12); CompNet.Top := Intro.Top + Intro.Height + ScaleY(10); CompNet.AutoSize := True;
+  CompIntro := TNewStaticText.Create(CompPage); CompIntro.Parent := CompPage.Surface; CompIntro.Left := 0; CompIntro.Top := 0; CompIntro.Width := W; CompIntro.WordWrap := True; CompIntro.AutoSize := True;
+  CompIntro.Caption := CustomMessage('setup_installer_components_intro');
+  CompNet := TNewStaticText.Create(CompPage); CompNet.Parent := CompPage.Surface; CompNet.Left := ScaleX(12); CompNet.Top := CompIntro.Top + CompIntro.Height + ScaleY(10); CompNet.AutoSize := True;
   CompNet.Font.Style := [fsBold];
   CompWv := TNewStaticText.Create(CompPage); CompWv.Parent := CompPage.Surface; CompWv.Left := ScaleX(12); CompWv.Top := CompNet.Top + ScaleY(22); CompWv.AutoSize := True;
   CompWv.Font.Style := [fsBold];
-  CompNote := TNewStaticText.Create(CompPage); CompNote.Parent := CompPage.Surface; CompNote.Left := 0; CompNote.Top := CompWv.Top + ScaleY(32); CompNote.Width := W;
+  CompNote := TNewStaticText.Create(CompPage); CompNote.Parent := CompPage.Surface; CompNote.Left := 0; CompNoteTop := CompWv.Top + ScaleY(32); CompNote.Top := CompNoteTop; CompNote.Width := W;
   CompNote.WordWrap := True; CompNote.AutoSize := True;
   CompInstall := TNewButton.Create(CompPage); CompInstall.Parent := CompPage.Surface; CompInstall.Left := 0; CompInstall.Width := ScaleX(140); CompInstall.Height := ScaleY(26);
   CompInstall.OnClick := @CompInstallClick;
@@ -1057,7 +1050,7 @@ begin
   CompUrl := TNewEdit.Create(CompPage); CompUrl.Parent := CompPage.Surface; CompUrl.Left := 0; CompUrl.Width := W; CompUrl.ReadOnly := True; CompUrl.Visible := False;
   CompUrl.TabOrder := 2;
   CompInstall.TabOrder := 0; CompManual.TabOrder := 1;
-  RuntimePage := CreateOutputMarqueeProgressPage('Windows Components', 'Classic Cart Studio needs these free parts of Windows from Microsoft.');
+  RuntimePage := CreateOutputMarqueeProgressPage(CustomMessage('setup_installer_components_title'), CustomMessage('setup_installer_components_subtitle'));
 end;
 
 // a silent setup (and a last check before anything is installed): no page, no question
@@ -1067,12 +1060,12 @@ begin
   if not CompChecked then CheckComponents;
   if (not RestartNeeded) and (NetState = ST_READY) and (WvState = ST_MISSING) then begin InstallWebView2; CheckComponents; end;
   if CompReady then Exit;
-  if RestartNeeded then Result := 'Classic Cart Studio was not installed yet. Windows needs to restart to finish adding ' + NetName + '. Restart the computer, then run this installer again.'
-  else if WbDamaged then Result := WORKBENCH_DAMAGED
-  else if (NetState = ST_MISSING) and NetInstallable then Result := 'Classic Cart Studio was not installed. It needs Microsoft ' + NetName + '. Run this installer without silent options to add it, or install it from ' + NetPage + '.'
-  else if NetState = ST_MISSING then Result := 'Classic Cart Studio was not installed. It needs Microsoft ' + NetName + ', which comes with this version of Windows 11, but Setup did not find it. Update Windows with Windows Update, then run this installer again.'
-  else if NetState = ST_BROKEN then Result := 'Classic Cart Studio was not installed. Windows reports ' + NetName + ', but Classic Cart Studio could not start with it. Restart the computer, then run this installer again.'
-  else Result := 'Classic Cart Studio was not installed. It needs the Microsoft Edge WebView2 Runtime, a free part of Windows from Microsoft, and it is missing or not working. Restart the computer, then run this installer again.';
+  if RestartNeeded then Result := FmtMessage(CustomMessage('setup_installer_silent_restart_needed'), [NetName])
+  else if WbDamaged then Result := CustomMessage('setup_installer_workbench_damaged')
+  else if (NetState = ST_MISSING) and NetInstallable then Result := FmtMessage(CustomMessage('setup_installer_silent_netfx_missing'), [NetName, NetPage])
+  else if NetState = ST_MISSING then Result := FmtMessage(CustomMessage('setup_installer_silent_netfx_windows_update'), [NetName])
+  else if NetState = ST_BROKEN then Result := FmtMessage(CustomMessage('setup_installer_silent_netfx_broken'), [NetName])
+  else Result := CustomMessage('setup_installer_silent_webview2');
   Result := Result + RuntimeLogNote;
 end;
 
@@ -1080,9 +1073,6 @@ end;
 // runs (WorkbenchMutexes), Setup and the uninstaller change nothing and end nothing. They ask the person to close Workbench once its task has
 // finished (OK checks again, Cancel stops without changes); a silent setup stops without changes. An update the app started (Studio has
 // already closed itself) starts Studio again when it stops, so the person is not left without it.
-const
-  WORKBENCH_OPEN = 'CCS Console Workbench is open, or a console task is running. Wait for the task to finish and close CCS Console Workbench, then click OK. Nothing has been changed yet.';
-
 function WorkbenchOpen: Boolean;
 begin
   Result := CheckForMutexes('{#WorkbenchMutexes}');
@@ -1092,7 +1082,7 @@ function WorkbenchClosed(Silent: Boolean): Boolean;   // True once nothing of th
 begin
   Result := True;
   while WorkbenchOpen do begin
-    if Silent or (MsgBox(WORKBENCH_OPEN, mbInformation, MB_OKCANCEL) <> IDOK) then begin Result := False; Exit; end;
+    if Silent or (MsgBox(CustomMessage('setup_installer_workbench_open'), mbInformation, MB_OKCANCEL) <> IDOK) then begin Result := False; Exit; end;
   end;
 end;
 
@@ -1110,7 +1100,6 @@ end;
 const
   WM_CLOSE = $0010; GW_OWNER = 4; PROCESS_QUERY_LIMITED_INFORMATION = $1000;
   CLOSE_WAIT_MS = 120000;   // time to answer the app's own question when a game is open
-  STILL_OPEN = 'Classic Cart Studio is still open. Close it, then click Next again.';
 var
   ClosePage: TOutputMarqueeProgressWizardPage; AppPrefix: String; AppWindowsFound: Integer; AskToClose: Boolean;
 
@@ -1193,11 +1182,11 @@ begin
   Result := '';
   if WorkbenchOpen then begin   // started since Setup began: still nothing is changed or ended
     if ExpandConstant('{param:CCSUPDATE|0}') = '1' then StartStudioAgain;
-    Result := 'Classic Cart Studio was not changed. CCS Console Workbench is open, or a console task is running. Wait for the task to finish and close CCS Console Workbench, then run this installer again.';
+    Result := CustomMessage('setup_installer_not_changed_workbench_open');
     Exit;
   end;
   if WizardSilent and (ExpandConstant('{param:CCSUPDATE|0}') <> '1') and (not NoCloseApplications) and (not CloseStudioForUpdate(False)) then begin
-    Result := 'Classic Cart Studio was not changed. ' + STILL_OPEN;
+    Result := CustomMessage('setup_installer_not_changed_still_open');
     Exit;
   end;
   Result := ComponentsSilent;   // the page already made sure in a shown setup; a silent setup adds a missing WebView2 Runtime here
@@ -1225,7 +1214,7 @@ begin
   // update or download changes that; said before anything else, and nothing is installed
   if ArmWindowsTooOld then begin
     Log('Windows on Arm, build ' + IntToStr(OsBuild) + ': Classic Cart Studio needs Windows 11 (build 22000 or later) on an Arm PC');
-    SuppressibleMsgBox('Classic Cart Studio needs Windows 11 on a PC with an Arm processor. This PC has an earlier version of Windows, so nothing was installed.', mbInformation, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('setup_installer_arm_windows_too_old'), mbInformation, MB_OK, IDOK);
     Result := False;
     Exit;
   end;
@@ -1233,7 +1222,7 @@ begin
     I := 0;
     while CheckForMutexes('Local\ClassicCartStudio.Main') and (I < 120) do begin Sleep(500); I := I + 1; end;
     if CheckForMutexes('Local\ClassicCartStudio.Main') then begin
-      if not WizardSilent then MsgBox('Close Classic Cart Studio, then run this installer again to update it.', mbInformation, MB_OK);
+      if not WizardSilent then MsgBox(CustomMessage('setup_installer_update_close_studio'), mbInformation, MB_OK);
       Result := False;
       Exit;
     end;
@@ -1271,34 +1260,42 @@ begin
 end;
 
 procedure InitializeWizard;
-var Intro, Note: TNewStaticText; Top: Integer;
+var Intro, Note, Binding: TNewStaticText; Top: Integer;
 begin
   CheckGap := ScaleX(CHECK_GAP); ShowWordmark; LabelIndent := CheckLabelIndent;
   RoomyChecks(WizardForm.TasksList); RoomyChecks(WizardForm.RunList);   // Setup's own lists: the Shortcuts page and Start Classic Cart Studio now
   TermsFiles[0] := 'ccs-terms.txt'; TermsFiles[1] := 'ccs-license.txt'; TermsFiles[2] := 'ccs-notices.txt';
-  TermsNames[0] := 'Classic Cart Studio Installation Terms 1.3.txt'; TermsNames[1] := 'GNU General Public License v3.txt'; TermsNames[2] := 'Classic Cart Studio Third-Party Notices.txt';
+  TermsNames[0] := CustomMessage('setup_installer_terms_file_terms'); TermsNames[1] := CustomMessage('setup_installer_terms_file_license'); TermsNames[2] := CustomMessage('setup_installer_terms_file_notices');
   ExtractTemporaryFile(TermsFiles[0]); ExtractTemporaryFile(TermsFiles[1]); ExtractTemporaryFile(TermsFiles[2]);
-  TermsPage := CreateCustomPage(wpWelcome, 'Before You Install', 'Please read the terms, then check the box to agree.');
+  TermsPage := CreateCustomPage(wpWelcome, CustomMessage('setup_installer_terms_title'), CustomMessage('setup_installer_terms_subtitle'));
   Intro := TNewStaticText.Create(TermsPage);
   Intro.Parent := TermsPage.Surface; Intro.Left := 0; Intro.Top := 0; Intro.Width := TermsPage.SurfaceWidth; Intro.WordWrap := True; Intro.AutoSize := True;
-  Intro.Caption := 'Classic Cart Studio is free, independent software. The terms below explain the risks of using it, of relying on backups and of changing your NES Classic.';
+  Intro.Caption := CustomMessage('setup_installer_terms_intro');
   Top := Intro.Top + Intro.Height + ScaleY(10);
+  // in any language other than English, before the terms: the terms, the privacy information and the licenses are provided in English, and
+  // the English versions are the binding ones (English pages show no such line)
+  if ActiveLanguage <> 'english' then begin
+    Binding := TNewStaticText.Create(TermsPage);
+    Binding.Parent := TermsPage.Surface; Binding.Left := 0; Binding.Top := Top; Binding.Width := TermsPage.SurfaceWidth; Binding.WordWrap := True; Binding.AutoSize := True;
+    Binding.Caption := CustomMessage('common_legal_english_binding');
+    Top := Binding.Top + Binding.Height + ScaleY(10);
+  end;
   TermsShow := TNewComboBox.Create(TermsPage);
   TermsShow.Parent := TermsPage.Surface; TermsShow.Style := csDropDownList; TermsShow.Left := 0; TermsShow.Top := Top; TermsShow.Width := TermsPage.SurfaceWidth - ScaleX(120);
-  TermsShow.Items.Add('Terms of Use'); TermsShow.Items.Add('Free Software License (GNU GPL)'); TermsShow.Items.Add('Credits for Other Software');
+  TermsShow.Items.Add(CustomMessage('setup_installer_terms_show_terms')); TermsShow.Items.Add(CustomMessage('setup_installer_terms_show_license')); TermsShow.Items.Add(CustomMessage('setup_installer_terms_show_notices'));
   TermsShow.ItemIndex := 0; TermsShow.OnChange := @TermsShowChange;
   TermsSave := TNewButton.Create(TermsPage);
-  TermsSave.Parent := TermsPage.Surface; TermsSave.Caption := '&Save a Copy...'; TermsSave.Width := ScaleX(110); TermsSave.Height := TermsShow.Height + ScaleY(2);
+  TermsSave.Parent := TermsPage.Surface; TermsSave.Caption := CustomMessage('setup_installer_terms_save_copy'); TermsSave.Width := ScaleX(110); TermsSave.Height := TermsShow.Height + ScaleY(2);
   TermsSave.Left := TermsPage.SurfaceWidth - TermsSave.Width; TermsSave.Top := Top - ScaleY(1); TermsSave.OnClick := @TermsSaveClick;
   Top := Top + TermsShow.Height + ScaleY(8);
   Note := TNewStaticText.Create(TermsPage);   // under the agreement's own words (its left edge is theirs)
   Note.Parent := TermsPage.Surface; Note.Left := LabelIndent; Note.Width := TermsPage.SurfaceWidth - LabelIndent; Note.WordWrap := True; Note.AutoSize := True;
-  Note.Caption := 'Your open-source rights and rights protected by law are preserved. Installing Classic Cart Studio does not, by itself, authorize console changes. Any console modification requires a separate review and your explicit approval.';
+  Note.Caption := CustomMessage('setup_installer_terms_note');
   TermsAgree := TNewCheckListBox.Create(TermsPage);
   TermsAgree.Parent := TermsPage.Surface; TermsAgree.Left := 0; TermsAgree.Width := TermsPage.SurfaceWidth; TermsAgree.Flat := True; TermsAgree.BorderStyle := bsNone;
   TermsAgree.ParentColor := True; RoomyChecks(TermsAgree);
   TermsAgree.WantTabs := True;   // checkbox-like (Inno's own pattern): no list background or selection bar on the dark style, Space toggles
-  TermsAgree.AddCheckBox(AGREE_LABEL, '', 0, False, True, False, False, nil); FitCheckRow(TermsAgree, AGREE_LABEL); TermsAgree.OnClickCheck := @TermsAgreeClick;
+  TermsAgree.AddCheckBox(CustomMessage('setup_installer_terms_agree'), '', 0, False, True, False, False, nil); FitCheckRow(TermsAgree, CustomMessage('setup_installer_terms_agree')); TermsAgree.OnClickCheck := @TermsAgreeClick;
   // from the bottom up, above the background's horizon line: the note (always visible), the agreement above it, the text filling what is left
   Note.Top := SafeBottom(TermsPage.Surface) - Note.Height;
   TermsAgree.Top := Note.Top - TermsAgree.Height - ScaleY(2);
@@ -1310,14 +1307,14 @@ begin
   TermsShow.TabOrder := 0; TermsSave.TabOrder := 1; TermsText.TabOrder := 2; TermsAgree.TabOrder := 3;
   CreateUsagePage;
   CreateComponentsPage;
-  ClosePage := CreateOutputMarqueeProgressPage('Getting Ready', 'Closing Classic Cart Studio' + #$2026);
-  ClosePage.SetText('Classic Cart Studio closes as it does when you close its window. If a game is open, answer its question.', '');
+  ClosePage := CreateOutputMarqueeProgressPage(CustomMessage('setup_installer_preparing_title'), CustomMessage('setup_installer_closing_subtitle'));
+  ClosePage.SetText(CustomMessage('setup_installer_closing_text'), '');
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID = TermsPage.ID then begin   // (Setup sets every other page's buttons itself)
-    WizardForm.NextButton.Caption := '&Continue';
+    WizardForm.NextButton.Caption := CustomMessage('setup_installer_button_continue');
     WizardForm.NextButton.Enabled := TermsAgree.Checked[0] or WizardSilent;   // a silent setup goes on by itself (it stops at a disabled Next: "Failed to proceed")
     WizardForm.ActiveControl := TermsText;   // the page opens on the text itself (not a highlighted document choice)
   end;
@@ -1331,14 +1328,14 @@ begin
   if (CurPageID = wpPreparing) and WizardForm.PreparingYesRadio.Visible and WizardForm.PreparingYesRadio.Checked then begin
     Log('Getting Ready: Close it for me');
     if not CloseStudioForUpdate(True) then begin
-      MsgBox(STILL_OPEN, mbInformation, MB_OK);
+      MsgBox(CustomMessage('setup_installer_still_open'), mbInformation, MB_OK);
       Result := False;
     end;
     Exit;
   end;
   if (CurPageID = TermsPage.ID) and not TermsAgree.Checked[0] then begin
     if WizardSilent then Exit;   // silent setup: no page was shown and nothing is recorded as agreed (see above)
-    MsgBox('To keep going, check the box that says you agree. You can also go Back or Cancel.', mbInformation, MB_OK);
+    MsgBox(CustomMessage('setup_installer_terms_agree_needed'), mbInformation, MB_OK);
     Result := False;
     Exit;
   end;
@@ -1353,7 +1350,7 @@ begin
     end;
     CompProblem := ''; CheckShown;
     Result := CompReady;
-    if not Result then begin CompProblem := 'Still not ready.'; ShowComponents; end;
+    if not Result then begin CompProblem := CustomMessage('setup_installer_components_still_not_ready'); ShowComponents; end;
   end;
 end;
 
@@ -1394,12 +1391,12 @@ begin
     DataDir := ExpandConstant('{localappdata}') + '\ClassicCartStudio';
     if DirExists(DataDir) then
     begin
-      if MsgBox('Classic Cart Studio was removed from this computer. Your collections, settings and games were not deleted.' + #13#10#13#10 +
-                'They are still saved here:' + #13#10 + DataDir + #13#10#13#10 +
-                'You can delete that folder yourself if you no longer need them. Open it now?', mbInformation, MB_YESNO) = IDYES then
+      if MsgBox(CustomMessage('setup_installer_uninstall_removed_kept') + #13#10#13#10 +
+                CustomMessage('setup_installer_uninstall_saved_here') + #13#10 + DataDir + #13#10#13#10 +
+                CustomMessage('setup_installer_uninstall_open_folder'), mbInformation, MB_YESNO) = IDYES then
         ShellExec('open', DataDir, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
     end
     else
-      MsgBox('Classic Cart Studio was removed from this computer.', mbInformation, MB_OK);
+      MsgBox(CustomMessage('setup_installer_uninstall_removed'), mbInformation, MB_OK);
   end;
 end;

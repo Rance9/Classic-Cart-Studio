@@ -71,16 +71,16 @@ namespace CcsBackup.Saves
             { "schema", Schema }, { "id", Id }, { "version", Version },
             { "layout", new object[]
                 {
-                    new JObj { { "field", "check value" }, { "offset", 0 }, { "bytes", DigestChars }, { "content", "the SHA-1 of the payload (every byte after this field), as 40 ASCII hexadecimal characters" }, { "status", "believed" },
-                               { "unknown", "letter case on a real console (read: all lowercase or all uppercase is accepted and recorded; write: only a case confirmed for the game, or taken from that console's own file)" } },
-                    new JObj { { "field", "payload" }, { "offset", DigestChars }, { "bytes", "the rest of the file" }, { "content", "the game's battery memory, then zero bytes up to the payload length" }, { "status", "believed" },
-                               { "unknown", "the payload length for each game, and whether it ever differs from the battery size" } },
-                    new JObj { { "field", "anything after the payload" }, { "status", "unknown" }, { "content", "none is expected; a file with a trailing newline or other bytes fails the check value and is refused" } },
+                    new JObj { { "field", global::CcsBackup.L10n.Msg.T("workbench.stock_save.check_value") }, { "offset", 0 }, { "bytes", DigestChars }, { "content", global::CcsBackup.L10n.Msg.T("workbench.stock_save.sha_1_of_the_payload_every") }, { "status", "believed" },
+                               { "unknown", global::CcsBackup.L10n.Msg.T("workbench.stock_save.letter_case_on_a_real_console") } },
+                    new JObj { { "field", "payload" }, { "offset", DigestChars }, { "bytes", global::CcsBackup.L10n.Msg.T("workbench.stock_save.rest_of_the_file") }, { "content", global::CcsBackup.L10n.Msg.T("workbench.stock_save.game_s_battery_memory_then_zero") }, { "status", "believed" },
+                               { "unknown", global::CcsBackup.L10n.Msg.T("workbench.stock_save.payload_length_for_each_game_and") } },
+                    new JObj { { "field", global::CcsBackup.L10n.Msg.T("workbench.stock_save.anything_after_the_payload") }, { "status", "unknown" }, { "content", global::CcsBackup.L10n.Msg.T("workbench.stock_save.none_is_expected_a_file_with") } },
                 } },
-            { "file_names", new JObj { { "save.sram", "believed to be the NES Classic's battery file" }, { "cartridge.sram", "recognized by Hakchi2 CE 3.9.3 when larger than 20 bytes; which console writes it is unknown" } } },
+            { "file_names", new JObj { { "save.sram", global::CcsBackup.L10n.Msg.T("workbench.stock_save.believed_to_be_the_nes_classic") }, { "cartridge.sram", global::CcsBackup.L10n.Msg.T("workbench.stock_save.recognized_by_hakchi2_ce_3_9") } } },
             { "place", "/var/lib/clover/profiles/0/<game code>/ (verified: Hakchi2 CE 3.9.3 game entries); the data storage holds it as /clover/profiles/0/<game code>/" },
-            { "not_battery_saves", "suspend points: suspendpoint1..4 folders and 1.state..4.state files (verified: Hakchi2 CE 3.9.3 SaveStateManager), and Classic Cart Studio .ccsstate files" },
-            { "evidence", "no real NES Classic save has been examined; a real console's save confirms or corrects every believed field" },
+            { "not_battery_saves", global::CcsBackup.L10n.Msg.T("workbench.stock_save.suspend_points_suspendpoint1_4_folders_and") },
+            { "evidence", global::CcsBackup.L10n.Msg.T("workbench.stock_save.no_real_nes_classic_save_has") },
         };
     }
 
@@ -143,10 +143,10 @@ namespace CcsBackup.Saves
             var name = source?.Name ?? (source?.Path ?? "").Split('/').LastOrDefault();
             r.NameKnown = name != null && StockWrapper.BatteryNames.Contains(name);
             if (IsSuspendPointPath(source?.Path) || IsSuspendPointPath(source?.Name))
-                return Not(r, "suspend-point", "suspend-point", "This file belongs to a suspend point, not to the game's battery save. Suspend points are kept and exported as they are; they are never converted or used as a battery save.");
-            if (bytes == null || bytes.Length == 0) return Not(r, "empty", "empty", "The file is empty, so there is no battery save in it.");
-            if (StartsWith(bytes, CcsStateMagic)) return Not(r, "ccs-state", "ccs-state", "This is a Classic Cart Studio saved state, not a battery save. It is never converted into one.");
-            if (bytes.Length <= StockWrapper.DigestChars) return Not(r, "not-recognized", "too-short", "The file is too short to hold the console's battery-save format (a 40-character check value followed by the save), so nothing in it was used.");
+                return Not(r, "suspend-point", "suspend-point", global::CcsBackup.L10n.Msg.T("workbench.stock_save.this_file_belongs_to_a_suspend"));
+            if (bytes == null || bytes.Length == 0) return Not(r, "empty", "empty", global::CcsBackup.L10n.Msg.T("workbench.stock_save.file_is_empty_so_there_is"));
+            if (StartsWith(bytes, CcsStateMagic)) return Not(r, "ccs-state", "ccs-state", global::CcsBackup.L10n.Msg.T("workbench.stock_save.this_is_a_classic_cart_studio"));
+            if (bytes.Length <= StockWrapper.DigestChars) return Not(r, "not-recognized", "too-short", global::CcsBackup.L10n.Msg.T("workbench.stock_save.file_is_too_short_to_hold"));
             bool lower = true, upper = true, digits = true;
             for (int i = 0; i < StockWrapper.DigestChars; i++)
             {
@@ -154,38 +154,40 @@ namespace CcsBackup.Saves
                 bool d = c >= '0' && c <= '9', l = c >= 'a' && c <= 'f', u = c >= 'A' && c <= 'F';
                 if (!(d || l)) lower = false; if (!(d || u)) upper = false; if (!d) digits = false;
             }
-            if (!lower && !upper) return Not(r, "not-recognized", "no-check-value", "The file does not start with the 40-character check value of the console's battery-save format, so nothing in it was treated as save data.");
+            if (!lower && !upper) return Not(r, "not-recognized", "no-check-value", global::CcsBackup.L10n.Msg.T("workbench.stock_save.file_does_not_start_with_the"));
             r.Digest = Encoding.ASCII.GetString(bytes, 0, StockWrapper.DigestChars);
             r.DigestCase = digits ? "digits-only" : lower ? "lower" : "upper";
             int n = bytes.Length - StockWrapper.DigestChars;
             if (Sha1Hex(bytes, StockWrapper.DigestChars, n) != r.Digest.ToLowerInvariant())
-                return Not(r, "damaged", "check-value-mismatch", "The file's check value does not match its contents: it is damaged, or not in the format this converter knows. Nothing was converted.");
+                return Not(r, "damaged", "check-value-mismatch", global::CcsBackup.L10n.Msg.T("workbench.stock_save.file_s_check_value_does_not"));
             r.PayloadBytes = n;
             int last = bytes.Length - 1; while (last >= StockWrapper.DigestChars && bytes[last] == 0) last--;
             r.UsedBytes = last + 1 - StockWrapper.DigestChars;
-            r.Kind = "stock-battery"; r.Code = "ok"; r.Text = "A battery save in the NES Classic's own format: its check value matches its " + n.ToString("N0", CultureInfo.InvariantCulture) + " bytes of save data.";
+            r.Kind = "stock-battery"; r.Code = "ok"; r.Text = global::CcsBackup.L10n.Msg.T("workbench.stock_save.battery_save_in_the_nes_classic", "bytes", n);
             return r;
         }
 
-        static SaveConversion Refuse(SaveConversion c, string code, string text) { c.Ok = false; c.Code = code; c.Text = text + " The original is unchanged."; c.Output = null; return c; }
+        /// <summary>a refusal whose whole message (with "The original is unchanged.") the caller gives</summary>
+        static SaveConversion Refused(SaveConversion c, string code, string text) { c.Ok = false; c.Code = code; c.Text = text; c.Output = null; return c; }
+        static SaveConversion Refuse(SaveConversion c, string code, string text) { c.Ok = false; c.Code = code; c.Text = global::CcsBackup.L10n.Msg.T("workbench.stock_save.original_is_unchanged", "text", text); c.Output = null; return c; }
 
         /// <summary>the checks both directions share: the system is supported, the game is exact and it is the entry's game</summary>
         static bool GameChecks(SaveConversion c, GameIdentity game, BatteryEntry entry)
         {
             if (game == null || !Capabilities.Allowed("game-system", game.GameSystem) || !Capabilities.Allowed("capability", "nes-stock-save-conversion") || !Capabilities.Allowed("save-adapter", StockWrapper.Id))
-            { Refuse(c, "unsupported-system", "Saves of this game system are kept and exported exactly as they are; this version does not convert them."); return false; }
+            { Refused(c, "unsupported-system", global::CcsBackup.L10n.Msg.T("workbench.stock_save.saves_of_this_game_system_are")); return false; }
             if (game.ContentSha256 == null || !Hex64.IsMatch(game.ContentSha256))
-            { Refuse(c, "no-game-file", "The exact game file this save belongs to is not known, so the save was not converted (a game's name or code is not enough)."); return false; }
+            { Refused(c, "no-game-file", global::CcsBackup.L10n.Msg.T("workbench.stock_save.exact_game_file_this_save_belongs")); return false; }
             if (entry == null)
-            { Refuse(c, "no-battery-size", "There is no recorded battery size for this exact game, so the save was not converted. Sizes differ between games and versions, and none is guessed."); return false; }
+            { Refused(c, "no-battery-size", global::CcsBackup.L10n.Msg.T("workbench.stock_save.there_is_no_recorded_battery_size")); return false; }
             if (entry.ConsoleCode != null && game.ConsoleCode != null && entry.ConsoleCode != game.ConsoleCode)
-            { Refuse(c, "wrong-game", "This save belongs to a different game (" + game.ConsoleCode + ") than the size it was offered with (" + entry.ConsoleCode + ")."); return false; }
+            { Refused(c, "wrong-game", global::CcsBackup.L10n.Msg.T("workbench.stock_save.this_save_belongs_to_a_different", "console_code", game.ConsoleCode, "console_code_2", entry.ConsoleCode)); return false; }
             if (entry.ContentSha256 != null && entry.ContentSha256 != game.ContentSha256)
-            { Refuse(c, "wrong-game", "The game file is not the exact version this battery size is recorded for, so the save was not converted."); return false; }
+            { Refused(c, "wrong-game", global::CcsBackup.L10n.Msg.T("workbench.stock_save.game_file_is_not_the_exact")); return false; }
             if (entry.ContentSha256 == null && (entry.ConsoleCode == null || game.ConsoleCode != entry.ConsoleCode))
-            { Refuse(c, "wrong-game", "This save's game could not be matched to a recorded battery size."); return false; }
+            { Refused(c, "wrong-game", global::CcsBackup.L10n.Msg.T("workbench.stock_save.this_save_s_game_could_not")); return false; }
             if (entry.RawBytes <= 0 || entry.RawBytes > 1 << 20)
-            { Refuse(c, "no-battery-size", "The recorded battery size for this game is not usable."); return false; }
+            { Refused(c, "no-battery-size", global::CcsBackup.L10n.Msg.T("workbench.stock_save.recorded_battery_size_for_this_game")); return false; }
             c.Entry = entry;
             c.Synthetic = entry.Status == BatteryEntry.SyntheticTest;
             c.Confirmed = entry.Status == BatteryEntry.ConfirmedStatus && entry.ContentSha256 != null;
@@ -201,15 +203,15 @@ namespace CcsBackup.Saves
             if (insp.Kind == "suspend-point" || insp.Kind == "ccs-state") return Refuse(c, insp.Code, insp.Text.Replace(" It is never converted into one.", ""));
             if (!GameChecks(c, game, entry)) return c;
             if (!insp.Recognized) return Refuse(c, insp.Code, insp.Text);
-            if (source?.ConsoleCode != null && game.ConsoleCode != null && source.ConsoleCode != game.ConsoleCode) return Refuse(c, "wrong-game", "The save was found in another game's folder (" + source.ConsoleCode + ").");
+            if (source?.ConsoleCode != null && game.ConsoleCode != null && source.ConsoleCode != game.ConsoleCode) return Refused(c, "wrong-game", global::CcsBackup.L10n.Msg.T("workbench.stock_save.save_was_found_in_another_game", "console_code", source.ConsoleCode));
             long raw = entry.RawBytes;
-            if (insp.PayloadBytes < raw) return Refuse(c, "short", "The save holds " + insp.PayloadBytes.ToString("N0", CultureInfo.InvariantCulture) + " bytes, fewer than this game's battery size of " + raw.ToString("N0", CultureInfo.InvariantCulture) + " bytes. Nothing is added to make up the difference.");
-            if (entry.StockPayloadBytes.HasValue && insp.PayloadBytes != entry.StockPayloadBytes.Value) return Refuse(c, "unexpected-length", "The save's length is not the length recorded for this game on the console, so it was not converted.");
+            if (insp.PayloadBytes < raw) return Refused(c, "short", global::CcsBackup.L10n.Msg.T("workbench.stock_save.save_holds_bytes_fewer_than_this", "payload_bytes", insp.PayloadBytes, "raw", raw));
+            if (entry.StockPayloadBytes.HasValue && insp.PayloadBytes != entry.StockPayloadBytes.Value) return Refused(c, "unexpected-length", global::CcsBackup.L10n.Msg.T("workbench.stock_save.save_s_length_is_not_the"));
             for (long i = StockWrapper.DigestChars + raw; i < stock.LongLength; i++)
-                if (stock[i] != 0) return Refuse(c, "nonzero-tail", "Bytes after the game's battery size are not empty padding, so nothing was removed and the save was not converted.");
+                if (stock[i] != 0) return Refused(c, "nonzero-tail", global::CcsBackup.L10n.Msg.T("workbench.stock_save.bytes_after_the_game_s_battery"));
             var outb = new byte[raw]; Array.Copy(stock, StockWrapper.DigestChars, outb, 0, raw);
             c.Ok = true; c.Code = "ok"; c.Output = outb; c.OutputName = "cart.sav"; c.OutputSha256 = Sha256(outb);
-            c.Text = c.Trial ? "Converted as a comparison copy. It is not confirmed by play on a real console yet, so it is only exported, never put into your saves." : "Converted.";
+            c.Text = L10n.Msg.T(c.Trial ? "workbench.saves.comparison_raw" : "workbench.saves.converted");
             c.Report = Report(c, insp, game, stock, null);
             return c;
         }
@@ -220,40 +222,40 @@ namespace CcsBackup.Saves
         public static SaveConversion ConvertToStock(byte[] raw, GameIdentity game, BatteryEntry entry, SaveSource source = null, StockSaveInspection template = null)
         {
             var c = new SaveConversion { Direction = "to-stock" };
-            if (raw == null || raw.Length == 0) return Refuse(c, "empty", "The battery save is empty, so there is nothing to convert.");
+            if (raw == null || raw.Length == 0) return Refused(c, "empty", global::CcsBackup.L10n.Msg.T("workbench.stock_save.battery_save_is_empty_so_there"));
             if (StartsWith(raw, CcsStateMagic) || IsSuspendPointPath(source?.Path) || IsSuspendPointPath(source?.Name))
-                return Refuse(c, "ccs-state", "This is a saved state or a suspend point, not a battery save. Saved states are never converted into battery saves.");
+                return Refused(c, "ccs-state", global::CcsBackup.L10n.Msg.T("workbench.stock_save.this_is_a_saved_state_or"));
             if (!GameChecks(c, game, entry)) return c;
-            if (raw.LongLength != entry.RawBytes) return Refuse(c, "wrong-size", "The battery save holds " + raw.LongLength.ToString("N0", CultureInfo.InvariantCulture) + " bytes; this game's battery size is " + entry.RawBytes.ToString("N0", CultureInfo.InvariantCulture) + " bytes. Nothing is cut off or added.");
+            if (raw.LongLength != entry.RawBytes) return Refused(c, "wrong-size", global::CcsBackup.L10n.Msg.T("workbench.stock_save.battery_save_holds_bytes_this_game", "raw_count", raw.LongLength, "raw_bytes", entry.RawBytes));
             long payload; string kase;
             if (template != null)
             {
-                if (!template.Recognized) return Refuse(c, "template-not-recognized", "The console's own file for this game is not a recognized battery save, so its layout cannot be followed.");
-                if (template.Source?.ConsoleCode == null || template.Source.ConsoleCode != game.ConsoleCode) return Refuse(c, "template-other-game", "The console file offered as the model is not this game's own save.");
-                if (template.DigestCase == "digits-only") return Refuse(c, "case-unknown", "The letter case of the console's check value cannot be told from its own file.");
-                if (entry.StockPayloadBytes.HasValue && entry.StockPayloadBytes.Value != template.PayloadBytes) return Refuse(c, "template-differs", "The console's own file for this game has a different length than the one recorded for it.");
-                if (entry.DigestCase != null && entry.DigestCase != template.DigestCase) return Refuse(c, "template-differs", "The console's own file for this game writes its check value differently than recorded.");
+                if (!template.Recognized) return Refused(c, "template-not-recognized", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_s_own_file_for_this"));
+                if (template.Source?.ConsoleCode == null || template.Source.ConsoleCode != game.ConsoleCode) return Refused(c, "template-other-game", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_file_offered_as_the_model"));
+                if (template.DigestCase == "digits-only") return Refused(c, "case-unknown", global::CcsBackup.L10n.Msg.T("workbench.stock_save.letter_case_of_the_console_s"));
+                if (entry.StockPayloadBytes.HasValue && entry.StockPayloadBytes.Value != template.PayloadBytes) return Refused(c, "template-differs", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_s_own_file_for_this_game_has"));
+                if (entry.DigestCase != null && entry.DigestCase != template.DigestCase) return Refused(c, "template-differs", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_s_own_file_for_this_game_writes"));
                 payload = template.PayloadBytes; kase = template.DigestCase;
                 if (!c.Confirmed && !c.Synthetic) c.Trial = true;
             }
             else
             {
                 if (c.Trial || !entry.StockPayloadBytes.HasValue || entry.DigestCase == null)
-                    return Refuse(c, "not-confirmed", "The console's own format for this game (its padding and check value) is not confirmed yet, so no console save was made.");
+                    return Refused(c, "not-confirmed", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_s_own_format_for_this"));
                 payload = entry.StockPayloadBytes.Value; kase = entry.DigestCase;
             }
-            if (kase != "lower" && kase != "upper") return Refuse(c, "case-unknown", "The letter case of the console's check value is not known for this game.");
-            if (payload < raw.LongLength || payload > 1 << 20) return Refuse(c, "unexpected-length", "The console's payload length for this game is shorter than its battery save, so nothing was made.");
+            if (kase != "lower" && kase != "upper") return Refused(c, "case-unknown", global::CcsBackup.L10n.Msg.T("workbench.stock_save.letter_case_of_the_console_s_check_value"));
+            if (payload < raw.LongLength || payload > 1 << 20) return Refused(c, "unexpected-length", global::CcsBackup.L10n.Msg.T("workbench.stock_save.console_s_payload_length_for_this"));
             var body = new byte[payload]; Array.Copy(raw, body, raw.Length);
             var digest = Sha1Hex(body, 0, body.Length); if (kase == "upper") digest = digest.ToUpperInvariant();
             var outb = new byte[StockWrapper.DigestChars + payload];
             Encoding.ASCII.GetBytes(digest, 0, StockWrapper.DigestChars, outb, 0); Array.Copy(body, 0, outb, StockWrapper.DigestChars, payload);
             // the result is read back with the reverse conversion: it must give the same battery save, byte for byte
             var back = ConvertToRaw(outb, game, entry, new SaveSource { Name = "check", ConsoleCode = game.ConsoleCode });
-            if (!back.Ok || !back.Output.SequenceEqual(raw)) return Refuse(c, "self-check", "The converted save did not read back as the same battery save, so it was not used.");
+            if (!back.Ok || !back.Output.SequenceEqual(raw)) return Refused(c, "self-check", global::CcsBackup.L10n.Msg.T("workbench.stock_save.converted_save_did_not_read_back"));
             c.Ok = true; c.Code = "ok"; c.Output = outb; c.OutputSha256 = Sha256(outb);
             c.OutputName = template?.Source?.Name ?? entry.StockFileName;
-            c.Text = c.Trial ? "Converted as a comparison copy, following this console's own file for the game. It is not confirmed by play on a real console yet, so it is only exported, never written to a console." : "Converted.";
+            c.Text = L10n.Msg.T(c.Trial ? "workbench.saves.comparison_console" : "workbench.saves.converted");
             c.Report = Report(c, Inspect(outb), game, raw, source);
             return c;
         }
@@ -265,9 +267,9 @@ namespace CcsBackup.Saves
             long padding = stockSide.PayloadBytes >= 0 ? stockSide.PayloadBytes - e.RawBytes : -1;
             var notes = new List<object>
             {
-                "The original file is unchanged: it was only read (SHA-256 " + Sha256(input) + ").",
-                c.Confirmed ? "This game's conversion is confirmed by play on a real console." : c.Synthetic ? "Made from a synthetic test description, never for a console." : "Not confirmed by play on a real console yet: a comparison copy, exported only.",
-                "A battery save is the game's own saved progress. Suspend points are a different thing and are never converted.",
+                global::CcsBackup.L10n.Msg.T("workbench.stock_save.original_file_is_unchanged_it_was", "sha256", Sha256(input)),
+                L10n.Msg.T(c.Confirmed ? "workbench.saves.note_confirmed" : c.Synthetic ? "workbench.saves.note_synthetic" : "workbench.saves.note_comparison"),
+                global::CcsBackup.L10n.Msg.T("workbench.stock_save.battery_save_is_the_game_s"),
             };
             return new JObj
             {

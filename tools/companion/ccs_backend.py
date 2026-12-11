@@ -48,6 +48,7 @@ touches the console.
 from __future__ import annotations
 import os, sys, json, secrets, time, re, mimetypes, http.server, socketserver, threading, webbrowser, argparse, hashlib, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import hakchi_bridge as hb
 import bundle_integrity   # noqa: E402  the installation's integrity (nothing is ever downloaded to repair it)
 import hakchi_inspect as hi
@@ -111,19 +112,19 @@ def handoff_prune():
     while len(HANDOFF) > HANDOFF_MAX: HANDOFF.pop(min(HANDOFF, key=lambda k: HANDOFF[k].get("received", 0)), None)
 def handoff_validate(body: dict) -> tuple[dict | None, str]:
     oid = str(body.get("id") or "")
-    if not OFFER_ID.match(oid): return None, "The handoff could not be read. Reload the page and try again."
+    if not OFFER_ID.match(oid): return None, T("studio.backend.handoff_could_not_read_reload_page")
     man = body.get("collection")
-    if not isinstance(man, dict): return None, "The collection could not be read. Reload the page and try again."
-    if not isinstance(man.get("schema"), str) or not man["schema"].startswith("nes-classic-collection/"): return None, "This collection comes from an unknown or newer version of Classic Cart Studio. Update the Windows app, then try again."
+    if not isinstance(man, dict): return None, T("studio.backend.collection_could_not_read_reload_page")
+    if not isinstance(man.get("schema"), str) or not man["schema"].startswith("nes-classic-collection/"): return None, T("studio.backend.collection_comes_from_unknown_newer_version")
     import platform_ids
     tgt = platform_ids.resolve_target(man, "collection", man.get("selections"), man.get("games"), man.get("personal_library"))
     if not tgt["ok"]: return None, tgt["text"]
     games = man.get("selections") if isinstance(man.get("selections"), list) else man.get("games")   # schema 4 uses "selections"; older files "games"
-    if not isinstance(games, list) or len(games) > 2000: return None, "The collection has more than 2000 games, or could not be read. Use Export Collection (.ccs) instead."
+    if not isinstance(games, list) or len(games) > 2000: return None, T("studio.backend.collection_has_more_than_2000_games")
     for g in games:
         gid = (g.get("version_id") or g.get("game_id")) if isinstance(g, dict) else None
-        if not isinstance(gid, str) or not gid or len(gid) > 128: return None, "A game in the collection has no version. Reload the page and try again."
-    name = str(man.get("name") or body.get("name") or "Collection")[:120]
+        if not isinstance(gid, str) or not gid or len(gid) > 128: return None, T("studio.backend.game_collection_has_no_version_reload")
+    name = str(man.get("name") or body.get("name") or T("studio.backend.collection"))[:120]
     return {"id": oid, "name": name, "count": len(games), "schema": man["schema"], "collection": man, "fingerprint": hashlib.sha256(json.dumps(man, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}, ""
 
 def desktop_state_path(): return data_path("desktop-state.json")
@@ -145,7 +146,7 @@ def console_package_stage(manifest, home, pack_dir) -> dict:
         shutil.rmtree(stage, ignore_errors=True); import play as _pl
         return {"ok": False, "code": "incomplete", "error": _pl._incomplete_text(un), "unavailable": un[:50]}
     v = cpk.verify(os.path.join(stage, "mod"), notices=True)
-    if not v["ok"]: shutil.rmtree(stage, ignore_errors=True); return {"ok": False, "error": "the console package did not check out: " + "; ".join(v["problems"][:3])}
+    if not v["ok"]: shutil.rmtree(stage, ignore_errors=True); return {"ok": False, "error": T("studio.backend.console_package_did_not_check_out", problems="; ".join(v["problems"][:3]))}
     cur = os.path.join(root, "current"); old = os.path.join(root, "previous-" + secrets.token_hex(4))
     if os.path.isdir(cur): os.replace(cur, old)
     os.replace(stage, cur); shutil.rmtree(old, ignore_errors=True)
@@ -157,7 +158,7 @@ def native_package_start(manifest, home) -> dict:
     only; nothing is sent to a console). One build at a time; a second request while one runs returns that job."""
     with LOCK:
         run = next((j for j in NATIVE_JOBS.values() if j["state"] == "running"), None)
-        if run: return {"ok": False, "busy": True, "job": run["id"], "error": "A native HOME package is already being prepared. Wait for it to finish."}
+        if run: return {"ok": False, "busy": True, "job": run["id"], "error": T("studio.backend.native_home_package_already_being_prepared")}
         jid = secrets.token_hex(6); job = {"id": jid, "state": "running", "started": time.time(), "progress": {"stage": "configuration", "done": 0, "total": 0, "text": ""}, "result": None}
         NATIVE_JOBS.clear(); NATIVE_JOBS[jid] = job
     def progress(stage, done, total, text=""):
@@ -166,11 +167,11 @@ def native_package_start(manifest, home) -> dict:
         try:
             from native_home import package as nhp
             res = nhp.build(manifest, home, progress=progress)
-        except Exception as e: res = {"ok": False, "status": "failed", "ready": False, "error": f"The native HOME package could not be prepared ({e}). Try again; your collection is unchanged."}
+        except Exception as e: res = {"ok": False, "status": "failed", "ready": False, "error": T("studio.backend.native_home_package_could_not_prepared", error=e)}
         if res.get("ok"):   # the console package beside it (the player, the exact ROM files, the startup images, the installed session)
-            progress("console", 0, 0, "console package")
+            progress("console", 0, 0, T("studio.backend.console_package"))
             try: res["console"] = console_package_stage(manifest, home, res["package_dir"])
-            except Exception as e: res["console"] = {"ok": False, "error": f"The console package could not be prepared ({e})."}
+            except Exception as e: res["console"] = {"ok": False, "error": T("studio.backend.console_package_could_not_prepared", error=e)}
         with LOCK: job["result"] = res; job["state"] = "done"; job["finished"] = time.time()
     threading.Thread(target=run, daemon=True, name="native-home-package").start()
     return {"ok": True, "job": jid}
@@ -274,27 +275,27 @@ def save_manifest(man: dict) -> str:
         except FileExistsError: continue
         with os.fdopen(fd, "wb") as f: f.write(data)
         return p
-    raise OSError("no free name for the checked collection's file")
+    raise OSError(T("studio.backend.no_free_name_checked_collection_s"))
 
 # ---- Classic Cart Studio's HOME on the console (K3; docs/console-install-architecture.md sections 13 and 14) ----
 HOME_OPS = [   # the distinct operations, in the order the app shows them; availability is read from the gate in code, never from the page
-    {"id": "prepare", "label": "Prepare the console package", "tier": None, "text": "Builds the HOME menu, the game player and the exact game files of this collection on this computer."},
-    {"id": "rehearse", "label": "Rehearse on a simulated console", "tier": "simulate", "text": "Runs every step against a disposable stand-in on this computer: install, update, repair, an interruption, removal and the saves copy."},
-    {"id": "inspect", "label": "Check the console", "tier": "inspect", "text": "Reads your console over USB: its model, its software, the room left and what is installed. Nothing is changed."},
-    {"id": "first-setup", "label": "First-time console setup", "tier": "workbench", "text": "A console needs hakchi from Hakchi2 CE 3.9.3 first. CCS Console Workbench prepares it (Prepare Console), after a complete backup."},
-    {"id": "install", "label": "Install or update the HOME", "tier": "install", "text": "Installs the reviewed plan on the checked console after you confirm it, with a verified backup of that console first. Every file is read back."},
-    {"id": "recover", "label": "Recover or remove", "tier": "install", "text": "Recovers an interrupted installation, or removes the HOME exactly as reviewed; each needs its own confirmation."},
-    {"id": "export", "label": "Copy the console's saves", "tier": "inspect", "text": "Copies CCS HOME's saves, slots and settings from the console to this computer and checks every file."},
+    {"id": "prepare", "label": T("studio.backend.prepare_console_package"), "tier": None, "text": T("studio.backend.builds_home_menu_game_player_exact")},
+    {"id": "rehearse", "label": T("studio.backend.rehearse_simulated_console"), "tier": "simulate", "text": T("studio.backend.runs_every_step_against_disposable_stand")},
+    {"id": "inspect", "label": T("studio.backend.check_console"), "tier": "inspect", "text": T("studio.backend.reads_your_console_over_usb_model")},
+    {"id": "first-setup", "label": T("studio.backend.first_time_console_setup"), "tier": "workbench", "text": T("studio.backend.console_needs_hakchi_from_hakchi2_ce")},
+    {"id": "install", "label": T("studio.backend.install_update_home"), "tier": "install", "text": T("studio.backend.installs_reviewed_plan_checked_console_after")},
+    {"id": "recover", "label": T("studio.backend.recover_remove"), "tier": "install", "text": T("studio.backend.recovers_interrupted_installation_removes_home_exactly")},
+    {"id": "export", "label": T("studio.backend.copy_console_s_saves"), "tier": "inspect", "text": T("studio.backend.copies_ccs_home_s_saves_slots")},
 ]
-HOME_PROFILES_UI = [{"name": "hakchi-ready", "label": "NES Classic with hakchi, room to spare"}, {"name": "nearly-full", "label": "NES Classic with hakchi, nearly full"},
-                    {"name": "with-mod", "label": "NES Classic with CCS Mod already installed"},
-                    {"name": "with-nucleus", "label": "NES Classic with CCS Nucleus already installed (Original Menu opens at power-on)"},
-                    {"name": "with-mod-nucleus", "label": "NES Classic with CCS Mod and CCS Nucleus (CCS HOME opens at power-on)"},
-                    {"name": "with-chooser", "label": "NES Classic with CCS Nucleus and its startup chooser"},
-                    {"name": "with-all", "label": "NES Classic with CCS Mod, CCS Nucleus and its startup chooser"},
-                    {"name": "stock", "label": "NES Classic without hakchi (first-time setup needed)"},
-                    {"name": "snes-ready", "label": "Super NES Classic with hakchi, room to spare"}]
-HOME_SCENARIOS_UI = {"first-install": "First installation", "update": "Update from an earlier HOME", "repeat": "The same HOME again", "repair": "Repair a changed file", "interrupted": "Connection lost during the installation"}
+HOME_PROFILES_UI = [{"name": "hakchi-ready", "label": T("studio.backend.nes_classic_hakchi_room_spare")}, {"name": "nearly-full", "label": T("studio.backend.nes_classic_hakchi_nearly_full")},
+                    {"name": "with-mod", "label": T("studio.backend.nes_classic_ccs_mod_already_installed")},
+                    {"name": "with-nucleus", "label": T("studio.backend.nes_classic_ccs_nucleus_already_installed")},
+                    {"name": "with-mod-nucleus", "label": T("studio.backend.nes_classic_ccs_mod_ccs_nucleus")},
+                    {"name": "with-chooser", "label": T("studio.backend.nes_classic_ccs_nucleus_startup_chooser")},
+                    {"name": "with-all", "label": T("studio.backend.nes_classic_ccs_mod_ccs_nucleus_2")},
+                    {"name": "stock", "label": T("studio.backend.nes_classic_without_hakchi_first_time")},
+                    {"name": "snes-ready", "label": T("studio.backend.super_nes_classic_hakchi_room_spare")}]
+HOME_SCENARIOS_UI = {"first-install": T("studio.backend.first_installation"), "update": T("studio.backend.update_from_earlier_home"), "repeat": T("studio.backend.same_home_again"), "repair": T("studio.backend.repair_changed_file"), "interrupted": T("studio.backend.connection_lost_during_installation")}
 def _transport_worker() -> dict:
     """the console transport worker shipped beside the app (tools/console-worker): identified here, never started for a connection here"""
     from console_engine.worker_console import worker_exe
@@ -308,7 +309,7 @@ def _transport_worker() -> dict:
         with open(os.path.join(bundle_integrity.BUNDLE, bundle_integrity.MANIFEST_NAME), encoding="utf-8") as f: rec = (json.load(f).get("files") or {}).get("console-worker/ccs-console-worker.exe")
     except (OSError, ValueError): pass
     from console_engine import gate as cg
-    return {"present": True, "sha256": h, "recorded": bool(rec) and rec.get("sha256") == h, "physical": cg.allowed("inspect"), "text": "Present." if cg.allowed("inspect") else "Present; real connections are turned off in this build."}
+    return {"present": True, "sha256": h, "recorded": bool(rec) and rec.get("sha256") == h, "physical": cg.allowed("inspect"), "text": T("studio.backend.present") if cg.allowed("inspect") else T("studio.backend.present_real_connections_turned_off_build")}
 def console_home_status() -> dict:
     """read directly (no worker is started): the staged package, the PC-side records, the gate, the checked console"""
     from native_home import package as nhp
@@ -416,17 +417,17 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/api/files/write":   # the page's bytes into the file the person chose to save to (its token, from /api/files/grant)
             tok = dict(x.split("=", 1) for x in (self.path.split("?", 1)[1] if "?" in self.path else "").split("&") if "=" in x).get("token", "")
             n = int(self.headers.get("Content-Length", "0") or 0)
-            if n > 4_000_000_000: return self._json(413, {"ok": False, "error": "That file is too large to save this way (4 GB at most)."})
+            if n > 4_000_000_000: return self._json(413, {"ok": False, "error": T("studio.backend.file_too_large_save_way_4")})
             self._body_read = True
             def body(f):
                 left = n
                 while left > 0:
                     b = self._recv(min(1 << 20, left))
-                    if not b: raise ValueError("The file stopped arriving, so it was not saved.")
+                    if not b: raise ValueError(T("studio.backend.file_stopped_arriving_so_not_saved"))
                     f.write(b); left -= len(b)
             r = lf.write_to(self, tok, body); return self._json(200 if r.get("ok") else 409, r)
         try: body = self._body()
-        except Exception as e: return self._json(400, {"ok": False, "error": f"The request could not be read ({e})."})
+        except Exception as e: return self._json(400, {"ok": False, "error": T("studio.backend.request_could_not_read", error=e)})
         if path == "/api/files/places": return self._json(200, {"ok": True, "places": lf.places()})
         if path == "/api/files/list": return self._json(200, lf.list_folder(body.get("path") or ""))
         if path == "/api/files/stat":
@@ -436,11 +437,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/api/files/grant":
             mode = str(body.get("mode") or "")
             r = lf.grant([str(p) for p in (body.get("paths") or []) if isinstance(p, str)], mode); return self._json(200 if r.get("ok") else 409, r)
-        return self._json(404, {"ok": False, "error": "unknown endpoint"})
+        return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
     def _send_chosen(self, token: str):
         import local_files as lf
         p = lf.read_path(token)
-        if not p: return self._json(404, {"ok": False, "error": "That file is no longer ready to read. Choose it again."})
+        if not p: return self._json(404, {"ok": False, "error": T("studio.backend.file_no_longer_ready_read_choose")})
         try:
             size = os.path.getsize(p)
             with open(p, "rb") as f:
@@ -448,7 +449,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff"); self._cors(); self.end_headers()
                 for chunk in iter(lambda: f.read(1 << 20), b""): self.wfile.write(chunk)
         except OSError as e:
-            try: self._json(409, {"ok": False, "error": f"The file could not be read ({e.strerror or e})."})
+            try: self._json(409, {"ok": False, "error": T("studio.backend.file_could_not_read", error=e.strerror or e)})
             except Exception: pass
     def _chosen(self, body: dict, key: str = "path") -> str:
         """the file or folder the person chose in the app's own dialog, as the page sent it (the desktop principal; a path in a rehearsal
@@ -473,24 +474,24 @@ class H(http.server.BaseHTTPRequestHandler):
             self._stalled = True; self.close_connection = True
             try: sys.stderr.write(f"{self.address_string()} - request body stalled on {self.path.split('?')[0]}: nothing for {int(self.timeout)} s; connection closed\n")
             except Exception: pass
-            raise ValueError(f"The request stopped arriving (nothing for {int(self.timeout)} seconds), so it was not used. Try again.")
+            raise ValueError(T("studio.backend.request_stopped_arriving_nothing_seconds_so", timeout=int(self.timeout)))
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length", "0") or 0)
-        if n > 20_000_000: raise ValueError("body too large")
+        if n > 20_000_000: raise ValueError(T("studio.backend.body_too_large"))
         self._body_read = True
         return json.loads(self._recv(n).decode("utf-8") or "{}")
     def do_GET(self):
         path, _, qs = self.path.partition("?")
-        if not self._host_ok(): return self._json(403, {"ok": False, "error": "forbidden host"})
+        if not self._host_ok(): return self._json(403, {"ok": False, "error": T("studio.backend.forbidden_host")})
         if path == "/api/ping": return self._json(200, {"ok": True})
         if path == "/api/version":   # public discovery endpoint: no local paths, no secrets
             b = self._bearer(); return self._json(200, {"ok": True, "app": APP_ID, "version": VERSION, "channel": CHANNEL, "protocol": PROTOCOL, "paired": b is not None, "desktop": bool(b and b.get("desktop")), "expires": int(b["expires"]) if b else None, "pair_required": self._cross_site(), "frozen": FROZEN, "capabilities": CAPABILITIES, "handoff_pending": len(HANDOFF) if (b and b.get("desktop")) else None})
         if path.startswith("/api/"):
-            if not self._protocol_ok(): return self._json(426, {"ok": False, "error": "Classic Cart Studio for Windows on this computer is older than this website expects. Install the latest version from ClassicCartStudio.com/app.", "protocol": PROTOCOL, "version": VERSION})
-            if self._cross_site() and not self._bearer(): return self._json(401, {"ok": False, "error": "Only Classic Cart Studio for Windows can use this. Open the Windows app on this computer.", "pair_required": True})
+            if not self._protocol_ok(): return self._json(426, {"ok": False, "error": T("studio.backend.classic_cart_studio_windows_computer_older"), "protocol": PROTOCOL, "version": VERSION})
+            if self._cross_site() and not self._bearer(): return self._json(401, {"ok": False, "error": T("studio.backend.only_classic_cart_studio_windows_can"), "pair_required": True})
         if path == "/api/files/read":   # a file the person chose in the app's own dialog, for the page to read (desktop principal only)
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             return self._send_chosen(dict(x.split("=", 1) for x in qs.split("&") if "=" in x).get("token", ""))
         if path.startswith(("/api/overrides", "/overrides/")): import overrides as ov; return ov.handle_get(self, path, qs)   # N3 content customization (desktop principal; images like personal art)
         if path.startswith("/api/preview/"): import native_preview as npv; return npv.handle_get(self, path, qs)   # N3: TV Preview drawn by the native HOME renderer (desktop principal)
@@ -510,53 +511,53 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "bundle": bundle_integrity.check(full=q.get("full") == "1")})
         if path == "/api/import/status":
             q = dict(p.split("=", 1) for p in qs.split("&") if "=" in p); j = ps.job_status(q.get("job", ""))
-            return self._json(200 if j else 404, {"ok": bool(j), "job": j, "error": None if j else "That import is no longer running. Start it again."})
+            return self._json(200 if j else 404, {"ok": bool(j), "job": j, "error": None if j else T("studio.backend.import_no_longer_running_start_again")})
         if path == "/api/library/store":
             st = ps.load_store(); return self._json(200, {"ok": True, "store": {k: {"version_id": k, "present": os.path.exists(v["path"]), "format": v.get("format"), "file_size": v.get("file_size"), "source_name": v.get("source_name"), "added": v.get("added")} for k, v in st.items()}})
         if path == "/api/library/local":
             try: return self._json(200, {"ok": True, "library": ps.read_local_library(os.path.dirname(CFG["hakchi_exe"]))})
-            except Exception as e: return self._json(500, {"ok": False, "error": f"Could not read the games set up in Hakchi on this computer ({e})."})
+            except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_read_games_set_up", error=e)})
         if path == "/api/personal":
             try: ps.recover_replacements()   # a header replacement that stopped part way is settled first (personal.py)
             except OSError: pass
             return self._json(200, {"ok": True, "entries": [ps.public(e) for e in ps.load_index()["entries"].values()]})
         if path == "/api/handoff/pending":
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             with LOCK: handoff_prune(); items = sorted(HANDOFF.values(), key=lambda v: v.get("received", 0), reverse=True)
             return self._json(200, {"ok": True, "pending": [{k: v[k] for k in ("id", "name", "count", "schema", "received", "fingerprint", "taken_at") if k in v} for v in items]})
         if path in ("/api/package/preview",):   # .ccs packages staged on this computer: desktop application only
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             import package_api as pk; return pk.handle_get(self, path, qs, data_path)
         if path == "/api/metrics/choice": import metrics_relay as mr; return mr.handle(self, "GET", path, None, data_path, VERSION)   # optional usage counts: desktop principal
         if path == "/api/desktop/state":
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             with DSTATE_LOCK: st, j = desktop_state_read()
-            if st == "unreadable": return self._json(503, {"ok": False, "unreadable": True, "error": "The app's saved copy of your collections could not be read. Nothing was changed; it is read again shortly."})
+            if st == "unreadable": return self._json(503, {"ok": False, "unreadable": True, "error": T("studio.backend.app_s_saved_copy_your_collections")})
             if st == "absent": return self._json(200, {"ok": True, "absent": True, "state": None, "rev": 0})   # nothing was ever saved here: a first start
             return self._json(200, {"ok": True, "state": j, "rev": j["rev"]})
         if path == "/api/home/state":   # console HOME model extras (folders, favorites, history, sorts, theme, shortcuts): desktop application only
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             return self._json(200, {"ok": True, "home": home_state_load()})
         if path == "/api/home/native-package":   # a build's progress and result, or (no job) the current staged package
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else ""); jid = re.sub(r"[^0-9a-f]", "", (q.get("job") or [""])[0])[:12]
             if jid:
-                st = native_package_status(jid); return self._json(200 if st else 404, {"ok": bool(st), **(st or {"error": "That preparation is no longer running. Start it again."})})
+                st = native_package_status(jid); return self._json(200 if st else 404, {"ok": bool(st), **(st or {"error": T("studio.backend.preparation_no_longer_running_start_again")})})
             from native_home import package as nhp
             m = nhp.inspect()
             return self._json(200, {"ok": True, "package": m and {k: m.get(k) for k in ("mode", "installable", "not_installable_reason", "configuration", "sizes", "warnings", "blockers")}, "root": nhp.package_root()})
         if path == "/api/home/console":   # the MOCK console store (a simulation of the HOME sync rules; no device)
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             import home_sync as hs; return self._json(200, {"ok": True, "simulation": True, "console": hs.MockConsoleStore(data_path("mock-console.json")).load()})
         if path.startswith("/api/console/"):   # console engine (simulation tier): desktop application only; the website never sees these
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             if path == "/api/console/capabilities":
                 r = cr.call("capabilities", {}, timeout=60); return self._json(200 if r.get("event") == "result" else 500, {"ok": r.get("event") == "result", **({"capabilities": r.get("result")} if r.get("event") == "result" else {"error": r.get("text")})})
             if path == "/api/console/home/status": return self._json(200, console_home_status())
@@ -566,7 +567,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 import console_tasks as ctk
                 q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
                 try: t = ctk.get(str((q.get("id") or [""])[0]))
-                except (OSError, ValueError): return self._json(404, {"ok": False, "error": "That task is not known."})
+                except (OSError, ValueError): return self._json(404, {"ok": False, "error": T("studio.backend.task_not_known")})
                 return self._json(200, {"ok": True, "task": t, "text": ctk.text(t)})
             if path == "/api/console/connection":   # the console's USB connection on this computer (reads only; console_connection.py)
                 import console_connection as cc; return self._json(200, cc.check(data_path("connection-repair.json")))
@@ -575,9 +576,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 try: cur = int((q.get("cursor") or ["0"])[0])
                 except ValueError: cur = 0
                 r = cr.poll(re.sub(r"[^A-Za-z0-9-]", "", rid)[:40], max(0, cur))
-                return self._json(200 if r else 404, {"ok": bool(r), **(r or {"error": "That rehearsal is no longer running. Start it again."})})
-            return self._json(404, {"ok": False, "error": "unknown endpoint"})
-        if path.startswith("/api/"): return self._json(404, {"ok": False, "error": "unknown endpoint"})
+                return self._json(200 if r else 404, {"ok": bool(r), **(r or {"error": T("studio.backend.rehearsal_no_longer_running_start_again")})})
+            return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
+        if path.startswith("/api/"): return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
         if path == "/": path = "/nes-catalog.html"
         rel = os.path.normpath(path.lstrip("/")).replace("\\", "/")
         if rel.startswith("..") or rel.startswith("/") or rel.startswith("rollback") or rel.startswith("exports") or rel.startswith("hakchi-staging") or rel.startswith("personal/files") or rel.startswith("personal/library") or rel.endswith(".json") and rel.startswith("personal/"): return self._json(403, {"ok": False, "error": "forbidden"})
@@ -599,15 +600,15 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(data)
     def _handoff_offer(self):
             o = self._origin()
-            if o not in ALLOWED or o in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"): return self._json(403, {"ok": False, "error": "This website is not allowed to connect to Classic Cart Studio on this computer."})   # the website's origin (or a listed dev origin), never this backend's own page
+            if o not in ALLOWED or o in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"): return self._json(403, {"ok": False, "error": T("studio.backend.website_not_allowed_connect_classic_cart")})   # the website's origin (or a listed dev origin), never this backend's own page
             n = int(self.headers.get("Content-Length", "0") or 0)
-            if n > HANDOFF_MAX_BYTES: return self._json(413, {"ok": False, "error": "The collection is too large to hand over directly. Use Export Collection (.ccs) instead."})
+            if n > HANDOFF_MAX_BYTES: return self._json(413, {"ok": False, "error": T("studio.backend.collection_too_large_hand_over_directly")})
             now = time.time(); _handoff_times[:] = [t for t in _handoff_times if now - t < 60]
-            if len(_handoff_times) >= HANDOFF_RATE: return self._json(429, {"ok": False, "error": "Too many requests in the last minute. Wait a minute and try again."})
+            if len(_handoff_times) >= HANDOFF_RATE: return self._json(429, {"ok": False, "error": T("studio.backend.too_many_requests_last_minute_wait")})
             _handoff_times.append(now)
             self._body_read = True
             try: body = json.loads(self._recv(n).decode("utf-8") or "{}")
-            except Exception: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": "The collection could not be read. Reload the page and try again."})
+            except Exception: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": T("studio.backend.collection_could_not_read_reload_page")})
             item, err = handoff_validate(body if isinstance(body, dict) else {})
             if not item: return self._json(400, {"ok": False, "error": err})
             with LOCK:
@@ -621,40 +622,40 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "id": item["id"], "duplicate": False, "pending": len(HANDOFF)})
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if not path.startswith("/api/"): return self._json(404, {"ok": False, "error": "unknown endpoint"})
-        if not self._host_ok(): return self._json(403, {"ok": False, "error": "forbidden host"})
-        if not self._protocol_ok(): return self._json(426, {"ok": False, "error": "Classic Cart Studio for Windows on this computer is older than this website expects. Install the latest version from ClassicCartStudio.com/app.", "protocol": PROTOCOL, "version": VERSION})
+        if not path.startswith("/api/"): return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
+        if not self._host_ok(): return self._json(403, {"ok": False, "error": T("studio.backend.forbidden_host")})
+        if not self._protocol_ok(): return self._json(426, {"ok": False, "error": T("studio.backend.classic_cart_studio_windows_computer_older"), "protocol": PROTOCOL, "version": VERSION})
         if path == "/api/handoff/offer": return self._handoff_offer()
         if path == "/api/handoff/package":   # a .ccs the person chose on the website, handed to this app on this computer (never readable back by a website)
             o = self._origin()
-            if o not in ALLOWED or o in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"): return self._json(403, {"ok": False, "error": "This website is not allowed to connect to Classic Cart Studio on this computer."})
+            if o not in ALLOWED or o in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"): return self._json(403, {"ok": False, "error": T("studio.backend.website_not_allowed_connect_classic_cart")})
             now = time.time(); _handoff_times[:] = [t for t in _handoff_times if now - t < 60]
-            if len(_handoff_times) >= HANDOFF_RATE: return self._json(429, {"ok": False, "error": "Too many requests in the last minute. Wait a minute and try again."})
+            if len(_handoff_times) >= HANDOFF_RATE: return self._json(429, {"ok": False, "error": T("studio.backend.too_many_requests_last_minute_wait")})
             _handoff_times.append(now)
             import package_api as pk; return pk.handle_website_package(self, data_path)
         if not self._authed():
-            return self._json(401 if self._cross_site() and self._origin() in ALLOWED else 403, {"ok": False, "error": "Only Classic Cart Studio for Windows can use this. Open the Windows app on this computer." if self._cross_site() else "This request is not authorized. Reload the page and try again.", "pair_required": self._cross_site()})
+            return self._json(401 if self._cross_site() and self._origin() in ALLOWED else 403, {"ok": False, "error": T("studio.backend.only_classic_cart_studio_windows_can") if self._cross_site() else T("studio.backend.request_not_authorized_reload_page_try"), "pair_required": self._cross_site()})
         if path.startswith(("/api/package/", "/api/studio/")):   # .ccs packages and Full Studio Backups: desktop application only; before _body(): uploads stream to disk
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             import package_api as pk; return pk.handle_post(self, path, data_path, VERSION, CFG)
         if path.startswith("/api/overrides/"): import overrides as ov; return ov.handle_post(self, path, CFG)   # N3: before _body(): image uploads stream to disk
         if path.startswith("/api/files/"):   # the app's own Open, Save and folder dialog: desktop principal only (local_files.py)
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Choosing files and folders works only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.choosing_files_folders_works_only_classic")})
             return self._files_post(path)
         try: body = self._body()
-        except Exception as e: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": f"The request could not be read ({e})."})
+        except Exception as e: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": T("studio.backend.request_could_not_read", error=e)})
         if path.startswith("/api/preview/"): import native_preview as npv; return npv.handle_post(self, path, body)   # N3: TV Preview (desktop principal)
         if path.startswith("/api/play/"): import play as pl; return pl.handle_post(self, path, body)   # M3: Play on PC (desktop principal)
         if path.startswith("/api/metrics/"): import metrics_relay as mr; return mr.handle(self, "POST", path, body, data_path, VERSION)   # optional usage counts: desktop principal
         if path.startswith("/api/update/"):   # the update check and the in-place update (app_update.py): desktop principal only
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             import app_update as au; return au.handle(self, path, body, data_path, VERSION)
         if path in ("/api/handoff/take", "/api/handoff/discard", "/api/desktop/state", "/api/shutdown") or path.startswith("/api/console/") or path.startswith("/api/home/"):
             b = self._bearer()
-            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": "Available only in Classic Cart Studio for Windows."})
+            if not (b and b.get("desktop")): return self._json(403, {"ok": False, "error": T("studio.backend.available_only_classic_cart_studio_windows")})
             if path == "/api/shutdown":
                 self._json(200, {"ok": True, "stopping": True}); cr.shutdown(); srv = SERVER_REF.get("srv")
                 if srv: threading.Thread(target=srv.shutdown, daemon=True).start()
@@ -669,7 +670,7 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not out: return self._json(200, {"ok": False, "canceled": True})
                     if not out.lower().endswith(".json"): out += ".json"
                     try: return self._json(200, {"ok": True, **ctk.export(str(body.get("id") or ""), out)})
-                    except (OSError, ValueError) as e: return self._json(400, {"ok": False, "error": f"The task details were not saved: {e}"})
+                    except (OSError, ValueError) as e: return self._json(400, {"ok": False, "error": T("studio.backend.task_details_were_not_saved", error=e)})
                 if path.startswith("/api/console/home/"): return console_home_post(self, path[len("/api/console/home/"):], body)
                 if path == "/api/console/connection/repair":   # the repair the person chose, with Windows' permission, then checked again
                     import console_connection as cc, console_tasks as ctk
@@ -682,24 +683,24 @@ class H(http.server.BaseHTTPRequestHandler):
                 if op == "identify": r = cr.call("identify", {"profile": prof or "no-device"}); return self._json(200 if r.get("event") == "result" else 400, {"ok": r.get("event") == "result", "device": r.get("result"), "error": r.get("text")})
                 if op == "plan":
                     man = body.get("manifest")
-                    if not isinstance(man, dict): return self._json(400, {"ok": False, "error": "No collection was sent. Reload the page and try again."})
+                    if not isinstance(man, dict): return self._json(400, {"ok": False, "error": T("studio.backend.no_collection_sent_reload_page_try")})
                     r = cr.call("plan", {"manifest": man, "profile": prof or None, "keep_foreign": bool(body.get("keep_foreign", True)), "approve_alternates": bool(CFG.get("approve_alternates", False))}, timeout=180)
                     if r.get("event") != "result": return self._json(400, {"ok": False, "error": r.get("text")})
                     pf = cr.call("preflight", {"plan_hash": r["result"]["plan"]["hash"]})
                     return self._json(200, {"ok": True, "plan": r["result"]["plan"], "preflight": pf.get("result") if pf.get("event") == "result" else {"ok": False, "blocks": [{"code": "preflight-failed", "text": pf.get("text")}], "warnings": []}})
                 h = re.sub(r"[^0-9a-f]", "", str(body.get("plan_hash") or ""))[:64]
                 if op == "simulate":
-                    if len(h) != 64 or not prof: return self._json(400, {"ok": False, "error": "Choose a simulated console and review the plan again."})
+                    if len(h) != 64 or not prof: return self._json(400, {"ok": False, "error": T("studio.backend.choose_simulated_console_review_plan_again")})
                     rid = cr.start("simulate", {"plan_hash": h, "profile": prof}); return self._json(200, {"ok": True, "run": rid, "simulated": True})
                 if op == "verify":
                     r = cr.call("verify", {"plan_hash": h, "profile": prof or "no-device"}); return self._json(200 if r.get("event") == "result" else 400, {"ok": r.get("event") == "result", "verify": r.get("result"), "error": r.get("text")})
                 if op == "cancel": return self._json(200, {"ok": True, **cr.cancel(re.sub(r"[^A-Za-z0-9-]", "", str(body.get("run") or ""))[:40])})
                 if op == "recover": r = cr.call("recover", {"stage": re.sub(r"[^a-z-]", "", str(body.get("stage") or ""))[:20]}); return self._json(200, {"ok": True, **(r.get("result") or {})})
-                return self._json(404, {"ok": False, "error": "unknown console operation"})
+                return self._json(404, {"ok": False, "error": T("studio.backend.unknown_console_operation")})
             if path == "/api/home/native-package":   # prepare the native HOME package for the console (staged on this PC; never sent anywhere)
                 man = body.get("manifest") if isinstance(body, dict) else None; home = body.get("home") if isinstance(body, dict) else None
-                if not isinstance(man, dict) or not isinstance(home, dict): return self._json(400, {"ok": False, "error": "The collection or its HOME settings were not sent. Reload the page and try again."})
-                if len(json.dumps(body)) > 16_000_000: return self._json(413, {"ok": False, "error": "The collection and its HOME settings are too large to prepare (16 MB at most)."})
+                if not isinstance(man, dict) or not isinstance(home, dict): return self._json(400, {"ok": False, "error": T("studio.backend.collection_home_settings_were_not_sent")})
+                if len(json.dumps(body)) > 16_000_000: return self._json(413, {"ok": False, "error": T("studio.backend.collection_home_settings_too_large_prepare")})
                 r = native_package_start(man, home); return self._json(200 if r["ok"] else 409, r)
             if path == "/api/home/folder-art":   # custom folder artwork: native picker (or a path in rehearsal configurations), validation, derivatives; or removal
                 import folder_art as fa
@@ -711,41 +712,41 @@ class H(http.server.BaseHTTPRequestHandler):
                         chosen = self._chosen(body)
                         if not chosen: return self._json(200, {"ok": False, "canceled": True})
                         return self._json(200, {"ok": True, "art": fa.set_art(fid, chosen)})
-                    return self._json(400, {"ok": False, "error": "unknown artwork operation"})
+                    return self._json(400, {"ok": False, "error": T("studio.backend.unknown_artwork_operation")})
                 except ValueError as e: return self._json(400, {"ok": False, "error": str(e)})
-                except Exception as e: return self._json(500, {"ok": False, "error": f"The image could not be used ({e})."})
+                except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.image_could_not_used", error=e)})
             if path == "/api/home/state":   # desktop application only (checked above with the other desktop routes)
                 st = body.get("home") if isinstance(body, dict) else None
-                if not isinstance(st, dict): return self._json(400, {"ok": False, "error": "The HOME settings could not be read. Reload the page and try again."})
-                if len(json.dumps(st)) > 8_000_000: return self._json(413, {"ok": False, "error": "The HOME settings are too large to save (8 MB at most)."})
+                if not isinstance(st, dict): return self._json(400, {"ok": False, "error": T("studio.backend.home_settings_could_not_read_reload")})
+                if len(json.dumps(st)) > 8_000_000: return self._json(413, {"ok": False, "error": T("studio.backend.home_settings_too_large_save_8")})
                 try: saved = home_state_save(st)
-                except Exception as e: return self._json(500, {"ok": False, "error": f"Could not save the HOME settings on this computer ({e})."})
+                except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_save_home_settings_computer", error=e)})
                 return self._json(200, {"ok": True, "saved_at": saved.get("saved_at")})
             if path == "/api/home/sync":   # one sync round against the MOCK console store (a simulation of the HOME sync rules); never a device
                 import home_sync as hs
                 man = body.get("manifest") if isinstance(body, dict) else None; st = body.get("state") if isinstance(body, dict) else None
-                if not isinstance(man, dict) or not isinstance(st, dict): return self._json(400, {"ok": False, "error": "The collection or its HOME settings were not sent. Reload the page and try again."})
-                if len(json.dumps(body)) > 16_000_000: return self._json(413, {"ok": False, "error": "The collection and its HOME settings are too large to sync (16 MB at most)."})
+                if not isinstance(man, dict) or not isinstance(st, dict): return self._json(400, {"ok": False, "error": T("studio.backend.collection_home_settings_were_not_sent")})
+                if len(json.dumps(body)) > 16_000_000: return self._json(413, {"ok": False, "error": T("studio.backend.collection_home_settings_too_large_sync")})
                 try: res = hs.sync(hs.MockConsoleStore(data_path("mock-console.json")), man, st)
-                except Exception as e: return self._json(500, {"ok": False, "error": f"Could not sync with the simulated console ({e})."})
+                except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_sync_simulated_console", error=e)})
                 if res.get("ok"):
                     try: cur = home_state_load(); cur["favorites"] = res["state"]["favorites"]; cur["history"] = res["state"]["history"]; home_state_save(cur)
                     except Exception: pass
                 return self._json(200 if res.get("ok") else 422, res)
             if path == "/api/desktop/state":   # body was parsed above (bounded by _body)
                 st = body.get("state") if isinstance(body, dict) else None
-                if isinstance(st, dict) and len(json.dumps(st)) > 4_000_000: return self._json(413, {"ok": False, "error": "The app settings are too large to save (4 MB at most)."})
+                if isinstance(st, dict) and len(json.dumps(st)) > 4_000_000: return self._json(413, {"ok": False, "error": T("studio.backend.app_settings_too_large_save_4")})
                 br = body.get("base_rev")
                 if not isinstance(st, dict) or not _dstate_valid(dict(st, rev=0)) or not isinstance(br, int) or isinstance(br, bool) or br < 0:
-                    return self._json(400, {"ok": False, "error": "The app settings could not be read. Reload the page and try again."})
+                    return self._json(400, {"ok": False, "error": T("studio.backend.app_settings_could_not_read_reload")})
                 try: saved = desktop_state_save(st, br)
-                except DesktopStateStale as e: return self._json(409, {"ok": False, "stale": True, "rev": e.rev, "error": "A newer copy of the app settings was saved meanwhile."})
-                except DesktopStateUnreadable: return self._json(503, {"ok": False, "unreadable": True, "error": "The app's saved copy of your collections could not be read, so it was not written over."})
-                except Exception as e: return self._json(500, {"ok": False, "error": f"Could not save the app settings on this computer ({e})."})
+                except DesktopStateStale as e: return self._json(409, {"ok": False, "stale": True, "rev": e.rev, "error": T("studio.backend.newer_copy_app_settings_saved_meanwhile")})
+                except DesktopStateUnreadable: return self._json(503, {"ok": False, "unreadable": True, "error": T("studio.backend.app_s_saved_copy_your_collections_2")})
+                except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_save_app_settings_computer", error=e)})
                 return self._json(200, {"ok": True, "saved_at": saved.get("saved_at"), "rev": saved["rev"]})
             oid = str(body.get("id") or "")
             with LOCK: item = HANDOFF.get(oid)
-            if not item: return self._json(404, {"ok": False, "error": "That collection handoff was not found; it may have expired. Hand the collection over again from the website."})
+            if not item: return self._json(404, {"ok": False, "error": T("studio.backend.collection_handoff_not_found_may_have")})
             if path == "/api/handoff/discard":
                 with LOCK: HANDOFF.pop(oid, None); handoff_save()
                 return self._json(200, {"ok": True})
@@ -766,34 +767,34 @@ class H(http.server.BaseHTTPRequestHandler):
                 if path == "/api/import/cancel": return self._json(200, {"ok": ps.cancel_job(str(body.get("job") or ""))})
                 if path == "/api/library/locate":
                     vid = re.sub(r"[^0-9a-f]", "", str(body.get("version_id") or ""))[:16]
-                    if not ps.version_known(vid): return self._json(409, {"ok": False, "error": "This game version is not in the Game Library."})
+                    if not ps.version_known(vid): return self._json(409, {"ok": False, "error": T("studio.backend.game_version_not_game_library")})
                     f = self._chosen(body)
                     if not f: return self._json(200, {"ok": False, "canceled": True})
                     return self._json(200, {"ok": True, **ps.locate_version(vid, f)})
             except ValueError as e: return self._json(409, {"ok": False, "error": str(e)})
-            except Exception as e: return self._json(500, {"ok": False, "error": f"Could not complete this action ({e}). Try again."})
-            return self._json(404, {"ok": False, "error": "unknown endpoint"})
+            except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_complete_action_try_again", error=e)})
+            return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
         if path == "/api/install-driver":   # Hakchi2 CE's own driver installer is never run: the console's connection is set up and repaired in Install on Console (Connect Console)
-            return self._json(410, {"ok": False, "changed": False, "error": "Classic Cart Studio sets up the console's connection itself: Install on Console, Connect Console."})
+            return self._json(410, {"ok": False, "changed": False, "error": T("studio.backend.classic_cart_studio_sets_up_console")})
         if path in ("/api/install-hakchi", "/api/install-driver"):
             # explicit click in the catalog; same live guards as staging (never while hakchi runs or the console is attached)
             if path == "/api/install-hakchi":
                 with SETUP_LOCK: j = SETUP["job"]
-                if j and j["state"] == "running": return self._json(409, {"ok": False, "running": True, "job": dict(j), "error": "Hakchi2 CE is already being set up. Wait for it to finish."})
+                if j and j["state"] == "running": return self._json(409, {"ok": False, "running": True, "job": dict(j), "error": T("studio.backend.hakchi2_ce_already_being_set_up")})
             if not CFG.get("rehearsal_tree"):
-                if hb.hakchi_running(): return self._json(409, {"ok": False, "changed": False, "error": "Hakchi2 CE is open. Close it, then try again."})
-                if hb.console_connected(): return self._json(409, {"ok": False, "changed": False, "error": "The console is connected over USB. Disconnect it, then try again."})
+                if hb.hakchi_running(): return self._json(409, {"ok": False, "changed": False, "error": T("studio.backend.hakchi2_ce_open_close_then_try")})
+                if hb.console_connected(): return self._json(409, {"ok": False, "changed": False, "error": T("studio.backend.console_connected_over_usb_disconnect_then")})
             if path == "/api/install-hakchi" and not body.get("dry_run"):
                 job = start_setup()
                 if job is None:
                     with SETUP_LOCK: j = dict(SETUP["job"])
-                    return self._json(409, {"ok": False, "running": True, "job": j, "error": "Hakchi2 CE is already being set up. Wait for it to finish."})
+                    return self._json(409, {"ok": False, "running": True, "job": j, "error": T("studio.backend.hakchi2_ce_already_being_set_up")})
                 return self._json(202, {"ok": True, "started": True, "job": job})
             try:
                 fn = hb.install_hakchi if path == "/api/install-hakchi" else hb.install_driver
                 res = fn(CFG, dry_run=bool(body.get("dry_run"))); diag_refresh(force=True); res["env"] = status_payload(wait=20)
                 return self._json(200 if res.get("ok") else 409, {"ok": bool(res.get("ok")), "error": None if res.get("ok") else res.get("message"), "result": res})
-            except Exception as e: return self._json(500, {"ok": False, "error": f"Could not complete this action ({e}). Try again."})
+            except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_complete_action_try_again", error=e)})
         if path.startswith("/api/personal/") or path == "/api/library/adopt":
             try:
                 root = os.path.dirname(CFG["hakchi_exe"]); eid = str(body.get("id") or "")
@@ -806,15 +807,15 @@ class H(http.server.BaseHTTPRequestHandler):
                     # publisher) merged under the personal store's merge policy: a field the person edited or deliberately cleared is never
                     # changed, and adding them again changes nothing the person wrote (Codex v1p F4)
                     idx = json.load(open(os.path.join(ROOT, "included", "index.json"), encoding="utf-8")); out = []
-                    if idx.get("schema") not in ("ccs-included/1", "ccs-included/2"): return self._json(500, {"ok": False, "error": "this installation's Included Games list is not readable"})
+                    if idx.get("schema") not in ("ccs-included/1", "ccs-included/2"): return self._json(500, {"ok": False, "error": T("studio.backend.installation_s_included_games_list_not")})
                     want = body.get("keys"); want = {str(k) for k in want} if isinstance(want, list) else None   # some of them (Play / Add to Collection), or all
                     for g in idx.get("games") or []:
                         if want is not None and g.get("key") not in want: continue
                         if g.get("hosted") is False or (g.get("grant") or {}).get("windows_installer") is False: continue   # only builds whose grant covers this app
                         fn = os.path.basename(str(g.get("file_name") or "")); fp = os.path.join(ROOT, "included", fn)
-                        if not fn.lower().endswith(".nes") or not os.path.isfile(fp): return self._json(500, {"ok": False, "error": f"the included game {fn or '?'} is missing from this installation"})
+                        if not fn.lower().endswith(".nes") or not os.path.isfile(fp): return self._json(500, {"ok": False, "error": T("studio.backend.included_game_missing_from_installation", file_name=fn or '?')})
                         with open(fp, "rb") as f: h = hashlib.sha256(f.read()).hexdigest()
-                        if h != g.get("file_sha256") or os.path.getsize(fp) != g.get("size"): return self._json(500, {"ok": False, "error": f"the included game {fn} does not match its record"})
+                        if h != g.get("file_sha256") or os.path.getsize(fp) != g.get("size"): return self._json(500, {"ok": False, "error": T("studio.backend.included_game_does_not_match_record", file_name=fn)})
                         r = ps.ingest(fp, origin="included")
                         if r.get("entry"):
                             meta = {"title": g.get("title"), "version_label": g.get("version"), "description": g.get("text"), "year": g.get("year"), "publisher": g.get("creator")}
@@ -838,7 +839,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if path == "/api/personal/replace-cancel": return self._json(200, {"ok": True, **ps.replace_cancel(str(body.get("token") or ""))})
                 if path == "/api/personal/replace-finish":   # the collections moved: the replaced entry and its copy go (never while the app's saved collections still name it)
                     with DSTATE_LOCK:   # (no durable write lands between the check and the removal)
-                        if desktop_state_uses(eid): return self._json(409, {"ok": False, "error": "Your saved collections still use the earlier file, so it was kept."})
+                        if desktop_state_uses(eid): return self._json(409, {"ok": False, "error": T("studio.backend.your_saved_collections_still_use_earlier")})
                         return self._json(200, {"ok": True, **ps.finish_replacement(eid)})
                 if path == "/api/personal/update": return self._json(200, {"ok": True, **ps.update_user(eid, body.get("user") or {})})
                 if path == "/api/personal/merge":   # a collection's kept details (and artwork) for a game whose ROM file is now here (merge policy in personal.py)
@@ -862,11 +863,11 @@ class H(http.server.BaseHTTPRequestHandler):
                     cp = os.path.join(root, "config", "config.json"); c = json.load(open(cp, encoding="utf-8")); n = int(body.get("drop") or 1)
                     c["gamesCollectionSettings"]["NES"]["SelectedGames"] = c["gamesCollectionSettings"]["NES"]["SelectedGames"][:-n]; json.dump(c, open(cp, "w", encoding="utf-8"), indent=2)
                     return self._json(200, {"ok": True, "dropped": n})
-                return self._json(404, {"ok": False, "error": "unknown endpoint"})
+                return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
             except ValueError as e: return self._json(409, {"ok": False, "error": str(e)})
-            except Exception as e: return self._json(500, {"ok": False, "error": f"Could not complete this action ({e}). Try again."})
+            except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_complete_action_try_again", error=e)})
         man = body.get("manifest")
-        if not isinstance(man, dict): return self._json(400, {"ok": False, "error": "No collection was sent. Reload the page and try again."})
+        if not isinstance(man, dict): return self._json(400, {"ok": False, "error": T("studio.backend.no_collection_sent_reload_page_try")})
         # divergence check: the collection's import baseline (the console-management sets when it was loaded) vs the sets now
         conflict = None
         base = man.get("baseline") if isinstance(man.get("baseline"), dict) else None
@@ -875,12 +876,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 cur = hi.effective_collection(os.path.dirname(CFG["hakchi_exe"]))
                 d_o = sorted(set(cur["originals_enabled"]) ^ set(base.get("originals_enabled") or [])); d_c = sorted(set(cur["customs_enabled"]) ^ set(base.get("customs_enabled") or []))
                 if d_o or d_c: conflict = {"changed_factory": d_o, "changed_custom": d_c, "names": {c: cur["names"].get(c, c) for c in d_o + d_c}, "baseline_captured": base.get("captured")}
-            except Exception as e: conflict = {"error": f"Could not compare with the games set up in Hakchi on this computer ({e})."}
+            except Exception as e: conflict = {"error": T("studio.backend.could_not_compare_games_set_up", error=e)}
         if path == "/api/preview":
             # one check at a time (a second request waits for the first: two checks never run side by side), and it never waits for this
             # computer's slower checks (Hakchi2 CE open, the console's USB connection, its driver): their last answer comes back as it is,
             # marked "checking" while a new one runs, and the page follows /api/status for it; preparing checks them again itself
-            if not PREVIEW_LOCK.acquire(timeout=PREVIEW_QUEUE_WAIT): return self._json(409, {"ok": False, "busy": True, "error": "Another check of a collection is still running. Wait for it, then check again."})
+            if not PREVIEW_LOCK.acquire(timeout=PREVIEW_QUEUE_WAIT): return self._json(409, {"ok": False, "busy": True, "error": T("studio.backend.another_check_collection_still_running_wait")})
             try:
                 mf = save_manifest(man); pv = hb.plan(man, approve_alternates=bool(CFG.get("approve_alternates", False)))
                 pv_out = {k: pv[k] for k in ("can_apply", "problems", "warnings", "summary", "games")}
@@ -893,24 +894,23 @@ class H(http.server.BaseHTTPRequestHandler):
                 answer = (200, {"ok": True, "manifest_file": os.path.basename(mf), "preview": pv_out, "env": env, "conflict": conflict})
             except Exception as e:
                 self.log_failure("the collection check (/api/preview)")   # the technical reason and its traceback go to the log
-                why = "A file or folder Classic Cart Studio uses could not be read or written." if isinstance(e, OSError) else "Something in the collection could not be read."
-                answer = (500, {"ok": False, "error": why + " Try again; if it happens again, Classic Cart Studio's log has the details."})
+                answer = (500, {"ok": False, "error": T("studio.backend.check_failed_file") if isinstance(e, OSError) else T("studio.backend.check_failed_collection")})
             finally: PREVIEW_LOCK.release()
             try: return self._json(*answer)
             except (ConnectionError, TimeoutError): return None   # the page went away before the answer: the check itself was not a failure
         if path == "/api/apply":
             mf = body.get("manifest_file") or ""
-            if not re.match(r"^[0-9]{8}-[0-9]{6}-selection(-\d+)?\.json$", mf): return self._json(400, {"ok": False, "error": "Check the collection again, then apply it."})
+            if not re.match(r"^[0-9]{8}-[0-9]{6}-selection(-\d+)?\.json$", mf): return self._json(400, {"ok": False, "error": T("studio.backend.check_collection_again_then_apply")})
             full = os.path.join(CFG["exports_dir"], mf); rel = os.path.relpath(full, hb.PROJECT); mf = full if rel.startswith("..") or FROZEN else rel
             saved = json.load(open(full, encoding="utf-8")) if os.path.exists(full) else None
-            if not saved or (saved.get("games") if saved.get("games") is not None else saved.get("selections")) != (man.get("games") if man.get("games") is not None else man.get("selections")): return self._json(409, {"ok": False, "error": "The collection changed after it was checked. Check it again, then apply it."})
-            if conflict and not body.get("override_conflict"): return self._json(409, {"ok": False, "error": "The games set up in Hakchi on this computer changed since this collection was loaded. Review the differences first.", "conflict": conflict})
+            if not saved or (saved.get("games") if saved.get("games") is not None else saved.get("selections")) != (man.get("games") if man.get("games") is not None else man.get("selections")): return self._json(409, {"ok": False, "error": T("studio.backend.collection_changed_after_checked_check_again")})
+            if conflict and not body.get("override_conflict"): return self._json(409, {"ok": False, "error": T("studio.backend.games_set_up_hakchi_computer_changed"), "conflict": conflict})
             res = hb.apply(man, mf, CFG, approve_alternates=bool(CFG.get("approve_alternates", False)), launch=False)   # never opens Hakchi2 CE: Classic Cart Studio installs on the console itself (Install on Console)
             if res.get("ok") and res.get("launched"):
                 try: res["ui_verification"] = ui_verify(res)
-                except Exception as e: res["ui_verification"] = f"unverified ({e})"
+                except Exception as e: res["ui_verification"] = T("studio.backend.unverified", reason=e)
             return self._json(200 if res.get("ok") else 409, {"ok": bool(res.get("ok")), "error": res.get("error"), "result": res})
-        return self._json(404, {"ok": False, "error": "unknown endpoint"})
+        return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
 
 def ui_verify(res: dict) -> str:
     """Read Hakchi's game list through UI Automation (read-only) and compare the checked set with the applied selection."""
@@ -918,18 +918,18 @@ def ui_verify(res: dict) -> str:
     script = os.path.join(HERE, "Read-HakchiSelection.ps1")
     out = subprocess.run([hb.pwsh(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProcessId", str(res.get("hakchi_pid", 0)), "-WaitSeconds", "180"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, creationflags=hb.NO_WINDOW).stdout.strip()
     j = json.loads(out.splitlines()[-1]) if out else {}
-    if not j.get("ok"): return f"unverified ({j.get('error','no window')})"
+    if not j.get("ok"): return T("studio.backend.unverified", reason=j["error"]) if "error" in j else T("studio.backend.unverified_no_window")
     ver = res["verification"]; want = set(ver["factory_enabled"]) | set(ver["custom_checked"]); n_want = len(want)
     listed = j.get("listed", []); got_names = j.get("checked", [])
     if j.get("rows"):
         # stable identifiers: window rows (name + group) -> codes through Hakchi's own desktop entries (hakchi_inspect), then set comparison
         import hakchi_inspect as hi
         m = hi.ui_rows_to_codes(j["rows"], res.get("tree_root") or os.path.dirname(CFG["hakchi_exe"])); got = set(m["checked_codes"])
-        if m["ambiguous"] or m["unmapped"]: return f"unverified: {len(m['ambiguous'])} ambiguous and {len(m['unmapped'])} unmapped window rows ({len(got_names)} checked of {len(listed)} listed)"
-        if got == want: return f"matches by code: {len(got)} checked of {len(listed)} listed ({len(ver['factory_enabled'])} factory + {len(ver['custom_checked'])} additional)"
-        return f"MISMATCH by code: missing {sorted(want - got)} unexpected {sorted(got - want)} ({len(got)} checked of {len(listed)} listed)"
-    if len(got_names) == n_want: return f"matches by count only: {len(got_names)} checked of {len(listed)} listed (expected {n_want})"
-    return f"MISMATCH: expected {n_want} checked, window shows {len(got_names)} of {len(listed)} listed"
+        if m["ambiguous"] or m["unmapped"]: return T("studio.backend.unverified_ambiguous_unmapped_window_rows_checked", ambiguous_count=str(len(m['ambiguous'])), unmapped_count=str(len(m['unmapped'])), checked_count=str(len(got_names)), listed_count=str(len(listed)))
+        if got == want: return T("studio.backend.matches_code_checked_listed_factory_additional", checked_count=str(len(got)), listed_count=str(len(listed)), factory_count=str(len(ver['factory_enabled'])), added_count=str(len(ver['custom_checked'])))
+        return T("studio.backend.mismatch_code_missing_unexpected_checked_listed", missing=sorted(want - got), unexpected=sorted(got - want), checked_count=str(len(got)), listed_count=str(len(listed)))
+    if len(got_names) == n_want: return T("studio.backend.matches_count_only_checked_listed_expected", checked_count=str(len(got_names)), listed_count=str(len(listed)), expected_count=str(n_want))
+    return T("studio.backend.mismatch_expected_checked_window_shows_listed", expected_count=str(n_want), checked_count=str(len(got_names)), listed_count=str(len(listed)))
 
 PORT = int(CFG.get("port", 8765))
 
@@ -968,7 +968,7 @@ def start_setup() -> dict | None:
             diag_refresh(force=True); res["env"] = status_payload(wait=20)
             with SETUP_LOCK: j.update(state="done" if res.get("ok") else "failed", result=res, changed=bool(res.get("changed")), ended=time.time())
         except Exception as e:   # an unexpected stop: what is on this computer is read again by the page, never assumed unchanged
-            with SETUP_LOCK: j.update(state="failed", error=f"Could not complete the setup ({str(e)[:200]})", changed=None, ended=time.time())
+            with SETUP_LOCK: j.update(state="failed", error=T("studio.backend.could_not_complete_setup", error=str(e)[:200]), changed=None, ended=time.time())
     threading.Thread(target=run, name="hakchi-setup", daemon=True).start()
     with SETUP_LOCK: return dict(j)
 

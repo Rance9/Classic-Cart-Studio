@@ -35,7 +35,7 @@ namespace CcsConsole.Usb
             try
             {
                 device = UsbDevice.OpenUsbDevice(new UsbDeviceFinder(vid, pid));
-                if (device == null) { why = string.Format("no USB device {0:X4}:{1:X4} could be opened (is the console in FEL mode, and is no other program using it?)", vid, pid); return false; }
+                if (device == null) { why = string.Format(global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.no_usb_device_0_x4_1", "open_brace", "{", "close_brace", "}"), vid, pid); return false; }
                 var whole = device as IUsbDevice;   // libusb-win32 / libusb: select the configuration and claim the interface; WinUSB: already an interface
                 if (!ReferenceEquals(whole, null)) { whole.SetConfiguration(1); whole.ClaimInterface(0); }
                 int inEndp = -1, outEndp = -1;
@@ -43,12 +43,12 @@ namespace CcsConsole.Usb
                     foreach (var iface in config.InterfaceInfoList)
                         foreach (var endp in iface.EndpointInfoList)
                             if ((endp.Descriptor.EndpointID & 0x80) != 0) inEndp = endp.Descriptor.EndpointID; else outEndp = endp.Descriptor.EndpointID;
-                if (inEndp != 0x82 || outEndp != 0x01) { why = string.Format("unexpected endpoints in 0x{0:X2} / out 0x{1:X2} (FEL uses 0x82 / 0x01)", inEndp, outEndp); Close(); return false; }
+                if (inEndp != 0x82 || outEndp != 0x01) { why = string.Format(global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.unexpected_endpoints_in_0x_0_x2", "open_brace", "{", "close_brace", "}"), inEndp, outEndp); Close(); return false; }
                 epReader = device.OpenEndpointReader((ReadEndpointID)inEndp, 65536);
                 epWriter = device.OpenEndpointWriter((WriteEndpointID)outEndp);
                 why = null; return true;
             }
-            catch (Exception ex) { why = "USB error: " + ex.Message; Close(); return false; }
+            catch (Exception ex) { why = global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.usb_error", "error", ex.Message); Close(); return false; }
         }
 
         public void Close()
@@ -71,7 +71,7 @@ namespace CcsConsole.Usb
         public int Read(byte[] buffer, int offset, int count, int timeoutMs)
         {
             int l; var r = epReader.Read(buffer, offset, count, timeoutMs, out l);
-            if (r != ErrorCode.Ok) throw new Exception("USB read error: " + r);
+            if (r != ErrorCode.Ok) throw new Exception(global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.usb_read_error", "value", r));
             return l;
         }
 

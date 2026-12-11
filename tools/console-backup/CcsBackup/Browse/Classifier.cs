@@ -130,22 +130,22 @@ namespace CcsBackup.Browse
             foreach (var e in data)
             {
                 var p = e.ImagePath;
-                if (In(p, "/clover")) Set(e, Category.SystemFiles, "In Nintendo's own data folder (its kind is not recognized more precisely).");
-                else if (In(p, "/hakchi")) Set(e, Category.ModsAndEmulators, "In hakchi's folder (the modification software; its kind is not recognized more precisely).");
-                else if (In(p, "/ccs")) Set(e, Category.ModsAndEmulators, "In Classic Cart Studio's folder (its kind is not recognized more precisely).");
-                else if (In(p, "/lost+found")) Set(e, Category.SystemFiles, "The file system's own recovery folder.");
-                else Set(e, Category.EverythingElse, "No rule recognizes it.");
+                if (In(p, "/clover")) Set(e, Category.SystemFiles, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_nintendo_s_own_data_folder"));
+                else if (In(p, "/hakchi")) Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_hakchi_s_folder_the_modification"));
+                else if (In(p, "/ccs")) Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_classic_cart_studio_s_folder"));
+                else if (In(p, "/lost+found")) Set(e, Category.SystemFiles, global::CcsBackup.L10n.Msg.T("workbench.classifier.file_system_s_own_recovery_folder"));
+                else Set(e, Category.EverythingElse, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_rule_recognizes_it"));
             }
             // N2, H1, H2, C1, C4
             foreach (var e in data)
             {
                 var p = e.ImagePath;
-                if (In(p, "/clover/profiles/0/home-menu")) Set(e, Category.Settings, "The console's own HOME menu settings.");
+                if (In(p, "/clover/profiles/0/home-menu")) Set(e, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.console_s_own_home_menu_settings"));
                 else if (p == "/hakchi/config" && e.Kind == EntryKind.File) Set(e, Category.Settings, "hakchi's settings.");
-                else if (In(p, "/hakchi/hmod")) Set(e, Category.ModsAndEmulators, "hakchi's record of an installed mod.");
-                else if (In(p, "/hakchi/rootfs")) Set(e, Category.ModsAndEmulators, "Installed by a mod (hakchi's overlay of the system).");
-                else if (p == "/ccs/pkg/current" && e.Kind == EntryKind.File) Set(e, Category.Settings, "Which Classic Cart Studio HOME the console uses.");
-                else if (In(p, "/ccs/data/state") || In(p, "/ccs/data/game-settings")) Set(e, Category.Settings, "Classic Cart Studio's HOME and player settings.");
+                else if (In(p, "/hakchi/hmod")) Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.hakchi_s_record_of_an_installed"));
+                else if (In(p, "/hakchi/rootfs")) Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.installed_by_a_mod_hakchi_s"));
+                else if (p == "/ccs/pkg/current" && e.Kind == EntryKind.File) Set(e, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.which_classic_cart_studio_home_the"));
+                else if (In(p, "/ccs/data/state") || In(p, "/ccs/data/game-settings")) Set(e, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.classic_cart_studio_s_home_and"));
             }
 
             // H3 hakchi game folders (outer folders first, so a folder inside another game's folder wins for its own files)
@@ -158,7 +158,7 @@ namespace CcsBackup.Browse
                 var f = Desktop(Text(desk, SmallText));
                 var code = f.TryGetValue("Code", out var c0) && c0.Length > 0 ? c0 : d.Name;
                 var key = "code:" + code; var g = G(key); g.Code = code; g.Hakchi = true;
-                if (f.TryGetValue("Name", out var nm) && nm.Trim().Length > 0) g.Titles.Add((nm.Trim(), "the game's hakchi entry (" + desk.ConsolePath + ")"));
+                if (f.TryGetValue("Name", out var nm) && nm.Trim().Length > 0) g.Titles.Add((nm.Trim(), global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_hakchi_entry", "console_path", desk.ConsolePath)));
                 var console = "/var/lib" + d.ImagePath;
                 string Local(string v)   // a value naming a file of this folder: /var/games/<folder>/<file>, or the folder's own console path
                 {
@@ -175,19 +175,19 @@ namespace CcsBackup.Browse
                 foreach (var e in Under(d.ImagePath))
                 {
                     var rel = e.ImagePath.Substring(d.ImagePath.Length + 1); bool direct = rel.IndexOf('/') < 0;
-                    if (e == desk) { Set(e, Category.Games, "The game's hakchi entry (its name, how it starts, its picture).", key, "game-entry", -1, rel); continue; }
+                    if (e == desk) { Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_hakchi_entry_its_name"), key, "game-entry", -1, rel); continue; }
                     if (direct && e.Kind == EntryKind.File)
                     {
-                        if (execFiles.Contains(e.Name)) { Set(e, Category.Games, "The game file its hakchi entry starts.", key, "game-file", -1, rel); continue; }
+                        if (execFiles.Contains(e.Name)) { Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_file_its_hakchi_entry_starts"), key, "game-file", -1, rel); continue; }
                         var h = head(e, 4);
-                        if (h != null && h.Length == 4 && (h[0] == 'N' && h[1] == 'E' && h[2] == 'S' || h[0] == 'F' && h[1] == 'D' && h[2] == 'S') && h[3] == 0x1A) { Set(e, Category.Games, "An NES game file (it starts with the NES game file header).", key, "game-file", -1, rel); continue; }
-                        if (icon == e.Name) { Set(e, Category.Artwork, "The game's picture (its hakchi entry shows it).", key, "box-art", -1, rel); continue; }
-                        if (mdmini.Contains(e.Name)) { Set(e, Category.Artwork, "A picture for the Sega Mini menu that Hakchi2 CE makes from the game's picture. " + SegaPictures.Explanation, key, SegaPictures.Role, -1, rel); continue; }
-                        if (art.Contains(e.Name)) { Set(e, Category.Artwork, "One of the game's pictures (hakchi's own picture names).", key, "artwork", -1, rel); continue; }
+                        if (h != null && h.Length == 4 && (h[0] == 'N' && h[1] == 'E' && h[2] == 'S' || h[0] == 'F' && h[1] == 'D' && h[2] == 'S') && h[3] == 0x1A) { Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nes_game_file_it_starts_with"), key, "game-file", -1, rel); continue; }
+                        if (icon == e.Name) { Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_picture_its_hakchi_entry"), key, "box-art", -1, rel); continue; }
+                        if (mdmini.Contains(e.Name)) { Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.picture_for_the_sega_mini_menu", "explanation", SegaPictures.Explanation), key, SegaPictures.Role, -1, rel); continue; }
+                        if (art.Contains(e.Name)) { Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.one_of_the_game_s_pictures"), key, "artwork", -1, rel); continue; }
                     }
-                    Set(e, Category.EverythingElse, "In this game's hakchi folder; its kind is not recognized.", key, "other", -1, rel);
+                    Set(e, Category.EverythingElse, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_this_game_s_hakchi_folder"), key, "other", -1, rel);
                 }
-                Set(d, Category.Games, "The game's hakchi folder.", key, "folder");
+                Set(d, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_hakchi_folder"), key, "folder");
                 if (f.TryGetValue("Path", out var pth))
                 {
                     var s = Regex.Replace(pth.Trim(), "/{2,}", "/");
@@ -200,19 +200,19 @@ namespace CcsBackup.Browse
             foreach (var d in data.Where(x => x.Kind == EntryKind.Folder && SaveFolderRe.IsMatch(x.ImagePath)).ToList())
             {
                 var name = d.Name; var key = saveLinks.TryGetValue(name, out var k) ? k : "code:" + name; var g = G(key); if (g.Code == null) g.Code = name;
-                Set(d, Category.Saves, "This game's save folder.", key, "folder");
+                Set(d, Category.Saves, global::CcsBackup.L10n.Msg.T("workbench.classifier.this_game_s_save_folder"), key, "folder");
                 foreach (var e in Under(d.ImagePath))
                 {
                     var rel = e.ImagePath.Substring(d.ImagePath.Length + 1); var top = rel.Split('/')[0]; bool direct = top == rel;
                     Match m;
-                    if (direct && e.Kind == EntryKind.File && (e.Name == "cartridge.sram" || e.Name == "save.sram")) Set(e, Category.Saves, "The game's battery save.", key, "battery-save", -1, rel);
-                    else if (direct && e.Kind == EntryKind.File && (m = StateRe.Match(e.Name)).Success) Set(e, Category.SuspendPoints, "A suspend point (set " + m.Groups[1].Value + ").", key, "suspend-point", int.Parse(m.Groups[1].Value), e.Name);
+                    if (direct && e.Kind == EntryKind.File && (e.Name == "cartridge.sram" || e.Name == "save.sram")) Set(e, Category.Saves, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_battery_save"), key, "battery-save", -1, rel);
+                    else if (direct && e.Kind == EntryKind.File && (m = StateRe.Match(e.Name)).Success) Set(e, Category.SuspendPoints, global::CcsBackup.L10n.Msg.T("workbench.classifier.suspend_point_set", "groups", m.Groups[1].Value), key, "suspend-point", int.Parse(m.Groups[1].Value), e.Name);
                     else if ((m = SuspendRe.Match(top)).Success && Kids(d.ImagePath).Any(x => x.Name == top && x.Kind == EntryKind.Folder))
                     {
-                        if (direct) Set(e, Category.SuspendPoints, "A suspend point's folder (set " + m.Groups[1].Value + ").", key, "folder", int.Parse(m.Groups[1].Value));
-                        else Set(e, Category.SuspendPoints, "Part of suspend point set " + m.Groups[1].Value + " (its files stay together).", key, "suspend-point", int.Parse(m.Groups[1].Value), rel.Substring(top.Length + 1));
+                        if (direct) Set(e, Category.SuspendPoints, global::CcsBackup.L10n.Msg.T("workbench.classifier.suspend_point_s_folder_set", "groups", m.Groups[1].Value), key, "folder", int.Parse(m.Groups[1].Value));
+                        else Set(e, Category.SuspendPoints, global::CcsBackup.L10n.Msg.T("workbench.classifier.part_of_suspend_point_set_its", "groups", m.Groups[1].Value), key, "suspend-point", int.Parse(m.Groups[1].Value), rel.Substring(top.Length + 1));
                     }
-                    else Set(e, Category.EverythingElse, "In this game's save folder; its kind is not recognized.", key, "other", -1, rel);
+                    else Set(e, Category.EverythingElse, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_this_game_s_save_folder"), key, "other", -1, rel);
                 }
             }
 
@@ -222,7 +222,7 @@ namespace CcsBackup.Browse
             {
                 var root = d.ImagePath;
                 var man = At(root + "/MANIFEST.json"); var sums = At(root + "/SHA256SUMS");
-                Set(man, Category.ModsAndEmulators, "The HOME package's own list of its files."); Set(sums, Category.ModsAndEmulators, "The HOME package's own list of its checksums.");
+                Set(man, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_package_s_own_list_of")); Set(sums, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_package_s_own_list_of_its_checksums"));
                 var mj = JsonOf(man, BigText);
                 if (mj?.S("schema") == "ccs-console-package/1" && mj.O("files") is Dictionary<string, object> files)
                 {
@@ -235,19 +235,19 @@ namespace CcsBackup.Browse
                         {
                             case "rom":
                                 var pm = PkgRomRe.Match(kv.Key);
-                                if (pm.Success) { var key = "ccs:" + pm.Groups[1].Value; G(key).Sha = pm.Groups[1].Value; Set(e, Category.Games, "A game file the HOME package lists (named by the game's identity).", key, "game-file", -1, e.Name); }
-                                else Set(e, Category.Games, "A game file the HOME package lists.");
+                                if (pm.Success) { var key = "ccs:" + pm.Groups[1].Value; G(key).Sha = pm.Groups[1].Value; Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_file_the_home_package_lists"), key, "game-file", -1, e.Name); }
+                                else Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_file_the_home_package_lists_2"));
                                 break;
-                            case "startup-image": Set(e, Category.Artwork, "A startup picture the HOME package lists."); break;
-                            case "configuration": Set(e, Category.Settings, "A setting the HOME package lists."); break;
-                            case "executable": Set(e, Category.ModsAndEmulators, "Classic Cart Studio's game player."); break;
-                            case "font": Set(e, Category.ModsAndEmulators, "Lettering the game player uses."); break;
-                            case "license": Set(e, Category.ModsAndEmulators, "The HOME package's notice of its parts, or a license text it carries."); break;
+                            case "startup-image": Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.startup_picture_the_home_package_lists")); break;
+                            case "configuration": Set(e, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.setting_the_home_package_lists")); break;
+                            case "executable": Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.classic_cart_studio_s_game_player")); break;
+                            case "font": Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.lettering_the_game_player_uses")); break;
+                            case "license": Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_package_s_notice_of_its")); break;
                             case "home":
                                 if (homeFiles == null) homeFiles = JsonOf(At(root + "/home/manifest.json"), BigText)?.O("files") ?? new Dictionary<string, object>();
                                 var t = homeFiles.TryGetValue(kv.Key.StartsWith("home/", StringComparison.Ordinal) ? kv.Key.Substring(5) : kv.Key, out var hv) ? (hv as Dictionary<string, object>).S("type") ?? "" : "";
-                                if (t.EndsWith("-jpeg", StringComparison.Ordinal) || t.EndsWith("-png", StringComparison.Ordinal)) Set(e, Category.Artwork, "A picture of Classic Cart Studio's HOME (its own list says so).");
-                                else Set(e, Category.ModsAndEmulators, "Part of Classic Cart Studio's HOME.");
+                                if (t.EndsWith("-jpeg", StringComparison.Ordinal) || t.EndsWith("-png", StringComparison.Ordinal)) Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.picture_of_classic_cart_studio_s"));
+                                else Set(e, Category.ModsAndEmulators, global::CcsBackup.L10n.Msg.T("workbench.classifier.part_of_classic_cart_studio_s"));
                                 break;
                         }
                     }
@@ -255,28 +255,28 @@ namespace CcsBackup.Browse
                 var sj = At(root + "/session.json"); var sess = JsonOf(sj, BigText);
                 if (sess != null)
                 {
-                    Set(sj, Category.Settings, "The HOME's game list and where its saves go.");
+                    Set(sj, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_s_game_list_and_where"));
                     foreach (var gm in (sess.A("games") ?? new List<object>()).OfType<Dictionary<string, object>>())
                     {
                         var rom = gm.S("rom") ?? ""; var cs = gm.S("content_sha256") ?? ""; var id = gm.S("id") ?? "";
                         if (!Hex64.IsMatch(cs)) continue;
                         var key = "ccs:" + cs; if (id.Length > 0) idToKey[id] = key;
-                        var g = G(key); g.Sha = cs; var title = (gm.S("title") ?? "").Trim(); if (title.Length > 0) g.Titles.Add((title.Length > 200 ? title.Substring(0, 200) : title, "the HOME's game list (" + sj.ConsolePath + ")"));
+                        var g = G(key); g.Sha = cs; var title = (gm.S("title") ?? "").Trim(); if (title.Length > 0) g.Titles.Add((title.Length > 200 ? title.Substring(0, 200) : title, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_s_game_list", "console_path", sj.ConsolePath)));
                         if (!rom.StartsWith(Ext4.CcsExport.PkgOnConsole, StringComparison.Ordinal)) continue;
                         var rel = rom.Substring(Ext4.CcsExport.PkgOnConsole.Length);
                         if (!Regex.IsMatch(rel, "^roms/[^/]+$")) continue;
                         var e = At(root + "/" + rel);
-                        if (e != null && e.Kind == EntryKind.File) Set(e, Category.Games, "A game file the HOME's game list names.", key, "game-file", -1, e.Name);
+                        if (e != null && e.Kind == EntryKind.File) Set(e, Category.Games, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_file_the_home_s_game"), key, "game-file", -1, e.Name);
                     }
                 }
                 var st = At(root + "/startup/startup.json"); var sjs = JsonOf(st, SmallText * 16);
                 if (sjs != null && sjs.S("schema") == "ccs-startup/1")
                 {
-                    Set(st, Category.Settings, "The HOME's startup screen setting.");
+                    Set(st, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.home_s_startup_screen_setting"));
                     foreach (var im in (sjs.A("images") ?? new List<object>()).OfType<Dictionary<string, object>>())
                     {
                         var fn = im.S("file") ?? ""; if (fn.Length == 0 || fn.Contains("/") || fn == "." || fn == "..") continue;
-                        var e = At(root + "/startup/" + fn); if (e != null && e.Kind == EntryKind.File) Set(e, Category.Artwork, "A startup picture the startup setting lists.");
+                        var e = At(root + "/startup/" + fn); if (e != null && e.Kind == EntryKind.File) Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.startup_picture_the_startup_setting_lists"));
                     }
                 }
                 var gj = JsonOf(At(root + "/home/games.json"), BigText);
@@ -285,8 +285,8 @@ namespace CcsBackup.Browse
                     var cov = gm.S("cover") ?? ""; var id = gm.S("id") ?? "";
                     if (cov.Length == 0 || cov.Split('/').Any(s => s.Length == 0 || s == "." || s == "..")) continue;
                     var e = At(root + "/home/" + cov); if (e == null || e.Kind != EntryKind.File) continue;
-                    if (idToKey.TryGetValue(id, out var key)) Set(e, Category.Artwork, "The game's cover in the HOME.", key, "box-art", -1, e.Name);
-                    else Set(e, Category.Artwork, "A game cover in the HOME.");
+                    if (idToKey.TryGetValue(id, out var key)) Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_cover_in_the_home"), key, "box-art", -1, e.Name);
+                    else Set(e, Category.Artwork, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_cover_in_the_home"));
                 }
             }
 
@@ -294,20 +294,20 @@ namespace CcsBackup.Browse
             foreach (var d in Kids("/ccs/data/saves").Where(x => x.Kind == EntryKind.Folder && Hex64.IsMatch(x.Name)))
             {
                 var key = "ccs:" + d.Name; var g = G(key); g.Sha = d.Name;
-                Set(d, Category.Saves, "This game's save folder (named by the game's identity).", key, "folder");
+                Set(d, Category.Saves, global::CcsBackup.L10n.Msg.T("workbench.classifier.this_game_s_save_folder_named"), key, "folder");
                 foreach (var e in Under(d.ImagePath))
                 {
                     var rel = e.ImagePath.Substring(d.ImagePath.Length + 1); bool file = rel.IndexOf('/') < 0 && e.Kind == EntryKind.File; Match m;
-                    if (file && e.Name == "cart.sav") Set(e, Category.Saves, "The game's cartridge save (battery-backed memory, or flash memory on a cartridge that saves to flash).", key, "battery-save", -1, rel);
-                    else if (file && (m = SlotRe.Match(e.Name)).Success) Set(e, Category.SuspendPoints, "A suspend point (save slot " + m.Groups[1].Value + ").", key, "suspend-point", int.Parse(m.Groups[1].Value), rel);
-                    else if (file && e.Name == "continue.ccsstate") Set(e, Category.SuspendPoints, "An automatic continuation kept from an older version.", key, "suspend-point", 0, rel);
+                    if (file && e.Name == "cart.sav") Set(e, Category.Saves, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_s_cartridge_save_battery_backed"), key, "battery-save", -1, rel);
+                    else if (file && (m = SlotRe.Match(e.Name)).Success) Set(e, Category.SuspendPoints, global::CcsBackup.L10n.Msg.T("workbench.classifier.suspend_point_save_slot", "groups", m.Groups[1].Value), key, "suspend-point", int.Parse(m.Groups[1].Value), rel);
+                    else if (file && e.Name == "continue.ccsstate") Set(e, Category.SuspendPoints, global::CcsBackup.L10n.Msg.T("workbench.classifier.automatic_continuation_kept_from_an_older"), key, "suspend-point", 0, rel);
                     else if (file && (e.Name == "last-used.json" || e.Name == "slot-names.json" || e.Name == "game.json"))
                     {
-                        Set(e, Category.Settings, "Details of the game's saves.", key, "save-details", -1, rel);
-                        if (e.Name == "game.json") { var t = JsonOf(e, SmallText)?.S("last_title")?.Trim(); if (!string.IsNullOrEmpty(t)) g.Titles.Add((t.Length > 200 ? t.Substring(0, 200) : t, "the last name it was played under (" + e.ConsolePath + ")")); }
+                        Set(e, Category.Settings, global::CcsBackup.L10n.Msg.T("workbench.classifier.details_of_the_game_s_saves"), key, "save-details", -1, rel);
+                        if (e.Name == "game.json") { var t = JsonOf(e, SmallText)?.S("last_title")?.Trim(); if (!string.IsNullOrEmpty(t)) g.Titles.Add((t.Length > 200 ? t.Substring(0, 200) : t, global::CcsBackup.L10n.Msg.T("workbench.classifier.last_name_it_was_played_under", "console_path", e.ConsolePath))); }
                     }
-                    else if (file && e.Name == "session.lock") Set(e, Category.SystemFiles, "The game player's lock while the game is open.", key, "other", -1, rel);
-                    else Set(e, Category.EverythingElse, "In this game's save folder; its kind is not recognized.", key, "other", -1, rel);
+                    else if (file && e.Name == "session.lock") Set(e, Category.SystemFiles, global::CcsBackup.L10n.Msg.T("workbench.classifier.game_player_s_lock_while_the"), key, "other", -1, rel);
+                    else Set(e, Category.EverythingElse, global::CcsBackup.L10n.Msg.T("workbench.classifier.in_this_game_s_save_folder"), key, "other", -1, rel);
                 }
             }
 
@@ -319,14 +319,14 @@ namespace CcsBackup.Browse
                 if (!byKey.TryGetValue(g.Key, out var es)) continue;
                 var gg = new GameGroup { Key = g.Key, Code = g.Code, ContentSha256 = g.Sha };
                 var titles = g.Titles.Where(t => t.title.Length > 0).ToList();
-                if (titles.Count == 0 && g.Code != null && StockGames.TryGetValue(g.Code, out var stock)) titles.Add((stock, "the " + StockConsole(g.Code) + "'s own game list"));
+                if (titles.Count == 0 && g.Code != null && StockGames.TryGetValue(g.Code, out var stock)) titles.Add((stock, global::CcsBackup.L10n.Msg.T("workbench.classifier.s_own_game_list", "stock_console", StockConsole(g.Code))));
                 if (titles.Count > 0)
                 {
                     gg.Title = titles[0].title; gg.TitleSource = titles[0].source; gg.TitleKnown = true;
                     gg.OtherTitles.AddRange(titles.Select(t => t.title).Distinct(StringComparer.Ordinal).Where(t => t != gg.Title));
                 }
-                else { gg.Title = g.Code ?? ("Unknown game " + (g.Sha ?? "").Substring(0, Math.Min(16, (g.Sha ?? "").Length))); gg.TitleSource = "no name is recorded for it"; }
-                gg.Kind = g.Key.StartsWith("ccs:", StringComparison.Ordinal) ? "Classic Cart Studio game" : g.Hakchi ? "Game added with hakchi" : g.Code != null && StockGames.ContainsKey(g.Code) ? StockConsole(g.Code) + " original game" : "Game known only by its save folder";
+                else { gg.Title = g.Code ?? (global::CcsBackup.L10n.Msg.T("workbench.classifier.unknown_game", "sha", (g.Sha ?? "").Substring(0, Math.Min(16, (g.Sha ?? "").Length)))); gg.TitleSource = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_name_is_recorded_for_it"); }
+                gg.Kind = g.Key.StartsWith("ccs:", StringComparison.Ordinal) ? global::CcsBackup.L10n.Msg.T("workbench.classifier.classic_cart_studio_game") : g.Hakchi ? global::CcsBackup.L10n.Msg.T("workbench.classifier.game_added_with_hakchi") : g.Code != null && StockGames.ContainsKey(g.Code) ? StockConsole(g.Code) + " original game" : global::CcsBackup.L10n.Msg.T("workbench.classifier.game_known_only_by_its_save");
                 gg.Entries.AddRange(es.Where(e => e.Kind != EntryKind.Folder).OrderBy(e => e.ImagePath, StringComparer.Ordinal));
                 gg.BoxArt = gg.Entries.FirstOrDefault(e => e.Role == "box-art") ?? gg.Entries.FirstOrDefault(e => e.Category == Category.Artwork);
                 if (gg.Entries.Count > 0) groups.Add(gg);

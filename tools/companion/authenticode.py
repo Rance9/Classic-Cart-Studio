@@ -12,6 +12,10 @@ certificates last three days). Anything that cannot be checked is an error, neve
 Part of Classic Cart Studio: GNU GPL v3 or later."""
 from __future__ import annotations
 import json, os, re, subprocess
+try: from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
+except ImportError:   # loaded by its path alone (the release build's signing check): the message table beside this file, by its path too
+    import importlib.util as _iu
+    _ms = _iu.spec_from_file_location("ccs_l10n", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ccs_l10n.py")); _mm = _iu.module_from_spec(_ms); _ms.loader.exec_module(_mm); T = _mm.T
 
 CREATE_NO_WINDOW = 0x08000000
 SCRIPT = ("$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; "
@@ -29,7 +33,7 @@ SCRIPT = ("$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encodi
 def _system_dir() -> str:
     import ctypes
     buf = ctypes.create_unicode_buffer(32768)
-    if not ctypes.windll.kernel32.GetSystemDirectoryW(buf, len(buf)): raise OSError("the Windows system folder is not known")
+    if not ctypes.windll.kernel32.GetSystemDirectoryW(buf, len(buf)): raise OSError(T("studio.authenticode.windows_system_folder_not_known"))
     return buf.value
 
 
@@ -43,15 +47,15 @@ def windows_powershell() -> tuple[str, dict]:
 
 def inspect(paths: list[str], timeout: float = 120) -> list[dict]:
     """one record per path: status, type, message, subject, timestamped, not_after. Raises when Windows could not be asked."""
-    if os.name != "nt": raise OSError("Authenticode signatures are checked on Windows only")
+    if os.name != "nt": raise OSError(T("studio.authenticode.authenticode_signatures_checked_windows_only"))
     exe, env = windows_powershell()
     env["CCS_SIGN_CHECK"] = json.dumps([os.path.abspath(p) for p in paths])
     r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-Command", SCRIPT], capture_output=True, env=env, timeout=timeout,
                        creationflags=CREATE_NO_WINDOW)
     out, err = r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
-    if r.returncode != 0: raise RuntimeError(f"Get-AuthenticodeSignature failed: {err.strip()[:300]}")
+    if r.returncode != 0: raise RuntimeError(T("studio.authenticode.get_authenticodesignature_failed", error=err.strip()[:300]))
     recs = json.loads(out)
-    if not isinstance(recs, list) or len(recs) != len(paths): raise RuntimeError("Get-AuthenticodeSignature did not answer for every file")
+    if not isinstance(recs, list) or len(recs) != len(paths): raise RuntimeError(T("studio.authenticode.get_authenticodesignature_did_not_answer_every"))
     return recs
 
 

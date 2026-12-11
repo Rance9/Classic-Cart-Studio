@@ -87,7 +87,7 @@ namespace CcsBackup.Library
             Directory.CreateDirectory(folder);
             try { new DirectoryInfo(folder).Attributes |= FileAttributes.Hidden; } catch { }
             var file = Path.Combine(folder, kind + "-" + id + ".json");
-            if (System.IO.File.Exists(file)) throw new IOException("a record for this operation already exists");
+            if (System.IO.File.Exists(file)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.records.record_for_this_operation_already_exists"));
             var d = new JObj { { "schema", "ccs-console-backup-record/1" }, { "id", id }, { "kind", kind }, { "state", "started" }, { "created_utc", Now() }, { "updated_utc", Now() } };
             foreach (var kv in fields ?? new JObj()) d.Set(kv.Key, kv.Value);
             var r = new Record(file, d); r.Save(); return r;
@@ -109,7 +109,7 @@ namespace CcsBackup.Library
         /// had then (its second copy was not finished). The words people see say Verified for it; the status stays as it is.</summary>
         public bool CheckedWhenMade;
         public Dictionary<string, object> RecordData;
-        public string When => CreatedUtc.HasValue ? CreatedUtc.Value.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : "Unknown time";
+        public string When => CreatedUtc.HasValue ? CreatedUtc.Value.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : global::CcsBackup.L10n.Msg.T("workbench.records.unknown_time");
         /// <summary>the file's state as a full check found it (never what its description says about itself)</summary>
         public string StatusText
         {
@@ -117,12 +117,12 @@ namespace CcsBackup.Library
             {
                 switch (Status)
                 {
-                    case BackupStatus.Verified: return TwoCopies ? "Verified, two copies" : "Verified, one copy";
-                    case BackupStatus.NeedsVerification: return CheckedWhenMade ? "Verified, one copy" : "Not checked";
-                    case BackupStatus.Changed: return "Changed since last check";
-                    case BackupStatus.Incomplete: return "Incomplete";
-                    case BackupStatus.Damaged: return "Damaged";
-                    default: return "Missing";
+                    case BackupStatus.Verified: return TwoCopies ? global::CcsBackup.L10n.Msg.T("workbench.records.verified_two_copies") : global::CcsBackup.L10n.Msg.T("workbench.records.verified_one_copy");
+                    case BackupStatus.NeedsVerification: return CheckedWhenMade ? global::CcsBackup.L10n.Msg.T("workbench.records.verified_one_copy") : global::CcsBackup.L10n.Msg.T("workbench.records.not_checked");
+                    case BackupStatus.Changed: return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.changed_since_last_check");
+                    case BackupStatus.Incomplete: return global::CcsBackup.L10n.Msg.T("workbench.records.incomplete");
+                    case BackupStatus.Damaged: return global::CcsBackup.L10n.Msg.T("workbench.records.damaged");
+                    default: return global::CcsBackup.L10n.Msg.T("workbench.records.missing");
                 }
             }
         }
@@ -193,7 +193,7 @@ namespace CcsBackup.Library
                     if (e.PrimaryPath == null) e.PrimaryPath = f; else if (e.ArchivePath == null) e.ArchivePath = f;
                     e.Bytes = new FileInfo(f).Length; e.Status = e.RecordData == null ? BackupStatus.NeedsVerification : e.Status;
                     if (m != null) { e.ConsoleTag = m.O("console")?.S("tag"); e.Simulated = m.B("simulated"); e.Kind = m.O("state")?.S("text"); if (DateTime.TryParse(m.S("completed_utc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var c)) e.CreatedUtc = c; }
-                    else { e.CreatedUtc = File.GetLastWriteTimeUtc(f); e.Problem = "This file is not a readable console backup."; e.Status = BackupStatus.Damaged; }
+                    else { e.CreatedUtc = File.GetLastWriteTimeUtc(f); e.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_is_not_a_readable"); e.Status = BackupStatus.Damaged; }
                 }
             }
             return byId.Values.OrderByDescending(e => e.CreatedUtc ?? DateTime.MinValue).ToList();

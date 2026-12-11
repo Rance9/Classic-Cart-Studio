@@ -30,7 +30,7 @@ namespace CcsBackup.Repair
         public RepairReport(string kind, string title) { Kind = kind; Title = title; }
 
         static string N(long x) => x.ToString("N0", CultureInfo.InvariantCulture);
-        internal static string Range(long from, long to) => from < 0 ? "" : "bytes " + N(from) + " to " + N(to - 1);
+        internal static string Range(long from, long to) => from < 0 ? "" : global::CcsBackup.L10n.Msg.T("workbench.repair_report.bytes_to", "bytes", N(from), "n_2", N(to - 1));
 
         public void Repair(string what, string how) => Repaired.Add(new JObj { { "what", what }, { "how", how } });
         public void Skip(string what, string why) => Skipped.Add(new JObj { { "what", what }, { "why", why } });
@@ -64,47 +64,47 @@ namespace CcsBackup.Repair
 
         /// <summary>decimal units from bytes (Units.Gb), and the exact count below 1 KB</summary>
         static string Size(long b) => b < 1000 ? N(b) + (b == 1 ? " byte" : " bytes") : Units.Gb(b);
-        static string Who(JObj j) => j == null ? "" : j["file"] + " (" + Size((long)j["bytes"]) + ", " + N((long)j["bytes"]) + " bytes" + (j["sha256_as_read"] != null ? ", SHA-256 " + j["sha256_as_read"] : "") + ") in " + j["folder"];
+        static string Who(JObj j) => j == null ? "" : global::CcsBackup.L10n.Msg.T("workbench.repair_report.bytes_in", "form", (j["sha256_as_read"] != null ? "yes" : "no"), "file", j["file"], "size", Size((long)j["bytes"]), "bytes", N((long)j["bytes"]), "sha256_as_read", (j["sha256_as_read"] != null) ? (object)(j["sha256_as_read"]) : null, "folder", j["folder"]);
 
         public string ToText()
         {
             var t = new StringBuilder();
             void L(string s = "") => t.Append(s).Append("\r\n");
-            L("Classic Cart Studio backup repair report"); L(Title); L();
-            L("Result: " + (Summary ?? Outcome)); L();
-            L("Started:  " + StartedUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC");
-            if (FinishedUtc != default(DateTime)) L("Finished: " + FinishedUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC");
-            if (Canceled) L("Canceled before it finished. Nothing it was making was kept.");
+            L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.classic_cart_studio_backup_repair_report")); L(Title); L();
+            L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.result", "summary", Summary ?? Outcome)); L();
+            L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.started_utc", "started_utc", StartedUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+            if (FinishedUtc != default(DateTime)) L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.finished_utc", "finished_utc", FinishedUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+            if (Canceled) L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.canceled_before_it_finished_nothing_it"));
             L();
             if (Original != null)
             {
-                L("The backup file: " + Who(Original));
-                if (Original["backup_id"] != null) L("  Backup " + Original["backup_id"] + " of console " + Original["console_tag"] + ", made " + Original["made_utc"] + " (UTC)");
-                L("  Condition: " + Original["condition"]);
+                L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.backup_file", "who", Who(Original)));
+                if (Original["backup_id"] != null) L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.backup_of_console_made_utc", "original", Original["backup_id"], "original_2", Original["console_tag"], "original_3", Original["made_utc"]));
+                L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.condition", "original", Original["condition"]));
             }
-            foreach (var o in Others) { L(o["label"] + ": " + Who(o)); if (o["backup_id"] != null) L("  Backup " + o["backup_id"] + " of console " + o["console_tag"] + ", made " + o["made_utc"] + " (UTC)"); L("  Condition: " + o["condition"]); }
+            foreach (var o in Others) { L(o["label"] + ": " + Who(o)); if (o["backup_id"] != null) L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.backup_of_console_made_utc_2", "backup_id", o["backup_id"], "console_tag", o["console_tag"], "made_utc", o["made_utc"])); L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.condition_2", "condition", o["condition"])); }
             L();
             if (Output != null)
             {
-                L((Kind == "salvage" ? "New folder: " : "New file: ") + Output["path"]);
-                if (Output["bytes"] != null) L("  " + Size((long)Output["bytes"]) + " (" + N((long)Output["bytes"]) + " bytes)" + (Output["sha256"] != null ? ", SHA-256 " + Output["sha256"] : ""));
+                L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.new_file", "kind", (Kind == "salvage" ? "yes" : "no"), "output", Output["path"]));
+                if (Output["bytes"] != null) L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.bytes", "form", (Output["sha256"] != null ? "yes" : "no"), "size", Size((long)Output["bytes"]), "bytes", N((long)Output["bytes"]), "output", (Output["sha256"] != null) ? (object)(Output["sha256"]) : null));
                 if (Output["checked"] != null) L("  " + Output["checked"]);
                 if (Output["container"] != null) L("  " + Output["container"]);
             }
-            else L(Kind == "salvage" ? "No folder was made." : "No new file was made.");
+            else L(Kind == "salvage" ? global::CcsBackup.L10n.Msg.T("workbench.repair_report.no_folder_was_made") : global::CcsBackup.L10n.Msg.T("workbench.repair_report.no_new_file_was_made"));
             if (Methods.Count > 0) { L(); L("How:"); foreach (var m in Methods) L("  - " + m); }
-            if (Regions.Count > 0) { L(); L("Checked and taken (every byte below matched its recorded checksum when it was read):"); foreach (var r in Regions) L("  - " + r["what"] + ": " + Size((long)r["bytes"]) + " from " + r["from"] + " (" + r["checked_by"] + ")"); }
+            if (Regions.Count > 0) { L(); L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.checked_and_taken_every_byte_below")); foreach (var r in Regions) L("  " + global::CcsBackup.L10n.Msg.T("workbench.repair_report.from", "what", r["what"], "size", Size((long)r["bytes"]), "from", r["from"], "checked_by", r["checked_by"])); }
             if (Repaired.Count > 0) { L(); L("Repaired:"); foreach (var r in Repaired) L("  - " + r["what"] + ": " + r["how"]); }
-            if (Skipped.Count > 0) { L(); L("Not used:"); foreach (var r in Skipped) L("  - " + r["what"] + ": " + r["why"]); }
-            if (Unrecoverable.Count > 0) { L(); L("Could not be recovered:"); foreach (var r in Unrecoverable) L("  - " + r["what"] + (r["from"] != null ? " (" + Range((long)r["from"], (long)r["to"]) + ")" : "") + ": " + r["why"]); }
+            if (Skipped.Count > 0) { L(); L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.not_used")); foreach (var r in Skipped) L("  - " + r["what"] + ": " + r["why"]); }
+            if (Unrecoverable.Count > 0) { L(); L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.could_not_be_recovered")); foreach (var r in Unrecoverable) L("  - " + r["what"] + (r["from"] != null ? " (" + Range((long)r["from"], (long)r["to"]) + ")" : "") + ": " + r["why"]); }
             if (Errors.Count > 0) { L(); L("Errors:"); foreach (var e in Errors) L("  - " + e); }
             if (Notes.Count > 0) { L(); foreach (var n in Notes) L(n); }
-            if (Unknowns.Count > 0) { L(); L("Not known:"); foreach (var u in Unknowns) L("  - " + u); }
+            if (Unknowns.Count > 0) { L(); L(global::CcsBackup.L10n.Msg.T("workbench.repair_report.not_known")); foreach (var u in Unknowns) L("  - " + u); }
             if (Originals.Count > 0)
             {
                 L();
-                L(Originals.All(o => (bool)o["unchanged"]) ? "Every file that was read was opened for reading only, and its size and time are the same afterward."
-                    : "WARNING: a file that was read changed while this ran (another program?): " + string.Join(", ", Originals.Where(o => !(bool)o["unchanged"]).Select(o => o["file"])));
+                L(Originals.All(o => (bool)o["unchanged"]) ? global::CcsBackup.L10n.Msg.T("workbench.repair_report.every_file_that_was_read_was")
+                    : global::CcsBackup.L10n.Msg.T("workbench.repair_report.warning_a_file_that_was_read", "list", string.Join(", ", Originals.Where(o => !(bool)o["unchanged"]).Select(o => o["file"]))));
             }
             return t.ToString();
         }
@@ -120,7 +120,7 @@ namespace CcsBackup.Repair
                 Durable.WriteAtomic(b + ".json", Json.Write(ToJson())); Durable.WriteAtomic(b + ".txt", ToText());
                 return (b + ".json", b + ".txt");
             }
-            throw new IOException("too many reports with the same name in " + folder);
+            throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.repair_report.too_many_reports_with_the_same", "folder", folder));
         }
     }
 }

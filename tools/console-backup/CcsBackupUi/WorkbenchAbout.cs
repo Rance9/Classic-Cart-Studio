@@ -45,7 +45,7 @@ namespace CcsBackup.Ui
         }
 
         /// <summary>a notice in the Workbench's own look (one OK button), in place of a Windows message box</summary>
-        internal void Tell(string title, string body, Window owner = null) => Ask(title, body, new[] { "OK" }, 0, 0, owner);
+        internal void Tell(string title, string body, Window owner = null) => Ask(title, body, new[] { L10n.Msg.T("workbench.window_shared.ok") }, 0, 0, owner);
 
         /// <summary>a window owned by this one (or by owner), in the Workbench's look: its resources, its dark title bar, Escape closes it</summary>
         internal Window Owned(string title, double width, bool resizable, Window owner = null)
@@ -76,7 +76,7 @@ namespace CcsBackup.Ui
             sp.Children.Add(T(p.About, Ty.Text));
             if (p.RegionalNames != null && p.RegionalNames.Length > 0)
             {
-                sp.Children.Add(T("Its names", Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
+                sp.Children.Add(T(L10n.Msg.T("workbench.about.names"), Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
                 foreach (var (region, name) in p.RegionalNames)
                 {
                     var tb = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(0, 2, 0, 4) };
@@ -97,10 +97,10 @@ namespace CcsBackup.Ui
         StackPanel SessionInfo()
         {
             var sp = new StackPanel();
-            sp.Children.Add(T("The console in front of you", Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.about.console_front"), Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
             sp.Children.Add(T(ConsoleStatusText(out var earlier) + ".", Ty.Text));
             if (earlier != null) sp.Children.Add(T(earlier + ".", Ty.Small, false, true));
-            sp.Children.Add(T("Workbench identifies a console only in a console task's own session. Labels such as \"Console 73f23039\" are short names worked out from a console's own hardware ID: they keep backups of different consoles apart without showing the full ID.", Ty.Small, false, true, new Thickness(0, 4, 0, 0)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.about.workbench_identifies_console_only_console_tasks"), Ty.Small, false, true, new Thickness(0, 4, 0, 0)));
             return sp;
         }
 
@@ -121,19 +121,19 @@ namespace CcsBackup.Ui
         internal Window AboutWindow(Action<ConsoleProfile> onUse)
         {
             var entry = profile; var draft = entry;
-            var w = Owned("About This Console", 720, true); w.Height = Math.Min(760, Math.Max(520, ActualHeight - 60)); w.MinWidth = 520; w.MinHeight = 420;
+            var w = Owned(L10n.Msg.T("workbench.about.about_console"), 720, true); w.Height = Math.Min(760, Math.Max(520, ActualHeight - 60)); w.MinWidth = 520; w.MinHeight = 420;
             var root = new DockPanel { Margin = new Thickness(24, 18, 24, 16) };
             var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top);
-            head.Children.Add(T("About This Console", 20, true, false, new Thickness(0, 0, 0, 10)));
+            head.Children.Add(T(L10n.Msg.T("workbench.about.about_console"), 20, true, false, new Thickness(0, 0, 0, 10)));
             var pick = ConsoleChoiceList(entry);
             if (pick.SelectedIndex < 0) pick.SelectedIndex = 0;
-            AutomationProperties.SetName(pick, "Console to read about");
-            head.Children.Add(Field("Console to read about", pick, null, 640));
+            AutomationProperties.SetName(pick, L10n.Msg.T("workbench.about.console_read_about"));
+            head.Children.Add(Field(L10n.Msg.T("workbench.about.console_read_about"), pick, null, 640));
             var problem = new ContentControl(); head.Children.Add(problem);
-            var hint = T("Reading about another console here does not change the console Workbench works with. When you close this window, Workbench asks before it uses a different one.", Ty.Small, false, true, new Thickness(0, -4, 0, 8));
+            var hint = T(L10n.Msg.T("workbench.about.reading_about_another_console_here_does_not"), Ty.Small, false, true, new Thickness(0, -4, 0, 8));
             hint.Visibility = ConsoleProfile.Supported.Count > 1 ? Visibility.Visible : Visibility.Collapsed; head.Children.Add(hint);
             root.Children.Add(head);
-            var close = B("Close", "Btn.Primary", () => w.Close()); close.Margin = new Thickness(0, 10, 0, 0); close.IsCancel = false;
+            var close = B(L10n.Msg.T("workbench.window_shared.close"), "Btn.Primary", () => w.Close()); close.Margin = new Thickness(0, 10, 0, 0); close.IsCancel = false;
             var foot = new WrapPanel(); foot.Children.Add(close); DockPanel.SetDock(foot, Dock.Bottom); root.Children.Add(foot);
             var body = new ContentControl();
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = body, Focusable = false };
@@ -142,7 +142,7 @@ namespace CcsBackup.Ui
             {
                 var sp = new StackPanel(); sp.Children.Add(ConsoleInfo(draft));
                 if (draft == profile) sp.Children.Add(SessionInfo());
-                else sp.Children.Add(Note("Workbench works with " + profile.Name + " now. This page only shows " + draft.Name + ".", "info"));
+                else sp.Children.Add(Note(L10n.Msg.T("workbench.about.workbench_works_now_page_only_shows", "console_name", profile.Name, "name", draft.Name), "info"));
                 body.Content = Card(sp); sv.ScrollToTop();
             }
             pick.SelectionChanged += (s, e) => { if ((pick.SelectedItem as ComboBoxItem)?.Tag is ConsoleProfile p) { draft = p; problem.Content = null; Fill(); } };
@@ -186,27 +186,27 @@ namespace CcsBackup.Ui
         /// Help's choice and can still be changed, and three short buttons. done(button, console) runs when a button closes it.</summary>
         internal Window ChangeConsoleWindow(ConsoleProfile draft, Window owner, Action<int, ConsoleProfile> done)
         {
-            var dlg = Owned("Change console?", 560, false, owner);
+            var dlg = Owned(L10n.Msg.T("workbench.about.change_console"), 560, false, owner);
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 16) };
-            sp.Children.Add(T("Change console?", 17, true, false, new Thickness(0, 0, 0, 8)));
-            sp.Children.Add(T("You selected a different console in Help. Do you want to use that selection in Workbench?", 13.5, false, false, new Thickness(0, 0, 0, 14)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.about.change_console"), 17, true, false, new Thickness(0, 0, 0, 8)));
+            sp.Children.Add(T(L10n.Msg.T("workbench.about.selected_different_console_help_do_want_use"), 13.5, false, false, new Thickness(0, 0, 0, 14)));
             var g = new Grid { Margin = new Thickness(0, 0, 0, 16) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition());
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var curLabel = new TextBlock { Text = "Current console:", Style = Res<Style>("T.Muted"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 12) };
+            var curLabel = new TextBlock { Text = L10n.Msg.T("workbench.about.current_console"), Style = Res<Style>("T.Muted"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 12) };
             var cur = new TextBlock { Text = profile.Name, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
             SetNoTerms(cur, true); AutomationProperties.SetName(cur, profile.Name); AutomationProperties.SetLabeledBy(cur, curLabel);
             Grid.SetColumn(cur, 1); g.Children.Add(curLabel); g.Children.Add(cur);
-            var useLabel = new TextBlock { Text = "Use console:", Style = Res<Style>("T.Muted"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+            var useLabel = new TextBlock { Text = L10n.Msg.T("workbench.about.use_console"), Style = Res<Style>("T.Muted"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
             var list = ConsoleChoiceList(draft); list.MinWidth = 0; list.HorizontalAlignment = HorizontalAlignment.Stretch;
-            AutomationProperties.SetName(list, "Use console"); AutomationProperties.SetLabeledBy(list, useLabel);
+            AutomationProperties.SetName(list, L10n.Msg.T("workbench.about.use_console_2")); AutomationProperties.SetLabeledBy(list, useLabel);
             Grid.SetRow(useLabel, 1); Grid.SetRow(list, 1); Grid.SetColumn(list, 1); g.Children.Add(useLabel); g.Children.Add(list);
             sp.Children.Add(g);
             ConsoleProfile Chosen() => (list.SelectedItem as ComboBoxItem)?.Tag as ConsoleProfile ?? draft;
             var row = new WrapPanel();
-            var use = B("Use Selection", "Btn.Primary", () => { done(ChangeUse, Chosen()); dlg.Close(); }); use.IsDefault = true;
-            var keep = B("Keep Current", "Btn", () => { done(ChangeKeep, Chosen()); dlg.Close(); });
-            var back = B("Back to Help", "Btn.Ghost", () => { done(ChangeBack, Chosen()); dlg.Close(); });
+            var use = B(L10n.Msg.T("workbench.about.use_selection"), "Btn.Primary", () => { done(ChangeUse, Chosen()); dlg.Close(); }); use.IsDefault = true;
+            var keep = B(L10n.Msg.T("workbench.about.keep_current"), "Btn", () => { done(ChangeKeep, Chosen()); dlg.Close(); });
+            var back = B(L10n.Msg.T("workbench.about.back_help"), "Btn.Ghost", () => { done(ChangeBack, Chosen()); dlg.Close(); });
             row.Children.Add(use); row.Children.Add(keep); row.Children.Add(back);
             sp.Children.Add(row);
             dlg.Content = sp;
@@ -218,7 +218,7 @@ namespace CcsBackup.Ui
         bool selectingProfile;
         /// <summary>why the window's console family cannot change now (null: it can): never while a console task or session is open</summary>
         string ProfileBlocked() => worker != null && worker.Running
-            ? "A console task or session is open, so the console Workbench works with cannot change now. Finish or cancel it first; you can keep reading here." : null;
+            ? L10n.Msg.T("workbench.about.console_task_session_open_console_workbench") : null;
 
         /// <summary>the main console choice and About This Console's Use both come here: refused while a console task or session is open, or
         /// when the open page's unsaved changes are kept (the page's own question); then the family changes once, both choices show it, the
@@ -230,13 +230,13 @@ namespace CcsBackup.Ui
             if (p == null || p == profile) return true;
             refused = ProfileBlocked();
             if (refused != null) return false;
-            if (!LeaveOk()) { refused = "The open page's changes were kept, so Workbench still works with " + profile.Name + "."; return false; }
+            if (!LeaveOk()) { refused = L10n.Msg.T("workbench.about.open_pages_changes_kept_workbench_still_works", "console_name", profile.Name); return false; }
             leaveCheck = null;
             profile = p; settings.ConsoleProfile = p.Id;
             ShowProfileInStrip();
             PrefsChanged();
             Go(section);
-            UpdateStatus("Workbench now works with " + p.Name + ".");
+            UpdateStatus(L10n.Msg.T("workbench.about.workbench_now_works", "name", p.Name));
             return true;
         }
 

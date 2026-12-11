@@ -21,10 +21,10 @@ namespace CcsWorker.App
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--package" && i + 1 < args.Length && package == null) { package = args[++i]; continue; }
-                Console.Error.WriteLine("usage: ccs-console-worker [--package FOLDER]");
+                Console.Error.WriteLine(global::CcsBackup.L10n.Msg.T("workbench.ccs_console_worker_program.usage_ccs_console_worker_package_folder"));
                 return 2;
             }
-            if (package != null && !Directory.Exists(package)) { Console.Error.WriteLine("ccs-console-worker: the package folder does not exist"); return 2; }
+            if (package != null && !Directory.Exists(package)) { Console.Error.WriteLine(global::CcsBackup.L10n.Msg.T("workbench.ccs_console_worker_program.ccs_console_worker_the_package_folder")); return 2; }
             return new WorkerServer(Console.OpenStandardInput(), Console.OpenStandardOutput(), package).Run();
         }
 

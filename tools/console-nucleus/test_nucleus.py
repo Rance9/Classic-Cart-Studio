@@ -1039,8 +1039,11 @@ def keys(*lines): sh("printf '%s\\n' " + " ".join("'" + (l or "-") + "'" for l i
 def trace() -> list[dict]:
     out = sh("cat '@R@/newroot/tmp/ccs/logs/chooser.txt' 2>/dev/null")
     return [json.loads(l) for l in out.splitlines() if l.startswith("{")]
-def keys_tok(*steps, start=1000, gap=250):
-    """controller steps (button names) as feeder tokens: the first after the controllers' settling, each pressed then let go"""
+def keys_tok(*steps, start=2500, gap=250):
+    """controller steps (button names) as feeder tokens: the first after the controllers' settling, each pressed then let go.
+    The chooser ignores what arrives before it has read its controller once after the settling (400 ms); under a slow qemu-arm that
+    first read can come later than a second after the open, so the first press waits 2.5 seconds (a press lost there would leave a
+    chooser without a countdown waiting until the run's time limit)"""
     t, out = start, []
     for b in steps: out += [f"{t}:{b}:p", f"{t + 60}:{b}:r"]; t += gap
     return " ".join(out)

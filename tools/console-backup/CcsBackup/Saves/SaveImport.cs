@@ -70,36 +70,36 @@ namespace CcsBackup.Saves
         public static (string status, string code, string text) Decide(byte[] current, DateTime? currentModifiedUtc, SaveFile incoming, SaveConversion conversion = null)
         {
             if (incoming?.Bytes == null || incoming.Name == null || !NameRe.IsMatch(incoming.Name) || incoming.Name.Contains(".."))
-                return ("refused", "damaged", "The save to import has no usable name or contents. Nothing was changed.");
-            if (incoming.Bytes.LongLength > MaxSave) return ("refused", "too-large", "The file is larger than any battery save. Nothing was changed.");
-            if (StockSave.IsSuspendPointPath(incoming.Name)) return ("refused", "not-a-battery-save", "Suspend points and saved states are not battery saves and are not imported here. Nothing was changed.");
+                return ("refused", "damaged", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_to_import_has_no_usable"));
+            if (incoming.Bytes.LongLength > MaxSave) return ("refused", "too-large", global::CcsBackup.L10n.Msg.T("workbench.save_import.file_is_larger_than_any_battery"));
+            if (StockSave.IsSuspendPointPath(incoming.Name)) return ("refused", "not-a-battery-save", global::CcsBackup.L10n.Msg.T("workbench.save_import.suspend_points_and_saved_states_are"));
             if (conversion != null)
             {
-                if (!conversion.Ok) return ("refused", "not-converted", "The save was not converted, so there is nothing to import. Nothing was changed.");
-                if (conversion.Trial) return ("refused", "trial", "This is a comparison copy that is not confirmed by play on a real console. It can be exported, but it is not put into your saves. Nothing was changed.");
-                if (!conversion.Importable) return ("refused", "not-importable", "This conversion cannot be imported. Nothing was changed.");
-                if (!conversion.Output.SequenceEqual(incoming.Bytes)) return ("refused", "not-the-conversion", "The file to import is not the converted save that was shown. Nothing was changed.");
+                if (!conversion.Ok) return ("refused", "not-converted", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_was_not_converted_so_there"));
+                if (conversion.Trial) return ("refused", "trial", L10n.Msg.T("workbench.saves.import_refused_comparison"));
+                if (!conversion.Importable) return ("refused", "not-importable", global::CcsBackup.L10n.Msg.T("workbench.save_import.this_conversion_cannot_be_imported_nothing"));
+                if (!conversion.Output.SequenceEqual(incoming.Bytes)) return ("refused", "not-the-conversion", global::CcsBackup.L10n.Msg.T("workbench.save_import.file_to_import_is_not_the"));
             }
             if (IsBattery(incoming.Name) && incoming.Bytes.Length >= StateMagic.Length && incoming.Bytes.Take(StateMagic.Length).SequenceEqual(StateMagic))
-                return ("refused", "state-as-battery", "This is a saved state, not a battery save. Nothing was changed.");
-            if (current == null) return ("add", "add", "There is no save here yet: the imported save is added.");
-            if (current.SequenceEqual(incoming.Bytes)) return ("same", "same", "The same save is already here. Nothing needs to change.");
+                return ("refused", "state-as-battery", global::CcsBackup.L10n.Msg.T("workbench.save_import.this_is_a_saved_state_not"));
+            if (current == null) return ("add", "add", global::CcsBackup.L10n.Msg.T("workbench.save_import.there_is_no_save_here_yet"));
+            if (current.SequenceEqual(incoming.Bytes)) return ("same", "same", global::CcsBackup.L10n.Msg.T("workbench.save_import.same_save_is_already_here_nothing"));
             if (IsBattery(incoming.Name) && current.LongLength != incoming.Bytes.LongLength)
-                return ("refused", "different-size", "The save here has a different size, so it belongs to another version of the game or another format. It was not replaced. Nothing was changed.");
+                return ("refused", "different-size", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_has_a_different_size"));
             if (currentModifiedUtc == null || incoming.ModifiedUtc == null)
-                return ("undated", "undated", "A different save is already here, and which one is newer cannot be told. It is kept unless you choose to replace it; it would be kept first.");
+                return ("undated", "undated", global::CcsBackup.L10n.Msg.T("workbench.save_import.different_save_is_already_here_and"));
             var c = SaveSource.Utc(currentModifiedUtc.Value); var i = SaveSource.Utc(incoming.ModifiedUtc.Value);
-            if (c > i) return ("newer-here", "newer-here", "The save here (" + SaveSource.Iso(c) + ") is newer than the one being imported (" + SaveSource.Iso(i) + "). It is kept unless you choose to replace the newer save; it would be kept first.");
-            if (c < i) return ("older-here", "older-here", "A different, older save is here (" + SaveSource.Iso(c) + "). It is kept unless you choose to replace it; it would be kept first.");
-            return ("undated", "same-time", "A different save with the same date is already here, so which one is newer cannot be told. It is kept unless you choose to replace it; it would be kept first.");
+            if (c > i) return ("newer-here", "newer-here", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_is_newer_than_the", "iso", SaveSource.Iso(c), "iso_2", SaveSource.Iso(i)));
+            if (c < i) return ("older-here", "older-here", global::CcsBackup.L10n.Msg.T("workbench.save_import.different_older_save_is_here_it", "iso", SaveSource.Iso(c)));
+            return ("undated", "same-time", global::CcsBackup.L10n.Msg.T("workbench.save_import.different_save_with_the_same_date"));
         }
 
         static (bool exists, byte[] bytes, DateTime? mtime) ReadCurrent(string target)
         {
-            if (Directory.Exists(target)) throw new IOException("a folder has the save's name");
+            if (Directory.Exists(target)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.save_import.folder_has_the_save_s_name"));
             if (!File.Exists(target)) return (false, null, null);
             var fi = new FileInfo(target);
-            if (fi.Length > MaxSave) throw new IOException("the save here is larger than any battery save");
+            if (fi.Length > MaxSave) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_is_larger_than_any"));
             return (true, File.ReadAllBytes(target), fi.LastWriteTimeUtc);
         }
 
@@ -111,12 +111,12 @@ namespace CcsBackup.Saves
             {
                 p.Target = Path.Combine(folder, incoming.Name);
                 try { cur = ReadCurrent(p.Target); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { p.Status = "refused"; p.Code = "unreadable"; p.Text = "The save here could not be read (" + ex.Message + "), so nothing was changed."; return p; }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { p.Status = "refused"; p.Code = "unreadable"; p.Text = global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_could_not_be_read", "error", ex.Message); return p; }
             }
             p.CurrentExists = cur.exists;
             if (cur.exists) { p.CurrentSha256 = Sha(cur.bytes); p.CurrentBytes = cur.bytes.LongLength; p.CurrentModifiedUtc = cur.mtime; }
             var (st, code, text) = Decide(cur.bytes, cur.mtime, incoming, conversion);
-            if (folder == null && st != "refused") { st = "refused"; code = "damaged"; text = "No save folder was given. Nothing was changed."; }
+            if (folder == null && st != "refused") { st = "refused"; code = "damaged"; text = global::CcsBackup.L10n.Msg.T("workbench.save_import.no_save_folder_was_given_nothing"); }
             p.Status = st; p.Code = code; p.Text = text;
             p.Choices = st == "add" ? new[] { Add } : st == "older-here" ? new[] { Replace, ReplaceNewer } : st == "newer-here" || st == "undated" ? new[] { ReplaceNewer } : new string[0];
             return p;
@@ -127,22 +127,22 @@ namespace CcsBackup.Saves
         /// <summary>carries out a plan with the person's choice (null: the default, which adds to an empty place and otherwise keeps)</summary>
         public static ImportOutcome Apply(ImportPlan plan, string choice = null)
         {
-            if (plan == null || plan.Status == "refused" || plan.Target == null) return Out("refused", plan?.Text ?? "Nothing was changed.");
+            if (plan == null || plan.Status == "refused" || plan.Target == null) return Out("refused", plan?.Text ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3"));
             if (plan.Status == "same") return Out("same", plan.Text, true);
             choice = choice ?? (plan.Status == "add" ? Add : Keep);
-            if (choice == Keep) return Out("kept", plan.Status == "add" ? "Nothing was imported." : "The save here was kept. Nothing was changed.", true);
+            if (choice == Keep) return Out("kept", plan.Status == "add" ? global::CcsBackup.L10n.Msg.T("workbench.save_import.nothing_was_imported") : global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_was_kept_nothing_was"), true);
             if (!plan.Choices.Contains(choice))
-                return Out("refused", plan.Status == "newer-here" || plan.Status == "undated" ? "The save here may be newer than the one being imported: only Replace Newer Save replaces it. Nothing was changed." : "That choice does not apply to this save. Nothing was changed.");
+                return Out("refused", plan.Status == "newer-here" || plan.Status == "undated" ? global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_may_be_newer_than") : global::CcsBackup.L10n.Msg.T("workbench.save_import.that_choice_does_not_apply_to"));
             // the folder read again: it must be exactly as planned
             (bool exists, byte[] bytes, DateTime? mtime) now;
             try { now = ReadCurrent(plan.Target); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Out("refused", "The save here could not be read again (" + ex.Message + "). Nothing was changed."); }
-            if (now.exists != plan.CurrentExists || (now.exists && Sha(now.bytes) != plan.CurrentSha256)) return Out("refused", "The save here changed since this import was planned. Look at it again. Nothing was changed.");
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Out("refused", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_could_not_be_read_again_nothing", "error", ex.Message)); }
+            if (now.exists != plan.CurrentExists || (now.exists && Sha(now.bytes) != plan.CurrentSha256)) return Out("refused", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_changed_since_this_import"));
             var data = plan.Incoming.Bytes; string keptPath = null, recordPath = null;
             if (now.exists)
             {
                 try { (keptPath, recordPath) = KeepFirst(plan, now.bytes, now.mtime, choice); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Out("refused", "The save here could not be kept first (" + ex.Message + "), so it was not replaced. Nothing was changed."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Out("refused", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_here_could_not_be_kept", "error", ex.Message)); }
             }
             try
             {
@@ -157,14 +157,14 @@ namespace CcsBackup.Saves
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                return new ImportOutcome { State = "failed", KeptPath = keptPath, RecordPath = recordPath, Text = "The imported save could not be written (" + ex.Message + "). The save here is unchanged" + (keptPath != null ? "; its copy is also kept in " + Path.GetFileName(Path.GetDirectoryName(keptPath)) + "." : ".") };
+                return new ImportOutcome { State = "failed", KeptPath = keptPath, RecordPath = recordPath, Text = global::CcsBackup.L10n.Msg.T("workbench.save_import.imported_save_could_not_be_written", "kept_path", (keptPath != null ? "yes" : "no"), "error", ex.Message, "file", (keptPath != null) ? (object)(Path.GetFileName(Path.GetDirectoryName(keptPath))) : null) };
             }
             var back = File.ReadAllBytes(plan.Target);
-            if (!back.SequenceEqual(data)) return new ImportOutcome { State = "check-failed", KeptPath = keptPath, RecordPath = recordPath, Changed = true, Text = "The imported save did not read back correctly." + (keptPath != null ? " The save that was here is kept in " + Path.GetFileName(Path.GetDirectoryName(keptPath)) + "." : "") };
+            if (!back.SequenceEqual(data)) return new ImportOutcome { State = "check-failed", KeptPath = keptPath, RecordPath = recordPath, Changed = true, Text = global::CcsBackup.L10n.Msg.T("workbench.save_import.imported_save_did_not_read_back", "kept_path", (keptPath != null ? "yes" : "no"), "file", (keptPath != null) ? (object)(Path.GetFileName(Path.GetDirectoryName(keptPath))) : null) };
             return new ImportOutcome
             {
                 Ok = true, Changed = true, State = now.exists ? "replaced" : "added", KeptPath = keptPath, RecordPath = recordPath, WrittenSha256 = Sha(back),
-                Text = now.exists ? "Imported. The save that was here is kept in " + Path.GetFileName(Path.GetDirectoryName(keptPath)) + " with its name and date." : "Imported.",
+                Text = now.exists ? global::CcsBackup.L10n.Msg.T("workbench.save_import.imported_the_save_that_was_here", "file", Path.GetFileName(Path.GetDirectoryName(keptPath))) : global::CcsBackup.L10n.Msg.T("workbench.save_import.imported"),
             };
         }
 
@@ -177,17 +177,17 @@ namespace CcsBackup.Saves
                 var d = Path.Combine(plan.Folder, "replaced-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
                 if (!Directory.Exists(d) && !File.Exists(d)) { Directory.CreateDirectory(d); dir = d; }
             }
-            if (dir == null) throw new IOException("no free place to keep the save");
+            if (dir == null) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.save_import.no_free_place_to_keep_the"));
             var kept = Path.Combine(dir, plan.Name);
             using (var f = Durable.CreateNew(kept)) { f.Write(bytes, 0, bytes.Length); Durable.Flush(f); }
-            if (!File.ReadAllBytes(kept).SequenceEqual(bytes)) throw new IOException("the kept copy did not read back the same");
+            if (!File.ReadAllBytes(kept).SequenceEqual(bytes)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.save_import.kept_copy_did_not_read_back"));
             if (mtime.HasValue) File.SetLastWriteTimeUtc(kept, mtime.Value);
             var rec = new JObj
             {
                 { "schema", RecordSchema }, { "name", plan.Name }, { "replaced_utc", SaveSource.Iso(DateTime.UtcNow) }, { "choice", choice },
                 { "original", new JObj { { "bytes", bytes.LongLength }, { "sha256", Sha(bytes) }, { "modified_utc", SaveSource.Iso(mtime) } } },
                 { "replaced_by", new JObj { { "bytes", plan.Incoming.Bytes.LongLength }, { "sha256", plan.IncomingSha256 }, { "modified_utc", SaveSource.Iso(plan.Incoming.ModifiedUtc) }, { "origin", plan.Incoming.Origin } } },
-                { "note", "The save that was here before an import, kept exactly. To put it back, import it the same way; the save it replaces is kept in turn." },
+                { "note", global::CcsBackup.L10n.Msg.T("workbench.save_import.save_that_was_here_before_an") },
             };
             var rp = Path.Combine(dir, RecordName); var rb = Json.Bytes(rec);
             using (var f = Durable.CreateNew(rp)) { f.Write(rb, 0, rb.Length); Durable.Flush(f); }
@@ -224,7 +224,7 @@ namespace CcsBackup.Saves
         public static SaveFile Recover(ReplacedSave r)
         {
             if (r == null || !r.Intact) return null;
-            return new SaveFile { Name = r.Name, Bytes = File.ReadAllBytes(r.KeptPath), ModifiedUtc = r.OriginalModifiedUtc, Origin = "the save kept on " + SaveSource.Iso(r.ReplacedUtc) };
+            return new SaveFile { Name = r.Name, Bytes = File.ReadAllBytes(r.KeptPath), ModifiedUtc = r.OriginalModifiedUtc, Origin = global::CcsBackup.L10n.Msg.T("workbench.save_import.save_kept_on", "iso", SaveSource.Iso(r.ReplacedUtc)) };
         }
     }
 }

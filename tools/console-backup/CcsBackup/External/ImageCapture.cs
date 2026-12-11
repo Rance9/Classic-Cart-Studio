@@ -35,12 +35,12 @@ namespace CcsBackup.External
             int k = (int)(pos / regionSize); long within = pos % regionSize;
             int n = (int)Math.Min(c, Math.Min(regionSize - within, len - pos));
             s.Position = dataAt[k] + within; int got = 0;
-            while (got < n) { int r = s.Read(b, o + got, n - got); if (r <= 0) throw new EndOfStreamException("the backup file ended inside a region"); got += r; }
+            while (got < n) { int r = s.Read(b, o + got, n - got); if (r <= 0) throw new EndOfStreamException(global::CcsBackup.L10n.Msg.T("workbench.image_capture.backup_file_ended_inside_a_region")); got += r; }
             pos += n; return n;
         }
         public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
         public override long Length => len;
-        public override long Position { get => pos; set { if (value < 0 || value > len) throw new IOException("outside the drive image"); pos = value; } }
+        public override long Position { get => pos; set { if (value < 0 || value > len) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.image_capture.outside_the_drive_image")); pos = value; } }
         public override long Seek(long o, SeekOrigin origin) { Position = origin == SeekOrigin.Begin ? o : origin == SeekOrigin.Current ? pos + o : len + o; return pos; }
         public override void Flush() { }
         public override void SetLength(long v) => throw new NotSupportedException();
@@ -56,10 +56,10 @@ namespace CcsBackup.External
             using (var f = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan))
             {
                 len = f.Length; t0 = File.GetLastWriteTimeUtc(imagePath); R = ExternalFormat.RegionSizeFor(len);
-                regions = Regions(w, src, f, true, len, R, opt, c, "Copying the drive image...", "the drive image became shorter while it was read");
+                regions = Regions(w, src, f, true, len, R, opt, c, global::CcsBackup.L10n.Msg.T("workbench.image_capture.copying_the_drive_image"), global::CcsBackup.L10n.Msg.T("workbench.image_capture.drive_image_became_shorter_while_it"));
             }
             var fi = new FileInfo(imagePath);
-            if (fi.Length != len || fi.LastWriteTimeUtc != t0) { clean = false; c.Problems.Add("the drive image file changed while it was read"); summary.Set("changed", "The drive image file changed while it was read, so this copy may mix two states of it."); }
+            if (fi.Length != len || fi.LastWriteTimeUtc != t0) { clean = false; c.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.image_capture.drive_image_file_changed_while_it")); summary.Set("changed", global::CcsBackup.L10n.Msg.T("workbench.image_capture.drive_image_file_changed_while_it_was_read")); }
             c.Bytes += len;
             Index(w, src, len, R, regions, opt, c, summary);
             return clean;
@@ -71,22 +71,22 @@ namespace CcsBackup.External
         {
             bool clean = true; long len = session.Identity.Bytes, R = ExternalFormat.RegionSizeFor(len); List<ZipEntryInfo> regions;
             var reader = RawDiskClient.StartReading(session, opt.Cancelled);
-            regions = Regions(w, src, reader, false, len, R, opt, c, "Copying the drive...", "the drive's data ended early");
+            regions = Regions(w, src, reader, false, len, R, opt, c, global::CcsBackup.L10n.Msg.T("workbench.image_capture.copying_the_drive"), global::CcsBackup.L10n.Msg.T("workbench.image_capture.drive_s_data_ended_early"));
             var res = reader.Finish();
-            if (reader.Regions.Count != regions.Count) throw new IOException("the administrator step sent " + reader.Regions.Count + " region checksums for " + regions.Count + " regions");
+            if (reader.Regions.Count != regions.Count) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.image_capture.administrator_step_sent_region_checksums_for", "regions_count", reader.Regions.Count.ToString(), "regions_count_2", regions.Count.ToString()));
             for (int i = 0; i < regions.Count; i++)
             {
                 var name = ExternalFormat.Region(src, i + 1);
                 if (reader.Regions[i].k != i + 1 || !w.Expected.TryGetValue(name, out var mine) || mine != reader.Regions[i].sha256)
-                    throw new IOException("region " + (i + 1) + " as stored does not match what the administrator step read from the drive");
+                    throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.image_capture.region_as_stored_does_not_match", "region", (i + 1).ToString()));
             }
             if (!session.Consistent || res?.B("consistent") != true)
             {
                 clean = false;
-                c.Problems.Add("another program had the drive open, so Windows did not let Workbench keep other programs from writing to it while it was read" + (session.NotLocked.Count > 0 ? " (" + string.Join("; ", session.NotLocked) + ")" : ""));
-                summary.Set("changed", "Another program had the drive open while it was read, so if that program wrote to it meanwhile, this copy may mix two states of it.");
+                c.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.image_capture.another_program_had_the_drive_open", "not_locked", (session.NotLocked.Count > 0 ? "yes" : "no"), "list", (session.NotLocked.Count > 0) ? (object)(string.Join("; ", session.NotLocked)) : null));
+                summary.Set("changed", global::CcsBackup.L10n.Msg.T("workbench.image_capture.another_program_had_the_drive_open_while_it"));
             }
-            summary.Set("read_by", "Workbench's administrator step, with the drive's volumes " + (clean ? "locked" : "not all locked") + " while it was read");
+            summary.Set("read_by", global::CcsBackup.L10n.Msg.T("workbench.image_capture.workbench_s_administrator_step_with_the", "clean", (clean ? "yes" : "no")));
             c.Bytes += len;
             Index(w, src, len, R, regions, opt, c, summary);
             return clean;
@@ -159,7 +159,7 @@ namespace CcsBackup.External
                         {
                             var fs = new Ext4Reader(new SubStream(view, p.Offset, p.Length)); if (p.Label == null && !string.IsNullOrEmpty(fs.VolumeName)) p.Label = fs.VolumeName;
                             // never replayed here: the image is read exactly as it was stored
-                            if (fs.Condition == "needs-recovery") journal[p.Number] = "Its journal records a change that was not finished when the drive was copied; its files are listed exactly as the image holds them, without finishing that change.";
+                            if (fs.Condition == "needs-recovery") journal[p.Number] = global::CcsBackup.L10n.Msg.T("workbench.image_capture.its_journal_records_a_change_that");
                             foreach (var e in fs.List())
                             {
                                 if (opt.Cancelled()) throw new OperationCanceledException();
@@ -167,9 +167,9 @@ namespace CcsBackup.External
                                 var j = new JObj { { "partition", (long)p.Number }, { "type", type }, { "path", e.Path }, { "mode", (long)e.Mode }, { "uid", (long)e.Uid }, { "gid", (long)e.Gid }, { "mtime", e.Mtime }, { "links", (long)e.Links }, { "inode", (long)e.Inode } };
                                 if (e.Type == 'l') j.Set("link_target", e.LinkTarget);
                                 if (e.Type == 'd') { folders++; Add(j, 0); continue; }
-                                if (e.Type != 'f') { j.Set("note", "a special file (" + e.Type + "): listed, not copied"); Add(j, 0); continue; }
+                                if (e.Type != 'f') { j.Set("note", global::CcsBackup.L10n.Msg.T("workbench.image_capture.special_file_listed_not_copied", "type", e.Type)); Add(j, 0); continue; }
                                 j.Set("size", e.Size);
-                                if (e.Unreadable) { j.Set("problem", e.Note ?? "it cannot be read on the PC"); unreadable++; Add(j, 0); continue; }
+                                if (e.Unreadable) { j.Set("problem", e.Note ?? global::CcsBackup.L10n.Msg.T("workbench.image_capture.it_cannot_be_read_on_the")); unreadable++; Add(j, 0); continue; }
                                 try
                                 {
                                     var blocks = fs.Blocks(fs.Inode(e.Inode)); var ext = new List<(long off, long len)>(); long left = e.Size;
@@ -189,7 +189,7 @@ namespace CcsBackup.External
                         }
                     }
                     catch (Exception ex) when (ex is FatException || ex is Ext4Exception || ex is IOException)
-                    { notes[p.Number] = "Its files could not be listed: " + ex.Message + ". The partition is kept exactly in the image."; }
+                    { notes[p.Number] = global::CcsBackup.L10n.Msg.T("workbench.image_capture.its_files_could_not_be_listed", "error", ex.Message); }
                 }
                 Flush(true);
                 var lj = layout.ToJson();
@@ -197,7 +197,7 @@ namespace CcsBackup.External
                 w.AddJson(ExternalFormat.Layout(src), new JObj { { "schema", "ccs-storage-layout/1" }, { "source", src }, { "bytes", len }, { "region_size", R }, { "regions", (long)regions.Count }, { "index_chunks", (long)idxNo }, { "layout", lj } }, opt.Cancelled);
                 w.MaybeMap();
                 summary.Set("files", files); summary.Set("folders", folders); summary.Set("unreadable_files", unreadable); summary.Set("region_size", R); summary.Set("regions", (long)regions.Count);
-                summary.Set("layout", layout.Scheme); summary.Set("partitions", layout.Parts.Select(p => (object)(p.Number + ": " + p.FileSystem + (p.Label != null ? " \"" + p.Label + "\"" : "") + ", " + Units.Gb(p.Length) + (p.Browsable && !notes.ContainsKey(p.Number) ? "" : " (raw only: " + (notes.TryGetValue(p.Number, out var nn) ? nn : p.NotBrowsable) + ")"))).ToList());
+                summary.Set("layout", layout.Scheme); summary.Set("partitions", layout.Parts.Select(p => (object)(global::CcsBackup.L10n.Msg.T("workbench.image_capture.raw_only", "form", (p.Label != null ? "yes" : "no") + "_" + (p.Browsable && !notes.ContainsKey(p.Number) ? "yes" : "no"), "number", p.Number.ToString(), "file_system", p.FileSystem, "label", (p.Label != null) ? (object)(p.Label) : null, "size", Units.Gb(p.Length), "try_get_value", !(p.Browsable && !notes.ContainsKey(p.Number)) ? (object)(notes.TryGetValue(p.Number, out var nn) ? nn : p.NotBrowsable) : null))).ToList());
                 c.Files += files; c.Folders += folders;
             }
         }

@@ -12,6 +12,10 @@ with all markup removed and whitespace collapsed; --check fails unless all three
 from __future__ import annotations
 import hashlib, html, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # the one message source: the Help chapter's own words (the terms stay English)
+def _tags(text: str, tags: list[str]) -> str:
+    """a message's indexed links <a1>…</a1> become the chapter's own links (their attributes stay here)"""
+    return re.sub(r"<a(\d+)>(.*?)</a\1>", lambda m: tags[int(m.group(1)) - 1] + m.group(2) + "</a>", text)
 SRC = os.path.join(REPO, "tools", "publish", "assets", "legal", "INSTALLATION-TERMS.md")
 TXT = os.path.join(REPO, "tools", "publish", "assets", "legal", "INSTALLATION-TERMS.txt")
 MAN = os.path.join(REPO, "tools", "publish", "assets", "legal", "terms-manifest.json")
@@ -64,22 +68,23 @@ def blocks(md: str):
 def make_txt(md: str) -> bytes:
     return ("﻿" + "\n\n".join(md_plain(t) for _, t in blocks(md)) + "\n").encode("utf-8")
 
-def make_html(md: str) -> str:
+def make_html(md: str, T=None) -> str:
+    """the Help chapter: the binding English terms in their own block, the chapter's own words (heading, introduction, licenses line,
+    buttons) from T(key, **values) (default: the contract's English; tools/l10n/docs.py gives a language's approved words)"""
     parts = []
     for kind, t in blocks(md):
         if kind == "title": parts.append(f"<p class=\"lt\"><b>{md_html(t)}</b></p>")
         elif kind == "heading": parts.append(f"<h4>{md_html(t)}</h4>")
         else: parts.append(f"<p>{md_html(t)}</p>")
     doc = "\n".join(parts)
-    return (f'{BEGIN}\n<section data-ch="terms"><h3>Installation Terms (EULA) <span>· version {VERSION}</span></h3>\n'
-            '<p class="gintro">These are the terms the Windows installer shows before it installs anything. Reading them here is not agreeing to them, '
-            'and neither the website nor the Studio asks you to agree again. The Windows app keeps a copy in its program folder, in <b>legal\\INSTALLATION-TERMS.txt</b>, '
-            'beside the GNU General Public License and the third-party notices.</p>\n'
+    T = T or (lambda key, **a: l10n.T("site.legal_terms." + key, **a))
+    links = ['<a href="#" data-guide="credits">', '<a href="https://github.com/Rance9/Classic-Cart-Studio/blob/main/LICENSE" rel="noopener">',
+             '<a href="https://github.com/Rance9/Classic-Cart-Studio/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener">']
+    return (f'{BEGIN}\n<section data-ch="terms"><h3>{T("heading", version=VERSION)}</h3>\n'
+            f'<p class="gintro">{T("intro", path="legal" + chr(92) + "INSTALLATION-TERMS.txt")}</p>\n'
             f'<div class="terms-doc" data-doc="{DOC_ID}" data-version="{VERSION}">\n{doc}\n</div>\n'
-            '<p>Open-source licenses: <a href="#" data-guide="credits">Credits</a> lists every component and its license; the full texts are '
-            '<a href="https://github.com/Rance9/Classic-Cart-Studio/blob/main/LICENSE" rel="noopener">LICENSE</a> and '
-            '<a href="https://github.com/Rance9/Classic-Cart-Studio/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener">THIRD_PARTY_NOTICES.md</a>.</p>\n'
-            '<div class="gft"><button class="btn sm" data-prev="legal">← Legal, Privacy &amp; Disclaimers</button><span class="sp"></span><button class="btn sm" data-next="credits">Next: Credits →</button></div>\n'
+            f'<p>{_tags(T("licenses"), links)}</p>\n'
+            f'<div class="gft"><button class="btn sm" data-prev="legal">{html.escape(T("previous"), quote=False)}</button><span class="sp"></span><button class="btn sm" data-next="credits">{html.escape(T("next"), quote=False)}</button></div>\n'
             f'</section>\n{END}')
 
 def html_doc_text(fragment: str) -> str:
