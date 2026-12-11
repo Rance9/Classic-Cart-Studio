@@ -279,4 +279,33 @@ class F_Development(Base):
         self.assertEqual([x["id"] for x in g], [e["id"] for e in exp]); self.assertEqual([x["title"] for x in g], [e["title"] for e in exp]); self.assertEqual([x["version_label"] for x in g], [e["version_label"] for e in exp])
         if EVIDENCE: _jsave({"configuration": "F: development full catalog (773)", "files": len(m["files"]), "sizes": m["sizes"]}, os.path.join(EVIDENCE, "sizes-development-full.json"))
 
+class G_SharedPages(Base):
+    """Japanese in a package's text: a character only the CJK face draws goes into the shared tier pages (font/pages, named by pack.json
+    "pages"; pages.py), never into each role atlas; every role atlas is byte for byte the one the same package without it gets"""
+    def built(self, name, mode="deployment"):
+        ids = [ZELDA] + added_ids(2); man, home = studio_config(ids, folders=[{"id": "f:one", "name": name, "parent": None, "order": ids[:2]}])
+        r = P.build(man, home, mode=mode, root=self.root, progress=lambda *a: None); self.assertTrue(r["ok"], r.get("error") or r.get("problems"))
+        d = os.path.join(self.root, {"deployment": "current", "play": "play"}[mode])   # (the play package: validated by the build itself)
+        m = self.assertPackageIntegrity(os.path.basename(d)) if mode == "deployment" else self.manifest(os.path.basename(d))
+        return d, m, tree(d), _jload(os.path.join(d, "pack.json"))
+    def test_japanese_goes_to_the_shared_pages(self):
+        from native_home import pages as PG
+        _, m0, t0, pk0 = self.built("Adventures")   # every letter of this name is already in the HOME's own text
+        self.assertNotIn("pages", pk0); self.assertNotIn("pages", m0["sizes"]); self.assertFalse([p for p in t0 if p.startswith("font/pages/")], "no CJK text: no pages")
+        ja = "ゼルダの伝説"; d, m, t, pk = self.built(ja)
+        self.assertEqual(pk["pages"], "font/pages")
+        roles = lambda tr: {p: h for p, h in tr.items() if p.startswith("font/") and not p.startswith("font/pages/")}
+        self.assertEqual(roles(t), roles(t0), "every role atlas is byte for byte the one without the Japanese name")
+        idx = PG.read_index(os.path.join(d, "font", "pages", "pages.idx")); cps = {chr(c) for c in idx["cps"]}
+        self.assertLessEqual(set(ja), cps); self.assertEqual([(x["px"], x["scale"]) for x in idx["tiers"]], [(t_, 1) for t_ in PG.TIERS], "a console package: the 1x tiers")
+        for f in pk["fonts"].values(): self.assertFalse(set(ja) & P._atlas_chars(os.path.join(d, *f["file"].split("/"))), f["file"])
+        pf = {p: f for p, f in ((f["path"], f) for f in m["files"]) if p.startswith("font/pages/")}
+        self.assertTrue(all(f["size"] <= PG.PAGE_LIMIT for p, f in pf.items() if p.endswith(".ccsf")))
+        self.assertLessEqual({"font/pages/OFL-NotoSansCJK.txt", "font/pages/COPYRIGHT-NotoSansCJK.txt", "font/pages/pages.idx"}, set(pf), "the license files travel with the pages")
+        self.assertIn("licenses/OFL-NotoSansCJK.txt", t)
+        s = m["sizes"]["pages"]; self.assertEqual((s["dir"], s["files"], s["bytes"], s["characters"]), ("font/pages", len(pf), sum(f["size"] for f in pf.values()), len(idx["cps"])))
+        self.assertLessEqual(s["largest_page"], PG.PAGE_LIMIT); self.assertEqual(s["tiers"], [str(t_) for t_ in PG.TIERS])
+        _, mp, _, pkp = self.built(ja, mode="play")   # the computer's full-resolution HOME: each tier at twice the size too
+        self.assertEqual(mp["sizes"]["pages"]["tiers"], [str(t_) for t_ in PG.TIERS] + [f"{2 * t_}@2x" for t_ in PG.TIERS]); self.assertEqual(pkp["pages"], "font/pages")
+
 if __name__ == "__main__": unittest.main(verbosity=2)

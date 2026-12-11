@@ -109,7 +109,7 @@ namespace CcsBackup.Ui
             pageHost.Children.Add(page);
             var main = new DockPanel();
             var strip = ConsoleStrip(); DockPanel.SetDock(strip, Dock.Top); main.Children.Add(strip);
-            if (!string.IsNullOrEmpty(o.SimulatedConsole)) { var sim = Note("Simulated console: no console is connected. Files on this PC stand in for one (a test and demonstration mode). Backups made this way are marked simulated and can never be restored to a real console.", "warn"); sim.Margin = new Thickness(32, 16, 32, 0); DockPanel.SetDock(sim, Dock.Top); main.Children.Add(sim); }
+            if (!string.IsNullOrEmpty(o.SimulatedConsole)) { var sim = Note(L10n.Msg.T("workbench.backup_workspace.simulated_console_no_console_connected_files_pc"), "warn"); sim.Margin = new Thickness(32, 16, 32, 0); DockPanel.SetDock(sim, Dock.Top); main.Children.Add(sim); }
             var sv = scroller = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = pageHost, Padding = new Thickness(32, 24, 32, 28), Focusable = false };
             main.Children.Add(sv); Grid.SetColumn(main, 1); body.Children.Add(main);
             Grid.SetRow(body, 1); root.Children.Add(body);
@@ -144,14 +144,14 @@ namespace CcsBackup.Ui
             var caption = new TextBlock { FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 1) };
             caption.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(Title)) { Source = this });   // always the window's own title
             Grid.SetColumn(caption, 1); bar.Children.Add(caption);
-            var min = new Button { Content = "", Style = Res<Style>("Caption"), Height = 37, ToolTip = "Minimize" }; System.Windows.Automation.AutomationProperties.SetName(min, "Minimize"); min.Click += (s, e) => WindowState = WindowState.Minimized; WindowChrome.SetIsHitTestVisibleInChrome(min, true); Grid.SetColumn(min, 2);
-            var close = new Button { Content = "", Style = Res<Style>("Caption.Close"), Height = 37, ToolTip = "Close" }; System.Windows.Automation.AutomationProperties.SetName(close, "Close"); close.Click += (s, e) => Close(); WindowChrome.SetIsHitTestVisibleInChrome(close, true); Grid.SetColumn(close, 4);
+            var min = new Button { Content = "", Style = Res<Style>("Caption"), Height = 37, ToolTip = L10n.Msg.T("workbench.backup_workspace.minimize") }; System.Windows.Automation.AutomationProperties.SetName(min, L10n.Msg.T("workbench.backup_workspace.minimize")); min.Click += (s, e) => WindowState = WindowState.Minimized; WindowChrome.SetIsHitTestVisibleInChrome(min, true); Grid.SetColumn(min, 2);
+            var close = new Button { Content = "", Style = Res<Style>("Caption.Close"), Height = 37, ToolTip = L10n.Msg.T("workbench.backup_workspace.close") }; System.Windows.Automation.AutomationProperties.SetName(close, L10n.Msg.T("workbench.backup_workspace.close")); close.Click += (s, e) => Close(); WindowChrome.SetIsHitTestVisibleInChrome(close, true); Grid.SetColumn(close, 4);
             // maximize / restore between them: its symbol, name and tooltip follow the window's state however it changed (this button, a
             // double-click on the title bar, Snap, Win+Up/Down or the system menu)
-            var max = new Button { Content = "\uE922", Style = Res<Style>("Caption"), Height = 37, ToolTip = "Maximize" }; System.Windows.Automation.AutomationProperties.SetName(max, "Maximize");
+            var max = new Button { Content = "\uE922", Style = Res<Style>("Caption"), Height = 37, ToolTip = L10n.Msg.T("workbench.backup_workspace.maximize") }; System.Windows.Automation.AutomationProperties.SetName(max, L10n.Msg.T("workbench.backup_workspace.maximize"));
             max.Click += (s, e) => { if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this); else SystemCommands.MaximizeWindow(this); };
             WindowChrome.SetIsHitTestVisibleInChrome(max, true); Grid.SetColumn(max, 3);
-            StateChanged += (s, e) => { bool m = WindowState == WindowState.Maximized; max.Content = m ? "\uE923" : "\uE922"; max.ToolTip = m ? "Restore" : "Maximize"; System.Windows.Automation.AutomationProperties.SetName(max, m ? "Restore" : "Maximize"); };
+            StateChanged += (s, e) => { bool m = WindowState == WindowState.Maximized; max.Content = m ? "\uE923" : "\uE922"; max.ToolTip = m ? L10n.Msg.T("workbench.backup_workspace.restore") : L10n.Msg.T("workbench.backup_workspace.maximize"); System.Windows.Automation.AutomationProperties.SetName(max, m ? L10n.Msg.T("workbench.backup_workspace.restore") : L10n.Msg.T("workbench.backup_workspace.maximize")); };
             bar.Children.Add(min); bar.Children.Add(max); bar.Children.Add(close);
             return new Border { Background = TitleBarBg, BorderBrush = TitleBarLine, BorderThickness = new Thickness(0, 0, 0, 1), Child = bar };
         }
@@ -202,10 +202,10 @@ namespace CcsBackup.Ui
             sp.Children.Add(T(CcsBackup.Engine.HakchiRequirement.Body, Ty.Body, false, true, new Thickness(0, 4, 0, 0)));
             sp.Children.Add(T(CcsBackup.Engine.HakchiRequirement.Next, Ty.Body, false, true, new Thickness(0, 4, 0, 0)));
             sp.Children.Add(Buttons(B(CcsBackup.Engine.HakchiRequirement.Button, "Btn.Primary", () => Launch(CcsBackup.Engine.HakchiRequirement.Url))));
-            sp.Children.Add(Details("Technical details", "What the console reports: " + CcsBackup.Engine.HakchiRequirement.DetectedOf(problem) + ".",
-                "Workbench needs Hakchi2 CE 3.9.3's console components: hakchi " + CcsBackup.Engine.HakchiRequirement.ConsoleVersion + " with kernel " + CcsBackup.Engine.HakchiRequirement.Kernel + ".",
-                "The button opens the official release page in your web browser: " + CcsBackup.Engine.HakchiRequirement.Url,
-                "After you update the console with Hakchi2 CE, start this task again: Workbench checks the console again before anything is written. Hakchi2 CE's own update is not covered by Workbench's backup and checks."));
+            sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.backup_workspace.console_reports", "detected_of", CcsBackup.Engine.HakchiRequirement.DetectedOf(problem)),
+                L10n.Msg.T("workbench.backup_workspace.workbench_needs_hakchi2_ce_3_9_3s_console", "console_version", CcsBackup.Engine.HakchiRequirement.ConsoleVersion, "kernel", CcsBackup.Engine.HakchiRequirement.Kernel),
+                L10n.Msg.T("workbench.backup_workspace.button_opens_official_release_page_web_browser", "url", CcsBackup.Engine.HakchiRequirement.Url),
+                L10n.Msg.T("workbench.backup_workspace.after_update_console_hakchi2_ce_start_task_again")));
             return new Border { BorderBrush = Res<Brush>("B.Warn"), BorderThickness = new Thickness(3, 0, 0, 0), Background = Res<Brush>("B.Surface2"), CornerRadius = new CornerRadius(0, 6, 6, 0), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 8, 0, 0), Child = sp };
         }
         /// <summary>on a review of a change to a console: "Returning to Nintendo's original software is unavailable", when this console's
@@ -245,7 +245,7 @@ namespace CcsBackup.Ui
         }
         static string Size(long b) => Units.Gb(b);
         /// <summary>why a backup file is larger than the console it came from (beside every place its size could be read as the console's)</summary>
-        internal const string BackupSizeNote = "The backup can be larger than your console's storage. It keeps both a full storage copy and separate parts used for restoring and browsing.";
+        internal static string BackupSizeNote => L10n.Msg.T("workbench.backup_workspace.backup_larger_consoles_storage_keeps_both_full");
         /// <summary>"1 file", "3 files", "1,873 files"</summary>
         static string Count(long n, string one, string many = null) => n.ToString("N0", En) + " " + (n == 1 ? one : many ?? one + "s");
         static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
@@ -255,20 +255,20 @@ namespace CcsBackup.Ui
         {
             settings = Reload();
             var sp = new StackPanel();
-            sp.Children.Add(PageHead("Console Backup", "Make a complete copy of your " + Con + "'s built-in storage on this PC, and see every backup you have made."));
+            sp.Children.Add(PageHead(L10n.Msg.T("workbench.backup_workspace.console_backup"), L10n.Msg.T("workbench.backup_workspace.make_complete_copy_built_storage_pc_see_every", "console", Con)));
             sp.Children.Add(CardGrid(300, 2,
-                ActionCard("Back Up Console", "Make a complete, checked copy of the console's built-in storage: its games, saves, settings and everything else on it, including other programs' files. A backup only reads the console; nothing on it changes.", "Btn.Primary", () => ShowBackup()),
-                ActionCard("Restore a Backup", "Put a backup back on the console it came from. You review exactly what changes first, and the console as it is now is backed up before anything is written.", "Btn", () => ShowRestorePick())));
-            sp.Children.Add(Group("Your Backups"));
+                ActionCard(L10n.Msg.T("workbench.backup_workspace.back_up_console"), L10n.Msg.T("workbench.backup_workspace.make_complete_checked_copy_consoles_built"), "Btn.Primary", () => ShowBackup()),
+                ActionCard(L10n.Msg.T("workbench.window_shared.restore_backup"), L10n.Msg.T("workbench.backup_workspace.put_backup_back_console_came_review_exactly"), "Btn", () => ShowRestorePick())));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.backup_workspace.backups")));
             List<HistoryEntry> list;
             try { list = History.List(settings); }
             catch (Exception ex)
             {
                 list = new List<HistoryEntry>();
-                sp.Children.Add(Note("Your backup location could not be read: " + ex.Message + " If it is on a drive that is not connected, connect it and try again, or choose another location in Settings.", "bad"));
-                sp.Children.Add(Buttons(B("Try Again", "Btn", () => ShowBackupHome()), B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+                sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.backup_location_could_not_read_drive_not", "error", ex.Message), "bad"));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.try_again"), "Btn", () => ShowBackupHome()), B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
             }
-            if (list.Count == 0) { var c = new StackPanel(); c.Children.Add(T("No backups yet. Back Up Console saves the first one in your backup location:", Ty.Body, false, true)); c.Children.Add(PathText(settings.PrimaryFolder)); sp.Children.Add(Card(c)); }
+            if (list.Count == 0) { var c = new StackPanel(); c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.no_backups_yet_back_up_console_saves_first_one"), Ty.Body, false, true)); c.Children.Add(PathText(settings.PrimaryFolder)); sp.Children.Add(Card(c)); }
             else
             {
                 var lb = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), MaxHeight = 380 };
@@ -280,9 +280,9 @@ namespace CcsBackup.Ui
                 {
                     acts.Children.Clear(); var e = (lb.SelectedItem as ListBoxItem)?.Tag as HistoryEntry; if (e == null) return;
                     var file = e.PrimaryPath ?? e.ArchivePath;
-                    if (file != null && File.Exists(file)) acts.Children.Add(B("Check the File", "Btn", () => ShowVerify(file, e)));
-                    acts.Children.Add(B("Open Folder", "Btn.Ghost", () => OpenFolder(file ?? e.PartialPath)));
-                    if (file != null && File.Exists(file) && e.Status != BackupStatus.Damaged && e.Status != BackupStatus.Incomplete) acts.Children.Add(B("Restore This Backup…", "Btn.Ghost", () => ShowRestoreReview(file)));
+                    if (file != null && File.Exists(file)) acts.Children.Add(B(L10n.Msg.T("workbench.window_shared.check_file"), "Btn", () => ShowVerify(file, e)));
+                    acts.Children.Add(B(L10n.Msg.T("workbench.window_shared.open_folder"), "Btn.Ghost", () => OpenFolder(file ?? e.PartialPath)));
+                    if (file != null && File.Exists(file) && e.Status != BackupStatus.Damaged && e.Status != BackupStatus.Incomplete) acts.Children.Add(B(L10n.Msg.T("workbench.backup_workspace.restore_backup"), "Btn.Ghost", () => ShowRestoreReview(file)));
                 };
                 sp.Children.Add(lb); sp.Children.Add(acts);
                 sp.Children.Add(T(BackupSizeNote, Ty.Fine, false, true, new Thickness(0, 6, 0, 0)));
@@ -315,7 +315,7 @@ namespace CcsBackup.Ui
             var left = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
             left.Children.Add(T(e.When, 14, true, false, new Thickness(0, 0, 0, 2)));
             // the console and size only: what the console's startup software was is shown when the backup is reviewed or opened
-            var bits = new List<string>(); if (e.ConsoleTag != null) bits.Add((e.Simulated ? "Simulated console " : "Console ") + e.ConsoleTag); if (e.Bytes > 0) bits.Add(Size(e.Bytes));
+            var bits = new List<string>(); if (e.ConsoleTag != null) bits.Add(L10n.Msg.T("workbench.window_shared.simulated_console", "simulated", (e.Simulated) ? "simulated_console" : "console", "console_tag", e.ConsoleTag)); if (e.Bytes > 0) bits.Add(Size(e.Bytes));
             left.Children.Add(T(string.Join("  ·  ", bits), 12.5, false, true, new Thickness(0)));
             // the Dashboard's and the Backup Browser's words for the same states (BackupList: Verified only for a full check recorded for the
             // file as it is now; a file whose description reads as finished, with no such check recorded here, is Not checked)
@@ -325,18 +325,18 @@ namespace CcsBackup.Ui
             if (row != null)
             {
                 (said, kind) = RowState(row); line = row.CheckText;
-                if (row.Status == CcsBackup.Browse.BrowseStatus.Complete && row.Check == CcsBackup.Browse.CheckState.Verified && e.TwoCopies) said += ", with an additional copy";
+                if (row.Status == CcsBackup.Browse.BrowseStatus.Complete && row.Check == CcsBackup.Browse.CheckState.Verified && e.TwoCopies) said = L10n.Msg.T("workbench.backup_workspace.state_with_copy", "state", said);
             }
             else
             {
                 bool verified = e.Status == BackupStatus.Verified || e.Status == BackupStatus.NeedsVerification && e.CheckedWhenMade;
                 kind = verified ? "B.Ok" : e.Status == BackupStatus.NeedsVerification || e.Status == BackupStatus.Changed ? "B.Warn" : "B.Red3";
-                said = verified ? (e.TwoCopies ? "Verified, with an additional copy" : "Verified") : e.Status == BackupStatus.NeedsVerification ? "Not checked" : e.StatusText;
-                line = verified && e.VerifiedUtc != null ? "Full check passed when it was made: " + e.VerifiedUtc.Value.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", En) + "."
-                     : e.Status == BackupStatus.NeedsVerification ? "No full check of this file is recorded here. Check the File runs one." : null;
+                said = verified ? (e.TwoCopies ? L10n.Msg.T("workbench.backup_workspace.verified_additional_copy") : L10n.Msg.T("workbench.backup_workspace.verified")) : e.Status == BackupStatus.NeedsVerification ? L10n.Msg.T("workbench.backup_workspace.not_checked") : e.StatusText;
+                line = verified && e.VerifiedUtc != null ? L10n.Msg.T("workbench.backup_workspace.full_check_passed_when_made", "to_local_time", e.VerifiedUtc.Value.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", En))
+                     : e.Status == BackupStatus.NeedsVerification ? L10n.Msg.T("workbench.backup_workspace.no_full_check_file_recorded_here_check_file_runs") : null;
             }
             if (line != null && e.Status != BackupStatus.Damaged && e.Status != BackupStatus.Incomplete) left.Children.Add(T(line, 12, false, true, new Thickness(0, 2, 0, 0)));
-            if (e.Status == BackupStatus.Verified && e.TwoCopies && e.SameDisk) left.Children.Add(T("Both copies are on the same drive: that protects against a damaged file, not against losing the drive.", 12, false, true, new Thickness(0, 2, 0, 0)));
+            if (e.Status == BackupStatus.Verified && e.TwoCopies && e.SameDisk) left.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.both_copies_same_drive_protects_against_damaged"), 12, false, true, new Thickness(0, 2, 0, 0)));
             if (e.Problem != null && e.Status != BackupStatus.Verified) left.Children.Add(T(e.Problem.Length > 200 ? e.Problem.Substring(0, 200) + "…" : e.Problem, 12, false, true, new Thickness(0, 2, 0, 0)));
             g.Children.Add(left);
             var pill = new Border { CornerRadius = new CornerRadius(10), BorderBrush = Res<Brush>(kind), BorderThickness = new Thickness(1), Padding = new Thickness(10, 2, 10, 3), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = said, FontSize = 12, Foreground = Res<Brush>(kind) } };
@@ -354,32 +354,32 @@ namespace CcsBackup.Ui
         void ShowBackup()
         {
             settings = Reload();
-            var sp = PageHead("Back Up Console", "Make a complete, checked copy of your " + Con + "'s built-in storage on this PC. A backup only reads the console; nothing on it changes.");
+            var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.back_up_console"), L10n.Msg.T("workbench.backup_workspace.make_complete_checked_copy_built_storage_pc", "console", Con));
             var what = new StackPanel();
-            what.Children.Add(T("What is backed up", Ty.Heading, true));
-            what.Children.Add(T("Everything on the console's built-in storage, exactly as stored: its startup software, Nintendo's system and games, every save and setting, and anything other programs added (games, emulators, menus, scripts). If the console's original Nintendo startup software is still on it, a separate copy of that is saved too.", Ty.Text));
-            what.Children.Add(T("Games and saves on a USB drive or SD card connected to the console are not included.", Ty.Text, false, true));
-            what.Children.Add(T("Where it is saved", Ty.Heading, true, false, new Thickness(0, 10, 0, 6)));
+            what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backed_up"), Ty.Heading, true));
+            what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.everything_consoles_built_storage_exactly_stored"), Ty.Text));
+            what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.games_saves_usb_drive_sd_card_connected_console"), Ty.Text, false, true));
+            what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.where_saved"), Ty.Heading, true, false, new Thickness(0, 10, 0, 6)));
             // 1.0 GB: the NES Classic Mini's backup
-            what.Children.Add(T(!profile.ConsoleTasks ? "One file in your backup location:" : profile.ArchiveBytes > 0 ? "One file of about " + Size(profile.ArchiveBytes) + " in your backup location:" : "One file of about 1.0 GB in your backup location:", Ty.Text));
+            what.Children.Add(T(!profile.ConsoleTasks ? L10n.Msg.T("workbench.backup_workspace.one_file_backup_location") : profile.ArchiveBytes > 0 ? L10n.Msg.T("workbench.backup_workspace.one_file_about_backup_location", "size", Size(profile.ArchiveBytes)) : L10n.Msg.T("workbench.backup_workspace.one_file_about_1_0_gb_backup_location"), Ty.Text));
             // WB-UX-11: the location, with Edit in Settings beside it (Settings at Backup locations; its Back returns here with the location as it is then)
             var where = new Grid(); where.ColumnDefinitions.Add(new ColumnDefinition()); where.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var path = PathText(settings.PrimaryFolder); path.Margin = new Thickness(0, 0, 18, 4); path.VerticalAlignment = VerticalAlignment.Center; where.Children.Add(path);
-            var edit = new Button { Content = "Edit in Settings", Style = Res<Style>("Btn.Link"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 4), ToolTip = "Choose where new backups are saved" };
-            System.Windows.Automation.AutomationProperties.SetName(edit, "Edit in Settings"); System.Windows.Automation.AutomationProperties.SetHelpText(edit, "Opens Settings at Backup locations");
+            var edit = new Button { Content = L10n.Msg.T("workbench.backup_workspace.edit_settings"), Style = Res<Style>("Btn.Link"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 4), ToolTip = L10n.Msg.T("workbench.backup_workspace.choose_where_new_backups_saved") };
+            System.Windows.Automation.AutomationProperties.SetName(edit, L10n.Msg.T("workbench.backup_workspace.edit_settings")); System.Windows.Automation.AutomationProperties.SetHelpText(edit, L10n.Msg.T("workbench.backup_workspace.opens_settings_backup_locations"));
             edit.Click += (s, e) => EditBackupLocation(); Grid.SetColumn(edit, 1); where.Children.Add(edit);
             what.Children.Add(where);
             // the file is larger than the console's storage: why, with the console's real capacity (a file's size is never its capacity)
-            if (profile.ConsoleTasks) what.Children.Add(T(BackupSizeNote + (profile.StorageBytes > 0 ? " The " + profile.Short + "'s built-in storage is " + Size(profile.StorageBytes) + " in all, used and free space together; the backup file is about 1.0 GB, and an additional copy needs about as much again on its drive." : ""), Ty.Small, false, true, new Thickness(0, 2, 0, 10)));
-            if (string.IsNullOrEmpty(settings.ArchiveFolder)) what.Children.Add(T("Additional copy not configured.", Ty.Text, false, true));
-            else { what.Children.Add(T("An additional copy goes to:", Ty.Text)); what.Children.Add(PathText(settings.ArchiveFolder)); }
+            if (profile.ConsoleTasks) what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_larger_consoles_storage_keeps_both_full_2", "storage_bytes", (profile.StorageBytes > 0) ? "built_storage" : "empty", "console", (profile.StorageBytes > 0) ? (object)(profile.Short) : "", "size", (profile.StorageBytes > 0) ? (object)(Size(profile.StorageBytes)) : ""), Ty.Small, false, true, new Thickness(0, 2, 0, 10)));
+            if (string.IsNullOrEmpty(settings.ArchiveFolder)) what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.additional_copy_not_configured"), Ty.Text, false, true));
+            else { what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.additional_copy_goes"), Ty.Text)); what.Children.Add(PathText(settings.ArchiveFolder)); }
             if (!string.IsNullOrEmpty(settings.ArchiveFolder) && Durable.VolumeId(settings.ArchiveFolder) == Durable.VolumeId(settings.PrimaryFolder))
-                what.Children.Add(Note("The additional copy is on the same drive. That protects against a damaged file, but not against losing the drive or the PC. You can choose another drive in Settings.", "warn"));
-            what.Children.Add(Details(TechNes, "The file is a ZIP: the startup software and each part of the built-in storage as images (restore/), the original Nintendo kernel when it is found (recovery/), the raw NAND image, bootloaders and storage table kept as evidence and never written to a console (reference/), the list of files on the data storage (inventory/), and a manifest with every part's size and checksums.",
-                "While it is made, the file is written under a temporary name; it is read back in full and checked against what the console sent before it gets its final name. An unfinished file is kept as Incomplete and is never used as a backup."));
+                what.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.additional_copy_same_drive_protects_against"), "warn"));
+            what.Children.Add(Details(TechNes, L10n.Msg.T("workbench.backup_workspace.file_zip_startup_software_each_part_built"),
+                L10n.Msg.T("workbench.backup_workspace.while_made_file_written_under_temporary_name")));
             sp.Children.Add(Card(what));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("A backup only reads the console's storage.", "backup"));
-            sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? "Start Backup" : "Start Backup (Simulated Console)", "Btn.Primary", () => StartBackup()), B("Back", "Btn.Ghost", BackToSection)));
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.backup_only_reads_consoles_storage"), "backup"));
+            sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.window_shared.start_backup") : L10n.Msg.T("workbench.backup_workspace.start_backup_simulated_console"), "Btn.Primary", () => StartBackup()), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "backup");
         }
 
@@ -398,10 +398,10 @@ namespace CcsBackup.Ui
 
         void StartBackup()
         {
-            if (!FamilyHasTasks("backup") || !BoundaryOpen("backup") || !OwnTaskAllows("Back Up Console")) return;
+            if (!FamilyHasTasks("backup") || !BoundaryOpen("backup") || !OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.back_up_console"))) return;
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartBackup()); return; }
-            if (ConsoleLock.IsBusy()) { Show(Message("Another console task is running", "The console is already in use by this window, another CCS Console Workbench window or Classic Cart Studio. Wait for that task to finish, then try again.", "bad"), "msg"); return; }
-            progress = new ProgressView(this, "Backing Up the Console", "Keep the USB cable connected. Cancel stops at once: nothing on the console changes, and the unfinished file is kept and marked Incomplete.", "Cancel", () => { worker?.Cancel(); progress.Say("Canceling..."); });
+            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.window_shared.another_console_task_running"), L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console"), "bad"), "msg"); return; }
+            progress = new ProgressView(this, L10n.Msg.T("workbench.window_shared.backing_up_console"), L10n.Msg.T("workbench.backup_workspace.keep_usb_cable_connected_cancel_stops_once"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("backup");
             var req = ConsoleReq("backup"); req.Add("name", "ask");   // the backup's name, asked once the console is identified (WorkbenchNav.cs)
@@ -415,15 +415,15 @@ namespace CcsBackup.Ui
             if (quitting) { if (ev.S("event") == "result") gotResult = true; return; }
             switch (ev.S("event"))
             {
-                case "progress": progress?.Update(ev.S("text"), ev.L("done", 0), ev.L("total", 0)); if (ev.S("phase") == "write" || ev.S("phase") == "prepare") writing = true; break;
+                case "progress": progress?.Update(L10n.Msg.Reason(ev.S("text")), ev.L("done", 0), ev.L("total", 0)); if (ev.S("phase") == "write" || ev.S("phase") == "prepare") writing = true; break;
                 case "console": break;   // the console's identity, before anything is read: the console strip shows it (NoteConsole)
                 case "backup-name": ShowBackupName(ev); break;   // Back Up Console's name, asked before anything is read (WorkbenchNav.cs)
                 case "plan": lastPlan = ev.O("plan"); ShowPlan(lastPlan); break;
                 case "prep-plan": ShowPrepPlan(ev.O("plan")); break;
                 case "return-plan": ShowReturnPlan(ev.O("plan")); break;
                 case "result": gotResult = true; writing = false; if (workerOp == "backup") BackupResult(ev); else if (workerOp == "prepare") PrepResult(ev); else if (workerOp == "return") ReturnResult(ev); else if (workerOp == "rescue") RescueResult(ev); else if (workerOp == "browse") { if (browsing?.Live == true) { browsing.Dispose(); browsing = null; } DropLiveStash(); ShowCheckup(ev, ended: true); } else if (workerOp == "compose") ComposeResult(ev); else if (workerOp == "home-design") DesignResult(ev); else if (workerOp == "method" || workerOp == "firmware") MethodOrFirmwareResult(workerOp, ev); else if (workerOp == "test-boot") TestBootResult(ev); else if (workerOp == "community") CommunityResult(ev); else if (workerOp == "sega-pictures") SegaResult(ev); else if (workerOp == "files") { worker?.Send(new JObj { { "cmd", "quit" } }); Go(filesScope == "dev" ? "Developer Mode" : "Console Browser"); } else RestoreResult(ev); break;
-                case "finished": Show(Message("The console is restarting", "It starts into its normal HOME in a moment. You can unplug the USB cable once the TV shows the HOME.", "ok"), "msg"); worker?.Send(new JObj { { "cmd", "quit" } }); break;
-                case "error": if (workerOp == "files") ShowFilesSession(ev.S("text"), "bad"); else Show(Message("The console task stopped with a problem", ev.S("text") ?? "", "bad", ev.S("code")), "msg"); break;
+                case "finished": Show(Message(L10n.Msg.T("workbench.backup_workspace.console_restarting"), L10n.Msg.T("workbench.backup_workspace.starts_into_normal_home_moment_unplug_usb_cable"), "ok"), "msg"); worker?.Send(new JObj { { "cmd", "quit" } }); break;
+                case "error": if (workerOp == "files") ShowFilesSession(L10n.Msg.Reason(ev.S("text")), "bad"); else Show(Message(L10n.Msg.T("workbench.backup_workspace.console_task_stopped_problem"), L10n.Msg.Reason(ev.S("text")) ?? "", "bad", ev.S("code")), "msg"); break;
                 default: OnWorkbenchEvent(ev); break;
             }
         }
@@ -438,10 +438,10 @@ namespace CcsBackup.Ui
             if (closeWhenDone) { closeWhenDone = false; if (!inClosing) Close(); return; }   // inside a close's own question: that close goes on
             if (left) return;
             if (!gotResult && taskPage?.Tag as string == "progress")
-                Show(Message(workerOp == "backup" ? "The backup ended unexpectedly" : "The console operation ended unexpectedly",
-                    workerOp == "backup" ? "The program doing the backup stopped before it finished. Nothing on the console was changed. The unfinished file is kept and listed as Incomplete; it is never used as a backup."
-                                         : wasWriting ? "The program writing to the console stopped. The console may be partly changed and its state is not verified. Your backups are unchanged. Make a new backup to see the console's state before anything else."
-                                                      : "The program stopped before anything was written to the console. Your backups are unchanged.", "bad"), "msg");
+                Show(Message(workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.backup_ended_unexpectedly") : L10n.Msg.T("workbench.backup_workspace.console_operation_ended_unexpectedly"),
+                    workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.program_doing_backup_stopped_before_finished")
+                                         : wasWriting ? L10n.Msg.T("workbench.backup_workspace.program_writing_console_stopped_console_may")
+                                                      : L10n.Msg.T("workbench.backup_workspace.program_stopped_before_anything_written_console"), "bad"), "msg");
         }
 
         void BackupResult(Dictionary<string, object> r)
@@ -450,30 +450,30 @@ namespace CcsBackup.Ui
             bool ok = st == "complete" || st == "complete-one-copy";
             if (ok)
             {
-                sp.Children.Add(PageHead(r.B("two_copies") ? "Backup complete: saved and checked, with an additional copy" : "Backup complete: saved and checked", "Your " + Con + "'s built-in storage is saved on this PC. Nothing on the console was changed."));
+                sp.Children.Add(PageHead(r.B("two_copies") ? L10n.Msg.T("workbench.backup_workspace.backup_complete_saved_checked_additional_copy") : L10n.Msg.T("workbench.backup_workspace.backup_complete_saved_checked"), L10n.Msg.T("workbench.backup_workspace.built_storage_saved_pc_nothing_console_changed", "console", Con)));
                 var c = new StackPanel();
-                c.Children.Add(T((seenNow != null && seenNow.Tag == r.S("console_tag") && FriendlyName(seenNow) is string fn ? fn + "  ·  " : "") + "Console " + r.S("console_tag") + "  ·  " + (r.S("state_text") ?? ""), Ty.Body));
-                c.Children.Add(T("Made " + DateTime.Now.ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En) + "  ·  " + Size(r.L("bytes", 0)), Ty.Body));
-                c.Children.Add(T("Saved as:", Ty.Small, false, true, new Thickness(0, 4, 0, 2))); c.Children.Add(PathText(r.S("primary")));
-                if (r.S("archive") != null) { c.Children.Add(T("Additional copy:", Ty.Small, false, true, new Thickness(0, 2, 0, 2))); c.Children.Add(PathText(r.S("archive"))); }
-                if (r.B("two_copies") && r.B("same_disk")) c.Children.Add(Note("Both copies are on the same drive: that protects against a damaged file, not against losing the drive.", "warn"));
-                if (!r.B("two_copies") && r.S("copy_problem") != null) c.Children.Add(Note("The additional copy was not made: " + r.S("copy_problem"), "warn"));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_2", "friendly", (seenNow != null && seenNow.Tag == r.S("console_tag") && FriendlyName(seenNow) != null) ? "named" : "unnamed", "friendly_name", (seenNow != null && seenNow.Tag == r.S("console_tag") ? FriendlyName(seenNow) : null) ?? "", "console_tag", r.S("console_tag"), "state_text", L10n.Msg.Reason(r.S("state_text"))), Ty.Body));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.made", "now", DateTime.Now.ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En), "size", Size(r.L("bytes", 0))), Ty.Body));
+                c.Children.Add(T(L10n.Msg.T("workbench.window_shared.saved"), Ty.Small, false, true, new Thickness(0, 4, 0, 2))); c.Children.Add(PathText(r.S("primary")));
+                if (r.S("archive") != null) { c.Children.Add(T(L10n.Msg.T("workbench.window_shared.additional_copy"), Ty.Small, false, true, new Thickness(0, 2, 0, 2))); c.Children.Add(PathText(r.S("archive"))); }
+                if (r.B("two_copies") && r.B("same_disk")) c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.both_copies_same_drive_protects_against_damaged"), "warn"));
+                if (!r.B("two_copies") && r.S("copy_problem") != null) c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.additional_copy_not_made", "copy_problem", r.S("copy_problem")), "warn"));
                 var inv = r.O("inventory");
-                if (inv != null && inv.B("readable")) { var by = inv.O("files_by_owner"); c.Children.Add(T("Data storage: " + Count(inv.L("files"), "file") + " (" + by.L("nintendo").ToString("N0", En) + " Nintendo's, " + by.L("hakchi").ToString("N0", En) + " hakchi's, " + by.L("classic_cart_studio").ToString("N0", En) + " Classic Cart Studio's, " + by.L("other").ToString("N0", En) + " from other programs or unknown) and " + Count(inv.L("folders"), "folder") + ", all included.", 13)); }
+                if (inv != null && inv.B("readable")) { var by = inv.O("files_by_owner"); c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.data_storage_nintendos_hakchis_classic_cart", "nintendo", by.L("nintendo"), "hakchi", by.L("hakchi"), "classic_cart_studio", by.L("classic_cart_studio"), "other", by.L("other"), "files", L10n.Msg.T("workbench.backup_workspace.files", "count", inv.L("files")), "folders", L10n.Msg.T("workbench.backup_workspace.folders", "count", inv.L("folders"))), 13)); }
                 foreach (var x in r.A("external") ?? new List<object>()) c.Children.Add(T(x as string, 12.5, false, true));
-                if (!r.B("recovery_baseline")) c.Children.Add(Note("The original Nintendo kernel was not found on this console, so this backup cannot serve as its original recovery baseline. It can still be restored to this console.", "warn"));
-                c.Children.Add(Note("Checked means the file was read back in full and every part matches what the console sent. Restoring it to this console is a separate step.", "info"));
+                if (!r.B("recovery_baseline")) c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.original_nintendo_kernel_not_found_console"), "warn"));
+                c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.checked_means_file_read_back_full_every_part"), "info"));
                 sp.Children.Add(Card(c));
-                sp.Children.Add(T("The console is still running Workbench's program from its memory. Restart the Console starts it normally; Done leaves it on that screen until you switch it off.", Ty.Small, false, true));
-                sp.Children.Add(Buttons(B("Open Backup Folder", "Btn", () => OpenFolder(r.S("primary"))), B("Restart the Console", "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })), B("Done", "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_still_running_workbenchs_program_memory"), Ty.Small, false, true));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.open_backup_folder"), "Btn", () => OpenFolder(r.S("primary"))), B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             else
             {
-                var title = st == "canceled" ? "Backup canceled" : st == "unavailable" ? "Not available in this version" : st == "busy" ? "Another console operation is running" : st == "refused" ? "The backup could not start" : "The backup stopped";
+                var title = st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.backup_canceled") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "busy" ? L10n.Msg.T("workbench.backup_workspace.another_console_operation_running") : st == "refused" ? L10n.Msg.T("workbench.backup_workspace.backup_could_not_start") : L10n.Msg.T("workbench.backup_workspace.backup_stopped");
                 sp.Children.Add(PageTitle(title));
-                sp.Children.Add(Note(r.S("problem") ?? "", st == "canceled" ? "warn" : "bad"));
-                if (st != "unavailable" && st != "busy") sp.Children.Add(T("Nothing on the console was changed. " + (r.S("partial") != null ? "The unfinished file is kept and listed as Incomplete; it is never used as a backup." : ""), 13));
-                sp.Children.Add(Buttons(B("Done", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "canceled" ? "warn" : "bad"));
+                if (st != "unavailable" && st != "busy") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.nothing_console_changed_unfinished_file_kept", "partial", (r.S("partial") != null) ? "unfinished_file" : "empty"), 13));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             Show(sp, "result");
         }
@@ -481,63 +481,63 @@ namespace CcsBackup.Ui
         // ------------------------------------------------------------------ Restore a Backup
         void ShowRestorePick()
         {
-            var sp = PageHead("Restore a Backup", "Choose the backup to put back on your " + Con + ". A backup is restored only to the console it came from, and only if that console's storage is still laid out the same way. Restoring changes the console: you review every change first.");
+            var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.restore_backup_2"), L10n.Msg.T("workbench.backup_workspace.choose_backup_put_back_backup_restored_only", "console", Con));
             var list = History.List(Reload()).Where(e => (e.Status == BackupStatus.Verified || e.Status == BackupStatus.NeedsVerification) && (e.PrimaryPath ?? e.ArchivePath) != null).ToList();
             var lb = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), MaxHeight = 340 }; ScrollViewer.SetHorizontalScrollBarVisibility(lb, ScrollBarVisibility.Disabled);
             var rows = ListedRows();
             foreach (var e in list) lb.Items.Add(new ListBoxItem { Content = HistoryRow(e, rows), Tag = e.PrimaryPath ?? e.ArchivePath, Margin = new Thickness(0, 0, 0, 6), HorizontalContentAlignment = HorizontalAlignment.Stretch });
-            if (list.Count == 0) sp.Children.Add(Card(T("No complete backups in your backup locations. Choose Browse for a Backup File to use one saved somewhere else.", Ty.Body, false, true))); else { sp.Children.Add(lb); sp.Children.Add(T(BackupSizeNote, Ty.Fine, false, true, new Thickness(0, 0, 0, 8))); }
-            var next = B("Review This Backup", "Btn.Primary", () => { if (lb.SelectedItem is ListBoxItem it) ShowRestoreReview(it.Tag as string); }, false);
+            if (list.Count == 0) sp.Children.Add(Card(T(L10n.Msg.T("workbench.backup_workspace.no_complete_backups_backup_locations_choose"), Ty.Body, false, true))); else { sp.Children.Add(lb); sp.Children.Add(T(BackupSizeNote, Ty.Fine, false, true, new Thickness(0, 0, 0, 8))); }
+            var next = B(L10n.Msg.T("workbench.backup_workspace.review_backup"), "Btn.Primary", () => { if (lb.SelectedItem is ListBoxItem it) ShowRestoreReview(it.Tag as string); }, false);
             lb.SelectionChanged += (s, e) => next.IsEnabled = lb.SelectedItem != null;
-            sp.Children.Add(Buttons(next, B("Browse for a Backup File…", "Btn", () => { var chosenFile = CcsFileDialog.OpenFile(this, "Choose a console backup", null, FileKinds.ConsoleBackupFilter, "console-backup"); if (chosenFile != null) ShowRestoreReview(chosenFile); }), B("Back", "Btn.Ghost", BackToSection)));
+            sp.Children.Add(Buttons(next, B(L10n.Msg.T("workbench.backup_workspace.browse_backup_file"), "Btn", () => { var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.backup_workspace.choose_console_backup"), null, FileKinds.ConsoleBackupFilter, "console-backup"); if (chosenFile != null) ShowRestoreReview(chosenFile); }), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "restore-pick");
         }
 
         void ShowRestoreReview(string file)
         {
-            var pv = new ProgressView(this, "Checking the Backup", "The whole file is read and every part compared with its checksums. Nothing is written anywhere.", "Cancel", null);
+            var pv = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.checking_backup"), L10n.Msg.T("workbench.backup_workspace.whole_file_read_every_part_compared_checksums"), L10n.Msg.T("workbench.window_shared.cancel"), null);
             Show(pv.Panel, "progress");
-            Task.Run(() => Verifier.VerifyFile(file, null, null, (d, t) => Dispatcher.BeginInvoke(new Action(() => pv.Update("Checking the backup file...", d, t))))).ContinueWith(t =>
+            Task.Run(() => Verifier.VerifyFile(file, null, null, (d, t) => Dispatcher.BeginInvoke(new Action(() => pv.Update(L10n.Msg.T("workbench.backup_workspace.checking_backup_file"), d, t))))).ContinueWith(t =>
             {
-                if (page.Content != pv.Panel) { UpdateStatus("The backup's check for Restore a Backup finished after you left that page. Choose the backup again to review it."); return; }
-                if (t.IsFaulted) { Show(Message("The backup could not be checked", "The file could not be read to the end. Nothing was written anywhere.", "bad", t.Exception?.GetBaseException().Message), "msg"); return; }
+                if (page.Content != pv.Panel) { UpdateStatus(L10n.Msg.T("workbench.backup_workspace.backups_check_restore_backup_finished_after_left")); return; }
+                if (t.IsFaulted) { Show(Message(L10n.Msg.T("workbench.backup_workspace.backup_could_not_checked"), L10n.Msg.T("workbench.backup_workspace.file_could_not_read_end_nothing_written_anywhere"), "bad", t.Exception?.GetBaseException().Message), "msg"); return; }
                 var v = t.Result; var sp = new StackPanel();
-                sp.Children.Add(PageHead("Restore a Backup", "Put this backup back on the console it came from. Restoring changes the console; nothing is written until you confirm what changes."));
-                if (!v.Ok || !v.RestoreReady) { sp.Children.Add(Note("This file cannot be restored: " + (v.Problems.FirstOrDefault() ?? "it is not a complete console backup."), "bad")); sp.Children.Add(Details("Technical details", v.Problems.Skip(1).Take(8).Cast<object>().ToArray())); sp.Children.Add(Buttons(B("Back", "Btn", () => ShowRestorePick()))); Show(sp, "restore-review"); return; }
+                sp.Children.Add(PageHead(L10n.Msg.T("workbench.backup_workspace.restore_backup_2"), L10n.Msg.T("workbench.backup_workspace.put_backup_back_console_came_restoring_changes")));
+                if (!v.Ok || !v.RestoreReady) { sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.file_cannot_restored", "first_or_default_case", (v.Problems.FirstOrDefault() != null) ? "value" : "not_complete", "first_or_default", (v.Problems.FirstOrDefault() != null) ? (object)(v.Problems.FirstOrDefault()) : ""), "bad")); sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), v.Problems.Skip(1).Take(8).Cast<object>().ToArray())); sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", () => ShowRestorePick()))); Show(sp, "restore-review"); return; }
                 var m = v.Manifest; var c = new StackPanel();
-                c.Children.Add(T("Backup made " + When(m.S("completed_utc")), Ty.Heading, true));
-                c.Children.Add(T((v.Simulated ? "Simulated console " : "Console ") + v.ConsoleTag, Ty.Body));
-                if (m.O("state")?.S("text") is string stateText) c.Children.Add(T("When it was made, the console had: " + stateText, Ty.Small, false, true));
-                c.Children.Add(T("Includes the whole built-in storage of that console: Nintendo's system, games and saves, and everything else on it at that time, including other programs' files. Games and saves on a USB drive or SD card were not part of it.", Ty.Text));
-                if (v.Simulated) c.Children.Add(Note("This backup was made from a simulated console.", "warn"));
-                c.Children.Add(T("Checked just now: the file is intact (every part matches its checksum).", Ty.Small, false, true));
-                c.Children.Add(Details("Technical details", "File: " + file, "SHA-256 of the file: " + v.ArchiveSha256, "Backup ID: " + m.S("backup_id"), "Size: " + Size(v.Bytes)));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_made", "completed_utc", When(m.S("completed_utc"))), Ty.Heading, true));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.simulated_console", "simulated", (v.Simulated) ? "simulated_console" : "console", "console_tag", v.ConsoleTag), Ty.Body));
+                if (m.O("state")?.S("text") is string stateText) c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.when_made_console_had", "state_text", stateText), Ty.Small, false, true));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.includes_whole_built_storage_console_nintendos"), Ty.Text));
+                if (v.Simulated) c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.backup_made_simulated_console"), "warn"));
+                c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.checked_just_now_file_intact_every_part_matches"), Ty.Small, false, true));
+                c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.backup_workspace.file", "file", file), L10n.Msg.T("workbench.window_shared.sha_256_file", "archive_sha256", v.ArchiveSha256), L10n.Msg.T("workbench.window_shared.backup_id", "backup_id", m.S("backup_id")), L10n.Msg.T("workbench.backup_workspace.size", "size", Size(v.Bytes))));
                 sp.Children.Add(Card(c));
                 var w = new StackPanel();
-                w.Children.Add(T("What happens next", 15, true, false, new Thickness(0, 0, 0, 10)));
-                w.Children.Add(Numbered("You connect the console in its recovery mode (as for a backup).", "Classic Cart Studio checks it is the same console with the same storage layout.", "It makes a complete backup of the console as it is now, so nothing is lost if you change your mind.", "It shows exactly what would change. Nothing is written until you confirm."));
+                w.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.happens_next"), 15, true, false, new Thickness(0, 0, 0, 10)));
+                w.Children.Add(Numbered(L10n.Msg.T("workbench.backup_workspace.connect_console_recovery_mode_backup"), L10n.Msg.T("workbench.backup_workspace.classic_cart_studio_checks_same_console_same"), L10n.Msg.T("workbench.backup_workspace.makes_complete_backup_console_now_nothing_lost"), L10n.Msg.T("workbench.backup_workspace.shows_exactly_would_change_nothing_written_until")));
                 sp.Children.Add(Card(w));
-                if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("Nothing is written until you confirm what changes.", "restore-prepare"));
+                if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.nothing_written_until_confirm_changes"), "restore-prepare"));
                 // a partial restore (Backup Repair, D6): only the chosen storage parts; the startup software and the system part go together
                 var parts = new StackPanel(); var picks = new List<(CheckBox b, string t)>();
-                parts.Children.Add(T("Restore only these parts (the others stay as they are now):", 13.5, true));
+                parts.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.restore_only_these_parts_others_stay_they_now"), 13.5, true));
                 foreach (var t0 in v.RestoreTargets) { var cb = new CheckBox { Content = Units.TargetLabel(t0, (m.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().Select(x => new CcsBackup.Device.PartitionEntry { Device = x.S("device"), Label = x.S("label"), Blocks512 = x.L("bytes") / 512 }).ToList()), Margin = new Thickness(0, 2, 0, 2) }; parts.Children.Add(cb); picks.Add((cb, t0)); }
                 var partsCard = Card(parts, 18); partsCard.Visibility = Visibility.Collapsed;   // shown (with its frame) only when chosen
                 sp.Children.Add(partsCard);
-                sp.Children.Add(Buttons(B("Connect and Prepare", "Btn.Primary", () => StartRestorePrepare(file, partsCard.Visibility == Visibility.Visible ? picks.Where(x => x.b.IsChecked == true).Select(x => x.t).ToList() : null)),
-                                        B("Only Some Parts…", "Btn.Ghost", () => partsCard.Visibility = partsCard.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible), B("Back", "Btn.Ghost", () => ShowRestorePick())));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.connect_prepare"), "Btn.Primary", () => StartRestorePrepare(file, partsCard.Visibility == Visibility.Visible ? picks.Where(x => x.b.IsChecked == true).Select(x => x.t).ToList() : null)),
+                                        B(L10n.Msg.T("workbench.backup_workspace.only_some_parts"), "Btn.Ghost", () => partsCard.Visibility = partsCard.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => ShowRestorePick())));
                 Show(sp, "restore-review");
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        static string When(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En) : "at an unknown time";
+        static string When(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", En) : L10n.Msg.T("workbench.backup_workspace.unknown_time");
 
         void StartRestorePrepare(string file, List<string> only = null)
         {
-            if (!FamilyHasTasks("restore") || !BoundaryOpen("restore-prepare") || !OwnTaskAllows("Restore a Backup")) return;
+            if (!FamilyHasTasks("restore") || !BoundaryOpen("restore-prepare") || !OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.restore_backup_2"))) return;
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartRestorePrepare(file, only)); return; }
-            if (ConsoleLock.IsBusy()) { Show(Message("Another console operation is running", "Wait for it to finish, then try again.", "bad"), "msg"); return; }
-            progress = new ProgressView(this, "Preparing the Restore", "Checking the console and backing it up as it is now. Nothing is written to the console in this step. Cancel stops at once.", "Cancel", () => { worker?.Cancel(); progress.Say("Canceling..."); });
+            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.backup_workspace.another_console_operation_running"), L10n.Msg.T("workbench.backup_workspace.wait_finish_try_again"), "bad"), "msg"); return; }
+            progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.preparing_restore"), L10n.Msg.T("workbench.backup_workspace.checking_console_backing_up_now_nothing_written"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("restore");
             var req = ConsoleReq("restore-prepare"); req.Add("backup", file); if (only != null) req.Add("only", only.Cast<object>().ToList()); worker.Send(req);
@@ -546,39 +546,39 @@ namespace CcsBackup.Ui
         void ShowPlan(Dictionary<string, object> p)
         {
             var sp = new StackPanel();
-            sp.Children.Add(PageHead("Review the Restore", "What restoring this backup would change on your " + Con + ". Nothing has been written yet."));
+            sp.Children.Add(PageHead(L10n.Msg.T("workbench.window_shared.review_restore"), L10n.Msg.T("workbench.backup_workspace.restoring_backup_would_change_nothing_been", "console", Con)));
             var refusals = (p.A("refusals") ?? new List<object>()).Cast<string>().ToList();
             var steps = (p.A("steps") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
             var writes = steps.Where(s => s.S("action") == "write").ToList();
             var c = new StackPanel();
-            c.Children.Add(T("Return console " + p.S("console_tag") + " to its state of " + When(p.S("backup_when")) + ".", 15, true, false, new Thickness(0, 0, 0, 8)));
-            c.Children.Add(KeyValues(("In the backup", p.S("backup_state")), ("Now", p.S("current_state")), ("Backed up first", Path.GetFileName(p.S("protective_backup") ?? ""))));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.return_console_state", "console_tag", p.S("console_tag"), "backup_when", When(p.S("backup_when"))), 15, true, false, new Thickness(0, 0, 0, 8)));
+            c.Children.Add(KeyValues((L10n.Msg.T("workbench.backup_workspace.backup"), p.S("backup_state")), (L10n.Msg.T("workbench.backup_workspace.now"), p.S("current_state")), (L10n.Msg.T("workbench.window_shared.backed_up_first"), Path.GetFileName(p.S("protective_backup") ?? ""))));
             sp.Children.Add(Card(c));
-            if (refusals.Count > 0) { foreach (var r in refusals) sp.Children.Add(Note(r, "bad")); sp.Children.Add(T("Nothing was written. The console is unchanged.", Ty.Text)); sp.Children.Add(Buttons(B("Done", "Btn", () => Leave()))); Show(sp, "plan"); return; }
+            if (refusals.Count > 0) { foreach (var r in refusals) sp.Children.Add(Note(r, "bad")); sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.nothing_written_console_unchanged"), Ty.Text)); sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave()))); Show(sp, "plan"); return; }
             var d = new StackPanel();
-            d.Children.Add(T("What changes", 15, true, false, new Thickness(0, 0, 0, 8)));
-            d.Children.Add(ChangeTable(steps.Select(s => (s.S("action") == "write" ? "Write" : s.S("action") == "skipped" ? "Not chosen" : "Same", s.S("label"), Size(s.L("size"))))));
+            d.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.changes"), 15, true, false, new Thickness(0, 0, 0, 8)));
+            d.Children.Add(ChangeTable(steps.Select(s => (s.S("action") == "write" ? L10n.Msg.T("workbench.backup_workspace.write") : s.S("action") == "skipped" ? L10n.Msg.T("workbench.backup_workspace.not_chosen") : L10n.Msg.T("workbench.backup_workspace.same"), s.S("label"), Size(s.L("size"))))));
             long added = p.L("files_added_since", 0), removed = p.L("files_removed_since", 0), changed = p.L("files_changed_since", 0);
-            d.Children.Add(T(Count(added, "file") + " added to the console since the backup will be removed, " + Count(removed, "file") + " removed since then will come back, and " + Count(changed, "file") + " changed since then will go back to how they were.", 13.5, true, false, new Thickness(0, 8, 0, 6)));
-            if (p.A("added_sample")?.Count > 0) d.Children.Add(T("Some of the files that will be removed:", Ty.Small, false, true, new Thickness(0, 0, 0, 4)));
-            var samples = (p.A("added_sample") ?? new List<object>()).Take(8).Select(x => ("Removed", x as string, (string)null)).ToList();
+            d.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.added_console_since_backup_removed_removed_since", "added", L10n.Msg.T("workbench.backup_workspace.files", "count", added), "removed", L10n.Msg.T("workbench.backup_workspace.files", "count", removed), "changed", L10n.Msg.T("workbench.backup_workspace.files", "count", changed)), 13.5, true, false, new Thickness(0, 8, 0, 6)));
+            if (p.A("added_sample")?.Count > 0) d.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.some_files_removed"), Ty.Small, false, true, new Thickness(0, 0, 0, 4)));
+            var samples = (p.A("added_sample") ?? new List<object>()).Take(8).Select(x => (L10n.Msg.T("workbench.backup_workspace.removed"), x as string, (string)null)).ToList();
             if (samples.Count > 0) d.Children.Add(ChangeTable(samples));
             foreach (var x in (p.A("notes") ?? new List<object>())) d.Children.Add(Note(x as string, "info"));
             sp.Children.Add(Card(d));
             var risk = new StackPanel();
-            risk.Children.Add(T("Before you confirm", 14, true));
-            risk.Children.Add(T("Writing changes the console's storage. Keep the USB cable connected and the PC on until it finishes. If it is interrupted, the console may be left partly restored: your backup and the backup made just now stay unchanged, and nothing is retried automatically.", 13));
-            var cb = new CheckBox { Content = new TextBlock { Text = "I understand: this replaces what is on the console now, including everything added since the backup.", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 8, 0, 0), Foreground = Res<Brush>("B.Ink") };
+            risk.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.before_confirm"), 14, true));
+            risk.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.writing_changes_consoles_storage_keep_usb_cable"), 13));
+            var cb = new CheckBox { Content = new TextBlock { Text = L10n.Msg.T("workbench.backup_workspace.i_understand_replaces_console_now_including"), TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 8, 0, 0), Foreground = Res<Brush>("B.Ink") };
             risk.Children.Add(cb);
             sp.Children.Add(Card(risk));
-            var go = B("Restore Now", "Btn.Primary", () =>
+            var go = B(L10n.Msg.T("workbench.backup_workspace.restore_now"), "Btn.Primary", () =>
             {
                 worker?.Send(new JObj { { "cmd", "restore-confirm" }, { "digest", p.S("digest") }, { "nonce", p.S("nonce") } });
-                progress = new ProgressView(this, "Restoring the Console", "Do not unplug the console. Stop After This Part finishes and checks the part being written, then stops; the console may then be partly restored.", "Stop After This Part", () => { worker?.Cancel(); progress.Say("Stopping after this part..."); });
+                progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.restoring_console"), L10n.Msg.T("workbench.backup_workspace.do_not_unplug_console_stop_after_part_finishes"), L10n.Msg.T("workbench.backup_workspace.stop_after_part"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.backup_workspace.stopping_after_part")); });
                 Show(progress.Panel, "progress");
             }, false);
             cb.Checked += (s, e) => go.IsEnabled = true; cb.Unchecked += (s, e) => go.IsEnabled = false;
-            sp.Children.Add(Buttons(go, B("Cancel", "Btn.Ghost", () => Leave())));
+            sp.Children.Add(Buttons(go, B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => Leave())));
             Show(sp, "plan");
         }
 
@@ -587,20 +587,20 @@ namespace CcsBackup.Ui
             var st = r.S("state"); var sp = new StackPanel();
             if (st == "restored")
             {
-                sp.Children.Add(PageTitle("Restore complete"));
-                sp.Children.Add(Note("Every part that was written was read back from the console and matches the backup. Restart the console and check that it starts normally.", "ok"));
-                sp.Children.Add(T("The backup of the console as it was just before is kept:", Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective")));
-                sp.Children.Add(Buttons(B("Restart the Console", "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })), B("Done", "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(PageTitle(L10n.Msg.T("workbench.backup_workspace.restore_complete")));
+                sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.every_part_written_read_back_console_matches"), "ok"));
+                sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_console_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective")));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             else
             {
-                var title = st == "stopped" ? "The restore stopped partway" : st == "canceled" ? "Restore canceled" : st == "unavailable" ? "Not available in this version" : st == "nothing-to-do" ? "Nothing to restore" : "The restore could not continue";
+                var title = st == "stopped" ? L10n.Msg.T("workbench.backup_workspace.restore_stopped_partway") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.restore_canceled") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "nothing-to-do" ? L10n.Msg.T("workbench.backup_workspace.nothing_restore") : L10n.Msg.T("workbench.backup_workspace.restore_could_not_continue");
                 sp.Children.Add(PageTitle(title));
-                sp.Children.Add(Note(r.S("problem") ?? "The console already matches this backup.", st == "nothing-to-do" ? "ok" : st == "canceled" ? "warn" : "bad"));
+                sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? L10n.Msg.T("workbench.backup_workspace.console_already_matches_backup"), st == "nothing-to-do" ? "ok" : st == "canceled" ? "warn" : "bad"));
                 var written = (r.A("written") ?? new List<object>()).Cast<string>().ToList();
-                if (st == "stopped") sp.Children.Add(T("Parts fully written: " + (written.Count == 0 ? "none" : string.Join(", ", written)) + ". Nothing more was written and nothing was retried, so the console may be partly restored. Don't start it normally yet: first make a new backup of it as it is now (Back Up Console starts it in its recovery mode), then decide what to do next.", 13));
-                if (r.S("protective") != null) { sp.Children.Add(T("The backup made just before:", Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective"))); }
-                sp.Children.Add(Buttons(B("Done", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                if (st == "stopped") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.parts_fully_written_none_nothing_more_written", "written", (written.Count == 0) ? "none" : "value", "join", !(written.Count == 0) ? (object)(string.Join(", ", written)) : ""), 13));
+                if (r.S("protective") != null) { sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_made_just_before"), Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective"))); }
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             Show(sp, "result");
         }
@@ -608,46 +608,46 @@ namespace CcsBackup.Ui
         // ------------------------------------------------------------------ Prepare Console
         void ShowPrepare()
         {
-            var sp = PageHead("Prepare Console", "Set your " + Con + " up for Classic Cart Studio's HOME. This changes the console's startup software and bootloader and adds files; you review every step before anything is written.");
+            var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.prepare_console"), L10n.Msg.T("workbench.backup_workspace.set_up_classic_cart_studios_home_changes", "console", Con));
             var c = new StackPanel();
-            c.Children.Add(T("What this does", Ty.Heading, true));
-            c.Children.Add(T("Workbench installs the software Classic Cart Studio's HOME runs on. No other program is needed. Nintendo's HOME, its built-in games and their saves stay. A console that is already prepared this way is left as it is.", Ty.Text));
-            c.Children.Add(T("Before anything changes", Ty.Heading, true, false, new Thickness(0, 10, 0, 6)));
-            c.Children.Add(T("You need a checked backup of this console as it is now, before it is prepared: make it with Back Up Console. When you prepare, Workbench backs the console up once more in the same session, with every save; that backup is your way back (Return to Original Software). You review the exact steps and confirm them. If a step fails, the steps after it are not done, and nothing is retried.", Ty.Text));
-            c.Children.Add(Details(TechNes, "What is installed: Hakchi2 CE 3.9.3's kernel and files, with the add-ons you choose (CCS Mod with CCS HOME's package; CCS Nucleus, with or without its startup chooser).", "As Hakchi2 CE's own installation does, hakchi's bootloader (u-boot) replaces the console's own and the startup software (kernel) is replaced by hakchi's; a copy of the original Nintendo kernel is kept in the spare startup slot, and the originals stay in your backups. Return to Original Software puts this console's own bootloader and Nintendo's kernel back."));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.does"), Ty.Heading, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.workbench_installs_software_classic_cart_studios"), Ty.Text));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.before_anything_changes"), Ty.Heading, true, false, new Thickness(0, 10, 0, 6)));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.need_checked_backup_console_now_before_prepared"), Ty.Text));
+            c.Children.Add(Details(TechNes, L10n.Msg.T("workbench.backup_workspace.installed_hakchi2_ce_3_9_3s_kernel_files_add_ons"), L10n.Msg.T("workbench.backup_workspace.hakchi2_ces_own_installation_does_hakchis")));
             sp.Children.Add(Card(c));
             var ad = new StackPanel();
-            ad.Children.Add(T("Your add-ons", Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
-            ad.Children.Add(T("After the console is checked, you choose your add-ons on two pages: CCS Mod, which adds CCS HOME, a menu for your game collections, and CCS Nucleus, which chooses what opens when you turn on the console. Add-ons already on the console stay.", Ty.Text));
+            ad.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.add_ons"), Ty.Heading, true, false, new Thickness(0, 0, 0, 6)));
+            ad.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.after_console_checked_choose_add_ons_two_pages"), Ty.Text));
             sp.Children.Add(Card(ad));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("Nothing is written until you confirm the steps.", "prepare-plan"));
-            sp.Children.Add(Buttons(B("Check the Console", "Btn.Primary", () => StartPrepare()), B("Back", "Btn.Ghost", BackToSection)));
-            sp.Children.Add(Group("Already prepared?", 18));
-            sp.Children.Add(Card(Inline("Return to Original Software undoes the preparation: it puts back Nintendo's startup software and this console's own bootloader, removes hakchi's files and restores the original storage layout (as Hakchi2 CE's own uninstall does), then restores the backup made before preparing, with its games and saves exactly as they were.", B("Return to Original Software…", "Btn.Ghost", () => ShowReturn())), 16));
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.nothing_written_until_confirm_steps"), "prepare-plan"));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.check_console"), "Btn.Primary", () => StartPrepare()), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.backup_workspace.already_prepared"), 18));
+            sp.Children.Add(Card(Inline(L10n.Msg.T("workbench.backup_workspace.return_original_software_undoes_preparation_puts"), B(L10n.Msg.T("workbench.backup_workspace.return_original_software"), "Btn.Ghost", () => ShowReturn())), 16));
             Show(sp, "prepare");
         }
 
         // ------------------------------------------------------------------ Return to Original Software
         void ShowReturn()
         {
-            var sp = PageHead("Return to Original Software", "Undo Classic Cart Studio's preparation of your " + Con + ". This changes the console's startup software, bootloader and storage; you review every step first.");
+            var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.return_original_software_2"), L10n.Msg.T("workbench.backup_workspace.undo_classic_cart_studios_preparation_changes", "console", Con));
             var c = new StackPanel();
-            c.Children.Add(T("What this does", Ty.Heading, true));
-            c.Children.Add(T("It works in two parts. First, in this session, Workbench puts back Nintendo's startup software and this console's original bootloader, removes hakchi's files and restores the original storage layout. Then, after the console restarts, Restore a Backup puts back the backup made before preparing, so the console's storage is exactly as it was then.", 13));
-            c.Children.Add(T("Before anything changes", 15, true, false, new Thickness(0, 10, 0, 6)));
-            c.Children.Add(T("This works only on a console exactly as Classic Cart Studio's preparation left it; anything else is refused. Workbench first backs the console up as it is now, so saves made since preparing are kept. You review the steps and confirm them. If a step fails, the steps after it are not done, and nothing is retried.", 13));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.does"), Ty.Heading, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.works_two_parts_first_session_workbench_puts"), 13));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.before_anything_changes"), 15, true, false, new Thickness(0, 10, 0, 6)));
+            c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.works_only_console_exactly_classic_cart_studios"), 13));
             sp.Children.Add(Card(c));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps("Nothing is written until you confirm the steps.", "return-plan"));
-            sp.Children.Add(Buttons(B("Check the Console", "Btn.Primary", () => StartReturn()), B("Back", "Btn.Ghost", BackToSection)));
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.nothing_written_until_confirm_steps"), "return-plan"));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.check_console"), "Btn.Primary", () => StartReturn()), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "return");
         }
 
         void StartReturn()
         {
-            if (!FamilyHasTasks("return") || !BoundaryOpen("return-plan") || !OwnTaskAllows("Return to Original Software")) return;
+            if (!FamilyHasTasks("return") || !BoundaryOpen("return-plan") || !OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.return_original_software_2"))) return;
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartReturn()); return; }
-            if (ConsoleLock.IsBusy()) { Show(Message("Another console operation is running", "Wait for it to finish, then try again.", "bad"), "msg"); return; }
-            progress = new ProgressView(this, "Checking the Console", "Nothing is changed in this step.", "Cancel", () => { worker?.Cancel(); progress.Say("Canceling..."); });
+            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.backup_workspace.another_console_operation_running"), L10n.Msg.T("workbench.backup_workspace.wait_finish_try_again"), "bad"), "msg"); return; }
+            progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.checking_console"), L10n.Msg.T("workbench.backup_workspace.nothing_changed_step"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("return");
             worker.Send(ConsoleReq("return-plan"));
@@ -655,45 +655,45 @@ namespace CcsBackup.Ui
 
         void ShowReturnPlan(Dictionary<string, object> p)
         {
-            var sp = new StackPanel(); sp.Children.Add(PageTitle("Review the Return"));
-            var c = new StackPanel(); c.Children.Add(T("Console " + p.S("console_tag") + ": back to Nintendo's original software", 15, true, false, new Thickness(0, 0, 0, 10)));
+            var sp = new StackPanel(); sp.Children.Add(PageTitle(L10n.Msg.T("workbench.backup_workspace.review_return")));
+            var c = new StackPanel(); c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_back_nintendos_original_software", "console_tag", p.S("console_tag")), 15, true, false, new Thickness(0, 0, 0, 10)));
             var steps = (p.A("steps") ?? new List<object>()).Cast<string>().ToList();
-            c.Children.Add(Numbered(steps.Select(s => Capital(ReturnEngine.StepLabel(s))).Concat(new[] { "After the console restarts: Restore a Backup, with the backup made before preparing" }).ToArray()));
+            c.Children.Add(Numbered(steps.Select(s => Capital(ReturnEngine.StepLabel(s))).Concat(new[] { L10n.Msg.T("workbench.backup_workspace.after_console_restarts_restore_backup_backup") }).ToArray()));
             foreach (var n in (p.A("notes") ?? new List<object>())) c.Children.Add(Note(n as string, "info"));
             sp.Children.Add(Card(c));
-            var go = B("Return Now", "Btn.Primary", () =>
+            var go = B(L10n.Msg.T("workbench.backup_workspace.return_now"), "Btn.Primary", () =>
             {
                 worker?.Send(new JObj { { "cmd", "return-confirm" }, { "digest", p.S("digest") }, { "nonce", p.S("nonce") } });
-                progress = new ProgressView(this, "Returning the Console", "Do not unplug the console. Stop After This Step finishes the step in progress, then stops.", "Stop After This Step", () => { worker?.Cancel(); progress.Say("Stopping after this step..."); });
+                progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.returning_console"), L10n.Msg.T("workbench.backup_workspace.do_not_unplug_console_stop_after_step_finishes"), L10n.Msg.T("workbench.window_shared.stop_after_step"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.stopping_after_step")); });
                 Show(progress.Panel, "progress");
             }, false);
-            var cb = new CheckBox { Content = new TextBlock { Text = "I understand: this changes the console's startup software, bootloader, data storage and storage table as listed.", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 10), Foreground = Res<Brush>("B.Ink") };
+            var cb = new CheckBox { Content = new TextBlock { Text = L10n.Msg.T("workbench.backup_workspace.i_understand_changes_consoles_startup_software"), TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 10), Foreground = Res<Brush>("B.Ink") };
             cb.Checked += (s, e) => go.IsEnabled = true; cb.Unchecked += (s, e) => go.IsEnabled = false; sp.Children.Add(cb);
-            sp.Children.Add(Buttons(go, B("Cancel", "Btn.Ghost", () => Leave())));
+            sp.Children.Add(Buttons(go, B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => Leave())));
             Show(sp, "return-plan");
         }
 
         void ReturnResult(Dictionary<string, object> r)
         {
             var st = r.S("state"); var sp = new StackPanel(); var snap = r.S("snapshot");
-            var title = st == "returned" ? "Nintendo's software is back" : st == "unavailable" ? "Not available in this version" : st == "stopped" ? "The return stopped partway" : st == "canceled" ? "Canceled" : "The return could not continue";
+            var title = st == "returned" ? L10n.Msg.T("workbench.backup_workspace.nintendos_software_back") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "stopped" ? L10n.Msg.T("workbench.backup_workspace.return_stopped_partway") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.canceled") : L10n.Msg.T("workbench.backup_workspace.return_could_not_continue");
             sp.Children.Add(PageTitle(title));
-            sp.Children.Add(Note(st == "returned" ? "Each step was written once and read back: Nintendo's startup software and this console's own bootloader are back, hakchi's files are removed and the storage layout is as it was. One part is left: putting back the games and saves the console had before it was prepared." : (r.S("problem") ?? ""), st == "returned" ? "ok" : st == "canceled" ? "warn" : "bad"));
+            sp.Children.Add(Note(st == "returned" ? L10n.Msg.T("workbench.backup_workspace.each_step_written_once_read_back_nintendos") : (L10n.Msg.Reason(r.S("problem")) ?? ""), st == "returned" ? "ok" : st == "canceled" ? "warn" : "bad"));
             if (st == "returned" && snap != null)
             {
-                sp.Children.Add(T("Next: restore the backup made before preparing. When Workbench asks, connect the console again the same way (POWER off, hold RESET, POWER on).", 13));
-                sp.Children.Add(Buttons(B("Restore the Backup Made Before Preparing…", "Btn.Primary", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowRestoreReview(snap); }), B("Done", "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.next_restore_backup_made_before_preparing_when"), 13));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.restore_backup_made_before_preparing"), "Btn.Primary", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowRestoreReview(snap); }), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
-            else sp.Children.Add(Buttons(B("Done", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            else sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             Show(sp, "result");
         }
 
         void StartPrepare()
         {
-            if (!FamilyHasTasks("preparation") || !BoundaryOpen("prepare-plan") || !OwnTaskAllows("Prepare Console")) return;
+            if (!FamilyHasTasks("preparation") || !BoundaryOpen("prepare-plan") || !OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.prepare_console"))) return;
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartPrepare()); return; }
-            if (ConsoleLock.IsBusy()) { Show(Message("Another console operation is running", "Wait for it to finish, then try again.", "bad"), "msg"); return; }
-            progress = new ProgressView(this, "Checking the Console", "Nothing is changed in this step.", "Cancel", () => { worker?.Cancel(); progress.Say("Canceling..."); });
+            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.backup_workspace.another_console_operation_running"), L10n.Msg.T("workbench.backup_workspace.wait_finish_try_again"), "bad"), "msg"); return; }
+            progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.checking_console"), L10n.Msg.T("workbench.backup_workspace.nothing_changed_step"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("prepare");
             addons = null; var req = ConsoleReq("prepare-plan"); req.Add("choose", true); worker.Send(req);   // the add-on pages follow the console's check
@@ -701,70 +701,70 @@ namespace CcsBackup.Ui
 
         void ShowPrepPlan(Dictionary<string, object> p)
         {
-            var sp = PageHead("Review the Preparation", "What preparing would change on your " + Con + ". Nothing has been written yet.");
-            var c = new StackPanel(); c.Children.Add(T("Console " + p.S("console_tag") + ": " + p.S("text"), 14, true));
+            var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.review_preparation"), L10n.Msg.T("workbench.backup_workspace.preparing_would_change_nothing_been_written_yet", "console", Con));
+            var c = new StackPanel(); c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console", "console_tag", p.S("console_tag"), "text", L10n.Msg.Reason(p.S("text"))), 14, true));
             if (p.S("refusal") == null) c.Children.Add(AddonSummary(ChoiceOf(p.O("addons")), ChoiceOf(p.O("console_state")?.O("addons"))));
             var steps = (p.A("steps") ?? new List<object>()).Cast<string>().ToList();
             foreach (var s in steps) c.Children.Add(T((steps.IndexOf(s) + 1) + ". " + Capital(Preparation.StepLabel(s)), 13));
             var hm = p.O("home");
-            if (hm != null) c.Children.Add(T("CCS HOME's package: " + hm.S("size") + (hm.S("replaces") != null && hm.S("replaces") != "absent" ? ". The HOME the console uses now stays until the switch." : "."), 12.5, false, true, new Thickness(0, 4, 0, 0)));
+            if (hm != null) c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.ccs_homes_package_home_console_uses_now_stays", "absent", (hm.S("replaces") != null && hm.S("replaces") != "absent") ? "home_console" : "empty", "size", hm.S("size")), 12.5, false, true, new Thickness(0, 4, 0, 0)));
             foreach (var n in (p.A("notes") ?? new List<object>())) c.Children.Add(Note(n as string, "info"));
-            if (EarlierHomeReview(p.O("earlier_home"), () => Leave(), "Back", p.O("home")?.S("size")) is UIElement eh) c.Children.Add(eh);
-            if (p.S("refusal") != null) c.Children.Add(Note(p.S("refusal"), "bad"));
+            if (EarlierHomeReview(p.O("earlier_home"), () => Leave(), L10n.Msg.T("workbench.backup_workspace.back"), p.O("home")?.S("size")) is UIElement eh) c.Children.Add(eh);
+            if (p.S("refusal") != null) c.Children.Add(Note(L10n.Msg.Reason(p.S("refusal")), "bad"));
             sp.Children.Add(Card(c));
-            if (p.S("refusal") != null) { sp.Children.Add(Buttons(B("Done", "Btn", () => Leave()))); Show(sp, "prep-plan"); return; }
-            var go = B(steps.Count == 0 ? "Done" : "Prepare Now", "Btn.Primary", () =>
+            if (p.S("refusal") != null) { sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave()))); Show(sp, "prep-plan"); return; }
+            var go = B(steps.Count == 0 ? L10n.Msg.T("workbench.window_shared.done") : L10n.Msg.T("workbench.backup_workspace.prepare_now"), "Btn.Primary", () =>
             {
                 worker?.Send(new JObj { { "cmd", "prepare-confirm" }, { "digest", p.S("digest") }, { "nonce", p.S("nonce") } });
-                progress = new ProgressView(this, "Preparing the Console", "Do not unplug the console. Stop After This Step finishes the step in progress, then stops.", "Stop After This Step", () => { worker?.Cancel(); progress.Say("Stopping after this step..."); });
+                progress = new ProgressView(this, L10n.Msg.T("workbench.backup_workspace.preparing_console"), L10n.Msg.T("workbench.backup_workspace.do_not_unplug_console_stop_after_step_finishes"), L10n.Msg.T("workbench.window_shared.stop_after_step"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.stopping_after_step")); });
                 Show(progress.Panel, "progress");
             }, steps.Count == 0);
             if (steps.Count > 0)
             {
-                var cb = new CheckBox { Content = new TextBlock { Text = "I understand: this changes the console's startup software, bootloader and data storage as listed.", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 10), Foreground = Res<Brush>("B.Ink") };
+                var cb = new CheckBox { Content = new TextBlock { Text = L10n.Msg.T("workbench.backup_workspace.i_understand_changes_consoles_startup_software_2"), TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 10), Foreground = Res<Brush>("B.Ink") };
                 cb.Checked += (s, e) => go.IsEnabled = true; cb.Unchecked += (s, e) => go.IsEnabled = false; sp.Children.Add(cb);
             }
-            sp.Children.Add(Buttons(go, B("Cancel", "Btn.Ghost", () => Leave())));
+            sp.Children.Add(Buttons(go, B(L10n.Msg.T("workbench.window_shared.cancel"), "Btn.Ghost", () => Leave())));
             Show(sp, "prep-plan");
         }
 
         void PrepResult(Dictionary<string, object> r)
         {
             var st = r.S("state"); var sp = new StackPanel();
-            var title = st == "prepared" ? "Console prepared" : st == "method-scheduled" ? "Ready for the next start" : st == "home-placed" ? "CCS HOME is on the console" : st == "already-prepared" ? "Already prepared" : st == "unavailable" ? "Not available in this version" : st == "stopped" ? "The preparation stopped partway" : st == "canceled" ? "Canceled" : "The preparation could not continue";
+            var title = st == "prepared" ? L10n.Msg.T("workbench.backup_workspace.console_prepared") : st == "method-scheduled" ? L10n.Msg.T("workbench.backup_workspace.ready_next_start") : st == "home-placed" ? L10n.Msg.T("workbench.backup_workspace.ccs_home_console") : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.already_prepared_2") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "stopped" ? L10n.Msg.T("workbench.backup_workspace.preparation_stopped_partway") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.canceled") : L10n.Msg.T("workbench.backup_workspace.preparation_could_not_continue");
             sp.Children.Add(PageTitle(title));
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             bool added = done.Any(d => d.StartsWith("method:", StringComparison.Ordinal));
-            var okText = st == "prepared" ? "Every step was written once and read back. Restart the console" + (added ? ": at that start hakchi installs your add-ons and restarts the console once." : " and check that Nintendo's HOME starts.")
-                : st == "method-scheduled" ? (added ? "Your add-ons are waiting in hakchi's package folder: hakchi installs them the next time the console starts normally, then restarts the console once." : "What opens when the console is turned on is set, and read back.") + (done.Contains("huse") ? " CCS HOME is on the console now, checked file by file." : "")
-                : st == "home-placed" ? "CCS HOME's package was written once, checked file by file, and is now the one the console uses. How CCS HOME starts, and the rest of the console, are unchanged."
-                : st == "already-prepared" ? "Nothing needed to change." : null;
-            sp.Children.Add(Note(okText ?? r.S("problem") ?? "", okText != null ? "ok" : st == "canceled" ? "warn" : "bad"));
-            if (r.S("code") == "current-backup-required" || r.S("code") == "backup-required") sp.Children.Add(T("Back Up Console makes the backup it needs; then Prepare Console again.", 13));
-            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" ? B("Restart the Console", "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B("Back Up Console", "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B("Done", "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            var okText = st == "prepared" ? L10n.Msg.T("workbench.backup_workspace.every_step_written_once_read_back_restart", "added", (added) ? "at_start" : "check_nintendo")
+                : st == "method-scheduled" ? L10n.Msg.T("workbench.backup_workspace.add_ons_waiting_hakchis_package_folder_hakchi", "case", (added) ? (done.Contains("huse")) ? "your_add_ccs_home" : "your_add_empty" : (done.Contains("huse")) ? "what_opens_ccs_home" : "what_opens_empty")
+                : st == "home-placed" ? L10n.Msg.T("workbench.backup_workspace.ccs_homes_package_written_once_checked_file_file")
+                : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.nothing_needed_change") : null;
+            sp.Children.Add(Note(okText ?? L10n.Msg.Reason(r.S("problem")) ?? "", okText != null ? "ok" : st == "canceled" ? "warn" : "bad"));
+            if (r.S("code") == "current-backup-required" || r.S("code") == "backup-required") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.back_up_console_makes_backup_needs_prepare"), 13));
+            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             Show(sp, "result");
         }
 
         // ------------------------------------------------------------------ Verify (here; no console)
         void ShowVerify(string file, HistoryEntry e)
         {
-            var pv = new ProgressView(this, "Checking the Backup File", "Every part is read back from the file on this PC and compared with its checksums. No console is needed, and nothing is written to the file.", "Cancel", null);
+            var pv = new ProgressView(this, L10n.Msg.T("workbench.window_shared.checking_backup_file"), L10n.Msg.T("workbench.window_shared.every_part_read_back_file_pc_compared_checksums"), L10n.Msg.T("workbench.window_shared.cancel"), null);
             Show(pv.Panel, "progress");
-            Task.Run(() => Verifier.VerifyFile(file, null, null, (d, t) => Dispatcher.BeginInvoke(new Action(() => pv.Update("Checking...", d, t))))).ContinueWith(t =>
+            Task.Run(() => Verifier.VerifyFile(file, null, null, (d, t) => Dispatcher.BeginInvoke(new Action(() => pv.Update(L10n.Msg.T("workbench.window_shared.checking"), d, t))))).ContinueWith(t =>
             {
-                if (t.IsFaulted) { if (page.Content == pv.Panel) Show(Message("The backup file could not be checked", "The file could not be read to the end. Nothing was written to it.", "bad", t.Exception?.GetBaseException().Message), "msg"); else UpdateStatus("The file check could not read the file to the end."); return; }
-                if (page.Content != pv.Panel) { if (t.Result.Ok) { try { NoteVerified(file, t.Result, e); } catch { } } UpdateStatus(t.Result.Ok ? "The file check finished after you left: the file passed its check." : "The file check finished after you left: the file did not pass. Check it again from Console Backup to see why."); return; }
+                if (t.IsFaulted) { if (page.Content == pv.Panel) Show(Message(L10n.Msg.T("workbench.backup_workspace.backup_file_could_not_checked"), L10n.Msg.T("workbench.backup_workspace.file_could_not_read_end_nothing_written"), "bad", t.Exception?.GetBaseException().Message), "msg"); else UpdateStatus(L10n.Msg.T("workbench.backup_workspace.file_check_could_not_read_file_end")); return; }
+                if (page.Content != pv.Panel) { if (t.Result.Ok) { try { NoteVerified(file, t.Result, e); } catch { } } UpdateStatus(t.Result.Ok ? L10n.Msg.T("workbench.backup_workspace.file_check_finished_after_left_file_passed_check") : L10n.Msg.T("workbench.backup_workspace.file_check_finished_after_left_file_did_not_pass")); return; }
                 var v = t.Result; var sp = new StackPanel();
-                sp.Children.Add(PageTitle(v.Ok ? "The file passed its check: every part matches" : "This backup did not pass its check"));
+                sp.Children.Add(PageTitle(v.Ok ? L10n.Msg.T("workbench.backup_workspace.file_passed_check_every_part_matches") : L10n.Msg.T("workbench.backup_workspace.backup_did_not_pass_check")));
                 if (v.Ok)
                 {
-                    sp.Children.Add(Note("Read back in full just now: " + Size(v.Bytes) + ", made " + When(v.Manifest.S("completed_utc")) + " from console " + v.ConsoleTag + "." + (v.RecoveryBaseline ? " It holds the original Nintendo kernel and can serve as this console's recovery baseline." : " It does not hold the original Nintendo kernel."), "ok"));
-                    sp.Children.Add(T("This file check shows the file is intact. It does not restore anything or check the console.", Ty.Small, false, true));
-                    sp.Children.Add(Details("Technical details", "File: " + file, "SHA-256 of the file: " + v.ArchiveSha256));
+                    sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.read_back_full_just_now_made_console_holds", "recovery_baseline", (v.RecoveryBaseline) ? "holds_original" : "does_not", "size", Size(v.Bytes), "completed_utc", When(v.Manifest.S("completed_utc")), "console_tag", v.ConsoleTag), "ok"));
+                    sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.file_check_shows_file_intact_does_not_restore"), Ty.Small, false, true));
+                    sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.backup_workspace.file", "file", file), L10n.Msg.T("workbench.window_shared.sha_256_file", "archive_sha256", v.ArchiveSha256)));
                     try { NoteVerified(file, v, e); } catch { }
                 }
-                else { foreach (var p in v.Problems.Take(3)) sp.Children.Add(Note(p, "bad")); sp.Children.Add(Details("Technical details", new object[] { "File: " + file }.Concat(v.Problems.Skip(3).Take(12)).ToArray())); sp.Children.Add(T("Backup Repair can check what is damaged and make a repaired copy.", Ty.Text, false, true)); }
-                sp.Children.Add(Buttons(B("Back", "Btn", BackToSection), v.Ok ? null : B("Backup Repair", "Btn.Ghost", () => Go("Backup Repair"))));
+                else { foreach (var p in v.Problems.Take(3)) sp.Children.Add(Note(p, "bad")); sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), new object[] { L10n.Msg.T("workbench.backup_workspace.file", "file", file) }.Concat(v.Problems.Skip(3).Take(12)).ToArray())); sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_repair_check_damaged_make_repaired_copy"), Ty.Text, false, true)); }
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", BackToSection), v.Ok ? null : B(L10n.Msg.T("workbench.backup_workspace.backup_repair"), "Btn.Ghost", () => Go("Backup Repair"))));
                 Show(sp, "verify");
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -779,24 +779,24 @@ namespace CcsBackup.Ui
             var rec = Record.Start(settings.RecordsFolder, id, "backup", new JObj { { "entry", opt.HostedInFullApp ? "classic-cart-studio" : "workbench" }, { "console_tag", v.ConsoleTag }, { "simulated", v.Simulated }, { "verified_later", true },
                 { "primary", new JObj { { "final", file }, { "sha256", v.ArchiveSha256 }, { "bytes", v.Bytes }, { "verified_utc", Record.Now() }, { "mtime_utc", File.GetLastWriteTimeUtc(file).ToString("o", CultureInfo.InvariantCulture) } } },
                 { "state_text", v.Manifest.O("state")?.S("text") }, { "restore_ready", v.RestoreReady }, { "recovery_baseline", v.RecoveryBaseline } });
-            rec.State("complete-one-copy", "Checked after it was made; one copy is known.");
+            rec.State("complete-one-copy", L10n.Msg.T("workbench.backup_workspace.checked_after_made_one_copy_known"));
         }
 
         // ------------------------------------------------------------------ a folder choice and messages
         /// <summary>a folder for a text box (Settings' Change…): the dialog starts at the folder the box names</summary>
-        void Pick(TextBox box, string title = "Choose a folder")
+        void Pick(TextBox box, string title = null)
         {
-            var f = CcsFileDialog.ChooseFolder(this, title, box.Text, "settings-folder");
+            var f = CcsFileDialog.ChooseFolder(this, title ?? L10n.Msg.T("workbench.backup_workspace.choose_folder"), box.Text, "settings-folder");
             if (f != null) box.Text = f;
         }
 
         FrameworkElement Message(string title, string text, string kind, string details = null)
         {
             var sp = new StackPanel(); sp.Children.Add(PageTitle(title)); sp.Children.Add(Note(text, kind));
-            if (!string.IsNullOrEmpty(details)) sp.Children.Add(Details("Technical details", details));
+            if (!string.IsNullOrEmpty(details)) sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), details));
             // Back on the console task's own message ends its session (as its Cancel does); on any other page it only goes back, and a task
             // running behind it goes on
-            sp.Children.Add(Buttons(B("Back", "Btn", () => { if (worker != null && worker.Running && page.Content == sp && ReferenceEquals(sp, taskPage)) Leave(); else BackToSection(); }))); return sp;
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", () => { if (worker != null && worker.Running && page.Content == sp && ReferenceEquals(sp, taskPage)) Leave(); else BackToSection(); }))); return sp;
         }
 
         // ------------------------------------------------------------------ closing: one review of unsaved work, then a task's safe stop, then the USB driver
@@ -856,9 +856,9 @@ namespace CcsBackup.Ui
             // a page that has not named its work for this review keeps its own question (never while a task runs: its page is the task's)
             if (!(Busy && !TaskAway) && pageUnsaved == null && leaveCheck != null && PageTag != "settings" && !LeaveOk()) return false;
             var save = new List<string>(); var lost = new List<string>();
-            PrefsForReview(save, lost);
+            PrefsForReview(save, lost); bool settingsToSave = save.Count > 0;   // the settings' own line is the only one PrefsForReview adds to save
             var design = DesignUnsavedName();
-            if (design != null) save.Add("Your HOME design “" + design + "”");
+            if (design != null) save.Add(L10n.Msg.T("workbench.backup_workspace.home_design", "design", design));
             if (pageUnsaved?.Invoke() is string page) lost.Add(page);
             // HOME Designer's typed text not added yet stays with the open design while another page is open: named here too
             if (DesignDraftWords() is string typed && !lost.Contains(typed)) lost.Add(typed);
@@ -869,7 +869,7 @@ namespace CcsBackup.Ui
             // Save & Close: the settings, then the design; the first that is not saved stops the close, with the work as it was
             string done = null;
             if (SavePrefsForClose() is string prefsProblem) { NotSaved(prefsProblem, null); return false; }
-            if (save.Any(x => x.StartsWith("Your settings"))) done = "Your settings were saved.";
+            if (settingsToSave) done = L10n.Msg.T("workbench.backup_workspace.settings_saved");
             if (design != null && !SaveDesignAtClose(design, done)) return false;
             return true;
         }
@@ -877,8 +877,8 @@ namespace CcsBackup.Ui
         /// <summary>the review itself: a themed dialog of the window with the two lists and the three buttons (two when nothing can be saved)</summary>
         int Review(List<string> save, List<string> lost)
         {
-            var title = save.Count > 0 ? "Save before closing?" : "Close Workbench?";
-            var buttons = save.Count > 0 ? new[] { "Save & Close", "Close Without Saving", "Cancel" } : new[] { "Close Without Saving", "Cancel" };
+            var title = save.Count > 0 ? L10n.Msg.T("workbench.backup_workspace.save_before_closing") : L10n.Msg.T("workbench.backup_workspace.close_workbench");
+            var buttons = save.Count > 0 ? new[] { L10n.Msg.T("workbench.backup_workspace.save_close"), L10n.Msg.T("workbench.backup_workspace.close_without_saving"), L10n.Msg.T("workbench.backup_workspace.cancel") } : new[] { L10n.Msg.T("workbench.backup_workspace.close_without_saving"), L10n.Msg.T("workbench.backup_workspace.cancel") };
             int Map(int k) => save.Count > 0 ? k : k == 0 ? ReviewDiscard : ReviewCancel;
             if (ReviewHook != null)
             {
@@ -911,8 +911,8 @@ namespace CcsBackup.Ui
                 }
                 sp.Children.Add(g);
             }
-            List("Not saved yet:", save);
-            List("Not kept when Workbench closes:", lost);
+            List(L10n.Msg.T("workbench.backup_workspace.not_saved_yet"), save);
+            List(L10n.Msg.T("workbench.backup_workspace.not_kept_when_workbench_closes"), lost);
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -935,13 +935,13 @@ namespace CcsBackup.Ui
             bool ok = SaveDesignForClose();
             if (session && page.Content != keepPage) { page.Content = keepPage; Enter(keepSection); UpdateChrome(); }
             if (ok) return true;
-            NotSaved("Your HOME design “" + name + "” was not saved: " + (designProblem != null ? designProblem.TrimEnd('.') : "no file was chosen") + ".", done);
+            NotSaved(L10n.Msg.T("workbench.backup_workspace.home_design_not_saved", "design_problem_case", (designProblem != null) ? "value" : "no_file", "name", name, "design_problem", (designProblem != null) ? (object)(designProblem.TrimEnd('.')) : ""), done);
             return false;
         }
 
         /// <summary>a save at close did not happen: Workbench stays open with the work as it was, and says so</summary>
         void NotSaved(string what, string done) =>
-            Tell("Workbench is still open", what + (done != null ? " " + done : "") + "\n\nNothing was closed and nothing was let go: your work is still here.");
+            Tell(L10n.Msg.T("workbench.backup_workspace.workbench_still_open"), L10n.Msg.T("workbench.backup_workspace.nothing_closed_nothing_let_go_work_still_here", "done_case", (done != null) ? "value" : "empty", "what", what, "done", (done != null) ? (object)(done) : ""));
 
         void ClosingAfterReview(System.ComponentModel.CancelEventArgs e)
         {
@@ -951,14 +951,14 @@ namespace CcsBackup.Ui
             if (gotResult) { w.Detach(); return; }   // the operation has ended: nothing to stop; its worker sees its input end and exits
             if (writing)
             {
-                if (Ask("Keep the window open?", "A restore is writing to the console now. If you close, it stops after the part being written is finished and checked, and the console may be left partly restored.",
-                        new[] { "Keep the Window Open", "Close After This Part" }, 0, 0) != 1) { e.Cancel = true; return; }
+                if (Ask(L10n.Msg.T("workbench.backup_workspace.keep_window_open"), L10n.Msg.T("workbench.backup_workspace.restore_writing_console_now_close_stops_after"),
+                        new[] { L10n.Msg.T("workbench.backup_workspace.keep_window_open_2"), L10n.Msg.T("workbench.backup_workspace.close_after_part") }, 0, 0) != 1) { e.Cancel = true; return; }
                 if (worker == null || !worker.Running) return;   // it ended while the question was open: nothing left to stop
-                worker.Cancel(); closeWhenDone = true; e.Cancel = true; progress?.Say("Stopping after this part, then closing..."); return;
+                worker.Cancel(); closeWhenDone = true; e.Cancel = true; progress?.Say(L10n.Msg.T("workbench.backup_workspace.stopping_after_part_closing")); return;
             }
             bool backup = workerOp == "backup";
-            if (Ask(backup ? "Stop the backup?" : "Stop the console task?", backup ? "Nothing on the console changes; the unfinished file is kept and marked Incomplete." : "Nothing has been written to the console.",
-                    new[] { backup ? "Stop the Backup and Close" : "Stop and Close", "Keep Working" }, 1, 1) != 0) { e.Cancel = true; return; }
+            if (Ask(backup ? L10n.Msg.T("workbench.backup_workspace.stop_backup") : L10n.Msg.T("workbench.backup_workspace.stop_console_task"), backup ? L10n.Msg.T("workbench.backup_workspace.nothing_console_changes_unfinished_file_kept") : L10n.Msg.T("workbench.backup_workspace.nothing_been_written_console"),
+                    new[] { backup ? L10n.Msg.T("workbench.backup_workspace.stop_backup_close") : L10n.Msg.T("workbench.backup_workspace.stop_close"), L10n.Msg.T("workbench.backup_workspace.keep_working") }, 1, 1) != 0) { e.Cancel = true; return; }
             w = worker; if (w == null || !w.Running) return;
             w.Cancel(); w.Detach();
         }
@@ -978,7 +978,7 @@ namespace CcsBackup.Ui
             {
                 w.progressTitle = title; Title = title;
                 Panel.Children.Add(w.PageHead(title, note));
-                text = w.T("Starting...", 14, true, false, new Thickness(0, 0, 0, 10));
+                text = w.T(L10n.Msg.T("workbench.backup_workspace.starting"), 14, true, false, new Thickness(0, 0, 0, 10));
                 bar = new ProgressBar { Height = 8, Minimum = 0, Maximum = 1000, IsIndeterminate = true, Foreground = w.Res<Brush>("B.Red"), Background = w.Res<Brush>("B.Surface2"), BorderThickness = new Thickness(0) };
                 bytes = w.T("", 12.5, false, true, new Thickness(0, 10, 0, 0));
                 var box = new StackPanel(); box.Children.Add(text); box.Children.Add(bar); box.Children.Add(bytes);
@@ -1009,7 +1009,7 @@ namespace CcsBackup.Ui
             void Render()
             {
                 var el = clock.Elapsed; var e = (int)el.TotalHours > 0 ? el.ToString(@"h\:mm\:ss") : el.ToString(@"m\:ss");
-                bytes.Text = total > 0 ? Units.Gb(done) + " of " + Units.Gb(total) + "  ·  " + e + " elapsed" : e + " elapsed";
+                bytes.Text = total > 0 ? L10n.Msg.T("workbench.backup_workspace.elapsed", "size", Units.Gb(done), "total", Units.Gb(total), "value", e) : L10n.Msg.T("workbench.backup_workspace.elapsed_2", "value", e);
             }
         }
     }

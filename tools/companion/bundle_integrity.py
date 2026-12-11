@@ -12,26 +12,26 @@ A missing or damaged component is reported with a plain instruction to repair th
 no fallback to another copy and no download. A development checkout (not frozen) has no manifest and is reported as such."""
 from __future__ import annotations
 import hashlib, json, os, sys, threading, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 FROZEN = bool(getattr(sys, "frozen", False))
 BUNDLE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__)))
 MANIFEST_NAME = "bundle-manifest.json"
 SCHEMA = 1
-REPAIR = ("Classic Cart Studio needs to be repaired: run the Classic Cart Studio installer again (your games, collections and settings "
-          "are kept). Nothing is downloaded to replace it.")
+REPAIR = (T("studio.bundle_integrity.classic_cart_studio_needs_repaired_run"))
 
 # required components: key -> (label, published paths or prefixes inside the bundle). Every path listed in the manifest belongs to one.
 COMPONENTS = {
-    "hakchi": ("Hakchi2 CE 3.9.3 package (console tools and the console USB driver)", ["packages/hakchi2-ce-3.9.3-portable.zip"]),
-    "native-runtime": ("Native HOME runtime and game player for the console (32-bit ARM)", ["native/ccs-home-armv7", "native/ccs-player-armv7"]),
-    "startup": ("Console startup images", ["startup/"]),
-    "preview-core": ("Native HOME renderer for Preview on TV (Windows)", ["native/ccs-sim-core.exe"]),
-    "player": ("Game player for Play on PC (Windows)", ["player/"]),
-    "interface": ("Interface, game library and artwork", ["site/"]),
-    "fonts": ("HOME fonts", ["native_home/fonts/"]),
-    "scripts": ("Hakchi helper scripts", ["Read-HakchiSelection.ps1", "Get-ProcessWindows.ps1", "Close-Hakchi.ps1"]),
-    "notices": ("License notices", ["THIRD_PARTY_NOTICES.md", "notices/"]),
-    "console-worker": ("Console transport worker", ["console-worker/"]),
+    "hakchi": (T("studio.bundle_integrity.hakchi2_ce_3_9_3_package"), ["packages/hakchi2-ce-3.9.3-portable.zip"]),
+    "native-runtime": (T("studio.bundle_integrity.native_home_runtime_game_player_console"), ["native/ccs-home-armv7", "native/ccs-player-armv7"]),
+    "startup": (T("studio.bundle_integrity.console_startup_images"), ["startup/"]),
+    "preview-core": (T("studio.bundle_integrity.native_home_renderer_preview_tv_windows"), ["native/ccs-sim-core.exe"]),
+    "player": (T("studio.bundle_integrity.game_player_play_pc_windows"), ["player/"]),
+    "interface": (T("studio.bundle_integrity.interface_game_library_artwork"), ["site/"]),
+    "fonts": (T("studio.bundle_integrity.home_fonts"), ["native_home/fonts/"]),
+    "scripts": (T("studio.bundle_integrity.hakchi_helper_scripts"), ["Read-HakchiSelection.ps1", "Get-ProcessWindows.ps1", "Close-Hakchi.ps1"]),
+    "notices": (T("studio.bundle_integrity.license_notices"), ["THIRD_PARTY_NOTICES.md", "notices/"]),
+    "console-worker": (T("studio.bundle_integrity.console_transport_worker"), ["console-worker/"]),
 }
 # files that must be in every release build (companion.spec refuses to build without them)
 REQUIRED_FILES = ["packages/hakchi2-ce-3.9.3-portable.zip", "native/ccs-home-armv7", "native/ccs-player-armv7", "startup/startup-images.json", "native/ccs-sim-core.exe", "site/index.html", "site/catalog.json",
@@ -85,12 +85,11 @@ def manifest(bundle: str | None = None) -> dict | None:
 def _report(problems: list[dict], checked: int, mode: str, dev: bool = False) -> dict:
     comps = {}
     for p in problems: comps.setdefault(p["component"], []).append(p)
-    items = [{"component": k, "label": COMPONENTS.get(k, ("Other application files", []))[0], "problems": len(v),
+    items = [{"component": k, "label": COMPONENTS.get(k, (T("studio.bundle_integrity.other_application_files"), []))[0], "problems": len(v),
               "examples": [f"{x['path']} ({x['state']})" for x in v[:3]]} for k, v in comps.items()]
     ok = not problems
-    msg = ("the installation is complete" if ok else
-           "Some files installed with Classic Cart Studio are missing or damaged: " + "; ".join(i["label"] for i in items) + ". To repair it, run the "
-           "Classic Cart Studio installer again (your games, collections and settings are kept). Nothing is downloaded to replace them.")
+    msg = (T("studio.bundle_integrity.installation_complete") if ok else
+           T("studio.bundle_integrity.some_files_installed_classic_cart_studio", items="; ".join(i["label"] for i in items)))
     return {"ok": ok, "mode": mode, "checked": checked, "components": items, "message": msg, "repair_required": not ok, "development": dev}
 
 
@@ -132,17 +131,17 @@ def require(key: str, bundle: str | None = None) -> list[str]:
     Development checkouts (not frozen, no bundle given) are not checked here."""
     if not FROZEN and bundle is None: return []
     root = bundle or BUNDLE; m = manifest(root)
-    if m is None: raise ComponentError(key, f"the installation's file list ({MANIFEST_NAME}) is missing")
+    if m is None: raise ComponentError(key, T("studio.bundle_integrity.installation_s_file_list_missing", manifest_name=MANIFEST_NAME))
     rels = [r for r in m["files"] if component_of(r) == key]
-    if not rels: raise ComponentError(key, "it is not part of this installation")
+    if not rels: raise ComponentError(key, T("studio.bundle_integrity.not_part_installation"))
     out = []
     for rel in rels:
         p = os.path.join(root, *rel.split("/")); rec = m["files"][rel]
         try: st = os.stat(p)
-        except OSError: raise ComponentError(key, f"{rel} is missing") from None
+        except OSError: raise ComponentError(key, T("studio.bundle_integrity.missing", file=rel)) from None
         ck = (p, st.st_size, int(st.st_mtime))
         if _cache["full"].get(ck) is not True:
-            if st.st_size != rec.get("size") or sha256(p) != rec.get("sha256"): raise ComponentError(key, f"{rel} is damaged (it does not match the installed file list)")
+            if st.st_size != rec.get("size") or sha256(p) != rec.get("sha256"): raise ComponentError(key, T("studio.bundle_integrity.damaged_does_not_match_installed_file", file=rel))
             _cache["full"][ck] = True
         out.append(p)
     return out

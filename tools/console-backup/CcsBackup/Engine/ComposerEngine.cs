@@ -53,75 +53,75 @@ namespace CcsBackup.Engine
                 var dev = (m?.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => x.S("label") == "data" || x.S("label") == "rootfs_data")?.S("device");
                 using (var z = ZipReader.Open(backup, BackupFormat.Allowed))
                 {
-                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { why = "the backup has no data storage"; return null; }
+                    var e = dev == null ? null : z.Find("restore/" + dev + ".img"); if (e == null || e.Method != 0) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_has_no_data_storage"); return null; }
                     var fs = new Ext4Reader(z.StoredWindow(e)); var ino = fs.Lookup("/" + path);
-                    if (ino == null) { why = "not in that backup"; return null; }
-                    if (!fs.IsRegular(ino.Value)) { why = "not a regular file in that backup"; return null; }
-                    if (fs.FileSize(fs.Inode(ino.Value)) > FilesEngine.MaxFileBytes) { why = "larger than " + Units.Gb(FilesEngine.MaxFileBytes); return null; }
+                    if (ino == null) { why = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.not_in_that_backup"); return null; }
+                    if (!fs.IsRegular(ino.Value)) { why = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.not_a_regular_file_in_that"); return null; }
+                    if (fs.FileSize(fs.Inode(ino.Value)) > FilesEngine.MaxFileBytes) { why = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.larger_than", "size", Units.Gb(FilesEngine.MaxFileBytes)); return null; }
                     var b = fs.ReadAll(ino.Value, FilesEngine.MaxFileBytes);
                     var inv = z.Find(BackupFormat.InventoryName);
                     if (inv != null)
                     {
                         Dictionary<string, object> d; using (var st = z.OpenMember(inv)) using (var r = new StreamReader(st)) d = Json.Parse(r.ReadToEnd());
                         var row = (d.A("entries") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => x.S("path") == "/" + path);
-                        if (row != null && row.S("sha256") != null && row.S("sha256") != Sha(b)) { why = "its bytes differ from the backup's own file list"; return null; }
+                        if (row != null && row.S("sha256") != null && row.S("sha256") != Sha(b)) { why = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.its_bytes_differ_from_the_backup"); return null; }
                     }
                     return b;
                 }
             }
-            catch (Exception ex) when (ex is IOException || ex is Ext4Exception || ex is InvalidDataException) { why = "it could not be read: " + ex.Message; return null; }
+            catch (Exception ex) when (ex is IOException || ex is Ext4Exception || ex is InvalidDataException) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read_2", "error", ex.Message); return null; }
         }
 
         /// <summary>kind: "rebuild" (sources are this console's backups) or "migrate" (one source, another console's backup)</summary>
         public static (ComposePlan plan, string why) Plan(RecoveryConsole con, EngineContext ctx, string kind, IList<ComposeItem> items)
         {
-            if (con.Profile != SessionProfile.Files) return (null, "The console is not in a file session.");
-            if (kind != "rebuild" && kind != "migrate") return (null, "Unknown composition.");
-            if (items == null || items.Count == 0) return (null, "Nothing was chosen.");
-            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "composition") ?? ConsoleData.Refusal(id); if (mw != null) return (null, mw + " Nothing was changed.");
+            if (con.Profile != SessionProfile.Files) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_file"));
+            if (kind != "rebuild" && kind != "migrate") return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.unknown_composition"));
+            if (items == null || items.Count == 0) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.nothing_was_chosen"));
+            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "composition") ?? ConsoleData.Refusal(id); if (mw != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", mw));
             var p = new ComposePlan { Kind = kind, Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Simulated = con.Simulated };
             var verified = new Dictionary<string, Verification>(StringComparer.OrdinalIgnoreCase);
             foreach (var src in items.Select(i => i.SourceBackup).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (string.IsNullOrEmpty(src) || !File.Exists(src)) return (null, "A source backup is missing: " + src);
+                if (string.IsNullOrEmpty(src) || !File.Exists(src)) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.source_backup_is_missing", "src", src));
                 var v = Verifier.VerifyFile(src, null, ctx.Cancelled);
-                if (!v.Ok) return (null, Path.GetFileName(src) + " did not pass its check: " + v.Problems[0]);
-                if (v.Simulated != con.Simulated) return (null, "A simulated console's backup and a real console are never mixed.");
-                if (v.Model == null || v.Model != (id.Model ?? ConsoleModels.Nes)) return (null, Path.GetFileName(src) + " is a backup of " + (v.Model?.Name ?? "a console this version does not support") + ", not of this console's model (" + (id.Model ?? ConsoleModels.Nes).Name + "): one kind of console's data is never put on another kind.");
+                if (!v.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.did_not_pass_its_check", "file", Path.GetFileName(src), "problems", v.Problems[0]));
+                if (v.Simulated != con.Simulated) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.simulated_console_s_backup_and_a"));
+                if (v.Model == null || v.Model != (id.Model ?? ConsoleModels.Nes)) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.is_a_backup_of_not_of", "file", Path.GetFileName(src), "name", v.Model?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_this_version_does_not_support"), "model", (id.Model ?? ConsoleModels.Nes).Name));
                 bool same = ConsoleIdentity.SameConsole(v.Hwid, id.Hwid);
-                if (kind == "rebuild" && !same) return (null, Path.GetFileName(src) + " is a backup of another console. Use \"Set Up Like My Other Console\" for that.");
-                if (kind == "migrate" && same) return (null, Path.GetFileName(src) + " is a backup of this console. Use \"Rebuild from My Backups\" for that.");
-                var rw = kind == "migrate" ? ConsoleData.RegionRefusal(v.Model, v.Region, id.Region) : null; if (rw != null) return (null, rw + " Nothing was changed.");
-                verified[src] = v; p.Sources.Add(BoundArchive.From(kind == "migrate" ? "source backup of another console" : "source backup", src, v));
+                if (kind == "rebuild" && !same) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.is_a_backup_of_another_console", "file", Path.GetFileName(src)));
+                if (kind == "migrate" && same) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.is_a_backup_of_this_console", "file", Path.GetFileName(src)));
+                var rw = kind == "migrate" ? ConsoleData.RegionRefusal(v.Model, v.Region, id.Region) : null; if (rw != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", rw));
+                verified[src] = v; p.Sources.Add(BoundArchive.From(kind == "migrate" ? global::CcsBackup.L10n.Msg.T("workbench.composer_engine.source_backup_of_another_console") : global::CcsBackup.L10n.Msg.T("workbench.composer_engine.source_backup"), src, v));
             }
-            if (kind == "migrate" && p.Sources.Count != 1) return (null, "Migration takes one source console's backup at a time.");
+            if (kind == "migrate" && p.Sources.Count != 1) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.migration_takes_one_source_console_s"));
             var targets = new HashSet<string>(StringComparer.Ordinal);
             foreach (var it in items)
             {
                 var target = it.TargetPath ?? it.SourcePath;
-                if (!FilesEngine.PathOk(it.SourcePath ?? "") || !FilesEngine.PathOk(target)) { p.Skipped.Add((it.SourcePath ?? "?") + ": not a file name this accepts"); continue; }
-                if (!FilesEngine.InScope("compose", target)) { p.Skipped.Add(target + ": not something Console Composer moves (only saves and settings, games added with hakchi, and Classic Cart Studio's data)"); continue; }
+                if (!FilesEngine.PathOk(it.SourcePath ?? "") || !FilesEngine.PathOk(target)) { p.Skipped.Add(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.not_a_file_name_this_accepts", "source_path", it.SourcePath ?? "?")); continue; }
+                if (!FilesEngine.InScope("compose", target)) { p.Skipped.Add(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.not_something_console_composer_moves_only", "target", target)); continue; }
                 if (SegaCleanup.NeverWritten(target)) { p.Skipped.Add(target + ": " + SegaCleanup.NotWritten); continue; }
-                if (!targets.Add(target)) return (null, target + " is chosen twice.");
+                if (!targets.Add(target)) return (null, global::CcsBackup.L10n.Msg.T("workbench.composer_engine.is_chosen_twice", "target", target));
                 var bytes = FileOf(it.SourceBackup, it.SourcePath, out var why);
                 if (bytes == null) { p.Skipped.Add(it.SourcePath + ": " + why); continue; }
                 var (state, n) = con.FileStat("compose", target);
-                if (state == "folder" || state == "link" || state == "special") { p.Skipped.Add(target + ": a " + state + " on this console"); continue; }
+                if (state == "folder" || state == "link" || state == "special") { p.Skipped.Add(global::CcsBackup.L10n.Msg.T("workbench.package_composer.skipped_kind_on_console", "state", state, "target", target)); continue; }
                 var sha = Sha(bytes);
-                if (state == sha) { p.Notes.Add(target + " is already the same on this console."); continue; }
+                if (state == sha) { p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.is_already_the_same_on_this", "target", target)); continue; }
                 p.Changes.Add(new PlannedFileChange { Op = "put", Path = target, Data = bytes, Bytes = bytes.LongLength, NewSha256 = sha, OldState = state, OldBytes = n });
             }
-            if (p.Changes.Count == 0) { p.Refusal = "Nothing needs to change on this console." + (p.Skipped.Count > 0 ? " Some choices could not be used." : ""); return (p, null); }
-            if (kind == "migrate") p.Notes.Add("This console keeps its own startup software, bootloaders, storage table and identity; only the files listed move.");
-            if (p.Changes.Any(c => c.OldState != "absent")) p.Notes.Add(Units.Count(p.Changes.Count(c => c.OldState != "absent"), "file") + " on this console will be replaced; the backup made just now keeps them.");
+            if (p.Changes.Count == 0) { p.Refusal = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.nothing_needs_to_change_on_this", "skipped", (p.Skipped.Count > 0 ? "yes" : "no")); return (p, null); }
+            if (kind == "migrate") p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.this_console_keeps_its_own_startup"));
+            if (p.Changes.Any(c => c.OldState != "absent")) p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.files_on_this_console_will_be", "count", p.Changes.Count(c => c.OldState != "absent")));
             // protect: the console as it is now, in this session (strict policy)
-            ctx.Say("protect", "Backing up the console as it is now, before anything changes...");
+            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
             if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok || !ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || !prot.Verification.RestoreReady)
-                return (null, "The backup of the console as it is now did not complete (" + (prot.Problem ?? prot.State) + "), so nothing was written.");
-            p.Protective = BoundArchive.From("backup made just now, before composing", prot.PrimaryPath, prot.Verification, con.SessionId);
-            var room = Capacity.Check(prot.PrimaryPath, p.Changes, out var need, out var have); if (room != null) return (null, room + " Nothing was written.");
-            p.Notes.Add("Space: about " + Units.Gb(need) + " of the " + Units.Gb(have) + " available on the console's data storage.");
+                return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State));
+            p.Protective = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.backup_made_just_now_before_composing"), prot.PrimaryPath, prot.Verification, con.SessionId);
+            var room = Capacity.Check(prot.PrimaryPath, p.Changes, out var need, out var have); if (room != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_written", "room", room));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.space_about_of_the_available_on", "size", Units.Gb(need), "size_2", Units.Gb(have)));
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow; p.Digest = DigestOf(p);
             return (p, null);
         }
@@ -140,33 +140,33 @@ namespace CcsBackup.Engine
         {
             var o = new FileOutcome();
             FileOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? "No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed composition.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the composition again.");
-            if (con.SessionId != plan.Session || plan.Protective?.Session != plan.Session) return Refuse("The console was connected again after the review. Review the composition again. Nothing was changed.");
+            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session || plan.Protective?.Session != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.console_was_connected_again_after_the"));
             var id = con.Identify();
-            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
+            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             using (var hold = Evidence.Hold.Open(plan.Sources.Select(s => s.Path).Concat(new[] { plan.Protective.Path }).ToArray()))
             {
-                if (hold.Problem != null) return Refuse("A backup the composition relies on cannot be used (" + hold.Problem + "). Nothing was changed.");
-                foreach (var s in plan.Sources) { var why = Evidence.Recheck(s, s.Hwid, con.Simulated, null, ctx.Cancelled); if (why != null) return Refuse(why + " Nothing was changed."); }
-                var pw = Evidence.Recheck(plan.Protective, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled); if (pw != null) return Refuse(pw + " Nothing was changed.");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.backup_the_composition_relies_on_cannot", "problem", hold.Problem));
+                foreach (var s in plan.Sources) { var why = Evidence.Recheck(s, s.Hwid, con.Simulated, null, ctx.Cancelled); if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_2", "why", why)); }
+                var pw = Evidence.Recheck(plan.Protective, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled); if (pw != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", pw));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "compose", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The composition's record could not be saved (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.composer_engine.composition_s_record_could_not_be", "error", ex.Message)); }
                 plan.Nonce = null;
                 o.RecordFile = rec.File; var log = new List<object>();
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, plan.Changes.Select(c => "put:" + c.Path).ToArray(), () => con.Simulated || Gate.ComposerWrites, Gate.ComposerText);
                 rec.State("writing"); con.Card("writing");
                 foreach (var c in plan.Changes)
                 {
-                    if (ctx.Cancelled()) { rec.State("stopped", "canceled between files"); o.State = "stopped"; o.Problem = "Canceled. Files written: " + (o.Done.Count == 0 ? "none" : string.Join(", ", o.Done)) + "."; return o; }
-                    ctx.Say("compose", "Writing " + c.Path + "...");
+                    if (ctx.Cancelled()) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.composer_engine.canceled_between_files")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.composer_engine.canceled_files_written", "done", (o.Done.Count == 0 ? "yes" : "no"), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done)) : null); return o; }
+                    ctx.Say("compose", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.writing", "path", c.Path));
                     WriteResult r;
                     try { r = con.FileStep("put", "compose", c.Path, c.NewSha256, c.OldState, c.Data, auth); }
                     catch (GateClosedException ex) { rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
                     log.Add(new JObj { { "path", c.Path }, { "state", r.Ok ? "written-and-read-back" : "failed" }, { "detail", r.Line ?? r.Problem }, { "at", Record.Now() } }); rec.Set("changes", log).Save();
-                    if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = "Stopped at " + c.Path + " (" + r.Problem + "). Nothing more was changed and nothing was retried. The backup made just now holds the console as it was."; return o; }
+                    if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.stopped_at_nothing_more_was_changed", "path", c.Path, "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem)); return o; }
                     o.Done.Add(c.Path);
                 }
                 rec.State("changed"); con.Card("done"); o.State = "changed"; return o;

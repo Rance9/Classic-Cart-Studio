@@ -1,0 +1,1382 @@
+{
+ "about": "Rewritten Studio texts: each case evaluates the earlier code and the keyed code with the same values; both must give the same English, or the case's approved English where the message was reworded.",
+ "cases": [
+  {
+   "file": "tools/rom-pipeline/studio/home-folders.js",
+   "ctx": "tpl",
+   "old": "${Object.keys(m.sorts||{}).length||'no'} saved view sort${Object.keys(m.sorts||{}).length===1?'':'s'}",
+   "new": "${Object.keys(m.sorts||{}).length?CCSL10N.t('studio.home_folders.stat_sorts',{count:String(Object.keys(m.sorts||{}).length)}):CCSL10N.t('studio.home_folders.stat_no_sorts')}",
+   "values": "{m:{sorts:{}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-folders.js",
+   "ctx": "tpl",
+   "old": "${Object.keys(m.sorts||{}).length||'no'} saved view sort${Object.keys(m.sorts||{}).length===1?'':'s'}",
+   "new": "${Object.keys(m.sorts||{}).length?CCSL10N.t('studio.home_folders.stat_sorts',{count:String(Object.keys(m.sorts||{}).length)}):CCSL10N.t('studio.home_folders.stat_no_sorts')}",
+   "values": "{m:{sorts:{a:1}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-folders.js",
+   "ctx": "tpl",
+   "old": "${Object.keys(m.sorts||{}).length||'no'} saved view sort${Object.keys(m.sorts||{}).length===1?'':'s'}",
+   "new": "${Object.keys(m.sorts||{}).length?CCSL10N.t('studio.home_folders.stat_sorts',{count:String(Object.keys(m.sorts||{}).length)}):CCSL10N.t('studio.home_folders.stat_no_sorts')}",
+   "values": "{m:{sorts:{a:1,b:2,c:3}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-folders.js",
+   "ctx": "expr",
+   "old": "`Simulation: ${r.changed?'favorites and play history updated':'nothing changed'} · ${r.installed} game${r.installed===1?'':'s'} · ${r.folders} folder${r.folders===1?'':'s'}. No device was contacted.`",
+   "new": "CCSL10N.t('studio.home_folders.sync_result',{changes:r.changed?CCSL10N.t('studio.home_folders.sync_changed'):CCSL10N.t('studio.home_folders.sync_unchanged'),games:CCSL10N.t('studio.home_folders.sync_games',{count:String(r.installed)}),folders:CCSL10N.t('studio.home_folders.sync_folders',{count:String(r.folders)})})",
+   "values": "{r:{changed:true,installed:1,folders:3}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-folders.js",
+   "ctx": "expr",
+   "old": "`Simulation: ${r.changed?'favorites and play history updated':'nothing changed'} · ${r.installed} game${r.installed===1?'':'s'} · ${r.folders} folder${r.folders===1?'':'s'}. No device was contacted.`",
+   "new": "CCSL10N.t('studio.home_folders.sync_result',{changes:r.changed?CCSL10N.t('studio.home_folders.sync_changed'):CCSL10N.t('studio.home_folders.sync_unchanged'),games:CCSL10N.t('studio.home_folders.sync_games',{count:String(r.installed)}),folders:CCSL10N.t('studio.home_folders.sync_folders',{count:String(r.folders)})})",
+   "values": "{r:{changed:false,installed:12,folders:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-model.js",
+   "ctx": "fn",
+   "old": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,lab).order.push(id);",
+   "new": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,/^1$/.test(n)?CCSL10N.t('studio.home_model.players_one'):(/2/.test(n)?CCSL10N.t('studio.home_model.players_two'):CCSL10N.t('studio.home_model.players_n',{players:n}))).order.push(id);",
+   "values": "{n:'1',id:'x',A:[],add:function(k,key,l){A.push([k,key,l]);return {order:[]};}}",
+   "probe": "JSON.stringify(A)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-model.js",
+   "ctx": "fn",
+   "old": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,lab).order.push(id);",
+   "new": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,/^1$/.test(n)?CCSL10N.t('studio.home_model.players_one'):(/2/.test(n)?CCSL10N.t('studio.home_model.players_two'):CCSL10N.t('studio.home_model.players_n',{players:n}))).order.push(id);",
+   "values": "{n:'2',id:'x',A:[],add:function(k,key,l){A.push([k,key,l]);return {order:[]};}}",
+   "probe": "JSON.stringify(A)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-model.js",
+   "ctx": "fn",
+   "old": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,lab).order.push(id);",
+   "new": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,/^1$/.test(n)?CCSL10N.t('studio.home_model.players_one'):(/2/.test(n)?CCSL10N.t('studio.home_model.players_two'):CCSL10N.t('studio.home_model.players_n',{players:n}))).order.push(id);",
+   "values": "{n:'1-2',id:'x',A:[],add:function(k,key,l){A.push([k,key,l]);return {order:[]};}}",
+   "probe": "JSON.stringify(A)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-model.js",
+   "ctx": "fn",
+   "old": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,lab).order.push(id);",
+   "new": "const lab=/^1$/.test(n)?'1 player':(/2/.test(n)?'2 players':n+' players'); add('players',lab,/^1$/.test(n)?CCSL10N.t('studio.home_model.players_one'):(/2/.test(n)?CCSL10N.t('studio.home_model.players_two'):CCSL10N.t('studio.home_model.players_n',{players:n}))).order.push(id);",
+   "values": "{n:'1-4',id:'x',A:[],add:function(k,key,l){A.push([k,key,l]);return {order:[]};}}",
+   "probe": "JSON.stringify(A)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "const pre=it.id==='details'?'Game Details: ':'Play: '; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return pre+'(No Game Selected)'; const t=[...g.title]; return pre+(t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title);",
+   "new": "const pre=it.id==='details'?'details':'play'; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return CCSL10N.t('studio.home_state.start_item_no_game',{item:pre}); const t=[...g.title]; return CCSL10N.t('studio.home_state.start_item_game',{item:pre,title:t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title});",
+   "values": "{it:{id:'details'},gid:'a',model:{games:[{id:'a',title:'Super Mario Bros.'}]}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "const pre=it.id==='details'?'Game Details: ':'Play: '; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return pre+'(No Game Selected)'; const t=[...g.title]; return pre+(t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title);",
+   "new": "const pre=it.id==='details'?'details':'play'; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return CCSL10N.t('studio.home_state.start_item_no_game',{item:pre}); const t=[...g.title]; return CCSL10N.t('studio.home_state.start_item_game',{item:pre,title:t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title});",
+   "values": "{it:{id:'play'},gid:'a',model:{games:[{id:'a',title:'The Legend of Zelda II: The Adventure of Link'}]}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "const pre=it.id==='details'?'Game Details: ':'Play: '; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return pre+'(No Game Selected)'; const t=[...g.title]; return pre+(t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title);",
+   "new": "const pre=it.id==='details'?'details':'play'; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return CCSL10N.t('studio.home_state.start_item_no_game',{item:pre}); const t=[...g.title]; return CCSL10N.t('studio.home_state.start_item_game',{item:pre,title:t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title});",
+   "values": "{it:{id:'play'},gid:null,model:{games:[]}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "const pre=it.id==='details'?'Game Details: ':'Play: '; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return pre+'(No Game Selected)'; const t=[...g.title]; return pre+(t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title);",
+   "new": "const pre=it.id==='details'?'details':'play'; const g=gid&&model.games.find(x=>x.id===gid);\n if(!g) return CCSL10N.t('studio.home_state.start_item_no_game',{item:pre}); const t=[...g.title]; return CCSL10N.t('studio.home_state.start_item_game',{item:pre,title:t.length>28?t.slice(0,28).join('').trimEnd()+'…':g.title});",
+   "values": "{it:{id:'details'},gid:'b',model:{games:[{id:'a',title:'x'}]}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "say('HOME Music '+(homeMusicValue()==='On'?'Off':'On'));",
+   "new": "say(CCSL10N.t('studio.home_state.music_switched',{state:(typeof HM!=='undefined'&&HM.pref==='on')?'off':'on'}));",
+   "values": "{S:[],say:function(x){S.push(x);},homeMusicValue:function(){return typeof HM!=='undefined'&&HM.pref==='on'?'On':'Off';},HM:{pref:'on'}}",
+   "probe": "JSON.stringify(S)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "say('HOME Music '+(homeMusicValue()==='On'?'Off':'On'));",
+   "new": "say(CCSL10N.t('studio.home_state.music_switched',{state:(typeof HM!=='undefined'&&HM.pref==='on')?'off':'on'}));",
+   "values": "{S:[],say:function(x){S.push(x);},homeMusicValue:function(){return typeof HM!=='undefined'&&HM.pref==='on'?'On':'Off';},HM:{pref:'off'}}",
+   "probe": "JSON.stringify(S)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-state.js",
+   "ctx": "fn",
+   "old": "say('HOME Music '+(homeMusicValue()==='On'?'Off':'On'));",
+   "new": "say(CCSL10N.t('studio.home_state.music_switched',{state:(typeof HM!=='undefined'&&HM.pref==='on')?'off':'on'}));",
+   "values": "{S:[],say:function(x){S.push(x);},homeMusicValue:function(){return 'Off';}}",
+   "probe": "JSON.stringify(S)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "tpl",
+   "old": "<span>${hmIcon(k)}<b>${hmEsc(k)}</b>${hmEsc(v)}</span>",
+   "new": "<span>${hmIcon(k)}<b>${hmEsc(hmMetaLabel(k))}</b>${hmEsc(v)}</span>",
+   "values": "{hmIcon:k=>'['+k+']',hmEsc:s=>String(s),hmMetaLabel:k=>({Year:'Year',Players:'Players',Genre:'Genre',Publisher:'Publisher',Developer:'Developer'}[k]||k),k:'Genre',v:'Action'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "tpl",
+   "old": "<small>${hmEsc(k)}</small>",
+   "new": "<small>${hmEsc(hmMetaLabel(k))}</small>",
+   "values": "{hmEsc:s=>String(s),hmMetaLabel:k=>({Year:'Year'}[k]||k),k:'Year'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "tpl",
+   "old": "<span>${hmEsc(k.toUpperCase())}</span>",
+   "new": "<span>${hmEsc(hmMetaLabel(k).toUpperCase())}</span>",
+   "values": "{hmEsc:s=>String(s),hmMetaLabel:k=>({Publisher:'Publisher'}[k]||k),k:'Publisher'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'folder',count:1,children:0}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'folder',count:12,children:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'folder',count:0,children:3}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'category',kind:'genre',count:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'category',kind:'players',count:5}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "it.type==='folder'?`${it.count} game${it.count===1?'':'s'}${it.children?` · ${it.children} folder${it.children===1?'':'s'}`:''}`:`${hmEsc(it.kind)} · ${it.count} game${it.count===1?'':'s'}`",
+   "new": "it.type==='folder'?CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})+(it.children?' · '+CCSL10N.t('studio.home_themes.tile_folders',{count:String(it.children)}):''):hmEsc({genre:CCSL10N.t('studio.home_themes.kind_genre'),year:CCSL10N.t('studio.home_themes.kind_year'),publisher:CCSL10N.t('studio.home_themes.kind_publisher'),players:CCSL10N.t('studio.home_themes.kind_players')}[it.kind]||it.kind)+' · '+CCSL10N.t('studio.home_themes.tile_games',{count:String(it.count)})",
+   "values": "{hmEsc:s=>String(s),it:{type:'category',kind:'other',count:5}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "ids.length?ids.length+' result'+(ids.length===1?'':'s'):''",
+   "new": "ids.length?CCSL10N.t('studio.home_themes.results',{count:String(ids.length)}):''",
+   "values": "{ids:[]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "ids.length?ids.length+' result'+(ids.length===1?'':'s'):''",
+   "new": "ids.length?CCSL10N.t('studio.home_themes.results',{count:String(ids.length)}):''",
+   "values": "{ids:[1]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "ids.length?ids.length+' result'+(ids.length===1?'':'s'):''",
+   "new": "ids.length?CCSL10N.t('studio.home_themes.results',{count:String(ids.length)}):''",
+   "values": "{ids:[1,2,3]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "g.players?g.players+' player'+(g.players==='1'?'':'s'):null",
+   "new": "g.players?(g.players==='1'?CCSL10N.t('studio.home_themes.card_one_player'):CCSL10N.t('studio.home_themes.card_players',{players:g.players})):null",
+   "values": "{g:{players:'1'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "g.players?g.players+' player'+(g.players==='1'?'':'s'):null",
+   "new": "g.players?(g.players==='1'?CCSL10N.t('studio.home_themes.card_one_player'):CCSL10N.t('studio.home_themes.card_players',{players:g.players})):null",
+   "values": "{g:{players:'2'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "g.players?g.players+' player'+(g.players==='1'?'':'s'):null",
+   "new": "g.players?(g.players==='1'?CCSL10N.t('studio.home_themes.card_one_player'):CCSL10N.t('studio.home_themes.card_players',{players:g.players})):null",
+   "values": "{g:{players:'1-4'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "expr",
+   "old": "g.players?g.players+' player'+(g.players==='1'?'':'s'):null",
+   "new": "g.players?(g.players==='1'?CCSL10N.t('studio.home_themes.card_one_player'):CCSL10N.t('studio.home_themes.card_players',{players:g.players})):null",
+   "values": "{g:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "tpl",
+   "old": "<span>${l}</span>",
+   "new": "<span>${{games:CCSL10N.t('studio.home_themes.panel_games'),folders:CCSL10N.t('studio.home_themes.panel_folders'),favorites:CCSL10N.t('studio.home_themes.panel_favorites'),recent:CCSL10N.t('studio.home_themes.panel_recent')}[l]||l}</span>",
+   "values": "{l:'games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/home-themes.js",
+   "ctx": "tpl",
+   "old": "<span>${l}</span>",
+   "new": "<span>${{games:CCSL10N.t('studio.home_themes.panel_games'),folders:CCSL10N.t('studio.home_themes.panel_folders'),favorites:CCSL10N.t('studio.home_themes.panel_favorites'),recent:CCSL10N.t('studio.home_themes.panel_recent')}[l]||l}</span>",
+   "values": "{l:'recent'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "`${n} game${n === 1 ? '' : 's'}`",
+   "new": "CCSL10N.t('studio.included.done_games',{count:String(n)})",
+   "values": "{n:1}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "`${n} game${n === 1 ? '' : 's'}`",
+   "new": "CCSL10N.t('studio.included.done_games',{count:String(n)})",
+   "values": "{n:5}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "how === 'already' ? `\"${esc(c.name)}\" is already in My Collections with all ${n} Included Games, ready to play in this ${where}.`\n  : how === 'changed' ? `You changed \"${esc(other.name)}\", so it stays as it is. A complete copy, \"${esc(c.name)}\" (${games}), is now in My Collections.`\n  : how === 'named' ? `You already have a collection called \"${esc(other.name)}\", so it stays as it is. The Included Games are now in My Collections as \"${esc(c.name)}\" (${games}).`\n  : `\"${esc(c.name)}\" (${games}) is now in My Collections. The collection you had open is unchanged.`",
+   "new": "how === 'already' ? CCSL10N.t('studio.included.done_already',{name:esc(c.name),count:String(n),where})\n  : how === 'changed' ? CCSL10N.t('studio.included.done_changed',{other:esc(other.name),name:esc(c.name),games})\n  : how === 'named' ? CCSL10N.t('studio.included.done_named',{other:esc(other.name),name:esc(c.name),games})\n  : CCSL10N.t('studio.included.done_added',{name:esc(c.name),games})",
+   "values": "{how:'already',c:{name:'Included Games'},n:4,where:'app',esc:s=>s,games:'4 games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "how === 'already' ? `\"${esc(c.name)}\" is already in My Collections with all ${n} Included Games, ready to play in this ${where}.`\n  : how === 'changed' ? `You changed \"${esc(other.name)}\", so it stays as it is. A complete copy, \"${esc(c.name)}\" (${games}), is now in My Collections.`\n  : how === 'named' ? `You already have a collection called \"${esc(other.name)}\", so it stays as it is. The Included Games are now in My Collections as \"${esc(c.name)}\" (${games}).`\n  : `\"${esc(c.name)}\" (${games}) is now in My Collections. The collection you had open is unchanged.`",
+   "new": "how === 'already' ? CCSL10N.t('studio.included.done_already',{name:esc(c.name),count:String(n),where})\n  : how === 'changed' ? CCSL10N.t('studio.included.done_changed',{other:esc(other.name),name:esc(c.name),games})\n  : how === 'named' ? CCSL10N.t('studio.included.done_named',{other:esc(other.name),name:esc(c.name),games})\n  : CCSL10N.t('studio.included.done_added',{name:esc(c.name),games})",
+   "values": "{how:'already',c:{name:'Included Games'},n:1,where:'browser',esc:s=>s,games:'1 game'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "how === 'already' ? `\"${esc(c.name)}\" is already in My Collections with all ${n} Included Games, ready to play in this ${where}.`\n  : how === 'changed' ? `You changed \"${esc(other.name)}\", so it stays as it is. A complete copy, \"${esc(c.name)}\" (${games}), is now in My Collections.`\n  : how === 'named' ? `You already have a collection called \"${esc(other.name)}\", so it stays as it is. The Included Games are now in My Collections as \"${esc(c.name)}\" (${games}).`\n  : `\"${esc(c.name)}\" (${games}) is now in My Collections. The collection you had open is unchanged.`",
+   "new": "how === 'already' ? CCSL10N.t('studio.included.done_already',{name:esc(c.name),count:String(n),where})\n  : how === 'changed' ? CCSL10N.t('studio.included.done_changed',{other:esc(other.name),name:esc(c.name),games})\n  : how === 'named' ? CCSL10N.t('studio.included.done_named',{other:esc(other.name),name:esc(c.name),games})\n  : CCSL10N.t('studio.included.done_added',{name:esc(c.name),games})",
+   "values": "{how:'changed',c:{name:'Included Games (Copy 1)'},other:{name:'Included Games'},n:4,where:'app',esc:s=>s,games:'4 games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "how === 'already' ? `\"${esc(c.name)}\" is already in My Collections with all ${n} Included Games, ready to play in this ${where}.`\n  : how === 'changed' ? `You changed \"${esc(other.name)}\", so it stays as it is. A complete copy, \"${esc(c.name)}\" (${games}), is now in My Collections.`\n  : how === 'named' ? `You already have a collection called \"${esc(other.name)}\", so it stays as it is. The Included Games are now in My Collections as \"${esc(c.name)}\" (${games}).`\n  : `\"${esc(c.name)}\" (${games}) is now in My Collections. The collection you had open is unchanged.`",
+   "new": "how === 'already' ? CCSL10N.t('studio.included.done_already',{name:esc(c.name),count:String(n),where})\n  : how === 'changed' ? CCSL10N.t('studio.included.done_changed',{other:esc(other.name),name:esc(c.name),games})\n  : how === 'named' ? CCSL10N.t('studio.included.done_named',{other:esc(other.name),name:esc(c.name),games})\n  : CCSL10N.t('studio.included.done_added',{name:esc(c.name),games})",
+   "values": "{how:'named',c:{name:'Included Games (Copy 1)'},other:{name:'Included Games'},n:4,where:'app',esc:s=>s,games:'4 games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "how === 'already' ? `\"${esc(c.name)}\" is already in My Collections with all ${n} Included Games, ready to play in this ${where}.`\n  : how === 'changed' ? `You changed \"${esc(other.name)}\", so it stays as it is. A complete copy, \"${esc(c.name)}\" (${games}), is now in My Collections.`\n  : how === 'named' ? `You already have a collection called \"${esc(other.name)}\", so it stays as it is. The Included Games are now in My Collections as \"${esc(c.name)}\" (${games}).`\n  : `\"${esc(c.name)}\" (${games}) is now in My Collections. The collection you had open is unchanged.`",
+   "new": "how === 'already' ? CCSL10N.t('studio.included.done_already',{name:esc(c.name),count:String(n),where})\n  : how === 'changed' ? CCSL10N.t('studio.included.done_changed',{other:esc(other.name),name:esc(c.name),games})\n  : how === 'named' ? CCSL10N.t('studio.included.done_named',{other:esc(other.name),name:esc(c.name),games})\n  : CCSL10N.t('studio.included.done_added',{name:esc(c.name),games})",
+   "values": "{how:'new',c:{name:'Included Games'},n:4,where:'app',esc:s=>s,games:'4 games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "`${gs.length} game${gs.length === 1 ? '' : 's'}`",
+   "new": "CCSL10N.t('studio.included.list_games',{count:String(gs.length)})",
+   "values": "{gs:[1]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/included.js",
+   "ctx": "expr",
+   "old": "`${gs.length} game${gs.length === 1 ? '' : 's'}`",
+   "new": "CCSL10N.t('studio.included.list_games',{count:String(gs.length)})",
+   "values": "{gs:[1,2]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "${c.bytes!=null?fmtB(c.bytes)+(c.allocated_bytes!=null?` (${fmtB(c.allocated_bytes)} on the storage)`:' (space on the storage not known)'):'size not known'}",
+   "new": "${c.bytes!=null?(c.allocated_bytes!=null?CCSL10N.t('studio.studio_install.size_on_storage',{size:fmtB(c.bytes),allocated:fmtB(c.allocated_bytes)}):CCSL10N.t('studio.studio_install.size_storage_unknown',{size:fmtB(c.bytes)})):CCSL10N.t('studio.studio_install.size_unknown')}",
+   "values": "{c:{bytes:5000,allocated_bytes:8192},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "${c.bytes!=null?fmtB(c.bytes)+(c.allocated_bytes!=null?` (${fmtB(c.allocated_bytes)} on the storage)`:' (space on the storage not known)'):'size not known'}",
+   "new": "${c.bytes!=null?(c.allocated_bytes!=null?CCSL10N.t('studio.studio_install.size_on_storage',{size:fmtB(c.bytes),allocated:fmtB(c.allocated_bytes)}):CCSL10N.t('studio.studio_install.size_storage_unknown',{size:fmtB(c.bytes)})):CCSL10N.t('studio.studio_install.size_unknown')}",
+   "values": "{c:{bytes:5000},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "${c.bytes!=null?fmtB(c.bytes)+(c.allocated_bytes!=null?` (${fmtB(c.allocated_bytes)} on the storage)`:' (space on the storage not known)'):'size not known'}",
+   "new": "${c.bytes!=null?(c.allocated_bytes!=null?CCSL10N.t('studio.studio_install.size_on_storage',{size:fmtB(c.bytes),allocated:fmtB(c.allocated_bytes)}):CCSL10N.t('studio.studio_install.size_storage_unknown',{size:fmtB(c.bytes)})):CCSL10N.t('studio.studio_install.size_unknown')}",
+   "values": "{c:{},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b>: this console has no CCS HOME yet, so there is no earlier version to keep or remove. (Keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions.)",
+   "new": "${CCSL10N.t('studio.studio_install.no_home_yet',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:0}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b>: this console has no CCS HOME yet, so there is no earlier version to keep or remove. (Keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions.)",
+   "new": "${CCSL10N.t('studio.studio_install.no_home_yet',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b>: this console has no CCS HOME yet, so there is no earlier version to keep or remove. (Keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions.)",
+   "new": "${CCSL10N.t('studio.studio_install.no_home_yet',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:3}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b> (keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions). Your backups on this computer are kept separately.",
+   "new": "${CCSL10N.t('studio.studio_install.earlier_heading',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:0}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b> (keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions). Your backups on this computer are kept separately.",
+   "new": "${CCSL10N.t('studio.studio_install.earlier_heading',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Earlier HOME versions on this console</b> (keep ${e.keep===0?'none':e.keep===1?'one':e.keep}; change it in CCS Console Workbench: Settings &gt; CCS HOME &gt; Earlier HOME versions). Your backups on this computer are kept separately.",
+   "new": "${CCSL10N.t('studio.studio_install.earlier_heading',{keep:e.keep===0?'none':e.keep===1?'one':'other',count:String(e.keep)})}",
+   "values": "{e:{keep:2}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>By <a href=\"https://Rance9.com\" target=\"_blank\" rel=\"noopener\">Rance9</a> · Included with Classic Cart Studio</b>",
+   "new": "<b>${CCSL10N.t('studio.studio_install.mod_by').replace('<a1>',()=>'<a href=\"https://Rance9.com\" target=\"_blank\" rel=\"noopener\">').replace('</a1>',()=>'</a>')}</b>",
+   "values": "{}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "${c.added||0} added · ${c.replaced||0} replaced · ${c.removed||0} removed · ${c.unchanged||0} unchanged${c['not compared']?` · ${c['not compared']} not compared`:''}${c['not sent']?` · ${c['not sent']} not sent`:''}${g.builtin_shown?` · ${g.builtin_shown} of the console's built-in games shown`:''}",
+   "new": "${CCSL10N.t('studio.studio_install.n_added',{count:String(c.added||0)})} · ${CCSL10N.t('studio.studio_install.n_replaced',{count:String(c.replaced||0)})} · ${CCSL10N.t('studio.studio_install.n_removed',{count:String(c.removed||0)})} · ${CCSL10N.t('studio.studio_install.n_unchanged',{count:String(c.unchanged||0)})}${c['not compared']?` · ${CCSL10N.t('studio.studio_install.n_not_compared',{count:String(c['not compared'])})}`:''}${c['not sent']?` · ${CCSL10N.t('studio.studio_install.n_not_sent',{count:String(c['not sent'])})}`:''}${g.builtin_shown?` · ${CCSL10N.t('studio.studio_install.n_builtin_shown',{count:String(g.builtin_shown)})}`:''}",
+   "values": "{c:{},g:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "${c.added||0} added · ${c.replaced||0} replaced · ${c.removed||0} removed · ${c.unchanged||0} unchanged${c['not compared']?` · ${c['not compared']} not compared`:''}${c['not sent']?` · ${c['not sent']} not sent`:''}${g.builtin_shown?` · ${g.builtin_shown} of the console's built-in games shown`:''}",
+   "new": "${CCSL10N.t('studio.studio_install.n_added',{count:String(c.added||0)})} · ${CCSL10N.t('studio.studio_install.n_replaced',{count:String(c.replaced||0)})} · ${CCSL10N.t('studio.studio_install.n_removed',{count:String(c.removed||0)})} · ${CCSL10N.t('studio.studio_install.n_unchanged',{count:String(c.unchanged||0)})}${c['not compared']?` · ${CCSL10N.t('studio.studio_install.n_not_compared',{count:String(c['not compared'])})}`:''}${c['not sent']?` · ${CCSL10N.t('studio.studio_install.n_not_sent',{count:String(c['not sent'])})}`:''}${g.builtin_shown?` · ${CCSL10N.t('studio.studio_install.n_builtin_shown',{count:String(g.builtin_shown)})}`:''}",
+   "values": "{c:{added:1,replaced:2,removed:0,unchanged:5,'not compared':1,'not sent':3},g:{builtin_shown:30}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "expr",
+   "old": "`<li>This collection’s game files for its Hakchi games (${go.game_files||0} game file${go.game_files===1?'':'s'}, ${fmtB(go.rom_bytes||0)}) and their license notices, in a folder of their own: ${fmtB(p.bytes)} in all. No CCS HOME.</li>`",
+   "new": "`<li>${CCSL10N.t('studio.studio_install.games_only_files',{count:String(go.game_files||0),size:fmtB(go.rom_bytes||0),total:fmtB(p.bytes)})}</li>`",
+   "values": "{go:{game_files:1,rom_bytes:40976},p:{bytes:50000},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "expr",
+   "old": "`<li>This collection’s game files for its Hakchi games (${go.game_files||0} game file${go.game_files===1?'':'s'}, ${fmtB(go.rom_bytes||0)}) and their license notices, in a folder of their own: ${fmtB(p.bytes)} in all. No CCS HOME.</li>`",
+   "new": "`<li>${CCSL10N.t('studio.studio_install.games_only_files',{count:String(go.game_files||0),size:fmtB(go.rom_bytes||0),total:fmtB(p.bytes)})}</li>`",
+   "values": "{go:{game_files:3,rom_bytes:4},p:{bytes:5},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "This HOME as a new copy (${p.file_count} files, ${fmtB(p.bytes)}), beside the one in use",
+   "new": "${CCSL10N.t('studio.studio_install.new_copy_files',{count:String(p.file_count),size:fmtB(p.bytes)})}",
+   "values": "{p:{file_count:12,bytes:5},fmtB:b=>b+' B'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "Plan <code>${esc((p.hash||'').slice(0,16))}</code> · ${games?'Game files':'HOME'} version <code>${esc(p.version||'')}</code>",
+   "new": "${CCSL10N.t('studio.studio_install.plan_line',{what:games?'games':'home',hash:esc((p.hash||'').slice(0,16)),version:esc(p.version||'')})}",
+   "values": "{games:true,p:{hash:'0123456789abcdef0123',version:'1.2'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "Plan <code>${esc((p.hash||'').slice(0,16))}</code> · ${games?'Game files':'HOME'} version <code>${esc(p.version||'')}</code>",
+   "new": "${CCSL10N.t('studio.studio_install.plan_line',{what:games?'games':'home',hash:esc((p.hash||'').slice(0,16)),version:esc(p.version||'')})}",
+   "values": "{games:false,p:{},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Console package:</b> ${c.playable} of ${c.games} game${c.games===1?'':'s'} with ${c.playable===1?'its':'their'} game file${c.playable===1?'':'s'} · ${fmtB(c.total_bytes||0)} with the game player and the startup screen (${esc(sn)}) · ${c.files} files checked${un.length?`<br>Without a game file here (the console says so when one is chosen): ${un.slice(0,6).map(u=>esc(u.title)).join(', ')}${un.length>6?` and ${un.length-6} more`:''}`:''}",
+   "new": "${CCSL10N.t('studio.studio_install.console_pkg',{games:CCSL10N.t('studio.studio_install.console_pkg_games',{playable:String(c.playable),count:String(c.games)}),files:CCSL10N.t('studio.studio_install.console_pkg_files',{count:String(c.playable)}),size:fmtB(c.total_bytes||0),startup:esc(sn),checked:String(c.files)})}${un.length?`<br>${CCSL10N.t('studio.studio_install.console_pkg_without',{list:un.slice(0,6).map(u=>esc(u.title)).join(', ')+(un.length>6?' '+CCSL10N.t('studio.studio_install.console_pkg_more',{count:String(un.length-6)}):'')})}`:''}",
+   "values": "{c:{playable:1,games:1,total_bytes:10,files:4},un:[],sn:'Random',fmtB:b=>b+' B',esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Console package:</b> ${c.playable} of ${c.games} game${c.games===1?'':'s'} with ${c.playable===1?'its':'their'} game file${c.playable===1?'':'s'} · ${fmtB(c.total_bytes||0)} with the game player and the startup screen (${esc(sn)}) · ${c.files} files checked${un.length?`<br>Without a game file here (the console says so when one is chosen): ${un.slice(0,6).map(u=>esc(u.title)).join(', ')}${un.length>6?` and ${un.length-6} more`:''}`:''}",
+   "new": "${CCSL10N.t('studio.studio_install.console_pkg',{games:CCSL10N.t('studio.studio_install.console_pkg_games',{playable:String(c.playable),count:String(c.games)}),files:CCSL10N.t('studio.studio_install.console_pkg_files',{count:String(c.playable)}),size:fmtB(c.total_bytes||0),startup:esc(sn),checked:String(c.files)})}${un.length?`<br>${CCSL10N.t('studio.studio_install.console_pkg_without',{list:un.slice(0,6).map(u=>esc(u.title)).join(', ')+(un.length>6?' '+CCSL10N.t('studio.studio_install.console_pkg_more',{count:String(un.length-6)}):'')})}`:''}",
+   "values": "{c:{playable:2,games:3,total_bytes:10,files:4},un:[{title:'A'}],sn:'Random',fmtB:b=>b+' B',esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "tpl",
+   "old": "<b>Console package:</b> ${c.playable} of ${c.games} game${c.games===1?'':'s'} with ${c.playable===1?'its':'their'} game file${c.playable===1?'':'s'} · ${fmtB(c.total_bytes||0)} with the game player and the startup screen (${esc(sn)}) · ${c.files} files checked${un.length?`<br>Without a game file here (the console says so when one is chosen): ${un.slice(0,6).map(u=>esc(u.title)).join(', ')}${un.length>6?` and ${un.length-6} more`:''}`:''}",
+   "new": "${CCSL10N.t('studio.studio_install.console_pkg',{games:CCSL10N.t('studio.studio_install.console_pkg_games',{playable:String(c.playable),count:String(c.games)}),files:CCSL10N.t('studio.studio_install.console_pkg_files',{count:String(c.playable)}),size:fmtB(c.total_bytes||0),startup:esc(sn),checked:String(c.files)})}${un.length?`<br>${CCSL10N.t('studio.studio_install.console_pkg_without',{list:un.slice(0,6).map(u=>esc(u.title)).join(', ')+(un.length>6?' '+CCSL10N.t('studio.studio_install.console_pkg_more',{count:String(un.length-6)}):'')})}`:''}",
+   "values": "{c:{playable:3,games:9,total_bytes:10,files:4},un:[{title:'A'},{title:'B'},{title:'C'},{title:'D'},{title:'E'},{title:'F'},{title:'G'},{title:'H'}],sn:'R',fmtB:b=>b+' B',esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/install.js",
+   "ctx": "expr",
+   "old": "'This version does not include them: install the latest version from <a href=\"https://ClassicCartStudio.com/app\">ClassicCartStudio.com/app</a>.'",
+   "new": "CCSL10N.t('studio.studio_install.need_latest_install').replace('<a1>',()=>'<a href=\"https://ClassicCartStudio.com/app\">').replace('</a1>',()=>'</a>')",
+   "values": "{}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:true,source:'installer',choice:'on'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:true,source:'app',choice:'on'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:true,source:'installer',choice:'off'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:true,source:'app',choice:'off'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:false,choice:'off'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>true,CCSM:{chosen:false,choice:'on'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>false,CCSM:{chosen:false,choice:'on'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>false,CCSM:{chosen:false,choice:'off'}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "fn",
+   "old": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?' (chosen when installing)':' (chosen here)'):'';\n return CCSM.choice==='on'?'On'+how:ccsmApp()?(CCSM.chosen?'Off'+how:'Off (no choice made)'):CCSM.choice==='off'?'Off':'Off (you have not chosen)';",
+   "new": " const how=ccsmApp()&&CCSM.chosen?(CCSM.source==='installer'?'installer':'here'):'none';\n return CCSM.choice==='on'?CCSL10N.t('studio.metrics.now_on',{how}):ccsmApp()?(CCSM.chosen?CCSL10N.t('studio.metrics.now_off',{how}):CCSL10N.t('studio.metrics.now_off_no_choice')):CCSM.choice==='off'?CCSL10N.t('studio.metrics.now_off',{how:'none'}):CCSL10N.t('studio.metrics.now_off_not_chosen');",
+   "values": "Object.assign(globalThis,{ccsmApp:()=>false,CCSM:{chosen:false,choice:null}})",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "tpl",
+   "old": "<p class=\"small\">When it is on, ${ccsmApp()?'this app':'this '+(ccsmSurface()==='installed_web'?'installed app':'browser')} counts when the Studio or a HOME opens, a game starts, a backup or restore finishes, and a failure of a fixed kind. Each count says only which of these happened, the release version, ${ccsmApp()?'that it is the Windows app':'website or installed app'}, and the browser and system family. They go to Classic Cart Studio's own collector at Cloudflare. Nothing is queued: a count that cannot be sent at once is dropped.</p>",
+   "new": "<p class=\"small\">${CCSL10N.t('studio.metrics.counts_what',{who:ccsmApp()?'app':ccsmSurface()==='installed_web'?'installed':'browser'})} ${CCSL10N.t('studio.metrics.counts_where')}</p>",
+   "values": "{ccsmApp:()=>true,ccsmSurface:()=>'app'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "tpl",
+   "old": "<p class=\"small\">When it is on, ${ccsmApp()?'this app':'this '+(ccsmSurface()==='installed_web'?'installed app':'browser')} counts when the Studio or a HOME opens, a game starts, a backup or restore finishes, and a failure of a fixed kind. Each count says only which of these happened, the release version, ${ccsmApp()?'that it is the Windows app':'website or installed app'}, and the browser and system family. They go to Classic Cart Studio's own collector at Cloudflare. Nothing is queued: a count that cannot be sent at once is dropped.</p>",
+   "new": "<p class=\"small\">${CCSL10N.t('studio.metrics.counts_what',{who:ccsmApp()?'app':ccsmSurface()==='installed_web'?'installed':'browser'})} ${CCSL10N.t('studio.metrics.counts_where')}</p>",
+   "values": "{ccsmApp:()=>false,ccsmSurface:()=>'installed_web'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "tpl",
+   "old": "<p class=\"small\">When it is on, ${ccsmApp()?'this app':'this '+(ccsmSurface()==='installed_web'?'installed app':'browser')} counts when the Studio or a HOME opens, a game starts, a backup or restore finishes, and a failure of a fixed kind. Each count says only which of these happened, the release version, ${ccsmApp()?'that it is the Windows app':'website or installed app'}, and the browser and system family. They go to Classic Cart Studio's own collector at Cloudflare. Nothing is queued: a count that cannot be sent at once is dropped.</p>",
+   "new": "<p class=\"small\">${CCSL10N.t('studio.metrics.counts_what',{who:ccsmApp()?'app':ccsmSurface()==='installed_web'?'installed':'browser'})} ${CCSL10N.t('studio.metrics.counts_where')}</p>",
+   "values": "{ccsmApp:()=>false,ccsmSurface:()=>'web'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "tpl",
+   "old": "<p class=\"small\">${ccsmApp()?'Nothing is sent unless it is on (it can be chosen when installing or here).':'Nothing is sent until you choose.'} The choice is for this ${ccsmApp()?'computer':'browser on this device'} only: backups and exports never carry it. Everything works the same either way. ${ccsmApp()?'':'The website\\'s basic visit statistics are separate; '}<a href=\"#\" id=\"umLegal\">Legal &amp; Privacy</a> explains what is collected and kept.</p>",
+   "new": "<p class=\"small\">${ccsmApp()?CCSL10N.t('studio.metrics.sent_app'):CCSL10N.t('studio.metrics.sent_web')} ${CCSL10N.t('studio.metrics.choice_scope',{where:ccsmApp()?'computer':'browser'})} ${CCSL10N.t('studio.metrics.same_either_way')} ${CCSL10N.t('studio.metrics.legal_link',{where:ccsmApp()?'app':'web'}).replace('<a1>','<a href=\"#\" id=\"umLegal\">').replace('</a1>','</a>')}</p>",
+   "values": "{ccsmApp:()=>true}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/metrics.js",
+   "ctx": "tpl",
+   "old": "<p class=\"small\">${ccsmApp()?'Nothing is sent unless it is on (it can be chosen when installing or here).':'Nothing is sent until you choose.'} The choice is for this ${ccsmApp()?'computer':'browser on this device'} only: backups and exports never carry it. Everything works the same either way. ${ccsmApp()?'':'The website\\'s basic visit statistics are separate; '}<a href=\"#\" id=\"umLegal\">Legal &amp; Privacy</a> explains what is collected and kept.</p>",
+   "new": "<p class=\"small\">${ccsmApp()?CCSL10N.t('studio.metrics.sent_app'):CCSL10N.t('studio.metrics.sent_web')} ${CCSL10N.t('studio.metrics.choice_scope',{where:ccsmApp()?'computer':'browser'})} ${CCSL10N.t('studio.metrics.same_either_way')} ${CCSL10N.t('studio.metrics.legal_link',{where:ccsmApp()?'app':'web'}).replace('<a1>','<a href=\"#\" id=\"umLegal\">').replace('</a1>','</a>')}</p>",
+   "values": "{ccsmApp:()=>false}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play-saves.js",
+   "ctx": "expr",
+   "old": "`A save of ${(st.cur&&st.cur.title)||'the game'} was not stored: ${why}`",
+   "new": "((st.cur&&st.cur.title)?CCSL10N.t('studio.play_saves.save_not_stored',{title:st.cur.title,reason:why}):CCSL10N.t('studio.play_saves.save_not_stored_untitled',{reason:why}))",
+   "values": "{st:{cur:{title:'Zelda'}},why:'disk full'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play-saves.js",
+   "ctx": "expr",
+   "old": "`A save of ${(st.cur&&st.cur.title)||'the game'} was not stored: ${why}`",
+   "new": "((st.cur&&st.cur.title)?CCSL10N.t('studio.play_saves.save_not_stored',{title:st.cur.title,reason:why}):CCSL10N.t('studio.play_saves.save_not_stored_untitled',{reason:why}))",
+   "values": "{st:{cur:null},why:'x'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play-saves.js",
+   "ctx": "expr",
+   "old": "`A save of ${(st.cur&&st.cur.title)||'the game'} was not stored: ${why}`",
+   "new": "((st.cur&&st.cur.title)?CCSL10N.t('studio.play_saves.save_not_stored',{title:st.cur.title,reason:why}):CCSL10N.t('studio.play_saves.save_not_stored_untitled',{reason:why}))",
+   "values": "{st:{cur:{title:''}},why:'y'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "fn",
+   "old": "return `${PLAY.title||'A game'} is open in the game window. Close it there first.`;",
+   "new": "return PLAY.title?CCSL10N.t('studio.studio_play2.busy',{title:PLAY.title}):CCSL10N.t('studio.studio_play2.busy_untitled');",
+   "values": "{PLAY:{title:'Zelda'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "fn",
+   "old": "return `${PLAY.title||'A game'} is open in the game window. Close it there first.`;",
+   "new": "return PLAY.title?CCSL10N.t('studio.studio_play2.busy',{title:PLAY.title}):CCSL10N.t('studio.studio_play2.busy_untitled');",
+   "values": "{PLAY:{title:null}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${PLAY.title||'The game'} is open in the game window. Hold SELECT + START for its menu.`",
+   "new": "(PLAY.title?CCSL10N.t('studio.studio_play2.started',{title:PLAY.title}):CCSL10N.t('studio.studio_play2.started_untitled'))",
+   "values": "{PLAY:{title:'Zelda'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${PLAY.title||'The game'} is open in the game window. Hold SELECT + START for its menu.`",
+   "new": "(PLAY.title?CCSL10N.t('studio.studio_play2.started',{title:PLAY.title}):CCSL10N.t('studio.studio_play2.started_untitled'))",
+   "values": "{PLAY:{title:''}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${last.title||'The game'} was saved to Slot ${ev.slot||''}. Next time, choose Load Last Used Save to continue.`",
+   "new": "(last.title?CCSL10N.t('studio.studio_play2.saved_slot',{title:last.title,slot:ev.slot||''}):CCSL10N.t('studio.studio_play2.saved_slot_untitled',{slot:ev.slot||''}))",
+   "values": "{last:{title:'Zelda'},ev:{slot:2}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${last.title||'The game'} was saved to Slot ${ev.slot||''}. Next time, choose Load Last Used Save to continue.`",
+   "new": "(last.title?CCSL10N.t('studio.studio_play2.saved_slot',{title:last.title,slot:ev.slot||''}):CCSL10N.t('studio.studio_play2.saved_slot_untitled',{slot:ev.slot||''}))",
+   "values": "{last:{},ev:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${last.title||'The game window'} closed.`",
+   "new": "(last.title?CCSL10N.t('studio.studio_play2.closed',{title:last.title}):CCSL10N.t('studio.studio_play2.closed_untitled'))",
+   "values": "{last:{title:'Zelda'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "`${last.title||'The game window'} closed.`",
+   "new": "(last.title?CCSL10N.t('studio.studio_play2.closed',{title:last.title}):CCSL10N.t('studio.studio_play2.closed_untitled'))",
+   "values": "{last:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'LShift'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'Up'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'PageUp'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'Z'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'Numpad3'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "expr",
+   "old": "{LShift:'Left Shift',RShift:'Right Shift',LCtrl:'Left Ctrl',RCtrl:'Right Ctrl',LeftBracket:'[',RightBracket:']',Backquote:'`'}[k]||k",
+   "new": "{LShift:CCSL10N.t('studio.studio_play2.key_left_shift'),RShift:CCSL10N.t('studio.studio_play2.key_right_shift'),LCtrl:CCSL10N.t('studio.studio_play2.key_left_ctrl'),RCtrl:CCSL10N.t('studio.studio_play2.key_right_ctrl'),LeftBracket:'[',RightBracket:']',Backquote:'`',Up:CCSL10N.t('studio.studio_play2.key_up'),Down:CCSL10N.t('studio.studio_play2.key_down'),Left:CCSL10N.t('studio.studio_play2.key_left'),Right:CCSL10N.t('studio.studio_play2.key_right'),Enter:CCSL10N.t('studio.studio_play2.key_enter'),Backspace:CCSL10N.t('studio.studio_play2.key_backspace'),Space:CCSL10N.t('studio.studio_play2.key_space'),Tab:CCSL10N.t('studio.studio_play2.key_tab'),Home:CCSL10N.t('studio.studio_play2.key_home'),End:CCSL10N.t('studio.studio_play2.key_end'),PageUp:CCSL10N.t('studio.studio_play2.key_page_up'),PageDown:CCSL10N.t('studio.studio_play2.key_page_down'),Insert:CCSL10N.t('studio.studio_play2.key_insert'),Delete:CCSL10N.t('studio.studio_play2.key_delete'),Comma:CCSL10N.t('studio.studio_play2.key_comma'),Period:CCSL10N.t('studio.studio_play2.key_period'),Slash:CCSL10N.t('studio.studio_play2.key_slash'),Semicolon:CCSL10N.t('studio.studio_play2.key_semicolon'),Quote:CCSL10N.t('studio.studio_play2.key_quote'),Minus:CCSL10N.t('studio.studio_play2.key_minus'),Equals:CCSL10N.t('studio.studio_play2.key_equals'),Backslash:CCSL10N.t('studio.studio_play2.key_backslash')}[k]||k",
+   "values": "{k:'Backquote'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "fn",
+   "old": "const who=`${p==='p1'?'Keyboard':'Second keyboard player'} ${l}`; if(seen[k]) out.push(`${playKeyLabel(k)} for ${seen[k]} and ${who}`);",
+   "new": "const who=CCSL10N.t('studio.studio_play2.dup_who',{player:p==='p1'?'first':'second',button:l}); if(seen[k]) out.push(CCSL10N.t('studio.studio_play2.dup_item',{key:playKeyLabel(k),first:seen[k],second:who}));",
+   "values": "{p:'p1',l:'A',k:'Z',seen:{},out:[],playKeyLabel:x=>x}",
+   "probe": "JSON.stringify([out,seen])"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/play.js",
+   "ctx": "fn",
+   "old": "const who=`${p==='p1'?'Keyboard':'Second keyboard player'} ${l}`; if(seen[k]) out.push(`${playKeyLabel(k)} for ${seen[k]} and ${who}`);",
+   "new": "const who=CCSL10N.t('studio.studio_play2.dup_who',{player:p==='p1'?'first':'second',button:l}); if(seen[k]) out.push(CCSL10N.t('studio.studio_play2.dup_item',{key:playKeyLabel(k),first:seen[k],second:who}));",
+   "values": "{p:'p2',l:'Up',k:'Z',seen:{Z:'Keyboard A'},out:[],playKeyLabel:x=>x+'!'}",
+   "probe": "JSON.stringify([out,seen])"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "${skipped.length} file${s(skipped.length)} not included because the game player would not load ${skipped.length===1?'it':'them'}: ${esc(skipped.slice(0,6).map(x=>x.name+' ('+x.why+')').join('; '))}",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.skipped',{count:String(skipped.length),list:esc(skipped.slice(0,6).map(x=>CCSL10N.t('studio.studio_saves_transfer.skipped_item',{name:x.name,reason:x.why})).join('; '))})}",
+   "values": "{skipped:[{name:'slot1.ccsstate',why:'bad'}],s:n=>n===1?'':'s',esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "${skipped.length} file${s(skipped.length)} not included because the game player would not load ${skipped.length===1?'it':'them'}: ${esc(skipped.slice(0,6).map(x=>x.name+' ('+x.why+')').join('; '))}",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.skipped',{count:String(skipped.length),list:esc(skipped.slice(0,6).map(x=>CCSL10N.t('studio.studio_saves_transfer.skipped_item',{name:x.name,reason:x.why})).join('; '))})}",
+   "values": "{skipped:[{name:'a',why:'x'},{name:'b',why:'y'}],s:n=>n===1?'':'s',esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "<div class=\"small\">Here now: ${f.kind==='cart'?'a different cartridge save':`a different save${f.current&&f.current.saved_at?`, saved ${esc(gxWhen(f.current.saved_at))}`:''}`}. The newer date does not always mean more progress.</div>",
+   "new": "<div class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.here_now',{what:f.kind==='cart'?'cart':f.current&&f.current.saved_at?'timed':'save',when:f.kind!=='cart'&&f.current&&f.current.saved_at?esc(gxWhen(f.current.saved_at)):''})}</div>",
+   "values": "{f:{kind:'cart'},esc:x=>x,gxWhen:x=>'Dec 8'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "<div class=\"small\">Here now: ${f.kind==='cart'?'a different cartridge save':`a different save${f.current&&f.current.saved_at?`, saved ${esc(gxWhen(f.current.saved_at))}`:''}`}. The newer date does not always mean more progress.</div>",
+   "new": "<div class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.here_now',{what:f.kind==='cart'?'cart':f.current&&f.current.saved_at?'timed':'save',when:f.kind!=='cart'&&f.current&&f.current.saved_at?esc(gxWhen(f.current.saved_at)):''})}</div>",
+   "values": "{f:{kind:'slot',current:{saved_at:'2026'}},esc:x=>x,gxWhen:x=>'Dec 8, 10:00'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "<div class=\"small\">Here now: ${f.kind==='cart'?'a different cartridge save':`a different save${f.current&&f.current.saved_at?`, saved ${esc(gxWhen(f.current.saved_at))}`:''}`}. The newer date does not always mean more progress.</div>",
+   "new": "<div class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.here_now',{what:f.kind==='cart'?'cart':f.current&&f.current.saved_at?'timed':'save',when:f.kind!=='cart'&&f.current&&f.current.saved_at?esc(gxWhen(f.current.saved_at)):''})}</div>",
+   "values": "{f:{kind:'slot',current:{}},esc:x=>x,gxWhen:x=>'x'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "<div class=\"small\">Here now: ${f.kind==='cart'?'a different cartridge save':`a different save${f.current&&f.current.saved_at?`, saved ${esc(gxWhen(f.current.saved_at))}`:''}`}. The newer date does not always mean more progress.</div>",
+   "new": "<div class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.here_now',{what:f.kind==='cart'?'cart':f.current&&f.current.saved_at?'timed':'save',when:f.kind!=='cart'&&f.current&&f.current.saved_at?esc(gxWhen(f.current.saved_at)):''})}</div>",
+   "values": "{f:{kind:'slot'},esc:x=>x,gxWhen:x=>'x'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "The game file for this game is not ${gxApp()?'on this computer':'in this browser'}. Its saves are kept anyway and become playable when ${ib&&ib.hosted?`you get <b>${esc(ib.title)}</b> from the Included Games`:'you add that exact game file'}. It is not added to any collection.",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.rom_missing',{forms:(gxApp()?'computer':'browser')+'_'+(ib&&ib.hosted?'included':'own'),title:ib&&ib.hosted?esc(ib.title):''})}",
+   "values": "{gxApp:()=>true,ib:{hosted:true,title:'Lan Master'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "The game file for this game is not ${gxApp()?'on this computer':'in this browser'}. Its saves are kept anyway and become playable when ${ib&&ib.hosted?`you get <b>${esc(ib.title)}</b> from the Included Games`:'you add that exact game file'}. It is not added to any collection.",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.rom_missing',{forms:(gxApp()?'computer':'browser')+'_'+(ib&&ib.hosted?'included':'own'),title:ib&&ib.hosted?esc(ib.title):''})}",
+   "values": "{gxApp:()=>false,ib:{hosted:true,title:'Lan Master'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "The game file for this game is not ${gxApp()?'on this computer':'in this browser'}. Its saves are kept anyway and become playable when ${ib&&ib.hosted?`you get <b>${esc(ib.title)}</b> from the Included Games`:'you add that exact game file'}. It is not added to any collection.",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.rom_missing',{forms:(gxApp()?'computer':'browser')+'_'+(ib&&ib.hosted?'included':'own'),title:ib&&ib.hosted?esc(ib.title):''})}",
+   "values": "{gxApp:()=>true,ib:null,esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "tpl",
+   "old": "The game file for this game is not ${gxApp()?'on this computer':'in this browser'}. Its saves are kept anyway and become playable when ${ib&&ib.hosted?`you get <b>${esc(ib.title)}</b> from the Included Games`:'you add that exact game file'}. It is not added to any collection.",
+   "new": "${CCSL10N.t('studio.studio_saves_transfer.rom_missing',{forms:(gxApp()?'computer':'browser')+'_'+(ib&&ib.hosted?'included':'own'),title:ib&&ib.hosted?esc(ib.title):''})}",
+   "values": "{gxApp:()=>false,ib:{hosted:false},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "fn",
+   "old": "cvSaid('Game Saves Imported', `<div class=\"msgbox ok\">${n?`${n} file${s} imported.`:'Nothing needed to change: the saves you kept are as they were.'}</div>${folder?`<p class=\"small\">Each save that was replaced is kept in a folder named \"${esc(folder)}\" beside it.</p>`:''}${keptTx?`<p class=\"small\">The ${ks?'save':`${kept} saves`} this import replaced ${ks?'is':'are'} kept in this browser, exactly as ${ks?'it was':'they were'} (with ${ks?'its':'their'} slot, name and save time). To get ${ks?'it':'them'} back, export ${ks?'it':'them'}, then import that file. <b>Replaced Game Saves…</b> in the Studio menu keeps this offer.</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">Export Replaced Saves…</button></div>`:''}<p class=\"small\">Open a game and choose <b>Load a Save Slot…</b> to continue.</p>`\n  +(get.length?`<p class=\"small\">${get.length===1?'This game is':'These games are'} one of the Included Games, not here yet. Classic Cart Studio can get ${get.length===1?'it':'them'} for you (nothing is added to a collection):</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">Get ${esc(b.title)}</button>`).join('')}</div>`:''));",
+   "new": "cvSaid(CCSL10N.t('studio.studio_saves_transfer.imported_title'), `<div class=\"msgbox ok\">${n?CCSL10N.t('studio.studio_saves_transfer.imported_files',{count:String(n)}):CCSL10N.t('studio.studio_saves_transfer.imported_nothing')}</div>${folder?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_folder',{folder:esc(folder)})}</p>`:''}${keptTx?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_kept',{count:String(kept)})}</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">${CCSL10N.t('studio.studio_saves_transfer.export_replaced')}</button></div>`:''}<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.open_and_load')}</p>`\n  +(get.length?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.get_included',{count:String(get.length)})}</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">${CCSL10N.t('studio.studio_saves_transfer.get_game',{title:esc(b.title)})}</button>`).join('')}</div>`:''));",
+   "values": "{cvSaid:(a,b)=>{R.push(a,b);},R:[],n:2,s:'s',folder:'',keptTx:'tx1',kept:1,ks:true,get:[],esc:x=>x}",
+   "probe": "JSON.stringify(R)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "fn",
+   "old": "cvSaid('Game Saves Imported', `<div class=\"msgbox ok\">${n?`${n} file${s} imported.`:'Nothing needed to change: the saves you kept are as they were.'}</div>${folder?`<p class=\"small\">Each save that was replaced is kept in a folder named \"${esc(folder)}\" beside it.</p>`:''}${keptTx?`<p class=\"small\">The ${ks?'save':`${kept} saves`} this import replaced ${ks?'is':'are'} kept in this browser, exactly as ${ks?'it was':'they were'} (with ${ks?'its':'their'} slot, name and save time). To get ${ks?'it':'them'} back, export ${ks?'it':'them'}, then import that file. <b>Replaced Game Saves…</b> in the Studio menu keeps this offer.</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">Export Replaced Saves…</button></div>`:''}<p class=\"small\">Open a game and choose <b>Load a Save Slot…</b> to continue.</p>`\n  +(get.length?`<p class=\"small\">${get.length===1?'This game is':'These games are'} one of the Included Games, not here yet. Classic Cart Studio can get ${get.length===1?'it':'them'} for you (nothing is added to a collection):</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">Get ${esc(b.title)}</button>`).join('')}</div>`:''));",
+   "new": "cvSaid(CCSL10N.t('studio.studio_saves_transfer.imported_title'), `<div class=\"msgbox ok\">${n?CCSL10N.t('studio.studio_saves_transfer.imported_files',{count:String(n)}):CCSL10N.t('studio.studio_saves_transfer.imported_nothing')}</div>${folder?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_folder',{folder:esc(folder)})}</p>`:''}${keptTx?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_kept',{count:String(kept)})}</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">${CCSL10N.t('studio.studio_saves_transfer.export_replaced')}</button></div>`:''}<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.open_and_load')}</p>`\n  +(get.length?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.get_included',{count:String(get.length)})}</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">${CCSL10N.t('studio.studio_saves_transfer.get_game',{title:esc(b.title)})}</button>`).join('')}</div>`:''));",
+   "values": "{cvSaid:(a,b)=>{R.push(a,b);},R:[],n:1,s:'',folder:'replaced-1',keptTx:'tx1',kept:3,ks:false,get:[{key:'k',title:'Lan Master'}],esc:x=>x}",
+   "probe": "JSON.stringify(R)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/saves-transfer.js",
+   "ctx": "fn",
+   "old": "cvSaid('Game Saves Imported', `<div class=\"msgbox ok\">${n?`${n} file${s} imported.`:'Nothing needed to change: the saves you kept are as they were.'}</div>${folder?`<p class=\"small\">Each save that was replaced is kept in a folder named \"${esc(folder)}\" beside it.</p>`:''}${keptTx?`<p class=\"small\">The ${ks?'save':`${kept} saves`} this import replaced ${ks?'is':'are'} kept in this browser, exactly as ${ks?'it was':'they were'} (with ${ks?'its':'their'} slot, name and save time). To get ${ks?'it':'them'} back, export ${ks?'it':'them'}, then import that file. <b>Replaced Game Saves…</b> in the Studio menu keeps this offer.</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">Export Replaced Saves…</button></div>`:''}<p class=\"small\">Open a game and choose <b>Load a Save Slot…</b> to continue.</p>`\n  +(get.length?`<p class=\"small\">${get.length===1?'This game is':'These games are'} one of the Included Games, not here yet. Classic Cart Studio can get ${get.length===1?'it':'them'} for you (nothing is added to a collection):</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">Get ${esc(b.title)}</button>`).join('')}</div>`:''));",
+   "new": "cvSaid(CCSL10N.t('studio.studio_saves_transfer.imported_title'), `<div class=\"msgbox ok\">${n?CCSL10N.t('studio.studio_saves_transfer.imported_files',{count:String(n)}):CCSL10N.t('studio.studio_saves_transfer.imported_nothing')}</div>${folder?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_folder',{folder:esc(folder)})}</p>`:''}${keptTx?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.replaced_kept',{count:String(kept)})}</p><div class=\"acts\"><button class=\"btn\" data-gx-kept=\"${esc(keptTx)}\">${CCSL10N.t('studio.studio_saves_transfer.export_replaced')}</button></div>`:''}<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.open_and_load')}</p>`\n  +(get.length?`<p class=\"small\">${CCSL10N.t('studio.studio_saves_transfer.get_included',{count:String(get.length)})}</p><div class=\"acts\">${get.map(b=>`<button class=\"btn hk\" data-gx-get=\"${esc(b.key)}\">${CCSL10N.t('studio.studio_saves_transfer.get_game',{title:esc(b.title)})}</button>`).join('')}</div>`:''));",
+   "values": "{cvSaid:(a,b)=>{R.push(a,b);},R:[],n:0,s:'s',folder:'',keptTx:'',kept:0,ks:false,get:[{key:'k',title:'A'},{key:'j',title:'B'}],esc:x=>x}",
+   "probe": "JSON.stringify(R)"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`this ${here}'s storage could not be read`",
+   "new": "CCSL10N.t('studio.startup_custom.storage_unreadable',{here})",
+   "values": "{here:'app'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`this ${here}'s storage could not be read`",
+   "new": "CCSL10N.t('studio.startup_custom.storage_unreadable',{here})",
+   "values": "{here:'browser'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`it is not in this ${here} any more`",
+   "new": "CCSL10N.t('studio.startup_custom.not_here_any_more',{here})",
+   "values": "{here:'app'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`it is not in this ${here} any more`",
+   "new": "CCSL10N.t('studio.startup_custom.not_here_any_more',{here})",
+   "values": "{here:'browser'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`this ${here}'s picture storage could not be read`",
+   "new": "CCSL10N.t('studio.startup_custom.picture_storage_unreadable',{here})",
+   "values": "{here:'app'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/startup-custom.js",
+   "ctx": "expr",
+   "old": "`this ${here}'s picture storage could not be read`",
+   "new": "CCSL10N.t('studio.startup_custom.picture_storage_unreadable',{here})",
+   "values": "{here:'browser'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/storage-model.js",
+   "ctx": "expr",
+   "old": "((by.home||{}).what||'').startsWith('measured')",
+   "new": "['known','unknown'].some(b=>((by.home||{}).what||'')===CCSL10N.t('studio.studio_storage_model.home_measured',{blocks:b}))",
+   "values": "{by:{home:{what:'measured: the package prepared on this computer'}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/storage-model.js",
+   "ctx": "expr",
+   "old": "((by.home||{}).what||'').startsWith('measured')",
+   "new": "['known','unknown'].some(b=>((by.home||{}).what||'')===CCSL10N.t('studio.studio_storage_model.home_measured',{blocks:b}))",
+   "values": "{by:{home:{what:\"measured: the package prepared on this computer (its files' rounding to blocks is not known)\"}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/storage-model.js",
+   "ctx": "expr",
+   "old": "((by.home||{}).what||'').startsWith('measured')",
+   "new": "['known','unknown'].some(b=>((by.home||{}).what||'')===CCSL10N.t('studio.studio_storage_model.home_measured',{blocks:b}))",
+   "values": "{by:{home:{what:\"CCS HOME's package when it has not been prepared on this computer yet\"}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/storage-model.js",
+   "ctx": "expr",
+   "old": "((by.home||{}).what||'').startsWith('measured')",
+   "new": "['known','unknown'].some(b=>((by.home||{}).what||'')===CCSL10N.t('studio.studio_storage_model.home_measured',{blocks:b}))",
+   "values": "{by:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${selN>1?selN+' selected':n}",
+   "new": "${selN>1?CCSL10N.t('studio.studio_studio2.n_selected',{count:String(selN)}):n}",
+   "values": "{selN:3,n:5}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${selN>1?selN+' selected':n}",
+   "new": "${selN>1?CCSL10N.t('studio.studio_studio2.n_selected',{count:String(selN)}):n}",
+   "values": "{selN:1,n:2}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`${t.title}: ${COLL.multi[tid]?'versions updated':'version set to '+shortVer(g)}`",
+   "new": "(COLL.multi[tid]?CCSL10N.t('studio.studio_studio2.versions_updated',{title:t.title}):CCSL10N.t('studio.studio_studio2.version_set',{title:t.title,version:shortVer(g)}))",
+   "values": "{t:{title:'Zelda'},tid:'a',COLL:{multi:{a:true}},shortVer:g=>'USA',g:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`${t.title}: ${COLL.multi[tid]?'versions updated':'version set to '+shortVer(g)}`",
+   "new": "(COLL.multi[tid]?CCSL10N.t('studio.studio_studio2.versions_updated',{title:t.title}):CCSL10N.t('studio.studio_studio2.version_set',{title:t.title,version:shortVer(g)}))",
+   "values": "{t:{title:'Zelda'},tid:'a',COLL:{multi:{}},shortVer:g=>'USA · Rev 1',g:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Restored \"${s.name}\" (${sel.size} game${sel.size===1?'':'s'})`",
+   "new": "CCSL10N.t('studio.studio_studio2.restored',{name:s.name,count:String(sel.size)})",
+   "values": "{s:{name:'A'},sel:{size:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Restored \"${s.name}\" (${sel.size} game${sel.size===1?'':'s'})`",
+   "new": "CCSL10N.t('studio.studio_studio2.restored',{name:s.name,count:String(sel.size)})",
+   "values": "{s:{name:'B'},sel:{size:7}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Loaded ${sel.size} game${sel.size===1?'':'s'}${scope==='all'?`, ${COLL.avail.length} more available`:''}${missing.length?`; ${missing.length} game file${missing.length===1?'':'s'} missing`:''}`",
+   "new": "CCSL10N.t('studio.studio_studio2.loaded_games',{count:String(sel.size)})+(scope==='all'?', '+CCSL10N.t('studio.studio_studio2.loaded_more',{count:String(COLL.avail.length)}):'')+(missing.length?'; '+CCSL10N.t('studio.studio_studio2.loaded_missing',{count:String(missing.length)}):'')",
+   "values": "{sel:{size:1},scope:'sel',COLL:{avail:[]},missing:[]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Loaded ${sel.size} game${sel.size===1?'':'s'}${scope==='all'?`, ${COLL.avail.length} more available`:''}${missing.length?`; ${missing.length} game file${missing.length===1?'':'s'} missing`:''}`",
+   "new": "CCSL10N.t('studio.studio_studio2.loaded_games',{count:String(sel.size)})+(scope==='all'?', '+CCSL10N.t('studio.studio_studio2.loaded_more',{count:String(COLL.avail.length)}):'')+(missing.length?'; '+CCSL10N.t('studio.studio_studio2.loaded_missing',{count:String(missing.length)}):'')",
+   "values": "{sel:{size:4},scope:'all',COLL:{avail:[1,2]},missing:[1]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Loaded ${sel.size} game${sel.size===1?'':'s'}${scope==='all'?`, ${COLL.avail.length} more available`:''}${missing.length?`; ${missing.length} game file${missing.length===1?'':'s'} missing`:''}`",
+   "new": "CCSL10N.t('studio.studio_studio2.loaded_games',{count:String(sel.size)})+(scope==='all'?', '+CCSL10N.t('studio.studio_studio2.loaded_more',{count:String(COLL.avail.length)}):'')+(missing.length?'; '+CCSL10N.t('studio.studio_studio2.loaded_missing',{count:String(missing.length)}):'')",
+   "values": "{sel:{size:0},scope:'all',COLL:{avail:[1]},missing:[1,2,3]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${(M30=>M30?`Recognized: ${esc(M30.name)}${M30.flash?', flash save':''}`:`Recognized${d.battery?', battery save':''}`)(m30Info(nesHdr(d.header_hex)))} (more in Technical Details)",
+   "new": "${(M30=>M30?CCSL10N.t('studio.studio_studio2.recognized_named',{name:esc(M30.name),save:M30.flash?'flash':'none'}):CCSL10N.t('studio.studio_studio2.recognized',{save:d.battery?'battery':'none'}))(m30Info(nesHdr(d.header_hex)))}",
+   "values": "{m30Info:h=>({name:'UNROM 512',flash:true}),nesHdr:x=>x,d:{header_hex:'a'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${(M30=>M30?`Recognized: ${esc(M30.name)}${M30.flash?', flash save':''}`:`Recognized${d.battery?', battery save':''}`)(m30Info(nesHdr(d.header_hex)))} (more in Technical Details)",
+   "new": "${(M30=>M30?CCSL10N.t('studio.studio_studio2.recognized_named',{name:esc(M30.name),save:M30.flash?'flash':'none'}):CCSL10N.t('studio.studio_studio2.recognized',{save:d.battery?'battery':'none'}))(m30Info(nesHdr(d.header_hex)))}",
+   "values": "{m30Info:h=>({name:'UNROM 512',flash:false}),nesHdr:x=>x,d:{header_hex:'a'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${(M30=>M30?`Recognized: ${esc(M30.name)}${M30.flash?', flash save':''}`:`Recognized${d.battery?', battery save':''}`)(m30Info(nesHdr(d.header_hex)))} (more in Technical Details)",
+   "new": "${(M30=>M30?CCSL10N.t('studio.studio_studio2.recognized_named',{name:esc(M30.name),save:M30.flash?'flash':'none'}):CCSL10N.t('studio.studio_studio2.recognized',{save:d.battery?'battery':'none'}))(m30Info(nesHdr(d.header_hex)))}",
+   "values": "{m30Info:h=>null,nesHdr:x=>x,d:{header_hex:'a',battery:true},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "${(M30=>M30?`Recognized: ${esc(M30.name)}${M30.flash?', flash save':''}`:`Recognized${d.battery?', battery save':''}`)(m30Info(nesHdr(d.header_hex)))} (more in Technical Details)",
+   "new": "${(M30=>M30?CCSL10N.t('studio.studio_studio2.recognized_named',{name:esc(M30.name),save:M30.flash?'flash':'none'}):CCSL10N.t('studio.studio_studio2.recognized',{save:d.battery?'battery':'none'}))(m30Info(nesHdr(d.header_hex)))}",
+   "values": "{m30Info:h=>null,nesHdr:x=>x,d:{header_hex:'a'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Saved \"${COLL.name}\" (${m.count} game${m.count===1?'':'s'}) to a file`",
+   "new": "CCSL10N.t('studio.studio_studio2.saved_to_file',{name:COLL.name,count:String(m.count)})",
+   "values": "{COLL:{name:'A'},m:{count:1}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Saved \"${COLL.name}\" (${m.count} game${m.count===1?'':'s'}) to a file`",
+   "new": "CCSL10N.t('studio.studio_studio2.saved_to_file',{name:COLL.name,count:String(m.count)})",
+   "values": "{COLL:{name:'A'},m:{count:12}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Loaded ${n} game${n===1?'':'s'} from \"${COLL.name}\"`",
+   "new": "CCSL10N.t('studio.studio_studio2.loaded_from',{count:String(n),name:COLL.name})",
+   "values": "{n:1,COLL:{name:'A'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "expr",
+   "old": "`Loaded ${n} game${n===1?'':'s'} from \"${COLL.name}\"`",
+   "new": "CCSL10N.t('studio.studio_studio2.loaded_from',{count:String(n),name:COLL.name})",
+   "values": "{n:0,COLL:{name:'B'}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "All ${n} games are in the collection, but ${missing.length} ${missing.length===1?'is':'are'} not in this Game Library or ${missing.length===1?'its game file is':'their game files are'} not on this computer. ${missing.length===1?'It is':'They are'} marked as unavailable; nothing was substituted. Add the matching file later with <b>Locate Game File…</b> on the game, or <b>Add Game Files</b>.",
+   "new": "${CCSL10N.t('studio.studio_studio2.not_found_text',{count:String(n),missing:String(missing.length)})}",
+   "values": "{n:5,missing:[1]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "All ${n} games are in the collection, but ${missing.length} ${missing.length===1?'is':'are'} not in this Game Library or ${missing.length===1?'its game file is':'their game files are'} not on this computer. ${missing.length===1?'It is':'They are'} marked as unavailable; nothing was substituted. Add the matching file later with <b>Locate Game File…</b> on the game, or <b>Add Game Files</b>.",
+   "new": "${CCSL10N.t('studio.studio_studio2.not_found_text',{count:String(n),missing:String(missing.length)})}",
+   "values": "{n:5,missing:[1,2]}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "<b>Ready to prepare on this computer.</b> Preparing backs up the Hakchi2 CE setup, selects exactly the ${pv.preview.summary.factory_visible} built-in games you chose, prepares ${pv.preview.summary.to_prepare} more game file${pv.preview.summary.to_prepare===1?'':'s'} (${pv.preview.summary.reused} reused), unchecks games you removed and verifies the result. <b>Nothing is sent to the console.</b>",
+   "new": "${CCSL10N.t('studio.studio_studio2.ready_to_prepare',{builtin:String(pv.preview.summary.factory_visible),count:String(pv.preview.summary.to_prepare),reused:String(pv.preview.summary.reused)})}",
+   "values": "{pv:{preview:{summary:{factory_visible:30,to_prepare:1,reused:0}}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "<b>Ready to prepare on this computer.</b> Preparing backs up the Hakchi2 CE setup, selects exactly the ${pv.preview.summary.factory_visible} built-in games you chose, prepares ${pv.preview.summary.to_prepare} more game file${pv.preview.summary.to_prepare===1?'':'s'} (${pv.preview.summary.reused} reused), unchecks games you removed and verifies the result. <b>Nothing is sent to the console.</b>",
+   "new": "${CCSL10N.t('studio.studio_studio2.ready_to_prepare',{builtin:String(pv.preview.summary.factory_visible),count:String(pv.preview.summary.to_prepare),reused:String(pv.preview.summary.reused)})}",
+   "values": "{pv:{preview:{summary:{factory_visible:12,to_prepare:5,reused:2}}}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Built-in games shown: <b>${ver.factory_enabled_count??'?'}</b> · added games: <b>${ver.custom_checked_count??'?'}</b> · newly prepared: ${r.prepared??0}${r.replaced?' (replacing '+r.replaced+' earlier file'+(r.replaced===1?'':'s')+')':''} · reused: ${r.reused??0} · unchecked: ${r.unchecked??0}${ver.mismatches&&ver.mismatches.length?'<br>Differences: '+esc(ver.mismatches.join('; ')):''}",
+   "new": "${CCSL10N.t('studio.studio_studio2.prepare_counts',{shown:String(ver.factory_enabled_count??'?'),added:String(ver.custom_checked_count??'?'),prepared:String(r.prepared??0),replacing:r.replaced?' '+CCSL10N.t('studio.studio_studio2.replacing',{count:String(r.replaced)}):'',reused:String(r.reused??0),unchecked:String(r.unchecked??0)})}${ver.mismatches&&ver.mismatches.length?'<br>'+CCSL10N.t('studio.studio_studio2.differences',{list:esc(ver.mismatches.join('; '))}):''}",
+   "values": "{ver:{factory_enabled_count:30,custom_checked_count:4},r:{prepared:2,replaced:1,reused:1,unchecked:0},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Built-in games shown: <b>${ver.factory_enabled_count??'?'}</b> · added games: <b>${ver.custom_checked_count??'?'}</b> · newly prepared: ${r.prepared??0}${r.replaced?' (replacing '+r.replaced+' earlier file'+(r.replaced===1?'':'s')+')':''} · reused: ${r.reused??0} · unchecked: ${r.unchecked??0}${ver.mismatches&&ver.mismatches.length?'<br>Differences: '+esc(ver.mismatches.join('; ')):''}",
+   "new": "${CCSL10N.t('studio.studio_studio2.prepare_counts',{shown:String(ver.factory_enabled_count??'?'),added:String(ver.custom_checked_count??'?'),prepared:String(r.prepared??0),replacing:r.replaced?' '+CCSL10N.t('studio.studio_studio2.replacing',{count:String(r.replaced)}):'',reused:String(r.reused??0),unchecked:String(r.unchecked??0)})}${ver.mismatches&&ver.mismatches.length?'<br>'+CCSL10N.t('studio.studio_studio2.differences',{list:esc(ver.mismatches.join('; '))}):''}",
+   "values": "{ver:{mismatches:['a','b']},r:{replaced:3},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Built-in games shown: <b>${ver.factory_enabled_count??'?'}</b> · added games: <b>${ver.custom_checked_count??'?'}</b> · newly prepared: ${r.prepared??0}${r.replaced?' (replacing '+r.replaced+' earlier file'+(r.replaced===1?'':'s')+')':''} · reused: ${r.reused??0} · unchecked: ${r.unchecked??0}${ver.mismatches&&ver.mismatches.length?'<br>Differences: '+esc(ver.mismatches.join('; ')):''}",
+   "new": "${CCSL10N.t('studio.studio_studio2.prepare_counts',{shown:String(ver.factory_enabled_count??'?'),added:String(ver.custom_checked_count??'?'),prepared:String(r.prepared??0),replacing:r.replaced?' '+CCSL10N.t('studio.studio_studio2.replacing',{count:String(r.replaced)}):'',reused:String(r.reused??0),unchecked:String(r.unchecked??0)})}${ver.mismatches&&ver.mismatches.length?'<br>'+CCSL10N.t('studio.studio_studio2.differences',{list:esc(ver.mismatches.join('; '))}):''}",
+   "values": "{ver:{},r:{},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Expected: ${ver.factory_expected_count??'?'} built-in, ${ver.custom_expected_count??'?'} added · configuration match: ${ver.match===true?'yes':ver.match===false?'NO':'unverified'}${r.run_id?' · run '+esc(r.run_id):''}<br>Undo point: <code>${esc(r.backup_dir||'none')}</code>",
+   "new": "${CCSL10N.t('studio.studio_studio2.expected_line',{builtin:String(ver.factory_expected_count??'?'),added:String(ver.custom_expected_count??'?'),match:ver.match===true?'yes':ver.match===false?'no':'unverified'})}${r.run_id?' · '+CCSL10N.t('studio.studio_studio2.run_id',{run:esc(r.run_id)}):''}<br>${CCSL10N.t('studio.studio_studio2.undo_point',{folder:esc(r.backup_dir||CCSL10N.t('studio.studio_studio2.undo_none'))})}",
+   "values": "{ver:{factory_expected_count:30,custom_expected_count:2,match:true},r:{run_id:'r1',backup_dir:'C:/x'},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Expected: ${ver.factory_expected_count??'?'} built-in, ${ver.custom_expected_count??'?'} added · configuration match: ${ver.match===true?'yes':ver.match===false?'NO':'unverified'}${r.run_id?' · run '+esc(r.run_id):''}<br>Undo point: <code>${esc(r.backup_dir||'none')}</code>",
+   "new": "${CCSL10N.t('studio.studio_studio2.expected_line',{builtin:String(ver.factory_expected_count??'?'),added:String(ver.custom_expected_count??'?'),match:ver.match===true?'yes':ver.match===false?'no':'unverified'})}${r.run_id?' · '+CCSL10N.t('studio.studio_studio2.run_id',{run:esc(r.run_id)}):''}<br>${CCSL10N.t('studio.studio_studio2.undo_point',{folder:esc(r.backup_dir||CCSL10N.t('studio.studio_studio2.undo_none'))})}",
+   "values": "{ver:{match:false},r:{},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "Expected: ${ver.factory_expected_count??'?'} built-in, ${ver.custom_expected_count??'?'} added · configuration match: ${ver.match===true?'yes':ver.match===false?'NO':'unverified'}${r.run_id?' · run '+esc(r.run_id):''}<br>Undo point: <code>${esc(r.backup_dir||'none')}</code>",
+   "new": "${CCSL10N.t('studio.studio_studio2.expected_line',{builtin:String(ver.factory_expected_count??'?'),added:String(ver.custom_expected_count??'?'),match:ver.match===true?'yes':ver.match===false?'no':'unverified'})}${r.run_id?' · '+CCSL10N.t('studio.studio_studio2.run_id',{run:esc(r.run_id)}):''}<br>${CCSL10N.t('studio.studio_studio2.undo_point',{folder:esc(r.backup_dir||CCSL10N.t('studio.studio_studio2.undo_none'))})}",
+   "values": "{ver:{},r:{},esc:x=>x}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/studio.js",
+   "ctx": "tpl",
+   "old": "For the Hakchi2 CE 3.9.3 steps, see <a href=\"#\" data-guide=\"install\">Help &amp; User Guide → Installing Your Collection</a>.",
+   "new": "${CCSL10N.t('studio.studio_studio2.see_help_steps').replace('<a1>',()=>'<a href=\"#\" data-guide=\"install\">').replace('</a1>',()=>'</a>')}",
+   "values": "{}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv-native.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - ${name} preview`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv_native.save_name',{collection:tvPlanName(),theme:name}):CCSL10N.t('studio.tv_native.save_name_unnamed',{theme:name}))",
+   "values": "{tvPlanName:()=>'My Games',name:'Arcade Grid'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv-native.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - ${name} preview`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv_native.save_name',{collection:tvPlanName(),theme:name}):CCSL10N.t('studio.tv_native.save_name_unnamed',{theme:name}))",
+   "values": "{tvPlanName:()=>'',name:'HOME'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv-player.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - ${name} preview`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv_player.save_name',{collection:tvPlanName(),theme:name}):CCSL10N.t('studio.tv_player.save_name_unnamed',{theme:name}))",
+   "values": "{tvPlanName:()=>'My Games',name:'Arcade Grid'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv-player.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - ${name} preview`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv_player.save_name',{collection:tvPlanName(),theme:name}):CCSL10N.t('studio.tv_player.save_name_unnamed',{theme:name}))",
+   "values": "{tvPlanName:()=>'',name:'HOME'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(hiddenCodes.length,'built-in game')} left out ${hiddenCodes.length===1?'is':'are'} hidden. Hiding is applied when the ${tvPlanWord()} is prepared on this computer, not by the console itself.`",
+   "new": "CCSL10N.t('studio.tv.assume_hidden',{count:String(hiddenCodes.length)})",
+   "values": "{hiddenCodes:[1],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`,tvPlanWord:()=>'collection'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(hiddenCodes.length,'built-in game')} left out ${hiddenCodes.length===1?'is':'are'} hidden. Hiding is applied when the ${tvPlanWord()} is prepared on this computer, not by the console itself.`",
+   "new": "CCSL10N.t('studio.tv.assume_hidden',{count:String(hiddenCodes.length)})",
+   "values": "{hiddenCodes:[1,2,3],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`,tvPlanWord:()=>'collection'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(hiddenCodes.length,'built-in game')} left out ${hiddenCodes.length===1?'is':'are'} hidden. Hiding is applied when the ${tvPlanWord()} is prepared on this computer, not by the console itself.`",
+   "new": "CCSL10N.t('studio.tv.assume_hidden',{count:String(hiddenCodes.length)})",
+   "values": "{hiddenCodes:[],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`,tvPlanWord:()=>'collection'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(nk,'imported game')} ${nk===1?'shows':'show'} the details kept with this collection. `+(app?`${nr} of them ${nr===1?'has its':'have their'} game file on this computer.`:(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&/ready to play/.test(tpFileText(e))).length; return `${nb} of them ${nb===1?'is':'are'} kept in this browser for playing.`; })())",
+   "new": "CCSL10N.t('studio.tv.assume_imported',{count:String(nk)})+' '+(app?CCSL10N.t('studio.tv.assume_imported_files',{count:String(nr)}):(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&tpFileText(e)===CCSL10N.t('studio.studiob_shared.file_ready_in_browser')).length; return CCSL10N.t('studio.tv.assume_imported_browser',{count:String(nb)}); })())",
+   "values": "{nk:1,nr:1,app:true,entries:[],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(nk,'imported game')} ${nk===1?'shows':'show'} the details kept with this collection. `+(app?`${nr} of them ${nr===1?'has its':'have their'} game file on this computer.`:(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&/ready to play/.test(tpFileText(e))).length; return `${nb} of them ${nb===1?'is':'are'} kept in this browser for playing.`; })())",
+   "new": "CCSL10N.t('studio.tv.assume_imported',{count:String(nk)})+' '+(app?CCSL10N.t('studio.tv.assume_imported_files',{count:String(nr)}):(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&tpFileText(e)===CCSL10N.t('studio.studiob_shared.file_ready_in_browser')).length; return CCSL10N.t('studio.tv.assume_imported_browser',{count:String(nb)}); })())",
+   "values": "{nk:3,nr:0,app:true,entries:[],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(nk,'imported game')} ${nk===1?'shows':'show'} the details kept with this collection. `+(app?`${nr} of them ${nr===1?'has its':'have their'} game file on this computer.`:(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&/ready to play/.test(tpFileText(e))).length; return `${nb} of them ${nb===1?'is':'are'} kept in this browser for playing.`; })())",
+   "new": "CCSL10N.t('studio.tv.assume_imported',{count:String(nk)})+' '+(app?CCSL10N.t('studio.tv.assume_imported_files',{count:String(nr)}):(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&tpFileText(e)===CCSL10N.t('studio.studiob_shared.file_ready_in_browser')).length; return CCSL10N.t('studio.tv.assume_imported_browser',{count:String(nb)}); })())",
+   "values": "{nk:2,nr:2,app:false,entries:[{kept:true,id:'a'},{kept:true,id:'b'},{kept:false,id:'c'}],tpFileText:e=>e.id==='a'?'ready to play in this browser':'not in this browser yet: choose its file when you play it',tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPl(nk,'imported game')} ${nk===1?'shows':'show'} the details kept with this collection. `+(app?`${nr} of them ${nr===1?'has its':'have their'} game file on this computer.`:(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&/ready to play/.test(tpFileText(e))).length; return `${nb} of them ${nb===1?'is':'are'} kept in this browser for playing.`; })())",
+   "new": "CCSL10N.t('studio.tv.assume_imported',{count:String(nk)})+' '+(app?CCSL10N.t('studio.tv.assume_imported_files',{count:String(nr)}):(()=>{ const nb=entries.filter(e=>e.kept&&typeof tpFileText==='function'&&tpFileText(e)===CCSL10N.t('studio.studiob_shared.file_ready_in_browser')).length; return CCSL10N.t('studio.tv.assume_imported_browser',{count:String(nb)}); })())",
+   "values": "{nk:1,nr:0,app:false,entries:[{kept:true,id:'b'}],tpFileText:e=>'',tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "fn",
+   "old": "tvSay(`${g?g.display_title:'That game'} is not in this ${tvPlanWord()}, so it is not in this HOME.`); TV.subNote=`${g?g.display_title:'That game'} is not in this ${tvPlanWord()}, so the preview cannot show it`;",
+   "new": "tvSay(g?CCSL10N.t('studio.tv.not_in_home',{title:g.display_title}):CCSL10N.t('studio.tv.not_in_home_unnamed')); TV.subNote=g?CCSL10N.t('studio.tv.not_shown',{title:g.display_title}):CCSL10N.t('studio.tv.not_shown_unnamed');",
+   "values": "{L:[],tvSay:x=>L.push(x),TV:{},g:{display_title:'Zelda'},tvPlanWord:()=>'collection'}",
+   "probe": "JSON.stringify([L,TV])"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "fn",
+   "old": "tvSay(`${g?g.display_title:'That game'} is not in this ${tvPlanWord()}, so it is not in this HOME.`); TV.subNote=`${g?g.display_title:'That game'} is not in this ${tvPlanWord()}, so the preview cannot show it`;",
+   "new": "tvSay(g?CCSL10N.t('studio.tv.not_in_home',{title:g.display_title}):CCSL10N.t('studio.tv.not_in_home_unnamed')); TV.subNote=g?CCSL10N.t('studio.tv.not_shown',{title:g.display_title}):CCSL10N.t('studio.tv.not_shown_unnamed');",
+   "values": "{L:[],tvSay:x=>L.push(x),TV:{},g:null,tvPlanWord:()=>'collection'}",
+   "probe": "JSON.stringify([L,TV])"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${tvPl(p.count,'game')} in this HOME · ${p.counts.builtin+p.counts.kept} built-in kept · ${p.counts.added+p.counts.alternate} added · ${p.hidden.length} built-in hidden",
+   "new": "${CCSL10N.t('studio.tv.side_games',{count:String(p.count)})} · ${CCSL10N.t('studio.tv.side_builtin_kept',{count:String(p.counts.builtin+p.counts.kept)})} · ${CCSL10N.t('studio.tv.side_added',{count:String(p.counts.added+p.counts.alternate)})} · ${CCSL10N.t('studio.tv.side_builtin_hidden',{count:String(p.hidden.length)})}",
+   "values": "{p:{count:1,counts:{builtin:1,kept:0,added:0,alternate:0},hidden:[1]},tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${tvPl(p.count,'game')} in this HOME · ${p.counts.builtin+p.counts.kept} built-in kept · ${p.counts.added+p.counts.alternate} added · ${p.hidden.length} built-in hidden",
+   "new": "${CCSL10N.t('studio.tv.side_games',{count:String(p.count)})} · ${CCSL10N.t('studio.tv.side_builtin_kept',{count:String(p.counts.builtin+p.counts.kept)})} · ${CCSL10N.t('studio.tv.side_added',{count:String(p.counts.added+p.counts.alternate)})} · ${CCSL10N.t('studio.tv.side_builtin_hidden',{count:String(p.hidden.length)})}",
+   "values": "{p:{count:31,counts:{builtin:20,kept:2,added:8,alternate:1},hidden:[1,2]},tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${tvPl((m.folders||[]).length,'folder')} · ${tvPl(homeFavorites(m).length,'favorite')}",
+   "new": "${CCSL10N.t('studio.tv.side_folders',{count:String((m.folders||[]).length)})} · ${CCSL10N.t('studio.tv.side_favorites',{count:String(homeFavorites(m).length)})}",
+   "values": "{m:{folders:[1]},homeFavorites:()=>[],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${tvPl((m.folders||[]).length,'folder')} · ${tvPl(homeFavorites(m).length,'favorite')}",
+   "new": "${CCSL10N.t('studio.tv.side_folders',{count:String((m.folders||[]).length)})} · ${CCSL10N.t('studio.tv.side_favorites',{count:String(homeFavorites(m).length)})}",
+   "values": "{m:{},homeFavorites:()=>[1,2,3],tvPl:(n,w)=>`${n} ${w}${n===1?'':'s'}`}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${(s.sel||[]).length} games</option>",
+   "new": "${CCSL10N.t('studio.tv.snapshot_games',{count:((s.sel||[]).length)})}</option>",
+   "values": "{s:{sel:[1]}}",
+   "probe": null,
+   "approved": "1 game</option>"
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "tpl",
+   "old": "${(s.sel||[]).length} games</option>",
+   "new": "${CCSL10N.t('studio.tv.snapshot_games',{count:String((s.sel||[]).length)})}</option>",
+   "values": "{s:{}}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - HOME`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv.image_name',{collection:tvPlanName()}):CCSL10N.t('studio.tv.image_name_unnamed'))",
+   "values": "{tvPlanName:()=>'My Games'}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/tv.js",
+   "ctx": "expr",
+   "old": "`${tvPlanName()||'Collection'} - HOME`",
+   "new": "(tvPlanName()?CCSL10N.t('studio.tv.image_name',{collection:tvPlanName()}):CCSL10N.t('studio.tv.image_name_unnamed'))",
+   "values": "{tvPlanName:()=>''}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/update.js",
+   "ctx": "expr",
+   "old": "!/Update Available$/.test(($('collTitle')||{}).textContent||'')",
+   "new": "(($('collTitle')||{}).textContent||'')!==CCSL10N.t('studio.update.dialog_title')",
+   "values": "{$:()=>({textContent:'Classic Cart Studio Update Available'})}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/update.js",
+   "ctx": "expr",
+   "old": "!/Update Available$/.test(($('collTitle')||{}).textContent||'')",
+   "new": "(($('collTitle')||{}).textContent||'')!==CCSL10N.t('studio.update.dialog_title')",
+   "values": "{$:()=>({textContent:'Install on Console'})}",
+   "probe": null
+  },
+  {
+   "file": "tools/rom-pipeline/studio/update.js",
+   "ctx": "expr",
+   "old": "!/Update Available$/.test(($('collTitle')||{}).textContent||'')",
+   "new": "(($('collTitle')||{}).textContent||'')!==CCSL10N.t('studio.update.dialog_title')",
+   "values": "{$:()=>null}",
+   "probe": null
+  }
+ ]
+}

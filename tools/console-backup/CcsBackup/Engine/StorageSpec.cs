@@ -69,7 +69,7 @@ namespace CcsBackup.Engine
             var copies = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
             foreach (var o in Items(Get(inp, "copies"))) if (o is Dictionary<string, object> c && Get(c, "copy") is string k) copies[k] = c;
             var why = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            if (cur != null && copies.ContainsKey(cur)) why[cur] = "in use";
+            if (cur != null && copies.ContainsKey(cur)) why[cur] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.in_use");
             JObj Result(List<string> remove)
             {
                 var w = new JObj(); foreach (var kv in why) w.Add(kv.Key, kv.Value);
@@ -77,7 +77,7 @@ namespace CcsBackup.Engine
             }
             if (Truthy(Get(inp, "unfinished")))
             {
-                foreach (var k in copies.Keys) if (!why.ContainsKey(k)) why[k] = "an installation did not finish";
+                foreach (var k in copies.Keys) if (!why.ContainsKey(k)) why[k] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.installation_did_not_finish");
                 return Result(new List<string>());
             }
             var order = new List<string>(); var seen = new HashSet<string>(StringComparer.Ordinal); var c0 = prior;
@@ -87,12 +87,12 @@ namespace CcsBackup.Engine
             foreach (var k in order)
             {
                 var x = copies[k];
-                if (!Truthy(Get(x, "owned"))) why[k] = "not recorded as this program's";
-                else if (!Truthy(Get(x, "unchanged"))) why[k] = "changed since it was installed";
-                else if (Truthy(Get(x, "referenced"))) why[k] = "something on the console still names it";
+                if (!Truthy(Get(x, "owned"))) why[k] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.not_recorded_as_this_program_s");
+                else if (!Truthy(Get(x, "unchanged"))) why[k] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.changed_since_it_was_installed");
+                else if (Truthy(Get(x, "referenced"))) why[k] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.something_on_the_console_still_names");
                 else eligible.Add(k);
             }
-            foreach (var k in eligible.Take(keep)) why[k] = "an earlier version kept";
+            foreach (var k in eligible.Take(keep)) why[k] = global::CcsBackup.L10n.Msg.T("workbench.storage_spec.earlier_version_kept");
             return Result(eligible.Skip(keep).ToList());
         }
 
@@ -109,14 +109,14 @@ namespace CcsBackup.Engine
             if (st == null)
             {
                 if (rf != null) { available = rf.L("available_bytes"); asrc = "reference"; }
-                else { available = null; asrc = "unknown"; unknown.Add("the space available on this console"); }
+                else { available = null; asrc = "unknown"; unknown.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_spec.space_available_on_this_console")); }
             }
             else
             {
                 var src = st.S("source"); asrc = src == "measured" || src == "simulated" ? src : "measured";
                 if (IsInt(Get(st, "available_bytes"))) available = I(st["available_bytes"]);
                 else if (IsInt(Get(st, "free_bytes")) && IsInt(Get(st, "reserved_bytes"))) available = Math.Max(0, I(st["free_bytes"]) - I(st["reserved_bytes"]));
-                else { available = null; unknown.Add("the space available on this console"); }
+                else { available = null; unknown.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_spec.space_available_on_this_console")); }
             }
             long block; string bsrc;
             if (st != null && IsInt(Get(st, "block_bytes")) && I(st["block_bytes"]) > 0) { block = I(st["block_bytes"]); bsrc = "measured"; }
@@ -145,7 +145,7 @@ namespace CcsBackup.Engine
                 }
                 long fr = 0; foreach (var b in Items(Get(it, "replaces"))) if (IsInt(b)) fr += Rounded(I(b), block);
                 string label = Get(it, "label") as string, category = Get(it, "category") as string;
-                if (kind == "unknown") { anyUnknownRow = true; unknown.Add(!string.IsNullOrEmpty(label) ? label : !string.IsNullOrEmpty(category) ? category : "a file"); }
+                if (kind == "unknown") { anyUnknownRow = true; unknown.Add(!string.IsNullOrEmpty(label) ? label : !string.IsNullOrEmpty(category) ? category : global::CcsBackup.L10n.Msg.T("workbench.storage_spec.file")); }
                 rows.Add(new JObj { { "category", category }, { "label", label }, { "kind", kind }, { "logical_bytes", lg }, { "allocated_bytes", al }, { "freed_bytes", fr }, { "what", Get(it, "what") as string } });
                 steps.Add((al, fr));
             }
@@ -158,13 +158,13 @@ namespace CcsBackup.Engine
                 var rk = Get(r, "key") as string;   // a removal whose key was counted already is not counted again
                 if (rk != null) { if (gone.Contains(rk)) continue; gone.Add(rk); }
                 if (IsInt(Get(r, "allocated_bytes"))) removed += I(r["allocated_bytes"]);
-                else { var l = Get(r, "label") as string; unknown.Add(!string.IsNullOrEmpty(l) ? l : "a copy to remove"); }
+                else { var l = Get(r, "label") as string; unknown.Add(!string.IsNullOrEmpty(l) ? l : global::CcsBackup.L10n.Msg.T("workbench.storage_spec.copy_to_remove")); }
             }
             run -= removed;
             long logical = rows.Cast<JObj>().Sum(r => (long)r["logical_bytes"]), allocated = rows.Cast<JObj>().Sum(r => (long)r["allocated_bytes"]);
             bool nothing = allocated == 0 && !anyUnknownRow;
             var sv = pol.O("saves_allowance_bytes"); long? saves = prof != null && sv != null && sv.TryGetValue(prof, out var svv) && IsInt(svv) ? I(svv) : (long?)null;
-            if (saves == null && !nothing) unknown.Add("room for saves and suspend points");
+            if (saves == null && !nothing) unknown.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_spec.room_for_saves_and_suspend_points"));
             long margin = nothing ? 0 : pol.L("margin_fixed_bytes") + allocated * pol.L("margin_fraction_ppm") / 1000000;
             long extra = nothing ? 0 : (saves ?? 0) + margin; long steady = run + extra, peakTotal = Math.Max(peak, run) + extra;
             string status;

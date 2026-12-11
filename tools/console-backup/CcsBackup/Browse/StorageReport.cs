@@ -73,11 +73,11 @@ namespace CcsBackup.Browse
             r.Total = total; r.Free = free; r.Reserved = reserved; r.Block = block;
             if (r.Free != null && r.Reserved != null) r.Available = Math.Max(0, r.Free.Value - r.Reserved.Value);
             if (r.Total != null && r.Free != null) r.Used = r.Total.Value - r.Free.Value;
-            if (salvage) { r.Partial = true; r.PartialWhy.Add("The backup is damaged: its data storage is listed from its file list, and only files that still match their checksums are known exactly."); }
+            if (salvage) { r.Partial = true; r.PartialWhy.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_report.backup_is_damaged_its_data_storage")); }
             if (dataProblem != null) { r.Partial = true; r.PartialWhy.Add(dataProblem); }
-            if (r.Total == null) { r.Partial = true; r.PartialWhy.Add("The data storage's own header could not be read from this backup, so its total, free space and reserve are not known."); }
+            if (r.Total == null) { r.Partial = true; r.PartialWhy.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_report.data_storage_s_own_header_could")); }
             var all = entries.ToList(); var data = all.Where(e => e.Source == EntrySource.DataFile).ToList();
-            if (data.Count == 0 && dataProblem == null && !salvage) { r.Partial = true; r.PartialWhy.Add("No files of the data storage could be listed."); }
+            if (data.Count == 0 && dataProblem == null && !salvage) { r.Partial = true; r.PartialWhy.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_report.no_files_of_the_data_storage")); }
             long bs = r.Block ?? StorageSpec.DefaultBlockBytes;   // a damaged image's header unread: the specification's block size (labeled: estimated)
             // each stored file once (a hard link's other names are counted apart, never their bytes)
             var files = new List<BrowseEntry>(); var byInode = new HashSet<uint>();
@@ -99,7 +99,7 @@ namespace CcsBackup.Browse
                 if (e.Unreadable != null) r.Unreadable++;
                 if (e.HashTrusted) r.HashRecorded++; else r.HashOther++;
             }
-            if (r.EstimatedFiles > 0) { r.Partial = true; r.PartialWhy.Add(r.EstimatedFiles.ToString("N0", En) + " file(s) could not be read from the data storage image; their space is estimated from their length in whole blocks."); }
+            if (r.EstimatedFiles > 0) { r.Partial = true; r.PartialWhy.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_report.file_s_could_not_be_read", "estimated_files", r.EstimatedFiles)); }
             if (r.Used != null && !r.Partial) r.OtherUse = r.Used.Value - r.Allocated - r.FolderAllocated;
             foreach (var g in files.GroupBy(e => Browse.Categories.Label(e.Category)).OrderByDescending(g => g.Sum(Alloc)))
                 r.Categories.Add(new Row { Label = g.Key, Files = g.Count(), Bytes = g.Sum(e => e.Size), Allocated = g.Sum(Alloc), Estimated = g.Count(e => e.Allocated < 0) });
@@ -177,13 +177,13 @@ namespace CcsBackup.Browse
             switch (owner)
             {
                 case "classic-cart-studio": return "Classic Cart Studio";
-                case "hakchi": return "Hakchi and its mods";
-                case "nintendo": return "The console's own data (saves and settings included)";
-                default: return "Other programs and unknown files";
+                case "hakchi": return global::CcsBackup.L10n.Msg.T("workbench.storage_report.hakchi_and_its_mods");
+                case "nintendo": return global::CcsBackup.L10n.Msg.T("workbench.storage_report.console_s_own_data_saves_and");
+                default: return global::CcsBackup.L10n.Msg.T("workbench.storage_report.other_programs_and_unknown_files");
             }
         }
 
-        static string Mb(long? b) => b == null ? "not known" : Units.Gb(b.Value) + " (" + b.Value.ToString("N0", En) + " bytes)";
+        static string Mb(long? b) => b == null ? global::CcsBackup.L10n.Msg.T("workbench.storage_report.not_known") : Units.Gb(b.Value) + " (" + b.Value.ToString("N0", En) + " bytes)";
 
         /// <summary>the storage profile of the backup's console (the specification's references): its board, else its model's name</summary>
         public string Profile => ConsoleBoard == "dp-nes" || ConsoleBoard == null && ConsoleModel == "NES Classic Edition" ? "nes-classic-edition"
@@ -211,19 +211,20 @@ namespace CcsBackup.Browse
             var acc = new Dictionary<string, object>
             {
                 ["profile"] = Profile ?? "unknown", ["storage"] = storage,
-                ["items"] = new object[] { new Dictionary<string, object> { ["category"] = "home", ["label"] = "the next CCS HOME update (the size of the copy in use)", ["estimate"] = new Dictionary<string, object> { ["logical_bytes"] = cur.Bytes, ["allocated_bytes"] = cur.Allocated } } },
+                ["items"] = new object[] { new Dictionary<string, object> { ["category"] = "home", ["label"] = global::CcsBackup.L10n.Msg.T("workbench.storage_report.next_ccs_home_update_the_size"), ["estimate"] = new Dictionary<string, object> { ["logical_bytes"] = cur.Bytes, ["allocated_bytes"] = cur.Allocated } } },
                 ["removed_after"] = HomeCopies.Where(h => remove.Contains(h.Copy)).Select(h => (object)new Dictionary<string, object> { ["label"] = h.Copy, ["allocated_bytes"] = h.Allocated }).ToArray(),
             };
             return new NextUpdate { Keep = EarlierKeep, Current = cur.Copy, Retention = ret, Account = StorageSpec.Account(acc), Remove = remove };
         }
 
-        static string CopyLine(HomeCopy h) => h.Copy + (h.InUse ? " (in use)" : " (an earlier copy kept on the console)") + ": " + (h.Collection ?? "collection name not known")
-            + (h.Games != null ? ", " + h.Games.Value.ToString("N0", En) + " game(s)" : "") + ", installed " + (h.Installed ?? "date not known") + (h.Recorded ? "" : ", no record of this program's")
-            + (h.Named == "yes" ? ", named by an entry of Original Menu" : h.Named == "unknown" ? ", Original Menu's entries on a USB drive or SD card may name it" : "")
-            + "; " + Mb(h.Bytes) + " long, " + Mb(h.Allocated) + " on the storage, " + h.Files.ToString("N0", En) + " file(s)";
+        static string CopyLine(HomeCopy h) => global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_line", "copy", global::CcsBackup.L10n.Msg.T(h.InUse ? "workbench.storage_report.copy_in_use" : "workbench.storage_report.copy_earlier", "copy", h.Copy), "facts", string.Join(", ", new[] {
+                h.Collection ?? global::CcsBackup.L10n.Msg.T("workbench.storage_report.collection_name_not_known"), h.Games != null ? global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_games", "count", h.Games.Value) : null,
+                global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_installed", "date", h.Installed ?? global::CcsBackup.L10n.Msg.T("workbench.storage_report.date_not_known")), h.Recorded ? null : global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_no_record"),
+                h.Named == "yes" ? global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_named_by_original_menu") : h.Named == "unknown" ? global::CcsBackup.L10n.Msg.T("workbench.storage_report.copy_maybe_named") : null }.Where(x => x != null)),
+                "size", Mb(h.Bytes), "allocated", Mb(h.Allocated), "files", h.Files);
         static string When(string utc)
         {
-            DateTime t; return DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t.ToString("MMMM d, yyyy 'at' HH:mm 'UTC'", En) : "at a time not known";
+            DateTime t; return DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t.ToString("MMMM d, yyyy 'at' HH:mm 'UTC'", En) : global::CcsBackup.L10n.Msg.T("workbench.storage_report.at_a_time_not_known");
         }
 
         /// <summary>the plain text report (what Export Report writes)</summary>
@@ -231,51 +232,51 @@ namespace CcsBackup.Browse
         {
             var sb = new StringBuilder();
             void L(string s = "") => sb.Append(s).Append("\r\n");
-            L("Storage report: console data storage in a backup");
-            L("Backup: " + (Backup ?? "not known") + " of console " + (ConsoleTag ?? "not known") + (ConsoleModel != null ? " (" + ConsoleModel + ")" : "") + ", made " + When(Made));
-            L("Backup file: " + BackupFile);
-            L("Worked out on this PC from the backup alone. Nothing was written to the backup or to any console.");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.storage_report_console_data_storage_in"));
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.backup_of_console_made", "form", (ConsoleModel != null ? "yes" : "no"), "backup", Backup ?? global::CcsBackup.L10n.Msg.T("workbench.storage_report.not_known"), "console_tag", ConsoleTag ?? global::CcsBackup.L10n.Msg.T("workbench.storage_report.not_known"), "console_model", (ConsoleModel != null) ? (object)(ConsoleModel) : null, "when", When(Made)));
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.backup_file", "backup_file", BackupFile));
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.worked_out_on_this_pc_from"));
             L();
-            if (Partial) { L("PARTIAL: these figures are not an exact total."); foreach (var w in PartialWhy) L("  - " + w); L(); }
-            L("Data storage, as its own header recorded it when the backup was made (not a reading of the console now):");
-            L("  Total:                           " + Mb(Total));
-            L("  Free (the reserve included):     " + Mb(Free));
-            L("  Kept in reserve by the system:   " + Mb(Reserved));
-            L("  Available outside the reserve:   " + Mb(Available));
-            L("  In use:                          " + Mb(Used));
-            L("  Block size:                      " + (Block == null ? "not known" : Block.Value.ToString("N0", En) + " bytes"));
+            if (Partial) { L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.partial_these_figures_are_not_an")); foreach (var w in PartialWhy) L("  - " + w); L(); }
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.data_storage_as_its_own_header"));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.total", "size", Mb(Total)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.free_the_reserve_included", "size", Mb(Free)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.kept_in_reserve_by_the_system", "size", Mb(Reserved)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.available_outside_the_reserve", "size", Mb(Available)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.in_use", "size", Mb(Used)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.block_size_bytes", "form", (Block == null ? "yes" : "no"), "block", !(Block == null) ? (object)(Block.Value) : null));
             L();
-            L("Files, each stored file counted once (" + Files.ToString("N0", En) + " files" + (ExtraNames > 0 ? "; " + ExtraNames.ToString("N0", En) + " more name(s) of the same files, counted once" : "") + "):");
-            L("  Their length:                    " + Mb(Bytes));
-            L("  Space allocated to them:         " + Mb(Allocated) + (EstimatedFiles > 0 ? " (" + EstimatedFiles.ToString("N0", En) + " estimated)" : " (measured)"));
-            L("  Folders (" + Folders.ToString("N0", En) + ") and links (" + Links.ToString("N0", En) + "):        " + Mb(FolderAllocated));
-            L("  Other use of the storage:        " + (OtherUse == null ? "not known" : Mb(OtherUse) + " (the file system's own records and journal)"));
-            L("  Checksums recorded when the backup was made: " + HashRecorded.ToString("N0", En) + " file(s); worked out on this PC when needed: " + HashOther.ToString("N0", En) + (Unreadable > 0 ? "; cannot be read on this PC: " + Unreadable.ToString("N0", En) : ""));
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.files_each_stored_file_counted_once", "form", (ExtraNames > 0 ? "yes" : "no"), "files", Files, "extra_names", (ExtraNames > 0) ? (object)(ExtraNames) : null));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.their_length", "size", Mb(Bytes)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.space_allocated_to_them_measured", "form", (EstimatedFiles > 0 ? "yes" : "no"), "size", Mb(Allocated), "estimated_files", (EstimatedFiles > 0) ? (object)(EstimatedFiles) : null));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.folders_and_links", "folders", Folders, "links", Links, "size", Mb(FolderAllocated)));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.other_use_of_the_storage_the", "other_use", (OtherUse == null ? "yes" : "no"), "size", !(OtherUse == null) ? (object)(Mb(OtherUse)) : null));
+            L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.checksums_recorded_when_the_backup_was", "form", (Unreadable > 0 ? "yes" : "no"), "hash_recorded", HashRecorded, "hash_other", HashOther, "unreadable", (Unreadable > 0) ? (object)(Unreadable) : null));
             L();
-            L("By type:"); foreach (var x in Categories) L("  " + x.Label.PadRight(36) + Mb(x.Allocated) + ", " + x.Files.ToString("N0", En) + " file(s)");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.by_type")); foreach (var x in Categories) L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.file_s", "pad_right", x.Label.PadRight(36), "size", Mb(x.Allocated), "files", x.Files));
             L();
-            L("By who added them:"); foreach (var x in Owners) L("  " + x.Label.PadRight(56) + Mb(x.Allocated) + ", " + x.Files.ToString("N0", En) + " file(s)");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.by_who_added_them")); foreach (var x in Owners) L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.file_s", "pad_right", x.Label.PadRight(56), "size", Mb(x.Allocated), "files", x.Files));
             L();
-            L("CCS HOME on the console" + (HomeCurrent == null ? ": no pointer (pkg/current) in this backup" : ", pkg/current names: " + HomeCurrent) + ":");
-            if (HomeCopies.Count == 0) L("  no CCS HOME copy");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.ccs_home_on_the_console_pkg", "form", (HomeCurrent == null ? "yes" : "no"), "home_current", !(HomeCurrent == null) ? (object)(HomeCurrent) : null));
+            if (HomeCopies.Count == 0) L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.no_ccs_home_copy"));
             foreach (var h in HomeCopies) L("  " + CopyLine(h));
             var nu = NextHomeUpdate();
             if (nu != null)
             {
-                L("The next CCS HOME update, keeping " + EarlierKeep.ToString(En) + " earlier version(s) (Settings > CCS HOME > Earlier HOME versions), for an update the size of the copy in use:");
-                L("  Sent beside the copy in use (the peak):  " + Mb(nu.Peak) + " needed, " + Mb(nu.Available) + " available: " + nu.Status);
-                L("  Removed after the switch:                " + (nu.Remove.Count == 0 ? "none" : string.Join(", ", nu.Remove)));
-                L("  After the update:                        " + Mb(nu.Steady) + " needed");
-                L("  Each earlier copy is checked against its record on the console before it is removed; a copy that differs, or that an entry of Original Menu names, is kept.");
+                L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.next_ccs_home_update_keeping_earlier", "earlier_keep", EarlierKeep));
+                L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.sent_beside_the_copy_in_use", "size", Mb(nu.Peak), "size_2", Mb(nu.Available), "status", nu.Status));
+                L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.removed_after_the_switch", "remove", (nu.Remove.Count == 0 ? "yes" : "no"), "list", !(nu.Remove.Count == 0) ? (object)(string.Join(", ", nu.Remove)) : null));
+                L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.after_the_update_needed", "size", Mb(nu.Steady)));
+                L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.each_earlier_copy_is_checked_against"));
             }
             L();
-            L("Largest files:"); foreach (var e in Largest) L("  " + (Mb(AllocationOf(e)) + (e.Allocated >= 0 ? "" : " estimated")).PadRight(40) + " " + e.DisplayPath);
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.largest_files")); foreach (var e in Largest) L("  " + (Mb(AllocationOf(e)) + (e.Allocated >= 0 ? "" : " estimated")).PadRight(40) + " " + e.DisplayPath);
             L();
-            L("The backup file's own parts (they hold the console's storage areas; together they are larger than the console's storage, because the raw reference copy and the separate parts hold the same chip):");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.backup_file_s_own_parts_they"));
             foreach (var p in Parts) L("  " + p.Name.PadRight(36) + Mb(p.Bytes));
-            if (NestedFiles > 0) L("  Files inside system images, startup images and packages (" + NestedFiles.ToString("N0", En) + " listed so far) belong to the parts that hold them and are not counted again.");
+            if (NestedFiles > 0) L("  " + global::CcsBackup.L10n.Msg.T("workbench.storage_report.files_inside_system_images_startup_images", "nested_files", NestedFiles));
             L();
-            L("MB = 1,000,000 bytes.");
+            L(global::CcsBackup.L10n.Msg.T("workbench.storage_report.mb_1_000_000_bytes"));
             return sb.ToString();
         }
 
@@ -297,11 +298,11 @@ namespace CcsBackup.Browse
                 var final = System.IO.Path.Combine(root, "storage-report.txt"); var tmp = final + ".part";
                 using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { f.Write(bytes, 0, bytes.Length); f.Flush(true); }
                 string back; using (var f = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.None)) using (var h = SHA256.Create()) back = Hex.Of(h.ComputeHash(f));
-                if (back != sha) { File.Delete(tmp); res.Problem = "The report read back from the disk did not match what was written; it was removed."; return res; }
+                if (back != sha) { File.Delete(tmp); res.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_report.report_read_back_from_the_disk"); return res; }
                 File.Move(tmp, final);
                 res.Bytes = bytes.LongLength; res.State = "complete"; res.ManifestPath = final;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = "The report could not be written there (" + ex.Message + ")."; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_report.report_could_not_be_written_there", "error", ex.Message); }
             return res;
         }
     }

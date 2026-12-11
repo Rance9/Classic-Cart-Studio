@@ -23,10 +23,10 @@ namespace CcsBackup.Compose
             {
                 case FileRole.SharedComposition: return Composition.Label;
                 case FileRole.SharedHomeDesign: return DesignProfile.Label;
-                case FileRole.PrivateRestorePackage: return "Private Restore Package: your console's own files and identity. Private; never shared.";
-                case FileRole.ConsoleBackup: return "Console Backup: a complete copy of your console's built-in storage. Private; never shared.";
-                case FileRole.CcsCollection: return "Collection package (.ccs): a collection with its game files. Not shared from here.";
-                default: return "Not a file Console Composer can share.";
+                case FileRole.PrivateRestorePackage: return global::CcsBackup.L10n.Msg.T("workbench.share_guard.private_restore_package_your_console_s");
+                case FileRole.ConsoleBackup: return global::CcsBackup.L10n.Msg.T("workbench.share_guard.console_backup_a_complete_copy_of");
+                case FileRole.CcsCollection: return global::CcsBackup.L10n.Msg.T("workbench.share_guard.collection_package_ccs_a_collection_with");
+                default: return global::CcsBackup.L10n.Msg.T("workbench.share_guard.not_a_file_console_composer_can");
             }
         }
 
@@ -42,7 +42,7 @@ namespace CcsBackup.Compose
             {
                 try
                 {
-                    var d = StrictJson.ParseObject(File.ReadAllBytes(path), new JsonLimits { MaxBytes = 16000000 }, "The file");
+                    var d = StrictJson.ParseObject(File.ReadAllBytes(path), new JsonLimits { MaxBytes = 16000000 }, "file");
                     var fmt = d["format"] as string;
                     if (fmt == Composition.Format) return FileRole.SharedComposition;
                     if (fmt == PrivatePackage.Format) return FileRole.PrivateRestorePackage;
@@ -90,9 +90,9 @@ namespace CcsBackup.Compose
                 case FileRole.SharedComposition: Composition.Parse(File.ReadAllBytes(path)); return role;
                 case FileRole.SharedHomeDesign: HomeDesign.Open(path); return role;
                 case FileRole.PrivateRestorePackage: case FileRole.ConsoleBackup:
-                    throw new ComposeException("share.private", "This file was not shared: it is a " + (role == FileRole.ConsoleBackup ? "console backup" : "private restore package") + ", which holds your console's own files and identity. Private files are never shared.");
-                case FileRole.CcsCollection: throw new ComposeException("share.collection", "This file was not shared: it is a collection package with game files. Console Composer shares only plans and HOME designs.");
-                default: throw new ComposeException("share.unknown", "This file was not shared: it is not a Shared Composition Plan or a Shared HOME Design.");
+                    throw new ComposeException("share.private", global::CcsBackup.L10n.Msg.T("workbench.share_guard.this_file_was_not_shared_it", "role", (role == FileRole.ConsoleBackup ? "yes" : "no")));
+                case FileRole.CcsCollection: throw new ComposeException("share.collection", global::CcsBackup.L10n.Msg.T("workbench.share_guard.this_file_was_not_shared_it_is_a"));
+                default: throw new ComposeException("share.unknown", global::CcsBackup.L10n.Msg.T("workbench.share_guard.this_file_was_not_shared_it_is_not"));
             }
         }
     }

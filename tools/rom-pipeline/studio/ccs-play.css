@@ -74,7 +74,7 @@
 .cpui-btn.focus::before{content:"\25B6";position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:14px}
 .cpui-btn.off{opacity:.6}
 .cpui-btn.cpui-radio.on{border-color:#e4000f}
-.cpui-btn.cpui-radio.on::after{content:"\2713  Chosen";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:400;font-size:16px;color:#a8e6a8}
+.cpui-btn.cpui-radio.on::after{content:"\2713  " attr(data-chosen);position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:400;font-size:16px;color:#a8e6a8}
 .cpui-choice{align-items:center;text-align:center;padding-left:18px}
 .cpui-on{color:#a8e6a8;font-weight:700}
 .cpui-usage{color:#c9c5d8;font-size:15px}

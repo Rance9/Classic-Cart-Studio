@@ -30,7 +30,9 @@ final class Bridge {
         Request(long id, String op, Map<String, Object> q) { this.id = id; this.op = op; this.q = q; }
         String str(String k) { return (String) q.get(k); }
     }
-    /** a refusal that still names its request when the request's id could be read (0 otherwise: no page request waits for it) */
+    /** a refusal that still names its request when the request's id could be read (0 otherwise: no page request waits for it). Its why is
+     *  the key of its message in the message contract (locales/contract), shown by the app in its own words (GameActivity.text), or, for a
+     *  request the page never sends, a plain text kept as it is */
     static final class Refused extends Exception {
         private static final long serialVersionUID = 1L;
         final String code; long id;
@@ -60,13 +62,13 @@ final class Bridge {
     }
     /** canonical base64 of at most max bytes (its length checked before decoding) */
     static byte[] decode(String b64, long max, long id, boolean nonEmpty) throws Refused {
-        if (b64.length() > b64Max(max)) throw new Refused("This save is larger than the player writes.", "bounds").id(id);
+        if (b64.length() > b64Max(max)) throw new Refused("player.hosts_shared.save_too_large", "bounds").id(id);
         if (b64.length() % 4 != 0) throw malformed().id(id);
         byte[] b;
         try { b = Base64.getDecoder().decode(b64); } catch (IllegalArgumentException e) { throw malformed().id(id); }
         if (!Base64.getEncoder().encodeToString(b).equals(b64)) throw malformed().id(id);   // one spelling only
-        if (b.length > max) throw new Refused("This save is larger than the player writes.", "bounds").id(id);
-        if (nonEmpty && b.length == 0) throw new Refused("There is nothing to export.", "bounds").id(id);
+        if (b.length > max) throw new Refused("player.hosts_shared.save_too_large", "bounds").id(id);
+        if (nonEmpty && b.length == 0) throw new Refused("player.phone.nothing_to_export", "bounds").id(id);
         return b;
     }
 

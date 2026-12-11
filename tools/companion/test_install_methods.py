@@ -20,7 +20,7 @@ an in-process worker; no device, socket to a console or shell). Nothing here is 
             add-ons in plain words, the confirmation and the installation are for exactly the reviewed plan; another tool added an add-on
             after the check: refused, nothing changed; a lost connection stops and its recovery is its own confirmed operation; the worker
             ends during the installation and a new app session recovers it from this computer's records
-  page      the Install on Console page (install.js): the two add-on pages, the review's summary and a rehearsal; the review's Hakchi games
+  page      the Install on Console page (install.js): the Options screens' content, the review's summary and a rehearsal; the review's Hakchi games
             choice (its default from the plan, a choice with neither CCS Mod nor Hakchi games refused with the choice still there), and a
             collection without CCS Mod reviewed and rehearsed as its game files only, a game the console's own emulator cannot run named
   python tools/companion/test_install_methods.py      Exit 0 = PASS."""
@@ -640,27 +640,33 @@ PAGE = r"""
 const vm=require('vm'), fs=require('fs');
 const [JS, B, TOKEN]=process.argv.slice(1);
 const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}});
-const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel','nhPkg'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
+const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel','cPlan'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
 const H={'Content-Type':'application/json','X-CCS-Protocol':'1',Origin:'https://classiccartstudio.com',Authorization:'Bearer '+TOKEN};
 async function hkPost(p,b){ const r=await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(b||{})}); const j=await r.json(); return Object.assign({status:r.status}, j); }
 async function capi(p){ const r=await fetch(B+p,{headers:H}); return r.json(); }
 let tvOpened=0;
-const ctx=vm.createContext({console, setTimeout, clearTimeout, setInterval, clearInterval, fetch, $, hkPost, capi, document:{addEventListener(){}, querySelectorAll(){return [];}},
+const ctx=vm.createContext({console, setTimeout, clearTimeout, setInterval, clearInterval, fetch, $, hkPost, capi, document:{addEventListener(){}, querySelectorAll(){return [];}}, addEventListener(){}, MutationObserver:function(){ return {observe(){}}; },
   esc:s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'), fmt:n=>n+' B', COMPANION:{ok:true, desktop:true, capabilities:['console-sim']},
-  INST:{step:'review'}, STEPS:[], stepperHtml:()=>'', renderInstall:async()=>{}, procSet(){}, PROC:{}, HOME_STARTUP:[], HOME_THEME_META:[], homeModelFromStudio:()=>({theme:'arcade-grid'}), dispatchEvent(){}, CustomEvent:function(){},
+  INST:{step:'check'}, STEPS:[], stepperHtml:()=>'', renderInstall:async()=>{}, openInstall(){}, procSet(){}, PROC:{}, HOME_STARTUP:[], HOME_THEME_META:[], homeModelFromStudio:()=>({theme:'arcade-grid'}), dispatchEvent(){}, CustomEvent:function(){},
   openTv:()=>{ tvOpened++; } });
 ctx.window=ctx; vm.runInContext(fs.readFileSync(JS,'utf8'), ctx);
 const R=(code)=>vm.runInContext(code, ctx);
+// the Options screens and the practice review as the controller draws them (their content; the one footer is the route test's, test_install_route_web.py)
+R(`var PG=1; function SHOW(){ $('cPlan').innerHTML=PG===1?addonsPageHtml():PG===2?startupPageHtml():planHtml(CONSOLE.plan, CONSOLE.preflight, 'practice'); if(PG<3) wireAddonPages(SHOW); }`);
 const wait=async(f,ms)=>{ for(let i=0;i<(ms||60000)/100;i++){ if(await f()) return true; await new Promise(r=>setTimeout(r,100)); } return false; };
 const html=()=>els.cPlan?els.cPlan.innerHTML:'';
 const has=t=>html().includes(t);
+const page=n=>{ R('PG='+n+'; SHOW()'); };
+// the example console read first (as Practice does), then the first Options screen
+const open=async(profile)=>{ R(`addonReset(); CONSOLE.profile=${JSON.stringify(profile)}; WZ.practice.profile=${JSON.stringify(profile)};`); await R('ensurePlan(true)'); await R('ensurePreflight()'); R('wzPracticePrefill(CONSOLE.preflight)'); page(1); };
+const review=async()=>{ R('CONSOLE.plan=null; CONSOLE.preflight=null'); await R('ensurePlan(true)'); await R('ensurePreflight()'); page(3); };
+const rehearse=async()=>{ const r=await R("hkPost('/api/console/home/rehearse',{plan_hash:CONSOLE.plan.hash, profile:CONSOLE.profile, scenario:'first-install', then:[]})"); return R("wzPoll("+JSON.stringify(r.run)+", WZ.sid, null, null)"); };
 (async()=>{ const out={};
-  const open=async(profile)=>{ R(`addonReset(); CONSOLE.profile=${JSON.stringify(profile)}; INST.step='review';`); await R('renderConsoleStep()'); await wait(()=>has('Choose your add-ons')); };
-  // a console with hakchi only: CCS Mod suggested from Classic Cart Studio, CCS Nucleus off
+  // a console with hakchi only: CCS Mod suggested from Classic Cart Studio, CCS Nucleus off; no forward action of its own on either screen
   await open('hakchi-ready');
-  out.page1={title:has('Choose your add-ons'), mod:has('id="cMod" checked'), locked:has('id="cMod" checked disabled'), author:has('href="https://Rance9.com" target="_blank" rel="noopener">Rance9</a>'), next:has('Next: Startup')};
+  out.page1={title:has('CCS Mod — CCS HOME'), mod:has('id="cMod" checked'), locked:has('id="cMod" checked disabled'), author:has('href="https://Rance9.com" target="_blank" rel="noopener">Rance9</a>'), next:has('Next: Startup'), hakchi_off:has('id="cHakchi" >')};
   await els.cSeeHome.onclick(); out.see_home=tvOpened;
-  await els.cNextStart.onclick(); await wait(()=>has('What should open when you turn on the console?'));
+  page(2);
   out.page2={nucleus:has('id="cNuc" checked'), keep:has('Keep the console') && has('current startup.'), review:has('Review Changes'), back:has('Back: Add-ons')};
   els.cNuc.checked=true; await els.cNuc.onchange(); await wait(()=>has('Open a menu straight away'));
   out.on={addons:R('JSON.stringify(CONSOLE.addons)'), immediate:has('This menu opens immediately. The startup chooser is off.'), home_listed:has('<option value="ccs-home" selected>CCS HOME</option>')};
@@ -668,36 +674,30 @@ const has=t=>html().includes(t);
   els.cAuto.value='wait'; await els.cAuto.onchange(); await wait(()=>has('Nothing starts until you choose.'));
   out.chooser={auto:R('CONSOLE.addons.auto'), countdown:has('Nothing starts until you choose.')};
   // CCS Mod cleared: CCS HOME is never what opens first without it, and the page says so
-  R("CONSOLE.addons.nucleus='direct'; CONSOLE.addons.auto='menu'"); await els.cBackAddons.onclick(); await wait(()=>has('Choose your add-ons'));
-  els.cMod.checked=false; await els.cMod.onchange(); await els.cNextStart.onclick(); await wait(()=>has('What should open when you turn on the console?'));
+  R("CONSOLE.addons.nucleus='direct'; CONSOLE.addons.auto='menu'"); page(1);
+  els.cMod.checked=false; await els.cMod.onchange(); page(2);
   out.no_mod={start:R('CONSOLE.addons.start'), said:has('CCS HOME is not chosen, so Original Menu opens first instead.'), home_listed:has('value="ccs-home"')};
-  await els.cBackAddons.onclick(); await wait(()=>has('Choose your add-ons')); els.cMod.checked=true; await els.cMod.onchange(); await els.cNextStart.onclick(); await wait(()=>has('What should open when you turn on the console?'));
+  page(1); els.cMod.checked=true; await els.cMod.onchange(); page(2);
   out.mod_again={start:R('CONSOLE.addons.start')};
-  await els.cReview.onclick(); await wait(()=>R("!!(CONSOLE.plan&&CONSOLE.preflight&&CONSOLE.preflight._p)")&&has('Your add-ons')); await R('new Promise(r=>setTimeout(r,200))');
+  await review();
   out.review={home:has('<dt>CCS HOME</dt><dd>Add with CCS Mod</dd>'), menu:has('<dt>Original Menu</dt><dd>Keep, with the CCS HOME tile</dd>'), startup:has('<dt>Startup</dt><dd>CCS Nucleus — open CCS HOME immediately</dd>'),
-    chooser:has('<dt>Startup chooser</dt><dd>Off</dd>'), ready:has('ready'), plan:R('JSON.stringify(CONSOLE.plan.addons)'), change:has('id="cChangeAddons"'), hakchi_off:has('id="cHakchi" >'), delivery:R('CONSOLE.plan.delivery')};
-  R("INST.step='install'"); await R('renderConsoleStep()'); R("CONSOLE.scenario='first-install'");
-  await els.hkSim.onclick(); await wait(()=>R("INST.step==='verify'"), 120000);
-  const x=R("CONSOLE.result&&CONSOLE.result.result"); out.rehearse={installed:!!(x&&x.install&&x.install.result==='installed'), added:x&&x.install?x.install.added:null};
-  R("INST.step='ready'"); await R('renderConsoleStep()'); out.ready={tile:els.hkBody.innerHTML.includes('CCS HOME is a tile in Original Menu')};
-  // a console with CCS Nucleus: the pages start from it and keep it (nothing is removed from here)
-  await open('with-nucleus'); await els.cNextStart.onclick(); await wait(()=>has('What should open when you turn on the console?'));
+    chooser:has('<dt>Startup chooser</dt><dd>Off</dd>'), ready:has('ready'), plan:R('JSON.stringify(CONSOLE.plan.addons)'), change:has('id="cChangeAddons"'), hakchi_off:!R('hakchiOn(CONSOLE.plan)'), delivery:R('CONSOLE.plan.delivery')};
+  let x=await rehearse(); out.rehearse={installed:!!(x.result&&x.result.install&&x.result.install.result==='installed'), added:x.result&&x.result.install?x.result.install.added:null};
+  out.ready={rehearsal:R('outcomeHtml('+JSON.stringify(x)+')').includes('This was a rehearsal')};
+  // a console with CCS Nucleus: the screens start from it and keep it (nothing is removed from here)
+  await open('with-nucleus'); page(2);
   out.with_nucleus={locked:has('id="cNuc" checked disabled'), stays:has('CCS Nucleus is installed on this console and stays'), addons:R('JSON.stringify(CONSOLE.addons)')};
-  await els.cReview.onclick(); await wait(()=>R("!!(CONSOLE.plan&&CONSOLE.preflight&&CONSOLE.preflight._p)")&&has('Your add-ons')); await R('new Promise(r=>setTimeout(r,200))');
-  out.with_nucleus.ready=R("!!(CONSOLE.preflight&&CONSOLE.preflight.ok)"); out.with_nucleus.kept=has('<dt>CCS HOME</dt><dd>Add with CCS Mod</dd>');
-  // without CCS Mod: the collection's games as Hakchi games and nothing of CCS HOME; the choice is on the review, with what goes where
-  await open('hakchi-ready'); els.cMod.checked=false; await els.cMod.onchange(); await els.cNextStart.onclick(); await wait(()=>has('What should open when you turn on the console?'));
-  await els.cReview.onclick(); await wait(()=>R("!!(CONSOLE.plan&&CONSOLE.preflight&&CONSOLE.preflight._p)")&&has('Your add-ons')); await R('new Promise(r=>setTimeout(r,200))');
-  out.games={delivery:R('CONSOLE.plan.delivery'), box:has('id="cHakchi" checked'), text:has('CCS HOME is not installed.'), where:has('go into a folder of Classic Cart Studio'), added:has('This collection’s game files for its Hakchi games'),
+  await review(); out.with_nucleus.ready=R("!!(CONSOLE.preflight&&CONSOLE.preflight.ok)"); out.with_nucleus.kept=has('<dt>CCS HOME</dt><dd>Add with CCS Mod</dd>');
+  // without CCS Mod: the collection's games as Hakchi games and nothing of CCS HOME; the choice is on the first Options screen, the review says where they go
+  await open('hakchi-ready'); els.cMod.checked=false; await els.cMod.onchange(); const box=has('id="cHakchi" checked'); page(2);
+  await review();
+  out.games={delivery:R('CONSOLE.plan.delivery'), box, where:has('go into a folder of Classic Cart Studio'), added:has('This collection’s game files for its Hakchi games'),
     home:has('<dt>CCS HOME</dt><dd>Not selected</dd>'), left:has('Not added to Original Menu (1)'), why:has('Mapper Thirty Demo</span>: Nintendo'), sum:has('<span>Hakchi games</span>'), ready:R("!!(CONSOLE.preflight&&CONSOLE.preflight.ok)"), sent:R('JSON.stringify(planBody())')};
-  els.cHakchi.checked=false; await els.cHakchi.onchange(); await wait(()=>has('No plan.'));
-  out.neither={said:has('Nothing from this collection would go to the console'), box:has('id="cHakchi" >'), change:has('id="cChangeAddons"'), sent:R('JSON.stringify(planBody())')};
-  els.cHakchi.checked=true; await els.cHakchi.onchange(); await wait(()=>R("!!(CONSOLE.plan&&CONSOLE.preflight&&CONSOLE.preflight._p)")&&has('Your add-ons'));
-  R("INST.step='install'"); await R('renderConsoleStep()'); R("CONSOLE.scenario='first-install'");
-  await els.hkSim.onclick(); await wait(()=>R("INST.step==='verify'"), 120000);
-  const y=R("CONSOLE.result&&CONSOLE.result.result"); out.games_rehearse={result:y&&y.install?y.install.result:null, delivery:y&&y.install?y.install.delivery:null, published:y&&y.install&&y.install.hakchi?y.install.hakchi.published:null, added:y&&y.install?y.install.added:null};
-  R("INST.step='verify'"); await R('renderConsoleStep()'); out.games_verify={files:els.hkBody.innerHTML.includes('Game files on the console'), menu:els.hkBody.innerHTML.includes('<dt>Original Menu</dt>')};
-  R("INST.step='ready'"); await R('renderConsoleStep()'); out.games_ready={said:els.hkBody.innerHTML.includes('as Hakchi games beside its own games and saves. CCS HOME is not installed.')};
+  page(1); els.cHakchi.checked=false; await els.cHakchi.onchange(); const box2=has('id="cHakchi" >'); R('CONSOLE.plan=null; CONSOLE.preflight=null'); const p0=await R('ensurePlan(true)');
+  out.neither={said:String(R('CONSOLE.planErr')||'').includes('Nothing from this collection would go to the console'), box:box2, no_plan:!p0, sent:R('JSON.stringify(planBody())')};
+  els.cHakchi.checked=true; await els.cHakchi.onchange(); await review();
+  x=await rehearse(); const y=x.result; out.games_rehearse={result:y&&y.install?y.install.result:null, delivery:y&&y.install?y.install.delivery:null, published:y&&y.install&&y.install.hakchi?y.install.hakchi.published:null, added:y&&y.install?y.install.added:null};
+  const oh=R('outcomeHtml('+JSON.stringify(x)+')'); out.games_verify={files:oh.includes('Game files on the console'), menu:oh.includes('<dt>Original Menu</dt>')}; out.games_ready={rehearsal:oh.includes('This was a rehearsal')};
   // the console's own start setting (set on its startup chooser) shown as it is and sent back unchanged with another change
   R("CONSOLE.addonsNow={mod:false,nucleus:'chooser',start:'native',auto:'last',countdown:0,at_start:true}; CONSOLE.addons=Object.assign({},CONSOLE.addonsNow,{mod:true}); CONSOLE.startNowName=null; CONSOLE.startNowKind=null; CONSOLE.keptReplaced=false; CONSOLE.hakchi=null;");
   let sp=R('startupPageHtml()');
@@ -712,6 +712,7 @@ const has=t=>html().includes(t);
   R("CONSOLE.addons.nucleus='chooser'"); R('startupPageHtml()'); out.own.back=R('CONSOLE.addons.start');
   console.log(JSON.stringify(out)); })().catch(e=>{ console.log(JSON.stringify({error:String(e&&e.stack||e)})); process.exit(1); });
 """
+
 
 PORT = int(os.environ.get("CCS_TEST_PORT") or 8774); B = f"http://127.0.0.1:{PORT}"
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -742,9 +743,9 @@ class Page(unittest.TestCase):
         js = os.path.join(HERE, "..", "rom-pipeline", "studio", "install.js")
         r = subprocess.run([shutil.which("node"), "-e", PAGE, js, B, self.token], capture_output=True, text=True, timeout=900, encoding="utf-8")
         self.assertEqual(r.returncode, 0, (r.stdout[-1500:], r.stderr[-1500:])); out = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["page1"], {"title": True, "mod": True, "locked": False, "author": True, "next": True}, out)
+        self.assertEqual(out["page1"], {"title": True, "mod": True, "locked": False, "author": True, "next": False, "hakchi_off": True}, out)
         self.assertEqual(out["see_home"], 1, out)
-        self.assertEqual(out["page2"], {"nucleus": False, "keep": True, "review": True, "back": True}, out)
+        self.assertEqual(out["page2"], {"nucleus": False, "keep": True, "review": False, "back": False}, "the Options screens have no navigation of their own (the footer's)")
         self.assertEqual(json.loads(out["on"]["addons"]), {"mod": True, "nucleus": "direct", "start": "ccs-home", "auto": "menu", "countdown": 10, "at_start": True}, out)
         self.assertTrue(out["on"]["immediate"] and out["on"]["home_listed"], out)
         self.assertEqual(out["chooser"], {"auto": "wait", "countdown": True}, out)
@@ -753,15 +754,15 @@ class Page(unittest.TestCase):
         rv = out["review"]; self.assertEqual(json.loads(rv.pop("plan")), {"mod": True, "nucleus": "direct", "start": "ccs-home", "auto": "menu", "countdown": 10, "at_start": True}, out)
         self.assertEqual(rv, {"home": True, "menu": True, "startup": True, "chooser": True, "ready": True, "change": True, "hakchi_off": True, "delivery": "home"}, out)
         self.assertEqual(out["rehearse"], {"installed": True, "added": ["ccs-mod", "ccs-nucleus"]}, out)
-        self.assertEqual(out["ready"], {"tile": True}, out)
+        self.assertEqual(out["ready"], {"rehearsal": True}, out)
         wn = out["with_nucleus"]; a = json.loads(wn.pop("addons")); self.assertTrue(a["mod"] and a["nucleus"] != "none", out)
         self.assertEqual(wn, {"locked": True, "stays": True, "ready": True, "kept": True}, out)
         g = out["games"]; self.assertEqual(json.loads(g.pop("sent")), {"mod": False, "nucleus": "none", "start": "native", "auto": "menu", "countdown": 10, "at_start": True}, "the plan's own default: Hakchi games without CCS Mod")
-        self.assertEqual(g, {"delivery": "games", "box": True, "text": True, "where": True, "added": True, "home": True, "left": True, "why": True, "sum": True, "ready": True}, out)
-        n = out["neither"]; self.assertEqual(json.loads(n.pop("sent"))["hakchi_games"], False); self.assertEqual(n, {"said": True, "box": True, "change": True}, out)
+        self.assertEqual(g, {"delivery": "games", "box": True, "where": True, "added": True, "home": True, "left": True, "why": True, "sum": True, "ready": True}, out)
+        n = out["neither"]; self.assertEqual(json.loads(n.pop("sent"))["hakchi_games"], False); self.assertEqual(n, {"said": True, "box": True, "no_plan": True}, out)
         self.assertIn("Nothing from this collection would go to the console", CI.NOTHING_TEXT)
         self.assertEqual(out["games_rehearse"], {"result": "installed", "delivery": "games", "published": 1, "added": []}, out)
-        self.assertEqual(out["games_verify"], {"files": True, "menu": True}, out); self.assertEqual(out["games_ready"], {"said": True}, out)
+        self.assertEqual(out["games_verify"], {"files": True, "menu": True}, out); self.assertEqual(out["games_ready"], {"rehearsal": True}, out)
         k = out["kept"]; sent = json.loads(k.pop("sent")); self.assertEqual({x: sent[x] for x in ("mod", "auto", "countdown", "at_start")}, {"mod": True, "auto": "last", "countdown": 0, "at_start": True}, out)
         self.assertEqual(k, {"last": True, "text": True, "said": True}, "Last Used with no countdown is shown as it is and sent back unchanged with CCS Mod added")
         self.assertEqual(out["own"], {"listed": True, "box": True, "said": True, "text": True, "direct": {"start": "native", "said": True}, "back": "snes"},
@@ -771,62 +772,56 @@ PAGE_PHYS = r"""
 const vm=require('vm'), fs=require('fs');
 const [JS, B, TOKEN, CONSOLE_JSON, ADMIT, FAULTS]=process.argv.slice(1);
 const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}});
-const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel','nhPkg'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
+const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
 const H={'Content-Type':'application/json','X-CCS-Protocol':'1',Origin:'https://classiccartstudio.com',Authorization:'Bearer '+TOKEN};
 async function hkPost(p,b){ const r=await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(b||{})}); const j=await r.json(); return Object.assign({status:r.status}, j); }
 async function capi(p){ const r=await fetch(B+p,{headers:H}); return Object.assign({status:r.status}, await r.json()); }
-const ctx=vm.createContext({console, setTimeout, clearTimeout, setInterval, clearInterval, fetch, $, hkPost, capi, document:{addEventListener(){}, querySelectorAll(){return [];}},
+const ctx=vm.createContext({console, setTimeout, clearTimeout, setInterval, clearInterval, fetch, $, hkPost, capi, document:{addEventListener(){}, querySelectorAll(){return [];}}, addEventListener(){}, MutationObserver:function(){ return {observe(){}}; },
   esc:s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'), fmt:n=>n+' B', COMPANION:{ok:true, desktop:true, capabilities:['console-sim']},
-  INST:{step:'inspect'}, STEPS:[], stepperHtml:()=>'', renderInstall:async()=>{}, procSet(){}, PROC:{}, HOME_STARTUP:[], HOME_THEME_META:[], homeModelFromStudio:()=>({theme:'arcade-grid'}), dispatchEvent(){}, CustomEvent:function(){}, openTv(){} });
+  INST:{step:'check'}, STEPS:[], stepperHtml:()=>'', renderInstall:async()=>{}, openInstall(){}, procSet(){}, PROC:{}, HOME_STARTUP:[], HOME_THEME_META:[], homeModelFromStudio:()=>({theme:'arcade-grid'}), dispatchEvent(){}, CustomEvent:function(){}, openTv(){} });
 ctx.window=ctx; vm.runInContext(fs.readFileSync(JS,'utf8'), ctx);
 const R=(code)=>vm.runInContext(code, ctx);
-const phys=()=>els.cPhys?els.cPhys.innerHTML:'';
-const btn=id=>{ const m=phys().match(new RegExp('<button[^>]*id="'+id+'"[^>]*>')); return m?{on:!/ disabled/.test(m[0])}:null; };
 const setConsole=o=>{ const c=JSON.parse(fs.readFileSync(CONSOLE_JSON,'utf8')); fs.writeFileSync(CONSOLE_JSON, JSON.stringify(Object.assign(c,o))); };
-const until=async(f,ms)=>{ for(let i=0;i<(ms||120000)/50;i++){ if(f()) return true; await new Promise(r=>setTimeout(r,50)); } throw new Error('timed out'); };
-// a click as a person makes it: some buttons start their work without returning it, so the page is read again only once it settled
-const click=async id=>{ if(!els[id]||!els[id].onclick) throw new Error('no '+id+' on the page: '+R("JSON.stringify({result:PHYS.result,check:PHYS.check,confirm:PHYS.confirm})").slice(0,600));
-  const before=R('PHYS.result'), conf=R('PHYS.confirm'); await els[id].onclick();
-  if(id==='hkPhys'||id==='pRemove') await until(()=>R('PHYS.confirm')!==conf||R('PHYS.result')!==before); else await until(()=>!R('PHYS.busy')&&R('PHYS.result')!==before); };
+// one console operation through the page's own runner (install.js wzRun: started, then followed to its end)
+const run=(op,body)=>R(`wzRun(${JSON.stringify(op)}, ${JSON.stringify(body||{})})`);
+const res=ev=>ev&&ev.event==='result'?ev.result:null;
+const confirm=(op,subject)=>R(`hkPost('/api/console/home/confirm', ${JSON.stringify(Object.assign({operation:op}, subject))})`);
+const inspect=async()=>{ const ev=await run('inspect'); await R('consoleStatus()'); return ev; };
 (async()=>{ const out={};
-  // Console State: On your console, every step available (no "Turned off" text), nothing checked yet
-  R("INST.step='inspect'"); await R('renderConsoleStep()');
-  out.state={panel:phys().includes('<b>On your console</b>'), off:phys().includes('Turned off'), inspect:btn('pInspect'), install:btn('hkPhys'), ops:els.hkBody.innerHTML.includes('Turned off')};
-  await click('pInspect'); const c=R('physConsole()');
-  out.checked={label:c&&c.label, model:c&&c.identity.model, result:R("PHYS.result&&PHYS.result.result&&PHYS.result.result.ok")};
-  // the plan, checked against the checked console, confirmed and installed; then verified; Verify and Complete show the change on the console
-  await R('ensurePlan(true)'); R("INST.step='install'"); await R('renderConsoleStep()');
-  out.before_check={install:btn('hkPhys')};
-  await click('pCheck'); out.check={ok:R('PHYS.check&&PHYS.check.ok'), install:btn('hkPhys')};
-  await click('hkPhys'); out.confirm={covers:R("PHYS.confirm&&PHYS.confirm.covers")||'', yes:phys().includes('Confirm and Install')};
-  await click('pConfYes'); const r=R("PHYS.result&&PHYS.result.result"); out.install={result:r&&r.result, simulated:r&&r.simulated, next:els.hkNext&&!els.hkNext.disabled};
-  await R('consoleStatus()'); await click('pInspect'); await click('pVerify'); const v=R("PHYS.result&&PHYS.result.result"); out.verify={verified:v&&v.verified};
-  R("INST.step='verify'"); await R('renderConsoleStep()'); out.verify_step={sub:els.hkSub.textContent, panel:phys().includes('On your console')};
-  R("INST.step='ready'"); await R('renderConsoleStep()'); out.ready={said:els.hkBody.innerHTML.includes('Installed and checked'), sim:els.hkBody.innerHTML.includes('SIMULATION')};
+  // nothing checked yet; then the console read: it becomes the checked console
+  await R('consoleStatus()'); out.state={checked:!!R('physConsole()')};
+  let ev=await inspect(); const c=R('physConsole()'); out.checked={label:c&&c.label, model:c&&c.identity.model, result:!!(res(ev)&&res(ev).ok)};
+  // the plan, checked against the checked console, confirmed and installed; then verified
+  await R('ensurePlan(true)'); const ph=R('CONSOLE.plan.hash');
+  ev=await run('check',{plan_hash:ph}); out.check={ok:!!(res(ev)&&res(ev).ok)};
+  let cf=await confirm('install',{plan_hash:ph}); out.confirm={covers:cf.covers||'', ok:cf.ok};
+  ev=await run('install',{plan_hash:ph, confirmation:cf.confirmation}); let r=res(ev); out.install={result:r&&r.result, simulated:r&&r.simulated, task:!!ev.task};
+  ev=await run('verify',{plan_hash:ph}); out.verify={verified:!!(res(ev)&&res(ev).verified)};
+  R(`PHYS.op='install'; PHYS.result=${JSON.stringify({event:'result', result:r})};`); out.ready={said:R('physOutcome()').includes('Installed and checked'), sim:R('physOutcome()').includes('SIMULATION')};
   // a refused backup admission: the confirmation is made, the change is refused before any worker, and the console is not changed
-  fs.writeFileSync(ADMIT, 'refuse'); await click('pInspect'); R("INST.step='install'"); await R('renderConsoleStep()'); await click('pCheck');
-  await click('hkPhys'); await click('pConfYes'); out.refused={code:R("PHYS.result&&PHYS.result.code"), text:R("PHYS.result&&PHYS.result.text")}; fs.writeFileSync(ADMIT, 'ok');
-  // another console answers after the check: the install is refused by the engine before any change
-  await click('pInspect'); await click('pCheck'); await click('hkPhys'); setConsole({hwid:'sim-SWAPPED'}); await click('pConfYes');
-  const sw=R("PHYS.result&&PHYS.result.result"); out.swapped={result:sw&&sw.result, why:sw&&sw.why}; setConsole({hwid:'sim-0001'});
+  fs.writeFileSync(ADMIT, 'refuse'); await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('update',{plan_hash:ph});
+  ev=await run('update',{plan_hash:ph, confirmation:cf.confirmation}); out.refused={code:ev.code, text:ev.text, status:ev.status}; fs.writeFileSync(ADMIT, 'ok');
+  // another console answers after the check: the change is refused by the engine before any change
+  await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('update',{plan_hash:ph}); setConsole({hwid:'sim-SWAPPED'});
+  ev=await run('update',{plan_hash:ph, confirmation:cf.confirmation}); const sw=res(ev); out.swapped={result:sw&&sw.result, why:sw&&sw.why}; setConsole({hwid:'sim-0001'});
   // no confirmation: the backend refuses the change itself
   const nc=await R("hkPost('/api/console/home/install',{plan_hash:CONSOLE.plan.hash})"); out.unconfirmed={status:nc.status, code:nc.code};
   // removal, exactly as reviewed and confirmed
-  await click('pInspect'); await click('pReview'); out.review={ok:R('!!(PHYS.review&&PHYS.review.ok)'), remove:R("PHYS.review&&PHYS.review.remove.length")};
-  await click('pRemove'); out.remove_confirm=R("PHYS.confirm&&PHYS.confirm.operation"); await click('pConfYes'); const u=R("PHYS.result&&PHYS.result.result"); out.uninstall={result:u&&u.result};
+  await inspect(); ev=await run('uninstall-review',{keep_data:true}); const rv=res(ev); out.review={ok:!!(rv&&rv.ok), remove:rv&&rv.remove.length};
+  cf=await confirm('uninstall',{review:rv.hash, keep_data:true}); out.remove_confirm=cf.operation; ev=await run('uninstall',{review:rv.hash, keep_data:true, confirmation:cf.confirmation}); out.uninstall={result:(res(ev)||{}).result};
   // an installation whose connection is lost after a change stops there (nothing more is written); its recovery is its own confirmed step
-  fs.writeFileSync(FAULTS, JSON.stringify({after:6})); await click('pInspect'); await click('pCheck'); await click('hkPhys'); await click('pConfYes');
-  const st=R("PHYS.result&&PHYS.result.result"); out.stopped={result:st&&st.result, attempt:st&&st.attempt}; fs.unlinkSync(FAULTS);
-  await click('pInspect'); await click('pRecRev'); const a=R("PHYS.recovery&&PHYS.recovery.attempts&&PHYS.recovery.attempts[0]"); out.recovery={attempt:a&&a.attempt, recoverable:a&&a.recoverable};
-  await R("physConfirm('recover',{attempt:PHYS.recovery.attempts[0].attempt})"); await until(()=>R('!!PHYS.confirm')); await click('pConfYes'); const rc=R("PHYS.result&&PHYS.result.result"); out.recovered={result:rc&&rc.result};
+  fs.writeFileSync(FAULTS, JSON.stringify({after:6})); await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('install',{plan_hash:ph});
+  ev=await run('install',{plan_hash:ph, confirmation:cf.confirmation}); const st=res(ev); out.stopped={result:st&&st.result, attempt:st&&st.attempt}; fs.unlinkSync(FAULTS);
+  await inspect(); ev=await run('recover-review'); const a=((res(ev)||{}).attempts||[])[0]; out.recovery={attempt:a&&a.attempt, recoverable:a&&a.recoverable};
+  cf=await confirm('recover',{attempt:a.attempt}); ev=await run('recover',{attempt:a.attempt, confirmation:cf.confirmation}); out.recovered={result:(res(ev)||{}).result};
   // another Hakchi setup on the console: refused with the notice and the official Hakchi2 CE 3.9.3 release page (opened outside the window)
-  setConsole({hakchi:'v1.0.3-111'}); await click('pInspect'); out.hakchi={checked:!!R('physConsole()'), title:phys().includes('Hakchi2 CE 3.9.3 is required'),
-    link:phys().includes('href="https://github.com/TeamShinkansen/Hakchi2-CE/releases/tag/v3.9.3" target="_blank" rel="noopener"'), found:phys().includes('hakchi v1.0.3-111')}; setConsole({hakchi:'v1.0.4-126'});
+  setConsole({hakchi:'v1.0.3-111'}); ev=await inspect(); const why=(res(ev)||{}).why||''; R(`WZ.target={ok:false, why:${JSON.stringify(why)}}`); const th=R('wzTargetHtml()');
+  out.hakchi={checked:!!R('physConsole()'), title:th.includes('Hakchi2 CE 3.9.3 is required'), link:th.includes('href="https://github.com/TeamShinkansen/Hakchi2-CE/releases/tag/v3.9.3" target="_blank" rel="noopener"'), found:th.includes('hakchi v1.0.3-111')}; setConsole({hakchi:'v1.0.4-126'});
   // a Super NES Classic (its own software's board and region): checked as one; the page counts its 21 built-in games; the plan is checked against it
-  setConsole({system:'snes-usa', board:'dp-shvc', region:'USA', hwid:'sim-0014'}); await click('pInspect'); const s=R('physConsole()');
-  out.snes={label:s&&s.label, model:s&&s.identity.model, games:R('stockGames()')}; await click('pCheck'); out.snes.check={ok:R('PHYS.check&&PHYS.check.ok'), why:R("PHYS.check&&PHYS.check.why")||''};
+  setConsole({system:'snes-usa', board:'dp-shvc', region:'USA', hwid:'sim-0014'}); await inspect(); const s=R('physConsole()');
+  out.snes={label:s&&s.label, model:s&&s.identity.model, games:R('stockGames()')}; ev=await run('check',{plan_hash:ph}); out.snes.check={ok:!!(res(ev)&&res(ev).ok), why:(res(ev)||{}).why||''};
   // a Super Famicom Classic Mini (JPN): never a checked console
-  setConsole({system:'shvc-jpn', board:'dp-shvc', region:'JPN', hwid:'sim-0016'}); await click('pInspect'); out.sfc={checked:!!R('physConsole()'), why:R("PHYS.result&&PHYS.result.result&&PHYS.result.result.why")||''};
+  setConsole({system:'shvc-jpn', board:'dp-shvc', region:'JPN', hwid:'sim-0016'}); ev=await inspect(); out.sfc={checked:!!R('physConsole()'), why:(res(ev)||{}).why||''};
   console.log(JSON.stringify(out)); })().catch(e=>{ console.log(JSON.stringify({error:String(e&&e.stack||e)})); process.exit(1); });
 """
 
@@ -862,15 +857,14 @@ class PagePhysical(unittest.TestCase):
         js = os.path.join(HERE, "..", "rom-pipeline", "studio", "install.js")
         r = subprocess.run([shutil.which("node"), "-e", PAGE_PHYS, js, self.B, self.token, os.path.join(self.standin, "console.json"), self.admit, self.faults], capture_output=True, text=True, timeout=900, encoding="utf-8")
         self.assertEqual(r.returncode, 0, (r.stdout[-1500:], r.stderr[-1500:])); out = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["state"], {"panel": True, "off": False, "inspect": {"on": True}, "install": {"on": False}, "ops": False}, out)
+        self.assertEqual(out["state"], {"checked": False}, out)
         self.assertTrue(out["checked"]["label"].startswith("NES Classic Edition (nes-usa, hakchi v1.0.4-126)"), out); self.assertEqual((out["checked"]["model"], out["checked"]["result"]), ("nes-classic-edition", True), out)
-        self.assertEqual(out["before_check"], {"install": {"on": False}}, "no install before the plan is checked against the console")
-        self.assertEqual(out["check"], {"ok": True, "install": {"on": True}}, out)
-        self.assertIn("Once, within 5 minutes: install this collection as planned on NES Classic Edition", out["confirm"]["covers"]); self.assertTrue(out["confirm"]["yes"])
-        self.assertEqual(out["install"], {"result": "installed", "simulated": True, "next": True}, out)
-        self.assertEqual(out["verify"], {"verified": True}, out); self.assertEqual(out["verify_step"], {"sub": "Verify", "panel": True}, out)
+        self.assertEqual(out["check"], {"ok": True}, out)
+        self.assertIn("Once, within 5 minutes: install this collection as planned on NES Classic Edition", out["confirm"]["covers"]); self.assertTrue(out["confirm"]["ok"])
+        self.assertEqual(out["install"], {"result": "installed", "simulated": True, "task": False}, "this test backend keeps no Task Details (test_install_route_web.py checks them with the app's own records)")
+        self.assertEqual(out["verify"], {"verified": True}, out)
         self.assertEqual(out["ready"], {"said": True, "sim": False}, out)
-        self.assertEqual(out["refused"]["code"], "backup-required", out); self.assertIn("Back up this console first", out["refused"]["text"])
+        self.assertEqual((out["refused"]["code"], out["refused"]["status"]), ("backup-required", 409), out); self.assertIn("Back up this console first", out["refused"]["text"])
         self.assertEqual(out["swapped"]["result"], "refused", out); self.assertIn("not the console that was checked", out["swapped"]["why"])
         self.assertEqual(out["unconfirmed"], {"status": 403, "code": "not-confirmed"}, out)
         self.assertEqual((out["review"]["ok"], out["remove_confirm"], out["uninstall"]), (True, "uninstall", {"result": "uninstalled"}), out); self.assertGreater(out["review"]["remove"], 0)

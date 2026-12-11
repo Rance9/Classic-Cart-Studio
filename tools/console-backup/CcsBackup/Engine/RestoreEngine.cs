@@ -98,10 +98,10 @@ namespace CcsBackup.Engine
             if (plan == null || only == null) return (plan, refused);
             var sys = plan.SystemTarget;
             if (only.Contains("boot2") != only.Contains(sys) && plan.Steps.Any(s => (s.Target == "boot2" || s.Target == sys) && s.Action == "write"))
-                plan.Refusals.Add("The startup software and the system part are restored together or not at all: one without the other may not start.");
-            foreach (var s in plan.Steps.Where(x => x.Action == "write" && !only.Contains(x.Target))) { s.Action = "skipped"; plan.Notes.Add(s.Label + " differs from the backup but was not chosen: it stays as it is now."); }
-            if (only.Any(t => !plan.Steps.Any(s => s.Target == t))) plan.Refusals.Add("A chosen part is not in this backup.");
-            if (!plan.Steps.Any(s => s.Action == "write") && plan.Refusals.Count == 0) plan.Notes.Add("Nothing chosen differs from the backup: nothing needs to be written.");
+                plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.startup_software_and_the_system_part"));
+            foreach (var s in plan.Steps.Where(x => x.Action == "write" && !only.Contains(x.Target))) { s.Action = "skipped"; plan.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.differs_from_the_backup_but_was", "label", s.Label)); }
+            if (only.Any(t => !plan.Steps.Any(s => s.Target == t))) plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.chosen_part_is_not_in_this"));
+            if (!plan.Steps.Any(s => s.Action == "write") && plan.Refusals.Count == 0) plan.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.nothing_chosen_differs_from_the_backup"));
             plan.Partial = true; plan.Digest = DigestOf(plan);
             return (plan, null);
         }
@@ -109,35 +109,35 @@ namespace CcsBackup.Engine
         public static (RestorePlan plan, RestoreOutcome refused) Prepare(RecoveryConsole con, string backupPath, EngineContext ctx)
         {
             var o = new RestoreOutcome();
-            if (con.Profile != SessionProfile.Restore) { o.State = "refused"; o.Problem = "The console is not in a restore session."; return (null, o); }
-            ctx.Say("validate", "Checking the backup file...");
-            var v = Verifier.VerifyFile(backupPath, null, ctx.Cancelled, (d, t) => ctx.Say("validate", "Checking the backup file...", d, t));
-            if (!v.Ok) { o.State = "refused"; o.Problem = "This backup did not pass its check, so it cannot be restored: " + v.Problems[0]; return (null, o); }
-            if (!v.RestoreReady) { o.State = "refused"; o.Problem = "This backup does not hold everything a restore needs."; return (null, o); }
-            if (v.Simulated && !con.Simulated) { o.State = "refused"; o.Problem = "This backup was made from a simulated console; it can never be restored to a real one."; return (null, o); }
-            if (!v.Simulated && con.Simulated) { o.State = "refused"; o.Problem = "A real console's backup is not restored to a simulated console."; return (null, o); }
-            ctx.Say("admit", "Checking the console...");
+            if (con.Profile != SessionProfile.Restore) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_is_not_in_a_restore"); return (null, o); }
+            ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file"));
+            var v = Verifier.VerifyFile(backupPath, null, ctx.Cancelled, (d, t) => ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file"), d, t));
+            if (!v.Ok) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_backup_did_not_pass_its", "problems", v.Problems[0]); return (null, o); }
+            if (!v.RestoreReady) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_backup_does_not_hold_everything"); return (null, o); }
+            if (v.Simulated && !con.Simulated) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_backup_was_made_from_a"); return (null, o); }
+            if (!v.Simulated && con.Simulated) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.real_console_s_backup_is_not"); return (null, o); }
+            ctx.Say("admit", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_console"));
             ConsoleIdentity id;
             try { id = con.Identify(); Support.CheckForBackup(id, ctx.RecoveryImageId, "restore"); }
             catch (ConsoleRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return (null, o); }
-            if (v.Model == null || v.Model != (id.Model ?? ConsoleModels.Nes)) { o.State = "refused"; o.Problem = "This backup is of " + (v.Model?.Name ?? "a console this version does not support") + ", not of this console's model (" + (id.Model ?? ConsoleModels.Nes).Name + "): one kind of console's backup is never put on another kind. Nothing was changed."; return (null, o); }
+            if (v.Model == null || v.Model != (id.Model ?? ConsoleModels.Nes)) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_backup_is_of_not_of", "name", v.Model?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_this_version_does_not_support"), "model", (id.Model ?? ConsoleModels.Nes).Name); return (null, o); }
             var m = v.Manifest; var plan = new RestorePlan { BackupPath = backupPath, BackupSha256 = v.ArchiveSha256, BackupId = m.S("backup_id"), Hwid = id.Hwid, ConsoleTag = id.ShortTag, Simulated = con.Simulated, CreatedUtc = DateTime.UtcNow, Session = con.SessionId };
-            plan.BackupArchive = BoundArchive.From("backup to restore", backupPath, v);
+            plan.BackupArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.backup_to_restore"), backupPath, v);
             plan.BackupWhen = m.S("completed_utc"); plan.BackupStateText = m.O("state")?.S("text");
-            if (!ConsoleIdentity.SameConsole(id.Hwid, v.Hwid)) { o.State = "refused"; o.Problem = "This backup belongs to a different console (console " + v.ConsoleTag + "); the connected console is console " + id.ShortTag + ". A backup is only ever restored to its own console."; return (null, o); }
-            if (id.Get("parttable") != m.O("layout")?.S("partition_table")) { o.State = "refused"; o.Problem = "The console's storage is now divided differently than when this backup was made. Changing how the storage is divided is not something Classic Cart Studio does, so this restore is not available."; return (null, o); }
+            if (!ConsoleIdentity.SameConsole(id.Hwid, v.Hwid)) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_backup_belongs_to_a_different", "console_tag", v.ConsoleTag, "short_tag", id.ShortTag); return (null, o); }
+            if (id.Get("parttable") != m.O("layout")?.S("partition_table")) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_s_storage_is_now_divided"); return (null, o); }
             // 3 protect: the console as it is now, a complete verified backup (it also reads the bootloaders to compare)
-            ctx.Say("protect", "Backing up the console as it is now, before anything changes...");
+            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
-            if (!prot.Ok) { o.State = "stopped"; o.Problem = "The backup of the console as it is now did not complete (" + (prot.Problem ?? prot.State) + "), so nothing was restored and nothing was written."; o.Protective = prot; return (null, o); }
+            if (!prot.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State); o.Protective = prot; return (null, o); }
             var pv = prot.Verification; var cur = pv.Manifest;
-            if (pv == null || !pv.Ok || !ConsoleIdentity.SameConsole(pv.Hwid, id.Hwid) || pv.Simulated != con.Simulated || !pv.RestoreReady) { o.State = "stopped"; o.Problem = "The backup of the console as it is now is not a complete, verified backup of this console, so nothing was restored and nothing was written."; o.Protective = prot; return (null, o); }
-            plan.ProtectiveArchive = BoundArchive.From("protective backup made just before restoring", prot.PrimaryPath, pv, con.SessionId); plan.CurrentStateText = prot.Classification?.Text;
+            if (pv == null || !pv.Ok || !ConsoleIdentity.SameConsole(pv.Hwid, id.Hwid) || pv.Simulated != con.Simulated || !pv.RestoreReady) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.backup_of_the_console_as_it_is_now"); o.Protective = prot; return (null, o); }
+            plan.ProtectiveArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.protective_backup_made_just_before_restoring"), prot.PrimaryPath, pv, con.SessionId); plan.CurrentStateText = prot.Classification?.Text;
             // bootloaders: never written here; they must be the same
             foreach (var r in new[] { "reference/boot0.bin", "reference/boot1.bin" })
             {
-                if (!v.Members.TryGetValue(r, out var a) || !pv.Members.TryGetValue(r, out var b)) { plan.Refusals.Add("The console's bootloaders could not be compared."); continue; }
-                if (a.sha256 != b.sha256) plan.Refusals.Add("The console's bootloader (" + (r.Contains("boot0") ? "first stage" : "second stage, u-boot") + ") has changed since this backup was made. Writing a bootloader is not something this restore does, so it is not available.");
+                if (!v.Members.TryGetValue(r, out var a) || !pv.Members.TryGetValue(r, out var b)) { plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_s_bootloaders_could_not_be")); continue; }
+                if (a.sha256 != b.sha256) plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_s_bootloader_second_stage_u", "contains", (r.Contains("boot0") ? "yes" : "no")));
             }
             // 4 plan, part by part
             var mparts = (m.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
@@ -153,19 +153,19 @@ namespace CcsBackup.Engine
                     if (t == "boot2-68")
                     {
                         bool genuine = cur.O("state")?.S("original_source") == "slot68" || KnownKernels.IsStockFor(pv.Model, pv.Region, pv.Members[member].md5);
-                        if (genuine) { plan.Notes.Add("The console now keeps a spare copy of the original Nintendo kernel (it was empty in this backup). That copy is left in place: it is a safety copy, and removing it is not part of a restore."); continue; }
-                        plan.Refusals.Add("The console's spare startup slot holds software that was not there when this backup was made, and this restore cannot remove it."); continue;
+                        if (genuine) { plan.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_now_keeps_a_spare_copy")); continue; }
+                        plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_s_spare_startup_slot_holds")); continue;
                     }
-                    plan.Refusals.Add("Part " + t + " exists now but not in the backup."); continue;
+                    plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.part_exists_now_but_not_in", "part", t)); continue;
                 }
                 var bm = v.Members[member];
                 var step = new RestoreStep { Target = t, Label = label, Member = member, BackupSha256 = bm.sha256, BackupMd5 = bm.md5, Size = bm.size, CurrentSha256 = now ? pv.Members[member].sha256 : null };
                 step.Action = now && pv.Members[member].sha256 == bm.sha256 ? "same" : "write";
                 plan.Steps.Add(step);
             }
-            if (plan.Steps.Any(s => s.Target == "boot2" && s.Action == "write") && !v.Members.ContainsKey("restore/boot2-active.img")) plan.Refusals.Add("The backup has no startup software.");
+            if (plan.Steps.Any(s => s.Target == "boot2" && s.Action == "write") && !v.Members.ContainsKey("restore/boot2-active.img")) plan.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.backup_has_no_startup_software"));
             Diff(plan, backupPath, prot.PrimaryPath);
-            if (!plan.Steps.Any(s => s.Action == "write") && plan.Refusals.Count == 0) plan.Notes.Add("The console already matches this backup: nothing needs to be written.");
+            if (!plan.Steps.Any(s => s.Action == "write") && plan.Refusals.Count == 0) plan.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_already_matches_this_backup_nothing"));
             plan.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()) ; plan.ExpiresUtc = DateTime.UtcNow + ConfirmWindow;
             plan.Digest = DigestOf(plan);
             return (plan, null);
@@ -182,7 +182,7 @@ namespace CcsBackup.Engine
         static void Diff(RestorePlan p, string backupPath, string protectivePath)
         {
             var a = Files(backupPath); var b = Files(protectivePath);
-            if (a == null || b == null) { p.Notes.Add("The file-by-file comparison of the data storage is not available; the whole data storage is still returned exactly to the backup."); return; }
+            if (a == null || b == null) { p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.restore_engine.file_by_file_comparison_of_the")); return; }
             foreach (var kv in b) { if (!a.ContainsKey(kv.Key)) { p.FilesAdded++; if (p.AddedSample.Count < 12) p.AddedSample.Add("/var/lib" + kv.Key); } else if (a[kv.Key] != kv.Value) p.FilesChanged++; }
             foreach (var kv in a) if (!b.ContainsKey(kv.Key)) { p.FilesRemoved++; if (p.RemovedSample.Count < 12) p.RemovedSample.Add("/var/lib" + kv.Key); }
         }
@@ -209,24 +209,24 @@ namespace CcsBackup.Engine
         public static RestoreOutcome Execute(RecoveryConsole con, RestorePlan plan, string confirmDigest, string confirmNonce, EngineContext ctx)
         {
             var o = new RestoreOutcome { Plan = plan };
-            if (plan == null || confirmDigest != plan.Digest || confirmNonce != plan.Nonce || DigestOf(plan) != plan.Digest) { o.State = "refused"; o.Problem = "The confirmation does not match the reviewed restore. Review it again."; return o; }
-            if (DateTime.UtcNow > plan.ExpiresUtc) { o.State = "refused"; o.Problem = "The confirmation is more than 10 minutes old. Review the restore again."; return o; }
+            if (plan == null || confirmDigest != plan.Digest || confirmNonce != plan.Nonce || DigestOf(plan) != plan.Digest) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.confirmation_does_not_match_the_reviewed"); return o; }
+            if (DateTime.UtcNow > plan.ExpiresUtc) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.confirmation_is_more_than_10_minutes"); return o; }
             if (plan.Refusals.Count > 0) { o.State = "refused"; o.Problem = plan.Refusals[0]; return o; }
-            if (plan.Nonce == null) { o.State = "refused"; o.Problem = "This restore was already confirmed once."; return o; }
-            if (con.SessionId != plan.Session) { o.State = "refused"; o.Problem = "The console was connected again after the review, so the protective backup from that review no longer shows its state. Review the restore again. Nothing was written."; return o; }
+            if (plan.Nonce == null) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.this_restore_was_already_confirmed_once"); return o; }
+            if (con.SessionId != plan.Session) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_was_connected_again_after_the"); return o; }
             var id = con.Identify();
-            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) { o.State = "refused"; o.Problem = "A different console is connected now. Nothing was written."; return o; }
+            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.different_console_is_connected_now_nothing"); return o; }
             // the backup restored from and the protective backup: held open read-only from here to the end (nothing can change, replace or
             // delete them) and verified again from scratch; any problem refuses with the confirmation still unused and nothing written
             using (var hold = Evidence.Hold.Open(plan.BackupPath, plan.ProtectivePath))
             {
-                if (hold.Problem != null) { o.State = "refused"; o.Problem = "A backup this restore relies on cannot be used (" + hold.Problem + "). Nothing was written; review the restore again."; return o; }
-                ctx.Say("validate", "Checking the backup and the protective backup again...");
+                if (hold.Problem != null) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.backup_this_restore_relies_on_cannot", "problem", hold.Problem); return o; }
+                ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.checking_the_backup_and_the_protective"));
                 var why = Evidence.Recheck(plan.BackupArchive, plan.Hwid, con.Simulated, null, ctx.Cancelled) ?? Evidence.Recheck(plan.ProtectiveArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
-                if (why != null) { o.State = "refused"; o.Problem = why + " Nothing was written; review the restore again."; return o; }
+                if (why != null) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.nothing_was_written_review_the_restore", "why", why); return o; }
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "restore", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", plan.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { o.State = "refused"; o.Problem = "The restore's record could not be saved in " + ctx.Settings.RecordsFolder + " (" + ex.Message + "), so nothing was written."; return o; }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.restore_s_record_could_not_be", "records_folder", ctx.Settings.RecordsFolder, "error", ex.Message); return o; }
                 plan.Nonce = null;   // used up only now: a second Execute with the same plan is refused above
                 return ExecuteHeld(con, plan, ctx, o, rec);
             }
@@ -243,15 +243,15 @@ namespace CcsBackup.Engine
             {
                 foreach (var s in plan.Steps.Where(x => x.Action == "write"))
                 {
-                    if (ctx.Cancelled()) { Phase("write " + s.Target, "not-started", "canceled before this part"); rec.State("stopped", "Canceled between parts."); o.State = "stopped"; o.Problem = "Canceled. Parts already written: " + (o.Written.Count == 0 ? "none" : string.Join(", ", o.Written)) + ". The console's state is not verified."; return o; }
+                    if (ctx.Cancelled()) { Phase("write " + s.Target, "not-started", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.canceled_before_this_part")); rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.canceled_between_parts")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.canceled_parts_already_written_the_console", "written", (o.Written.Count == 0 ? "yes" : "no"), "list", !(o.Written.Count == 0) ? (object)(string.Join(", ", o.Written)) : null); return o; }
                     var e = z.Find(s.Member);
                     Phase("write " + s.Target, "began");
-                    ctx.Say("write", "Writing " + s.Label + "... (do not unplug the console)", 0, s.Size);
+                    ctx.Say("write", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.writing_do_not_unplug_the_console", "label", s.Label), 0, s.Size);
                     WriteResult wr;
                     try
                     {
                         Stream src = e.Method == 0 ? z.StoredWindow(e) : z.OpenMember(e);
-                        wr = con.Write(s.Target, new ProgressRead(src, n => ctx.Say("write", "Writing " + s.Label + "... (do not unplug the console)", n, s.Size)), s.Size, s.BackupMd5, auth);
+                        wr = con.Write(s.Target, new ProgressRead(src, n => ctx.Say("write", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.writing_do_not_unplug_the_console", "label", s.Label), n, s.Size)), s.Size, s.BackupMd5, auth);
                     }
                     catch (GateClosedException ex) { Phase("write " + s.Target, "refused", ex.Message); rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
                     ctx.At("restore-wrote-" + s.Target);
@@ -261,15 +261,14 @@ namespace CcsBackup.Engine
                         Phase("write " + s.Target, wr.Began ? "failed-after-start" : "refused-before-start", wr.Problem);
                         rec.State("stopped", wr.Problem); con.Card("stopped");
                         o.State = "stopped";
-                        o.Problem = (wr.Began ? "Writing " + s.Label + " did not complete or did not check out (" + wr.Problem + ")." : "The console refused to write " + s.Label + " (" + wr.Problem + ").") +
-                                    " Every later write was stopped. Parts fully written before: " + (o.Written.Count == 0 ? "none" : string.Join(", ", o.Written)) + ". The console's state is NOT verified. Nothing was retried. Your backup and the protective backup made just before are unchanged.";
+                        o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.console_refused_to_write_every_later", "form", (wr.Began ? "yes" : "no") + "_" + (o.Written.Count == 0 ? "yes" : "no"), "label", s.Label, "problem", global::CcsBackup.L10n.Msg.Reason(wr.Problem), "list", !(o.Written.Count == 0) ? (object)(string.Join(", ", o.Written)) : null);
                         return o;
                     }
                     o.Written.Add(s.Target); Phase("write " + s.Target, "written-and-read-back", wr.ReadbackMd5);
                 }
             }
             // 7 readback of everything written, by the console, and its identity again
-            rec.State("reading-back"); ctx.Say("readback", "Reading everything back from the console...");
+            rec.State("reading-back"); ctx.Say("readback", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.reading_everything_back_from_the_console"));
             foreach (var s in plan.Steps.Where(x => x.Action == "write"))
             {
                 var d = con.Digest(s.Target);
@@ -282,8 +281,8 @@ namespace CcsBackup.Engine
             bool idOk = ConsoleIdentity.SameConsole(after.Hwid, plan.Hwid) && after.ActiveMd5 == (plan.Steps.FirstOrDefault(x => x.Target == "boot2")?.BackupMd5 ?? after.ActiveMd5);
             if (o.Verified.Count != o.Written.Count || !idOk)
             {
-                rec.State("stopped", "readback differs"); o.State = "stopped";
-                o.Problem = "Everything was written, but reading it back did not match for: " + string.Join(", ", o.Written.Except(o.Verified)) + ". The console's state is NOT verified. Nothing more was written.";
+                rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.restore_engine.readback_differs")); o.State = "stopped";
+                o.Problem = global::CcsBackup.L10n.Msg.T("workbench.restore_engine.everything_was_written_but_reading_it", "list", string.Join(", ", o.Written.Except(o.Verified)));
                 return o;
             }
             rec.State("restored"); ctx.At("restore-complete"); con.Card("done");

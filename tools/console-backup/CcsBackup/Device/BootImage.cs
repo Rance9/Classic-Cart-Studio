@@ -29,20 +29,20 @@ namespace CcsBackup.Device
         /// <summary>null when d is a complete, valid image of that stage; otherwise why not (as ccsboot check)</summary>
         public static string Check(byte[] d, bool boot0)
         {
-            if (d == null || d.Length < 32 || d.Length % 4 != 0 || LOffset(d, 0) == 0 || NandInfo(d, 0)) return "not a boot image (no eGON.BT/uboot header)";
-            if (boot0 != Is(d, 0, "eGON.BT")) return boot0 ? "not a boot0 (eGON.BT) image" : "not a boot1 (uboot) image";
+            if (d == null || d.Length < 32 || d.Length % 4 != 0 || LOffset(d, 0) == 0 || NandInfo(d, 0)) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.not_a_boot_image_no_egon");
+            if (boot0 != Is(d, 0, "eGON.BT")) return boot0 ? global::CcsBackup.L10n.Msg.T("workbench.boot_image.not_a_boot0_egon_bt_image") : global::CcsBackup.L10n.Msg.T("workbench.boot_image.not_a_boot1_uboot_image");
             uint l = Size(d, 0);
-            if (l < 32 || l % 4 != 0 || l > d.Length) return "bad length in header";
-            if (BlockSum(d, 0, l) != 0) return "checksum does not match";
+            if (l < 32 || l % 4 != 0 || l > d.Length) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.bad_length_in_header");
+            if (BlockSum(d, 0, l) != 0) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.checksum_does_not_match");
             if (l < d.Length)
             {
                 int t = (int)l;
-                if (d.Length - t < 16 || !NandInfo(d, t)) return "bytes after the image that are not a nandinfo block";
+                if (d.Length - t < 16 || !NandInfo(d, t)) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.bytes_after_the_image_that_are");
                 uint nl = Size(d, t);
-                if (nl < 16 || nl % 4 != 0 || t + nl != d.Length) return "nandinfo block length does not reach the end exactly";
-                if (BlockSum(d, t, nl) != 0) return "nandinfo checksum does not match";
+                if (nl < 16 || nl % 4 != 0 || t + nl != d.Length) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.nandinfo_block_length_does_not_reach");
+                if (BlockSum(d, t, nl) != 0) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.nandinfo_checksum_does_not_match");
             }
-            if (d.Length > (boot0 ? Boot0Max : Boot1Max)) return "larger than its area";
+            if (d.Length > (boot0 ? Boot0Max : Boot1Max)) return global::CcsBackup.L10n.Msg.T("workbench.boot_image.larger_than_its_area");
             return null;
         }
 

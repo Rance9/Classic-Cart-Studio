@@ -123,7 +123,7 @@ struct home {
     const theme_ops *ops; int theme; const jval *tj, *geo;        /* the active theme: its pack entry and geometry */
     image scene; tsprite sp[MAX_SPRITES]; int nsp; void *tstate;  /* the active theme's resources (freed on a switch) */
     image thumbs[N_THEMES]; ticon icons[24]; int nicons; int hd_fonts, hd_sprites, hd_scene, hd_thumbs, hd_icons;   /* scale 2: what loaded in high resolution */
-    font f[F_COUNT]; centry cache[64]; uint64_t use_seq; size_t cache_bytes; bentry bytes[96]; size_t bytes_total;
+    font f[F_COUNT]; font_pages *pages; centry cache[64]; uint64_t use_seq; size_t cache_bytes; bentry bytes[96]; size_t bytes_total;
     navstate nav; uint64_t changed_at; char notice_title[96], notice_text[600];
     layrec recs[MAX_REC]; int nrec, rec;
     hittgt tg[MAX_TG]; int ntg, hitrec; ptev pq[8]; int npq, pt_lx, pt_ly, pt_click;   /* the computer's mouse (home_pointer); pt_click: the game a click opened + 1 */
@@ -192,6 +192,7 @@ size_t overview_clamp(const font *f, const char *s, int maxw, int lines, double 
 void draw_glow_text(framebuffer *fb, home *h, int fid, double x, int base, const char *s, size_t len, double sigma, color glow, double sp);
 int fit_font(const home *h, const int *fonts, int n, const char *s, int maxw, double sp);   /* the first face the text fits (homeFitText), else the last */
 void upper(const char *s, char *out, size_t n);
+void home_players(const char *players, char *out, size_t n);   /* "1 player" / "2 players": the game data's number of players in words */
 const image *sprite_scaled(home *h, const char *name, int w, int hh, int nearest, image *tmp);   /* the sprite at a size (tmp holds a scaled copy) */
 int dir_of(button b);
 /* sections (home.c) */

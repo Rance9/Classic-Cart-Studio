@@ -30,6 +30,7 @@ content. There is no file-size or ordinary dimension limit; only a protective ce
 """
 from __future__ import annotations
 import os, sys, re, io, json, time, shutil, hashlib, threading, tempfile, zipfile, urllib.parse
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 try:
@@ -54,7 +55,7 @@ BACKGROUND = (14, 14, 18)                # transparent pixels are shown over the
 def _now() -> str: return time.strftime("%Y-%m-%dT%H:%M:%S")
 def _vid(vid) -> str:
     v = str(vid or "")
-    if not VID_RE.match(v): raise ValueError("unknown game version")
+    if not VID_RE.match(v): raise ValueError(T("studio.overrides.unknown_game_version"))
     return v
 def _store() -> str: return os.path.join(ROOT, "overrides.json")
 def _abs(rel: str) -> str: return os.path.join(ROOT, *rel.split("/"))
@@ -62,7 +63,7 @@ def _abs(rel: str) -> str: return os.path.join(ROOT, *rel.split("/"))
 # ------------------------------------------------------------------------------------------------ state file (atomic + .bak)
 def _read(p: str):
     with open(p, encoding="utf-8") as f: j = json.load(f)
-    if not isinstance(j, dict) or j.get("schema") != SCHEMA or not isinstance(j.get("games"), dict): raise ValueError("not an overrides store")
+    if not isinstance(j, dict) or j.get("schema") != SCHEMA or not isinstance(j.get("games"), dict): raise ValueError(T("studio.overrides.not_overrides_store"))
     return j
 
 def load() -> dict:
@@ -102,8 +103,8 @@ def _clean_text(text) -> str:
     t = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
     t = "\n".join(line.rstrip() for line in t.split("\n")).strip()
     t = re.sub(r"\n{3,}", "\n\n", t)
-    if not t: raise ValueError("the text is empty; use Reset to Original to go back to the original text")
-    if len(t) > MAX_TEXT: raise ValueError(f"the text is longer than {MAX_TEXT:,} characters")
+    if not t: raise ValueError(T("studio.overrides.text_empty_use_reset_original_go"))
+    if len(t) > MAX_TEXT: raise ValueError(T("studio.overrides.text_longer_than_characters", max_text=format(MAX_TEXT, ',')))
     return t
 
 def set_text(vid, field: str, text) -> dict:
@@ -137,14 +138,14 @@ def inspect_image(path: str) -> dict:
     """Validate an image file by its CONTENT (format from the bytes, full decode). Returns format/ext/size as displayed
     (EXIF orientation applied). Raises ValueError with a message the page shows as-is."""
     Image = _pil()
-    if not path or not os.path.isfile(path): raise ValueError("no file was chosen")
-    if os.path.getsize(path) == 0: raise ValueError("the file is empty")
+    if not path or not os.path.isfile(path): raise ValueError(T("studio.overrides.no_file_chosen"))
+    if os.path.getsize(path) == 0: raise ValueError(T("studio.overrides.file_empty"))
     try:
         with Image.open(path) as im:
             fmt = im.format; w, h = im.size
             if fmt not in FORMATS: raise ValueError("unsupported")
             if w * h > MAX_PIXELS: raise OverflowError
-            if w < 1 or h < 1: raise ValueError("empty image")
+            if w < 1 or h < 1: raise ValueError(T("studio.overrides.empty_image"))
             orient = 1
             try: orient = int((im.getexif() or {}).get(0x0112, 1) or 1)
             except Exception: orient = 1
@@ -154,13 +155,13 @@ def inspect_image(path: str) -> dict:
             if getattr(im, "is_animated", False): im.seek(0)
             im.load()                                        # real content: the whole first frame decodes
     except OverflowError:
-        raise ValueError(f"the image is too large to process safely (more than {MAX_PIXELS // 1_000_000} megapixels)")
+        raise ValueError(T("studio.overrides.image_too_large_process_safely_more", max_pixels=MAX_PIXELS // 1_000_000))
     except ValueError as e:
-        if str(e) == "unsupported": raise ValueError("choose a PNG, JPEG, WebP, GIF or BMP image")
-        raise ValueError("the file is not a readable image")
+        if str(e) == "unsupported": raise ValueError(T("studio.overrides.choose_png_jpeg_webp_gif_bmp"))
+        raise ValueError(T("studio.overrides.file_not_readable_image"))
     except Exception as e:
-        if type(e).__name__ == "DecompressionBombError": raise ValueError(f"the image is too large to process safely (more than {MAX_PIXELS // 1_000_000} megapixels)")
-        raise ValueError("the file is not a readable image")
+        if type(e).__name__ == "DecompressionBombError": raise ValueError(T("studio.overrides.image_too_large_process_safely_more", max_pixels=MAX_PIXELS // 1_000_000))
+        raise ValueError(T("studio.overrides.file_not_readable_image"))
     if orient in (5, 6, 7, 8): w, h = h, w
     fmt_name, ext = FORMATS[fmt]
     return {"format": fmt_name, "ext": ext, "width": w, "height": h, "orientation": orient}
@@ -222,14 +223,14 @@ def commit_art(vid, master: str, crop=None) -> dict:
     """Make a staged (or already present) master this version's art override, with an optional crop; old masters are removed
     after the new state is saved."""
     vid = _vid(vid); m = MASTER_RE.match(str(master or ""))
-    if not m or m.group(1) != vid: raise ValueError("unknown image for this game")
+    if not m or m.group(1) != vid: raise ValueError(T("studio.overrides.unknown_image_game"))
     p = _abs(master)
-    if not os.path.isfile(p): raise ValueError("that image is no longer available; import it again")
+    if not os.path.isfile(p): raise ValueError(T("studio.overrides.image_no_longer_available_import_again"))
     sha = hashlib.sha256()
     with open(p, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""): sha.update(chunk)
     sha = sha.hexdigest()
-    if not sha.startswith(m.group(2)): raise ValueError("the stored image is damaged; import it again")
+    if not sha.startswith(m.group(2)): raise ValueError(T("studio.overrides.stored_image_damaged_import_again"))
     try: rec = json.load(open(p + ".meta.json", encoding="utf-8"))
     except Exception:
         info = inspect_image(p); rec = {"master": master, "sha256": sha, "width": info["width"], "height": info["height"], "format": info["format"], "crop": None, "imported": _now(), "original_name": os.path.basename(p)}
@@ -252,7 +253,7 @@ def _crop(crop):
     if any(v != v for v in (x, y, w, h)): raise ValueError("crop values must be numbers")
     x = min(max(x, 0.0), 1.0); y = min(max(y, 0.0), 1.0)
     w = min(max(w, 0.0), 1.0 - x); h = min(max(h, 0.0), 1.0 - y)
-    if w < 0.005 or h < 0.005: raise ValueError("the crop area is too small")
+    if w < 0.005 or h < 0.005: raise ValueError(T("studio.overrides.crop_area_too_small"))
     if w > 0.9999 and h > 0.9999: return None                  # the whole image is the same as no crop
     return {"x": round(x, 6), "y": round(y, 6), "w": round(w, 6), "h": round(h, 6)}
 
@@ -260,7 +261,7 @@ def set_crop(vid, crop) -> dict:
     vid = _vid(vid); c = _crop(crop)
     with LOCK:
         st = load(); g = st["games"].get(vid) or {}
-        if not g.get("art"): raise ValueError("this game has no custom image to crop")
+        if not g.get("art"): raise ValueError(T("studio.overrides.game_has_no_custom_image_crop"))
         g["art"]["crop"] = c; _save(st)
         return dict(g["art"])
 
@@ -373,7 +374,7 @@ def export_zip(dest: str) -> dict:
             a = g.get("art") or {}
             if MASTER_RE.match(str(a.get("master") or "")) and os.path.isfile(_abs(a["master"])):
                 z.write(_abs(a["master"]), a["master"], compress_type=zipfile.ZIP_STORED); n += 1
-        z.writestr("README.txt", "Classic Cart Studio customized content (schema ccs-overrides/1).\r\nThe original box art, descriptions and overviews are not included: only your own changes and the images you imported.\r\n")
+        z.writestr("README.txt", T("studio.overrides.readme_title") + "\r\n" + T("studio.overrides.readme_text") + "\r\n")   # two lines, Windows line ends
     return {"games": len(st["games"]), "images": n}
 
 # ------------------------------------------------------------------------------------------------ HTTP routes (ccs_backend dispatch)
@@ -395,7 +396,7 @@ def _send_file(h, path: str, ctype: str, cache: str = "no-store", name: str | No
 def handle_get(h, path: str, qs: str):
     q = urllib.parse.parse_qs(qs or "")
     if path.startswith("/api/"):
-        if not _desktop(h): return h._json(403, {"ok": False, "error": "this works only in the Windows app"})
+        if not _desktop(h): return h._json(403, {"ok": False, "error": T("studio.overrides.works_only_windows_app")})
         if path == "/api/overrides": return h._json(200, {"ok": True, **public()})
         if path == "/api/overrides/export":
             tmpdir = os.path.join(ROOT, "tmp"); os.makedirs(tmpdir, exist_ok=True)
@@ -406,7 +407,7 @@ def handle_get(h, path: str, qs: str):
                 try: os.remove(tmp)
                 except OSError: pass
             return
-        return h._json(404, {"ok": False, "error": "unknown endpoint"})
+        return h._json(404, {"ok": False, "error": T("studio.overrides.unknown_endpoint")})
     # images: served like personal art (loopback host only; an <img> cannot carry the desktop token)
     m = re.match(r"^/overrides/(display|work|master)/([A-Za-z0-9_-]{1,64})(?:\.jpg)?$", path)
     if not m: h.send_response(404); h.send_header("Content-Length", "0"); h.end_headers(); return
@@ -424,7 +425,7 @@ def _stream_body(h) -> str:
     """Stream the request body to a temporary file (no size limit, never all in memory)."""
     try: n = int(h.headers.get("Content-Length", "") or -1)
     except ValueError: n = -1
-    if n <= 0: raise ValueError("the image arrived empty")
+    if n <= 0: raise ValueError(T("studio.overrides.image_arrived_empty"))
     tmpdir = os.path.join(ROOT, "tmp"); os.makedirs(tmpdir, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="upload-", suffix=".part", dir=tmpdir); left = n
     h._body_read = True
@@ -432,7 +433,7 @@ def _stream_body(h) -> str:
         with os.fdopen(fd, "wb") as f:
             while left > 0:
                 b = getattr(h, "_recv", h.rfile.read)(min(left, 1 << 20))   # _recv: an upload that stops arriving ends here (IDLE_TIMEOUT)
-                if not b: raise ValueError("the upload was interrupted")
+                if not b: raise ValueError(T("studio.overrides.upload_interrupted"))
                 f.write(b); left -= len(b)
     except Exception:
         try: os.remove(tmp)
@@ -441,7 +442,7 @@ def _stream_body(h) -> str:
     return tmp
 
 def handle_post(h, path: str, cfg: dict):
-    if not _desktop(h): return h._json(403, {"ok": False, "error": "this works only in the Windows app"})
+    if not _desktop(h): return h._json(403, {"ok": False, "error": T("studio.overrides.works_only_windows_app")})
     q = urllib.parse.parse_qs(h.path.split("?", 1)[1] if "?" in h.path else "")
     ctype = (h.headers.get("Content-Type") or "").split(";")[0].strip().lower()
     try:
@@ -475,7 +476,7 @@ def handle_post(h, path: str, cfg: dict):
                 rec = stage_art(vid, chosen, os.path.basename(chosen))
                 if stage: return h._json(200, {"ok": True, "art": rec, "staged": True})
                 return h._json(200, {"ok": True, "art": commit_art(vid, rec["master"], None), "game": game(vid)})
-            return h._json(400, {"ok": False, "error": "unknown artwork operation"})
-        return h._json(404, {"ok": False, "error": "unknown endpoint"})
+            return h._json(400, {"ok": False, "error": T("studio.overrides.unknown_artwork_operation")})
+        return h._json(404, {"ok": False, "error": T("studio.overrides.unknown_endpoint")})
     except ValueError as e: return h._json(400, {"ok": False, "error": str(e)})
-    except Exception as e: return h._json(500, {"ok": False, "error": f"customization failed: {e}"})
+    except Exception as e: return h._json(500, {"ok": False, "error": T("studio.overrides.customization_failed", error=e)})

@@ -37,6 +37,7 @@ deliberate clear) are restored as edits: taken where the value here is empty or 
 unless the person chooses Replace."""
 from __future__ import annotations
 import contextlib, hashlib, json, os, re, secrets, time, zipfile, zlib
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import ccs_package as cp
 
 PROG_FILE = re.compile(r"^(cart\.sav|slot[1-4]\.ccsstate|last-used\.json|continue\.ccsstate|game\.json|slot-names\.json|cart-set-aside-[0-9]{1,20}(-[0-9]{1,3})?\.sav)$")
@@ -45,7 +46,7 @@ SHA = re.compile(r"^[0-9a-f]{64}$")
 STATE_MAGIC = b"CCSSTATE"; STATE_SCHEMA = "ccs-save-state/1"; CORE_ID = "fceumm"; CORE_VERSION = "ac0d00a7"; PLATFORM = "windows-x86_64"
 PLATFORMS_OK = ("windows-x86_64", "web-wasm32")   # gp_platform_ok (gp_save.c): the pair whose states are proven byte-identical and cross-loadable (W1)
 MAX_STATE = 8 << 20; MAX_SRAM = 1 << 20; MAX_NOTE = 65536
-SLOT_NAMES = {f"slot{n}.ccsstate": f"Slot {n}" for n in range(1, 5)}
+SLOT_NAMES = {f"slot{n}.ccsstate": T("studio.studio_backup.slot_name", number=str(n)) for n in range(1, 5)}
 
 def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 def _read_json(p: str):
@@ -56,43 +57,43 @@ def _in_collections(sha: str, ids: set) -> bool: return sha[:16] in ids or ("p_"
 # ---------------- saved progress: the player's own rules ----------------
 def state_check(b: bytes, sha: str) -> tuple[str, str, dict]:
     """a .ccsstate as the player checks it before loading: ("ok", "", header) | ("invalid", why, header) | ("incompatible", why, header)"""
-    if not isinstance(b, (bytes, bytearray)) or len(b) < 12 or bytes(b[:8]) != STATE_MAGIC: return "invalid", "it is not a Classic Cart Studio save", {}
+    if not isinstance(b, (bytes, bytearray)) or len(b) < 12 or bytes(b[:8]) != STATE_MAGIC: return "invalid", T("studio.studio_backup.not_classic_cart_studio_save"), {}
     hl = int.from_bytes(b[8:12], "little")
-    if hl == 0 or hl > 65536 or 12 + hl > len(b) or len(b) > MAX_STATE + 65536: return "invalid", "it is not a Classic Cart Studio save", {}
+    if hl == 0 or hl > 65536 or 12 + hl > len(b) or len(b) > MAX_STATE + 65536: return "invalid", T("studio.studio_backup.not_classic_cart_studio_save"), {}
     try: h = json.loads(bytes(b[12:12 + hl]).decode("utf-8"))
-    except (UnicodeDecodeError, ValueError): return "invalid", "the save's description is damaged", {}
-    if not isinstance(h, dict) or h.get("schema") != STATE_SCHEMA: return "invalid", "the save's description is damaged", {}
-    if h.get("rom_content_sha256") != sha: return "invalid", "it belongs to a different game file", h
+    except (UnicodeDecodeError, ValueError): return "invalid", T("studio.studio_backup.save_s_description_damaged"), {}
+    if not isinstance(h, dict) or h.get("schema") != STATE_SCHEMA: return "invalid", T("studio.studio_backup.save_s_description_damaged"), {}
+    if h.get("rom_content_sha256") != sha: return "invalid", T("studio.studio_backup.belongs_different_game_file"), h
     if h.get("core") != CORE_ID or h.get("core_version") != CORE_VERSION or h.get("platform") not in PLATFORMS_OK:
-        return "incompatible", f"it was made by another game player version or platform ({str(h.get('platform') or 'unknown')[:40]}, {str(h.get('core_version') or 'unknown')[:20]})", h
+        return "incompatible", T("studio.studio_backup.other_player_version", platform=str(h.get('platform') or T("studio.studio_backup.unknown_value"))[:40], core_version=str(h.get('core_version') or T("studio.studio_backup.unknown_value"))[:20]), h
     pay = bytes(b[12 + hl:]); size = h.get("size")
     if not isinstance(size, int) or isinstance(size, bool) or size != len(pay) or h.get("crc32") != f"{zlib.crc32(pay) & 0xFFFFFFFF:08x}":
-        return "invalid", "the save is damaged (its check does not match)", h
+        return "invalid", T("studio.studio_backup.save_damaged_check_does_not_match"), h
     return "ok", "", h
 
 def file_check(name: str, b: bytes, sha: str) -> tuple[str, str, dict]:
     """any saved-progress file of one game: the player's rules for states; a cartridge save is the game's own bytes (no header)"""
     if name.endswith(".ccsstate"): return state_check(b, sha)
     if name.endswith(".sav"):
-        if not b: return "invalid", "the cartridge save is empty", {}
-        if len(b) > MAX_SRAM: return "invalid", "the file is larger than any cartridge save", {}
+        if not b: return "invalid", T("studio.studio_backup.cartridge_save_empty"), {}
+        if len(b) > MAX_SRAM: return "invalid", T("studio.studio_backup.file_larger_than_any_cartridge_save"), {}
         return "ok", "", {}
-    if len(b) > MAX_NOTE: return "invalid", "the file is too large", {}
+    if len(b) > MAX_NOTE: return "invalid", T("studio.studio_backup.file_too_large"), {}
     try: j = json.loads(bytes(b).decode("utf-8"))
-    except (UnicodeDecodeError, ValueError): return "invalid", "the file is damaged", {}
-    if not isinstance(j, dict): return "invalid", "the file is damaged", {}
+    except (UnicodeDecodeError, ValueError): return "invalid", T("studio.studio_backup.file_damaged"), {}
+    if not isinstance(j, dict): return "invalid", T("studio.studio_backup.file_damaged"), {}
     if name == "game.json":
-        if j.get("rom_content_sha256") not in (None, sha): return "invalid", "it belongs to a different game file", j
+        if j.get("rom_content_sha256") not in (None, sha): return "invalid", T("studio.studio_backup.belongs_different_game_file"), j
         return "ok", "", j
     if name == "slot-names.json":   # the person's names for the four slots (F4): labels, never part of a save
         nm = j.get("names")
         if j.get("schema") != "ccs-slot-names/1" or j.get("rom_content_sha256") != sha or not isinstance(nm, dict) \
            or any(k not in ("1", "2", "3", "4") or not isinstance(v, str) or len(v.encode("utf-8")) > 96 for k, v in nm.items()):
-            return "invalid", "the slot names are damaged or belong to another game file", j
+            return "invalid", T("studio.studio_backup.slot_names_damaged_belong_another_game"), j
         return "ok", "", j
     sl = j.get("slot")   # last-used.json
     if j.get("schema") != "ccs-last-used/1" or j.get("rom_content_sha256") != sha or not isinstance(sl, int) or isinstance(sl, bool) or not 1 <= sl <= 4:
-        return "invalid", "the note of the last used save is damaged or belongs to another game file", j
+        return "invalid", T("studio.studio_backup.note_last_used_save_damaged_belongs"), j
     return "ok", "", j
 
 def progress_check(path: str, info: dict) -> list:
@@ -159,7 +160,7 @@ def _in_use(g: str, gk: str, sha: str) -> dict:
     files = {}; cdir = os.path.join(g, "cart", gk); ap = os.path.join(cdir, "active.json")
     if os.path.exists(ap):
         act = _read_json(ap); gen = act.get("generation") if isinstance(act, dict) and act.get("schema") == "ccs-cart-active/1" else None
-        if not isinstance(gen, str) or not re.fullmatch(r"g[0-9]{6}", gen): raise LibraryReadError("a cartridge save's pointer cannot be read")
+        if not isinstance(gen, str) or not re.fullmatch(r"g[0-9]{6}", gen): raise LibraryReadError(T("studio.studio_backup.cartridge_save_s_pointer_cannot_read"))
         rec = _read_json(os.path.join(cdir, gen + ".json"))
         if not isinstance(rec, dict) or rec.get("schema") != "ccs-cart-generation/2" or not re.fullmatch(rf"{gen}\.v[0-9]{{6}}\.sav", str(rec.get("file") or "")): raise _Changed()
         try: b = _read(os.path.join(cdir, rec["file"]))
@@ -189,7 +190,7 @@ def library_in_use(data_path) -> dict:
     root = data_path("games"); out = {}
     try: names = sorted(os.listdir(root))
     except FileNotFoundError: return {}
-    except OSError as e: raise LibraryReadError(f"the saved games could not be listed ({e.strerror or e})")
+    except OSError as e: raise LibraryReadError(T("studio.studio_backup.saved_games_could_not_listed", error=e.strerror or e))
     for gk in names:
         m = LIB_GAME.match(gk)
         if not m: continue
@@ -198,9 +199,9 @@ def library_in_use(data_path) -> dict:
         for attempt in range(4):
             try: out[sha] = _in_use(g, gk, sha); break
             except _Changed:
-                if attempt == 3: raise LibraryReadError("a saved game kept changing while it was read (a game is being played): close the game and try again")
+                if attempt == 3: raise LibraryReadError(T("studio.studio_backup.saved_game_kept_changing_while_read"))
                 time.sleep(0.2)
-            except OSError as e: raise LibraryReadError(f"a saved game could not be read ({e.strerror or e})")
+            except OSError as e: raise LibraryReadError(T("studio.studio_backup.saved_game_could_not_read", error=e.strerror or e))
     return out
 
 def app_parts(data_path, ids: list) -> tuple[dict, list]:
@@ -271,9 +272,9 @@ def _personal_plan(data: dict, manifest: dict, z: zipfile.ZipFile) -> tuple[list
         title = ps._clean_text(u.get("title"), "title") or ps._clean_text((meta.get(i) or {}).get("title"), "title") or i
         ed = None
         try:
-            if rec.get("id") not in (None, i): raise ValueError("its record names another game")
+            if rec.get("id") not in (None, i): raise ValueError(T("studio.studio_backup.record_names_another_game"))
             ed = ps.portable_edits(u)
-        except ValueError as x: bad.append({"what": title[:120], "why": f"{x}, so the person's own edits in it were not used"})
+        except ValueError as x: bad.append({"what": title[:120], "why": T("studio.studio_backup.so_person_s_own_edits_were", reason=x)})
         out.append({"id": i, "title": title[:120], "meta": meta.get(i) or {}, "edits": ed, "art": cp.art_entry(z, i)})
     return out, bad
 
@@ -295,14 +296,14 @@ def _art_plan(ps, g: dict, u: dict, replace: bool, bad: list):
             return None, "marked" if (m or r) else None
         if cur is not None and not replace: return None, "kept"
         b = ps.thumb(data)
-        if not b: bad.append({"what": g["title"], "why": "its artwork is not a usable JPEG or PNG image, so it was not restored"}); return None, None
+        if not b: bad.append({"what": g["title"], "why": T("studio.studio_backup.artwork_not_usable_jpeg_png_image")}); return None, None
         if cur is not None and b == cur: return None, None
         u["art"] = rel; mark(); return item(b, "replace" if cur is not None else "add"), "replaced" if cur is not None else "added"
     if "art" in edited or ref_ok: return None, None
     if cur is not None: u["art"] = rel; return None, "added"   # an image already kept for this game: used first
     if data is None: return None, None
     b = ps.thumb(data)
-    if not b: bad.append({"what": g["title"], "why": "its artwork is not a usable JPEG or PNG image, so it was not restored"}); return None, None
+    if not b: bad.append({"what": g["title"], "why": T("studio.studio_backup.artwork_not_usable_jpeg_png_image")}); return None, None
     u["art"] = rel; return item(b, "add"), "added"
 
 FIELD_WORDS = {"title": "title", "version_label": "version", "description": "description", "year": "year", "publisher": "publisher", "art": "artwork"}
@@ -318,7 +319,7 @@ def _decide_personal(pp: list, replace: bool, note, bad: list, kept: list | None
     try:
         idx = json.loads(cur.decode("utf-8")); ents = idx["entries"]
         if not isinstance(ents, dict): raise ValueError
-    except (ValueError, KeyError, TypeError, UnicodeDecodeError): raise OSError(0, "the list of this computer's own games is damaged")
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError): raise OSError(0, T("studio.studio_backup.list_computer_s_own_games_damaged"))
     items, changed = [], False
     for g in pp:
         e = ents.get(g["id"])
@@ -358,15 +359,15 @@ def settings_plan(data: dict) -> tuple[dict, dict | None, list]:
         for sha, rec in gm.items():
             if sha in games: continue
             what = str((rec or {}).get("title") or sha)[:120] if isinstance(rec, dict) else str(sha)[:64]
-            if not isinstance(sha, str) or not SHA.match(sha): bad.append({"what": what, "why": "it does not name an exact game"}); continue
-            if not isinstance(rec, dict): bad.append({"what": what, "why": "the record is damaged"}); continue
-            if rec.get("rom_content_sha256") not in (None, sha): bad.append({"what": what, "why": "the record belongs to a different game file"}); continue
+            if not isinstance(sha, str) or not SHA.match(sha): bad.append({"what": what, "why": T("studio.studio_backup.does_not_name_exact_game")}); continue
+            if not isinstance(rec, dict): bad.append({"what": what, "why": T("studio.studio_backup.record_damaged")}); continue
+            if rec.get("rom_content_sha256") not in (None, sha): bad.append({"what": what, "why": T("studio.studio_backup.record_belongs_different_game_file")}); continue
             clean = pl.clean_record(rec)
-            if not clean: bad.append({"what": what, "why": "it holds no choices of its own (every setting uses the default)"}); continue
+            if not clean: bad.append({"what": what, "why": T("studio.studio_backup.holds_no_choices_own_every_setting")}); continue
             games[sha] = {"title": str(rec.get("title") or "")[:200], "version": str(rec.get("version") or "")[:200], "record": clean, "origin": origin}
         d = src.get("defaults")
         if defaults is None and isinstance(d, dict) and isinstance(d.get("rapid"), dict) and d.get("schema") in (None, "ccs-game-defaults/1"): defaults = pl.clean_defaults(d)
-        elif defaults is None and d is not None and not (isinstance(d, dict) and isinstance(d.get("rapid"), dict)): bad.append({"what": "Gameplay Defaults", "why": "they are damaged"})
+        elif defaults is None and d is not None and not (isinstance(d, dict) and isinstance(d.get("rapid"), dict)): bad.append({"what": T("studio.studio_backup.gameplay_defaults"), "why": T("studio.studio_backup.they_damaged")})
     return games, defaults, bad
 
 def _plan(data_path, path: str, info: dict, controllers: bool) -> tuple[list, list, dict, list, list, list]:
@@ -386,7 +387,7 @@ def _plan(data_path, path: str, info: dict, controllers: bool) -> tuple[list, li
         for x in app.get("progress") or []:   # a backup that names saved games it does not hold (a partial package): said, never guessed
             if not isinstance(x, dict) or not isinstance(x.get("sha"), str): continue
             for f in x.get("files") or []:
-                if isinstance(f, str) and f"progress/{x['sha']}/{f}" not in present: rejected.append({"sha": x["sha"], "title": titles.get(x["sha"], ""), "file": f, "status": "missing", "why": "the backup lists it but does not hold it"})
+                if isinstance(f, str) and f"progress/{x['sha']}/{f}" not in present: rejected.append({"sha": x["sha"], "title": titles.get(x["sha"], ""), "file": f, "status": "missing", "why": T("studio.studio_backup.backup_lists_but_does_not_hold")})
         custom = [n for n in info.get("custom") or [] if n != "custom/overrides.json"]
         if custom:
             import overrides as ov
@@ -463,9 +464,8 @@ def _decide(items: list, notes: dict, replace: bool, counts: dict, rejected: lis
         s2, _, h = state_check(final, sha) if final is not None else ("absent", "", {})
         good = s2 == "ok" and h.get("crc32") == j.get("slot_crc32") and h.get("created") == j.get("slot_created")
         if not good:
-            where = ("this backup does not hold a usable save there" if (sha, slot) not in by and final is None else "the slot here holds a different save (kept)" if it is not None and it.action == "keep"
-                     else "the slot will hold a different save" if s2 == "ok" else "that slot's save is not usable")
-            rejected.append({"sha": sha, "title": title, "file": "last-used.json", "status": "invalid", "why": f"it names {SLOT_NAMES[slot]}, but {where}"}); continue
+            where = ("no_save" if (sha, slot) not in by and final is None else "kept" if it is not None and it.action == "keep" else "will_differ" if s2 == "ok" else "unusable")
+            rejected.append({"sha": sha, "title": title, "file": "last-used.json", "status": "invalid", "why": T("studio.studio_backup.note_names_slot", where=where, slot=SLOT_NAMES[slot])}); continue
         lu = Item(os.path.join(saves, sha, "last-used.json"), nb, "progress", sha=sha, file="last-used.json", title=title)
         cur = _current(lu.target)
         if cur is None: lu.action = "add"; note("progress", "added"); todo.append(lu)
@@ -501,7 +501,7 @@ def preview(data_path, path: str, info: dict) -> dict:
             if s2 == "ok" and h.get("crc32") == j.get("slot_crc32") and h.get("created") == j.get("slot_created"):
                 k = res.setdefault("progress", {"new": 0, "same": 0, "different": 0}); cur = _current(os.path.join(data_path("saves"), sha, "last-used.json"))
                 k["new" if cur is None else "same" if cur == nb else "different"] += 1; continue
-            why = "it names " + SLOT_NAMES["slot%d.ccsstate" % j["slot"]] + ", but " + ("this backup does not hold a usable save there" if s2 != "ok" else "that slot holds a different save")
+            why = T("studio.studio_backup.note_names_slot", where="no_save" if s2 != "ok" else "differs", slot=SLOT_NAMES["slot%d.ccsstate" % j["slot"]])
         rejected.append({"sha": sha, "title": titles.get(sha, ""), "file": "last-used.json", "status": "invalid", "why": why})
     return {"counts": res, "rejected": rejected, "not_applicable": bad, "personal_not_used": pbad, "personal_kept": pk if pp else [], "pending": pending(data_path)}
 
@@ -512,27 +512,28 @@ def _txid(data_path) -> str:
     for _ in range(100):
         t = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4)
         if not os.path.exists(data_path(f"restore-{t}.journal.json")): return t
-    raise RestoreFailed("no free restore identity")
+    raise RestoreFailed(T("studio.studio_backup.no_free_restore_identity"))
 def _write_new(p: str, b: bytes):
     """write-once: a new file, never over an existing one (FileExistsError otherwise); flushed to the disk"""
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "xb") as f: f.write(b); f.flush(); os.fsync(f.fileno())
 def _verify(p: str, b: bytes, what: str):
-    if _read(p) != b: raise RestoreFailed(f"{what} did not read back correctly")
+    """what: staged (a staged file) or original (a kept original)"""
+    if _read(p) != b: raise RestoreFailed(T("studio.studio_backup.read_back_failed", what=what))
 def _move(src: str, dst: str): os.replace(src, dst)
 def _put_back(e: dict):
     """undo one applied change and check it: an added file is removed; a replaced file gets its preserved original back"""
     t = e["target"]
     if e["action"] == "add":
         if os.path.exists(t): os.remove(t)
-        if os.path.exists(t): raise RestoreFailed("the added file is still there")
+        if os.path.exists(t): raise RestoreFailed(T("studio.studio_backup.added_file_still_there"))
         return
     orig = _read(e["keep"])
-    if _sha(orig) != e["before"]: raise RestoreFailed("the kept original does not match")
+    if _sha(orig) != e["before"]: raise RestoreFailed(T("studio.studio_backup.kept_original_does_not_match"))
     tmp = t + f".putback-{e['tx']}"
     if os.path.exists(tmp): os.remove(tmp)
     _write_new(tmp, orig); _move(tmp, t)
-    if _sha(_read(t)) != e["before"]: raise RestoreFailed("the original did not read back correctly")
+    if _sha(_read(t)) != e["before"]: raise RestoreFailed(T("studio.studio_backup.original_did_not_read_back_correctly"))
 
 def _journal_path(data_path, tx) -> str: return data_path(f"restore-{tx}.journal.json")
 def _journal_write(data_path, tx, entries, state):
@@ -583,7 +584,7 @@ def player_state(data_root: str | None = None):
         if running: yield "open"; return
         try:
             os.makedirs(root, exist_ok=True)
-            hold = SS.hold_writer(SS.anchor(root, "This app's data folder"))
+            hold = SS.hold_writer(SS.anchor(root, "data_folder"))
         except SS.StoreError as e:
             yield "open" if e.code == "busy" else "unknown"; return
         except OSError:
@@ -591,9 +592,10 @@ def player_state(data_root: str | None = None):
         try: yield "closed"
         finally: hold.release()
 
-def _player_refusal(st: str, retry: str) -> str:
-    return (("A game is open, or this app's saved games are being changed right now" if st == "open" else "Classic Cart Studio could not check whether a game is open") + ", so saved games can't be "
-            + retry + " now. Close the game (or wait until the other change has finished), then " + ("restore again" if retry == "restored" else "choose Try Again" if retry == "put back" else "import again") + ".")
+def _player_refusal(st: str, action: str) -> str:
+    """why saved games cannot change now (st: open, or another state when it could not be checked), for a restore, a put-back or an import:
+    the whole refusal, with what stays unchanged"""
+    return T({"restore": "studio.studio_backup.busy_restore", "put_back": "studio.studio_backup.busy_put_back", "import": "studio.studio_backup.busy_import"}[action], state="open" if st == "open" else "other")
 
 def restore(data_path, path: str, info: dict, replace: bool = False, controllers: bool = False, player_open: bool = False, check_only: bool = False) -> dict:
     """One verified restore (module notes). Saved progress is written only when the game player says no game window is open, and its lock
@@ -604,14 +606,14 @@ def restore(data_path, path: str, info: dict, replace: bool = False, controllers
 def _restore(data_path, path, info, replace, controllers, player, check_only) -> dict:
     pend = pending(data_path)
     if pend: return {"ok": False, "nothing_changed": True, "pending": pend, "txid": pend[0],
-                     "error": "An earlier restore did not finish putting everything back, so this restore did not start. Choose Try Again to finish the earlier one first. Nothing was changed."}
+                     "error": T("studio.studio_backup.earlier_restore_did_not_finish_putting_2")}
     try: items, rejected, notes, bad, pp, pbad = _plan(data_path, path, info, controllers)
-    except (OSError, zipfile.BadZipFile, KeyError) as e: return {"ok": False, "nothing_changed": True, "error": f"The backup could not be read ({getattr(e, 'strerror', None) or e}). Nothing was changed."}
+    except (OSError, zipfile.BadZipFile, KeyError) as e: return {"ok": False, "nothing_changed": True, "error": T("studio.studio_backup.backup_could_not_read_nothing_changed", error=getattr(e, 'strerror', None) or e)}
     if player != "closed" and (any(it.label == "progress" for it in items) or notes):
-        return {"ok": False, "nothing_changed": True, "player": player, "error": _player_refusal(player, "restored") + " Nothing was changed."}
+        return {"ok": False, "nothing_changed": True, "player": player, "error": _player_refusal(player, "restore")}
     counts: dict = {}; titles = _titles(info.get("data") or {}); pkept: list = []
     try: todo = _decide(items, notes, replace, counts, rejected, titles, data_path("saves"), pp, pbad, pkept)
-    except OSError as e: return {"ok": False, "nothing_changed": True, "error": f"A current file could not be read ({e.strerror or e}), so nothing was restored. Nothing was changed."}
+    except OSError as e: return {"ok": False, "nothing_changed": True, "error": T("studio.studio_backup.current_file_could_not_read_so", error=e.strerror or e)}
     base = {"counts": counts, "rejected": rejected, "not_applicable": bad, "personal_not_used": pbad, "personal_kept": pkept}
     if check_only: return {"ok": True, "check": True, **base}
     return apply_items(data_path, todo, base, "restore")
@@ -626,10 +628,10 @@ def apply_items(data_path, todo: list, base: dict, what: str = "restore") -> dic
     # 1. stage: every new content written beside its target under this restore's own name, and read back (no current file is touched)
     try:
         for it in todo:
-            it.staged = it.target + f".restoring-{tx}"; _write_new(it.staged, it.data); _verify(it.staged, it.data, "a staged file")
+            it.staged = it.target + f".restoring-{tx}"; _write_new(it.staged, it.data); _verify(it.staged, it.data, "staged")
     except Exception as e:
         _cleanup_staged(todo)
-        return {"ok": False, "nothing_changed": True, "error": f"The {what} could not prepare its files ({getattr(e, 'strerror', None) or e}). Nothing was changed.", **base}
+        return {"ok": False, "nothing_changed": True, "error": T("studio.studio_backup.apply_prepare_failed", what=what, error=getattr(e, 'strerror', None) or e), **base}
     # 2. the journal, then each current file being replaced kept first (write-once, read back)
     entries = [{"tx": tx, "target": it.target, "action": it.action, "label": it.label, "before": _sha(it.cur) if it.cur is not None else None, "after": _sha(it.data),
                 "keep": os.path.join(os.path.dirname(it.target), folder, os.path.basename(it.target)) if it.action == "replace" else None, "applied": False} for it in todo]
@@ -638,14 +640,14 @@ def apply_items(data_path, todo: list, base: dict, what: str = "restore") -> dic
         for it, e in zip(todo, entries):
             if it.action != "replace": continue
             now = _read(it.target)
-            if now != it.cur: raise RestoreFailed(f"{os.path.basename(it.target)} changed while the {what} was being prepared")
-            _write_new(e["keep"], now); _verify(e["keep"], now, "a kept original")
+            if now != it.cur: raise RestoreFailed(T("studio.studio_backup.apply_changed_meanwhile", what=what, file=os.path.basename(it.target)))
+            _write_new(e["keep"], now); _verify(e["keep"], now, "original")
         _journal_write(data_path, tx, entries, "applying")
     except Exception as e:
         _cleanup_staged(todo)
         try: os.remove(_journal_path(data_path, tx))
         except OSError: pass
-        return {"ok": False, "nothing_changed": True, "error": f"The {what} could not keep the current files first ({getattr(e, 'strerror', None) or e}). Nothing was changed.", **base}
+        return {"ok": False, "nothing_changed": True, "error": T("studio.studio_backup.apply_keep_failed", what=what, error=getattr(e, 'strerror', None) or e), **base}
     # 3. apply: each staged file moved into place and checked
     try:
         for it, e in zip(todo, entries):
@@ -657,15 +659,15 @@ def apply_items(data_path, todo: list, base: dict, what: str = "restore") -> dic
             try: os.remove(_journal_path(data_path, tx))
             except OSError: pass
             return {"ok": False, "rolled_back": True, "nothing_changed": True, "txid": tx, "reason": reason, "replaced_folder": folder if any(e["keep"] for e in entries) else None,
-                    "error": f"The {what} stopped before it finished ({reason}). Everything it changed was put back and checked; nothing else was changed.", **base}
+                    "error": T("studio.studio_backup.apply_stopped_rolled_back", what=what, reason=reason), **base}
         try: _journal_write(data_path, tx, entries, "rollback incomplete")
         except Exception: pass
-        changed = [{"path": _rel(data_path, e["target"]), "what": f"added by the {what}" if e["action"] == "add" else f"replaced by the {what}",
+        changed = [{"path": _rel(data_path, e["target"]), "what": T("studio.studio_backup.added_by", what=what) if e["action"] == "add" else T("studio.studio_backup.replaced_by", what=what),
                     "original": _rel(data_path, e["keep"]) if e["keep"] else None, "error": e.get("error", "")} for e in left]
         return {"ok": False, "rolled_back": False, "partial": True, "txid": tx, "reason": reason, "replaced_folder": folder, "changed": changed, "journal": _rel(data_path, _journal_path(data_path, tx)),
-                "error": f"The {what} stopped before it finished ({reason}), and " + ("1 file" if len(changed) == 1 else f"{len(changed)} files") + " could not be put back. "
-                         + (("Its original is kept in the folder named \"" + folder + "\" beside it. " if len(changed) == 1 else "Their originals are kept in the folders named \"" + folder + "\" beside them. ") if any(c["original"] for c in changed) else "")
-                         + "Choose Try Again to finish putting " + ("it" if len(changed) == 1 else "them") + " back.", **base}
+                "error": T("studio.studio_backup.apply_stopped_partial_import" if what == "import" else "studio.studio_backup.apply_stopped_partial", reason=reason, count=str(len(changed))) + " "
+                         + (T("studio.studio_backup.originals_kept_in", count=str(len(changed)), folder=folder) + " " if any(c["original"] for c in changed) else "")
+                         + T("studio.studio_backup.try_again_to_finish", count=str(len(changed))), **base}
     try: os.remove(_journal_path(data_path, tx))
     except OSError: pass
     return {"ok": True, "txid": tx, "replaced_folder": folder if any(e["keep"] for e in entries) else None, **base}
@@ -688,15 +690,15 @@ def recover(data_path, tx: str, player_open: bool = False) -> dict:
     is) and put back, each checked; the journal is removed only when nothing is left. When the journal names saved progress, it runs only
     while the game player says no game window is open (its lock held throughout); otherwise nothing is touched (current files, kept
     originals, staged files and the journal stay exactly as they are) and the result says to close the game window."""
-    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{8}", tx or ""): return {"ok": False, "error": "That restore is not known."}
+    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{8}", tx or ""): return {"ok": False, "error": T("studio.studio_backup.restore_not_known")}
     with player_state(data_path()) as st:
         return _recover(data_path, tx, "open" if player_open else st)
 
 def _recover(data_path, tx, player) -> dict:
     j = _read_json(_journal_path(data_path, tx))
-    if not isinstance(j, dict) or not isinstance(j.get("entries"), list): return {"ok": False, "error": "That restore has nothing left to put back."}
+    if not isinstance(j, dict) or not isinstance(j.get("entries"), list): return {"ok": False, "error": T("studio.studio_backup.restore_has_nothing_left_put_back")}
     if player != "closed" and any(isinstance(e, dict) and _is_progress(data_path, e) for e in j["entries"]):
-        return {"ok": False, "blocked": True, "player": player, "txid": tx, "error": _player_refusal(player, "put back") + " Nothing was changed: the earlier restore's files and the originals it kept stay as they are."}
+        return {"ok": False, "blocked": True, "player": player, "txid": tx, "error": _player_refusal(player, "put_back")}
     entries = j["entries"]; left = []; changed_since = []; kept_since = []
     for e in reversed(entries):
         t = e.get("target")
@@ -716,9 +718,8 @@ def _recover(data_path, tx, player) -> dict:
     if left:
         _journal_write(data_path, tx, entries, "rollback incomplete")
         return {"ok": False, "partial": True, "txid": tx, "changed": [{"path": _rel(data_path, e["target"]), "original": _rel(data_path, e["keep"]) if e.get("keep") else None, "error": e.get("error", "")} for e in left],
-                "error": f"{len(left)} file{'' if len(left) == 1 else 's'} still could not be put back. Their originals stay in the \"replaced-{tx}\" folders beside them."}
+                "error": T("studio.studio_backup.still_not_put_back", count=str(len(left)), txid=tx)}
     try: os.remove(_journal_path(data_path, tx))
     except OSError: pass
     return {"ok": True, "txid": tx, "changed_since": changed_since, "kept_originals": kept_since,
-            "message": "Everything the restore changed was put back and checked." + (f" {len(changed_since)} file{'' if len(changed_since) == 1 else 's'} had changed since and {'was' if len(changed_since) == 1 else 'were'} left as {'it is' if len(changed_since) == 1 else 'they are'}: "
-                                                                                  + ", ".join(changed_since[:6]) + (f" (the originals stay in the \"replaced-{tx}\" folders beside them)" if kept_since else "") + "." if changed_since else "")}
+            "message": T("studio.studio_backup.put_back_checked") + (" " + T("studio.studio_backup.changed_since_kept" if kept_since else "studio.studio_backup.changed_since", count=str(len(changed_since)), files=", ".join(changed_since[:6]), txid=tx) if changed_since else "")}

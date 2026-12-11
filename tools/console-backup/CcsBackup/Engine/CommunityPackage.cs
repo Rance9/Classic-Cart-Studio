@@ -67,14 +67,14 @@ namespace CcsBackup.Engine
         }
 
         /// <summary>one name part, as Windows and the console can both hold it; null or why not</summary>
-        public static string PartProblem(string s)
+        public static global::CcsBackup.L10n.Why PartProblem(string s)
         {
-            if (s.Length == 0) return "an empty name part";
-            if (s == "." || s == "..") return "a \"" + s + "\" name part";
-            foreach (var ch in s) if (ch < ' ' || ch == '\u007f' || "<>:\"|?*\\".IndexOf(ch) >= 0) return "a character Windows cannot hold in a name";
-            if (s.EndsWith(".") || s.EndsWith(" ")) return "a name ending in a dot or a space";
+            if (s.Length == 0) return new global::CcsBackup.L10n.Why("workbench.community_package.empty_name_part");
+            if (s == "." || s == "..") return new global::CcsBackup.L10n.Why("workbench.community_package.name_part", "value", s);
+            foreach (var ch in s) if (ch < ' ' || ch == '\u007f' || "<>:\"|?*\\".IndexOf(ch) >= 0) return new global::CcsBackup.L10n.Why("workbench.community_package.character_windows_cannot_hold_in_a");
+            if (s.EndsWith(".") || s.EndsWith(" ")) return new global::CcsBackup.L10n.Why("workbench.community_package.name_ending_in_a_dot_or");
             var b = s.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
-            if (Devices.Contains(b)) return "a Windows device name (" + s + ")";
+            if (Devices.Contains(b)) return new global::CcsBackup.L10n.Why("workbench.community_package.windows_device_name", "value", s);
             return null;
         }
 
@@ -84,7 +84,7 @@ namespace CcsBackup.Engine
         {
             var inv = new HmodInventory();
             HmodInventory Bad(string why) { inv.Problem = why; return inv; }
-            var head = new byte[2]; if (gz.Read(head, 0, 2) != 2 || head[0] != 0x1f || head[1] != 0x8b) return Bad("it is not a Hakchi package (a .hmod is a gzip-compressed archive)");
+            var head = new byte[2]; if (gz.Read(head, 0, 2) != 2 || head[0] != 0x1f || head[1] != 0x8b) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_is_not_a_hakchi_package"));
             gz.Position = 0;
             var seen = new Dictionary<string, HmodMember>(StringComparer.OrdinalIgnoreCase);
             try
@@ -95,98 +95,98 @@ namespace CcsBackup.Engine
                     var hdr = new byte[512]; string longName = null, longLink = null; Dictionary<string, string> pax = null; int zeros = 0;
                     while (true)
                     {
-                        if (!Full(t, hdr)) return Bad("the archive ends in the middle of a member");
+                        if (!Full(t, hdr)) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_ends_in_the_middle_of"));
                         if (hdr.All(x => x == 0)) { if (++zeros == 2) break; continue; }
-                        if (zeros > 0) return Bad("the archive has an empty block in the middle");
+                        if (zeros > 0) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_has_an_empty_block_in"));
                         long sum = 0; for (int i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : hdr[i];
-                        if (Octal(hdr, 148, 8) != sum) return Bad("a member's header is damaged (its checksum differs)");
+                        if (Octal(hdr, 148, 8) != sum) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_header_is_damaged_its"));
                         char type = (char)hdr[156]; long size = Octal(hdr, 124, 12);
-                        if (size < 0) return Bad("a member's size cannot be read");
+                        if (size < 0) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_size_cannot_be_read"));
                         if (type == 'L' || type == 'K' || type == 'x' || type == 'g')
                         {
-                            if (size > 65536) return Bad("a member's extended header is too large");
-                            var data = Read(t, size); if (data == null) return Bad("the archive ends in an extended header");
+                            if (size > 65536) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_extended_header_is_too"));
+                            var data = Read(t, size); if (data == null) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_ends_in_an_extended_header"));
                             if (type == 'L') longName = Encoding.UTF8.GetString(data).TrimEnd('\0');
                             else if (type == 'K') longLink = Encoding.UTF8.GetString(data).TrimEnd('\0');
                             else
                             {
-                                var p = Pax(data); if (p == null) return Bad("an extended header cannot be read");
-                                if (type == 'g') { if (p.ContainsKey("path") || p.ContainsKey("linkpath") || p.ContainsKey("size")) return Bad("a global extended header changes names or sizes"); }
+                                var p = Pax(data); if (p == null) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.extended_header_cannot_be_read"));
+                                if (type == 'g') { if (p.ContainsKey("path") || p.ContainsKey("linkpath") || p.ContainsKey("size")) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.global_extended_header_changes_names_or")); }
                                 else pax = p;
                             }
                             continue;
                         }
                         var name = longName ?? (Cstr(hdr, 345, 155).Length > 0 && Cstr(hdr, 257, 6).StartsWith("ustar") ? Cstr(hdr, 345, 155) + "/" + Cstr(hdr, 0, 100) : Cstr(hdr, 0, 100));
                         var link = longLink ?? Cstr(hdr, 157, 100);
-                        if (pax != null) { if (pax.TryGetValue("path", out var pp)) name = pp; if (pax.TryGetValue("linkpath", out var pl)) link = pl; if (pax.TryGetValue("size", out var ps)) { if (!long.TryParse(ps, NumberStyles.None, CultureInfo.InvariantCulture, out size)) return Bad("an extended header's size cannot be read"); } }
+                        if (pax != null) { if (pax.TryGetValue("path", out var pp)) name = pp; if (pax.TryGetValue("linkpath", out var pl)) link = pl; if (pax.TryGetValue("size", out var ps)) { if (!long.TryParse(ps, NumberStyles.None, CultureInfo.InvariantCulture, out size)) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.extended_header_s_size_cannot_be")); } }
                         longName = longLink = null; pax = null;
                         string kind = type == '0' || type == '\0' || type == '7' ? "file" : type == '5' ? "dir" : type == '2' ? "link" : type == '1' ? "hardlink" : null;
-                        if (kind == null) return Bad("it holds a member that is not a file, folder or link (" + Show(name) + ")");
-                        if (kind != "file" && kind != "hardlink" && size != 0) return Bad("a folder or link carries data (" + Show(name) + ")");
+                        if (kind == null) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_holds_a_member_that_is", "name", Show(name)));
+                        if (kind != "file" && kind != "hardlink" && size != 0) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.folder_or_link_carries_data", "name", Show(name)));
                         // the name: "./" in front is hakchi's tar's own form; the archive's root folder itself is skipped
-                        if (Encoding.UTF8.GetByteCount(name) > MaxName * 4) return Bad("a member's name is too long");
+                        if (Encoding.UTF8.GetByteCount(name) > MaxName * 4) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_name_is_too_long"));
                         var n = name; while (n.StartsWith("./", StringComparison.Ordinal)) n = n.Substring(2);
                         if (kind == "dir") n = n.TrimEnd('/');
-                        if (n.Length == 0 || n == ".") { if (kind == "dir") { Skip(t, size); continue; } return Bad("a file without a name"); }
-                        if (n.StartsWith("/") || n.Contains("\\") || (n.Length > 1 && n[1] == ':')) return Bad("a member's name is an absolute path (" + Show(name) + ")");
+                        if (n.Length == 0 || n == ".") { if (kind == "dir") { Skip(t, size); continue; } return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.file_without_a_name")); }
+                        if (n.StartsWith("/") || n.Contains("\\") || (n.Length > 1 && n[1] == ':')) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_name_is_an_absolute", "name", Show(name)));
                         var parts = n.Split('/');
-                        if (parts.Length > MaxDepth) return Bad("a member is too deep in folders (" + Show(name) + ")");
-                        foreach (var part in parts) { var why = PartProblem(part); if (why != null) return Bad("a member's name has " + why + " (" + Show(name) + ")"); }
-                        if (Encoding.UTF8.GetByteCount(n) > MaxName) return Bad("a member's name is too long (" + Show(name) + ")");
-                        if (seen.TryGetValue(n, out var dup)) { if (dup.Type == "dir" && kind == "dir") { Skip(t, size); continue; } return Bad(dup.Path == n ? "a name appears twice (" + Show(n) + ")" : "two names differ only in upper and lower case (" + Show(dup.Path) + ", " + Show(n) + ")"); }
+                        if (parts.Length > MaxDepth) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_is_too_deep_in_folders", "name", Show(name)));
+                        foreach (var part in parts) { var why = PartProblem(part); if (why != null) return Bad(why.In("member_name", "name", Show(name))); }
+                        if (Encoding.UTF8.GetByteCount(n) > MaxName) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_s_name_is_too_long_2", "name", Show(name)));
+                        if (seen.TryGetValue(n, out var dup)) { if (dup.Type == "dir" && kind == "dir") { Skip(t, size); continue; } return Bad(dup.Path == n ? global::CcsBackup.L10n.Msg.T("workbench.community_package.name_appears_twice", "value", Show(n)) : global::CcsBackup.L10n.Msg.T("workbench.community_package.two_names_differ_only_in_upper", "path", Show(dup.Path), "value", Show(n))); }
                         // nothing is written through a link or a file: every folder on the way is a folder (or not named yet)
                         for (int i = 1; i < parts.Length; i++)
                         {
                             var up = string.Join("/", parts.Take(i));
-                            if (seen.TryGetValue(up, out var u) && u.Type != "dir") return Bad("a member is written through a link or a file (" + Show(n) + ")");
+                            if (seen.TryGetValue(up, out var u) && u.Type != "dir") return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.member_is_written_through_a_link", "value", Show(n)));
                         }
-                        if (Path.GetFileName(n).EndsWith(".hmod", StringComparison.OrdinalIgnoreCase)) return Bad("it carries another package inside it (" + Show(n) + ")");
+                        if (Path.GetFileName(n).EndsWith(".hmod", StringComparison.OrdinalIgnoreCase)) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_carries_another_package_inside_it", "value", Show(n)));
                         var ext = Path.GetExtension(n).ToLowerInvariant(); var file = Path.GetFileName(n).ToLowerInvariant();
-                        if (kind == "file" && (GameKinds.Contains(ext) || SystemNames.Contains(file))) return Bad("it carries a file of a kind that holds a game or a console's system file (" + Show(n) + ")");
+                        if (kind == "file" && (GameKinds.Contains(ext) || SystemNames.Contains(file))) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_carries_a_file_of_a", "value", Show(n)));
                         var m = new HmodMember { Path = n, Type = kind, Size = kind == "file" ? size : 0 };
                         if (kind == "link")
                         {
-                            if (link.Length == 0 || link.StartsWith("/") || link.Contains("\\") || link.Contains(":")) return Bad("a link points outside the package (" + Show(n) + " -> " + Show(link) + ")");
+                            if (link.Length == 0 || link.StartsWith("/") || link.Contains("\\") || link.Contains(":")) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.link_points_outside_the_package", "value", Show(n), "link", Show(link)));
                             var depth = parts.Length - 1;
-                            foreach (var lp in link.Split('/')) { if (lp == "..") { if (--depth < 0) return Bad("a link points outside the package (" + Show(n) + " -> " + Show(link) + ")"); } else if (lp != "." && lp.Length > 0) depth++; }
+                            foreach (var lp in link.Split('/')) { if (lp == "..") { if (--depth < 0) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.link_points_outside_the_package", "value", Show(n), "link", Show(link))); } else if (lp != "." && lp.Length > 0) depth++; }
                             m.Link = link;
                         }
                         if (kind == "hardlink")
                         {
                             var target = link; while (target.StartsWith("./", StringComparison.Ordinal)) target = target.Substring(2);
-                            if (!seen.TryGetValue(target, out var tm) || tm.Type != "file" || tm.Path != target) return Bad("a hard link names something that is not an earlier file of the package (" + Show(n) + ")");
+                            if (!seen.TryGetValue(target, out var tm) || tm.Type != "file" || tm.Path != target) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.hard_link_names_something_that_is", "value", Show(n)));
                             m.Link = target; m.Sha256 = tm.Sha256; m.Size = 0;
                         }
                         if (kind == "file")
                         {
-                            if (inv.UnpackedBytes + size > maxUnpacked) return Bad("it unpacks to more than the approved " + Compose.Units.Size(maxUnpacked));
+                            if (inv.UnpackedBytes + size > maxUnpacked) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_unpacks_to_more_than_the", "size", Compose.Units.Size(maxUnpacked)));
                             using (var h = SHA256.Create())
                             {
                                 var buf = new byte[1 << 16]; long left = size;
-                                while (left > 0) { int got = t.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (got <= 0) return Bad("the archive ends in the middle of a file"); h.TransformBlock(buf, 0, got, null, 0); left -= got; }
+                                while (left > 0) { int got = t.Read(buf, 0, (int)Math.Min(buf.Length, left)); if (got <= 0) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_ends_in_the_middle_of_a_file")); h.TransformBlock(buf, 0, got, null, 0); left -= got; }
                                 h.TransformFinalBlock(new byte[0], 0, 0); m.Sha256 = Hex.Of(h.Hash);
                             }
                             long pad = (512 - size % 512) % 512; Skip(t, pad);
                             inv.UnpackedBytes += size;
                         }
                         seen[n] = m; inv.Members.Add(m);
-                        if (inv.Members.Count > MaxMembers) return Bad("it has more than " + MaxMembers.ToString("N0", CultureInfo.InvariantCulture) + " members");
+                        if (inv.Members.Count > MaxMembers) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_has_more_than_members", "max_members", MaxMembers));
                     }
                 }
             }
-            catch (InvalidDataException) { return Bad("the archive is damaged (it cannot be decompressed)"); }
-            catch (TooLargeException) { return Bad("it unpacks to more than the approved size"); }
-            catch (IOException ex) { return Bad("it could not be read (" + ex.Message + ")"); }
+            catch (InvalidDataException) { return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_is_damaged_it_cannot_be")); }
+            catch (TooLargeException) { return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_unpacks_to_more_than_the_approved_size")); }
+            catch (IOException ex) { return Bad(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read", "error", ex.Message)); }
             // its own scripts, and what hakchi's uninstall would refuse to do
             foreach (var s in new[] { "install", "uninstall", "transfer" }) if (inv.Members.Any(m => m.Path == s && m.Type == "file")) inv.Scripts.Add(s);
-            if (inv.Members.Any(m => IsControl(m.Path) && m.Type != "file")) return Bad("a script or read-me name at the top is not a plain file");
+            if (inv.Members.Any(m => IsControl(m.Path) && m.Type != "file")) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.script_or_read_me_name_at"));
             // every installed file and link inside the places the record names
             if (record != null)
             {
                 foreach (var m in inv.Payload)
-                    if (!Covered(m.Path, record.PayloadPaths)) return Bad("it installs " + Show(m.Path) + ", outside the places its record says it writes");
+                    if (!Covered(m.Path, record.PayloadPaths)) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_installs_outside_the_places_its", "path", Show(m.Path)));
                 foreach (var m in inv.Members.Where(x => x.Type == "dir"))
-                    if (!Covered(m.Path, record.PayloadPaths) && !record.PayloadPaths.Any(p => p.StartsWith(m.Path + "/", StringComparison.Ordinal))) return Bad("it has the folder " + Show(m.Path) + ", outside the places its record says it writes");
+                    if (!Covered(m.Path, record.PayloadPaths) && !record.PayloadPaths.Any(p => p.StartsWith(m.Path + "/", StringComparison.Ordinal))) return Bad(global::CcsBackup.L10n.Msg.T("workbench.community_package.it_has_the_folder_outside_the", "path", Show(m.Path)));
             }
             return inv;
         }
@@ -233,7 +233,7 @@ namespace CcsBackup.Engine
             var b = new byte[size]; if (!Full(s, b)) return null;
             long pad = (512 - size % 512) % 512; Skip(s, pad); return b;
         }
-        static void Skip(Stream s, long n) { var buf = new byte[4096]; while (n > 0) { int k = s.Read(buf, 0, (int)Math.Min(buf.Length, n)); if (k <= 0) throw new IOException("the archive ends early"); n -= k; } }
+        static void Skip(Stream s, long n) { var buf = new byte[4096]; while (n > 0) { int k = s.Read(buf, 0, (int)Math.Min(buf.Length, n)); if (k <= 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.community_package.archive_ends_early")); n -= k; } }
         static long Octal(byte[] h, int at, int len)
         {
             if ((h[at] & 0x80) != 0) { long v = h[at] & 0x7f; for (int i = 1; i < len; i++) v = (v << 8) | h[at + i]; return v; }   // GNU base-256
@@ -267,7 +267,7 @@ namespace CcsBackup.Engine
 
     public static class CommunityAdmission
     {
-        public const string NoFileText = "Connect to download this mod, or choose the approved file already on your PC.";
+        public static string NoFileText => global::CcsBackup.L10n.Msg.T("workbench.community_package.connect_to_download_this_mod_or");
 
         /// <summary>the file must be exactly this variant's approved release file, and its archive must pass every check: the admitted
         /// package, or null and why not, in plain words</summary>
@@ -278,17 +278,17 @@ namespace CcsBackup.Engine
             {
                 using (var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    if (f.Length != v.Bytes) return (null, "The chosen file is not the approved " + rec.Name + " " + rec.Version + " file: it has " + f.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes, the approved file " + v.Bytes.ToString("N0", CultureInfo.InvariantCulture) + ". Nothing was installed.");
+                    if (f.Length != v.Bytes) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.chosen_file_is_not_the_approved", "name", rec.Name, "version", rec.Version, "count", f.Length, "bytes", v.Bytes));
                     string sha; using (var h = SHA256.Create()) sha = Hex.Of(h.ComputeHash(f));
-                    if (sha != v.Sha256) return (null, "The chosen file is not the approved " + rec.Name + " " + rec.Version + " file: its fingerprint (SHA-256) differs. A different file is never accepted in its place. Nothing was installed.");
+                    if (sha != v.Sha256) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.chosen_file_is_not_the_approved_file_its", "name", rec.Name, "version", rec.Version));
                     f.Position = 0;
                     var inv = CommunityArchive.Inspect(f, rec, v.UnpackedBytes);
-                    if (!inv.Ok) return (null, "The approved " + rec.Name + " file cannot be installed: " + inv.Problem + ". Nothing was installed.");
-                    if (inv.Scripts.Contains("uninstall") && CommunityArchive.NoUninstall(f)) return (null, "The approved " + rec.Name + " file says hakchi may never remove it, so Workbench does not install it. Nothing was installed.");
+                    if (!inv.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.approved_file_cannot_be_installed_nothing", "name", rec.Name, "problem", inv.Problem));
+                    if (inv.Scripts.Contains("uninstall") && CommunityArchive.NoUninstall(f)) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.approved_file_says_hakchi_may_never", "name", rec.Name));
                     return (new AdmittedPackage { Record = rec, Variant = v, File = Path.GetFullPath(file), Inventory = inv, WriteUtc = System.IO.File.GetLastWriteTimeUtc(file) }, null);
                 }
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return (null, "The chosen file could not be read (" + ex.Message + "). Nothing was installed."); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.chosen_file_could_not_be_read", "error", ex.Message)); }
         }
 
         /// <summary>the same file read again at the moment of writing: still exactly the admitted bytes</summary>
@@ -296,7 +296,7 @@ namespace CcsBackup.Engine
         {
             var (again, why) = Admit(p.Record, p.Variant, p.File);
             if (again == null) return why;
-            return again.Inventory.PayloadDigest() == p.Inventory.PayloadDigest() ? null : "The package file changed after the review.";
+            return again.Inventory.PayloadDigest() == p.Inventory.PayloadDigest() ? null : global::CcsBackup.L10n.Msg.T("workbench.community_package.package_file_changed_after_the_review");
         }
     }
 
@@ -305,8 +305,8 @@ namespace CcsBackup.Engine
     {
         public static string Check(byte[] b, CommunityShot s)
         {
-            if (b == null || b.LongLength != s.Bytes) return "the picture is not the approved one (its size differs)";
-            using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)) == s.Sha256 ? null : "the picture is not the approved one (its fingerprint differs)";
+            if (b == null || b.LongLength != s.Bytes) return global::CcsBackup.L10n.Msg.T("workbench.community_package.picture_is_not_the_approved_one");
+            using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)) == s.Sha256 ? null : global::CcsBackup.L10n.Msg.T("workbench.community_package.picture_is_not_the_approved_one_its_fingerprint");
         }
     }
 
@@ -322,19 +322,19 @@ namespace CcsBackup.Engine
             var rq = (HttpWebRequest)WebRequest.Create(url); rq.AllowAutoRedirect = true; rq.MaximumAutomaticRedirections = 5; rq.Timeout = 60000; rq.ReadWriteTimeout = 60000;
             rq.UserAgent = "CCS-Console-Workbench";
             var rs = (HttpWebResponse)rq.GetResponse();
-            if (rs.ResponseUri.Scheme != Uri.UriSchemeHttps) { rs.Close(); throw new IOException("the address was redirected away from https"); }
+            if (rs.ResponseUri.Scheme != Uri.UriSchemeHttps) { rs.Close(); throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.community_package.address_was_redirected_away_from_https")); }
             return rs.GetResponseStream();
         };
 
         public static (string file, string problem) Fetch(CommunityRecord rec, CommunityVariant v, string folder, Action<long, long> progress = null, Func<bool> cancelled = null)
         {
-            if (string.IsNullOrEmpty(folder) || !Path.IsPathRooted(folder) || !Directory.Exists(folder)) return (null, "Choose a folder on this PC for the downloaded file.");
+            if (string.IsNullOrEmpty(folder) || !Path.IsPathRooted(folder) || !Directory.Exists(folder)) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.choose_a_folder_on_this_pc"));
             var final = Path.Combine(folder, v.FileName); var part = final + ".part";
             if (File.Exists(final))
             {
                 var (have, _) = CommunityAdmission.Admit(rec, v, final);
                 if (have != null) return (final, null);   // the approved file is already there (an earlier download)
-                return (null, "A different file named " + v.FileName + " is already in that folder. Choose another folder, or move that file away.");
+                return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.different_file_named_is_already_in", "file_name", v.FileName));
             }
             try
             {
@@ -346,21 +346,21 @@ namespace CcsBackup.Engine
                     while ((k = src.Read(buf, 0, buf.Length)) > 0)
                     {
                         if (cancelled != null && cancelled()) throw new OperationCanceledException();
-                        n += k; if (n > v.Bytes) throw new IOException("the author's address sent more bytes than the approved file has");
+                        n += k; if (n > v.Bytes) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.community_package.author_s_address_sent_more_bytes"));
                         dst.Write(buf, 0, k); h.TransformBlock(buf, 0, k, null, 0); progress?.Invoke(n, v.Bytes);
                     }
                     h.TransformFinalBlock(new byte[0], 0, 0);
-                    if (n != v.Bytes || Hex.Of(h.Hash) != v.Sha256) throw new IOException(n != v.Bytes ? "the download has " + n.ToString("N0", CultureInfo.InvariantCulture) + " bytes, the approved file " + v.Bytes.ToString("N0", CultureInfo.InvariantCulture) : "the downloaded file's fingerprint (SHA-256) is not the approved one");
+                    if (n != v.Bytes || Hex.Of(h.Hash) != v.Sha256) throw new IOException(n != v.Bytes ? global::CcsBackup.L10n.Msg.T("workbench.community_package.download_has_bytes_the_approved_file", "bytes_2", n, "bytes", v.Bytes) : global::CcsBackup.L10n.Msg.T("workbench.community_package.downloaded_file_s_fingerprint_sha_256"));
                     dst.Flush(true);
                 }
                 File.Move(part, final);
                 return (final, null);
             }
-            catch (OperationCanceledException) { TryDelete(part); return (null, "The download was canceled. Nothing was kept."); }
+            catch (OperationCanceledException) { TryDelete(part); return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.download_was_canceled_nothing_was_kept")); }
             catch (Exception ex) when (ex is IOException || ex is WebException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is UriFormatException)
             {
                 TryDelete(part);
-                return (null, "The file at the author's address is not the approved " + rec.Name + " " + rec.Version + " file, or it could not be downloaded (" + ex.Message + "). The partial download was deleted and nothing was installed. A changed file is never accepted in place of the approved one.");
+                return (null, global::CcsBackup.L10n.Msg.T("workbench.community_package.file_at_the_author_s_address", "name", rec.Name, "version", rec.Version, "error", ex.Message));
             }
         }
         static void TryDelete(string f) { try { if (File.Exists(f)) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }

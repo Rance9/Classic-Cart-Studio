@@ -127,26 +127,26 @@ namespace CcsBackup.External
         public static StorageEstimate Estimate(IList<StorageRequest> reqs, string destination, bool secondCopy, int parityPercent, Func<bool> cancelled = null)
         {
             var e = new StorageEstimate();
-            if (reqs == null || reqs.Count == 0) throw new StorageRefusedException("Choose at least one USB drive, SD card, folder or drive image to back up.");
-            if (reqs.Count > ExternalFormat.MaxSources) throw new StorageRefusedException("One backup can hold at most " + ExternalFormat.MaxSources + " sources; make two backups.");
+            if (reqs == null || reqs.Count == 0) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.choose_at_least_one_usb_drive"));
+            if (reqs.Count > ExternalFormat.MaxSources) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.one_backup_can_hold_at_most", "max_sources", ExternalFormat.MaxSources.ToString()));
             foreach (var r in reqs)
             {
-                if (r.Mode != "files" && r.Mode != "image") throw new StorageRefusedException("Choose Files and Folders or Whole Drive Image for each source.");
+                if (r.Mode != "files" && r.Mode != "image") throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.choose_files_and_folders_or_whole"));
                 if (r.Mode == "image" && r.DiskNumber >= 0)
                 {
-                    if (!Gate.StorageRawReads) throw new StorageRefusedException(Gate.StorageRawText + " Back up its files and folders instead, or choose a drive image file made with another program.");
-                    if (reqs.Count(x => x.Mode == "image" && x.DiskNumber >= 0) > 1) throw new StorageRefusedException("One backup can copy one connected drive whole. Make a backup for each drive.");
+                    if (!Gate.StorageRawReads) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.back_up_its_files_and_folders", "storage_raw_text", Gate.StorageRawText));
+                    if (reqs.Count(x => x.Mode == "image" && x.DiskNumber >= 0) > 1) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.one_backup_can_copy_one_connected"));
                     var entry = DiskQueries.Disks().FirstOrDefault(d => d.Number == r.DiskNumber); var did = entry == null ? null : DiskQueries.Describe(entry);
-                    if (did == null) throw new StorageRefusedException("That drive is no longer connected. Connect it and choose it again.");
-                    if (did.Bytes <= 0) throw new StorageRefusedException("That drive reports no size: there may be no card in the reader.");
-                    if (r.Disk != null && r.Disk.Differs(did) != null) throw new StorageRefusedException("The drive connected now is not the one you chose (" + r.Disk.Differs(did) + " is different). Choose it again.");
-                    if (!WindowPolicy.Allows(did.Bus)) throw new StorageRefusedException("That drive is not a USB drive or SD card (Windows reports it as connected by " + did.BusText + "). Only USB drives and SD cards are copied whole.");
-                    if (did.Number == DiskQueries.SystemDisk()) throw new StorageRefusedException("That is the drive Windows runs from. It is never copied whole.");
+                    if (did == null) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.that_drive_is_no_longer_connected"));
+                    if (did.Bytes <= 0) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.that_drive_reports_no_size_there"));
+                    if (r.Disk != null && r.Disk.Differs(did) != null) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.drive_connected_now_is_not_the", "differs", r.Disk.Differs(did)));
+                    if (!WindowPolicy.Allows(did.Bus)) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.that_drive_is_not_a_usb", "bus_text", did.BusText));
+                    if (did.Number == DiskQueries.SystemDisk()) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.that_is_the_drive_windows_runs"));
                     if (destination != null)
                     {
                         var dd = DiskQueries.DisksOf(destination);
-                        if (dd == null) throw new StorageRefusedException("Which drive holds the backup location cannot be determined, so it cannot be shown to be a different drive from the one being copied.");
-                        if (dd.Contains(did.Number)) throw new StorageRefusedException("The backup location is on the drive being copied. A whole drive is never backed up onto itself: choose a backup location on another drive.");
+                        if (dd == null) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.which_drive_holds_the_backup_location"));
+                        if (dd.Contains(did.Number)) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_location_is_on_the_drive"));
                     }
                     r.Disk = did;
                     var sid = did.ToSource(); e.Sources.Add((r, sid, null)); e.ImageBytes += did.Bytes;
@@ -154,27 +154,27 @@ namespace CcsBackup.External
                 }
                 if (r.Mode == "image")
                 {
-                    if (string.IsNullOrEmpty(r.Path) || !File.Exists(r.Path)) throw new StorageRefusedException("The drive image file " + r.Path + " was not found.");
+                    if (string.IsNullOrEmpty(r.Path) || !File.Exists(r.Path)) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.drive_image_file_was_not_found", "path", r.Path));
                     var id = Devices.ForImage(r.Path); e.Sources.Add((r, id, null)); e.ImageBytes += id.TotalBytes;
                     if (destination != null && string.Equals(Path.GetDirectoryName(Path.GetFullPath(r.Path)).TrimEnd('\\'), Path.GetFullPath(destination).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && Path.GetFileName(r.Path).StartsWith("USB and SD Backup", StringComparison.OrdinalIgnoreCase))
-                        throw new StorageRefusedException("That file is a storage backup, not a drive image.");
+                        throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.that_file_is_a_storage_backup"));
                     continue;
                 }
-                if (string.IsNullOrEmpty(r.Path) || !Directory.Exists(r.Path)) throw new StorageRefusedException("The drive or folder " + r.Path + " was not found. Connect the drive and try again.");
+                if (string.IsNullOrEmpty(r.Path) || !Directory.Exists(r.Path)) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.drive_or_folder_was_not_found", "path", r.Path));
                 var plan = FileCapture.Scan(r.Path, r.Folders, r.IncludeSystemFolders, cancelled);
                 if (destination != null)
                 {
                     foreach (var f in plan.Folders)
                     {
                         var abs = Path.Combine(Path.GetFullPath(r.Path), f.TrimStart('/').Replace('/', '\\'));
-                        if (Inside(destination, abs)) throw new StorageRefusedException("The backup location is inside a folder being backed up. Choose a backup location outside it, preferably on another drive.");
+                        if (Inside(destination, abs)) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_location_is_inside_a_folder"));
                     }
                     if (plan.Identity.Kind == SourceKind.Volume && plan.Folders.Contains("/") && string.Equals(Root(destination), Root(r.Path), StringComparison.OrdinalIgnoreCase))
-                        throw new StorageRefusedException("The backup location is on the drive being backed up. A whole drive is never backed up onto itself: choose a backup location on another drive.");
+                        throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_location_is_on_the_drive_being_backed"));
                 }
                 e.Sources.Add((r, plan.Identity, plan)); e.DataBytes += plan.Bytes; e.Files += plan.Files; e.Folders += plan.FolderCount;
             }
-            if (e.Sources.Select(x => x.id.Key + "|" + x.req.Mode).Distinct().Count() != e.Sources.Count) throw new StorageRefusedException("The same source is chosen twice.");
+            if (e.Sources.Select(x => x.id.Key + "|" + x.req.Mode).Distinct().Count() != e.Sources.Count) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.same_source_is_chosen_twice"));
             long entries = e.Sources.Sum(x => x.plan?.Items.Count ?? 0);
             long payload = e.DataBytes + e.ImageBytes;
             long pieces = payload / ExternalFormat.ChunkSize + entries / 2000 + 16;
@@ -185,9 +185,7 @@ namespace CcsBackup.External
             e.TotalBytes = e.BackupBytes + e.ParityBytes + CaptureEngine.Reserve;
             if (destination != null) { try { Directory.CreateDirectory(destination); } catch (Exception) { } e.FreeBytes = Durable.FreeBytes(destination); }
             var used = e.Sources.Where(x => x.plan != null).ToList();
-            e.SizeNote = (used.Count > 0 ? "Files and folders copies only the files you chose (" + Units.Gb(e.DataBytes) + " now" + (used.Any(x => x.id.Kind == SourceKind.Volume && x.id.TotalBytes > 0) ? ", on " + string.Join(" and ", used.Where(x => x.id.Kind == SourceKind.Volume && x.id.TotalBytes > 0).Select(x => "a " + Units.Gb(x.id.TotalBytes) + " drive")) : "") + "). " : "")
-                + (e.ImageBytes > 0 ? "A whole drive image is always as large as the whole drive (" + Units.Gb(e.ImageBytes) + "), used or not, because it keeps every byte, free space included. " : "")
-                + "An additional copy needs the same space again, and recovery data the percentage you choose. A repair later writes a new file of the same size, so keep that much free where you would repair it.";
+            e.SizeNote = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.additional_copy_needs_the_same_space", "form", (used.Count > 0 ? "yes" + "_" + (used.Any(x => x.id.Kind == SourceKind.Volume && x.id.TotalBytes > 0) ? "yes" : "no") : "no") + "_" + (e.ImageBytes > 0 ? "yes" : "no"), "size", (used.Count > 0) ? (object)(Units.Gb(e.DataBytes)) : null, "list", (used.Count > 0) && (used.Any(x => x.id.Kind == SourceKind.Volume && x.id.TotalBytes > 0)) ? (object)(string.Join(" and ", used.Where(x => x.id.Kind == SourceKind.Volume && x.id.TotalBytes > 0).Select(x => "a " + Units.Gb(x.id.TotalBytes) + " drive"))) : null, "size_2", (e.ImageBytes > 0) ? (object)(Units.Gb(e.ImageBytes)) : null);
             return e;
         }
 
@@ -206,41 +204,41 @@ namespace CcsBackup.External
             bool second = opt.SecondCopy ?? !string.IsNullOrEmpty(s.ArchiveFolder);
             var secondDir = second ? SecondFolder(s) : null;   // null when no additional-copy location is set
             StorageEstimate est;
-            opt.Say("scan", "Listing the files to back up...");
+            opt.Say("scan", global::CcsBackup.L10n.Msg.T("workbench.storage_backup.listing_the_files_to_back_up"));
             try
             {
-                try { Directory.CreateDirectory(dest); } catch (Exception ex) { throw new StorageRefusedException("The backup location could not be created (" + ex.Message + "). Choose another location."); }
+                try { Directory.CreateDirectory(dest); } catch (Exception ex) { throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_location_could_not_be_created", "error", ex.Message)); }
                 est = Estimate(reqs, dest, secondDir != null, opt.ParityPercent, opt.Cancelled);
-                if (!est.Fits) throw new StorageRefusedException("There is not enough free space in the backup location: about " + Units.Gb(est.TotalBytes) + " is needed and " + Units.Gb(est.FreeBytes) + " is free. Nothing was copied.");
+                if (!est.Fits) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.there_is_not_enough_free_space", "size", Units.Gb(est.TotalBytes), "size_2", Units.Gb(est.FreeBytes)));
                 if (secondDir != null)
                 {
-                    try { Directory.CreateDirectory(secondDir); } catch (Exception ex) { throw new StorageRefusedException("The additional-copy location could not be created (" + ex.Message + "). Choose another, or turn the additional copy off."); }
+                    try { Directory.CreateDirectory(secondDir); } catch (Exception ex) { throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.additional_copy_location_could_not_be", "error", ex.Message)); }
                     foreach (var x in est.Sources.Where(x => x.req.Mode == "image" && x.req.DiskNumber >= 0))
                     {
                         var dd = DiskQueries.DisksOf(secondDir);
-                        if (dd == null || dd.Contains(x.req.DiskNumber)) throw new StorageRefusedException(dd == null ? "Which drive holds the additional-copy location cannot be determined, so it cannot be shown to be a different drive from the one being copied. Turn the additional copy off, or choose another location." : "The additional-copy location is on the drive being copied. Choose another location, or turn the additional copy off.");
+                        if (dd == null || dd.Contains(x.req.DiskNumber)) throw new StorageRefusedException(dd == null ? global::CcsBackup.L10n.Msg.T("workbench.storage_backup.which_drive_holds_the_additional_copy") : global::CcsBackup.L10n.Msg.T("workbench.storage_backup.additional_copy_location_is_on_the"));
                     }
                     long f2 = Durable.FreeBytes(secondDir); bool sameVol = Durable.VolumeId(secondDir) == Durable.VolumeId(dest);
                     long need2 = sameVol ? est.TotalBytes + est.CopyBytes : est.CopyBytes + CaptureEngine.Reserve;
-                    if (f2 >= 0 && f2 < need2) throw new StorageRefusedException("There is not enough free space for the additional copy: about " + Units.Gb(need2) + " is needed and " + Units.Gb(f2) + " is free. Nothing was copied.");
+                    if (f2 >= 0 && f2 < need2) throw new StorageRefusedException(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.there_is_not_enough_free_space_for_the", "size", Units.Gb(need2), "size_2", Units.Gb(f2)));
                 }
             }
             catch (StorageRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return o; }
-            catch (OperationCanceledException) { o.State = "canceled"; o.Problem = "Canceled before anything was copied."; return o; }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception) { o.State = "refused"; o.Problem = "The source could not be read: " + ex.Message + " Nothing was copied."; return o; }
+            catch (OperationCanceledException) { o.State = "canceled"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.canceled_before_anything_was_copied"); return o; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.source_could_not_be_read_nothing", "error", ex.Message); return o; }
             // a connected drive copied whole: Windows' permission asked for once, the drive checked again and its volumes locked by the
             // administrator step, all before anything is written here
             RawDiskSession raw = null;
             var whole = est.Sources.FirstOrDefault(x => x.req.Mode == "image" && x.req.DiskNumber >= 0);
             if (whole.req != null)
             {
-                opt.Say("elevate", "Asking Windows for administrator permission to read the drive whole...");
-                var protect = new List<ProtectedPath> { new ProtectedPath(dest, "your backup location"), new ProtectedPath(s.RecordsFolder, "Workbench's records") };
-                if (secondDir != null) protect.Add(new ProtectedPath(secondDir, "your additional-copy location"));
+                opt.Say("elevate", global::CcsBackup.L10n.Msg.T("workbench.storage_backup.asking_windows_for_administrator_permission_to"));
+                var protect = new List<ProtectedPath> { new ProtectedPath(dest, global::CcsBackup.L10n.Msg.T("workbench.storage_backup.your_backup_location")), new ProtectedPath(s.RecordsFolder, global::CcsBackup.L10n.Msg.T("workbench.storage_backup.workbench_s_records")) };
+                if (secondDir != null) protect.Add(new ProtectedPath(secondDir, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.your_additional_copy_location")));
                 raw = RawDiskClient.OpenRead(whole.req.Disk, ExternalFormat.RegionSizeFor(whole.req.Disk.Bytes), protect, opt.Cancelled);
                 if (raw.Refusal != null)
                 {
-                    o.State = raw.Canceled ? "canceled" : "refused"; o.Problem = raw.Refusal + " Nothing was copied."; o.ElevationDeclined = raw.Declined;
+                    o.State = raw.Canceled ? "canceled" : "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.nothing_was_copied", "refusal", raw.Refusal); o.ElevationDeclined = raw.Declined;
                     raw.Dispose(); return o;
                 }
             }
@@ -258,7 +256,7 @@ namespace CcsBackup.External
             var finalPath = o.PartialPath.Substring(0, o.PartialPath.Length - ".partial".Length);
             Record rec;
             try { rec = Record.Start(s.RecordsFolder, o.Id, "storage", new JObj { { "entry", opt.Entry }, { "purpose", opt.Purpose }, { "label", label }, { "sources", est.Sources.Select(x => (object)new JObj { { "display", x.id.Display }, { "key", x.id.Key }, { "mode", x.req.Mode } }).ToList() }, { "primary", new JObj { { "partial", o.PartialPath }, { "final", finalPath } } } }); }
-            catch (Exception ex) { o.State = "refused"; o.Problem = "The backup location cannot be written (" + ex.Message + "). Choose another location. Nothing was copied."; return o; }
+            catch (Exception ex) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_location_cannot_be_written_choose", "error", ex.Message); return o; }
             o.RecordFile = rec.File; rec.State("reading"); opt.At("record-started");
             var counters = new FileCapture.Counters { Total = est.DataBytes + est.ImageBytes };
             StorageWriter w = null;
@@ -288,7 +286,7 @@ namespace CcsBackup.External
                             sr.Selected = RecordSelected ? plan.Folders.ToList() : null;
                             clean = FileCapture.Write(w, src, plan, opt, c);
                             var after = Devices.ForFolder(r.Path);
-                            if (after.Key != id.Key) { clean = false; c.Problems.Add("the drive's identity changed while it was read (it was disconnected, replaced or reformatted)"); }
+                            if (after.Key != id.Key) { clean = false; c.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.drive_s_identity_changed_while_it")); }
                             sr.Summary.Set("files", plan.Files); sr.Summary.Set("folders", plan.FolderCount); sr.Summary.Set("links", plan.Links); sr.Summary.Set("bytes", plan.Bytes);
                         }
                         else if (r.DiskNumber >= 0) clean = ImageCapture.WriteDisk(w, src, raw, opt, c, sr.Summary);
@@ -305,10 +303,10 @@ namespace CcsBackup.External
                 }
                 opt.At("partial-closed");
                 rec.State("checking");
-                opt.Say("verify", "Checking the backup file...");
-                var v = StorageVerifier.Verify(o.PartialPath, w.Expected, opt.Cancelled, (d, t) => opt.Say("verify", "Checking the backup file...", d, t));
+                opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file"));
+                var v = StorageVerifier.Verify(o.PartialPath, w.Expected, opt.Cancelled, (d, t) => opt.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file"), d, t));
                 o.Verification = v;
-                if (!v.Ok) { rec.Set("problem", v.Problems[0]); rec.State("damaged"); o.State = "failed"; o.Problem = "The backup file did not pass its check, so it was not kept as a backup: " + v.Problems[0]; return o; }
+                if (!v.Ok) { rec.Set("problem", v.Problems[0]); rec.State("damaged"); o.State = "failed"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_file_did_not_pass_its", "problems", v.Problems[0]); return o; }
                 o.Sha256 = v.ArchiveSha256; o.Bytes = v.Bytes;
                 rec.Set("primary", new JObj { { "partial", o.PartialPath }, { "final", finalPath }, { "sha256", v.ArchiveSha256 }, { "bytes", v.Bytes } }).Set("scope_complete", o.ScopeComplete); rec.State("checked"); opt.At("checked");
                 Durable.Publish(o.PartialPath, finalPath); o.PrimaryPath = finalPath; o.PartialPath = null;
@@ -316,15 +314,15 @@ namespace CcsBackup.External
                 rec.Set("primary", new JObj { { "final", finalPath }, { "sha256", v.ArchiveSha256 }, { "bytes", v.Bytes }, { "mtime_utc", fi.LastWriteTimeUtc.ToString("o", CultureInfo.InvariantCulture) }, { "verified_utc", Record.Now() } });
                 rec.State("published"); opt.At("published");
             }
-            catch (OperationCanceledException) { rec.State("canceled"); o.State = "canceled"; o.Problem = "Canceled. The unfinished file is not a backup and is never used."; TryDelete(o.PartialPath); return o; }
+            catch (OperationCanceledException) { rec.State("canceled"); o.State = "canceled"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.canceled_the_unfinished_file_is_not"); TryDelete(o.PartialPath); return o; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception || ex is StorageRefusedException)
-            { rec.Set("problem", ex.Message); rec.State("stopped"); o.State = "failed"; o.Problem = "The backup stopped: " + ex.Message + " The unfinished file is not a backup and is never used."; TryDelete(o.PartialPath); return o; }
+            { rec.Set("problem", ex.Message); rec.State("stopped"); o.State = "failed"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.storage_backup.backup_stopped_the_unfinished_file_is", "error", ex.Message); TryDelete(o.PartialPath); return o; }
             // the additional copy
             o.State = "complete-one-copy";
             if (secondDir != null)
             {
                 rec.State("copying");
-                var r2 = Repair.SecondCopy.Make(o.PrimaryPath, secondDir, new Repair.RepairOptions { Cancelled = opt.Cancelled, SaveReport = false, Progress = p => opt.Say("copy", "Making the additional copy...", p.Done, p.Total) });
+                var r2 = Repair.SecondCopy.Make(o.PrimaryPath, secondDir, new Repair.RepairOptions { Cancelled = opt.Cancelled, SaveReport = false, Progress = p => opt.Say("copy", global::CcsBackup.L10n.Msg.T("workbench.storage_backup.making_the_additional_copy"), p.Done, p.Total) });
                 if (r2.Outcome == "copied") { o.ArchivePath = r2.OutputPath; o.SameDrive = r2.SameDrive; o.SameDisk = r2.SameDrive == "same"; rec.Set("archive", new JObj { { "final", r2.OutputPath }, { "same_disk", o.SameDisk }, { "verified_utc", Record.Now() } }); o.State = "complete"; }
                 else { o.CopyProblem = r2.Text; rec.Set("archive", new JObj { { "problem", r2.Text } }); }
             }
@@ -347,26 +345,21 @@ namespace CcsBackup.External
             if (src.Count == 1)
             {
                 var x = src[0];
-                return x.Label + " was read on " + Day(x.StartedUtc) + " from " + W(x.StartedUtc) + " to " + W(x.FinishedUtc) + ". " + (x.Mode == "image" && x.Identity?.Kind == SourceKind.Disk
-                    ? (x.Complete ? "Its volumes were locked while it was read, so no other program could write to it meanwhile." : "Another program had it open, so its volumes could not all be locked while it was read: a program could have written to it meanwhile.")
-                    : x.Mode == "image"
-                    ? "No other program could write to the drive image file while it was read."
-                    : "Each file was checked for changes before and after it was copied; files are copied one after another, so files that other programs changed during that time are named.");
+                return global::CcsBackup.L10n.Msg.T("workbench.storage_backup.was_read_on_from_to_each", "form", (x.Mode == "image" && x.Identity?.Kind == SourceKind.Disk ? "yes" + "_" + (x.Complete ? "yes" : "no") : "no" + "_" + (x.Mode == "image" ? "yes" : "no")), "label", x.Label, "day", Day(x.StartedUtc), "w", W(x.StartedUtc), "w_2", W(x.FinishedUtc));
             }
-            return "The " + src.Count + " sources were read one after another, not at one moment: " + string.Join("; ", src.Select(x => x.Label + " from " + W(x.StartedUtc) + " to " + W(x.FinishedUtc))) + " on " + Day(src[0].StartedUtc)
-                + ". Together they are not one snapshot taken at a single moment: a change on one source after it was read is not in this backup.";
+            return global::CcsBackup.L10n.Msg.T("workbench.storage_backup.sources_were_read_one_after_another", "src_count", src.Count.ToString(), "list", string.Join("; ", src.Select(x => x.Label + " from " + W(x.StartedUtc) + " to " + W(x.FinishedUtc))), "day", Day(src[0].StartedUtc));
         }
 
         static JObj Manifest(StorageOutcome o, StorageOptions opt, DateTime startedUtc, StorageWriter w, List<MapListing> maps)
         {
             var content = w.Entries.Where(e => !ExternalFormat.IsMap(e.Name)).Select(e => e.Name).ToList();
             string namesSha; using (var h = SHA256.Create()) namesSha = Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", content))));
-            var notIncluded = new List<object> { "A console's built-in storage: that is a console backup, a separate file made with Back Up Console." };
+            var notIncluded = new List<object> { global::CcsBackup.L10n.Msg.T("workbench.storage_backup.console_s_built_in_storage_that") };
             foreach (var x in o.Sources)
             {
                 foreach (var om in x.Omitted) notIncluded.Add(x.Label + ": " + om.path + " (" + om.why + ")");
-                if (x.Unreadable > 0) notIncluded.Add(x.Label + ": " + Words.Count(x.Unreadable, "file") + " could not be read");
-                if (x.Changed > 0) notIncluded.Add(x.Label + ": " + Words.Count(x.Changed, "file") + " changed while " + (x.Changed == 1 ? "it was" : "they were") + " copied, so " + (x.Changed == 1 ? "its copy is" : "their copies are") + " not offered as good copies");
+                if (x.Unreadable > 0) notIncluded.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.files_could_not_be_read", "label", x.Label, "count", x.Unreadable));
+                if (x.Changed > 0) notIncluded.Add(global::CcsBackup.L10n.Msg.T("workbench.storage_backup.files_changed_while_they_were_copied", "label", x.Label, "count", x.Changed));
             }
             return new JObj
             {
@@ -377,7 +370,7 @@ namespace CcsBackup.External
                 { "scope", new JObj
                     {
                         { "complete", o.ScopeComplete },
-                        { "text", o.ScopeComplete ? "Everything selected was copied, and every file was unchanged while it was copied." : "Not everything selected was copied as it was: see what is not included. The files that were copied unchanged can still be used." },
+                        { "text", o.ScopeComplete ? global::CcsBackup.L10n.Msg.T("workbench.storage_backup.everything_selected_was_copied_and_every") : global::CcsBackup.L10n.Msg.T("workbench.storage_backup.not_everything_selected_was_copied_as") },
                         { "consistency", o.ConsistencyText }, { "not_included", notIncluded },
                     } },
                 { "sources", o.Sources.Select(x => (object)new JObj
@@ -389,10 +382,10 @@ namespace CcsBackup.External
                         { "problems", x.Problems.Take(500).Cast<object>().ToList() }, { "problem_count", (long)x.Problems.Count },
                         { "summary", x.Summary },
                         { "metadata", x.Mode == "files"
-                            ? new JObj { { "kept", new List<object> { "file contents and sizes", "the folder tree, empty folders included", "creation, last-write and last-access times as Windows reports them (FAT keeps 2-second and date-only steps)", "read-only, hidden, system and archive attributes" } },
-                                         { "not_kept", new List<object> { "permissions and owners (Windows security settings)", "alternate data streams", "extended attributes (their size is recorded)", "short 8.3 names", "links: listed, not followed or copied" } } }
-                            : new JObj { { "kept", new List<object> { "every byte of the drive: its partition table, file systems and free space" } },
-                                         { "not_kept", new List<object> { "nothing on the drive is left out; listing its files needs a FAT or ext file system" } } } },
+                            ? new JObj { { "kept", new List<object> { global::CcsBackup.L10n.Msg.T("workbench.storage_backup.file_contents_and_sizes"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.folder_tree_empty_folders_included"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.creation_last_write_and_last_access"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.read_only_hidden_system_and_archive") } },
+                                         { "not_kept", new List<object> { global::CcsBackup.L10n.Msg.T("workbench.storage_backup.permissions_and_owners_windows_security_settings"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.alternate_data_streams"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.extended_attributes_their_size_is_recorded"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.short_8_3_names"), global::CcsBackup.L10n.Msg.T("workbench.storage_backup.links_listed_not_followed_or_copied") } } }
+                            : new JObj { { "kept", new List<object> { global::CcsBackup.L10n.Msg.T("workbench.storage_backup.every_byte_of_the_drive_its") } },
+                                         { "not_kept", new List<object> { global::CcsBackup.L10n.Msg.T("workbench.storage_backup.nothing_on_the_drive_is_left") } } } },
                     }).ToList() },
                 { "maps", maps.Select(m => (object)StorageWriter.ListingJson(m)).ToList() },
                 { "members", (long)content.Count }, { "member_names_sha256", namesSha },

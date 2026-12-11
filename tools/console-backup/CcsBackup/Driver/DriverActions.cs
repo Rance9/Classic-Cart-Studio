@@ -19,7 +19,7 @@ namespace CcsBackup.Driver
 {
     public sealed class DriverActionUnavailableException : Exception
     {
-        public const string Text = Gate.DriverText;
+        public static string Text => Gate.DriverText;
         public DriverActionUnavailableException(string what) : base(Text + " (" + what + ")") { }
     }
 
@@ -98,9 +98,9 @@ namespace CcsBackup.Driver
         public List<string> Problems()
         {
             var p = new List<string>();
-            if (!UsbId.IsPublishedName(PublishedName)) p.Add("the package to remove is not one published package name (oemNN.inf): " + (PublishedName ?? "(none)"));
-            if (string.IsNullOrEmpty(InfSha256) || string.IsNullOrEmpty(CatalogSha256)) p.Add("the package's recorded content (INF and catalog SHA-256) is missing");
-            foreach (var c in Certificates) if (!UsbId.IsThumbprint(UsbId.NormThumbprint(c.Thumbprint))) p.Add("a certificate is not named by an exact thumbprint: " + (c.Thumbprint ?? "(none)"));
+            if (!UsbId.IsPublishedName(PublishedName)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.package_to_remove_is_not_one", "published_name", PublishedName ?? "(none)"));
+            if (string.IsNullOrEmpty(InfSha256) || string.IsNullOrEmpty(CatalogSha256)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.package_s_recorded_content_inf_and"));
+            foreach (var c in Certificates) if (!UsbId.IsThumbprint(UsbId.NormThumbprint(c.Thumbprint))) p.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.certificate_is_not_named_by_an", "thumbprint", c.Thumbprint ?? "(none)"));
             return p;
         }
         public JObj ToJson() => new JObj { { "operation_id", OperationId }, { "published_name", PublishedName }, { "original_name", OriginalName ?? "" }, { "inf_sha256", InfSha256 ?? "" },
@@ -133,17 +133,17 @@ namespace CcsBackup.Driver
         public bool Available => Gate.DriverChanges;
         public ActionReport Install(DriverSetupPlan plan, ElevationState elevation)
         {
-            if (!Gate.DriverChanges) throw new DriverActionUnavailableException("set up the USB driver");
+            if (!Gate.DriverChanges) throw new DriverActionUnavailableException(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.set_up_the_usb_driver"));
             return new DriverActionAdapter(RunasLauncher.Open(Self())).Install(plan, elevation);
         }
         public ActionReport Remove(RemovalPlan plan, ElevationState elevation)
         {
-            if (!Gate.DriverChanges) throw new DriverActionUnavailableException("remove the USB driver");
+            if (!Gate.DriverChanges) throw new DriverActionUnavailableException(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.remove_the_usb_driver"));
             return new DriverActionAdapter(RunasLauncher.Open(Self())).Remove(plan, elevation);
         }
         public ActionReport CleanUp(CleanupPlan plan, ElevationState elevation)
         {
-            if (!Gate.DriverChanges) throw new DriverActionUnavailableException("remove the USB driver's certificate");
+            if (!Gate.DriverChanges) throw new DriverActionUnavailableException(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.remove_the_usb_driver_s_certificate"));
             return new DriverActionAdapter(RunasLauncher.Open(Self())).CleanUp(plan, elevation);
         }
         /// <summary>this program's own file: the single-file standalone (its native host) or Classic Cart Studio for Windows; never a copy</summary>
@@ -151,7 +151,7 @@ namespace CcsBackup.Driver
     }
 
     /// <summary>the person refused Windows' administrator prompt, or could not give an administrator's name and password</summary>
-    public sealed class ElevationCanceledException : Exception { public ElevationCanceledException() : base("Windows did not give administrator permission (the prompt was refused).") { } }
+    public sealed class ElevationCanceledException : Exception { public ElevationCanceledException() : base(global::CcsBackup.L10n.Msg.T("workbench.driver_actions.windows_did_not_give_administrator_permission")) { } }
 
     /// <summary>starts this same program once with administrator permission and the given arguments, waits, and returns its exit code;
     /// ElevationCanceledException when the permission prompt was refused</summary>
@@ -170,13 +170,13 @@ namespace CcsBackup.Driver
         public ActionReport Install(DriverSetupPlan plan, ElevationState elevation)
         {
             if (plan == null || !plan.IsCcs || !Hex.IsHex(plan.OperationId, 32))
-                return new ActionReport { Reported = Reported.Failed, Detail = "only Workbench's own driver package, with its record begun, can be set up" };
+                return new ActionReport { Reported = Reported.Failed, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.only_workbench_s_own_driver_package") };
             return Launch(DriverActionRequest.ForSetup(plan));
         }
 
         public ActionReport Remove(RemovalPlan plan, ElevationState elevation)
         {
-            var problems = plan?.Problems() ?? new List<string> { "no removal plan" };
+            var problems = plan?.Problems() ?? new List<string> { global::CcsBackup.L10n.Msg.T("workbench.driver_actions.no_removal_plan") };
             if (problems.Count > 0) throw new ArgumentException(string.Join("; ", problems));
             if (!Hex.IsHex(plan.OperationId, 32)) throw new ArgumentException("the removal plan names no operation");
             return Launch(DriverActionRequest.ForRemoval(plan));
@@ -184,7 +184,7 @@ namespace CcsBackup.Driver
 
         public ActionReport CleanUp(CleanupPlan plan, ElevationState elevation)
         {
-            var problems = plan?.Problems() ?? new List<string> { "no cleanup plan" };
+            var problems = plan?.Problems() ?? new List<string> { global::CcsBackup.L10n.Msg.T("workbench.driver_actions.no_cleanup_plan") };
             if (problems.Count > 0) throw new ArgumentException(string.Join("; ", problems));
             return Launch(DriverActionRequest.ForCleanup(plan));
         }
@@ -194,7 +194,7 @@ namespace CcsBackup.Driver
             int code; Runs++;
             try { code = runner.Run(DriverActionHost.Flag + " " + r.Encode()); }
             catch (ElevationCanceledException ex) { return new ActionReport { Reported = Reported.ElevationRefused, ExitCode = DriverExit.Canceled, Detail = ex.Message }; }
-            catch (Win32Exception ex) { return new ActionReport { Reported = Reported.Failed, ExitCode = ex.NativeErrorCode, Detail = "Workbench could not start its administrator step: " + ex.Message }; }
+            catch (Win32Exception ex) { return new ActionReport { Reported = Reported.Failed, ExitCode = ex.NativeErrorCode, Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.workbench_could_not_start_its_administrator", "error", ex.Message) }; }
             return DriverExit.Report(code);
         }
     }
@@ -225,8 +225,8 @@ namespace CcsBackup.Driver
             Installs++; BeforeInstall?.Invoke();
             switch (InstallMode)
             {
-                case InstallBehavior.ElevationRefused: return new ActionReport { Reported = Reported.ElevationRefused, ExitCode = 1223, Detail = "The operation was canceled by the user." };
-                case InstallBehavior.Canceled: return new ActionReport { Reported = Reported.Canceled, ExitCode = -12, Detail = "operation canceled by the user (WDI_ERROR_USER_CANCEL)" };
+                case InstallBehavior.ElevationRefused: return new ActionReport { Reported = Reported.ElevationRefused, ExitCode = 1223, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.operation_was_canceled_by_the_user") };
+                case InstallBehavior.Canceled: return new ActionReport { Reported = Reported.Canceled, ExitCode = -12, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.operation_canceled_by_the_user_wdi") };
                 case InstallBehavior.Fails: return new ActionReport { Reported = Reported.Failed, ExitCode = -5, Detail = "WDI_ERROR_NOT_FOUND" };
                 case InstallBehavior.ReportsSuccessNothingChanged: return new ActionReport { Reported = Reported.Success, ExitCode = 0 };
             }
@@ -249,9 +249,9 @@ namespace CcsBackup.Driver
             var problems = plan.Problems(); if (problems.Count > 0) throw new ArgumentException(string.Join("; ", problems));
             BeforeRemove?.Invoke();
             if (RemoveMode == RemoveBehavior.ElevationRefused) return new ActionReport { Reported = Reported.ElevationRefused, ExitCode = 1223 };
-            if (RemoveMode == RemoveBehavior.Fails) return new ActionReport { Reported = Reported.Failed, ExitCode = 5, Detail = "Access is denied." };
+            if (RemoveMode == RemoveBehavior.Fails) return new ActionReport { Reported = Reported.Failed, ExitCode = 5, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.access_is_denied") };
             var p = pc.PackageList.FirstOrDefault(x => PinnedDriver.Eq(x.PublishedName, plan.PublishedName));
-            if (p == null) return new ActionReport { Reported = Reported.Failed, ExitCode = 2, Detail = "the driver package is not there" };
+            if (p == null) return new ActionReport { Reported = Reported.Failed, ExitCode = 2, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.driver_package_is_not_there") };
             if (RemoveMode == RemoveBehavior.RestartPending)
             {
                 p.PendingRemoval = true;
@@ -272,7 +272,7 @@ namespace CcsBackup.Driver
             var problems = plan.Problems(); if (problems.Count > 0) throw new ArgumentException(string.Join("; ", problems));
             BeforeCleanup?.Invoke();
             if (CleanupMode == CleanupBehavior.ElevationRefused) return new ActionReport { Reported = Reported.ElevationRefused, ExitCode = 1223 };
-            if (CleanupMode == CleanupBehavior.Fails) return new ActionReport { Reported = Reported.Failed, ExitCode = 5, Detail = "Access is denied." };
+            if (CleanupMode == CleanupBehavior.Fails) return new ActionReport { Reported = Reported.Failed, ExitCode = 5, Detail = global::CcsBackup.L10n.Msg.T("workbench.driver_actions.access_is_denied") };
             foreach (var c in plan.Certificates)
             {
                 pc.CertificateList.RemoveAll(x => x.Store == c.Store && PinnedDriver.Eq(x.Thumbprint, c.Thumbprint));

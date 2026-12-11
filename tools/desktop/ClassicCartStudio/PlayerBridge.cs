@@ -121,14 +121,14 @@ namespace ClassicCartStudio
         public bool ConfirmStudioExit(Window owner)
         {
             if (!Active) return true;
-            var what = GameOpen ? "A game is open in Preview on TV" : "The HOME is open in Preview on TV";
-            if (!Ask(owner, "Close Classic Cart Studio?", what + ". Closing Classic Cart Studio closes it too. Anything you have not saved to a save slot is lost; the game's own cartridge save is written first. To keep your place, choose Keep Studio Open and save to a slot.", "Keep Studio Open", "Close Studio")) return false;
+            var what = GameOpen ? L10n.Msg.T("studio.player_bridge.game_open_preview_tv") : L10n.Msg.T("studio.player_bridge.home_open_preview_tv");
+            if (!Ask(owner, L10n.Msg.T("studio.window_shared.close_classic_cart_studio"), L10n.Msg.T("studio.player_bridge.closing_classic_cart_studio_closes_too_anything", "what", what), L10n.Msg.T("studio.window_shared.keep_studio_open"), L10n.Msg.T("studio.window_shared.close_studio"))) return false;
             exitReply = null; exitEvent.Reset(); Send("studio-exit", true);
-            if (!exitEvent.Wait(TimeSpan.FromSeconds(10))) { App.Log("player bridge: the player did not answer the close"); return Ask(owner, "The Game Did Not Answer", "The game did not finish closing. If you close Classic Cart Studio now, the game ends by itself as soon as it notices; its cartridge save is attempted then.", "Keep Studio Open", "Close Studio") ? CloseAnyway() : false; }
+            if (!exitEvent.Wait(TimeSpan.FromSeconds(10))) { App.Log("player bridge: the player did not answer the close"); return Ask(owner, L10n.Msg.T("studio.player_bridge.game_did_not_answer"), L10n.Msg.T("studio.player_bridge.game_did_not_finish_closing_close_classic_cart"), L10n.Msg.T("studio.window_shared.keep_studio_open"), L10n.Msg.T("studio.window_shared.close_studio")) ? CloseAnyway() : false; }
             if (exitReply != null && exitReply.StartsWith("exit-failed"))
             {
                 var why = exitReply.Length > 12 ? exitReply.Substring(12).Trim().Trim('"') : "";
-                if (!Ask(owner, "The Game's Save Was Not Written", "The game's own cartridge save could not be written" + (why.Length > 0 ? ": " + why : ".") + " The game is still open with its choices. Return to it to try again, or close without that save.", "Return to the Game", "Close Without the Save")) return false;
+                if (!Ask(owner, L10n.Msg.T("studio.player_bridge.games_save_not_written"), L10n.Msg.T("studio.player_bridge.games_own_cartridge_save_could_not_written_game", "why_case", (why.Length > 0) ? "value" : "empty", "why", (why.Length > 0) ? (object)(why) : ""), L10n.Msg.T("studio.player_bridge.return_game"), L10n.Msg.T("studio.player_bridge.close_without_save"))) return false;
                 exitReply = null; exitEvent.Reset(); Send("studio-exit force", true); exitEvent.Wait(TimeSpan.FromSeconds(10)); return true;
             }
             if (exitReply != null && exitReply.StartsWith("exit-canceled")) return false;

@@ -31,6 +31,7 @@
  *   --home-check-titles (every title-only picture compared with a full one of the same moment) */
 #define _GNU_SOURCE
 #include "host.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include "../../console-simulator/core/devio.h"
 #include "../../console-simulator/core/home.h"
 #include "../../console-simulator/core/design.h"
@@ -213,7 +214,7 @@ static void splash_start(host *H, const char *cfg_path, const char *droot) {
         if (!splash_show(H, p, s && s->t == J_STR ? s->s : "", w, sizeof w)) { snprintf(H->splash_id, sizeof H->splash_id, "%s", id->s); if (k) snprintf(H->splash_src, sizeof H->splash_src, "fallback"); break; }
         if (wl < sizeof H->splash_why - 2) wl += (size_t)snprintf(H->splash_why + wl, sizeof H->splash_why - wl, "%s%s: %s", wl ? "; " : "", id->s, w); }
     if (!H->splash_id[0]) {   /* no image could be shown: a plain card says so (never a broken picture) */
-        framebuffer fb; if (!fb_init(&fb, CCS_FB_W, CCS_FB_H)) { const char *L[] = { "THE STARTUP IMAGE COULD NOT BE SHOWN.", "THE HOME STARTS IN A MOMENT." }; card_text(&fb, "CLASSIC CART STUDIO", L, 2); int fl = 0; char w2[200] = ""; dio_fb_present(&H->fb, &fb, &fl, w2, sizeof w2); fell(H, fl, w2); fb_free(&fb); }
+        framebuffer fb; if (!fb_init(&fb, CCS_FB_W, CCS_FB_H)) { const char *L[] = { ccs_l10n("player.host_dev.startup_not_shown"), ccs_l10n("player.host_dev.home_starts_soon") }; card_text(&fb, "CLASSIC CART STUDIO", L, 2); int fl = 0; char w2[200] = ""; dio_fb_present(&H->fb, &fb, &fl, w2, sizeof w2); fell(H, fl, w2); fb_free(&fb); }
         snprintf(H->splash_id, sizeof H->splash_id, "none"); snprintf(H->splash_src, sizeof H->splash_src, "fallback"); }
     H->splash_at = dio_mono_ms(); H->splash = 1; json_free(j);
     char e[1300], ch[200], id[200]; json_escape(H->splash_why, e, sizeof e); json_escape(choice, ch, sizeof ch); json_escape(H->splash_id, id, sizeof id);
@@ -278,14 +279,14 @@ static void assign_save(host *H) { if (!H->assign_path[0]) return; char a[300], 
 static void assign_load(host *H) { uint8_t *b; size_t len; if (!H->assign_path[0] || gp_read_file(H->assign_path, &b, &len, 4096)) return; char e[80]; jval *j = json_parse((const char *)b, len, e, sizeof e); free(b);
     if (j && j->t == J_OBJ) { const jval *s = json_get(j, "schema"); if (s && s->t == J_STR && !strcmp(s->s, "ccs-player-assign/1")) { const jval *p1 = json_get(j, "p1"), *p2 = json_get(j, "p2"), *sw = json_get(j, "swapped");
         if (p1 && p1->t == J_STR) snprintf(H->pick[0], sizeof H->pick[0], "%s", p1->s); if (p2 && p2->t == J_STR) snprintf(H->pick[1], sizeof H->pick[1], "%s", p2->s); H->swapped = sw && sw->t == J_NUM && sw->num != 0; } } json_free(j); }
-static void label_of(host *H, int i, char *out, size_t n) { if (H->port[i]) snprintf(out, n, "controller in port %d", H->port[i]); else snprintf(out, n, "controller"); }
+static void label_of(host *H, int i, char *out, size_t n) { if (H->port[i]) { char d[12]; snprintf(d, sizeof d, "%d", H->port[i]); const char *nm[1] = { "port" }, *vl[1] = { d }; ccs_l10n_fill(out, n, ccs_l10n("player.host_dev.controller_in_port"), nm, vl, 1); } else ccs_l10n_copy(out, n, ccs_l10n("player.host_dev.controller")); }
 int host_pads(host *H, char *out, size_t n) { int who[DIO_MAX_DEV]; who_plays(H, who); char l[GP_PLAYERS][64]; const char *ctl[GP_PLAYERS] = { NULL, NULL };
     for (int i = 0; i < H->in.n; i++) if (who[i] >= 0 && !ctl[who[i]]) { label_of(H, i, l[who[i]], sizeof l[0]); ctl[who[i]] = l[who[i]]; }
     gp_players_text(ctl, out, n); return H->in.n; }
 void host_swap_pads(host *H) { if (H->pick[0][0] || H->pick[1][0]) { char t[128]; memcpy(t, H->pick[0], sizeof t); memcpy(H->pick[0], H->pick[1], sizeof t); memcpy(H->pick[1], t, sizeof t); } else H->swapped ^= 1; assign_save(H); }
 int host_pad_count(host *H) { return H->in.n; }
 void host_pad_info(host *H, int k, char *label, size_t n, int *player) { int ord[DIO_MAX_DEV], c = order(H, ord), who[DIO_MAX_DEV]; who_plays(H, who);
-    if (k < 0 || k >= c) { snprintf(label, n, "controller"); *player = -1; return; } char l[64]; label_of(H, ord[k], l, sizeof l); snprintf(label, n, "%s", l); *player = who[ord[k]]; }
+    if (k < 0 || k >= c) { ccs_l10n_copy(label, n, ccs_l10n("player.host_dev.controller")); *player = -1; return; } char l[64]; label_of(H, ord[k], l, sizeof l); snprintf(label, n, "%s", l); *player = who[ord[k]]; }
 void host_pad_choose(host *H, int player, int k) {
     if (player < 0 || player >= GP_PLAYERS) return; int ord[DIO_MAX_DEV], c = order(H, ord); char name[128] = "";
     if (k == GP_PICK_NONE) snprintf(name, sizeof name, "none"); else if (k >= 0 && k < c) snprintf(name, sizeof name, "%s", H->in.d[ord[k]].name);

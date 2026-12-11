@@ -61,7 +61,11 @@ ok("page: files.js has the app's dialog, the website's pickers and their fallbac
 REPLACED = {"buildManifest", "companionStatus", "hkLabelUpdate", "hkPost"}
 bh = open(os.path.join(ROOT, "tools", "rom-pipeline", "build_html.py"), encoding="utf-8").read()
 seen = {}
+# a script's messages block (tools/l10n/generate.py writes it between its markers) keeps its own functions inside one function scope:
+# its lines are not page functions
+BLOCK = re.compile(r"/\* ccs-l10n:begin \*/.*?/\* ccs-l10n:end \*/", re.S)
 for label, text in [("build_html.py", bh)] + [("studio/" + n, open(os.path.join(ROOT, studio, n), encoding="utf-8").read()) for n in sorted(set(re.findall(r'part\("([a-z0-9-]+\.js)"\)', bh)))]:
+    text = BLOCK.sub(lambda m: "\n" * m.group(0).count("\n"), text)   # (line numbers kept)
     for i, line in enumerate(text.split("\n"), 1):
         m = re.match(r"(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", line)
         if m: seen.setdefault(m.group(1), []).append(f"{label}:{i}")

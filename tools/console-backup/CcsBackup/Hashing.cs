@@ -115,12 +115,12 @@ namespace CcsBackup
             if (pos >= len) return 0;
             if (c > len - pos) c = (int)(len - pos);
             s.Position = start + pos; int n = s.Read(b, o, c);
-            if (n <= 0) throw new EndOfStreamException("the file ended before the member did");
+            if (n <= 0) throw new EndOfStreamException(global::CcsBackup.L10n.Msg.T("workbench.hashing.file_ended_before_the_member_did"));
             pos += n; return n;
         }
         public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
         public override long Length => len;
-        public override long Position { get => pos; set { if (value < 0 || value > len) throw new IOException("outside the member"); pos = value; } }
+        public override long Position { get => pos; set { if (value < 0 || value > len) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.hashing.outside_the_member")); pos = value; } }
         public override long Seek(long o, SeekOrigin origin) { Position = origin == SeekOrigin.Begin ? o : origin == SeekOrigin.Current ? pos + o : len + o; return pos; }
         public override void Flush() { }
         public override void SetLength(long v) => throw new NotSupportedException();
@@ -139,7 +139,7 @@ namespace CcsBackup
                 if (cancelled != null && cancelled()) throw new OperationCanceledException("canceled");
                 int want = n < 0 ? b.Length : (int)Math.Min(b.Length, n - total);
                 int got = from.Read(b, 0, want);
-                if (got <= 0) { if (n >= 0) throw new EndOfStreamException("the data ended after " + total + " of " + n + " bytes"); break; }
+                if (got <= 0) { if (n >= 0) throw new EndOfStreamException(global::CcsBackup.L10n.Msg.T("workbench.hashing.data_ended_after_of_bytes", "total", total.ToString(), "bytes", n.ToString())); break; }
                 to.Write(b, 0, got); total += got;
             }
             return total;

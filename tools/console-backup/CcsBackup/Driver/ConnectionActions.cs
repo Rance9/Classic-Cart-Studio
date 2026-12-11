@@ -42,16 +42,16 @@ namespace CcsBackup.Driver
         public static ConnectionActionRequest Decode(string s)
         {
             if (string.IsNullOrEmpty(s) || s.Length > 4000 || s.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_')))
-                throw new FormatException("the connection request is not one encoded argument");
+                throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.connection_actions.connection_request_is_not_one_encoded"));
             var b = s.Replace('-', '+').Replace('_', '/'); b += new string('=', (4 - b.Length % 4) % 4);
             var d = Json.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(b)));
-            if (d.S("schema") != Schema) throw new FormatException("not a connection request");
+            if (d.S("schema") != Schema) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.connection_actions.not_a_connection_request"));
             var r = new ConnectionActionRequest { OperationId = d.S("operation_id"), InstanceId = d.S("instance_id"), Repair = d.S("repair"), ExpectService = d.S("expect_service") ?? "",
                 ExpectInf = d.S("expect_inf") ?? "", ExpectProblem = (int)d.L("expect_problem", 0), IfIndex = (int)d.L("if_index", 0), Fel = d.B("fel") };
-            if (!Hex.IsHex(r.OperationId, 32)) throw new FormatException("the request names no operation");
-            if (string.IsNullOrEmpty(r.InstanceId) || r.InstanceId.Length > 400 || ConsoleUsb.IsInterface(r.InstanceId)) throw new FormatException("the request names no console device");
-            if (!Enum.TryParse<ConnRepair>(r.Repair, out var k) || k == ConnRepair.None) throw new FormatException("unknown repair");
-            if (r.Fel && k == ConnRepair.BindMicrosoftRndis || k == ConnRepair.AutomaticAddress && r.IfIndex <= 0) throw new FormatException("that repair does not fit that device");
+            if (!Hex.IsHex(r.OperationId, 32)) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.request_names_no_operation"));
+            if (string.IsNullOrEmpty(r.InstanceId) || r.InstanceId.Length > 400 || ConsoleUsb.IsInterface(r.InstanceId)) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.connection_actions.request_names_no_console_device"));
+            if (!Enum.TryParse<ConnRepair>(r.Repair, out var k) || k == ConnRepair.None) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.connection_actions.unknown_repair"));
+            if (r.Fel && k == ConnRepair.BindMicrosoftRndis || k == ConnRepair.AutomaticAddress && r.IfIndex <= 0) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.connection_actions.that_repair_does_not_fit_that"));
             return r;
         }
     }
@@ -85,18 +85,18 @@ namespace CcsBackup.Driver
             switch (code)
             {
                 case Done: return "done";
-                case DoneRestartNeeded: return "done; Windows needs a restart to finish";
-                case 1223: return "Windows did not give permission (the prompt was refused)";
+                case DoneRestartNeeded: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.done_windows_needs_a_restart_to");
+                case 1223: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.windows_did_not_give_permission_the");
                 case GateClosed: return Gate.DriverText;
-                case BadRequest: return "the administrator step did not accept the request";
-                case NotElevated: return "the administrator step ran without administrator permission";
-                case NotNative: return "this copy is not made for this PC's processor, and Windows changes drivers only from a program made for it";
-                case Gone: return "the console's device is no longer connected";
-                case NotTheConsole: return "the device is not the console, so it was left as it is";
-                case StateChanged: return "the console's device changed since it was checked, so nothing was changed";
-                case NoMicrosoftDriver: return "Windows does not list its own network driver for this device";
-                case Unexpected: return "the administrator step stopped unexpectedly";
-                default: return "Windows stopped the change (error " + code + ")";
+                case BadRequest: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.administrator_step_did_not_accept_the");
+                case NotElevated: return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.administrator_step_ran_without_administrator_permission");
+                case NotNative: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.this_copy_is_not_made_for");
+                case Gone: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.console_s_device_is_no_longer");
+                case NotTheConsole: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.device_is_not_the_console_so");
+                case StateChanged: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.console_s_device_changed_since_it");
+                case NoMicrosoftDriver: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.windows_does_not_list_its_own");
+                case Unexpected: return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.administrator_step_stopped_unexpectedly");
+                default: return global::CcsBackup.L10n.Msg.T("workbench.connection_actions.windows_stopped_the_change_error", "code", code.ToString());
             }
         }
     }

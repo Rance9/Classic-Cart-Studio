@@ -56,6 +56,46 @@ select,textarea{color-scheme:dark}
 @media (max-width:900px){#hkpanel .stepper{grid-template-columns:repeat(4,1fr)}}
 #hkpanel .diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}#hkpanel .diff .d{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}#hkpanel .diff .d b{display:block;font-family:var(--display);font-size:13px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}#hkpanel .diff .d ul{margin:0;padding-left:16px;max-height:120px;overflow:auto}
 #hkpanel .msg.na{opacity:.85;border-style:dashed}
+/* Install on Console in the Windows app (install.js, one controller): the step's content scrolls inside the panel and the one footer stays
+   at the panel's bottom, at every window size; nothing inside the content is a footer of its own */
+#hkpanel.wz>.mbox{display:flex;flex-direction:column;overflow:hidden}
+#hkpanel.wz>.mbox>.mhd{flex:none}
+#hkpanel.wz #hkBody{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 10px}
+#hkFoot{display:none}
+#hkpanel.wz #hkFoot{flex:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0 0;margin-top:2px;border-top:1px solid var(--line)}
+#hkFoot .sp{flex:1 1 0}
+#hkFoot .btn.ghost{color:var(--ink2);border-color:transparent}
+#hkFoot .btn{max-width:100%;white-space:normal;text-align:center}
+#hkFoot .btn:disabled{opacity:.45;filter:saturate(.3);box-shadow:none;cursor:not-allowed;animation:none}
+#hkpanel .wzstep{position:relative;display:flex;align-items:center;gap:8px;padding:0 0 9px;margin:0 0 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+#hkpanel .wzstep i{position:absolute;left:0;bottom:-1px;height:3px;border-radius:2px;background:var(--red)}
+#hkpanel .wzhead{position:relative;display:flex;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
+#hkpanel .wzhead h3{flex:1 1 16em;min-width:0;margin:0;font-size:18px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+#hkpanel .wzhead h3:focus{outline:none}#hkpanel .wzhead h3:focus-visible{outline:2px solid var(--red3);outline-offset:3px;border-radius:4px}
+#hkpanel .wzhelpbtn{flex:none;border-color:var(--line2)}
+#hkpanel .wzhelp{position:absolute;top:100%;right:0;z-index:7;margin-top:6px;width:min(540px,100%);max-height:min(60vh,420px);overflow:auto;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6);font-size:13.5px;line-height:1.5;color:var(--ink2)}
+#hkpanel .wzhelp[hidden]{display:none}
+#hkpanel .wzhelp h4{margin:0 0 6px;font-size:14px;color:#fff}#hkpanel .wzhelp h4:focus{outline:none}
+#hkpanel .wzintro{margin:6px 0 10px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+#hkpanel .wzc .msg{overflow-wrap:anywhere}
+#hkpanel .wzchk{display:inline-flex;gap:8px;align-items:center}
+#hkpanel .wzlook{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#hkpanel .wzset{border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px;margin:10px 0;min-width:0}
+#hkpanel .wzset legend{padding:0 6px;font-weight:600;color:var(--ink)}
+#hkpanel .wzopt{display:flex;gap:8px;align-items:flex-start;padding:5px 0;line-height:1.4;overflow-wrap:anywhere}
+#hkpanel .wzopt input{margin-top:3px;flex:none}
+#hkpanel .wzlist{margin:6px 0 0;padding-left:18px}#hkpanel .wzlist li{margin:5px 0;overflow-wrap:anywhere}
+#hkpanel .wzmore{margin-top:16px;font-size:13px;color:var(--muted)}
+#hkpanel .wzconfirm:focus{outline:2px solid rgba(255,196,0,.7);outline-offset:2px}
+#hkpanel .wzdet{margin:10px 0}
+@media (max-width:640px){
+ #hkpanel.wz.modal:not(#guide):not(#filters):not(#collm)>.mbox{overflow:hidden!important}
+ #hkpanel.wz #hkBody{margin:0 -14px;padding:0 14px 10px}
+ #hkpanel.wz.modal:not(#guide):not(#filters)>.mbox #hkBody .acts{position:static;margin:10px 0 0;padding:0;background:none}
+ #hkpanel.wz #hkFoot{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
+ #hkFoot .sp{display:none}#hkFoot .btn{flex:1 1 auto}#hkFoot .btn.hk{flex:1 1 100%;order:3}
+ #hkpanel .wzhelp{position:static;width:auto;margin:8px 0 0;flex:1 1 100%;max-height:none}
+}
 .badgeP{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(92,148,252,.14);color:#9cc0ff;border:1px solid rgba(92,148,252,.4);margin-left:6px;vertical-align:middle}.badgeE{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(242,182,50,.12);color:var(--gold);border:1px solid rgba(242,182,50,.4);margin-left:6px;vertical-align:middle}
 .row.tools .avail{font-size:11.5px;color:var(--muted)}
 @media (max-width:1400px){.row.bar{flex-wrap:wrap}.actions{width:100%;justify-content:flex-start}.brand .nm small{display:none}}
@@ -132,7 +172,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 @media (max-width:1440px){th:nth-child(8),td:nth-child(8){display:none}}
 @media (max-width:1300px){th:nth-child(7),td:nth-child(7){display:none}}
 @media (max-width:1150px){th:nth-child(11),td:nth-child(11){display:none}}
-@media (max-width:900px){.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.tablewrap th{position:static}.tablewrap::after{content:"← scroll →";display:block;text-align:center;font-size:11px;color:var(--muted);padding:4px}}
+@media (max-width:900px){.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.tablewrap th{position:static}.tablewrap::after{content:"← " var(--ccs-l10n-scroll) " →";display:block;text-align:center;font-size:11px;color:var(--muted);padding:4px}}
 /* ---- Filter & Sort modal sections ---- */
 #filters .mbox{width:min(1040px,96vw)}#filters .fsec{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r2);background:rgba(255,255,255,.025)}
 #filters .fsec h3{font-family:var(--display);font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink2);margin:0 0 8px}
@@ -486,7 +526,7 @@ details.lotech summary{cursor:pointer;color:var(--ink2);font-size:12.5px;margin-
 .ccsackbox{max-width:620px;width:100%;border:2px solid var(--red);box-shadow:0 30px 90px rgba(0,0,0,.7)}.ccsackbox h2{font-family:var(--display);font-size:20px;letter-spacing:1px;text-transform:uppercase;margin:0 0 10px}.ccsackbox p{margin:0 0 10px;color:var(--ink2)}
 .ccsackchk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--bg1);color:#fff;font-weight:600;cursor:pointer}.ccsackchk input{margin-top:3px;flex:none}
 .ccsack .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}.ccsack .btn:disabled{opacity:.45;cursor:not-allowed}
-body.ccsdrop::after{content:'Drop the .ccs file to open it';position:fixed;inset:12px;z-index:299;border:3px dashed var(--red3);border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font:700 22px var(--display);display:grid;place-content:center;pointer-events:none}
+body.ccsdrop::after{content:var(--ccs-l10n-drop-ccs);position:fixed;inset:12px;z-index:299;border:3px dashed var(--red3);border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font:700 22px var(--display);display:grid;place-content:center;pointer-events:none}
 /* ==== UX layout (v0.7.0 remediation): the final word on the header, bars, list, details, phone layout and dialogs ==== */
 .hero .pills{display:none}                                   /* the same counts are on My Collections and in the list */
 .chips .none{display:none}                                   /* the Active line appears only when something is active */

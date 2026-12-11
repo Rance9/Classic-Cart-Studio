@@ -27,6 +27,7 @@ import argparse, hashlib, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "tools", "publish")); import player_bundle   # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # noqa: E402   (the message contract: what the offline copy says)
 
 def write_text(p: str, text: str) -> None:
     with open(p, "w", encoding="utf-8", newline="\n") as f: f.write(text)
@@ -78,7 +79,7 @@ self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.re
   const rel = u.href.startsWith(self.registration.scope) ? u.href.slice(self.registration.scope.length).split('?')[0].split('#')[0] : null;
   const name = rel === '' ? 'index.html' : rel;
   if (name === null || !Object.prototype.hasOwnProperty.call(FILES, name)) return;
-  e.respondWith((async () => { const hit = await (await caches.open(V)).match(at(name)); return hit || new Response('This file is not part of this game\'s build.', {status: 404, headers: {'content-type': 'text/plain'}}); })()); });
+  e.respondWith((async () => { const hit = await (await caches.open(V)).match(at(name)); return hit || new Response(%(not_in_build)s, {status: 404, headers: {'content-type': 'text/plain'}}); })()); });
 """
 def build(a) -> dict:
     out = os.path.abspath(a.out)
@@ -132,7 +133,9 @@ def build(a) -> dict:
             "/* registers this game's service worker (its offline copy of this build). Copyright (C) 2026 Rance9, GPL-3.0-or-later. */\n"
             "'use strict';\nif ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', {scope: './'}).catch(() => {});\n")
         cached = listing()   # every file of the build, with its SHA-256 (sw.js itself is the browser's to keep)
-        write_text(os.path.join(out, "sw.js"), SW % {"key": json.dumps(key), "digest": json.dumps(digest[:16]), "files": json.dumps(dict(sorted(cached.items())))})
+        js_str = lambda t: "'" + t.replace("\\", "\\\\").replace("'", "\\'") + "'"   # a JavaScript string as the worker writes it
+        write_text(os.path.join(out, "sw.js"), SW % {"key": json.dumps(key), "digest": json.dumps(digest[:16]), "files": json.dumps(dict(sorted(cached.items()))),
+                                                    "not_in_build": js_str(l10n.T("player.build_game_web.not_in_build"))})
     info = {"schema": "ccs-game-web-build/1", "mode": a.mode, "game_id": m["game"]["id"], "storage_key": key, "build_digest": digest, "engine_sha256": engine["engine_sha256"],
             "rom_sha256": m["rom"]["sha256"], "files": listing(), "bytes": sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)}
     write_json(out + ".build-info.json", info, indent=1)   # beside the bundle, not served

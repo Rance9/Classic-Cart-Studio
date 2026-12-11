@@ -677,18 +677,19 @@ namespace CcsBackup.Tests
 
             Part("CCS Nucleus and its chooser updated from an earlier version, keeping its settings and choices", () =>
             {
-                Check(Methods.Sha256("ccs-nucleus") != OldNucleusPin && Methods.Sha256("ccs-nucleus-chooser") == OldChooserPin,
-                      "this build's CCS Nucleus package is a new version (" + Methods.Sha256("ccs-nucleus")?.Substring(0, 12) + "...); its chooser package is still 0.11.11's (1c6abd0f...)");
+                var choSha = Methods.Sha256("ccs-nucleus-chooser");
+                Check(Methods.Sha256("ccs-nucleus") != OldNucleusPin && Hex.IsHex(choSha, 64) && choSha != OldChooserPin,
+                      "this build's CCS Nucleus package (" + Methods.Sha256("ccs-nucleus")?.Substring(0, 12) + "...) and its chooser package (" + choSha?.Substring(0, 12) + "...) are new versions since 0.11.11's (0074f2ec..., 1c6abd0f...)");
                 var mctx = Ctx(s, ImageKind.Method);
                 var c = SmallConsole("modified", true); ClearLedgers(s);
                 SetInstalled(c, "ccs-mod", "ccs-nucleus", "ccs-nucleus-chooser"); SetStart(c, "ccs-home always on last 10"); SetOwnImage(c);
-                SimulatedConsole.SetAddonInstalled(c, "ccs-nucleus", OldNucleusPin); SimulatedConsole.SetAddonInstalled(c, "ccs-nucleus-chooser", OldChooserPin);
+                SimulatedConsole.SetAddonInstalled(c, "ccs-nucleus", OldNucleusPin); SimulatedConsole.SetAddonInstalled(c, "ccs-nucleus-chooser", choSha);
                 var (st0, _, why0) = MethodEngine.Current(OpenMethod(c), mctx);
                 var ev = Json.Parse(Json.Write(MethodEngine.StateEvent("method", "hakchi", null, st0)));
                 var (n1, r1) = MethodEngine.Prepare(OpenMethod(c), mctx, AddonChoice.FromState(st0));
                 Check(why0 == null && Methods.Earlier(st0).SequenceEqual(new[] { "ccs-nucleus" }) && st0.AddonVersion("ccs-nucleus-chooser") == "current" && (ev.A("earlier") ?? new List<object>()).Count == 1
                       && n1 == null && r1.Problem.Contains("CCS Nucleus is an earlier version. Choose Update to this version") && Writes(c).Count == 0,
-                      "0.11.11's CCS Nucleus (0074f2ec...) reads as an earlier version, its chooser (1c6abd0f...) as this version's; the add-on page is told; without Update nothing is planned and the refusal says what to choose (" + r1?.Problem + ")");
+                      "0.11.11's CCS Nucleus (0074f2ec...) reads as an earlier version, this version's chooser as this version's; the add-on page is told; without Update nothing is planned and the refusal says what to choose (" + r1?.Problem + ")");
                 // Last Used with no countdown (set on the console's own startup chooser): the page's choice carries it, and an update alone keeps it exactly
                 SetStart(c, "ccs-home always on last 0");
                 var con = OpenMethod(c); var up = AddonChoice.FromState(MethodEngine.Current(con, mctx).st); up.Update = true;
@@ -714,12 +715,12 @@ namespace CcsBackup.Tests
                 // an earlier chooser too: both updated in one review, the chooser in hmod/ (hakchi installs it after CCS Nucleus)
                 var c2 = SmallConsole("modified", true); ClearLedgers(s);
                 SetInstalled(c2, "ccs-nucleus", "ccs-nucleus-chooser"); SetStart(c2, "native always off default 0");
-                SimulatedConsole.SetAddonInstalled(c2, "ccs-nucleus", OldNucleusPin); SimulatedConsole.SetAddonInstalled(c2, "ccs-nucleus-chooser", new string('c', 64));
+                SimulatedConsole.SetAddonInstalled(c2, "ccs-nucleus", OldNucleusPin); SimulatedConsole.SetAddonInstalled(c2, "ccs-nucleus-chooser", OldChooserPin);
                 var con2 = OpenMethod(c2); var (s2, _, _) = MethodEngine.Current(con2, mctx); var up2 = AddonChoice.FromState(s2); up2.Update = true;
                 var (p2, r2) = MethodEngine.Prepare(con2, mctx, up2);
                 var o2 = p2 == null ? null : MethodEngine.Execute(con2, p2, p2.Digest, p2.Nonce, mctx); Gone(p2?.ProtectivePath);
                 Check(r2 == null && p2.Updated.SequenceEqual(new[] { "ccs-nucleus", "ccs-nucleus-chooser" }) && p2.StartLine == null && o2.State == "scheduled" && Waiting(c2).SequenceEqual(new[] { "ccs-nucleus.hmod", "hmod/ccs-nucleus-chooser.hmod" }),
-                      "an earlier chooser too: both updated in one review (Wait for a Choice kept), the chooser waiting in hmod/ so hakchi installs it after CCS Nucleus (" + Flat(r2?.Problem ?? o2?.Problem) + ")");
+                      "an earlier chooser too (0.11.11's, 1c6abd0f...): both updated in one review (Wait for a Choice kept), the chooser waiting in hmod/ so hakchi installs it after CCS Nucleus (" + Flat(r2?.Problem ?? o2?.Problem) + ")");
                 SimulatedConsole.NormalStart(c2); GoneConsole(c2); GoneBackups(s);
                 // the update's write fails: stopped, nothing more written, the console keeps its earlier version; a new review finishes it once
                 var c3 = SmallConsole("modified", true); ClearLedgers(s);

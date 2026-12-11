@@ -54,8 +54,8 @@ namespace ClassicCartStudio
             {
                 // something already listens: an older companion window (not ours: it does not know our token) or another program
                 ForeignOnPort = true;
-                LastError = probe.Value.Key ? ("Another copy of Classic Cart Studio (version " + probe.Value.Value + ") is already running on this computer. Close it, then choose Try Again.")
-                                            : ("Another program is using port " + Port + ", which Classic Cart Studio needs. Close that program, then choose Try Again.");
+                LastError = probe.Value.Key ? L10n.Msg.T("studio.classic_cart_studio_backend.another_copy_classic_cart_studio_version_already", "version", probe.Value.Value)
+                                            : L10n.Msg.T("studio.classic_cart_studio_backend.another_program_using_port_classic_cart_studio", "port", (Port).ToString());
                 App.Log("port busy: " + LastError); return false;
             }
             var exe = Path.Combine(App.AppDir, CompanionExe);
@@ -68,7 +68,7 @@ namespace ClassicCartStudio
                 if (string.IsNullOrEmpty(src) || !File.Exists(Path.Combine(src, "companion_app.py"))) { LastError = "Backend not found: set CCS_BACKEND_SOURCE to tools\\companion in development."; return false; }
                 psi.FileName = "python"; psi.Arguments = "-u \"" + Path.Combine(src, "companion_app.py") + "\" --headless --port " + Port; psi.WorkingDirectory = src;
             }
-            else { LastError = "A program file of Classic Cart Studio is missing. Reinstall Classic Cart Studio; your collections are kept."; App.Log(LastError); return false; }
+            else { LastError = L10n.Msg.T("studio.classic_cart_studio_backend.program_file_classic_cart_studio_missing"); App.Log(LastError); return false; }
             psi.Environment["CCS_HOST_TOKEN"] = Token;
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CCS_STUDIO_DATA"))) psi.Environment["CCS_STUDIO_DATA"] = App.DataRoot;   // the window's own data folder, as a full path
             psi.Environment["CCS_HOST_PID"] = Process.GetCurrentProcess().Id.ToString();
@@ -76,16 +76,16 @@ namespace ClassicCartStudio
             if (File.Exists(WorkbenchLauncher.ExePath)) psi.Environment["CCS_DESIGN_COMPILER"] = WorkbenchLauncher.ExePath;
             psi.Environment["PYTHONIOENCODING"] = "utf-8";
             try { Process = Process.Start(psi); }
-            catch (Exception e) { LastError = "Classic Cart Studio could not start (" + e.Message + "). Choose Try Again, or reinstall Classic Cart Studio; your collections are kept."; App.Log(LastError); return false; }
+            catch (Exception e) { LastError = L10n.Msg.T("studio.classic_cart_studio_backend.classic_cart_studio_could_not_start_choose_try", "error", e.Message); App.Log(LastError); return false; }
             App.Log("backend started pid " + Process.Id + " port " + Port);
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < timeoutMs)
             {
-                if (Process.HasExited) { LastError = "Classic Cart Studio stopped right after starting (exit code " + Process.ExitCode + "). Choose Try Again; if it keeps happening, open Diagnostics or reinstall Classic Cart Studio."; App.Log(LastError); return false; }
+                if (Process.HasExited) { LastError = L10n.Msg.T("studio.classic_cart_studio_backend.classic_cart_studio_stopped_right_after_starting", "exit_code", (Process.ExitCode).ToString()); App.Log(LastError); return false; }
                 if (Ping()) { var v = Version(); if (v != null && v.Value.Key) { BackendVersion = v.Value.Value; Ready = true; App.Log("backend ready version " + BackendVersion + " in " + sw.ElapsedMilliseconds + " ms"); return true; } }
                 Thread.Sleep(150);
             }
-            LastError = "Classic Cart Studio did not finish starting within " + (timeoutMs / 1000) + " seconds. Choose Try Again."; App.Log(LastError); return false;
+            LastError = L10n.Msg.T("studio.classic_cart_studio_backend.classic_cart_studio_did_not_finish_starting", "seconds", ((timeoutMs / 1000)).ToString()); App.Log(LastError); return false;
         }
 
         KeyValuePair<bool, string>? Probe()

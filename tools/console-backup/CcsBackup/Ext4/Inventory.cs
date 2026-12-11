@@ -75,10 +75,10 @@ namespace CcsBackup.Ext4
                 var ci = fs.Lookup("/hakchi/config");
                 if (ci != null && fs.IsRegular(ci.Value)) { try { cfg = Encoding.UTF8.GetString(fs.ReadAll(ci.Value, 1000000)); } catch (Ext4Exception) { } }
                 bool usbHost = cfg == null || !cfg.Contains("cfg_usb_host='n'");
-                if (usbHost) r.ExternalNotes.Add("This console's modification software (hakchi) can use games and saves on a USB drive connected to the console. Anything kept on such a drive is not in this backup; it stays on that drive, and games kept there still need it.");
-                if (cfg != null && cfg.Contains("cfg_usb_rw='y'")) r.ExternalNotes.Add("The captured hakchi settings let the console write to a connected USB drive (saves there are not in this backup).");
+                if (usbHost) r.ExternalNotes.Add(global::CcsBackup.L10n.Msg.T("workbench.inventory.this_console_s_modification_software_hakchi"));
+                if (cfg != null && cfg.Contains("cfg_usb_rw='y'")) r.ExternalNotes.Add(global::CcsBackup.L10n.Msg.T("workbench.inventory.captured_hakchi_settings_let_the_console"));
             }
-            else r.ExternalNotes.Add("No use of USB or SD storage was found in the captured settings.");
+            else r.ExternalNotes.Add(global::CcsBackup.L10n.Msg.T("workbench.inventory.no_use_of_usb_or_sd"));
             r.Summary = new JObj
             {
                 { "readable", true }, { "filesystem", "ext" + ((fs.FeatureIncompat & 0x40) != 0 ? "4" : (fs.FeatureCompat & 0x4) != 0 ? "3" : "2") }, { "condition", r.Condition },
@@ -89,7 +89,7 @@ namespace CcsBackup.Ext4
             r.Document = new JObj
             {
                 { "schema", "ccs-console-inventory/1" }, { "partition", device }, { "mounted_on_console_at", "/var/lib" },
-                { "note", "A description of the captured data partition, read on the PC. A restore writes the partition image itself; it does not use this list." },
+                { "note", global::CcsBackup.L10n.Msg.T("workbench.inventory.description_of_the_captured_data_partition") },
                 { "filesystem", new JObj { { "block_size", fs.BlockSize }, { "volume_name", fs.VolumeName }, { "last_mounted", fs.LastMounted }, { "condition", r.Condition }, { "feature_compat", fs.FeatureCompat }, { "feature_incompat", fs.FeatureIncompat }, { "feature_ro_compat", fs.FeatureRoCompat } } },
                 { "summary", r.Summary }, { "external_storage", r.ExternalNotes }, { "entries", list }
             };

@@ -20,15 +20,19 @@ Both: /nes-catalog.html is not published (the generated page is the Windows app'
 the link-preview card (the wordmark alone, 1200 x 630) and each page's title, description and Open Graph / Twitter data.
 Part of Classic Cart Studio: GNU GPL v3 or later, like the rest of this repository."""
 from __future__ import annotations
-import hashlib, json, os, random, re, shutil
+import hashlib, html, json, os, random, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # the one message source (locales/contract)
+_MSG = l10n.load()
+def T(key: str, **args) -> str: return l10n.render(_MSG[key], None, args)
 SITE = "https://classiccartstudio.com"
 CARD = "brand/social/classic-cart-studio-1200x630.png"; CARD_W, CARD_H = 1200, 630
 NAME = "Classic Cart Studio"
-DESC_SPLASH = "Your classics. Your way. Coming soon."
-DESC_APP = "A free, open-source app for organizing and playing your NES collection in a browser, on a phone or on Windows."
-BACK_ROOT, BACK_PREVIEW = '<a href="https://ClassicCartStudio.com/">Back to the website</a>', '<a href="/preview/">Back to the website</a>'   # /app/, /source/
-FOOTER = "An independent, open-source project. Not affiliated with or endorsed by any console maker or game publisher."
+DESC_SPLASH = T("site.splash.description")
+DESC_APP = T("site.public_entry.app_description")
+BACK = T("site.source_index.back_to_the_website")   # the static pages' own link text (site-static/source/index.html, keyed there)
+BACK_ROOT, BACK_PREVIEW = f'<a href="https://ClassicCartStudio.com/">{BACK}</a>', f'<a href="/preview/">{BACK}</a>'   # /app/, /source/
+FOOTER = T("site.common.independent")
 FONT = os.path.join(REPO, "site-data", "brand", "fonts", "PressStart2P-Regular.ttf")
 WHITE, RED, CYAN = "#f5f6fc", "#ff344b", "#7ff8ff"   # the site's wordmark colors (studio.css .wm1/.wm2) and the neon
 # COMING SOON's light: steady most of the time; dips (start, end) in seconds of a 9 s loop, at most three in any one second, the loop's
@@ -83,7 +87,7 @@ SOUND_JS = r"""(function(){var b=document.getElementById("snd"),W=window,D=docum
 if(!b||!AC||!W.fetch||!W.Promise)return;
 var F=__F__,A=__A__,M=__M__,S={on:0,g:0,c:null,v:null,s:null,b:null,p:null};
 function nop(){}
-function show(x){S.on=x;b.className=x?"on":"";b.setAttribute("aria-label",x?"Turn sound off":"Turn sound on");}
+function show(x){S.on=x;b.className=x?"on":"";b.setAttribute("aria-label",x?__OFF__:__ON__);}
 function off(){S.g++;show(0);var s=S.s,c=S.c;S.s=null;
  if(s){s.onended=null;try{s.stop();}catch(e){}try{s.disconnect();}catch(e){}}
  if(c&&c.state!=="closed")try{var p=c.suspend();if(p&&p.catch)p.catch(nop);}catch(e){}}
@@ -132,9 +136,10 @@ def sound_parts(cfg: dict) -> tuple[str, str]:
     """(the control's CSS, appended to the splash's style; its button and script, the body's first content)"""
     js = (SOUND_JS.replace("__F__", str(int(cfg["frames"]))).replace("__G__", repr(SOUND_GAIN))
           .replace("__A__", json.dumps([cfg["aac"], cfg["aac_trims"]], separators=(",", ":")))
-          .replace("__M__", json.dumps([cfg["mp3"], cfg["mp3_trims"]], separators=(",", ":"))))
+          .replace("__M__", json.dumps([cfg["mp3"], cfg["mp3_trims"]], separators=(",", ":")))
+          .replace("__OFF__", json.dumps(T("site.splash.sound_off"), ensure_ascii=False)).replace("__ON__", json.dumps(T("site.splash.sound_on"), ensure_ascii=False)))
     assert "__" not in js and "</" not in js and "<!--" not in js
-    return SOUND_CSS, f'<button type="button" id="snd" aria-label="Turn sound on" hidden>{SOUND_ICON}</button><script>{js}</script>'
+    return SOUND_CSS, f'<button type="button" id="snd" aria-label="{html.escape(T('site.splash.sound_on'))}" hidden>{SOUND_ICON}</button><script>{js}</script>'
 
 def splash_html(sound: dict | None = None) -> str:
     """the coming-soon page; with `sound` (sound_config) its sound control, which adds only its CSS and its button and script: without it,
@@ -179,12 +184,12 @@ footer{{position:relative;z-index:1;flex:none;padding:10px max(16px,env(safe-are
  font:400 13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#b8bdcc}}
 @media (max-height:420px){{footer{{font-size:12px;padding-top:6px}}main{{padding-top:max(10px,env(safe-area-inset-top))}}}}
 {css}</style></head>
-<body>{ctl}<main><div class="c"><h1><span class="w1">Classic Cart</span><span class="w2">Studio</span></h1><p class="tag">Your Classics. Your Way.</p><p class="soon">Coming February 2027</p></div></main>
+<body>{ctl}<main><div class="c"><h1><span class="w1">Classic Cart</span><span class="w2">Studio</span></h1><p class="tag">{html.escape(T('site.splash.tagline'), quote=False)}</p><p class="soon">{html.escape(T('site.splash.coming'), quote=False)}</p></div></main>
 <footer>{FOOTER}</footer></body></html>
 """
 
 def _meta(title: str, desc: str, url: str, robots: str) -> str:
-    img = f"{SITE}/{CARD}"; alt = f"{NAME} wordmark"
+    img = f"{SITE}/{CARD}"; alt = T("site.public_entry.wordmark_alt", name=NAME)
     return (f'<meta name="description" content="{desc}"><meta name="robots" content="{robots}"><link rel="canonical" href="{url}">'
             f'<meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}"><meta property="og:title" content="{title}">'
             f'<meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{img}">'

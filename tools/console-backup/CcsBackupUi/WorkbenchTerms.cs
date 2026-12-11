@@ -182,7 +182,7 @@ namespace CcsBackup.Ui
             var h = new TermHyperlink(Piece(like, shown)) { Cursor = Cursors.Hand, FocusVisualStyle = null, Tag = TermTag + t.Key, TextDecorations = TermUnderline(false) };
             h.SetBinding(TextElement.ForegroundProperty, new Binding("Foreground") { Source = host });   // the sentence's own color, not a link color
             AutomationProperties.SetName(h, shown);
-            AutomationProperties.SetHelpText(h, "Explained word: opens a short explanation of " + t.Word);
+            AutomationProperties.SetHelpText(h, L10n.Msg.T("workbench.terms.explained_word_opens_short_explanation", "word", t.Word));
             SetTermExpanded(h, false);
             ToolTipService.SetIsEnabled(h, false);
             var focusBg = TermFocusBg;   // a clear, neutral focus mark behind the word
@@ -415,14 +415,14 @@ namespace CcsBackup.Ui
         /// <summary>a word's explanation panel: the word, its explanation, its technical name, Close and More in Help; Escape closes it</summary>
         internal Border TermPanel(GlossaryTerm t, Action onClose, Action onHelp, out Button close)
         {
-            close = B("Close", "Btn.Ghost", onClose); close.Margin = new Thickness(0, 8, 0, 0); close.MinHeight = 30;
-            var help = new Button { Content = "More in Help", Style = Res<Style>("Btn.Link"), Margin = new Thickness(14, 8, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(help, "More in Help"); help.Click += (s, e) => onHelp();
+            close = B(L10n.Msg.T("workbench.window_shared.close"), "Btn.Ghost", onClose); close.Margin = new Thickness(0, 8, 0, 0); close.MinHeight = 30;
+            var help = new Button { Content = L10n.Msg.T("workbench.terms.more_help"), Style = Res<Style>("Btn.Link"), Margin = new Thickness(14, 8, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(help, L10n.Msg.T("workbench.terms.more_help")); help.Click += (s, e) => onHelp();
             var body = new StackPanel { MaxWidth = 380 };
             body.Children.Add(new TextBlock { Text = t.Word, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new TextBlock { Text = t.Text, FontSize = 13, LineHeight = 19, TextWrapping = TextWrapping.Wrap });
             if (t.Detail != null) body.Children.Add(new TextBlock { Text = t.Detail, FontSize = 12, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
-            if (t.Tech != null) body.Children.Add(new TextBlock { Text = "Technical name: " + t.Tech, FontSize = 12, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+            if (t.Tech != null) body.Children.Add(new TextBlock { Text = L10n.Msg.T("workbench.window_shared.technical_name", "tech", t.Tech), FontSize = 12, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
             var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(close); row.Children.Add(help); body.Children.Add(row);
             var panel = new Border { Background = Res<Brush>("B.MenuSurface") ?? Res<Brush>("B.Surface2"), BorderBrush = TermGrayBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 4, 8, 8), Child = body };
             // a popup is not inside the window's tree: its text color, font and the window's styles are given here

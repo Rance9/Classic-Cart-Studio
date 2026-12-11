@@ -53,7 +53,7 @@ namespace CcsBackup.Engine
         {
             { "console_tag", ConsoleTag }, { "record", Record }, { "snapshot", Snapshot }, { "snapshot_sha256", SnapshotSha256 }, { "snapshot_when", SnapshotWhen }, { "protective_backup", ProtectivePath },
             { "evidence", new List<object> { SnapshotArchive?.ToJson(), ProtectiveArchive?.ToJson() } },
-            { "bootloader", new JObj { { "source", "reference/boot1.bin of the backup made before preparing" }, { "md5", UbootWantMd5 }, { "sha256", UbootWantSha256 }, { "bytes", UbootWantSize } } },
+            { "bootloader", new JObj { { "source", global::CcsBackup.L10n.Msg.T("workbench.return_engine.reference_boot1_bin_of_the_backup") }, { "md5", UbootWantMd5 }, { "sha256", UbootWantSha256 }, { "bytes", UbootWantSize } } },
             { "steps", Steps }, { "notes", Notes }, { "refusal", Refusal }, { "digest", Digest }, { "nonce", Nonce }, { "expires_utc", ExpiresUtc.ToString("o", CultureInfo.InvariantCulture) },
         };
     }
@@ -63,9 +63,9 @@ namespace CcsBackup.Engine
     public static class ReturnEngine
     {
         public static readonly string[] Order = { "ret-stage", "ret-kernel", "ret-uboot", "ret-files", "ret-table" };
-        public static string StepLabel(string s) => s == "ret-stage" ? "this console's original bootloader sent to the console's memory and checked there (nothing written)"
-            : s == "ret-kernel" ? "the original Nintendo kernel back as the startup software (from the spare slot)" : s == "ret-uboot" ? "this console's original bootloader (u-boot), from the backup made before preparing"
-            : s == "ret-files" ? "hakchi's files removed from the data storage" : "the storage layout back to its original division (as hakchi's own uninstall does)";
+        public static string StepLabel(string s) => s == "ret-stage" ? global::CcsBackup.L10n.Msg.T("workbench.return_engine.this_console_s_original_bootloader_sent")
+            : s == "ret-kernel" ? global::CcsBackup.L10n.Msg.T("workbench.return_engine.original_nintendo_kernel_back_as_the") : s == "ret-uboot" ? global::CcsBackup.L10n.Msg.T("workbench.return_engine.this_console_s_original_bootloader_u")
+            : s == "ret-files" ? global::CcsBackup.L10n.Msg.T("workbench.return_engine.hakchi_s_files_removed_from_the") : global::CcsBackup.L10n.Msg.T("workbench.return_engine.storage_layout_back_to_its_original");
         static readonly Regex Md5Re = new Regex("^[0-9a-f]{32}$");
 
         /// <summary>the newest completed Classic Cart Studio preparation of this console with its before/after state (null: none)</summary>
@@ -81,62 +81,62 @@ namespace CcsBackup.Engine
         public static (ReturnPlan plan, ReturnOutcome refused) Prepare(RecoveryConsole con, EngineContext ctx)
         {
             var o = new ReturnOutcome();
-            if (con.Profile != SessionProfile.Prepare) { o.State = "refused"; o.Problem = "The console is not in a preparation session."; return (null, o); }
+            if (con.Profile != SessionProfile.Prepare) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_preparation"); return (null, o); }
             ConsoleIdentity id;
             try { id = con.Identify(); Support.CheckForBackup(id, ctx.RecoveryImageId, "return"); }
             catch (ConsoleRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return (null, o); }
             var model = id.Model;   // never null past CheckForBackup: the console's own board and region
             var lw = Support.HakchiLayout(id); if (lw != null) { o.State = "refused"; o.Problem = lw; return (null, o); }
             var (file, rec) = LastPreparation(ctx.Settings, id.ShortTag, con.Simulated);
-            if (rec == null) { o.State = "refused"; o.Problem = "No preparation by Classic Cart Studio is recorded for this console (or it was made by an earlier version, which did not keep what the way back needs). Returning it is not something this version does; Workbench can still back it up."; return (null, o); }
+            if (rec == null) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.return_engine.no_preparation_by_classic_cart_studio"); return (null, o); }
             var before = rec.O("before"); var after = rec.O("after");
             var p = new ReturnPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Record = file, Simulated = con.Simulated };
             string snapPath = before.S("snapshot"), snapSha = before.S("snapshot_sha256");
             ReturnOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
             // 2 check: the snapshot, from scratch
-            if (string.IsNullOrEmpty(snapPath) || !File.Exists(snapPath)) return (null, Refuse("The backup made before preparing (" + (snapPath ?? "not recorded") + ") is not there. Returning the console needs it."));
-            ctx.Say("validate", "Checking the backup made before preparing...");
+            if (string.IsNullOrEmpty(snapPath) || !File.Exists(snapPath)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_is_not", "snap_path", snapPath ?? global::CcsBackup.L10n.Msg.T("workbench.return_engine.not_recorded"))));
+            ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.return_engine.checking_the_backup_made_before_preparing"));
             var v = Verifier.VerifyFile(snapPath, null, ctx.Cancelled);
-            if (!v.Ok || v.ArchiveSha256 != snapSha) return (null, Refuse("The backup made before preparing no longer passes its check or was changed since. Returning the console needs it exactly."));
-            if (!ConsoleIdentity.SameConsole(v.Hwid, id.Hwid)) return (null, Refuse("The backup made before preparing belongs to a different console."));
-            if (v.Simulated != con.Simulated) return (null, Refuse("A simulated console's backup and a real console are never mixed."));
-            if (v.Model != model) return (null, Refuse("The backup made before preparing is of " + (v.Model?.Name ?? "a console this version does not support") + ", not of this console's model (" + model.Name + "): one kind of console's backup or startup software is never put on another kind."));
-            if (!v.RestoreReady || !v.Members.TryGetValue("restore/boot2-active.img", out var sk) || !v.Members.TryGetValue("reference/boot1.bin", out var sb)) return (null, Refuse("The backup made before preparing does not hold everything the way back needs."));
-            p.SnapshotArchive = BoundArchive.From("backup made before preparing", snapPath, v);
+            if (!v.Ok || v.ArchiveSha256 != snapSha) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_no_longer")));
+            if (!ConsoleIdentity.SameConsole(v.Hwid, id.Hwid)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_belongs_to")));
+            if (v.Simulated != con.Simulated) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.simulated_console_s_backup_and_a")));
+            if (v.Model != model) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_is_of", "name", v.Model?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_this_version_does_not_support"), "name_2", model.Name)));
+            if (!v.RestoreReady || !v.Members.TryGetValue("restore/boot2-active.img", out var sk) || !v.Members.TryGetValue("reference/boot1.bin", out var sb)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_does_not")));
+            p.SnapshotArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing"), snapPath, v);
             p.KernelMd5 = sk.md5; p.UbootWantMd5 = sb.md5; p.UbootWantSha256 = sb.sha256; p.UbootWantSize = sb.size; p.TableWant = v.Manifest.O("layout")?.S("partition_table"); p.SnapshotWhen = v.Manifest.S("completed_utc");
             // this console's own bootloader, as the snapshot holds it: the exact bytes the way back writes, known now, before anything
-            if (Boot1Of(snapPath, p, out var bWhy) == null) return (null, Refuse("The backup made before preparing does not hold a complete copy of this console's own bootloader (" + bWhy + "). The way back writes only that copy, so it is refused before anything changes; Workbench can still back the console up."));
+            if (Boot1Of(snapPath, p, out var bWhy) == null) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_does_not_hold_a", "b_why", bWhy)));
             // the original kernel of THIS console's model and region (the Super NES Classic's North American and European kernels differ), with
             // its SHA-256 where that has been observed independently
             if (!KnownKernels.IsStockFor(model, id.Region, p.KernelMd5) || !KnownKernels.ShaAgrees(p.KernelMd5, sk.sha256) ||
-                before.S("active_md5") != p.KernelMd5) return (null, Refuse("The backup made before preparing does not show the original Nintendo kernel of this console's model and region running. The way back returns only to that."));
-            if (string.IsNullOrEmpty(p.TableWant)) return (null, Refuse("The backup made before preparing does not record the storage table."));
+                before.S("active_md5") != p.KernelMd5) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_does_not_show_the")));
+            if (string.IsNullOrEmpty(p.TableWant)) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_before_preparing_does_not_record_the")));
             // the console now: exactly as the preparation left it
             p.UbootNowMd5 = after.S("boot1_md5"); p.TableNow = after.S("parttable");
             var b1 = con.Digest("boot1");
             var diff = new List<string>();
-            if (id.ActiveMd5 != after.S("active_md5") || id.ActiveHakchiEntries <= 0) diff.Add("its startup software");
-            if (!id.Slot68Valid || id.Slot68Md5 != after.S("slot68_md5") || id.Slot68Md5 != p.KernelMd5) diff.Add("the original kernel's copy in the spare slot");
-            if (!b1.ok || !Md5Re.IsMatch(p.UbootNowMd5 ?? "") || b1.md5 != p.UbootNowMd5) diff.Add("its bootloader");
-            if (id.Get("parttable") != p.TableNow) diff.Add("its storage table");
-            if (diff.Count > 0) return (null, Refuse("This console is not exactly as Classic Cart Studio's preparation left it (" + string.Join(", ", diff) + " changed since). Returning it is refused: something else modified it, and the way back is only for the state Classic Cart Studio made. Workbench can still back it up."));
+            if (id.ActiveMd5 != after.S("active_md5") || id.ActiveHakchiEntries <= 0) diff.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.its_startup_software"));
+            if (!id.Slot68Valid || id.Slot68Md5 != after.S("slot68_md5") || id.Slot68Md5 != p.KernelMd5) diff.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.original_kernel_s_copy_in_the"));
+            if (!b1.ok || !Md5Re.IsMatch(p.UbootNowMd5 ?? "") || b1.md5 != p.UbootNowMd5) diff.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.its_bootloader"));
+            if (id.Get("parttable") != p.TableNow) diff.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.its_storage_table"));
+            if (diff.Count > 0) return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.this_console_is_not_exactly_as", "list", string.Join(", ", diff))));
             // 3 protect: the console as it is now, in this session
-            ctx.Say("protect", "Backing up the console as it is now, before anything changes...");
+            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
-            if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok) { o.State = "stopped"; o.Problem = "The backup of the console as it is now did not complete (" + (prot.Problem ?? prot.State) + "), so nothing was written."; return (null, o); }
-            if (!ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || prot.Verification.Simulated != con.Simulated || !prot.Verification.RestoreReady || prot.Verification.Model != model) { o.State = "refused"; o.Problem = "The backup made just now is not a complete backup of this console, so nothing was written."; return (null, o); }
-            p.ProtectiveArchive = BoundArchive.From("backup made just now, before returning", prot.PrimaryPath, prot.Verification, con.SessionId);
+            if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State); return (null, o); }
+            if (!ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || prot.Verification.Simulated != con.Simulated || !prot.Verification.RestoreReady || prot.Verification.Model != model) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_made_just_now_is_not"); return (null, o); }
+            p.ProtectiveArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_made_just_now_before_returning"), prot.PrimaryPath, prot.Verification, con.SessionId);
             p.Steps.AddRange(Order);
-            p.Notes.Add("This undoes Classic Cart Studio's preparation the way Hakchi2 CE 3.9.3's own uninstall does: Nintendo's kernel, hakchi's files removed, the storage table divided as before. The bootloader written is this console's own, exactly as the backup made before preparing holds it (" + p.UbootWantSize.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + " bytes), not the flash tool's default.");
-            p.Notes.Add("Then the console restarts, and Restore a Backup puts back its storage exactly as in the backup made before preparing (" + When(p.SnapshotWhen) + "): Nintendo's HOME, the " + model.StockGames + " games and every save as they were then, and anything other programs had added. Classic Cart Studio's HOME is gone after that.");
-            p.Notes.Add("Saves made since preparing are in the backup just made, not on the console after the restore.");
-            p.Notes.Add("Both backups are checked again when you confirm and stay locked until the return ends; if either one is missing or changed, nothing is written.");
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.this_undoes_classic_cart_studio_s", "uboot_want_size", p.UbootWantSize.ToString("N0", CultureInfo.GetCultureInfo("en-US"))));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.then_the_console_restarts_and_restore", "when", When(p.SnapshotWhen), "stock_games", model.StockGames.ToString()));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.saves_made_since_preparing_are_in"));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.return_engine.both_backups_are_checked_again_when"));
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow;
             p.Digest = DigestOf(p);
             return (p, null);
         }
 
-        static string When(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("MMMM d, yyyy h:mm tt", CultureInfo.GetCultureInfo("en-US")) : "a date not recorded";
+        static string When(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("MMMM d, yyyy h:mm tt", CultureInfo.GetCultureInfo("en-US")) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.date_not_recorded");
 
         static string DigestOf(ReturnPlan p)
         {
@@ -154,16 +154,16 @@ namespace CcsBackup.Engine
             {
                 using (var z = ZipReader.Open(snapshot, BackupFormat.Allowed))
                 {
-                    var e = z.Find("reference/boot1.bin"); if (e == null) { why = "no bootloader member"; return null; }
-                    if (e.Size != p.UbootWantSize || e.Size <= 0 || e.Size > BootImage.Boot1Max) { why = "its size is not a bootloader's"; return null; }
-                    var b = new byte[e.Size]; using (var st = z.OpenMember(e)) { int n = 0, k; while (n < b.Length && (k = st.Read(b, n, b.Length - n)) > 0) n += k; if (n != b.Length) { why = "it could not be read completely"; return null; } }
+                    var e = z.Find("reference/boot1.bin"); if (e == null) { why = global::CcsBackup.L10n.Msg.T("workbench.return_engine.no_bootloader_member"); return null; }
+                    if (e.Size != p.UbootWantSize || e.Size <= 0 || e.Size > BootImage.Boot1Max) { why = global::CcsBackup.L10n.Msg.T("workbench.return_engine.its_size_is_not_a_bootloader"); return null; }
+                    var b = new byte[e.Size]; using (var st = z.OpenMember(e)) { int n = 0, k; while (n < b.Length && (k = st.Read(b, n, b.Length - n)) > 0) n += k; if (n != b.Length) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read_completely"); return null; } }
                     using (var md5 = MD5.Create()) using (var sha = SHA256.Create())
-                        if (Hex.Of(md5.ComputeHash(b)) != p.UbootWantMd5 || Hex.Of(sha.ComputeHash(b)) != p.UbootWantSha256) { why = "its bytes differ from the backup's record of them"; return null; }
+                        if (Hex.Of(md5.ComputeHash(b)) != p.UbootWantMd5 || Hex.Of(sha.ComputeHash(b)) != p.UbootWantSha256) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.its_bytes_differ_from_the_backup"); return null; }
                     why = BootImage.Check(b, false);
                     return why == null ? b : null;
                 }
             }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { why = "it could not be read: " + ex.Message; return null; }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { why = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_could_not_be_read_2", "error", ex.Message); return null; }
         }
 
         /// <summary>Phases 5 to 7: only with the plan's own digest and nonce, in its session, before it expires, once. Every check that can
@@ -173,23 +173,23 @@ namespace CcsBackup.Engine
         {
             var o = new ReturnOutcome { Plan = plan, Snapshot = plan?.Snapshot };
             ReturnOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? "No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed return.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the return again.");
-            if (con.SessionId != plan.Session || plan.ProtectiveArchive?.Session != plan.Session) return Refuse("The console was connected again after the review. Review the return again. Nothing was changed.");
+            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session || plan.ProtectiveArchive?.Session != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.console_was_connected_again_after_the"));
             var id = con.Identify();
-            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
+            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             using (var hold = Evidence.Hold.Open(plan.Snapshot, plan.ProtectivePath))
             {
-                if (hold.Problem != null) return Refuse("A backup the return relies on cannot be used (" + hold.Problem + "). Nothing was changed; review the return again.");
-                ctx.Say("validate", "Checking both backups again...");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.backup_the_return_relies_on_cannot", "problem", hold.Problem));
+                ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_both_backups_again"));
                 var why = Evidence.Recheck(plan.SnapshotArchive, plan.Hwid, con.Simulated, null, ctx.Cancelled) ?? Evidence.Recheck(plan.ProtectiveArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
-                if (why != null) return Refuse(why + " Nothing was changed; review the return again.");
+                if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.nothing_was_changed_review_the_return", "why", why));
                 var boot1 = Boot1Of(plan.Snapshot, plan, out var bWhy);
-                if (boot1 == null) return Refuse("This console's own bootloader could not be taken from the backup made before preparing (" + bWhy + "). Nothing was changed.");
+                if (boot1 == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.this_console_s_own_bootloader_could", "b_why", bWhy));
                 Library.Record rec;
                 try { rec = Library.Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "return", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The return's record could not be saved in " + ctx.Settings.RecordsFolder + " (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.return_engine.return_s_record_could_not_be", "records_folder", ctx.Settings.RecordsFolder, "error", ex.Message)); }
                 plan.Nonce = null;   // used up only now: everything above refuses without using it
                 o.RecordFile = rec.File; var phases = new List<object>();
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, plan.Steps.ToArray(), () => con.Simulated || Gate.ReturnWrites, Gate.ReturnText);
@@ -197,13 +197,13 @@ namespace CcsBackup.Engine
                 ReturnOutcome Stop(string step, string reason)
                 {
                     auth.Revoke(step + ": " + reason); rec.State("stopped", reason); con.Card("stopped"); o.State = "stopped";
-                    o.Problem = "Returning stopped at " + StepLabel(step) + " (" + reason + "). Nothing more was changed and nothing was retried. Steps done before: " + (o.Done.Count == 0 ? "none" : string.Join(", ", o.Done.Select(StepLabel))) + ". The backup made before preparing and the one made just now are unchanged.";
+                    o.Problem = global::CcsBackup.L10n.Msg.T("workbench.return_engine.returning_stopped_at_nothing_more_was", "done", (o.Done.Count == 0 ? "yes" : "no"), "step_label", StepLabel(step), "reason", global::CcsBackup.L10n.Msg.Reason(reason), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done.Select(StepLabel))) : null);
                     return o;
                 }
                 foreach (var s in plan.Steps)
                 {
-                    if (ctx.Cancelled()) { rec.State("stopped", "canceled between steps"); o.State = "stopped"; o.Problem = "Canceled. Steps done: " + (o.Done.Count == 0 ? "none" : string.Join(", ", o.Done.Select(StepLabel))) + ". The console's state is not verified."; return o; }
-                    ctx.Say("prepare", "Returning: " + StepLabel(s) + "... (do not unplug the console)");
+                    if (ctx.Cancelled()) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.return_engine.canceled_between_steps")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.return_engine.canceled_steps_done_the_console_s", "done", (o.Done.Count == 0 ? "yes" : "no"), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done.Select(StepLabel))) : null); return o; }
+                    ctx.Say("prepare", global::CcsBackup.L10n.Msg.T("workbench.return_engine.returning_do_not_unplug_the_console", "step_label", StepLabel(s)));
                     phases.Add(new JObj { { "step", s }, { "state", "began" }, { "at", Library.Record.Now() } }); rec.Set("phases", phases).Save();
                     WriteResult r;
                     try
@@ -218,15 +218,15 @@ namespace CcsBackup.Engine
                     ctx.At("return-" + s);
                     if (!r.Ok) return Stop(s, r.Problem);
                     var got = Regex.Replace(r.Line ?? "", "^result " + Regex.Escape(s) + " ok( already)? ?", "");
-                    if (s == "ret-stage" && got != plan.UbootWantMd5 + " " + plan.UbootWantSize.ToString(CultureInfo.InvariantCulture)) return Stop(s, "the console received " + got + ", not the reviewed bootloader");
-                    if (s == "ret-kernel" && got != plan.KernelMd5) return Stop(s, "the startup software reads back as " + got + ", not the original kernel");
-                    if (s == "ret-uboot" && got != plan.UbootWantMd5) return Stop(s, "the bootloader reads back as " + got + ", not this console's original (" + plan.UbootWantMd5 + ")");
-                    if (s == "ret-table") { var tb = con.Identify().Get("parttable"); if (tb != plan.TableWant) return Stop(s, "the storage table reads back as \"" + tb + "\", not as in the backup made before preparing"); }
+                    if (s == "ret-stage" && got != plan.UbootWantMd5 + " " + plan.UbootWantSize.ToString(CultureInfo.InvariantCulture)) return Stop(s, global::CcsBackup.L10n.Msg.T("workbench.return_engine.console_received_not_the_reviewed_bootloader", "got", got));
+                    if (s == "ret-kernel" && got != plan.KernelMd5) return Stop(s, global::CcsBackup.L10n.Msg.T("workbench.return_engine.startup_software_reads_back_as_not", "got", got));
+                    if (s == "ret-uboot" && got != plan.UbootWantMd5) return Stop(s, global::CcsBackup.L10n.Msg.T("workbench.return_engine.bootloader_reads_back_as_not_this", "got", got, "uboot_want_md5", plan.UbootWantMd5));
+                    if (s == "ret-table") { var tb = con.Identify().Get("parttable"); if (tb != plan.TableWant) return Stop(s, global::CcsBackup.L10n.Msg.T("workbench.return_engine.storage_table_reads_back_as_not", "value", tb)); }
                     if (s != "ret-stage") o.Done.Add(s);
                 }
                 var after = con.Identify(); var b1 = con.Digest("boot1");
                 if (!ConsoleIdentity.SameConsole(after.Hwid, plan.Hwid) || after.ActiveMd5 != plan.KernelMd5 || after.Get("parttable") != plan.TableWant || !b1.ok || b1.md5 != plan.UbootWantMd5)
-                { rec.State("stopped", "the console does not read back as returned"); o.State = "stopped"; o.Problem = "Every step reported success, but the console does not read back as returned. Its state is not verified; nothing more was changed."; return o; }
+                { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.return_engine.console_does_not_read_back_as")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.return_engine.every_step_reported_success_but_the"); return o; }
                 rec.Set("after", new JObj { { "active_md5", after.ActiveMd5 }, { "parttable", after.Get("parttable") }, { "boot1_md5", b1.md5 } });
                 rec.State("returned"); con.Card("done"); o.State = "returned"; return o;
             }

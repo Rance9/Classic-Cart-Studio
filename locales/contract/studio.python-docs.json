@@ -1,0 +1,38 @@
+{
+ "generated_from": "tools/l10n/compose_python.py",
+ "messages": {
+  "studio.index.defend_the_villages_of_description": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Included Games: a game's description",
+     "source": "site-data/included/index.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Defend the villages of Thwaite from falling missiles: aim and fire your own to burst them in the air, alone or with a friend. An original game by Damian Yerrick in the style of the arcade classic Missile Command.",
+   "renderers": [
+    "web"
+   ],
+   "use": "game-data"
+  },
+  "studio.index.turn_over_two_cards_description": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Included Games: a game's description",
+     "source": "site-data/included/index.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Turn over two cards at a time and find every matching pair: a memory game against the clock, a computer opponent or a friend. An original game by Damian Yerrick.",
+   "renderers": [
+    "web"
+   ],
+   "use": "game-data"
+  }
+ },
+ "namespace": "studio",
+ "part": "python-docs",
+ "schema": "ccs-messages-contract/1"
+}

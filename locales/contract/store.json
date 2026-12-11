@@ -1,0 +1,21 @@
+{
+ "messages": {
+  "store.page.back": {
+   "consumers": [
+    {
+     "product": "website",
+     "screen": "Store page",
+     "source": null,
+     "when": "the back link at the top and bottom (one message; the page places the arrow)"
+    }
+   ],
+   "en": "Back to Classic Cart Studio",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "store",
+ "schema": "ccs-messages-contract/1"
+}

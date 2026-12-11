@@ -132,6 +132,7 @@ def section(title: str) -> str:
 ROWS = ["Barlow, Silkscreen, Cinzel, VT323, Pixelify Sans, Space Mono", "Press Start 2P", "HOME theme art", "Shared HOME scene backgrounds",
         "Game box art, screenshots and title screens"]
 SECTIONS = ["Included Games", "Console startup images", "HOME Music"]
+NOTO_ROW = "Noto Sans, Noto Sans CJK JP"   # only for a package whose fonts carry letters from them
 
 # ------------------------------------------------------------------ the site's records
 def _json(*p):
@@ -162,7 +163,7 @@ def classify(files, games: list) -> dict[str, list[str]]:
         if rel.startswith("licenses/"): p = "notices"
         elif rel == "bin/ccs-player-armv7": p = "player"
         elif rel == "home/bin/ccs-home-armv7": p = "home-runtime"
-        elif rel.startswith(("fonts/", "home/font/")) or re.fullmatch(r"home/licenses/OFL-[A-Za-z0-9]+\.txt", rel): p = "fonts"
+        elif rel.startswith(("fonts/", "home/font/")) or re.fullmatch(r"home/licenses/(OFL|COPYRIGHT)-[A-Za-z0-9]+\.txt", rel): p = "fonts"
         elif rel == "home/licenses/THIRD-PARTY.txt": p = "home-notice"
         elif re.fullmatch(r"home/theme/icon-[a-z]+-\d+(-2x)?\.png", rel): p = "ccs-drawn"
         elif rel.startswith("home/theme/"): p = "theme-art"
@@ -235,8 +236,9 @@ def build(files, games: list, label: str, player_mp3: bool = False) -> tuple[dic
          "Classic Cart Studio's code: GPL-3.0-or-later. stb_image: public domain (Unlicense) or MIT, at the user's choice. musl libc: MIT. compiler-rt: Apache-2.0 with LLVM Exceptions.",
          CCS_SOURCE + " (tools/console-simulator/core).", HOME_TEXTS)
     item("fonts", "Fonts (fonts/, home/font/)",
-         "Font atlases (.ccsf) drawn from these fonts by Classic Cart Studio's tools, with the fonts' license texts. From THIRD_PARTY_NOTICES.md:\n" + row(ROWS[0]) + "\n" + row(ROWS[1]),
-         "SIL Open Font License 1.1: the texts are the OFL-*.txt files in fonts/ and home/licenses/.", "", [])
+         "Font atlases (.ccsf) drawn from these fonts by Classic Cart Studio's tools, with the fonts' license texts. From THIRD_PARTY_NOTICES.md:\n" + row(ROWS[0]) + "\n" + row(ROWS[1])
+         + ("\n" + row(NOTO_ROW) if any("Noto" in f for f in parts.get("fonts") or []) else ""),   # other languages' letters (derive.py FALLBACK_FACES)
+         "SIL Open Font License 1.1: the texts are the OFL-*.txt files (and the COPYRIGHT-*.txt files that go with them) in fonts/ and home/licenses/.", "", [])
     item("home-notice", "The HOME's own notice (home/licenses/THIRD-PARTY.txt)", "The HOME package's notice of stb_image and its fonts, carried with it.", "", "", [])
     item("theme-art", "HOME theme art (home/theme/)",
          "The four themes' scenes, overlays, sprites and thumbnails, with the copies of the sprites Classic Cart Studio's tools cut out and enlarge from them "

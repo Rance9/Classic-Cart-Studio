@@ -16,6 +16,7 @@ served by the companion under personal/art/… for the Studio's own origin only.
 """
 from __future__ import annotations
 import os, re, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from personal import ART_DIR
 
 FOLDER_ART_DIR = os.path.join(ART_DIR, "folders")
@@ -39,18 +40,18 @@ def _crop_to(im, size):
 def validate(path: str) -> tuple:
     """returns (PIL image, extension) or raises ValueError with a message the UI shows as-is"""
     from PIL import Image
-    if not path or not os.path.isfile(path): raise ValueError("no file was chosen")
+    if not path or not os.path.isfile(path): raise ValueError(T("studio.folder_art.no_file_chosen"))
     ext = os.path.splitext(path)[1].lower().lstrip(".")
-    if ext not in ALLOWED: raise ValueError("choose a PNG, JPEG, WebP, BMP or GIF image")
+    if ext not in ALLOWED: raise ValueError(T("studio.folder_art.choose_png_jpeg_webp_bmp_gif"))
     if (Image.MAX_IMAGE_PIXELS or 0) < MAX_PIXELS: Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
         im = Image.open(path); im.verify(); im = Image.open(path)
         if im.width * im.height > MAX_PIXELS: raise OverflowError
         if getattr(im, "is_animated", False): im.seek(0)
         im = im.convert("RGB")
-    except OverflowError: raise ValueError("the image has more than 200 million pixels")
-    except Exception: raise ValueError("the file is not a readable image")
-    if im.width < MIN_SIDE or im.height < MIN_SIDE: raise ValueError(f"the image is smaller than {MIN_SIDE} x {MIN_SIDE} pixels")
+    except OverflowError: raise ValueError(T("studio.folder_art.image_has_more_than_200_million"))
+    except Exception: raise ValueError(T("studio.folder_art.file_not_readable_image"))
+    if im.width < MIN_SIDE or im.height < MIN_SIDE: raise ValueError(T("studio.folder_art.image_smaller_than_x_pixels", min_side=MIN_SIDE, min_side_2=MIN_SIDE))
     return im, ("jpg" if ext == "jpeg" else ext)
 
 def _files(fid: str) -> list:
@@ -94,7 +95,7 @@ def recover(folder_id: str) -> dict:
                 try: os.remove(os.path.join(FOLDER_ART_DIR, n))
                 except OSError: pass
         for n in baks: os.replace(os.path.join(FOLDER_ART_DIR, n), os.path.join(FOLDER_ART_DIR, n[:-len(BAK)]))
-        out["recovered"] = "restored previous artwork"
+        out["recovered"] = T("studio.folder_art.restored_previous_artwork")
     return out
 
 def set_art(folder_id: str, path: str) -> dict:
@@ -109,12 +110,12 @@ def set_art(folder_id: str, path: str) -> dict:
         _crop_to(im, WIDE).save(wide + STAGE, "JPEG", quality=90, optimize=True)
         # 2. verify every staged file re-opens with the expected size before anything existing is touched
         _verify_jpeg(cover + STAGE, COVER); _verify_jpeg(wide + STAGE, WIDE)
-        if os.path.getsize(src + STAGE) != os.path.getsize(path): raise ValueError("the source copy is incomplete")
+        if os.path.getsize(src + STAGE) != os.path.getsize(path): raise ValueError(T("studio.folder_art.source_copy_incomplete"))
     except Exception as e:
         for p in staged:
             try: os.remove(p)
             except OSError: pass
-        raise ValueError(f"artwork could not be prepared; the previous artwork is unchanged ({e})")
+        raise ValueError(T("studio.folder_art.artwork_could_not_prepared_previous_artwork", error=e))
     # 3. group swap with rollback: previous files step aside as .bak, the staged set moves in; any failure puts the backups back
     previous = [os.path.join(FOLDER_ART_DIR, n) for n in _files(fid)]; backed = []; swapped = []
     try:
@@ -130,7 +131,7 @@ def set_art(folder_id: str, path: str) -> dict:
         for p in staged:
             try: os.remove(p)
             except OSError: pass
-        raise ValueError(f"artwork could not be replaced; the previous artwork was restored ({e})")
+        raise ValueError(T("studio.folder_art.artwork_could_not_replaced_previous_artwork", error=e))
     for p in backed:
         try: os.remove(p + BAK)
         except OSError: pass

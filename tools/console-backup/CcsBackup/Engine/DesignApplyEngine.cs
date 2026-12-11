@@ -98,7 +98,7 @@ namespace CcsBackup.Engine
             using (var z = ZipReader.Open(backup, BackupFormat.Allowed))
             {
                 var e = dev == null ? null : z.Find("restore/" + dev + ".img");
-                if (e == null || e.Method != 0) throw new InvalidDataException("the backup has no data storage");
+                if (e == null || e.Method != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_has_no_data_storage"));
                 var fs = new Ext4Reader(z.StoredWindow(e));
                 st.FreeBytes = fs.FreeBlocks * fs.BlockSize; st.ReservedBytes = fs.ReservedBlocks * fs.BlockSize; st.BlockBytes = fs.BlockSize;
                 byte[] Read(string p, long max) { var ino = fs.Lookup("/" + p); return ino != null && fs.IsRegular(ino.Value) && fs.FileSize(fs.Inode(ino.Value)) <= max ? fs.ReadAll(ino.Value, max) : null; }
@@ -131,15 +131,15 @@ namespace CcsBackup.Engine
         /// home/manifest.json) or, when null, copied out of the backup into outDir</summary>
         public static string HomePackage(string backup, DesignConsoleState st, string packDir, string outDir)
         {
-            if (st.PackManifestSha256 == null) throw new InvalidDataException("Classic Cart Studio's HOME is not installed on this console");
+            if (st.PackManifestSha256 == null) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.classic_cart_studio_s_home_is"));
             if (packDir != null)
             {
                 var mp = Path.Combine(packDir, "manifest.json");
-                if (!File.Exists(mp) || Sha(File.ReadAllBytes(mp)) != st.PackManifestSha256) throw new InvalidDataException("the HOME package on this computer is not the one installed on the console");
+                if (!File.Exists(mp) || Sha(File.ReadAllBytes(mp)) != st.PackManifestSha256) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.home_package_on_this_computer_is"));
                 foreach (var f in (Json.Parse(File.ReadAllText(mp, Encoding.UTF8)).A("files") ?? new List<object>()).OfType<Dictionary<string, object>>())
                 {
                     var p = Path.Combine(packDir, (f.S("path") ?? "").Replace('/', Path.DirectorySeparatorChar));
-                    if (!File.Exists(p) || new FileInfo(p).Length != f.L("size") || Sha(File.ReadAllBytes(p)) != f.S("sha256")) throw new InvalidDataException("the HOME package on this computer differs from its own list (" + f.S("path") + ")");
+                    if (!File.Exists(p) || new FileInfo(p).Length != f.L("size") || Sha(File.ReadAllBytes(p)) != f.S("sha256")) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.home_package_on_this_computer_differs", "path", f.S("path")));
                 }
                 return packDir;
             }
@@ -162,19 +162,19 @@ namespace CcsBackup.Engine
         static (DesignApplyPlan, string) Begin(RecoveryConsole con, EngineContext ctx, string kind, out DesignConsoleState st, out string backup)
         {
             st = null; backup = null;
-            if (con.Profile != SessionProfile.Files) return (null, "The console is not in a file session.");
+            if (con.Profile != SessionProfile.Files) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_file"));
             var id = con.Identify();
-            var mw = ConsoleModels.RefusalFor(id, "addons") ?? ConsoleData.Refusal(id); if (mw != null) return (null, mw + " Nothing was changed.");
+            var mw = ConsoleModels.RefusalFor(id, "addons") ?? ConsoleData.Refusal(id); if (mw != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", mw));
             var p = new DesignApplyPlan { Kind = kind, Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Simulated = con.Simulated, Profile = id.Model?.Id ?? StorageSpec.NesModel };
-            ctx.Say("protect", "Backing up the console as it is now, before anything changes...");
+            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
             if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok || !ConsoleIdentity.SameConsole(prot.Verification.Hwid, id.Hwid) || !prot.Verification.RestoreReady)
-                return (null, "The backup of the console as it is now did not complete (" + (prot.Problem ?? prot.State) + "), so nothing was written.");
-            p.Protective = BoundArchive.From("backup made just now, before changing the HOME design", prot.PrimaryPath, prot.Verification, con.SessionId);
+                return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State));
+            p.Protective = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.backup_made_just_now_before_changing"), prot.PrimaryPath, prot.Verification, con.SessionId);
             backup = prot.PrimaryPath;
             try { st = ReadState(backup); }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is Ext4Exception) { return (null, "The console's HOME designs could not be read from the backup made just now (" + ex.Message + "), so nothing was written."); }
-            if (st.Current == "unreadable" || st.KnownGood == "unreadable") p.Notes.Add("A design pointer on the console was not readable; it is written new.");
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is Ext4Exception) { return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.console_s_home_designs_could_not", "error", ex.Message)); }
+            if (st.Current == "unreadable" || st.KnownGood == "unreadable") p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.design_pointer_on_the_console_was"));
             p.CurrentBefore = st.Current ?? "none"; p.KnownGoodBefore = st.KnownGood ?? "none"; p.FreeBytes = st.FreeBytes;
             return (p, null);
         }
@@ -183,7 +183,7 @@ namespace CcsBackup.Engine
         {
             var b = Encoding.ASCII.GetBytes(value + "\n"); var (state, n) = con.FileStat("compose", path);
             if (state == Sha(b)) return;
-            if (state == "folder" || state == "link" || state == "special") throw new InvalidDataException(path + " is a " + state + " on the console");
+            if (state == "folder" || state == "link" || state == "special") throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.is_a_on_the_console", "path", path, "state", state));
             p.Changes.Add(new PlannedFileChange { Op = "put", Path = path, Data = b, Bytes = b.Length, NewSha256 = Sha(b), OldState = state, OldBytes = n });
         }
         static void Journal(DesignApplyPlan p, string step, string old)
@@ -203,32 +203,32 @@ namespace CcsBackup.Engine
             if (design.SchemaName == CompiledDesign.Schema) return null;
             Dictionary<string, object> pk; try { pk = Json.Parse(File.ReadAllText(Path.Combine(packDir, "pack.json"), Encoding.UTF8)); } catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { pk = null; }
             var schemas = (pk?.A("design_schemas") ?? new List<object>()).OfType<string>();
-            return schemas.Contains(design.SchemaName) ? null : "The CCS HOME on this console is an earlier version, which cannot move the HOME's controls: it would not show this design. Update CCS HOME on the console first, or put the controls back in the theme's places in HOME Designer.";
+            return schemas.Contains(design.SchemaName) ? null : global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.ccs_home_on_this_console_is");
         }
 
         /// <summary>applying one compiled design. renderer: the native HOME (HomeRenderers.Find); packDir: the console's HOME package on this
         /// PC (checked against the console's own), or null to take it from the backup made in this plan</summary>
         public static (DesignApplyPlan plan, string why) PlanApply(RecoveryConsole con, EngineContext ctx, CompiledDesign design, IHomeRenderer renderer, string packDir = null)
         {
-            if (design == null) return (null, "No design was chosen.");
-            if (renderer == null) return (null, "The console HOME renderer is not available, so the design cannot be checked before it is written. Nothing was changed.");
-            foreach (var f in design.Manifest) if (!design.Files.TryGetValue(f.Name, out var fb) || Sha(fb) != f.Sha256 || fb.LongLength != f.Bytes) return (null, "The compiled design changed after it was made (" + f.Name + "). Compile it again.");
-            if (Sha(design.DesignJson) != design.Id) return (null, "The compiled design's id does not match its settings file.");
+            if (design == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.no_design_was_chosen"));
+            if (renderer == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.console_home_renderer_is_not_available"));
+            foreach (var f in design.Manifest) if (!design.Files.TryGetValue(f.Name, out var fb) || Sha(fb) != f.Sha256 || fb.LongLength != f.Bytes) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.compiled_design_changed_after_it_was", "name", f.Name));
+            if (Sha(design.DesignJson) != design.Id) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.compiled_design_s_id_does_not"));
             var (p, why) = Begin(con, ctx, "design-apply", out var st, out var backup); if (p == null) return (null, why);
-            p.DesignId = design.Id; p.DesignName = design.Name; p.CompiledManifest = design.ManifestJson(); p.LeftOut.AddRange(design.LeftOut); p.Notes.AddRange(design.NotShown.Select(x => "Not shown on the console: " + x + "."));
+            p.DesignId = design.Id; p.DesignName = design.Name; p.CompiledManifest = design.ManifestJson(); p.LeftOut.AddRange(design.LeftOut); p.Notes.AddRange(design.NotShown.Select(x => global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.not_shown_on_the_console", "value", x)));
             // the render check: this design with the console's own HOME package, on the native renderer, before anything is admitted
             var work = Path.Combine(Path.GetTempPath(), "ccs-design-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
                 Directory.CreateDirectory(work);
                 string pack; try { pack = HomePackage(backup, st, packDir, packDir == null ? Path.Combine(work, "home") : null); }
-                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is Ext4Exception) { return (null, ex.Message.Substring(0, 1).ToUpperInvariant() + ex.Message.Substring(1) + ", so the design cannot be checked against it. Nothing was changed."); }
-                var unsupported = PackageRefuses(pack, design); if (unsupported != null) return (null, unsupported + " Nothing was changed.");
+                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is Ext4Exception) { return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.so_the_design_cannot_be_checked", "message", ex.Message.Substring(0, 1).ToUpperInvariant(), "message_2", ex.Message.Substring(1))); }
+                var unsupported = PackageRefuses(pack, design); if (unsupported != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.nothing_was_changed", "unsupported", unsupported));
                 var dd = Path.Combine(work, "design"); design.WriteTo(dd);
-                ctx.Say("check", "Drawing every HOME screen with the design, as the console will...");
+                ctx.Say("check", global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.drawing_every_home_screen_with_the"));
                 var check = renderer.Check(pack, dd, new RenderCheckOptions { WorkDir = Path.Combine(work, "check"), Frames = false });
                 p.Check = check; p.RenderCheckSha256 = check.ReportSha256; p.PackManifestSha256 = st.PackManifestSha256;
-                if (!check.Ok || check.DesignId != design.Id) return (null, "The design did not pass the check on the console's own HOME, so nothing was written: " + string.Join("; ", check.Problems.Take(3)) + (check.Problems.Count > 3 ? " (and " + (check.Problems.Count - 3) + " more)" : "") + ".");
+                if (!check.Ok || check.DesignId != design.Id) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.design_did_not_pass_the_check", "problems", (check.Problems.Count > 3 ? "yes" : "no"), "list", string.Join("; ", check.Problems.Take(3)), "count", (check.Problems.Count > 3) ? (object)((check.Problems.Count - 3).ToString()) : null));
             }
             finally { try { Directory.Delete(work, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             // the changes, each bound to what is on the console now
@@ -241,7 +241,7 @@ namespace CcsBackup.Engine
                 {
                     var path = Folder(design.Id) + "/" + f.Name; var (state, n) = con.FileStat("compose", path);
                     if (state == f.Sha256) continue;
-                    if (state == "folder" || state == "link" || state == "special") return (null, path + " is a " + state + " on the console. Nothing was changed.");
+                    if (state == "folder" || state == "link" || state == "special") return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.is_a_on_the_console_nothing", "path", path, "state", state));
                     var b = design.Files[f.Name]; p.Changes.Add(new PlannedFileChange { Op = "put", Path = path, Data = b, Bytes = b.LongLength, NewSha256 = f.Sha256, OldState = state, OldBytes = n }); p.NewBytes += b.LongLength;
                 }
                 var (js, _) = con.FileStat("compose", JournalPath); Journal(p, "commit", js);
@@ -253,24 +253,24 @@ namespace CcsBackup.Engine
                     p.Changes.Add(new PlannedFileChange { Op = "del", Path = kv.Key, NewSha256 = null, OldState = now, OldBytes = n });
                 }
             }
-            catch (InvalidDataException ex) { return (null, ex.Message + ". Nothing was changed."); }
+            catch (InvalidDataException ex) { return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.nothing_was_changed_2", "error", ex.Message)); }
             var acct = Room(st, p.Changes, p.Profile);
-            if (!(bool)acct["write_ok"]) return (null, Capacity.Why(acct, out _, out _) + " Nothing was changed.");
-            p.Notes.Add("Only the HOME's appearance changes: saves, Game Settings and the HOME's other choices are not touched.");
-            if (known != "none") p.Notes.Add("If the new design cannot be shown at a start, the console shows the design it shows now."); else p.Notes.Add("If the new design cannot be shown at a start, the console shows the theme as it comes.");
+            if (!(bool)acct["write_ok"]) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_2", "why", Capacity.Why(acct, out _, out _)));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.only_the_home_s_appearance_changes"));
+            if (known != "none") p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.if_the_new_design_cannot_be")); else p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.if_the_new_design_cannot_be_shown_at"));
             Finish(p); return (p, null);
         }
 
         /// <summary>Revert Design: to = "previous" (the known-good design) or "defaults" (the themes as they come); appearance only</summary>
         public static (DesignApplyPlan plan, string why) PlanRevert(RecoveryConsole con, EngineContext ctx, string to)
         {
-            if (to != "previous" && to != "defaults") return (null, "Unknown choice.");
+            if (to != "previous" && to != "defaults") return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.unknown_choice"));
             var (p, why) = Begin(con, ctx, "design-revert", out var st, out _); if (p == null) return (null, why);
             p.RevertTo = to;
             var target = to == "defaults" ? "none" : st.KnownGood;
-            if (to == "previous" && (target == null || target == "none")) return (null, "There is no earlier design on this console to go back to. Choose the themes as they come instead.");
-            if (to == "previous" && !st.Intact.Contains(target)) return (null, "The earlier design on this console is not complete any more, so it cannot be shown. Choose the themes as they come instead.");
-            if ((st.Current ?? "none") == target) { p.Refusal = "The console already shows " + (target == "none" ? "the themes as they come." : "that design."); p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); Finish(p); return (p, null); }
+            if (to == "previous" && (target == null || target == "none")) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.there_is_no_earlier_design_on"));
+            if (to == "previous" && !st.Intact.Contains(target)) return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.earlier_design_on_this_console_is"));
+            if ((st.Current ?? "none") == target) { p.Refusal = global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.console_already_shows_that_design", "target", (target == "none" ? "yes" : "no")); p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); Finish(p); return (p, null); }
             p.DesignId = target; p.CurrentAfter = target; p.KnownGoodAfter = st.KnownGood ?? "none"; p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray());
             try
             {
@@ -278,8 +278,8 @@ namespace CcsBackup.Engine
                 Pointer(con, p, Current, target);
                 Journal(p, "committed", p.Changes.Last(c => c.Path == JournalPath).NewSha256);
             }
-            catch (InvalidDataException ex) { return (null, ex.Message + ". Nothing was changed."); }
-            p.Notes.Add("Only the HOME's appearance changes: saves, Game Settings and the HOME's other choices are not touched.");
+            catch (InvalidDataException ex) { return (null, global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.nothing_was_changed_2", "error", ex.Message)); }
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.only_the_home_s_appearance_changes"));
             Finish(p); return (p, null);
         }
 
@@ -297,25 +297,25 @@ namespace CcsBackup.Engine
         {
             var o = new FileOutcome();
             FileOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? "No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed change.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the change again.");
-            if (con.SessionId != plan.Session || plan.Protective?.Session != plan.Session) return Refuse("The console was connected again after the review. Review the change again. Nothing was changed.");
-            if (!ConsoleIdentity.SameConsole(con.Identify().Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
+            if (plan == null || plan.Refusal != null) return Refuse(plan?.Refusal ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session || plan.Protective?.Session != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_was_connected_again_after_the"));
+            if (!ConsoleIdentity.SameConsole(con.Identify().Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             using (var hold = Evidence.Hold.Open(plan.Protective.Path))
             {
-                if (hold.Problem != null) return Refuse("The backup made for this change cannot be used (" + hold.Problem + "). Nothing was changed.");
-                var pw = Evidence.Recheck(plan.Protective, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled); if (pw != null) return Refuse(pw + " Nothing was changed.");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.backup_made_for_this_change_cannot", "problem", hold.Problem));
+                var pw = Evidence.Recheck(plan.Protective, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled); if (pw != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", pw));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), plan.Kind, new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The change's record could not be saved (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.change_s_record_could_not_be", "error", ex.Message)); }
                 plan.Nonce = null; o.RecordFile = rec.File; var log = new List<object>(); bool committed = false;
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, plan.Changes.Select(c => c.Op + ":" + c.Path).Distinct().ToArray(), () => con.Simulated || Gate.ComposerWrites, Gate.ComposerText);
                 rec.State("writing"); con.Card("writing");
                 foreach (var c in plan.Changes)
                 {
-                    if (ctx.Cancelled()) { rec.State("stopped", "canceled between files"); o.State = "stopped"; o.Problem = "Canceled. " + (committed ? "The new HOME appearance is in place." : "The HOME looks as it did."); return o; }
-                    ctx.Say("design", (c.Op == "put" ? "Writing " : "Removing ") + c.Path + "...");
+                    if (ctx.Cancelled()) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.canceled_between_files")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.canceled_the_home_looks_as_it", "committed", (committed ? "yes" : "no")); return o; }
+                    ctx.Say("design", global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.removing", "form", (c.Op == "put" ? "yes" : "no"), "path", c.Path));
                     WriteResult r;
                     try { r = con.FileStep(c.Op, "compose", c.Path, c.NewSha256, c.OldState, c.Op == "put" ? c.Data : null, auth); }
                     catch (GateClosedException ex) { rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
@@ -323,7 +323,7 @@ namespace CcsBackup.Engine
                     if (!r.Ok)
                     {
                         rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped";
-                        o.Problem = "Stopped at " + c.Path + " (" + r.Problem + "). Nothing more was changed and nothing was retried. " + (committed ? "The new HOME appearance is in place; its fallback is " + (plan.KnownGoodAfter == "none" ? "the themes as they come." : "the design shown before.") : "The HOME looks as it did.") + " The backup made just now holds the console as it was.";
+                        o.Problem = global::CcsBackup.L10n.Msg.T("workbench.design_apply_engine.stopped_at_nothing_more_was_changed", "form", (committed ? "yes" + "_" + (plan.KnownGoodAfter == "none" ? "yes" : "no") : "no"), "path", c.Path, "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem));
                         return o;
                     }
                     if (c.Path == Current) committed = true;

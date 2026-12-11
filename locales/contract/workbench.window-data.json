@@ -1,0 +1,138 @@
+{
+ "generated_from": [
+  "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json"
+ ],
+ "messages": {
+  "workbench.theme_examples_theme_examples.adventure_map_description": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "what the example picture shows (its description)"
+    }
+   ],
+   "en": "Adventure Map: a pixel-art map with signposts for All Games, Browse, Favorites, the folders Mario and Adventures, and Settings; Super Mario Bros. 3 raised above the path with its details in a panel below; and a row of game boxes along the bottom.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.adventure_map_name": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "the starting theme's name, under its example picture and in the picture's caption"
+    }
+   ],
+   "en": "Adventure Map",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.arcade_grid_description": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "what the example picture shows (its description)"
+    }
+   ],
+   "en": "Arcade Grid: tabs across the top for All Games, Browse, Search, Favorites, Recent and Settings; a grid of game boxes with Super Mario Bros. 3 selected and shown larger on the left; the numbers of games, folders and favorites; and a pixel-art scene of floating islands and a castle around it.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.arcade_grid_name": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "the starting theme's name, under its example picture and in the picture's caption"
+    }
+   ],
+   "en": "Arcade Grid",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.box_art_showcase_description": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "what the example picture shows (its description)"
+    }
+   ],
+   "en": "Box Art Showcase: game boxes standing in a row on a shelf, Super Mario Bros. in the middle and largest, with its name, a short description, its year, players, genre and publisher below, the collection's numbers beside them, and a castle at night behind.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.box_art_showcase_name": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "the starting theme's name, under its example picture and in the picture's caption"
+    }
+   ],
+   "en": "Box Art Showcase",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.featured_shelf_description": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "what the example picture shows (its description)"
+    }
+   ],
+   "en": "Featured Shelf: a menu down the left side (All Games, Browse, Search, Favorites, Recent, Settings), the selected game, Super Mario Bros. 3, shown large in the middle with its box and its name over its own game screen, its year, players and genre beside it, and a shelf of game boxes along the bottom.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.theme_examples_theme_examples.featured_shelf_name": {
+   "consumers": [
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench",
+     "screen": "HOME Designer starting themes",
+     "source": "tools/console-backup/CcsBackupUi/theme-examples/theme-examples.json",
+     "when": "the starting theme's name, under its example picture and in the picture's caption"
+    }
+   ],
+   "en": "Featured Shelf",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "workbench",
+ "part": "window-data",
+ "schema": "ccs-messages-contract/1"
+}

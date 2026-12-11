@@ -41,9 +41,9 @@ namespace CcsBackup.Browse
         {
             switch (c)
             {
-                case Category.Games: return "Games"; case Category.Saves: return "Saves"; case Category.SuspendPoints: return "Suspend points";
-                case Category.Artwork: return "Artwork"; case Category.ModsAndEmulators: return "Mods and emulators"; case Category.Settings: return "Settings";
-                case Category.SystemFiles: return "System files"; default: return "Everything else";
+                case Category.Games: return global::CcsBackup.L10n.Msg.T("workbench.model.games"); case Category.Saves: return global::CcsBackup.L10n.Msg.T("workbench.model.saves"); case Category.SuspendPoints: return global::CcsBackup.L10n.Msg.T("workbench.model.suspend_points");
+                case Category.Artwork: return global::CcsBackup.L10n.Msg.T("workbench.model.artwork"); case Category.ModsAndEmulators: return global::CcsBackup.L10n.Msg.T("workbench.model.mods_and_emulators"); case Category.Settings: return global::CcsBackup.L10n.Msg.T("workbench.model.settings");
+                case Category.SystemFiles: return global::CcsBackup.L10n.Msg.T("workbench.model.system_files"); default: return global::CcsBackup.L10n.Msg.T("workbench.model.everything_else");
             }
         }
     }
@@ -63,7 +63,7 @@ namespace CcsBackup.Browse
         // the modification time exactly as the console's file system recorded it (seconds since 1970 and nanoseconds), by the console's clock
         public long? MtimeSeconds; public int MtimeNanoseconds; public string DateNote;
         public string Sha256; public HashOrigin HashOrigin; public string HashText;
-        public Category Category = Category.EverythingElse; public string CategoryReason = "No rule recognizes it.";
+        public Category Category = Category.EverythingElse; public string CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_rule_recognizes_it");
         public string GameKey, Role, GameRelative; public int SuspendSet = -1;
         public bool IsImage; public string ImageType, ImageNote;   // a storage image (member) or system image (file): what it holds and whether it is browsed file by file
         public string ImageSystem;   // a system image identified by hakchi's own rules (SystemImage.cs): "NES Classic system (USA)", with its recorded version
@@ -91,9 +91,9 @@ namespace CcsBackup.Browse
         public string Locator => Embedded != null ? Container.Locator + ":collection.json#" + Embedded : Container != null ? Container.Locator + ":" + InnerPath : Source == EntrySource.DataFile ? Member + ":" + ImagePath : Member ?? Name;
 
         /// <summary>the checksum's provenance in a few plain words (shown and recorded beside every exported file)</summary>
-        public string ChecksumKind => HashOrigin == HashOrigin.Manifest || HashOrigin == HashOrigin.Inventory || HashOrigin == HashOrigin.PackageList ? "recorded when the backup was made"
-            : (HashOrigin == HashOrigin.Derived || HashOrigin == HashOrigin.DerivedIndex) && Sha256 != null ? "worked out on this PC from a verified parent"
-            : HashOrigin == HashOrigin.Unreadable ? "none (it cannot be checked)" : "none yet";
+        public string ChecksumKind => HashOrigin == HashOrigin.Manifest || HashOrigin == HashOrigin.Inventory || HashOrigin == HashOrigin.PackageList ? global::CcsBackup.L10n.Msg.T("workbench.model.recorded_when_the_backup_was_made")
+            : (HashOrigin == HashOrigin.Derived || HashOrigin == HashOrigin.DerivedIndex) && Sha256 != null ? global::CcsBackup.L10n.Msg.T("workbench.model.worked_out_on_this_pc_from")
+            : HashOrigin == HashOrigin.Unreadable ? global::CcsBackup.L10n.Msg.T("workbench.model.none_it_cannot_be_checked") : "none yet";
 
         /// <summary>the modification time in UTC (null when there is none or it cannot be shown as a date)</summary>
         public DateTime? MtimeUtc
@@ -106,7 +106,7 @@ namespace CcsBackup.Browse
             }
         }
 
-        public string DateText => MtimeUtc == null ? "No date" : MtimeUtc.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC (" + (DateSource ?? "console clock") + ")";
+        public string DateText => MtimeUtc == null ? global::CcsBackup.L10n.Msg.T("workbench.model.no_date") : MtimeUtc.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC (" + (DateSource ?? global::CcsBackup.L10n.Msg.T("workbench.model.console_clock")) + ")";
         public bool HashTrusted => Sha256 != null && (HashOrigin == HashOrigin.Manifest || HashOrigin == HashOrigin.Inventory || HashOrigin == HashOrigin.PackageList || HashOrigin == HashOrigin.Derived || HashOrigin == HashOrigin.DerivedIndex);
         public override string ToString() => DisplayPath;
     }

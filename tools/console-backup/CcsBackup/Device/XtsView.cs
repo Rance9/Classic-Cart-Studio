@@ -28,7 +28,7 @@ namespace CcsBackup.Device
         public XtsView(Stream inner, byte[] key)
         {
             if (key == null || key.Length != 32) throw new ArgumentException("the system part's key is 32 bytes");
-            if (!inner.CanSeek || inner.Length % Sector != 0) throw new InvalidDataException("the system part is not a whole number of 512-byte sectors");
+            if (!inner.CanSeek || inner.Length % Sector != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xts_view.system_part_is_not_a_whole"));
             this.inner = inner; length = inner.Length;
             data = Ecb(key, 0, false); tweak = Ecb(key, 16, true);
         }
@@ -73,7 +73,7 @@ namespace CcsBackup.Device
             if (cached == chunkAt) return;
             int n = (int)Math.Min(Chunk, length - chunkAt);
             inner.Position = chunkAt; int got = 0;
-            while (got < n) { int k = inner.Read(cbuf, got, n - got); if (k <= 0) throw new IOException("the system part ends early"); got += k; }
+            while (got < n) { int k = inner.Read(cbuf, got, n - got); if (k <= 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.xts_view.system_part_ends_early")); got += k; }
             Buffer.BlockCopy(cbuf, 0, pbuf, 0, n);
             for (int s = 0; s < n; s += Sector) Transform(data, tweak, pbuf, s, Sector, (uint)((chunkAt + s) / Sector));
             cached = chunkAt; cachedLen = n;
@@ -95,7 +95,7 @@ namespace CcsBackup.Device
 
         public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
         public override long Length => length;
-        public override long Position { get => pos; set { if (value < 0) throw new IOException("before the start"); pos = value; } }
+        public override long Position { get => pos; set { if (value < 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.xts_view.before_the_start")); pos = value; } }
         public override long Seek(long offset, SeekOrigin origin) { Position = origin == SeekOrigin.Begin ? offset : origin == SeekOrigin.Current ? pos + offset : length + offset; return pos; }
         public override void Flush() { }
         public override void SetLength(long value) => throw new NotSupportedException();

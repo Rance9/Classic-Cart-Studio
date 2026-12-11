@@ -44,11 +44,11 @@ namespace CcsBackup.Library
         {
             try
             {
-                if (!File.Exists(settingsFile)) return "it is not there now (it may have been moved, renamed or deleted, or its drive may not be connected)";
-                if (Json.Parse(File.ReadAllText(settingsFile)).S("schema") != "ccs-console-backup-settings/1") return "it is not a Workbench settings file";
+                if (!File.Exists(settingsFile)) return global::CcsBackup.L10n.Msg.T("workbench.last_settings_file.it_is_not_there_now_it");
+                if (Json.Parse(File.ReadAllText(settingsFile)).S("schema") != "ccs-console-backup-settings/1") return global::CcsBackup.L10n.Msg.T("workbench.last_settings_file.it_is_not_a_workbench_settings");
                 return null;
             }
-            catch (Exception ex) { return "it could not be read (" + ex.Message.TrimEnd('.') + ")"; }
+            catch (Exception ex) { return global::CcsBackup.L10n.Msg.T("workbench.last_settings_file.it_could_not_be_read", "message", ex.Message.TrimEnd('.')); }
         }
     }
 }

@@ -52,7 +52,7 @@ namespace CcsBackup.Browse
 
         public const string DerivedSchema = "ccs-derived-file-index/1";
         public static readonly DateTime EarliestPlausible = new DateTime(2016, 1, 1, 0, 0, 0, DateTimeKind.Utc);   // the NES Classic did not exist before
-        public const string ClockText = "File dates come from the console's own clock, which may not have been set correctly; they are shown exactly as recorded.";
+        public static string ClockText => global::CcsBackup.L10n.Msg.T("workbench.backup_contents.file_dates_come_from_the_console");
 
         public string Path { get; }
         public bool Salvage { get; private set; }
@@ -101,7 +101,7 @@ namespace CcsBackup.Browse
                 if (!v.Ok)
                 {
                     r.Problems.AddRange(v.Problems);
-                    r.Problem = "The backup did not pass its check, so it is not opened as a complete backup: " + v.Problems[0];
+                    r.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_did_not_pass_its_check", "problems", v.Problems[0]);
                     try { var a = SalvageCheck.Assess(path, v, settings, cancelled); CheckLog.Record(settings, path, a.Salvageable ? "salvage" : "damaged", v, a); } catch (OperationCanceledException) { }
                     hold.Dispose(); return r;
                 }
@@ -112,9 +112,9 @@ namespace CcsBackup.Browse
                 c.LoadDerivedIndex();
                 r.Contents = c; return r;
             }
-            catch (OperationCanceledException) { hold.Dispose(); r.Canceled = true; r.Problem = "Opening the backup was canceled. Nothing was changed."; return r; }
+            catch (OperationCanceledException) { hold.Dispose(); r.Canceled = true; r.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.opening_the_backup_was_canceled_nothing"); return r; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ZipFormatException || ex is Ext4Exception || ex is FormatException)
-            { hold.Dispose(); r.Problem = "The backup could not be opened: " + ex.Message; return r; }
+            { hold.Dispose(); r.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_could_not_be_opened", "error", ex.Message); return r; }
         }
 
         /// <summary>Opens a backup that fails its full check in salvage mode: only when at least one member still matches a trusted
@@ -123,36 +123,36 @@ namespace CcsBackup.Browse
         public static OpenResult OpenSalvage(string path, Settings settings = null, Func<bool> cancelled = null, Action<long, long> progress = null)
         {
             var r = new OpenResult();
-            if (External.ExternalFormat.Is(path)) { r.Problem = "This is a USB and SD backup: what can be saved from it is exported with Save What Can Be Saved under USB and SD Backup."; return r; }
+            if (External.ExternalFormat.Is(path)) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_is_a_usb_and_sd"); return r; }
             var hold = Hold(path, r); if (hold == null) return r;
             try
             {
                 var v = Verifier.VerifyFile(path, null, cancelled, progress);
                 r.Verification = v;
-                if (v.Ok) { hold.Dispose(); r.Problem = "This backup passes its full check; open it normally."; return r; }
+                if (v.Ok) { hold.Dispose(); r.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_backup_passes_its_full_check"); return r; }
                 var a = SalvageCheck.Assess(path, v, settings, cancelled);
                 r.Problems.AddRange(v.Problems);
                 CheckLog.Record(settings, path, a.Salvageable ? "salvage" : "damaged", v, a);
-                if (a.Manifest == null || a.Intact.Count == 0) { hold.Dispose(); r.Problem = "Nothing in this backup can still be checked against a trusted checksum" + (a.Problem != null ? " (" + a.Problem + ")" : "") + ", so nothing can be offered from it."; return r; }
+                if (a.Manifest == null || a.Intact.Count == 0) { hold.Dispose(); r.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.nothing_in_this_backup_can_still", "form", (a.Problem != null ? "yes" : "no"), "problem", (a.Problem != null) ? (object)(a.Problem) : null); return r; }
                 var c = new BackupContents(path, settings, hold) { Verification = v, Salvage = true, parts = a.Parts, FoundBy = a.FoundBy };
                 var trusted = a.Trusted.Where(kv => !a.Damaged.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => (kv.Value.sha256, kv.Value.size));
                 c.Build(a.Manifest, trusted, a, cancelled);
                 c.DamageDetail = v.Problems[0];
-                c.Notes.Insert(0, "This backup did not pass its full check, so it is not a complete backup and cannot be restored. Only files that can still be checked against a trusted checksum are offered.");
-                if (a.Parts != null) c.Notes.Insert(1, "Its table of contents is damaged, so its parts were found another way, each checked against the backup's own records. The file is only read: nothing was rebuilt or written.");
-                if (a.ManifestFromMap) c.Notes.Insert(a.Parts != null ? 2 : 1, "The backup's own list of its parts (the manifest at its end) is lost; its repair map, made at the same time, gives every part's place and checksum.");
+                c.Notes.Insert(0, global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_backup_did_not_pass_its"));
+                if (a.Parts != null) c.Notes.Insert(1, global::CcsBackup.L10n.Msg.T("workbench.backup_contents.its_table_of_contents_is_damaged"));
+                if (a.ManifestFromMap) c.Notes.Insert(a.Parts != null ? 2 : 1, global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_s_own_list_of_its"));
                 r.Contents = c; return r;
             }
-            catch (OperationCanceledException) { hold.Dispose(); r.Canceled = true; r.Problem = "Opening the backup was canceled. Nothing was changed."; return r; }
+            catch (OperationCanceledException) { hold.Dispose(); r.Canceled = true; r.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.opening_the_backup_was_canceled_nothing"); return r; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ZipFormatException || ex is Ext4Exception || ex is FormatException)
-            { hold.Dispose(); r.Problem = "The backup could not be opened: " + ex.Message; return r; }
+            { hold.Dispose(); r.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_could_not_be_opened", "error", ex.Message); return r; }
         }
 
         static FileStream Hold(string path, OpenResult r)
         {
             try { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-            { r.Problem = ex is FileNotFoundException || ex is DirectoryNotFoundException ? "The backup file was not found." : "The backup file could not be opened for reading (" + ex.Message.TrimEnd('.') + ")."; return null; }
+            { r.Problem = ex is FileNotFoundException || ex is DirectoryNotFoundException ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_file_was_not_found") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_file_could_not_be_opened", "message", ex.Message.TrimEnd('.')); return null; }
         }
 
         FileStream Read() => new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
@@ -174,17 +174,17 @@ namespace CcsBackup.Browse
                 {
                     var name = ze.Name; int slash = name.IndexOf('/');
                     if (slash > 0 && !byId.ContainsKey("z:" + name.Substring(0, slash)))
-                        Add(all, new BrowseEntry { Id = "z:" + name.Substring(0, slash), ParentId = "", Name = name.Substring(0, slash), Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = "A folder inside the backup file." });
+                        Add(all, new BrowseEntry { Id = "z:" + name.Substring(0, slash), ParentId = "", Name = name.Substring(0, slash), Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.folder_inside_the_backup_file") });
                     var e = new BrowseEntry { Id = "m:" + name, ParentId = slash > 0 ? "z:" + name.Substring(0, slash) : "", Name = slash > 0 ? name.Substring(slash + 1) : name, Source = EntrySource.Member, Kind = EntryKind.File, TypeCode = 'f', Member = name, Size = ze.Size, Mode = 0x1A4, Owner = "backup" };
-                    if (salvage != null && salvage.Damaged.Contains(name)) { e.StateWord = "damaged"; e.Unreadable = "This part of the backup no longer matches its recorded checksum (damaged)."; e.HashOrigin = HashOrigin.Unreadable; e.HashText = e.Unreadable; }
-                    else if (trusted.TryGetValue(name, out var t) && t.size == ze.Size) { e.Sha256 = t.sha256; e.HashOrigin = HashOrigin.Manifest; e.HashText = salvage == null ? "Checked against the backup's own list when the backup was opened." : "Checksum from the backup's surviving records (each export is checked against it)."; }
-                    else if (name == BackupFormat.ManifestName && salvage == null) { var h = new HashingSink(null); using (var s = z.OpenMember(ze)) Streams.Copy(s, h, -1, cancelled); h.Finish(); e.Sha256 = h.Sha256; e.HashOrigin = HashOrigin.Derived; e.HashText = "Worked out from the verified backup file (the backup's own list cannot list itself)."; }
-                    else { e.HashOrigin = HashOrigin.None; e.HashText = "No trusted checksum is known for this part."; if (salvage != null) { e.StateWord = "cannot be checked"; e.Unreadable = "This part of the backup cannot be checked against a trusted checksum."; } }   // not damaged: unchecked
+                    if (salvage != null && salvage.Damaged.Contains(name)) { e.StateWord = "damaged"; e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_part_of_the_backup_no"); e.HashOrigin = HashOrigin.Unreadable; e.HashText = e.Unreadable; }
+                    else if (trusted.TryGetValue(name, out var t) && t.size == ze.Size) { e.Sha256 = t.sha256; e.HashOrigin = HashOrigin.Manifest; e.HashText = salvage == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.checked_against_the_backup_s_own") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.checksum_from_the_backup_s_surviving"); }
+                    else if (name == BackupFormat.ManifestName && salvage == null) { var h = new HashingSink(null); using (var s = z.OpenMember(ze)) Streams.Copy(s, h, -1, cancelled); h.Finish(); e.Sha256 = h.Sha256; e.HashOrigin = HashOrigin.Derived; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_from_the_verified_backup"); }
+                    else { e.HashOrigin = HashOrigin.None; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.no_trusted_checksum_is_known_for"); if (salvage != null) { e.StateWord = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.cannot_be_checked"); e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_part_of_the_backup_cannot"); } }   // not damaged: unchecked
                     MemberCategory(e);
                     if (e.IsImage) e.ImageType = ImageTypeOf(z, ze);
-                    if (name == DataMember) e.ImageNote = salvage == null || salvage.DataIntact ? "The data storage (games, saves, settings): browsed file by file below."
-                        : salvage.Files != null ? "The data storage (games, saves, settings), damaged as a whole: its files are listed below from the backup's file list, each checked on its own."
-                        : "The data storage (games, saves, settings), damaged: none of its files can be checked one by one." + (salvage.FilesProblem != null ? " " + salvage.FilesProblem : "");
+                    if (name == DataMember) e.ImageNote = salvage == null || salvage.DataIntact ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_games_saves_settings_browsed")
+                        : salvage.Files != null ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_games_saves_settings_damaged")
+                        : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_games_saves_settings_damaged_none_of", "form", (salvage.FilesProblem != null ? "yes" : "no"), "files_problem", (salvage.FilesProblem != null) ? (object)(salvage.FilesProblem) : null);
                     Add(all, e);
                 }
                 // a part the backup's records name that the part finder did not find in a file whose table of contents is damaged
@@ -192,10 +192,10 @@ namespace CcsBackup.Browse
                 {
                     int slash = name.IndexOf('/');
                     if (slash > 0 && !byId.ContainsKey("z:" + name.Substring(0, slash)))
-                        Add(all, new BrowseEntry { Id = "z:" + name.Substring(0, slash), ParentId = "", Name = name.Substring(0, slash), Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = "A folder inside the backup file." });
+                        Add(all, new BrowseEntry { Id = "z:" + name.Substring(0, slash), ParentId = "", Name = name.Substring(0, slash), Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.folder_inside_the_backup_file") });
                     var e = new BrowseEntry { Id = "m:" + name, ParentId = slash > 0 ? "z:" + name.Substring(0, slash) : "", Name = slash > 0 ? name.Substring(slash + 1) : name, Source = EntrySource.Member, Kind = EntryKind.File, TypeCode = 'f', Member = name, Mode = 0x1A4, Owner = "backup",
                         Size = salvage.Trusted.TryGetValue(name, out var tm) ? Math.Max(0, tm.size) : 0, StateWord = "missing", HashOrigin = HashOrigin.Unreadable };
-                    e.Unreadable = e.HashText = "This part is missing from the file: the backup's records name it, but it was not found where the file's damaged table of contents leaves it.";
+                    e.Unreadable = e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_part_is_missing_from_the");
                     MemberCategory(e); e.ImageNote = null;
                     Add(all, e);
                 }
@@ -203,13 +203,13 @@ namespace CcsBackup.Browse
                 var dataEntries = new List<BrowseEntry>();
                 ZipEntryInfo dz = DataMember != null && zip.TryGetValue(DataMember, out var dzz) ? dzz : null;
                 bool dataOk = dz != null && dz.Method == 0 && (salvage == null || salvage.Intact.Contains(DataMember)) && (salvage == null || !salvage.Damaged.Contains(DataMember));
-                if (dz == null) DataProblem = "This backup has no data storage image.";
-                else if (dz.Method != 0) DataProblem = "The data storage image is not stored in a way that can be read in place.";
-                else if (!dataOk) DataProblem = salvage?.Files != null ? "The data storage image in this backup is damaged as a whole, so it is not read as one; each of its files is checked on its own against the backup's file list."
-                    : salvage?.FilesProblem ?? "The data storage image in this backup is damaged or cannot be checked, so its files cannot be read safely.";
+                if (dz == null) DataProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.this_backup_has_no_data_storage");
+                else if (dz.Method != 0) DataProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_is_not_stored");
+                else if (!dataOk) DataProblem = salvage?.Files != null ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_in_this_backup")
+                    : salvage?.FilesProblem ?? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_in_this_backup_is_damaged");
                 Dictionary<string, (string sha, long size, long inode, string type)> inv = null; List<Dictionary<string, object>> invEntries = null;
                 bool invTrusted = zip.ContainsKey(BackupFormat.InventoryName) && (salvage == null || salvage.Intact.Contains(BackupFormat.InventoryName));
-                if (invTrusted) { try { using (var s = z.OpenMember(zip[BackupFormat.InventoryName])) invEntries = InventoryEntries(s); inv = HashesOf(invEntries); } catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { Notes.Add("The backup's file list could not be read (" + ex.Message + "); checksums are worked out from the data storage instead."); } }
+                if (invTrusted) { try { using (var s = z.OpenMember(zip[BackupFormat.InventoryName])) invEntries = InventoryEntries(s); inv = HashesOf(invEntries); } catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_s_file_list_could_not", "error", ex.Message)); } }
                 if (dataOk)
                 {
                     try
@@ -223,9 +223,9 @@ namespace CcsBackup.Browse
                             if (cancelled != null && cancelled()) throw new OperationCanceledException();
                             dataEntries.Add(DataEntry(fs, x, inv, made));
                         }
-                        if (inv != null && inv.Keys.Except(list.Select(x => x.Path)).Any()) Notes.Add("The backup's file list names files the data storage does not hold; those names are not used.");
+                        if (inv != null && inv.Keys.Except(list.Select(x => x.Path)).Any()) Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_s_file_list_names_files"));
                     }
-                    catch (Ext4Exception ex) { DataProblem = "The data storage could not be read as a file system on this PC (" + ex.Message + "); its exact image is still in the backup."; dataEntries.Clear(); }
+                    catch (Ext4Exception ex) { DataProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_could_not_be_read", "error", ex.Message); dataEntries.Clear(); }
                 }
                 else if (salvage != null && invEntries != null)
                 {
@@ -237,8 +237,8 @@ namespace CcsBackup.Browse
                     DateTime? made = ParseUtc(CompletedUtc);
                     foreach (var x in invEntries) dataEntries.Add(ListedEntry(x, salvage.Files == null ? null : proof, salvage.FilesProblem, made));
                     int ok = dataEntries.Count(e => e.Kind == EntryKind.File && e.Unreadable == null), files = dataEntries.Count(e => e.Kind == EntryKind.File);
-                    Notes.Add(salvage.Files == null ? (salvage.FilesProblem ?? "The data storage image is damaged, so none of its files can be checked.") + " Its files are listed from the backup's file list."
-                        : "The data storage image is damaged as a whole. Each of its files was checked on its own: " + ok + " of " + files + " still match the checksums recorded when the backup was made and can be copied; the others are marked and cannot be.");
+                    Notes.Add(salvage.Files == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.its_files_are_listed_from_the", "files_problem", salvage.FilesProblem ?? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_is_damaged_so"))
+                        : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_is_damaged_as", "value", ok.ToString(), "files", files.ToString()));
                 }
                 foreach (var e in dataEntries) Add(all, e);
                 bool proven = !dataOk && salvage?.Files != null && dz != null && dz.Method == 0 && dataEntries.Any(e => e.Kind == EntryKind.File && e.Unreadable == null);
@@ -254,7 +254,7 @@ namespace CcsBackup.Browse
                     Games = Classifier.Run(dataEntries, (e, max) => null, (e, n) => null);   // by the recorded paths only: nothing in the damaged image is read
                 else
                 {
-                    foreach (var e in dataEntries) { e.Category = Category.EverythingElse; e.CategoryReason = "Its kind cannot be checked: the data storage is not readable."; }
+                    foreach (var e in dataEntries) { e.Category = Category.EverythingElse; e.CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.its_kind_cannot_be_checked_the"); }
                     Games = new List<GameGroup>();
                 }
                 // system images, the system part and the CCS HOME package, with what is inside them (BackupNested.cs)
@@ -290,12 +290,12 @@ namespace CcsBackup.Browse
             if (e.Kind != EntryKind.File) return e;
             Repair.SalvageItem it = null;
             if (proof != null) proof.TryGetValue(path, out it);
-            if (it != null && it.Status == "verified" && it.Sha256 != null) { e.Sha256 = it.Sha256; e.HashOrigin = HashOrigin.Inventory; e.HashText = "Checked on its own: its bytes in the damaged data storage image still match the checksum recorded when the backup was made."; return e; }
+            if (it != null && it.Status == "verified" && it.Sha256 != null) { e.Sha256 = it.Sha256; e.HashOrigin = HashOrigin.Inventory; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.checked_on_its_own_its_bytes"); return e; }
             e.HashOrigin = HashOrigin.Unreadable;
-            if (it == null) { e.StateWord = "cannot be checked"; e.Unreadable = (problem ?? "The data storage image it lives in is damaged.") + " It is listed by the backup's file list but cannot be checked or copied."; }
-            else if (it.Status == "damaged") { e.StateWord = "damaged"; e.Unreadable = "Damaged: " + it.Trust + ". It cannot be copied."; }
-            else if (it.Status == "no-recorded-checksum") { e.StateWord = "cannot be checked"; e.Unreadable = "The backup's file list keeps no checksum for it and the data storage image around it is damaged, so its content cannot be confirmed or copied."; }
-            else { e.StateWord = "cannot be checked"; e.Unreadable = "It cannot be checked: " + it.Trust + "."; }
+            if (it == null) { e.StateWord = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.cannot_be_checked"); e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.it_is_listed_by_the_backup", "problem", problem ?? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_image_it_lives_in")); }
+            else if (it.Status == "damaged") { e.StateWord = "damaged"; e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.damaged_it_cannot_be_copied", "trust", it.Trust); }
+            else if (it.Status == "no-recorded-checksum") { e.StateWord = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.cannot_be_checked"); e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_s_file_list_keeps_no"); }
+            else { e.StateWord = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.cannot_be_checked"); e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.it_cannot_be_checked", "trust", it.Trust); }
             e.HashText = e.Unreadable;
             return e;
         }
@@ -310,14 +310,14 @@ namespace CcsBackup.Browse
                 Kind = x.Type == 'f' ? EntryKind.File : x.Type == 'd' ? EntryKind.Folder : x.Type == 'l' ? EntryKind.Link : EntryKind.Special, Owner = Inventory.OwnerOf(x.Path),
             };
             e.Size = e.Kind == EntryKind.File || e.Kind == EntryKind.Link ? x.Size : 0;
-            if (x.Unreadable) e.Unreadable = "It cannot be read on this PC (" + (x.Note ?? "unreadable") + ").";
+            if (x.Unreadable) e.Unreadable = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.it_cannot_be_read_on_this", "note", x.Note ?? "unreadable");
             ExactTime(fs, e, x, made);
             if (e.Kind == EntryKind.File)
             {
                 if (e.Unreadable != null) { e.HashOrigin = HashOrigin.Unreadable; e.HashText = e.Unreadable; }
-                else if (inv != null && inv.TryGetValue(x.Path, out var iv) && iv.sha != null && iv.size == x.Size && iv.inode == x.Inode) { e.Sha256 = iv.sha; e.HashOrigin = HashOrigin.Inventory; e.HashText = "Checksum recorded when the backup was made."; }
-                else if (liveFs != null) { e.HashOrigin = HashOrigin.None; e.HashText = "Worked out from the console when the file is previewed or exported."; }
-                else { e.HashOrigin = HashOrigin.None; e.HashText = x.Size > EarlierHashLimit && inv != null ? "The backup did not record a checksum for this large file; it is worked out from the checked data storage before it is exported." : "Not worked out yet; it is worked out from the checked data storage before it is exported."; }
+                else if (inv != null && inv.TryGetValue(x.Path, out var iv) && iv.sha != null && iv.size == x.Size && iv.inode == x.Inode) { e.Sha256 = iv.sha; e.HashOrigin = HashOrigin.Inventory; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.checksum_recorded_when_the_backup_was"); }
+                else if (liveFs != null) { e.HashOrigin = HashOrigin.None; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_from_the_console_when"); }
+                else { e.HashOrigin = HashOrigin.None; e.HashText = x.Size > EarlierHashLimit && inv != null ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.backup_did_not_record_a_checksum") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.not_worked_out_yet_it_is"); }
             }
             return e;
         }
@@ -331,10 +331,10 @@ namespace CcsBackup.Browse
             var r = new OpenResult();
             try
             {
-                var c = new BackupContents("Console " + (consoleTag ?? "unknown"), null, null) { ConsoleTag = consoleTag, StateText = stateText, BackupId = "live", DataMember = "live-data" };
+                var c = new BackupContents(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console", "console_tag", consoleTag ?? "unknown"), null, null) { ConsoleTag = consoleTag, StateText = stateText, BackupId = "live", DataMember = "live-data" };
                 c.liveFs = new Ext4Reader(data); c.FileSystemCondition = c.liveFs.Condition; c.DataHeader(c.liveFs);
                 var all = new List<BrowseEntry>();
-                c.Add(all, new BrowseEntry { Id = "m:" + c.DataMember, ParentId = "", Name = "Data storage (/var/lib)", Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = "The console's data storage: games, saves, settings and anything else on it." });
+                c.Add(all, new BrowseEntry { Id = "m:" + c.DataMember, ParentId = "", Name = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.data_storage_var_lib"), Source = EntrySource.VirtualFolder, Kind = EntryKind.Folder, TypeCode = 'd', Category = Category.SystemFiles, CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_data_storage_games_saves") });
                 var data0 = new List<BrowseEntry>();
                 foreach (var x in c.liveFs.List()) { if (cancelled != null && cancelled()) throw new OperationCanceledException(); data0.Add(c.DataEntry(c.liveFs, x, null, null)); }
                 foreach (var e in data0) c.Add(all, e);
@@ -348,12 +348,12 @@ namespace CcsBackup.Browse
                     if (!c.children.TryGetValue(e.ParentId ?? "", out var l)) c.children[e.ParentId ?? ""] = l = new List<BrowseEntry>(); l.Add(e);
                     if (e.Source == EntrySource.DataFile && e.Kind == EntryKind.File) { if (!c.byInode.TryGetValue(e.Inode, out var li)) c.byInode[e.Inode] = li = new List<BrowseEntry>(); li.Add(e); }
                 }
-                c.Notes.Add("Read live from the console in a read-only session. Nothing on the console is changed.");
+                c.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.read_live_from_the_console_in"));
                 c.Model = Device.ConsoleModels.ById(physicalModel);
                 r.Contents = c; return r;
             }
-            catch (OperationCanceledException) { r.Canceled = true; r.Problem = "Reading the console was canceled. Nothing was changed."; return r; }
-            catch (Exception ex) when (ex is IOException || ex is Ext4Exception) { r.Problem = "The console's data storage could not be read: " + ex.Message; return r; }
+            catch (OperationCanceledException) { r.Canceled = true; r.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.reading_the_console_was_canceled_nothing"); return r; }
+            catch (Exception ex) when (ex is IOException || ex is Ext4Exception) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_data_storage_could_not", "error", ex.Message); return r; }
         }
 
         static void MemberCategory(BrowseEntry e)
@@ -362,29 +362,29 @@ namespace CcsBackup.Browse
             if (n.StartsWith("restore/", StringComparison.Ordinal) || n == BackupFormat.OriginalKernelName || n.StartsWith("reference/", StringComparison.Ordinal))
             {
                 e.Category = Category.SystemFiles; e.IsImage = !n.EndsWith(".txt", StringComparison.Ordinal);
-                e.CategoryReason = n.StartsWith("restore/boot2", StringComparison.Ordinal) ? "The console's startup software, exactly as read (what a restore puts back)."
-                    : n == BackupFormat.OriginalKernelName ? "The console's original Nintendo startup software, kept on its own."
-                    : n.StartsWith("restore/", StringComparison.Ordinal) ? "One part of the console's built-in storage, exactly as read (what a restore puts back)."
-                    : n == "reference/partition-table.txt" ? "The console's storage table as printed (kept for reference)." : "Kept for reference only; never written to a console.";
-                e.ImageNote = n.StartsWith("reference/", StringComparison.Ordinal) ? "Kept as one exact copy for reference." : "Kept as one exact image; its files are not listed here (this version lists the files of the data storage only).";
+                e.CategoryReason = n.StartsWith("restore/boot2", StringComparison.Ordinal) ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_startup_software_exactly_as")
+                    : n == BackupFormat.OriginalKernelName ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_original_nintendo_startup_software")
+                    : n.StartsWith("restore/", StringComparison.Ordinal) ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.one_part_of_the_console_s")
+                    : n == "reference/partition-table.txt" ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_storage_table_as_printed") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.kept_for_reference_only_never_written");
+                e.ImageNote = n.StartsWith("reference/", StringComparison.Ordinal) ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.kept_as_one_exact_copy_for") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.kept_as_one_exact_image_its");
             }
-            else if (n == BackupFormat.ExportName) { e.Category = Category.Games; e.CategoryReason = "The console's Classic Cart Studio HOME as a .ccs collection package (it opens with Restore a Backup)."; }
-            else { e.Category = Category.EverythingElse; e.CategoryReason = "Part of the backup file itself: its description."; }
+            else if (n == BackupFormat.ExportName) { e.Category = Category.Games; e.CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_s_classic_cart_studio_home"); }
+            else { e.Category = Category.EverythingElse; e.CategoryReason = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.part_of_the_backup_file_itself"); }
         }
 
         static string ImageTypeOf(ZipReader z, ZipEntryInfo ze)
         {
-            if (ze.Method != 0 || ze.Size < 2048) return "Not recognized";
+            if (ze.Method != 0 || ze.Size < 2048) return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.not_recognized");
             var b = new byte[(int)Math.Min(4096, ze.Size)];
             using (var s = z.StoredWindow(ze)) { int got = 0; while (got < b.Length) { int n = s.Read(b, got, b.Length - got); if (n <= 0) break; got += n; } }
-            if (Encoding.ASCII.GetString(b, 0, 8) == "ANDROID!") return "Startup software (an Android boot image)";
-            if (Encoding.ASCII.GetString(b, 4, 7) == "eGON.BT") return "Bootloader (first stage)";
-            if (Encoding.ASCII.GetString(b, 4, 6) == "uboot\0") return "Bootloader (second stage)";
-            if (b.Length >= 1082 && b[1080] == 0x53 && b[1081] == 0xEF) return "ext2/3/4 file system";
-            if (b[0] == 'h' && b[1] == 's' && b[2] == 'q' && b[3] == 's') return "SquashFS file system";
-            if (b[510] == 0x55 && b[511] == 0xAA && (Encoding.ASCII.GetString(b, 54, 3) == "FAT" || Encoding.ASCII.GetString(b, 82, 3) == "FAT")) return "FAT file system";
-            if (b.All(x => x == 0)) return "Empty at the start (zeros)";
-            return "Not recognized (not a file system this version reads; it may be encrypted)";
+            if (Encoding.ASCII.GetString(b, 0, 8) == "ANDROID!") return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.startup_software_an_android_boot_image");
+            if (Encoding.ASCII.GetString(b, 4, 7) == "eGON.BT") return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.bootloader_first_stage");
+            if (Encoding.ASCII.GetString(b, 4, 6) == "uboot\0") return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.bootloader_second_stage");
+            if (b.Length >= 1082 && b[1080] == 0x53 && b[1081] == 0xEF) return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.ext2_3_4_file_system");
+            if (b[0] == 'h' && b[1] == 's' && b[2] == 'q' && b[3] == 's') return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.squashfs_file_system");
+            if (b[510] == 0x55 && b[511] == 0xAA && (Encoding.ASCII.GetString(b, 54, 3) == "FAT" || Encoding.ASCII.GetString(b, 82, 3) == "FAT")) return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.fat_file_system");
+            if (b.All(x => x == 0)) return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.empty_at_the_start_zeros");
+            return global::CcsBackup.L10n.Msg.T("workbench.backup_contents.not_recognized_not_a_file_system");
         }
 
         // the exact modification time: the 32-bit signed seconds, plus the extra field's epoch bits and nanoseconds when the inode has them
@@ -397,7 +397,7 @@ namespace CcsBackup.Browse
                 if (ino.Length >= 0x8C && 128 + BitConverter.ToUInt16(ino, 0x80) >= 0x8C)
                 {
                     uint extra = BitConverter.ToUInt32(ino, 0x88); sec += (long)(extra & 3) << 32; ns = (int)(extra >> 2);
-                    if (ns >= 1000000000) { ns = 0; e.DateNote = "The recorded time has an invalid fraction of a second; whole seconds are shown."; }
+                    if (ns >= 1000000000) { ns = 0; e.DateNote = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.recorded_time_has_an_invalid_fraction"); }
                 }
             }
             catch (Ext4Exception) { }
@@ -410,10 +410,10 @@ namespace CcsBackup.Browse
         {
             long sec = e.MtimeSeconds ?? 0; int ns = e.MtimeNanoseconds;
             var t = e.MtimeUtc;
-            if (t == null) e.DateNote = "The recorded date cannot be shown as a calendar date.";
-            else if (sec == 0 && ns == 0) e.DateNote = "No date was recorded (the console's clock read zero).";
-            else if (t.Value < EarliestPlausible) e.DateNote = "Earlier than the NES Classic existed: the console's clock was not set correctly.";
-            else if (made != null && t.Value > made.Value.AddDays(1)) e.DateNote = "Later than the backup was made: the console's clock was wrong.";
+            if (t == null) e.DateNote = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.recorded_date_cannot_be_shown_as");
+            else if (sec == 0 && ns == 0) e.DateNote = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.no_date_was_recorded_the_console");
+            else if (t.Value < EarliestPlausible) e.DateNote = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.earlier_than_the_nes_classic_existed");
+            else if (made != null && t.Value > made.Value.AddDays(1)) e.DateNote = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.later_than_the_backup_was_made");
         }
 
         static DateTime? ParseUtc(string s) => DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d) ? d : (DateTime?)null;
@@ -461,7 +461,7 @@ namespace CcsBackup.Browse
         {
             string text; using (var r = new StreamReader(s, Encoding.UTF8)) text = r.ReadToEnd();
             var d = text.Length <= Json.MaxText ? Json.Parse(text) : new JavaScriptSerializer { MaxJsonLength = (int)BackupFormat.MaxSize(BackupFormat.InventoryName), RecursionLimit = 32 }.DeserializeObject(text) as Dictionary<string, object>;
-            if (d == null || d.S("schema") != "ccs-console-inventory/1") throw new FormatException("not the backup's file list");
+            if (d == null || d.S("schema") != "ccs-console-inventory/1") throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.not_the_backup_s_file_list"));
             return d;
         }
 
@@ -521,8 +521,8 @@ namespace CcsBackup.Browse
             if (e.Source == EntrySource.StorageFile) { CopyStorage(e, sink, cancelled); return; }   // a USB and SD backup (BackupContents.Storage.cs)
             if (liveFs != null)
             {
-                if (e.Source != EntrySource.DataFile) throw new IOException("only the console's files can be read");
-                lock (gate) { try { liveFs.ReadFile(e.Inode, sink); } catch (Ext4Exception ex) { throw new IOException("the file could not be read from the console (" + ex.Message + ")"); } }
+                if (e.Source != EntrySource.DataFile) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.only_the_console_s_files_can"));
+                lock (gate) { try { liveFs.ReadFile(e.Inode, sink); } catch (Ext4Exception ex) { throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.file_could_not_be_read_from", "error", ex.Message)); } }
                 return;
             }
             if (e.Source == EntrySource.ImageFile || e.Source == EntrySource.PackageFile || e.Source == EntrySource.StartupPart || e.Source == EntrySource.RamdiskFile) { CopyNested(e, sink, cancelled); return; }
@@ -537,7 +537,7 @@ namespace CcsBackup.Browse
                 {
                     var dz = zip[DataMember];
                     try { var fs = new Ext4Reader(new SubStream(f, dz.DataOffset, dz.Size)); fs.ReadFile(e.Inode, sink, e.Size); }   // never more than its recorded size
-                    catch (Ext4Exception ex) { throw new IOException("the file could not be read from the data storage (" + ex.Message + ")"); }
+                    catch (Ext4Exception ex) { throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.file_could_not_be_read_from_the_data", "error", ex.Message)); }
                 }
             }
         }
@@ -553,12 +553,12 @@ namespace CcsBackup.Browse
             if (e.Source != EntrySource.DataFile) return null;   // a member without a trusted checksum is never given one here
             var h = new HashingSink(null, progress, cancelled);
             CopyTo(e, h, cancelled); h.Finish();
-            if (h.Count != e.Size) throw new IOException("the file read back with a different size than the file system records");
+            if (h.Count != e.Size) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.file_read_back_with_a_different"));
             lock (gate)
                 foreach (var x in (byInode.TryGetValue(e.Inode, out var same) ? same : new List<BrowseEntry> { e }).Where(x => !x.HashTrusted && x.Unreadable == null))
                 {
-                    x.Sha256 = h.Sha256; x.HashOrigin = HashOrigin.Derived; x.BoundTo = Live ? "the console, read live" : DataMember; x.BoundToSha256 = Live ? null : DataMemberSha256;
-                    x.HashText = Live ? "Worked out from the console during this session." : Salvage ? "Worked out from this backup's data storage, which still matches its trusted checksum." : "Worked out from the backup's verified data storage (the backup did not record one for this file).";
+                    x.Sha256 = h.Sha256; x.HashOrigin = HashOrigin.Derived; x.BoundTo = Live ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.console_read_live") : DataMember; x.BoundToSha256 = Live ? null : DataMemberSha256;
+                    x.HashText = Live ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_from_the_console_during") : Salvage ? global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_from_this_backup_s") : global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_from_the_backup_s");
                 }
             return h.Sha256;
         }
@@ -597,19 +597,19 @@ namespace CcsBackup.Browse
         public byte[] ReadVerified(BrowseEntry e, long max, out string why, Func<bool> cancelled = null)
         {
             why = null;
-            if (e == null || e.Kind != EntryKind.File) { why = "Only files can be previewed."; return null; }
+            if (e == null || e.Kind != EntryKind.File) { why = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.only_files_can_be_previewed"); return null; }
             if (e.Unreadable != null) { why = e.Unreadable; return null; }
             if (e.Private != null) { why = e.Private; return null; }   // key material is never shown
-            if (e.Size > max) { why = "It is too large to preview (" + Engine.Units.Gb(e.Size) + "); it can still be exported."; return null; }
+            if (e.Size > max) { why = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.it_is_too_large_to_preview", "size", Engine.Units.Gb(e.Size)); return null; }
             try
             {
                 var want = ExpectedHash(e, cancelled);
-                if (want == null) { why = "No trusted checksum is known for it, so it is not shown."; return null; }
+                if (want == null) { why = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.no_trusted_checksum_is_known_for_it_so"); return null; }
                 var m = new MemoryStream(); var h = new HashingSink(m, null, cancelled); CopyTo(e, h, cancelled); h.Finish();
-                if (h.Sha256 != want) { why = "Its bytes do not match its checksum, so it is not shown."; return null; }
+                if (h.Sha256 != want) { why = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.its_bytes_do_not_match_its"); return null; }
                 return m.ToArray();
             }
-            catch (IOException ex) { why = "It could not be read: " + ex.Message; return null; }
+            catch (IOException ex) { why = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.it_could_not_be_read", "error", ex.Message); return null; }
         }
 
         /// <summary>what kind of picture the bytes are, by their signature (png, jpeg, gif, bmp), or null</summary>
@@ -635,12 +635,12 @@ namespace CcsBackup.Browse
             if (rows.Count == 0) return;
             var doc = new JObj
             {
-                { "schema", DerivedSchema }, { "note", "Checksums of files the backup's own file list did not record, worked out on this PC from the verified backup. The backup file itself is unchanged; these are not checksums from the time the backup was made." },
+                { "schema", DerivedSchema }, { "note", global::CcsBackup.L10n.Msg.T("workbench.backup_contents.checksums_of_files_the_backup_s") },
                 { "backup_file", Path }, { "backup_id", BackupId }, { "archive_sha256", ArchiveSha256 }, { "data_member", DataMember }, { "data_member_sha256", DataMemberSha256 },
                 { "made_utc", Record.Now() }, { "complete", true }, { "files", rows },
             };
             try { Directory.CreateDirectory(settings.RecordsFolder); Durable.WriteAtomic(p, Json.Write(doc)); DerivedIndexPath = p; }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Notes.Add("The worked-out checksums could not be kept for next time (" + ex.Message + ")."); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_checksums_could_not_be", "error", ex.Message)); }
         }
 
         void LoadDerivedIndex()
@@ -651,7 +651,7 @@ namespace CcsBackup.Browse
             var byInode = new Dictionary<long, (string sha, long size)>();
             foreach (var r in (d.A("files") ?? new List<object>()).OfType<Dictionary<string, object>>()) { var sha = r.S("sha256"); if (Hex.IsHex(sha, 64)) byInode[r.L("inode")] = (sha, r.L("size")); }
             foreach (var e in MissingHashes().Where(e => e.Source == EntrySource.DataFile))
-                if (byInode.TryGetValue(e.Inode, out var v) && v.size == e.Size) { e.Sha256 = v.sha; e.HashOrigin = HashOrigin.DerivedIndex; e.HashText = "Worked out earlier from this same verified backup (kept beside the backup's records); every export is still checked against it."; }
+                if (byInode.TryGetValue(e.Inode, out var v) && v.size == e.Size) { e.Sha256 = v.sha; e.HashOrigin = HashOrigin.DerivedIndex; e.HashText = global::CcsBackup.L10n.Msg.T("workbench.backup_contents.worked_out_earlier_from_this_same"); }
             DerivedIndexPath = p;
         }
 

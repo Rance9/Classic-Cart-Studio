@@ -30,7 +30,7 @@ namespace CcsWorker.Ops
         {
             { "ccs-mod", "5c5318b62efc712a4fb5b36f123ecd8b17953d770233a2674dbe6cb41668530c" },
             { "ccs-nucleus", "1568ec5bb1663934e00d80559ad49caad46497046c846f976c45c027515f7cbd" },
-            { "ccs-nucleus-chooser", "1c6abd0f646332ccd59300d85cb427333aa39e72792d68cf895c3756ed6d3a27" },
+            { "ccs-nucleus-chooser", "65f9d32319c48fb4f0a8905717350b0006b8a2751711807e9b533f147204be23" },
         };
         /// <summary>the console program that adds a Classic Cart Studio collection to the console's menu as ordinary Hakchi games, and its
         /// library (tools/console-nucleus/console/collections/ccs-collections, lib.sh): run only as these exact files, from the folder named
@@ -57,14 +57,14 @@ namespace CcsWorker.Ops
         public static string Write(object o)
         {
             var p = o as string;
-            if (!Plain(p) || !WriteRoots.Any(r => Under(p, r))) throw new OpException("path-refused", "not a place this program may write: " + Show(p));
+            if (!Plain(p) || !WriteRoots.Any(r => Under(p, r))) throw new OpException("path-refused", global::CcsBackup.L10n.Msg.T("workbench.console_path.not_a_place_this_program_may", "value", Show(p)));
             return p;
         }
 
         public static string Read(object o)
         {
             var p = o as string;
-            if (!Plain(p) || !(ReadRoots.Any(r => Under(p, r)) || ReadExact.Contains(p))) throw new OpException("path-refused", "not a place this program may read: " + Show(p));
+            if (!Plain(p) || !(ReadRoots.Any(r => Under(p, r)) || ReadExact.Contains(p))) throw new OpException("path-refused", global::CcsBackup.L10n.Msg.T("workbench.console_path.not_a_place_this_program_may_read", "value", Show(p)));
             return p;
         }
 

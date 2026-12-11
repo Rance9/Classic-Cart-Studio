@@ -56,16 +56,16 @@ namespace CcsBackup.Browse
             {
                 switch (Status)
                 {
-                    case BrowseStatus.Complete: return Check == CheckState.Verified ? "Verified" : Check == CheckState.ChangedSinceCheck ? "Changed since last check" : "Not checked";
-                    case BrowseStatus.Incomplete: return "Incomplete"; case BrowseStatus.Damaged: return "Damaged";
-                    case BrowseStatus.Salvage: return "Damaged: some files can still be saved"; default: return "Missing";
+                    case BrowseStatus.Complete: return Check == CheckState.Verified ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.verified") : Check == CheckState.ChangedSinceCheck ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.changed_since_last_check") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.not_checked");
+                    case BrowseStatus.Incomplete: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.incomplete"); case BrowseStatus.Damaged: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.damaged");
+                    case BrowseStatus.Salvage: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.damaged_some_files_can_still_be"); default: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.missing");
                 }
             }
         }
         static string When(DateTime utc) => utc.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US"));
         /// <summary>the last full check that passed: when, and whether it ran as the backup was made or later here; a file with none recorded in
         /// these backup locations' records says so (never "never checked": another settings file may hold its check)</summary>
-        public string LastVerifiedText => LastVerifiedUtc == null ? "No full check recorded here" : "Last full check: " + When(LastVerifiedUtc.Value) + (LastVerifiedBy == "made" ? " (when it was made)" : "");
+        public string LastVerifiedText => LastVerifiedUtc == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.no_full_check_recorded_here") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.last_full_check", "last_verified_by", (LastVerifiedBy == "made" ? "yes" : "no"), "when", When(LastVerifiedUtc.Value));
         /// <summary>one line under a backup's date in every list: what the last full check found, and when</summary>
         public string CheckText
         {
@@ -73,13 +73,13 @@ namespace CcsBackup.Browse
             {
                 switch (Status)
                 {
-                    case BrowseStatus.Missing: return "The file is no longer where it was saved.";
-                    case BrowseStatus.Incomplete: return "The backup did not finish; nothing in this file is used.";
-                    case BrowseStatus.Damaged: case BrowseStatus.Salvage: return "Its last full check found damage" + (LastCheckUtc != null ? " (" + When(LastCheckUtc.Value) + ")." : ".");
+                    case BrowseStatus.Missing: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_is_no_longer_where_it");
+                    case BrowseStatus.Incomplete: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_did_not_finish_nothing_in");
+                    case BrowseStatus.Damaged: case BrowseStatus.Salvage: return global::CcsBackup.L10n.Msg.T("workbench.backup_list.its_last_full_check_found_damage", "last_check_utc", (LastCheckUtc != null ? "yes" : "no"), "when", (LastCheckUtc != null) ? (object)(When(LastCheckUtc.Value)) : null);
                 }
                 if (Check == CheckState.Verified) return LastVerifiedText + ".";
-                if (Check == CheckState.ChangedSinceCheck) return LastVerifiedUtc != null ? LastVerifiedText + ". The file has changed since then; check it again before relying on it." : "The file has changed since its last check; check it again before relying on it.";
-                return "No full check of this file is recorded here. Check the File runs one.";
+                if (Check == CheckState.ChangedSinceCheck) return LastVerifiedUtc != null ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_has_changed_since_then_check", "last_verified_text", LastVerifiedText) : global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_has_changed_since_its_last");
+                return global::CcsBackup.L10n.Msg.T("workbench.backup_list.no_full_check_of_this_file");
             }
         }
         public override string ToString() => Copy + ": " + Path + " (" + StatusText + ")";
@@ -98,41 +98,41 @@ namespace CcsBackup.Browse
             foreach (var h in History.List(s))
             {
                 var rec = h.RecordData; var state = rec?.S("state"); var prim = rec?.O("primary"); var arc = rec?.O("archive");
-                if (rec == null && h.Id.StartsWith("partial:", StringComparison.Ordinal)) { Add(Unfinished(h, h.PartialPath, "Unfinished file", "This file was never finished, so it is not a backup. Nothing in it is used.")); continue; }
+                if (rec == null && h.Id.StartsWith("partial:", StringComparison.Ordinal)) { Add(Unfinished(h, h.PartialPath, global::CcsBackup.L10n.Msg.T("workbench.backup_list.unfinished_file"), global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_was_never_finished_so"))); continue; }
                 // a file that cannot be read as a backup (its table of contents is damaged, or it is not one): its last check, when it was made
                 // through Backup Repair's part finder for exactly this file, still says what it is and what can be saved (FileRow)
-                if (rec == null && h.Status == BackupStatus.Damaged) { Add(h.PrimaryPath != null && File.Exists(h.PrimaryPath) ? FileRow(h, h.PrimaryPath, "File", log, null, -1, null) : new BackupListEntry { BackupId = h.Id, Copy = "File", Path = h.PrimaryPath, Status = BrowseStatus.Damaged, Check = CheckState.Failed, Detail = h.Problem, Bytes = h.Bytes, MadeUtc = h.CreatedUtc }); continue; }
+                if (rec == null && h.Status == BackupStatus.Damaged) { Add(h.PrimaryPath != null && File.Exists(h.PrimaryPath) ? FileRow(h, h.PrimaryPath, global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), log, null, -1, null) : new BackupListEntry { BackupId = h.Id, Copy = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), Path = h.PrimaryPath, Status = BrowseStatus.Damaged, Check = CheckState.Failed, Detail = h.Problem, Bytes = h.Bytes, MadeUtc = h.CreatedUtc }); continue; }
                 bool published = state != null && Published.Contains(state);
                 if (h.PrimaryPath != null)
                 {
-                    if (File.Exists(h.PrimaryPath)) Add(FileRow(h, h.PrimaryPath, rec == null ? "File" : "First copy", log, prim == null ? null : Parse(prim.S("verified_utc")), prim?.L("bytes") ?? -1, prim?.S("mtime_utc")));
-                    else if (published) Add(Gone(h, h.PrimaryPath, "First copy", "The backup was finished and saved here, but the file is no longer there."));
+                    if (File.Exists(h.PrimaryPath)) Add(FileRow(h, h.PrimaryPath, rec == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.file") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.first_copy"), log, prim == null ? null : Parse(prim.S("verified_utc")), prim?.L("bytes") ?? -1, prim?.S("mtime_utc")));
+                    else if (published) Add(Gone(h, h.PrimaryPath, global::CcsBackup.L10n.Msg.T("workbench.backup_list.first_copy"), global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_was_finished_and_saved_here")));
                 }
                 var arcFinal = rec != null ? arc?.S("final") : h.ArchivePath;
                 if (arcFinal != null)
                 {
-                    if (File.Exists(arcFinal)) Add(FileRow(h, arcFinal, rec == null ? "File" : "Second copy", log, arc == null ? null : Parse(arc.S("verified_utc")), arc?.L("bytes") ?? -1, null));
-                    else if (state == "complete") Add(Gone(h, arcFinal, "Second copy", "The additional copy was finished and saved here, but the file is no longer there."));
+                    if (File.Exists(arcFinal)) Add(FileRow(h, arcFinal, rec == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.file") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.second_copy"), log, arc == null ? null : Parse(arc.S("verified_utc")), arc?.L("bytes") ?? -1, null));
+                    else if (state == "complete") Add(Gone(h, arcFinal, global::CcsBackup.L10n.Msg.T("workbench.backup_list.second_copy"), global::CcsBackup.L10n.Msg.T("workbench.backup_list.additional_copy_was_finished_and_saved")));
                 }
                 if (rec != null)
                 {
                     var pp = prim?.S("partial");
                     if (!published)
                     {
-                        if (pp != null && File.Exists(pp)) Add(state == "damaged" ? Damaged(h, pp, rec.S("problem")) : Unfinished(h, pp, "First copy (unfinished)", "The backup did not finish (" + Words(state) + "), so this file is not a backup." + (rec.S("problem") != null ? " " + rec.S("problem") : "")));
-                        else Add(Unfinished(h, pp, "Record only", "The backup did not finish (" + Words(state) + ") and its unfinished file is no longer there."));
+                        if (pp != null && File.Exists(pp)) Add(state == "damaged" ? Damaged(h, pp, rec.S("problem")) : Unfinished(h, pp, global::CcsBackup.L10n.Msg.T("workbench.backup_list.first_copy_unfinished"), global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_did_not_finish_so_this", "form", (rec.S("problem") != null ? "yes" : "no"), "words", Words(state), "problem", (rec.S("problem") != null) ? (object)(rec.S("problem")) : null)));
+                        else Add(Unfinished(h, pp, global::CcsBackup.L10n.Msg.T("workbench.backup_list.record_only"), global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_did_not_finish_and_its", "words", Words(state))));
                     }
                     var ap = arc?.S("partial");
-                    if (ap != null && File.Exists(ap) && (arcFinal == null || !File.Exists(arcFinal))) Add(Unfinished(h, ap, "Second copy (unfinished)", arc.S("problem") ?? "The second copy was not finished."));
+                    if (ap != null && File.Exists(ap) && (arcFinal == null || !File.Exists(arcFinal))) Add(Unfinished(h, ap, global::CcsBackup.L10n.Msg.T("workbench.backup_list.second_copy_unfinished"), arc.S("problem") ?? global::CcsBackup.L10n.Msg.T("workbench.backup_list.second_copy_was_not_finished")));
                 }
             }
             // every other backup file in the folders (copies brought in from elsewhere, even of a backup listed above): never left out
             foreach (var folder in new[] { s.PrimaryFolder, s.ArchiveFolder }.Where(x => !string.IsNullOrEmpty(x) && Directory.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 foreach (var f in Directory.GetFiles(folder, "*" + BackupFormat.Extension).Where(f => !done.Contains(f)))
-                    Add(FileRow(new HistoryEntry { Id = "file:" + f }, f, "File", log, null, -1, null));
+                    Add(FileRow(new HistoryEntry { Id = "file:" + f }, f, global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), log, null, -1, null));
                 foreach (var f in Directory.GetFiles(folder, "*" + BackupFormat.Partial).Where(f => !done.Contains(f)))
-                    Add(Unfinished(new HistoryEntry { Id = "partial:" + f, CreatedUtc = File.GetCreationTimeUtc(f) }, f, "Unfinished file", "This file was never finished, so it is not a backup. Nothing in it is used."));
+                    Add(Unfinished(new HistoryEntry { Id = "partial:" + f, CreatedUtc = File.GetCreationTimeUtc(f) }, f, global::CcsBackup.L10n.Msg.T("workbench.backup_list.unfinished_file"), global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_was_never_finished_so")));
             }
             return rows.OrderByDescending(r => r.MadeUtc ?? DateTime.MinValue).ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToList();
         }
@@ -147,10 +147,10 @@ namespace CcsBackup.Browse
                 using (var hold = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096))
                     Record(s, path, Verifier.VerifyFile(path, null, cancelled, progress), cancelled);
             }
-            catch (OperationCanceledException) { canceled = "The check was canceled; nothing was recorded."; }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { canceled = "The file could not be checked: " + ex.Message; }
+            catch (OperationCanceledException) { canceled = global::CcsBackup.L10n.Msg.T("workbench.backup_list.check_was_canceled_nothing_was_recorded"); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { canceled = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_could_not_be_checked", "error", ex.Message); }
             var row = List(s).FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase))
-                      ?? (File.Exists(path) ? FileRow(new HistoryEntry { Id = History.Peek(path)?.S("backup_id") ?? "file:" + path }, path, "File", CheckLog.Load(s), null, -1, null) : new BackupListEntry { Path = path, Copy = "File", Status = BrowseStatus.Missing, Detail = "The file was not found." });
+                      ?? (File.Exists(path) ? FileRow(new HistoryEntry { Id = History.Peek(path)?.S("backup_id") ?? "file:" + path }, path, global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), CheckLog.Load(s), null, -1, null) : new BackupListEntry { Path = path, Copy = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), Status = BrowseStatus.Missing, Detail = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_was_not_found") });
             if (canceled != null) row.Detail = canceled;
             return row;
         }
@@ -177,7 +177,7 @@ namespace CcsBackup.Browse
                 var l0 = lg?.O("last_check");
                 if (m == null && l0?.O("index") != null && l0.L("bytes") == fi.Length && l0.S("mtime_utc") == mtime)
                     m = new Dictionary<string, object> { { "backup_id", l0.S("backup_id") }, { "completed_utc", l0.S("made_utc") }, { "simulated", l0.B("simulated") }, { "console", new Dictionary<string, object> { { "tag", l0.S("console_tag") } } } };
-                if (m == null) { r.Status = BrowseStatus.Damaged; r.Check = CheckState.Failed; r.Detail = "This file is not a readable console backup."; r.MadeUtc = fi.LastWriteTimeUtc; return r; }
+                if (m == null) { r.Status = BrowseStatus.Damaged; r.Check = CheckState.Failed; r.Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_is_not_a_readable"); r.MadeUtc = fi.LastWriteTimeUtc; return r; }
                 r.ConsoleTag = m.O("console")?.S("tag"); r.Simulated = m.B("simulated"); r.StateText = m.O("state")?.S("text"); r.MadeUtc = Parse(m.S("completed_utc")) ?? fi.LastWriteTimeUtc; if (r.BackupId == null || r.BackupId.StartsWith("file:", StringComparison.Ordinal)) r.BackupId = m.S("backup_id") ?? r.BackupId;
             }
             // the last verified date: the newest full check that passed, here or when the backup was made
@@ -200,16 +200,16 @@ namespace CcsBackup.Browse
                     if (ix != null)
                     {
                         r.IndexDamaged = true; r.FoundBy = ix.S("found_by");
-                        r.Detail = "Its table of contents (the ZIP index) is damaged" + (r.FoundBy != null ? "; its parts were found through " + r.FoundBy + " and checked against the backup's own records (" + r.IntactParts.Count + " intact, " + r.DamagedParts.Count + " damaged or missing)." : ", and no trustworthy list of its parts survives.");
+                        r.Detail = global::CcsBackup.L10n.Msg.T("workbench.backup_list.its_table_of_contents_the_zip", "form", (r.FoundBy != null ? "yes" : "no"), "found_by", (r.FoundBy != null) ? (object)(r.FoundBy) : null, "intact_parts_count", (r.FoundBy != null) ? (object)(r.IntactParts.Count.ToString()) : null, "damaged_parts_count", (r.FoundBy != null) ? (object)(r.DamagedParts.Count.ToString()) : null);
                     }
                     var fl = lc.O("files");
-                    if (fl != null && fl.S("problem") == null) { r.FilesVerified = (int)fl.L("verified"); r.FilesChecked = (int)fl.L("checked"); r.Detail = (r.Detail == null ? "" : r.Detail.TrimEnd('.') + ". ") + "Its data storage image is damaged; " + r.FilesVerified + " of its " + r.FilesChecked + " files still match the checksums recorded when the backup was made" + (r.FilesVerified > 0 ? " and can be copied." : "."); }
+                    if (fl != null && fl.S("problem") == null) { r.FilesVerified = (int)fl.L("verified"); r.FilesChecked = (int)fl.L("checked"); r.Detail = global::CcsBackup.L10n.Msg.T("workbench.backup_list.its_data_storage_image_is_damaged", "form", (r.Detail == null ? "yes" : "no") + "_" + (r.FilesVerified > 0 ? "yes" : "no"), "detail", !(r.Detail == null) ? (object)(r.Detail.TrimEnd('.')) : null, "files_verified", r.FilesVerified.ToString(), "files_checked", r.FilesChecked.ToString()); }
                     else if (fl?.S("problem") != null) r.Detail = (r.Detail == null ? "" : r.Detail.TrimEnd('.') + ". ") + fl.S("problem");
                 }
             }
             else if (recSame) { r.Status = BrowseStatus.Complete; r.Check = CheckState.Verified; }
-            else if (lc != null || recVerified != null) { r.Status = BrowseStatus.Complete; r.Check = CheckState.ChangedSinceCheck; r.Detail = "The file has changed since it was last checked. Check it again before relying on it."; }
-            else { r.Status = BrowseStatus.Complete; r.Check = CheckState.NotChecked; r.Detail = "No full check of this file is recorded here."; }
+            else if (lc != null || recVerified != null) { r.Status = BrowseStatus.Complete; r.Check = CheckState.ChangedSinceCheck; r.Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_has_changed_since_it_was"); }
+            else { r.Status = BrowseStatus.Complete; r.Check = CheckState.NotChecked; r.Detail = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_full_check_of_this_file"); }
             return r;
         }
 
@@ -220,16 +220,16 @@ namespace CcsBackup.Browse
             if (string.IsNullOrEmpty(path)) return null;
             try { var listed = List(s).FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase)); if (listed != null) return listed; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
-            if (!File.Exists(path)) return new BackupListEntry { Path = path, Copy = "File", Status = BrowseStatus.Missing, Detail = "The file was not found." };
+            if (!File.Exists(path)) return new BackupListEntry { Path = path, Copy = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), Status = BrowseStatus.Missing, Detail = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_was_not_found") };
             if (path.EndsWith(BackupFormat.Partial, StringComparison.OrdinalIgnoreCase))
-                return Unfinished(new HistoryEntry { Id = "partial:" + path, CreatedUtc = File.GetCreationTimeUtc(path) }, path, "Unfinished file", "This file was never finished, so it is not a backup. Nothing in it is used.");
-            return FileRow(new HistoryEntry { Id = "file:" + path }, path, "File", CheckLog.Load(s), null, -1, null);
+                return Unfinished(new HistoryEntry { Id = "partial:" + path, CreatedUtc = File.GetCreationTimeUtc(path) }, path, global::CcsBackup.L10n.Msg.T("workbench.backup_list.unfinished_file"), global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_file_was_never_finished_so"));
+            return FileRow(new HistoryEntry { Id = "file:" + path }, path, global::CcsBackup.L10n.Msg.T("workbench.backup_list.file"), CheckLog.Load(s), null, -1, null);
         }
 
         static BackupListEntry Gone(HistoryEntry h, string path, string copy, string why) => new BackupListEntry { BackupId = h.Id, Copy = copy, Path = path, Status = BrowseStatus.Missing, Check = CheckState.NotChecked, Detail = why, ConsoleTag = h.ConsoleTag, MadeUtc = h.CreatedUtc, Simulated = h.Simulated, StateText = h.Kind };
         static BackupListEntry Unfinished(HistoryEntry h, string path, string copy, string why) => new BackupListEntry { BackupId = h.Id, Copy = copy, Path = path, Status = BrowseStatus.Incomplete, Check = CheckState.NotChecked, Detail = why, ConsoleTag = h.ConsoleTag, MadeUtc = h.CreatedUtc, Simulated = h.Simulated, Bytes = path != null && File.Exists(path) ? new FileInfo(path).Length : 0 };
-        static BackupListEntry Damaged(HistoryEntry h, string path, string why) => new BackupListEntry { BackupId = h.Id, Copy = "First copy (unfinished)", Path = path, Status = BrowseStatus.Damaged, Check = CheckState.Failed, Detail = "It did not pass its check when it was made: " + why, ConsoleTag = h.ConsoleTag, MadeUtc = h.CreatedUtc, Simulated = h.Simulated, Bytes = File.Exists(path) ? new FileInfo(path).Length : 0 };
-        static string Words(string state) => state == "canceled" ? "it was canceled" : state == "stopped" ? "it stopped" : "it ended while " + (state ?? "starting");
+        static BackupListEntry Damaged(HistoryEntry h, string path, string why) => new BackupListEntry { BackupId = h.Id, Copy = global::CcsBackup.L10n.Msg.T("workbench.backup_list.first_copy_unfinished"), Path = path, Status = BrowseStatus.Damaged, Check = CheckState.Failed, Detail = global::CcsBackup.L10n.Msg.T("workbench.backup_list.it_did_not_pass_its_check", "why", why), ConsoleTag = h.ConsoleTag, MadeUtc = h.CreatedUtc, Simulated = h.Simulated, Bytes = File.Exists(path) ? new FileInfo(path).Length : 0 };
+        static string Words(string state) => state == "canceled" ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.it_was_canceled") : state == "stopped" ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.it_stopped") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.it_ended_while", "state", state ?? "starting");
         internal static DateTime? Parse(string s) => s != null && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d) ? d : (DateTime?)null;
     }
 
@@ -272,7 +272,7 @@ namespace CcsBackup.Browse
                 var all = log.rows.Where(r => !string.Equals(r.S("path"), path, StringComparison.OrdinalIgnoreCase)).Cast<object>().ToList(); all.Add(row);
                 Directory.CreateDirectory(s.RecordsFolder);
                 try { new DirectoryInfo(s.RecordsFolder).Attributes |= FileAttributes.Hidden; } catch { }
-                Durable.WriteAtomic(p, Json.Write(new JObj { { "schema", Schema }, { "note", "When each backup file was last checked on this PC, and the result. History only: every use checks the file again." }, { "files", all } }));
+                Durable.WriteAtomic(p, Json.Write(new JObj { { "schema", Schema }, { "note", global::CcsBackup.L10n.Msg.T("workbench.backup_list.when_each_backup_file_was_last") }, { "files", all } }));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
         }
@@ -320,9 +320,9 @@ namespace CcsBackup.Browse
                     if (me != null && me.Size <= BackupFormat.MaxSize(me.Name)) try { using (var st = z.OpenMember(me)) using (var r = new StreamReader(st)) a.Manifest = Json.Parse(r.ReadToEnd()); } catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { }
                 }
                 if (a.Manifest != null && (a.Manifest.S("format") != BackupFormat.Format || a.Manifest.S("schema") != BackupFormat.Schema)) a.Manifest = null;
-                if (a.Manifest == null) a.Problem = "the backup's own list of its parts is damaged";
+                if (a.Manifest == null) a.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_own_list_of_its");
                 foreach (var mm in (a.Manifest?.A("members") ?? new List<object>()).OfType<Dictionary<string, object>>())
-                    if (mm.S("path") != null && Hex.IsHex(mm.S("sha256"), 64)) a.Trusted[mm.S("path")] = (mm.S("sha256"), mm.L("size"), "the backup's own list");
+                    if (mm.S("path") != null && Hex.IsHex(mm.S("sha256"), 64)) a.Trusted[mm.S("path")] = (mm.S("sha256"), mm.L("size"), global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_own_list"));
                 MergeCaptureRecord(a, s, path, a.Manifest?.S("backup_id"));
                 var dev = (a.Manifest?.O("layout")?.A("partitions") ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(p => p.S("label") == "data" || p.S("label") == "rootfs_data")?.S("device");
                 a.DataMember = dev == null ? null : "restore/" + dev + ".img";
@@ -354,7 +354,7 @@ namespace CcsBackup.Browse
             {
                 var p = mm.S("path"); var sha = mm.S("sha256"); if (p == null || !Hex.IsHex(sha, 64)) continue;
                 if (a.Trusted.TryGetValue(p, out var t) && (t.sha256 != sha || t.size != mm.L("size"))) { a.Trusted.Remove(p); a.Unchecked.Add(p); continue; }   // they disagree: neither is trusted
-                a.Trusted[p] = (sha, mm.L("size"), t.source == null ? "the record written while the backup was made" : "the backup's own list and the record written while it was made");
+                a.Trusted[p] = (sha, mm.L("size"), t.source == null ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.record_written_while_the_backup_was") : global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_own_list_and_the"));
             }
         }
 
@@ -367,12 +367,12 @@ namespace CcsBackup.Browse
         {
             var a = new Assessment { IndexProblem = zipProblem };
             Repair.BackupFile bf;
-            try { bf = Repair.BackupFile.Open(path, "the backup file"); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { a.Problem = "the file could not be read (" + ex.Message + ")"; return a; }
+            try { bf = Repair.BackupFile.Open(path, global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_file")); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { a.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_could_not_be_read", "error", ex.Message); return a; }
             using (bf)
             {
                 var map = Repair.TrustedMap.Build(new[] { bf }, out var why);
-                if (map == null) { a.Problem = "its table of contents (ZIP index) is damaged (" + zipProblem.TrimEnd('.') + "), and " + (why ?? "no trustworthy list of its parts survives").TrimEnd('.'); return a; }
+                if (map == null) { a.Problem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.its_table_of_contents_zip_index", "zip_problem", zipProblem.TrimEnd('.'), "why", (why ?? "no trustworthy list of its parts survives").TrimEnd('.')); return a; }
                 bf.Examine(map, cancelled, null);
                 a.FoundBy = bf.LocatedBy;
                 a.Manifest = map.Manifest;
@@ -383,7 +383,7 @@ namespace CcsBackup.Browse
                     a.Manifest = new Dictionary<string, object> { { "format", BackupFormat.Format }, { "schema", BackupFormat.Schema }, { "backup_id", map.BackupId }, { "simulated", map.Simulated }, { "completed_utc", map.CompletedUtc },
                         { "console", new Dictionary<string, object> { { "tag", map.Tag }, { "hwid", map.Hwid }, { "board", map.Board } } } };
                 }
-                foreach (var r in map.Members) if (r.Sha256 != null) a.Trusted[r.Path] = (r.Sha256, r.Size, r.RecordedBy == "the manifest" ? "the backup's own list" : r.RecordedBy);
+                foreach (var r in map.Members) if (r.Sha256 != null) a.Trusted[r.Path] = (r.Sha256, r.Size, r.RecordedBy == global::CcsBackup.L10n.Msg.T("workbench.examination.manifest") ? global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_own_list") : r.RecordedBy);
                 MergeCaptureRecord(a, s, path, map.BackupId);
                 a.Parts = new List<ZipEntryInfo>();
                 foreach (var r in map.Members)
@@ -415,20 +415,20 @@ namespace CcsBackup.Browse
         static void CheckFiles(Assessment a, ZipReader z, Func<bool> cancelled)
         {
             var dz = z.Find(a.DataMember); var iz = z.Find(BackupFormat.InventoryName);
-            if (dz == null && a.Parts != null && a.Damaged.Contains(a.DataMember)) { a.FilesProblem = "The data storage image was not found in the file (its table of contents is damaged), so none of its files can be read."; return; }
-            if (iz == null || !a.Trusted.ContainsKey(BackupFormat.InventoryName)) { a.FilesProblem = "This backup has no file list that can be trusted, so none of the files inside its damaged data storage can be checked."; return; }
-            if (!a.Intact.Contains(BackupFormat.InventoryName)) { a.FilesProblem = "The backup's file list is damaged too, so none of the files inside its damaged data storage can be checked."; return; }
-            if (dz == null) { a.FilesProblem = "The data storage image is missing from the file, so none of its files can be read."; return; }
-            if (dz.Method != 0) { a.FilesProblem = "The data storage image is not stored in a way that can be read in place, so its files cannot be checked."; return; }
+            if (dz == null && a.Parts != null && a.Damaged.Contains(a.DataMember)) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.data_storage_image_was_not_found"); return; }
+            if (iz == null || !a.Trusted.ContainsKey(BackupFormat.InventoryName)) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.this_backup_has_no_file_list"); return; }
+            if (!a.Intact.Contains(BackupFormat.InventoryName)) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_file_list_is_damaged"); return; }
+            if (dz == null) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.data_storage_image_is_missing_from"); return; }
+            if (dz.Method != 0) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.data_storage_image_is_not_stored"); return; }
             List<Dictionary<string, object>> entries;
             try { using (var st = z.OpenMember(iz)) entries = BackupContents.InventoryEntries(st); }
             catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is InvalidDataException)
-            { a.FilesProblem = "The backup's file list could not be read (" + ex.Message.TrimEnd('.') + "), so none of the files inside its damaged data storage can be checked."; return; }
-            if (!entries.Any(e => e.S("type") == "f")) { a.FilesProblem = "The backup's file list names no files (when the backup was made, its data storage could not be read as a file system), so nothing inside the damaged image can be checked one by one."; return; }
+            { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_file_list_could_not", "message", ex.Message.TrimEnd('.')); return; }
+            if (!entries.Any(e => e.S("type") == "f")) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.backup_s_file_list_names_no"); return; }
             Ext4.Ext4Reader fs;
             try { fs = new Ext4.Ext4Reader(z.StoredWindow(dz)); }
-            catch (Ext4.Ext4Exception ex) { a.FilesProblem = "The file system inside the damaged data storage image cannot be read (" + ex.Message + "), so none of its files can be checked."; return; }
-            var proof = "its SHA-256 matches the one in the backup's file list (" + BackupFormat.InventoryName + "), whose own SHA-256 matches " + a.Trusted[BackupFormat.InventoryName].source;
+            catch (Ext4.Ext4Exception ex) { a.FilesProblem = global::CcsBackup.L10n.Msg.T("workbench.backup_list.file_system_inside_the_damaged_data", "error", ex.Message); return; }
+            var proof = global::CcsBackup.L10n.Msg.T("workbench.backup_list.its_sha_256_matches_the_one", "inventory_name", BackupFormat.InventoryName, "trusted", a.Trusted[BackupFormat.InventoryName].source);
             a.Files = Repair.Salvage.CheckFiles(fs, entries, false, proof, a.DataMember, cancelled);
         }
 

@@ -64,8 +64,8 @@ namespace CcsBackup.Repair
         {
             { "format", RepairMap.Format }, { "schema", RepairMap.Schema }, { "role", Role },
             { "about", Role == "descriptor"
-                ? "An early copy of this backup's member list, placed first in the file, so a copy whose end is damaged can still be identified and checked. It never replaces the manifest (ccs-console-backup.json)."
-                : "A second copy of the checksums of every 1,048,576-byte piece of the members before it, so a copy whose start is damaged can still be checked piece by piece." },
+                ? global::CcsBackup.L10n.Msg.T("workbench.repair_map.early_copy_of_this_backup_s")
+                : global::CcsBackup.L10n.Msg.T("workbench.repair_map.second_copy_of_the_checksums_of") },
             { "backup_id", BackupId }, { "simulated", Simulated }, { "created_utc", CreatedUtc }, { "completed_utc", CompletedUtc },
             { "console", new JObj { { "board", Board }, { "hwid", Hwid }, { "tag", Tag } } },
             { "zip", new JObj { { "dos_time", (long)DosTime }, { "dos_date", (long)DosDate }, { "zip64", Zip64 } } },
@@ -81,7 +81,7 @@ namespace CcsBackup.Repair
             Check = Sha(CanonicalText());
             var b = Json.Bytes(ToJson());
             if (padTo <= 0) return b;
-            if (b.Length > padTo) throw new System.IO.IOException("the repair map does not fit its reserved place (" + b.Length.ToString("N0", CultureInfo.InvariantCulture) + " bytes)");
+            if (b.Length > padTo) throw new System.IO.IOException(global::CcsBackup.L10n.Msg.T("workbench.repair_map.repair_map_does_not_fit_its", "count", b.Length));
             var o = new byte[padTo]; Buffer.BlockCopy(b, 0, o, 0, b.Length);
             for (int i = b.Length; i < padTo; i++) o[i] = (byte)' ';
             if (padTo > b.Length) o[padTo - 1] = (byte)'\n';
@@ -94,9 +94,9 @@ namespace CcsBackup.Repair
             problem = null;
             try
             {
-                if (content == null || content.Length == 0 || content.Length > BackupFormat.MaxSize(BackupFormat.ChunkMapName)) { problem = "it is missing or too large"; return null; }
+                if (content == null || content.Length == 0 || content.Length > BackupFormat.MaxSize(BackupFormat.ChunkMapName)) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_missing_or_too_large"); return null; }
                 var d = Json.Parse(new UTF8Encoding(false, true).GetString(content));
-                if (d.S("format") != RepairMap.Format || d.S("schema") != RepairMap.Schema) { problem = "it is not a repair map this version reads"; return null; }
+                if (d.S("format") != RepairMap.Format || d.S("schema") != RepairMap.Schema) { problem = global::CcsBackup.L10n.Msg.T("workbench.repair_map.it_is_not_a_repair_map"); return null; }
                 var con = d.O("console"); var zip = d.O("zip");
                 var m = new MapDoc
                 {
@@ -104,9 +104,9 @@ namespace CcsBackup.Repair
                     Board = con?.S("board"), Hwid = con?.S("hwid"), Tag = con?.S("tag"), Check = d.S("check_sha256"),
                     DosTime = (ushort)(zip?.L("dos_time") ?? 0), DosDate = (ushort)(zip?.L("dos_date") ?? 0), Zip64 = zip?.B("zip64") ?? false, ChunkSize = (int)d.L("chunk_size"),
                 };
-                if (m.Role != "descriptor" && m.Role != "chunk-map") { problem = "its role is unknown"; return null; }
-                if (m.ChunkSize != RepairMap.ChunkSize) { problem = "its piece size is not " + RepairMap.ChunkSize.ToString("N0", CultureInfo.InvariantCulture) + " bytes"; return null; }
-                if (m.BackupId == null || m.Hwid == null || m.Tag == null || zip == null || !Hex.IsHex(m.Check, 64)) { problem = "a field is missing"; return null; }
+                if (m.Role != "descriptor" && m.Role != "chunk-map") { problem = global::CcsBackup.L10n.Msg.T("workbench.repair_map.its_role_is_unknown"); return null; }
+                if (m.ChunkSize != RepairMap.ChunkSize) { problem = global::CcsBackup.L10n.Msg.T("workbench.repair_map.its_piece_size_is_not_bytes", "chunk_size", RepairMap.ChunkSize); return null; }
+                if (m.BackupId == null || m.Hwid == null || m.Tag == null || zip == null || !Hex.IsHex(m.Check, 64)) { problem = global::CcsBackup.L10n.Msg.T("workbench.repair_map.field_is_missing"); return null; }
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); long end = 0;
                 foreach (var x in (d.A("members") ?? new List<object>()).OfType<Dictionary<string, object>>())
                 {
@@ -116,20 +116,20 @@ namespace CcsBackup.Repair
                         Sha256 = x.S("sha256"), Md5 = x.S("md5"), LocalHeader = x.S("local_header"), Chunks = x.A("chunks")?.Select(c => c as string).ToList(),
                     };
                     var crc = x.S("crc32");
-                    if (!BackupFormat.Allowed(mm.Path) || mm.Path == BackupFormat.ManifestName || !seen.Add(mm.Path)) { problem = "it lists a member name a backup never has, or one twice"; return null; }
+                    if (!BackupFormat.Allowed(mm.Path) || mm.Path == BackupFormat.ManifestName || !seen.Add(mm.Path)) { problem = global::CcsBackup.L10n.Msg.T("workbench.repair_map.it_lists_a_member_name_a"); return null; }
                     if (!Hex.IsHex(crc, 8) || !Hex.IsHex(mm.Sha256, 64) || !Hex.IsHex(mm.Md5, 32) || mm.LocalHeader == null || mm.LocalHeader.Length % 2 != 0 || mm.LocalHeader.Length < 60 || mm.LocalHeader.Length > 2 * 400 || !Hex.IsHex(mm.LocalHeader, mm.LocalHeader.Length))
-                    { problem = "a member's checksums or header are not well formed (" + mm.Path + ")"; return null; }
+                    { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_checksums_or_header_are", "path", mm.Path); return null; }
                     mm.Crc = uint.Parse(crc, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                     if (mm.Method != 0 && mm.Method != 8 || mm.Size < 0 || mm.CompressedSize < 0 || mm.Size > BackupFormat.MaxSize(mm.Path) || mm.Method == 0 && mm.Size != mm.CompressedSize
-                        || mm.HeaderOffset < end || mm.DataOffset != mm.HeaderOffset + mm.LocalHeader.Length / 2) { problem = "a member's place or size is impossible (" + mm.Path + ")"; return null; }
+                        || mm.HeaderOffset < end || mm.DataOffset != mm.HeaderOffset + mm.LocalHeader.Length / 2) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_place_or_size_is", "path", mm.Path); return null; }
                     end = mm.DataEnd;
-                    if (mm.Chunks == null || mm.Chunks.Count != RepairMap.ChunkCount(mm.CompressedSize) || mm.Chunks.Any(c => !Hex.IsHex(c, 64))) { problem = "a member's piece checksums are not well formed (" + mm.Path + ")"; return null; }
+                    if (mm.Chunks == null || mm.Chunks.Count != RepairMap.ChunkCount(mm.CompressedSize) || mm.Chunks.Any(c => !Hex.IsHex(c, 64))) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_piece_checksums_are_not", "path", mm.Path); return null; }
                     m.Members.Add(mm);
                 }
-                if (Sha(m.CanonicalText()) != m.Check) { problem = "its own check does not match (it is damaged)"; return null; }
+                if (Sha(m.CanonicalText()) != m.Check) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.its_own_check_does_not_match"); return null; }
                 return m;
             }
-            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is OverflowException || ex is DecoderFallbackException) { problem = "it is not readable (" + ex.Message + ")"; return null; }
+            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is OverflowException || ex is DecoderFallbackException) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_not_readable", "error", ex.Message); return null; }
         }
 
         public MapMember Find(string path) => Members.FirstOrDefault(x => x.Path == path);
@@ -138,12 +138,12 @@ namespace CcsBackup.Repair
         public bool SameRecords(MapDoc o, out string why)
         {
             why = null;
-            if (o.BackupId != BackupId || o.Hwid != Hwid || o.Simulated != Simulated) { why = "they name different backups"; return false; }
+            if (o.BackupId != BackupId || o.Hwid != Hwid || o.Simulated != Simulated) { why = global::CcsBackup.L10n.Msg.T("workbench.repair_map.they_name_different_backups"); return false; }
             foreach (var m in Members)
             {
                 var x = o.Find(m.Path); if (x == null) continue;
                 if (x.Sha256 != m.Sha256 || x.Md5 != m.Md5 || x.Size != m.Size || x.CompressedSize != m.CompressedSize || x.HeaderOffset != m.HeaderOffset || x.Crc != m.Crc || x.LocalHeader != m.LocalHeader || !x.Chunks.SequenceEqual(m.Chunks))
-                { why = "they disagree about " + m.Path; return false; }
+                { why = global::CcsBackup.L10n.Msg.T("workbench.repair_map.they_disagree_about", "path", m.Path); return false; }
             }
             return true;
         }
@@ -188,33 +188,33 @@ namespace CcsBackup.Repair
         {
             var de = z.Find(DescriptorName); var ce = z.Find(ChunkMapName); var me = z.Find(BackupFormat.ManifestName);
             if (de == null && ce == null) return;
-            if (de == null || ce == null) { v.Fail("The backup's repair information is incomplete (one of its two parts is missing)."); return; }
-            if (de.HeaderOffset != 0 || de.Method != 0) { v.Fail("The backup's repair information is not where it belongs (first in the file)."); return; }
+            if (de == null || ce == null) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_is_incomplete")); return; }
+            if (de.HeaderOffset != 0 || de.Method != 0) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_is_not")); return; }
             var d = MapDoc.Parse(kept.TryGetValue(DescriptorName, out var db) ? db : null, out var dp);
-            if (d == null || d.Role != "descriptor") { v.Fail("The backup's early member list is not readable: " + (dp ?? "it has the wrong role") + "."); return; }
+            if (d == null || d.Role != "descriptor") { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_early_member_list_is", "value", dp ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_has_the_wrong_role"))); return; }
             var c = MapDoc.Parse(kept.TryGetValue(ChunkMapName, out var cb) ? cb : null, out var cp);
-            if (c == null || c.Role != "chunk-map") { v.Fail("The backup's piece checksums are not readable: " + (cp ?? "they have the wrong role") + "."); return; }
+            if (c == null || c.Role != "chunk-map") { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_piece_checksums_are_not", "value", cp ?? global::CcsBackup.L10n.Msg.T("workbench.repair_map.they_have_the_wrong_role"))); return; }
             var order = z.Entries.OrderBy(x => x.HeaderOffset).ToList();
             var head = z.LocalHeaderBytes(de); ushort dt = (ushort)(head[10] | head[11] << 8), dd = (ushort)(head[12] | head[13] << 8);
             var con = manifest.O("console");
-            foreach (var (doc, want, what) in new[] { (d, order.Where(x => x != de && x != me).ToList(), "early member list"), (c, order.Where(x => x != de && x.HeaderOffset < ce.HeaderOffset).ToList(), "piece checksums") })
+            foreach (var (doc, want, what) in new[] { (d, order.Where(x => x != de && x != me).ToList(), global::CcsBackup.L10n.Msg.T("workbench.repair_map.early_member_list")), (c, order.Where(x => x != de && x.HeaderOffset < ce.HeaderOffset).ToList(), global::CcsBackup.L10n.Msg.T("workbench.repair_map.piece_checksums")) })
             {
-                string Bad(string why) => "The backup's repair information (" + what + ") does not match its contents: " + why + ".";
+                string Bad(string why) => global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not", "what", what, "why", why);
                 if (doc.BackupId != manifest.S("backup_id") || doc.Simulated != manifest.B("simulated") || doc.Hwid != con?.S("hwid") || doc.Tag != con?.S("tag") || doc.Board != con?.S("board")
-                    || doc.CreatedUtc != manifest.S("created_utc") || doc.CompletedUtc != manifest.S("completed_utc")) { v.Fail(Bad("it names another backup or console")); continue; }
-                if (doc.DosTime != dt || doc.DosDate != dd || doc.Zip64 != de.Zip64Local) { v.Fail(Bad("the file's time stamp or ZIP64 use differs")); continue; }
-                if (doc.Members.Count != want.Count) { v.Fail(Bad("it lists " + doc.Members.Count + " members, the file has " + want.Count)); continue; }
+                    || doc.CreatedUtc != manifest.S("created_utc") || doc.CompletedUtc != manifest.S("completed_utc")) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its", "what", what)); continue; }
+                if (doc.DosTime != dt || doc.DosDate != dd || doc.Zip64 != de.Zip64Local) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_the", "what", what)); continue; }
+                if (doc.Members.Count != want.Count) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_it", "what", what, "members_count", doc.Members.Count.ToString(), "want_count", want.Count.ToString())); continue; }
                 for (int i = 0; i < want.Count; i++)
                 {
                     var mm = doc.Members[i]; var e = want[i];
                     if (mm.Path != e.Name || mm.HeaderOffset != e.HeaderOffset || mm.DataOffset != e.DataOffset || mm.Method != e.Method || mm.Crc != e.Crc || mm.Size != e.Size || mm.CompressedSize != e.CompressedSize)
-                    { v.Fail(Bad("the place, size or CRC-32 of " + e.Name + " differs")); break; }
-                    if (!v.Members.TryGetValue(e.Name, out var got) || got.sha256 != mm.Sha256 || got.md5 != mm.Md5) { v.Fail(Bad("the checksum of " + e.Name + " differs")); break; }
-                    if (Hex.Of(z.LocalHeaderBytes(e)) != mm.LocalHeader) { v.Fail(Bad("the local header of " + e.Name + " differs")); break; }
-                    if (!chunks.TryGetValue(e.Name, out var ch) || !ch.SequenceEqual(mm.Chunks)) { v.Fail(Bad("a piece of " + e.Name + " differs")); break; }
+                    { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_the_place_size", "what", what, "name", e.Name)); break; }
+                    if (!v.Members.TryGetValue(e.Name, out var got) || got.sha256 != mm.Sha256 || got.md5 != mm.Md5) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_the_checksum_of", "what", what, "name", e.Name)); break; }
+                    if (Hex.Of(z.LocalHeaderBytes(e)) != mm.LocalHeader) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_the_local_header", "what", what, "name", e.Name)); break; }
+                    if (!chunks.TryGetValue(e.Name, out var ch) || !ch.SequenceEqual(mm.Chunks)) { v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_repair_information_does_not_match_its_contents_a", "what", what, "name", e.Name)); break; }
                 }
             }
-            if (!c.SameRecords(d, out var why)) v.Fail("The backup's two copies of its repair information disagree: " + why + ".");
+            if (!c.SameRecords(d, out var why)) v.Fail(global::CcsBackup.L10n.Msg.T("workbench.repair_map.backup_s_two_copies_of_its", "why", why));
             if (v.Ok) v.RepairMap = true;
         }
     }

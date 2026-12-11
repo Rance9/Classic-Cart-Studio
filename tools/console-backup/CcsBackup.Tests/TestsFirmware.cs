@@ -32,7 +32,7 @@ namespace CcsBackup.Tests
             var cfg = Json.Parse(File.ReadAllText(Path.Combine(c, "console.json"))); var j0 = new JObj(); foreach (var kv in cfg) j0.Add(kv.Key, kv.Value); j0.Set("data_free_bytes", 8000000L + 4095);
             var cfgKeep = File.ReadAllText(Path.Combine(c, "console.json")); File.WriteAllText(Path.Combine(c, "console.json"), Json.Write(j0));
             var (pf, rf) = FirmwareEngine.Prepare(RecoverySessions.OpenSimulated(c, ImageKind.Firmware), Ctx(s, ImageKind.Firmware), "add", null, "My Other System", img);
-            Check(pf == null && rf.Problem.Contains("Not enough room") && rf.Problem.Contains("these changes need about 19 MB") && rf.Problem.Contains("has 8 MB available") && rf.Problem.Contains("Nothing was changed") && !rf.Problem.Contains("KiB") && !rf.Problem.Contains("MiB") && Writes(c).Count == 0, "the image and the kept reserve do not fit the measured free space: refused with the shared storage wording, in decimal units, nothing written (" + rf?.Problem + ")");
+            Check(pf == null && rf.Problem.Contains("Not enough room") && rf.Problem.Contains("these changes need about 18.9 MB") && rf.Problem.Contains("has 8.0 MB available") && rf.Problem.Contains("Nothing was changed") && !rf.Problem.Contains("KiB") && !rf.Problem.Contains("MiB") && Writes(c).Count == 0, "the image and the kept reserve do not fit the measured free space: refused with the shared storage wording, in decimal units, nothing written (" + rf?.Problem + ")");
             File.WriteAllText(Path.Combine(c, "console.json"), cfgKeep);
 
             var con = RecoverySessions.OpenSimulated(c, ImageKind.Firmware); var ctx = Ctx(s, ImageKind.Firmware);

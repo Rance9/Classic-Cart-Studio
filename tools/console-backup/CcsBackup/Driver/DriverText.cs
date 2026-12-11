@@ -10,36 +10,36 @@ namespace CcsBackup.Driver
     public static class DriverText
     {
         // ---- the setup dialog (shown only when no compatible association exists)
-        public const string SetupTitle = "USB driver setup required";
-        public const string SetupBody = "Workbench needs a Windows USB driver to communicate with your NES Classic. Administrator permission is required. This sets up the connection on this PC; it does not install anything on the console.";
-        public const string SetupKeepOrRemove = "Keep the driver for next time, or choose to remove it when Workbench closes if it was installed by Workbench. Removing it may mean setting up the driver again for Workbench or Hakchi.";
-        public const string SetupButton = "Set Up Driver";
-        public const string SetupCancelButton = "Cancel";
-        public const string SetupDetailsHeading = "What this changes on this PC";
-        public const string SetupNeedsHeading = "What this PC needs";
-        public const string SetupNotPossibleTitle = "The USB driver cannot be set up on this PC";
+        public static string SetupTitle => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_setup_required");
+        public static string SetupBody => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_needs_a_windows_usb_driver");
+        public static string SetupKeepOrRemove => global::CcsBackup.L10n.Msg.T("workbench.driver_text.keep_the_driver_for_next_time");
+        public static string SetupButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.set_up_driver");
+        public static string SetupCancelButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.cancel");
+        public static string SetupDetailsHeading => global::CcsBackup.L10n.Msg.T("workbench.driver_text.what_this_changes_on_this_pc");
+        public static string SetupNeedsHeading => global::CcsBackup.L10n.Msg.T("workbench.driver_text.what_this_pc_needs");
+        public static string SetupNotPossibleTitle => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_cannot_be_set_up");
         /// <summary>after a setup Windows refused because a requirement of this PC was not met (DriverExit.Requirement)</summary>
         public const string RequirementFormat = " {0}";
 
         // ---- the close dialog (only when removal is eligible)
-        public const string CloseTitle = "Remove the USB driver?";
-        public const string CloseBody = "Workbench installed this driver on this PC. Removing it may require driver setup again in Workbench or Hakchi. Administrator permission is required. Your console and backup files will not be changed.";
-        public const string KeepButton = "No — Keep Driver";      // the default
-        public const string RemoveButton = "Yes — Remove Driver";
-        public const string CloseCancelButton = "Cancel";             // stays open
+        public static string CloseTitle => global::CcsBackup.L10n.Msg.T("workbench.driver_text.remove_the_usb_driver");
+        public static string CloseBody => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_installed_this_driver_on_this");
+        public static string KeepButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.no_keep_driver");      // the default
+        public static string RemoveButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.yes_remove_driver");
+        public static string CloseCancelButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.cancel");             // stays open
         public static readonly string[] CloseButtons = { KeepButton, RemoveButton, CloseCancelButton };
         public const int CloseDefaultButton = 0;
 
         // ---- reuse and retention
-        public const string PreExisting = "Workbench used a USB driver already on this PC. It will leave that driver in place.";
-        public const string KeptFormat = "The USB driver was kept because {0}. No other driver was removed.";
+        public static string PreExisting => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_used_a_usb_driver_already");
+        public static string KeptFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_was_kept_because_0", "open_brace", "{", "close_brace", "}");
         public static string Kept(string because) => string.Format(KeptFormat, because);
 
         // ---- the one sentence that depends on elevation (an elevated person is never told Windows will ask again)
-        public const string AdminRequired = "Administrator permission is required.";
+        public static string AdminRequired => global::CcsBackup.L10n.Msg.T("workbench.driver_text.administrator_permission_is_required");
         public static string AdminSentence(ElevationState e) =>
-            e == ElevationState.Elevated ? "Workbench already has administrator permission."
-            : e == ElevationState.StandardUser ? "Administrator permission is required: Windows will ask for an administrator's name and password."
+            e == ElevationState.Elevated ? global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_already_has_administrator_permission")
+            : e == ElevationState.StandardUser ? global::CcsBackup.L10n.Msg.T("workbench.driver_text.administrator_permission_is_required_windows_will")
             : AdminRequired;
         public static string SetupBodyFor(ElevationState e) => SetupBody.Replace(AdminRequired, AdminSentence(e));
         public static string CloseBodyFor(ElevationState e) => CloseBody.Replace(AdminRequired, AdminSentence(e));
@@ -47,132 +47,132 @@ namespace CcsBackup.Driver
         /// <summary>the PC changes Hakchi2 CE 3.9.3's driver setup makes, shown before consent</summary>
         public static readonly string[] PinnedHelperChanges =
         {
-            "Adds a Windows driver package, nintendo_classic.inf (Microsoft's WinUSB driver for the console's USB identity, 1F3A:EFE8), to this PC's driver store, and uses it for the console whenever it is connected.",
-            "Creates a new certificate named \"USB\\VID_1F3A&PID_EFE8 (libwdi autogenerated)\" and adds it to this PC's Trusted Root Certification Authorities and Trusted Publishers lists, so Windows accepts that driver package. Its private key is deleted right after the package is signed. The certificate stays on this PC after setup.",
-            "Copies two Microsoft driver setup files (WdfCoInstaller01011.dll and WinUSBCoInstaller2.dll) into the Windows System32 folder if they are not there already.",
-            "Changes the name Windows shows for its WinUSB service to \"WinUSB - Kernel Driver\" followed by a date and version.",
-            "Turns off restore-point creation for device setup while it runs, then puts that setting back.",
-            "Writes temporary setup files to a folder on this PC and deletes them afterward. Windows keeps its own record of the setup in its logs.",
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.adds_a_windows_driver_package_nintendo"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.creates_a_new_certificate_named_usb"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.copies_two_microsoft_driver_setup_files"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.changes_the_name_windows_shows_for"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.turns_off_restore_point_creation_for"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.writes_temporary_setup_files_to_a"),
         };
         /// <summary>the PC changes Workbench's own driver setup makes (CcsDriverPackage.cs, DriverActionHost.cs), shown before consent</summary>
         public static readonly string[] CcsPackageChanges =
         {
-            "Adds a Windows driver package named ccs_console_usb.inf to this PC's driver store and uses it for your NES Classic whenever it is connected (USB identity 1F3A:EFE8). The package contains no driver program: it tells Windows to use its own WinUSB driver for the console.",
-            "Creates a new certificate named \"CCS Console Workbench USB driver (1F3A-EFE8)\" followed by a number for this setup, and adds it to this PC's Trusted Root Certification Authorities and Trusted Publishers lists so Windows accepts that driver package. The certificate can sign nothing else: its private key exists only in memory during the setup and is never saved. The certificate stays on this PC with the driver.",
-            "Writes the package's two files to a new temporary folder that only administrators can change, and deletes that folder afterward. Windows keeps its own record of the setup in its logs.",
-            "Nothing else is installed, and no other driver or certificate is replaced or removed.",
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.adds_a_windows_driver_package_named"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.creates_a_new_certificate_named_ccs"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.writes_the_package_s_two_files"),
+            global::CcsBackup.L10n.Msg.T("workbench.driver_text.nothing_else_is_installed_and_no"),
         };
         public static List<string> SetupDetails(DriverSetupPlan plan) => (plan?.Changes ?? new List<string>()).ToList();
 
         // ---- setup outcomes (always from the state read back afterward)
-        public const string SetupDone = "The USB driver is set up on this PC.";
-        public const string SetupDoneConnected = "The USB driver is set up on this PC, and your NES Classic is using it.";
-        public const string SetupDoneNotOwned = "The USB driver is set up on this PC, but another driver change happened at the same time, so Workbench cannot show which change was its own. Workbench will not offer to remove it.";
-        public const string SetupRestart ="The USB driver is set up, but Windows needs to restart this PC before the console can use it. Workbench will not restart your PC.";
-        public const string SetupRefused = "Windows did not give administrator permission, so the USB driver was not set up.";
-        public const string SetupCanceled = "USB driver setup was canceled.";
-        public const string SetupFailedFormat = "The USB driver could not be set up ({0}).";
-        public const string SetupReportedButMissing = "Windows reported that the USB driver was set up, but Workbench does not find it on this PC.";
-        public const string SetupPartialFormat = "The USB driver setup did not finish. Workbench found these changes on this PC: {0}. They were kept; nothing was removed.";
-        public const string SetupUnconfirmed = "Workbench could not check this PC after the USB driver setup, so it cannot say whether the driver is there. Nothing was removed.";
-        public const string NothingChanged = "Nothing on this PC was changed.";
-        public const string UnreadableFormat = "Workbench could not read this PC's USB driver list ({0}). Nothing was changed.";
-        public const string CertificateConflict = "Workbench did not set up the USB driver: this PC already has a certificate named \"USB\\VID_1F3A&PID_EFE8 (libwdi autogenerated)\", and Hakchi's driver setup would replace it. Nothing was changed.";
-        public const string IncompatibleFormat = "A different USB driver ({0}) is in use for the console on this PC. Workbench will not replace it, and it was not changed.";
-        public const string WinUsbWithoutInterface = "Windows' own WinUSB driver is in use for the console, but without the setting Workbench needs to find the console. Workbench will not change it.";
-        public const string SetupStateChanged = "This PC's USB drivers changed while Workbench was getting ready, so Workbench did not set up its driver.";
-        public const string SetupStateChangedReusable = "A driver Workbench can use is there now; try the console action again.";
-        public const string SetupUnavailableNote = Gate.DriverText + " " + NothingChanged;
+        public static string SetupDone => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_is_set_up_on");
+        public static string SetupDoneConnected => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_is_set_up_on_this_pc");
+        public static string SetupDoneNotOwned => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_is_set_up_on_this_pc_but_another");
+        public static string SetupRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_is_set_up_but");
+        public static string SetupRefused => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_did_not_give_administrator_permission");
+        public static string SetupCanceled => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_setup_was_canceled");
+        public static string SetupFailedFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_could_not_be_set", "open_brace", "{", "close_brace", "}");
+        public static string SetupReportedButMissing => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_reported_that_the_usb_driver");
+        public static string SetupPartialFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_setup_did_not_finish", "open_brace", "{", "close_brace", "}");
+        public static string SetupUnconfirmed => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_check_this_pc");
+        public static string NothingChanged => global::CcsBackup.L10n.Msg.T("workbench.driver_text.nothing_on_this_pc_was_changed");
+        public static string UnreadableFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_read_this_pc", "open_brace", "{", "close_brace", "}");
+        public static string CertificateConflict => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_did_not_set_up_the");
+        public static string IncompatibleFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.different_usb_driver_0_is_in", "open_brace", "{", "close_brace", "}");
+        public static string WinUsbWithoutInterface => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_own_winusb_driver_is_in");
+        public static string SetupStateChanged => global::CcsBackup.L10n.Msg.T("workbench.driver_text.this_pc_s_usb_drivers_changed");
+        public static string SetupStateChangedReusable => global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_workbench_can_use_is_there");
+        public static string SetupUnavailableNote => Gate.DriverText + " " + NothingChanged;
 
         // ---- removal outcomes
-        public const string Removed = "The USB driver Workbench set up was removed from this PC.";
-        public const string RemovedLogsRemain = "Removing the driver does not undo everything its setup did: Windows keeps its own record of the setup in its logs, and the two Microsoft setup files copied into System32 and the WinUSB service name stay as they are.";
-        public const string RemovedLogsRemainCcs = "Removing the driver does not undo everything: Windows keeps its own record of the setup and the removal in its logs.";
+        public static string Removed => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_workbench_set_up_was");
+        public static string RemovedLogsRemain => global::CcsBackup.L10n.Msg.T("workbench.driver_text.removing_the_driver_does_not_undo");
+        public static string RemovedLogsRemainCcs => global::CcsBackup.L10n.Msg.T("workbench.driver_text.removing_the_driver_does_not_undo_everything_windows");
         public static string RemovedLogsRemainFor(DriverSetupPlan plan) => plan != null && plan.IsCcs ? RemovedLogsRemainCcs : RemovedLogsRemain;
-        public const string CertificateKeptFormat = "The certificate added with it was kept because {0}.";
-        public const string CertificateNotRemoved = "The certificate added with it was not removed; it is still on this PC.";
-        public const string CertificateRemoved ="The certificate added with it was removed from this PC's Trusted Root Certification Authorities and Trusted Publishers lists.";
-        public const string RemovalRestart = "Windows needs to restart this PC to finish removing the USB driver. Workbench will not restart your PC. Until then, the removal is not finished.";
-        public const string RemovalGone = "The USB driver Workbench set up is no longer on this PC. Nothing was removed.";
-        public const string CertificateKeptUntilFinished = "The certificate added with it was kept until the removal is finished.";
-        public const string RemovalNotFinished = "Windows reported that it removed the USB driver, but the driver is still on this PC, so the removal is not finished. The certificate added with it was kept.";
-        public const string RemovalUnconfirmed = "Workbench could not check this PC after removing the USB driver, so it cannot say whether the removal finished. The certificate added with it was kept.";
-        public const string CleanupLater = "Workbench will check again when it next starts and offer to remove the certificate only when nothing on this PC needs it.";
+        public static string CertificateKeptFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_added_with_it_was_kept", "open_brace", "{", "close_brace", "}");
+        public static string CertificateNotRemoved => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_added_with_it_was_not");
+        public static string CertificateRemoved => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_added_with_it_was_removed");
+        public static string RemovalRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_needs_to_restart_this_pc");
+        public static string RemovalGone => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_workbench_set_up_is");
+        public static string CertificateKeptUntilFinished => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_added_with_it_was_kept_until_the");
+        public static string RemovalNotFinished => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_reported_that_it_removed_the");
+        public static string RemovalUnconfirmed => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_check_this_pc_after_removing");
+        public static string CleanupLater => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_will_check_again_when_it");
 
         // ---- the certificate kept after a removal (offered when Workbench next starts, only when removing it is shown safe). Engineering
         //      wording in the style of the close dialog.
-        public const string CleanupTitle = "Remove the USB driver's certificate?";
-        public const string CleanupBody = "Workbench removed its USB driver from this PC earlier and kept the certificate added with it until that was finished. Windows has finished, and nothing on this PC uses that certificate now. Removing it takes it out of this PC's Trusted Root Certification Authorities and Trusted Publishers lists. Administrator permission is required. Your console and backup files will not be changed.";
+        public static string CleanupTitle => global::CcsBackup.L10n.Msg.T("workbench.driver_text.remove_the_usb_driver_s_certificate");
+        public static string CleanupBody => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_removed_its_usb_driver_from");
         public static string CleanupBodyFor(ElevationState e) => CleanupBody.Replace(AdminRequired, AdminSentence(e));
-        public const string KeepCertificateButton = "No — Keep Certificate";   // the default: recorded, never offered again
-        public const string RemoveCertificateButton = "Yes — Remove Certificate";
-        public const string LaterButton = "Ask Me Later";                        // nothing recorded: asked again at the next start
+        public static string KeepCertificateButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.no_keep_certificate");   // the default: recorded, never offered again
+        public static string RemoveCertificateButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.yes_remove_certificate");
+        public static string LaterButton => global::CcsBackup.L10n.Msg.T("workbench.driver_text.ask_me_later");                        // nothing recorded: asked again at the next start
         public static readonly string[] CleanupButtons = { KeepCertificateButton, RemoveCertificateButton, LaterButton };
         public const int CleanupDefaultButton = 0, CleanupLaterButton = 2;
-        public const string CleanupRemoved = "The certificate Workbench's USB driver setup added was removed from this PC's Trusted Root Certification Authorities and Trusted Publishers lists. No other certificate was removed.";
-        public const string CleanupKeptFormat = "The certificate Workbench's USB driver setup added was kept because {0}. No other certificate was removed.";
-        public const string CleanupPartialFormat = "The certificate Workbench's USB driver setup added was removed from {0}, but it is still in {1}. No other certificate was removed.";
-        public const string CleanupUnconfirmed = "Workbench could not check this PC after removing the certificate, so it cannot say whether it is gone. Workbench will check again when it next starts.";
-        public const string CleanupAtAppClose = "Classic Cart Studio will offer to remove it when it closes.";
+        public static string CleanupRemoved => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_workbench_s_usb_driver_setup");
+        public static string CleanupKeptFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_workbench_s_usb_driver_setup_added_was", "open_brace", "{", "close_brace", "}");
+        public static string CleanupPartialFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_workbench_s_usb_driver_setup_added_was_removed_from", "open_brace", "{", "close_brace", "}");
+        public static string CleanupUnconfirmed => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_check_this_pc_after_removing_the_certificate");
+        public static string CleanupAtAppClose => global::CcsBackup.L10n.Msg.T("workbench.driver_text.classic_cart_studio_will_offer_to");
 
         // ---- the startup check (reads only)
-        public const string ReconcileIncompleteSetup = "Workbench closed before it finished setting up the USB driver.";
-        public const string ReconcileDriverPresent = "The driver is on this PC now.";
-        public const string ReconcileDriverAbsent = "The driver is not on this PC.";
-        public const string ReconcileCertificateRemains = "A certificate the setup added is still on this PC; it was kept because Workbench's setup record is incomplete.";
-        public const string ReconcileIncompleteRemoval = "Workbench closed while it was removing the USB driver.";
-        public const string ReconcileRemovalFinished = "The driver is no longer on this PC.";
-        public const string ReconcileMayNeedRestart = "Windows may still need a restart to finish.";
-        public const string ReconcileWaitingForRestart = "Windows still needs to restart this PC to finish removing the USB driver. Workbench will not restart your PC.";
-        public const string ReconcileInstalledFormat = "Workbench set up the USB driver on this PC on {0}. It is still in place.";
-        public const string ReconcileOtherPc = "This USB driver record was made on another PC. Nothing on this PC was compared or changed.";
-        public const string ReconcileUnreadableFormat = "A USB driver record could not be read ({0}). Workbench changed nothing.";
-        public const string ReconcilePartialFormat = "An earlier USB driver setup did not finish. Its changes were kept: {0}.";
-        public const string ReconcileCertificateUntilRestart = "The certificate added with it was kept until then.";
-        public const string ReconcileRemovalNotFinished = "An earlier removal of the USB driver Workbench set up did not finish: the driver is still on this PC. The certificate added with it was kept.";
-        public const string ReconcileOfferAfterRestart = "Workbench will offer to remove the certificate after Windows has restarted, and only when nothing on this PC uses it. Workbench will not restart your PC.";
-        public const string ReconcileCleanupAfterRestart = "Workbench removed its USB driver from this PC earlier and kept the certificate added with it. " + ReconcileOfferAfterRestart;
-        public const string ReconcileNothingUsesIt = "Windows has finished, and nothing on this PC uses the certificate now.";
-        public const string ReconcileCleanupReady = "Workbench removed its USB driver from this PC earlier and kept the certificate added with it until that was finished. " + ReconcileNothingUsesIt;
-        public const string ReconcileCleanupKeptFormat = "Workbench removed its USB driver from this PC earlier. The certificate added with it is still on this PC and was kept because {0}.";
+        public static string ReconcileIncompleteSetup => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_closed_before_it_finished_setting");
+        public static string ReconcileDriverPresent => global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_is_on_this_pc_now");
+        public static string ReconcileDriverAbsent => global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_is_not_on_this_pc");
+        public static string ReconcileCertificateRemains => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_the_setup_added_is_still");
+        public static string ReconcileIncompleteRemoval => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_closed_while_it_was_removing");
+        public static string ReconcileRemovalFinished => global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_is_no_longer_on_this");
+        public static string ReconcileMayNeedRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_may_still_need_a_restart");
+        public static string ReconcileWaitingForRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_still_needs_to_restart_this");
+        public static string ReconcileInstalledFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_set_up_the_usb_driver", "open_brace", "{", "close_brace", "}");
+        public static string ReconcileOtherPc => global::CcsBackup.L10n.Msg.T("workbench.driver_text.this_usb_driver_record_was_made");
+        public static string ReconcileUnreadableFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.usb_driver_record_could_not_be", "open_brace", "{", "close_brace", "}");
+        public static string ReconcilePartialFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.earlier_usb_driver_setup_did_not", "open_brace", "{", "close_brace", "}");
+        public static string ReconcileCertificateUntilRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.certificate_added_with_it_was_kept_until_then");
+        public static string ReconcileRemovalNotFinished => global::CcsBackup.L10n.Msg.T("workbench.driver_text.earlier_removal_of_the_usb_driver");
+        public static string ReconcileOfferAfterRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_will_offer_to_remove_the");
+        public static string ReconcileCleanupAfterRestart => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_removed_its_usb_driver_from_this_pc", "reconcile_offer_after_restart", ReconcileOfferAfterRestart);
+        public static string ReconcileNothingUsesIt => global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_has_finished_and_nothing_on");
+        public static string ReconcileCleanupReady => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_removed_its_usb_driver_from_this_pc_earlier_and", "reconcile_nothing_uses_it", ReconcileNothingUsesIt);
+        public static string ReconcileCleanupKeptFormat => global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_removed_its_usb_driver_from_this_pc_earlier_the", "open_brace", "{", "close_brace", "}");
 
         /// <summary>the plain reason a driver or certificate was kept (completes "...was kept because ...")</summary>
         public static string Because(RetainReason r)
         {
             switch (r)
             {
-                case RetainReason.RecordIncomplete: return "Workbench's record of the setup is incomplete (Workbench may have closed unexpectedly)";
-                case RetainReason.RemovalIncomplete: return "the earlier removal did not finish";
-                case RetainReason.SetupNotConfirmed: return "Workbench could not confirm that its setup finished";
-                case RetainReason.OwnershipUncertain: return "Workbench cannot show for certain that it added this driver";
-                case RetainReason.PreExisting: return "it was already on this PC before Workbench used it";
-                case RetainReason.InboxDriver: return "it is part of Windows";
-                case RetainReason.OtherToolPackage: return "it belongs to another program";
-                case RetainReason.PackageMissing: return "it is no longer on this PC";
-                case RetainReason.PackageChanged: return "it has changed since Workbench set it up";
-                case RetainReason.SharedWithOtherDevice: return "another USB device on this PC also uses it";
-                case RetainReason.RestartPending: return "Windows is waiting for a restart to finish a driver change";
-                case RetainReason.ConsoleOperationActive: return "a console operation is still running";
-                case RetainReason.ConsoleWriteInProgress: return "the console is being written to";
-                case RetainReason.UnresolvedConsoleResult: return "the result of the last console operation is not settled yet";
-                case RetainReason.ParentAppNeedsIt: return "Classic Cart Studio is still using the console connection";
-                case RetainReason.AnotherWorkbenchOperation: return "another Workbench operation still needs it";
-                case RetainReason.OtherProgramMayUseIt: return "another program that uses the console (such as Hakchi) is open";
-                case RetainReason.StateUnreadable: return "Workbench could not read this PC's driver list";
-                case RetainReason.OtherPc: return "the record was made on another PC";
-                case RetainReason.ElevationRefused: return "Windows did not give administrator permission";
-                case RetainReason.RemovalFailed: return "Windows could not remove it";
-                case RetainReason.ActionUnavailable: return "this Workbench window cannot make driver changes";
-                case RetainReason.RefusedAtLastCheck: return "a last check found it is no longer exactly as Workbench set it up, or another device now uses it";
-                case RetainReason.CertificatePreExisting: return "it was already on this PC before the setup";
-                case RetainReason.CertificateShared: return "another driver package on this PC is signed with it";
-                case RetainReason.CertificateChanged: return "it has changed since the setup";
-                case RetainReason.CertificateSharingUnknown: return "Workbench could not check every driver package on this PC for it";
-                case RetainReason.CertificateWithKeptDriver: return "the driver it signed was kept";
-                case RetainReason.PackageStillPresent: return "the driver it signed is still on this PC";
-                case RetainReason.RestartNotSeen: return "Windows has not restarted since the driver was removed, so the removal may not be finished";
-                case RetainReason.StepInterrupted: return "Workbench's administrator step stopped before it finished";
-                default: return "Workbench could not show that removing it is safe";
+                case RetainReason.RecordIncomplete: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_s_record_of_the_setup");
+                case RetainReason.RemovalIncomplete: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.earlier_removal_did_not_finish");
+                case RetainReason.SetupNotConfirmed: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_confirm_that_its");
+                case RetainReason.OwnershipUncertain: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_cannot_show_for_certain_that");
+                case RetainReason.PreExisting: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_was_already_on_this_pc");
+                case RetainReason.InboxDriver: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_is_part_of_windows");
+                case RetainReason.OtherToolPackage: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_belongs_to_another_program");
+                case RetainReason.PackageMissing: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_is_no_longer_on_this");
+                case RetainReason.PackageChanged: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_has_changed_since_workbench_set");
+                case RetainReason.SharedWithOtherDevice: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.another_usb_device_on_this_pc");
+                case RetainReason.RestartPending: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_is_waiting_for_a_restart");
+                case RetainReason.ConsoleOperationActive: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.console_operation_is_still_running");
+                case RetainReason.ConsoleWriteInProgress: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.console_is_being_written_to");
+                case RetainReason.UnresolvedConsoleResult: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.result_of_the_last_console_operation");
+                case RetainReason.ParentAppNeedsIt: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.classic_cart_studio_is_still_using");
+                case RetainReason.AnotherWorkbenchOperation: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.another_workbench_operation_still_needs_it");
+                case RetainReason.OtherProgramMayUseIt: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.another_program_that_uses_the_console");
+                case RetainReason.StateUnreadable: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_read_this_pc_s_driver");
+                case RetainReason.OtherPc: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.record_was_made_on_another_pc");
+                case RetainReason.ElevationRefused: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_did_not_give_administrator_permission_2");
+                case RetainReason.RemovalFailed: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_could_not_remove_it");
+                case RetainReason.ActionUnavailable: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.this_workbench_window_cannot_make_driver");
+                case RetainReason.RefusedAtLastCheck: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.last_check_found_it_is_no");
+                case RetainReason.CertificatePreExisting: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_was_already_on_this_pc_before_the");
+                case RetainReason.CertificateShared: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.another_driver_package_on_this_pc");
+                case RetainReason.CertificateChanged: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.it_has_changed_since_the_setup");
+                case RetainReason.CertificateSharingUnknown: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_check_every_driver");
+                case RetainReason.CertificateWithKeptDriver: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_it_signed_was_kept");
+                case RetainReason.PackageStillPresent: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.driver_it_signed_is_still_on");
+                case RetainReason.RestartNotSeen: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.windows_has_not_restarted_since_the");
+                case RetainReason.StepInterrupted: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_s_administrator_step_stopped_before");
+                default: return global::CcsBackup.L10n.Msg.T("workbench.driver_text.workbench_could_not_show_that_removing");
             }
         }
     }

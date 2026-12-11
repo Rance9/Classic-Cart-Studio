@@ -54,6 +54,7 @@
 #include "ccs_host_abi.h"
 #include "host_setup.h"
 #include "host_version.h"
+#include "host_l10n.h"   /* the host's words, from the one message source (locales/contract) */
 
 #define IDR_MANAGED_PAYLOAD  101
 #define IDR_PAYLOAD_SHA256   102
@@ -190,6 +191,12 @@ static int fail(int code, const wchar_t *fmt, ...)
     }
     return code;
 }
+/* the runtime would not start (simulated: a test hook says so) */
+static int fail_start(const wchar_t *version, const wchar_t *code, const wchar_t *simulated)
+{
+    wchar_t m[1200]; WF(m, 1200, simulated && simulated[0] ? "workbench.host_main.fail_start_simulated" : "workbench.host_main.fail_start", 2, "version", version, "code", code);
+    return fail(EXIT_CLR, L"%ls", m);
+}
 
 /* ---------- the payload ---------- */
 
@@ -315,6 +322,13 @@ static const wchar_t *netfx_name(DWORD r)
     if (r > 0) return L"an earlier 4.x";
     return L"none";
 }
+static const wchar_t *netfx_words(DWORD r)   /* the same, as people read it */
+{
+    if (r >= 533320) return W("workbench.host_main.netfx_481_or_later");
+    if (r > 0 && r < 378389) return W("workbench.host_main.netfx_earlier");
+    if (r == 0) return W("workbench.host_main.netfx_none");
+    return netfx_name(r);   /* a version number */
+}
 
 /* the PC's own processor and whether this host runs under emulation (an x64 host on an Arm64 PC) */
 static void machine_facts(const wchar_t **native, int *emulated)
@@ -383,11 +397,11 @@ static const wchar_t *clr_step_words(int step)
 {
     switch (step)
     {
-    case 1: return L"mscoree.dll, the part of Windows that starts .NET Framework, was not found";
-    case 2: return L"Windows could not open its list of .NET Framework runtimes";
-    case 3: return L"the .NET Framework 4 runtime (v4.0.30319) is missing or turned off";
-    case 4: return L"the .NET Framework 4 runtime cannot be loaded into this program";
-    default: return L"the .NET Framework 4 runtime is ready";
+    case 1: return W("workbench.host_main.clr_step_mscoree");
+    case 2: return W("workbench.host_main.clr_step_list");
+    case 3: return W("workbench.host_main.clr_step_runtime");
+    case 4: return W("workbench.host_main.clr_step_loadable");
+    default: return W("workbench.host_main.clr_step_ready");
     }
 }
 
@@ -513,56 +527,64 @@ static void windows_words(const facts_t *f, wchar_t *b, size_t cap)
     }
     const wchar_t *product = f->build >= 22000 ? L"Windows 11" : L"Windows 10", *name = NULL;
     for (size_t i = 0; i < sizeof WINDOWS_NAMES / sizeof WINDOWS_NAMES[0]; i++) if (WINDOWS_NAMES[i].build == f->build) name = WINDOWS_NAMES[i].name;
-    if (name) swprintf(b, cap, L"%ls version %ls (build %lu)", product, name, (unsigned long)f->build);
-    else swprintf(b, cap, L"%ls (build %lu)", product, (unsigned long)f->build);
+    wchar_t bn[16]; swprintf(bn, 16, L"%lu", (unsigned long)f->build);
+    if (name) WF(b, cap, "workbench.host_main.windows_version", 3, "product", product, "name", name, "build", bn);
+    else WF(b, cap, "workbench.host_main.windows_build", 2, "product", product, "build", bn);
 }
 
 static void have_words(const facts_t *f, wchar_t *b, size_t cap)
 {
-    if (f->release == 0) lstrcpynW(b, L"This PC has no .NET Framework 4.", (int)cap);
-    else swprintf(b, cap, L"This PC has .NET Framework %ls.", netfx_name(f->release));
+    if (f->release == 0) lstrcpynW(b, W("workbench.host_main.have_none"), (int)cap);
+    else WF(b, cap, "workbench.host_main.have_version", 1, "version", netfx_words(f->release));
 }
 
-/* "Workbench needs" or "This Arm64 edition of Workbench needs" */
-static const wchar_t *who_needs(const facts_t *f) { return f->rule == &RULE_ARM64 ? L"This Arm64 edition of Workbench needs" : L"Workbench needs"; }
-
-static const wchar_t RESTART_NOTE[] = L" Windows has a restart waiting. If the .NET Framework installer asked you to restart, restart this PC, then open Workbench again.";
+/* the message for this edition: the Arm64 edition says so ("This Arm64 edition of Workbench needs ...") */
+static const char *edition_key(const facts_t *f, const char *x64, const char *arm64) { return f->rule == &RULE_ARM64 ? arm64 : x64; }
+/* one sentence after another (the second may be empty: then the first alone); into b, which may hold the first */
+static void join_w(wchar_t *b, size_t cap, const wchar_t *second)
+{
+    if (!second || !second[0]) return;
+    wchar_t first[SETUP_TEXT]; lstrcpynW(first, b, SETUP_TEXT);
+    if (!first[0]) { lstrcpynW(b, second, (int)cap); return; }
+    WF(b, cap, "workbench.native_shared.join_sentences", 2, "first", first, "second", second);
+}
+/* the restart Windows waits for, as people read it (restart_why keeps the machine report's own words) */
+static void restart_words(const facts_t *f, wchar_t *b, size_t cap)
+{
+    if (!wcscmp(f->restart_why, L"simulated")) { lstrcpynW(b, L"simulated", (int)cap); return; }
+    b[0] = 0; const char *k[3] = { NULL, NULL, NULL }; int n = 0;
+    if (wcsstr(f->restart_why, L"Windows servicing")) k[n++] = "workbench.host_main.restart_servicing";
+    if (wcsstr(f->restart_why, L"Windows Update")) k[n++] = "workbench.host_main.restart_update";
+    if (wcsstr(f->restart_why, L"files waiting to be replaced")) k[n++] = "workbench.host_main.restart_files";
+    for (int i = 0; i < n; i++) { if (i) wcsncat(b, L"; ", cap - wcslen(b) - 1); wcsncat(b, W(k[i]), cap - wcslen(b) - 1); }
+}
 
 static void details_text(const facts_t *f, const wchar_t *result, wchar_t *b, size_t cap)
 {
     wchar_t exe[MAX_PATH * 2] = L""; GetModuleFileNameW(NULL, exe, MAX_PATH * 2);
     wchar_t e[300], win[96]; windows_words(f, win, 96);
     wchar_t clr[700];
-    if (!f->clr.probed) lstrcpynW(clr, L"not checked (the registry value is too low, or this Windows is not supported)", 700);
-    else if (!f->clr.step) swprintf(clr, 700, L"ready: %ls in %ls", f->clr.version, f->clr.dir);
-    else swprintf(clr, 700, L"%ls (step %d, %ls)%ls", clr_step_words(f->clr.step), f->clr.step, hr_words(f->clr.hr,
-                  e, 300), f->clr.simulated ? L" [simulated]" : L"");
-    swprintf(b, cap,
-             L"Result: %ls\n"
-             L"Workbench %ls, %ls file; requirements applied: the %ls edition's (.NET Framework %ls, Release %lu or later)\n"
-             L"Processor: %ls%ls\n"
-             L"Windows: %ls; reported %lu.%lu.%lu.%lu %ls\n"
-             L".NET Framework Release value: %lu (%ls); in the registry: %ls %lu\n"
-             L"Runtime check: %ls\n"
-             L"Restart waiting: %ls%ls%ls\n"
-             L"Internet: %ls\n"
-             L"Microsoft's page for .NET Framework %ls: %ls\n"
-             L"This file: %ls\n"
-             L"Simulated for testing: %ls",
-             result, CCS_HOST_VERSION_W, HOST_ARCH, f->rule->edition, f->rule->need, (unsigned long)f->rule->min_release,
-             f->native, f->emulated ? L" (this x64 file runs under emulation)" : L"",
-             win, (unsigned long)f->real_major, (unsigned long)f->real_minor, (unsigned long)f->real_build, (unsigned long)f->ubr, f->display,
-             (unsigned long)f->release, netfx_name(f->release), f->release_found ? L"Release =" : L"not found", (unsigned long)f->real_release,
-             clr, f->restart ? L"yes (" : L"no", f->restart ? f->restart_why : L"", f->restart ? L")" : L"",
-             f->internet == 1 ? L"connected" : f->internet == 0 ? L"not connected" : L"not known",
-             f->rule->need, f->rule->url, exe, f->sim.list[0] ? f->sim.list : L"nothing");
+    if (!f->clr.probed) lstrcpynW(clr, W("workbench.host_main.clr_not_checked"), 700);
+    else if (!f->clr.step) WF(clr, 700, "workbench.host_main.clr_ready_in", 2, "version", f->clr.version, "folder", f->clr.dir);
+    else { wchar_t st[16]; swprintf(st, 16, L"%d", f->clr.step); WF(clr, 700, f->clr.simulated ? "workbench.host_main.clr_failed_simulated" : "workbench.host_main.clr_failed", 3, "reason", clr_step_words(f->clr.step), "step", st, "code", hr_words(f->clr.hr, e, 300)); }
+    wchar_t minr[16], rel[16], realrel[16], ver[64], restart[200], rw[200], proc[200];
+    swprintf(minr, 16, L"%lu", (unsigned long)f->rule->min_release); swprintf(rel, 16, L"%lu", (unsigned long)f->release); swprintf(realrel, 16, L"%lu", (unsigned long)f->real_release);
+    swprintf(ver, 64, L"%lu.%lu.%lu.%lu", (unsigned long)f->real_major, (unsigned long)f->real_minor, (unsigned long)f->real_build, (unsigned long)f->ubr);
+    if (f->restart) { restart_words(f, rw, 200); WF(restart, 200, "workbench.host_main.details_restart_yes", 1, "why", rw); } else lstrcpynW(restart, W("workbench.host_main.details_restart_no"), 200);
+    if (f->emulated) WF(proc, 200, "workbench.host_main.details_processor_emulated", 1, "processor", f->native); else lstrcpynW(proc, f->native, 200);
+    WF(b, cap, "workbench.host_main.details", 19, "result", result, "version", CCS_HOST_VERSION_W, "arch", HOST_ARCH, "edition", f->rule->edition, "need", f->rule->need, "min_release", minr,
+       "processor", proc, "windows", win, "reported", ver, "display", f->display, "release", rel, "release_name", netfx_words(f->release),
+       "registry", f->release_found ? W("workbench.host_main.details_registry_found") : W("workbench.host_main.details_registry_not_found"), "real_release", realrel,
+       "runtime", clr, "restart", restart, "internet", f->internet == 1 ? W("workbench.host_main.internet_connected") : f->internet == 0 ? W("workbench.host_main.internet_not_connected") : W("workbench.host_main.internet_not_known"),
+       "url", f->rule->url, "file", exe);
+    { wchar_t sim[1100], all[SETUP_DETAILS]; WF(sim, 1100, "workbench.host_main.details_simulated", 1, "list", f->sim.list[0] ? f->sim.list : W("workbench.host_main.details_simulated_nothing")); lstrcpynW(all, b, SETUP_DETAILS); swprintf(b, cap, L"%ls\n%ls", all, sim); }
 }
 
 static void view_common(setup_view *v)
 {
     ZeroMemory(v, sizeof *v);
     lstrcpynW(v->title, L"CCS Console Workbench", 96);
-    lstrcpynW(v->close_label, L"Cancel", 32);
+    lstrcpynW(v->close_label, W("workbench.native_shared.cancel"), 32);
 }
 
 /* the setup window's words for a missing or unusable .NET Framework or an unsupported Windows; again: after Continue */
@@ -572,41 +594,34 @@ static void prereq_view(setup_view *v, const facts_t *f, int kind, int again)
     const rule_t *r = f->rule;
     wchar_t have[96]; have_words(f, have, 96);
     wchar_t e[300];
-    lstrcpynW(v->heading, L"Before Workbench can open", 200);
+    lstrcpynW(v->heading, W("workbench.host_main.heading_before_open"), 200);
     switch (kind)
     {
     case PRE_MISSING:
-        swprintf(v->body, SETUP_TEXT, L"%ls Microsoft .NET Framework %ls, a Windows component. Download and install it, then choose Continue.", who_needs(f), r->need);
-        swprintf(v->steps, SETUP_TEXT, L"Download Installer opens Microsoft's .NET Framework %ls page in your web browser. There, choose Download .NET Framework %ls "
-                 L"Runtime, not the Developer Pack. Run the file it downloads; Windows asks for an administrator's permission to install it. Then come back here "
-                 L"and choose Continue.", r->need, r->need);
-        swprintf(v->offline, SETUP_TEXT, L"No internet on this PC? On a PC that has internet, open %ls. Under Advanced downloads, in the Run apps - Runtime row, "
-                 L"choose Runtime under Offline installer. Copy that file to this PC, for example on a USB drive, run it here, then choose Continue.", r->typed);
-        if (again) swprintf(v->status, SETUP_TEXT, L"Still missing: .NET Framework %ls. %ls", r->need, have);
+        WF(v->body, SETUP_TEXT, edition_key(f, "workbench.host_main.missing_body", "workbench.host_main.missing_body_arm64"), 1, "need", r->need);
+        WF(v->steps, SETUP_TEXT, "workbench.host_main.missing_steps", 1, "need", r->need);
+        WF(v->offline, SETUP_TEXT, "workbench.host_main.missing_offline", 1, "address", r->typed);
+        if (again) WF(v->status, SETUP_TEXT, "workbench.host_main.still_missing", 2, "need", r->need, "have", have);
         else lstrcpynW(v->status, have, SETUP_TEXT);
         v->status_warn = again;
-        if (f->internet == 0) wcsncat(v->status, L" This PC does not seem to be connected to the internet: follow No internet on this PC? above.", SETUP_TEXT - wcslen(v->status) - 1);
+        if (f->internet == 0) join_w(v->status, SETUP_TEXT, W("workbench.host_main.no_internet_note"));
         lstrcpynW(v->open_url, r->url, 300);
-        lstrcpynW(v->open_label, L"&Download Installer", 64);
-        swprintf(v->open_done, SETUP_TEXT, L"Your web browser was asked to open Microsoft's .NET Framework %ls page. Choose Download .NET Framework %ls Runtime there, "
-                 L"run the file it downloads, then come back and choose Continue.", r->need, r->need);
+        lstrcpynW(v->open_label, W("workbench.host_main.download_installer"), 64);
+        WF(v->open_done, SETUP_TEXT, "workbench.host_main.missing_open_done", 1, "need", r->need);
         v->can_continue = 1; v->primary = SETUP_PRIMARY_OPEN;
         break;
     case PRE_NOT_FOUND:
-        swprintf(v->body, SETUP_TEXT, L"%ls Microsoft .NET Framework %ls, which is part of this version of Windows, but Workbench could not find it on this PC.", who_needs(f), r->need);
-        lstrcpynW(v->steps, L"Install the latest updates in Windows Update, restart this PC, then choose Continue or open Workbench again. Technical details "
-                  L"shows what Workbench found.", SETUP_TEXT);
-        if (again) swprintf(v->status, SETUP_TEXT, L"Still not found: .NET Framework %ls. %ls", r->need, have);
+        WF(v->body, SETUP_TEXT, edition_key(f, "workbench.host_main.not_found_body", "workbench.host_main.not_found_body_arm64"), 1, "need", r->need);
+        lstrcpynW(v->steps, W("workbench.host_main.not_found_steps"), SETUP_TEXT);
+        if (again) WF(v->status, SETUP_TEXT, "workbench.host_main.still_not_found", 2, "need", r->need, "have", have);
         else lstrcpynW(v->status, have, SETUP_TEXT);
         v->status_warn = again;
         v->can_continue = 1; v->primary = SETUP_PRIMARY_CONTINUE;
         break;
     case PRE_UNUSABLE:
-        swprintf(v->body, SETUP_TEXT, L"This PC has Microsoft .NET Framework %ls, but Windows could not start it for Workbench.", netfx_name(f->release));
-        lstrcpynW(v->steps, L"Restart this PC, then choose Continue or open Workbench again. If it still cannot start, install the latest updates in Windows "
-                  L"Update. Technical details shows what Windows reported.", SETUP_TEXT);
-        swprintf(v->status, SETUP_TEXT, L"%lsWindows reported that %ls (%ls).", again ? L"Still not ready. " : L"", clr_step_words(f->clr.step),
-                 hr_words(f->clr.hr, e, 300));
+        WF(v->body, SETUP_TEXT, "workbench.host_main.unusable_body", 1, "version", netfx_words(f->release));
+        lstrcpynW(v->steps, W("workbench.host_main.unusable_steps"), SETUP_TEXT);
+        WF(v->status, SETUP_TEXT, again ? "workbench.host_main.windows_reported_again" : "workbench.host_main.windows_reported", 2, "reason", clr_step_words(f->clr.step), "code", hr_words(f->clr.hr, e, 300));
         v->status_warn = 1;
         v->can_continue = 1; v->primary = SETUP_PRIMARY_CONTINUE;
         break;
@@ -614,29 +629,27 @@ static void prereq_view(setup_view *v, const facts_t *f, int kind, int again)
     default:
     {
         wchar_t win[96]; windows_words(f, win, 96);
-        lstrcpynW(v->heading, L"Workbench cannot open on this version of Windows", 200);
+        lstrcpynW(v->heading, W("workbench.host_main.heading_windows"), 200);
         if (f->major < 10)
         {
-            swprintf(v->body, SETUP_TEXT, L"Workbench needs Windows 10 or Windows 11. This PC runs %ls.", win);
-            lstrcpynW(v->steps, L"Workbench can open on this PC once it runs Windows 10 or Windows 11. Nothing was installed or changed.", SETUP_TEXT);
+            WF(v->body, SETUP_TEXT, "workbench.host_main.windows_old_body", 1, "windows", win);
+            lstrcpynW(v->steps, W("workbench.host_main.windows_old_steps"), SETUP_TEXT);
         }
         else if (r == &RULE_ARM64)
         {
-            swprintf(v->body, SETUP_TEXT, L"This Arm64 edition of Workbench needs Microsoft .NET Framework 4.8.1, which Microsoft makes for Arm-based PCs with "
-                     L"Windows 11. This PC runs %ls.", win);
-            lstrcpynW(v->steps, L"Workbench can open on this PC once it runs Windows 11. Nothing was installed or changed.", SETUP_TEXT);
+            WF(v->body, SETUP_TEXT, "workbench.host_main.windows_arm64_body", 1, "windows", win);
+            lstrcpynW(v->steps, W("workbench.host_main.windows_arm64_steps"), SETUP_TEXT);
         }
         else
         {
-            swprintf(v->body, SETUP_TEXT, L"Workbench needs Microsoft .NET Framework 4.8, which Microsoft makes for Windows 10 version 1607 and later and for "
-                     L"Windows 11. This PC runs %ls.", win);
-            lstrcpynW(v->steps, L"Update Windows to a current version of Windows 10 or Windows 11, then open Workbench again. Nothing was installed or changed.", SETUP_TEXT);
+            WF(v->body, SETUP_TEXT, "workbench.host_main.windows_x64_body", 1, "windows", win);
+            lstrcpynW(v->steps, W("workbench.host_main.windows_x64_steps"), SETUP_TEXT);
         }
-        v->can_continue = 0; lstrcpynW(v->close_label, L"Close", 32); v->primary = SETUP_PRIMARY_CLOSE;
+        v->can_continue = 0; lstrcpynW(v->close_label, W("workbench.native_shared.close"), 32); v->primary = SETUP_PRIMARY_CLOSE;
         break;
     }
     }
-    if (f->restart && kind != PRE_WINDOWS) wcsncat(v->status, RESTART_NOTE, SETUP_TEXT - wcslen(v->status) - 1);
+    if (f->restart && kind != PRE_WINDOWS) join_w(v->status, SETUP_TEXT, W("workbench.host_main.restart_note"));
     details_text(f, PRE_NAMES[kind], v->details, SETUP_DETAILS);
 }
 
@@ -644,14 +657,13 @@ static void prereq_view(setup_view *v, const facts_t *f, int kind, int again)
 static void ready_restart_view(setup_view *v, const facts_t *f)
 {
     view_common(v);
-    lstrcpynW(v->heading, L"Before Workbench can open", 200);
-    swprintf(v->body, SETUP_TEXT, L"This PC now has Microsoft .NET Framework %ls, which Workbench needs.", netfx_name(f->release));
-    lstrcpynW(v->steps, L"If the .NET Framework installer asked you to restart, restart this PC first, then open Workbench again. To open Workbench now, "
-              L"choose Continue.", SETUP_TEXT);
-    swprintf(v->status, SETUP_TEXT, L"Windows has a restart waiting (%ls).", f->restart_why);
+    lstrcpynW(v->heading, W("workbench.host_main.heading_before_open"), 200);
+    WF(v->body, SETUP_TEXT, "workbench.host_main.ready_body", 1, "version", netfx_words(f->release));
+    lstrcpynW(v->steps, W("workbench.host_main.ready_steps"), SETUP_TEXT);
+    { wchar_t rw[200]; restart_words(f, rw, 200); WF(v->status, SETUP_TEXT, "workbench.host_main.restart_waiting", 1, "why", rw); }
     v->status_warn = 1;
     v->can_continue = 1; v->primary = SETUP_PRIMARY_CONTINUE;
-    details_text(f, L"ready, with a restart waiting", v->details, SETUP_DETAILS);
+    details_text(f, W("workbench.host_main.result_ready_restart"), v->details, SETUP_DETAILS);
 }
 
 /* the plain words for noninteractive output (no window) */
@@ -659,32 +671,26 @@ static void prereq_plain(const facts_t *f, int kind, wchar_t *b, size_t cap)
 {
     const rule_t *r = f->rule;
     wchar_t win[96], e[300]; windows_words(f, win, 96);
-    const wchar_t *ed = r == &RULE_ARM64 ? L"This Arm64 edition of CCS Console Workbench" : L"CCS Console Workbench";
+    int arm = r == &RULE_ARM64;
     switch (kind)
     {
     case PRE_MISSING:
-        swprintf(b, cap, L"%ls needs Microsoft .NET Framework %ls or later, a Windows component. This PC has: %ls. Install the .NET Framework %ls Runtime "
-                 L"from %ls, then start Workbench again. Nothing was installed or changed.", ed, r->need, netfx_name(f->release), r->need, r->url);
+        WF(b, cap, arm ? "workbench.host_main.plain_missing_arm64" : "workbench.host_main.plain_missing", 3, "need", r->need, "have", netfx_words(f->release), "url", r->url);
         break;
     case PRE_NOT_FOUND:
-        swprintf(b, cap, L"%ls needs Microsoft .NET Framework %ls or later, which is part of this version of Windows (%ls), but it was not found (this PC "
-                 L"reports: %ls). Install the latest Windows updates and restart this PC. Nothing was installed or changed.", ed, r->need, win, netfx_name(f->release));
+        WF(b, cap, arm ? "workbench.host_main.plain_not_found_arm64" : "workbench.host_main.plain_not_found", 3, "need", r->need, "windows", win, "have", netfx_words(f->release));
         break;
     case PRE_UNUSABLE:
-        swprintf(b, cap, L"%ls cannot start this PC's Microsoft .NET Framework %ls: %ls (%ls). Restart this PC; if that does not help, install the "
-                 L"latest Windows updates. Nothing was installed or changed.", ed, netfx_name(f->release), clr_step_words(f->clr.step), hr_words(f->clr.hr,
-                 e, 300));
+        WF(b, cap, arm ? "workbench.host_main.plain_unusable_arm64" : "workbench.host_main.plain_unusable", 3, "version", netfx_words(f->release), "reason", clr_step_words(f->clr.step), "code", hr_words(f->clr.hr, e, 300));
         break;
     default:
-        if (f->major < 10) swprintf(b, cap, L"%ls needs Windows 10 or Windows 11; this PC runs %ls. Nothing was installed or changed.", ed, win);
-        else if (r == &RULE_ARM64) swprintf(b, cap, L"%ls needs Microsoft .NET Framework 4.8.1, which Microsoft makes for Arm-based PCs with Windows 11; this "
-                                            L"PC runs %ls. Nothing was installed or changed.", ed, win);
-        else swprintf(b, cap, L"%ls needs Microsoft .NET Framework 4.8, which Microsoft makes for Windows 10 version 1607 and later and for Windows 11; "
-                      L"this PC runs %ls. Nothing was installed or changed.", ed, win);
+        if (f->major < 10) WF(b, cap, arm ? "workbench.host_main.plain_windows_old_arm64" : "workbench.host_main.plain_windows_old", 1, "windows", win);
+        else if (arm) WF(b, cap, "workbench.host_main.plain_windows_arm64", 1, "windows", win);
+        else WF(b, cap, "workbench.host_main.plain_windows_x64", 1, "windows", win);
         break;
     }
-    if (f->restart && kind != PRE_WINDOWS) { wcsncat(b, L" Windows has a restart waiting (", cap - wcslen(b) - 1); wcsncat(b, f->restart_why, cap - wcslen(b) - 1); wcsncat(b, L").", cap - wcslen(b) - 1); }
-    if (f->sim.list[0]) { wcsncat(b, L" [simulated for testing: ", cap - wcslen(b) - 1); wcsncat(b, f->sim.list, cap - wcslen(b) - 1); wcsncat(b, L"]", cap - wcslen(b) - 1); }
+    if (f->restart && kind != PRE_WINDOWS) { wchar_t rw[200], t[400]; restart_words(f, rw, 200); WF(t, 400, "workbench.host_main.restart_waiting", 1, "why", rw); join_w(b, cap, t); }
+    if (f->sim.list[0]) { wchar_t t[1200]; WF(t, 1200, "workbench.host_main.plain_simulated", 1, "list", f->sim.list); join_w(b, cap, t); }
 }
 
 /* a damaged or incomplete copy: never a missing part of Windows */
@@ -692,63 +698,53 @@ static void payload_view(setup_view *v, const payload_t *p)
 {
     view_common(v);
     int missing = !p->bytes || !p->size;
-    lstrcpynW(v->heading, missing ? L"This copy of Workbench is incomplete" : L"This copy of Workbench is damaged", 200);
-    lstrcpynW(v->body, missing ? L"Its program is missing from the file, so it cannot start. This is not a missing part of Windows: installing .NET Framework "
-                                 L"would not fix it."
-                               : L"Its program does not match the fingerprint recorded when it was made, so it was not started. This is not a missing part of "
-                                 L"Windows: installing .NET Framework would not fix it.", SETUP_TEXT);
-    lstrcpynW(v->steps, g_studio_launch
-              ? L"Run the Classic Cart Studio installer again to repair it; your collections, backups and settings are kept. Open Download Page opens "
-                L"ClassicCartStudio.com/app/, where the installer is."
-              : L"Download CCS Console Workbench again from ClassicCartStudio.com/app/ and use the new copy. Open Download Page opens that page in your "
-                L"web browser.", SETUP_TEXT);
-    lstrcpynW(v->status, L"Nothing was changed on this PC.", SETUP_TEXT);
+    lstrcpynW(v->heading, missing ? W("workbench.host_main.heading_incomplete") : W("workbench.host_main.heading_damaged"), 200);
+    lstrcpynW(v->body, missing ? W("workbench.host_main.incomplete_body") : W("workbench.host_main.damaged_body"), SETUP_TEXT);
+    lstrcpynW(v->steps, g_studio_launch ? W("workbench.host_main.payload_steps_studio") : W("workbench.host_main.payload_steps_download"), SETUP_TEXT);
+    lstrcpynW(v->status, W("workbench.host_main.nothing_changed_pc"), SETUP_TEXT);
     lstrcpynW(v->open_url, URL_WORKBENCH, 300);
-    lstrcpynW(v->open_label, L"&Open Download Page", 64);
-    lstrcpynW(v->open_done, L"Your web browser was asked to open ClassicCartStudio.com/app/.", SETUP_TEXT);
-    lstrcpynW(v->close_label, L"Close", 32);
+    lstrcpynW(v->open_label, W("workbench.host_main.open_download_page"), 64);
+    lstrcpynW(v->open_done, W("workbench.host_main.download_page_opened"), SETUP_TEXT);
+    lstrcpynW(v->close_label, W("workbench.native_shared.close"), 32);
     v->primary = SETUP_PRIMARY_OPEN;
     wchar_t exe[MAX_PATH * 2] = L""; GetModuleFileNameW(NULL, exe, MAX_PATH * 2);
-    swprintf(v->details, SETUP_DETAILS, L"Result: %ls\nWorkbench %ls, %ls file\nProgram inside this file: %lu bytes\nIts SHA-256 now: %ls\nIts SHA-256 "
-             L"recorded when it was made: %ls\nThis file: %ls", missing ? L"payload missing" : L"payload damaged", CCS_HOST_VERSION_W, HOST_ARCH,
-             (unsigned long)p->size, p->actual_sha256[0] ? p->actual_sha256 : L"(none)", p->expected_sha256[0] ? p->expected_sha256 : L"(none)", exe);
+    { wchar_t sz[24]; swprintf(sz, 24, L"%lu", (unsigned long)p->size);
+      WF(v->details, SETUP_DETAILS, "workbench.host_main.payload_details", 7, "result", missing ? L"payload missing" : L"payload damaged", "version", CCS_HOST_VERSION_W, "arch", HOST_ARCH, "bytes", sz,
+         "sha256", p->actual_sha256[0] ? p->actual_sha256 : W("workbench.host_main.none_paren"), "expected", p->expected_sha256[0] ? p->expected_sha256 : W("workbench.host_main.none_paren"), "file", exe); }
 }
 
 /* a start that failed after the checks (the runtime would not start, the program would not load, or it stopped unexpectedly) */
 static void start_problem_view(setup_view *v, int code, const wchar_t *text)
 {
     view_common(v);
-    lstrcpynW(v->close_label, L"Close", 32); v->primary = SETUP_PRIMARY_CLOSE;
+    lstrcpynW(v->close_label, W("workbench.native_shared.close"), 32); v->primary = SETUP_PRIMARY_CLOSE;
     switch (code)
     {
     case EXIT_NETFX:
     case EXIT_CLR:
-        lstrcpynW(v->heading, L"Workbench could not start", 200);
-        lstrcpynW(v->body, L"Windows could not start Microsoft .NET Framework for Workbench.", SETUP_TEXT);
-        lstrcpynW(v->steps, L"Restart this PC, then open Workbench again. If it still cannot start, install the latest updates in Windows Update.", SETUP_TEXT);
+        lstrcpynW(v->heading, W("workbench.host_main.heading_could_not_start"), 200);
+        lstrcpynW(v->body, W("workbench.host_main.clr_failed_body"), SETUP_TEXT);
+        lstrcpynW(v->steps, W("workbench.host_main.clr_failed_steps"), SETUP_TEXT);
         break;
     case EXIT_LOAD:
-        lstrcpynW(v->heading, L"Workbench could not start", 200);
-        lstrcpynW(v->body, L"Workbench could not load its program.", SETUP_TEXT);
-        lstrcpynW(v->steps, g_studio_launch ? L"Restart this PC and open Workbench again. If it still does not open, run the Classic Cart Studio installer again "
-                                              L"to repair it; your collections, backups and settings are kept."
-                                            : L"Restart this PC and open Workbench again. If it still does not open, download CCS Console Workbench again from "
-                                              L"ClassicCartStudio.com/app/.", SETUP_TEXT);
+        lstrcpynW(v->heading, W("workbench.host_main.heading_could_not_start"), 200);
+        lstrcpynW(v->body, W("workbench.host_main.load_failed_body"), SETUP_TEXT);
+        lstrcpynW(v->steps, g_studio_launch ? W("workbench.host_main.load_failed_steps_studio") : W("workbench.host_main.load_failed_steps_download"), SETUP_TEXT);
         lstrcpynW(v->open_url, URL_WORKBENCH, 300);
-        lstrcpynW(v->open_label, L"&Open Download Page", 64);
-        lstrcpynW(v->open_done, L"Your web browser was asked to open ClassicCartStudio.com/app/.", SETUP_TEXT);
+        lstrcpynW(v->open_label, W("workbench.host_main.open_download_page"), 64);
+        lstrcpynW(v->open_done, W("workbench.host_main.download_page_opened"), SETUP_TEXT);
         break;
     case EXIT_THREW:
-        lstrcpynW(v->heading, L"Workbench stopped unexpectedly", 200);
-        lstrcpynW(v->body, L"Workbench ran into a problem it could not handle, and closed.", SETUP_TEXT);
-        lstrcpynW(v->steps, L"Open Workbench again. Technical details shows what was reported; Copy Details copies it.", SETUP_TEXT);
+        lstrcpynW(v->heading, W("workbench.host_main.heading_stopped"), 200);
+        lstrcpynW(v->body, W("workbench.host_main.stopped_body"), SETUP_TEXT);
+        lstrcpynW(v->steps, W("workbench.host_main.stopped_steps"), SETUP_TEXT);
         break;
     default:
-        lstrcpynW(v->heading, L"Workbench could not start", 200);
+        lstrcpynW(v->heading, W("workbench.host_main.heading_could_not_start"), 200);
         lstrcpynW(v->body, text, SETUP_TEXT);
         break;
     }
-    swprintf(v->details, SETUP_DETAILS, L"Result: exit code %d\nWorkbench %ls, %ls file\nReported: %ls", code, CCS_HOST_VERSION_W, HOST_ARCH, text);
+    { wchar_t cd[16]; swprintf(cd, 16, L"%d", code); WF(v->details, SETUP_DETAILS, "workbench.host_main.start_details", 4, "code", cd, "version", CCS_HOST_VERSION_W, "arch", HOST_ARCH, "reported", text); }
 }
 
 /* ---------- the setup window: one at a time ---------- */
@@ -757,13 +753,13 @@ static int open_page(const wchar_t *url, wchar_t *why, size_t cap, void *ctx)
 {
     (void)ctx;
     sim_t sim; sim_read(&sim);
-    if (sim.browser_fail) { lstrcpynW(why, L"simulated for testing", (int)cap); return 0; }
+    if (sim.browser_fail) { lstrcpynW(why, L"simulated for testing", (int)cap); return 0; }   /* test hooks only */
     SHELLEXECUTEINFOW sei; ZeroMemory(&sei, sizeof sei);
     sei.cbSize = sizeof sei; sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI; sei.lpVerb = L"open"; sei.lpFile = url; sei.nShow = SW_SHOWNORMAL;
     if (ShellExecuteExW(&sei)) return 1;
     DWORD e = GetLastError();
     wchar_t t[256]; hr_text(HRESULT_FROM_WIN32(e), t, 256);
-    swprintf(why, cap, L"%ls, error %lu", t[0] ? t : L"Windows gave no reason", (unsigned long)e);
+    swprintf(why, cap, L"%ls, error %lu", t[0] ? t : W("workbench.native_shared.windows_no_reason"), (unsigned long)e);
     return 0;
 }
 
@@ -839,39 +835,38 @@ static int run_managed(const payload_t *p, int argc, wchar_t **argv, int simulat
     clr_t c;
     wchar_t e[512];
     int step = clr_find(&c);
-    if (step) return fail(EXIT_NETFX, L"CCS Console Workbench cannot start this PC's .NET Framework runtime: %ls (%ls). Nothing was installed or changed.",
-                          clr_step_words(step), hr_words(c.hr, e, 512));
+    if (step) { wchar_t m[1200]; WF(m, 1200, "workbench.host_main.fail_runtime", 2, "reason", clr_step_words(step), "code", hr_words(c.hr, e, 512)); return fail(EXIT_NETFX, L"%ls", m); }
     HRESULT hr = simulate_start_failure ? (HRESULT)0x80131700 : S_OK;   /* the test hook start=fail: a failure before the runtime is bound */
     if (SUCCEEDED(hr)) hr = ((PFN_RuntimeInfo_GetInterface)CCS_VFN(c.info, SLOT_ICLRRuntimeInfo_GetInterface))(c.info, &CCS_CLSID_CorRuntimeHost, &CCS_IID_ICorRuntimeHost, &c.cor);
     if (SUCCEEDED(hr)) hr = ((PFN_CorHost_Start)CCS_VFN(c.cor, SLOT_ICorRuntimeHost_Start))(c.cor);
-    if (FAILED(hr)) return fail(EXIT_CLR, L"CCS Console Workbench could not start .NET Framework %ls (%ls)%ls.", c.version, hr_words(hr, e, 512),
+    if (FAILED(hr)) return fail_start(c.version, hr_words(hr, e, 512),
                                 simulate_start_failure ? L" [simulated for testing: start=fail]" : L"");
 
     IUnknown *unk = NULL; void *domain = NULL;
     hr = ((PFN_CorHost_GetDefaultDomain)CCS_VFN(c.cor, SLOT_ICorRuntimeHost_GetDefaultDomain))(c.cor, &unk);
     if (SUCCEEDED(hr)) hr = ccs_query(unk, &CCS_IID__AppDomain, &domain);
     ccs_release(unk);
-    if (FAILED(hr)) return fail(EXIT_CLR, L"CCS Console Workbench could not open the .NET application domain (%ls).", hr_words(hr, e, 512));
+    if (FAILED(hr)) { wchar_t m[1200]; WF(m, 1200, "workbench.host_main.fail_domain", 1, "code", hr_words(hr, e, 512)); return fail(EXIT_CLR, L"%ls", m); }
 
     /* the one pointer the managed side receives: the ABI table, as AppDomain data (a boxed Int64; process-local, never inherited) */
     VARIANT abi; VariantInit(&abi); abi.vt = VT_I8; abi.llVal = (LONGLONG)(INT_PTR)ccs_host_get_abi();
     BSTR abi_name = SysAllocString(CCS_HOST_ABI_DATA_NAME);
     hr = ((PFN_AppDomain_SetData)CCS_VFN(domain, SLOT__AppDomain_SetData))(domain, abi_name, abi);
     SysFreeString(abi_name);
-    if (FAILED(hr)) return fail(EXIT_CLR, L"CCS Console Workbench could not pass its parity functions to the managed program (0x%08lX).", (unsigned long)hr);
+    if (FAILED(hr)) { wchar_t m[600], x[16]; swprintf(x, 16, L"0x%08lX", (unsigned long)hr); WF(m, 600, "workbench.host_main.fail_parity", 1, "code", x); return fail(EXIT_CLR, L"%ls", m); }
 
     /* the managed executable's bytes, from the resource straight into a SAFEARRAY for Load(byte[]) (nothing on disk) */
     SAFEARRAY *raw = SafeArrayCreateVector(VT_UI1, 0, p->size);
-    if (!raw) return fail(EXIT_LOAD, L"CCS Console Workbench ran out of memory while starting.");
+    if (!raw) return fail(EXIT_LOAD, L"%ls", W("workbench.host_main.fail_memory"));
     void *dst = NULL;
     SafeArrayAccessData(raw, &dst); memcpy(dst, p->bytes, p->size); SafeArrayUnaccessData(raw);
     void *assembly = NULL;
     hr = ((PFN_AppDomain_Load_3)CCS_VFN(domain, SLOT__AppDomain_Load_3))(domain, raw, &assembly);
     SafeArrayDestroy(raw);
-    if (FAILED(hr)) return fail(EXIT_LOAD, L"CCS Console Workbench could not load its program (%ls).", hr_words(hr, e, 512));
+    if (FAILED(hr)) { wchar_t m[1200]; WF(m, 1200, "workbench.host_main.fail_load", 1, "code", hr_words(hr, e, 512)); return fail(EXIT_LOAD, L"%ls", m); }
     void *entry = NULL;
     hr = ((PFN_Assembly_get_EntryPoint)CCS_VFN(assembly, SLOT__Assembly_get_EntryPoint))(assembly, &entry);
-    if (FAILED(hr) || !entry) return fail(EXIT_LOAD, L"CCS Console Workbench's program has no entry point (0x%08lX).", (unsigned long)hr);
+    if (FAILED(hr) || !entry) { wchar_t m[600], x[16]; swprintf(x, 16, L"0x%08lX", (unsigned long)hr); WF(m, 600, "workbench.host_main.fail_entry", 1, "code", x); return fail(EXIT_LOAD, L"%ls", m); }
 
     /* Main(string[] args): args without the executable's own name, split as Windows splits them (CommandLineToArgvW) */
     SAFEARRAY *sargs = SafeArrayCreateVector(VT_BSTR, 0, (ULONG)(argc > 1 ? argc - 1 : 0));
@@ -896,7 +891,7 @@ static int run_managed(const payload_t *p, int argc, wchar_t **argv, int simulat
             if (SUCCEEDED(ei->lpVtbl->GetDescription(ei, &d)) && d) { lstrcpynW(desc, d, 1024); SysFreeString(d); }
             ei->lpVtbl->Release(ei);
         }
-        code = fail(EXIT_THREW, L"CCS Console Workbench stopped unexpectedly (0x%08lX). %ls", (unsigned long)hr, desc);
+        { wchar_t m[2048], x[16]; swprintf(x, 16, L"0x%08lX", (unsigned long)hr); WF(m, 2048, "workbench.host_main.fail_threw", 2, "code", x, "description", desc); code = fail(EXIT_THREW, L"%ls", m); }
     }
     else code = ret.vt == VT_I4 ? (int)ret.lVal : 0;
     VariantClear(&ret);
@@ -919,7 +914,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line,
     SetDllDirectoryW(L"");
     int argc = 0;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv) return fail(EXIT_PAYLOAD, L"CCS Console Workbench could not read its command line.");
+    if (!argv) return fail(EXIT_PAYLOAD, L"%ls", W("workbench.host_main.fail_command_line"));
     for (int i = 1; i < argc; i++)
     {
         if (wcscmp(argv[i], L"--backup-worker") == 0) g_worker_mode = 1;
@@ -936,8 +931,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line,
     if (!p.bytes || !p.size || !p.ok)
     {
         if (g_noninteractive)
-            return fail(EXIT_PAYLOAD, !p.bytes || !p.size ? L"This copy of CCS Console Workbench is incomplete (its program is missing). Please download it again."
-                                                         : L"This copy of CCS Console Workbench is damaged (its program does not match its recorded fingerprint). Please download it again.");
+            return fail(EXIT_PAYLOAD, L"%ls", !p.bytes || !p.size ? W("workbench.host_main.fail_incomplete") : W("workbench.host_main.fail_damaged"));
         static setup_view pv;
         payload_view(&pv, &p);
         show_window(&pv, NULL, NULL);
@@ -955,6 +949,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line,
         prereq_view(&v, &fl.f, fl.kind, 0);
         if (show_window(&v, flow_recheck, &fl) != SETUP_READY) return EXIT_NETFX;   /* Cancel, Close, or another start's window came forward */
     }
-    if (FAILED(hr)) return fail(EXIT_CLR, L"CCS Console Workbench could not prepare its window thread (0x%08lX).", (unsigned long)hr);
+    if (FAILED(hr)) { wchar_t m[600], x[16]; swprintf(x, 16, L"0x%08lX", (unsigned long)hr); WF(m, 600, "workbench.host_main.fail_thread", 1, "code", x); return fail(EXIT_CLR, L"%ls", m); }
     return run_managed(&p, argc, argv, fl.f.sim.start_fail);
 }

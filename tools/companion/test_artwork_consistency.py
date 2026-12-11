@@ -113,7 +113,8 @@ def factory_checks(rep: dict) -> list[str]:
         code = "\n".join([grab(sjs, r"^const FACTORY_PRECEDENCE=.*$"), grab(sjs, r"^function factoryRowFor\(.*$"), grab(tjs, r"^function tvSortTitle\(.*$"),
                           grab(tjs, r"^function tvFactoryTitle\(.*$"), grab(tjs, r"^function tvSampleEntries\(.*$")])
         cat = _jl(site_path("catalog.json")); titles = {g["builtin_code"]: g.get("builtin_title") for g in cat["games"] if g.get("builtin_code")}
-        prog = f"const DATA={{games:{json.dumps(cat['games'])}}}; const FACTORY_CODES={json.dumps(codes)}; const FACTORY_TITLES={json.dumps(titles)};\n{code}\nprocess.stdout.write(JSON.stringify(tvSampleEntries().map(e=>({{code:e.builtin_code,id:e.id,art:e.art}}))));"
+        # the page's words come from its message runtime; this check is about covers, so a stand-in returns each message's key
+        prog = f"const CCSL10N={{t:k=>k}}; const DATA={{games:{json.dumps(cat['games'])}}}; const FACTORY_CODES={json.dumps(codes)}; const FACTORY_TITLES={json.dumps(titles)};\n{code}\nprocess.stdout.write(JSON.stringify(tvSampleEntries().map(e=>({{code:e.builtin_code,id:e.id,art:e.art}}))));"
         fd, js = tempfile.mkstemp(suffix=".js"); os.close(fd); open(js, "w", encoding="utf-8").write(prog)
         try: r = subprocess.run([node, js], capture_output=True, text=True, encoding="utf-8", timeout=120)
         finally: os.remove(js)

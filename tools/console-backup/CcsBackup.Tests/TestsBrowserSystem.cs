@@ -307,14 +307,14 @@ print('fixtures written')
                       && sameImg && sameRd && rdHoldsKey,
                     "a bulk export with the whole startup image and its ramdisk: both export exactly as the backup holds them (the exported ramdisk, decoded, still holds the made-up key file), and only the separate key file is skipped (" + sx.Files.Count + " files)");
                 Check(sx.KeyHolders.Count == 2 && sx.KeyHolders.Any(f => f.Entry == s68) && sx.KeyHolders.Any(f => f.Entry == r68) && !sx.KeyHolders.Any(f => f.Entry.Name == "kernel")
-                      && sx.Summary.Contains("; the separate system key file was skipped (select the key file itself to export it); 2 exported file(s) are whole startup images, ramdisks or raw NAND images, which can contain the system key: keep this export private.")
+                      && sx.Summary.Contains("; the separate system key file was skipped (select the key file itself to export it); 2 exported files are whole startup images, ramdisks or raw NAND images, which can contain the system key: keep this export private.")
                       && sw.Count == 1 && sw[0].S("reason") == Exporter.WithheldReason && ssk != null && ssk.L("separate_key_files_skipped") == 1 && holderPaths.SetEquals(new[] { s68.DisplayPath, r68.DisplayPath }) && ssk.S("note") == Exporter.HoldersNote
                       && !sx.Summary.Contains("not included") && !File.ReadAllText(sx.ManifestPath).Contains("never as part of"),
                     "its result and list: the separate key file skipped, the two whole files named as able to contain the key, keep the export private; nothing says the key is not in it (" + sx.Summary + ")");
                 var sxl = Path.Combine(dir, "export-holders-list"); Directory.CreateDirectory(sxl); File.Copy(sx.ManifestPath, Path.Combine(sxl, Exporter.ManifestName));
                 Check(KeyLeaks(key, sxl).Count == 0, "that export's list names the files without the key's bytes in any form");
                 var ix = Exporter.Export(c, One(c, s68, hold));
-                Check(ix.Ok && ix.Withheld.Count == 0 && ix.KeyHolders.Count == 1 && Sha(Path.Combine(ix.Folder, ix.Files[0].RelativePath)) == s68.Sha256 && ix.Summary.Contains("; 1 exported file(s) are whole startup images, ramdisks or raw NAND images, which can contain the system key")
+                Check(ix.Ok && ix.Withheld.Count == 0 && ix.KeyHolders.Count == 1 && Sha(Path.Combine(ix.Folder, ix.Files[0].RelativePath)) == s68.Sha256 && ix.Summary.Contains("; 1 exported file is a whole startup image, ramdisk or raw NAND image, which can contain the system key: keep this export private.")
                       && !ix.Summary.Contains("skipped"),
                     "Export This Image… of the startup image still exports it exactly, and its result says it can contain the key (" + ix.Summary + ")");
                 var tx = Exporter.Export(c, ExportRequest.SearchResults(c, null, "key-file", c.Search("key-file"), exp));

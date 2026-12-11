@@ -120,7 +120,7 @@ namespace CcsBackup.Tests
             var con7 = RecoverySessions.OpenSimulated(c5, ImageKind.Rescue); var ctx7 = Ctx(s5, ImageKind.Rescue); var d7 = RescueEngine.Diagnose(con7);
             var (p7, r7) = RescueEngine.Prepare(con7, ctx7, src5.PrimaryPath, new[] { "boot1" }, RescueEngine.AcknowledgmentFor(new[] { "boot1" }, d7));
             var o7 = RescueEngine.Execute(con7, p7, p7.Digest, p7.Nonce, ctx7); var rec7 = Record.Load(o7.RecordFile);
-            Check(r7 == null && o7.State == "stopped" && o7.Problem.Contains("1 block(s)") && o7.Problem.Contains("Read again just now") && Writes(c5).SequenceEqual(new[] { "rescue burn1 stopped 1" }) && rec7.O("after_stop") != null,
+            Check(r7 == null && o7.State == "stopped" && o7.Problem.Contains("1 block of it was written before the stop") && o7.Problem.Contains("Read again just now") && Writes(c5).SequenceEqual(new[] { "rescue burn1 stopped 1" }) && rec7.O("after_stop") != null,
                 "the writer stopped after one block: reported as possibly partly written, the stages read again (read only) and recorded, nothing retried (" + o7.Problem + ")");
             // a rescue session writes no storage part, and the real console stays behind its own closed boundary
             try { con.Write("nandc", new MemoryStream(new byte[4]), 4, Md5(new byte[4]), new WriteAuthority("x", con.Hwid, new[] { "nandc" }, () => true, "t")); Check(false, "a rescue session wrote a storage part"); }

@@ -45,7 +45,7 @@ namespace CcsBackup.Engine
 
     public static class DeveloperSystem
     {
-        public const string CodeNotice = "Code in this system controls the console once it starts. It can write the console's storage, startup stages or keys; a restore point cannot undo what it does to the startup stages or keys.";
+        public static string CodeNotice => global::CcsBackup.L10n.Msg.T("workbench.developer_system.code_in_this_system_controls_the");
         public const long Reserve = 32000000;   // free RAM kept beyond the staged image (the console's recovery session runs from RAM)
         public const long MaxImageBytes = 64000000;   // the PC reads at most this much of a chosen file (the system part itself is far smaller)
         static string Sha(byte[] b) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)); }
@@ -56,53 +56,53 @@ namespace CcsBackup.Engine
         {
             SquashFsReader fs;
             try { fs = new SquashFsReader(new MemoryStream(image, false)); }
-            catch (InvalidDataException ex) { return (null, null, "it is " + ex.Message); }
-            if (!fs.CanRead) return (fs, null, "its compression (" + fs.CompressionName + ") cannot be read by this version, so its contents cannot be checked, and the console's startup software is not known to read it");
+            catch (InvalidDataException ex) { return (null, null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.it_is", "error", ex.Message)); }
+            if (!fs.CanRead) return (fs, null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.its_compression_cannot_be_read_by", "compression_name", fs.CompressionName));
             try
             {
-                if (fs.Find("/sbin/init") == null) return (fs, null, "it has no start program (/sbin/init)");
+                if (fs.Find("/sbin/init") == null) return (fs, null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.it_has_no_start_program_sbin"));
                 var b = fs.ReadFile("/etc/clover/boardtype", 4096);
-                if (b == null) return (fs, null, "it does not record a board type (/etc/clover/boardtype), so it is not known to be a system for this console");
+                if (b == null) return (fs, null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.it_does_not_record_a_board"));
                 return (fs, Encoding.ASCII.GetString(b).Trim(), null);
             }
-            catch (Exception ex) when (ex is InvalidDataException || ex is NotSupportedException) { return (fs, null, "its contents could not be read (" + ex.Message + ")"); }
+            catch (Exception ex) when (ex is InvalidDataException || ex is NotSupportedException) { return (fs, null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.its_contents_could_not_be_read", "error", ex.Message)); }
         }
 
         public static (SystemPlan plan, string why) Plan(RecoveryConsole con, SessionRestorePoint point, byte[] image, string origin, Func<bool> cancelled)
         {
-            if (con.Profile != SessionProfile.Files) return (null, "The console is not in a file session.");
+            if (con.Profile != SessionProfile.Files) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_file"));
             var rp = RestorePoints.Require(point, con, RestorePoints.SystemPart, cancelled); if (rp != null) return (null, rp);
-            if (image == null || image.Length < 96) return (null, "This file cannot be the console's system: it is not a SquashFS file system.");
-            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "developer"); if (mw != null) return (null, mw + " Nothing was changed.");
+            if (image == null || image.Length < 96) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_file_cannot_be_the_console"));
+            var id = con.Identify(); var mw = ConsoleModels.RefusalFor(id, "developer"); if (mw != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", mw));
             var sys = id.Table.FirstOrDefault(t => t.Label == "rootfs");
-            if (sys == null || sys.Device != "nandb") return (null, "This console's storage table does not name its system part as this version knows it (rootfs on nandb), so it is not changed.");
-            var (fs, board, bad) = CheckImage(image); if (bad != null) return (null, "This file cannot be the console's system: " + bad + ".");
-            if (image.Length % 4096 != 0) return (null, "This file cannot be the console's system: its size is not a whole number of 4,096-byte blocks (a SquashFS image is padded to them).");
+            if (sys == null || sys.Device != "nandb") return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_console_s_storage_table_does"));
+            var (fs, board, bad) = CheckImage(image); if (bad != null) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_file_cannot_be_the_console_s_system", "bad", bad));
+            if (image.Length % 4096 != 0) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_file_cannot_be_the_console_s_system_its_size"));
             Dictionary<string, string> info;
             try { info = con.DevSystemInfo(); } catch (ConsoleRefusedException ex) { return (null, ex.Message); }
             string I(string k) => info.TryGetValue(k, out var v) ? v : null;
             long L(string k) => long.TryParse(I(k), NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : -1;
-            if (I("system") == "crypt" && I("key") != "yes") return (null, "The console's key for its system part is not available in this session (its startup software did not provide it), so the system part cannot be written as the console reads it.");
-            if (I("system") == "none" || I("comp") == null || I("comp") == "none") return (null, "The console's current system part could not be read as a SquashFS system, so the new one's dependencies cannot be compared with it.");
-            if (I("comp") != fs.Compression.ToString(CultureInfo.InvariantCulture)) return (null, "This image's compression (" + fs.CompressionName + ") is not the one the console's current system uses, which is the only one its startup software is known to read.");
-            if (string.IsNullOrEmpty(board) || board != (I("board") ?? id.Board)) return (null, "This image is for another console (its board type is \"" + board + "\"; this console's is \"" + (I("board") ?? id.Board) + "\").");
+            if (I("system") == "crypt" && I("key") != "yes") return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_key_for_its_system"));
+            if (I("system") == "none" || I("comp") == null || I("comp") == "none") return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_current_system_part_could"));
+            if (I("comp") != fs.Compression.ToString(CultureInfo.InvariantCulture)) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_image_s_compression_is_not", "compression_name", fs.CompressionName));
+            if (string.IsNullOrEmpty(board) || board != (I("board") ?? id.Board)) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_image_is_for_another_console", "board", board, "i", I("board") ?? id.Board));
             long part = L("part_bytes");
-            if (part <= 0 || image.LongLength > part) return (null, "This image (" + Units.Gb(image.LongLength) + ") is larger than the console's system part (" + Units.Gb(Math.Max(0, part)) + ").");
-            if (L("mem_free") >= 0 && L("mem_free") < image.LongLength + Reserve) return (null, "The console does not have enough free memory to hold this image before writing it (" + Units.Gb(L("mem_free")) + " free).");
+            if (part <= 0 || image.LongLength > part) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.this_image_is_larger_than_the", "size", Units.Gb(image.LongLength), "size_2", Units.Gb(Math.Max(0, part))));
+            if (L("mem_free") >= 0 && L("mem_free") < image.LongLength + Reserve) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_does_not_have_enough_free", "size", Units.Gb(L("mem_free"))));
             // required evidence, not a remark: the startup software read whole, its header valid and its command line starting the console from
             // the system part. A read, size or header failure refuses the plan (it is never written past as a note); the startup read here is
             // bound in the plan and read again at the confirmation
             var su = con.ReadStartup();
-            if (!su.Ok) return (null, "The console's startup software " + su.Text + ", so whether it starts the console from the system part could not be checked. Nothing was changed.");
+            if (!su.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_startup_software_so_whether", "text", su.Text));
             var words = su.Cmdline.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (!words.Contains("root=/dev/nandb")) return (null, "The console's startup software does not start its system from the system part (root=/dev/nandb), so a new system part would not be used.");
-            var (now, _, ok) = con.Digest("nandb"); if (!ok || now == null) return (null, "The console's system part could not be read in full, so it is not changed.");
+            if (!words.Contains("root=/dev/nandb")) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_startup_software_does_not"));
+            var (now, _, ok) = con.Digest("nandb"); if (!ok || now == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_system_part_could_not"));
             var p = new SystemPlan { Hwid = point.Hwid, ConsoleTag = point.ConsoleTag, Session = con.SessionId, Simulated = con.Simulated, Point = point, Image = image, Origin = origin, NowMd5 = now, WantSha256 = Sha(image), Bytes = image.LongLength,
                 PartBytes = part, BytesUsed = (long)fs.BytesUsed, CurrentBytesUsed = L("bytes_used"), Board = board, Encryption = I("system"), Compression = fs.CompressionName,
                 StartupMd5 = su.Md5, StartupCmdline = su.Cmdline };
-            p.Notes.Add(p.Encryption == "crypt" ? "Only the system part is written, through the console's own encryption with the key its startup software holds; the key is read on the console and never leaves it." : "Only the system part is written.");
-            p.Notes.Add("The rest of the system part after the image is left as it is. The startup software, the startup stages, the storage table and the data storage are not written.");
-            p.Notes.Add("If this console does not start with the new system, connect it in recovery mode and use Console Restore with your restore point (" + point.DateText + "): it brings the system part back.");
+            p.Notes.Add(p.Encryption == "crypt" ? global::CcsBackup.L10n.Msg.T("workbench.developer_system.only_the_system_part_is_written") : global::CcsBackup.L10n.Msg.T("workbench.developer_system.only_the_system_part_is_written_2"));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_system.rest_of_the_system_part_after"));
+            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_system.if_this_console_does_not_start", "date_text", point.DateText));
             p.Notes.Add(point.Banner);
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow; p.Digest = DigestOf(p);
             return (p, null);
@@ -110,7 +110,7 @@ namespace CcsBackup.Engine
 
         static string DigestOf(SystemPlan p)
         {
-            var s = "ccs-dev-system-plan/2\n" + ConsoleIdentity.NormalizeHwid(p.Hwid) + "\n" + p.Session + "\n" + p.Point?.Archive?.DigestLine() + "\n" + p.NowMd5 + "\n" + p.WantSha256 + " " + p.Bytes.ToString(CultureInfo.InvariantCulture) + " " + p.Board + " " + p.Compression + " " + p.Encryption + "\n" + p.StartupMd5 + " " + p.StartupCmdline + "\n" + p.Nonce;
+            var s = global::CcsBackup.L10n.Msg.T("workbench.developer_system.ccs_dev_system_plan_2", "normalize_hwid", ConsoleIdentity.NormalizeHwid(p.Hwid), "session", p.Session, "digest_line", p.Point?.Archive?.DigestLine(), "now_md5", p.NowMd5, "want_sha256", p.WantSha256, "bytes", p.Bytes.ToString(CultureInfo.InvariantCulture), "board", p.Board, "compression", p.Compression, "encryption", p.Encryption, "startup_md5", p.StartupMd5, "startup_cmdline", p.StartupCmdline, "nonce", p.Nonce);
             using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(s)));
         }
 
@@ -118,36 +118,36 @@ namespace CcsBackup.Engine
         {
             var o = new FileOutcome();
             FileOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null) return Refuse("No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed change.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the change again.");
-            if (con.SessionId != plan.Session) return Refuse("The console was connected again after the review. Nothing was changed.");
-            var id = con.Identify(); if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
-            if (plan.Image == null || Sha(plan.Image) != plan.WantSha256 || plan.Image.LongLength != plan.Bytes) return Refuse("The image changed since the review. Nothing was changed.");
+            if (plan == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_was_connected_again_after_the_review_nothing"));
+            var id = con.Identify(); if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
+            if (plan.Image == null || Sha(plan.Image) != plan.WantSha256 || plan.Image.LongLength != plan.Bytes) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.image_changed_since_the_review_nothing"));
             // the startup software the plan was checked against, read again: a changed, unreadable or invalid startup voids the plan before anything is written
             var su = con.ReadStartup();
-            if (!su.Ok) return Refuse("The console's startup software " + su.Text + ", so the reviewed plan cannot be used. Nothing was changed.");
-            if (su.Md5 != plan.StartupMd5 || su.Cmdline != plan.StartupCmdline) return Refuse("The console's startup software changed since the review. Nothing was changed; review the change again.");
-            var (now, _, ok) = con.Digest("nandb"); if (!ok || now != plan.NowMd5) return Refuse("The system part changed since the review (or could not be read). Nothing was changed.");
+            if (!su.Ok) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_startup_software_so_the", "text", su.Text));
+            if (su.Md5 != plan.StartupMd5 || su.Cmdline != plan.StartupCmdline) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_s_startup_software_changed_since"));
+            var (now, _, ok) = con.Digest("nandb"); if (!ok || now != plan.NowMd5) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.developer_system.system_part_changed_since_the_review"));
             using (var hold = Evidence.Hold.Open(plan.Point?.Archive?.Path))
             {
-                if (hold.Problem != null) return Refuse("The restore point cannot be used (" + hold.Problem + "). Nothing was changed.");
-                var rp = RestorePoints.Require(plan.Point, con, RestorePoints.SystemPart, ctx.Cancelled); if (rp != null) return Refuse(rp + " Nothing was changed.");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.restore_point_cannot_be_used_nothing", "problem", hold.Problem));
+                var rp = RestorePoints.Require(plan.Point, con, RestorePoints.SystemPart, ctx.Cancelled); if (rp != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", rp));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "developer-system", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The change record could not be saved (" + ex.Message + "), so nothing was written."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.change_record_could_not_be_saved", "error", ex.Message)); }
                 plan.Nonce = null; o.RecordFile = rec.File;
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, new[] { "sstage", "sburn" }, () => con.Simulated || Gate.DeveloperWrites, Gate.DeveloperText);
-                rec.State("writing"); con.Card("writing"); ctx.Say("system", "Sending the system image to the console's memory...", 0, plan.Bytes);
+                rec.State("writing"); con.Card("writing"); ctx.Say("system", global::CcsBackup.L10n.Msg.T("workbench.developer_system.sending_the_system_image_to_the"), 0, plan.Bytes);
                 WriteResult st;
                 try { st = con.DevSystemStep("sstage", auth, new[] { plan.Bytes.ToString(CultureInfo.InvariantCulture), plan.WantSha256 }, new MemoryStream(plan.Image, false), plan.Bytes); }
                 catch (GateClosedException ex) { rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
-                if (!st.Ok) { rec.State("stopped", st.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = "The console did not accept the image (" + st.Problem + "). Nothing was written."; return o; }
-                ctx.Say("system", "Writing the system part...");
+                if (!st.Ok) { rec.State("stopped", st.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_did_not_accept_the_image", "problem", global::CcsBackup.L10n.Msg.Reason(st.Problem)); return o; }
+                ctx.Say("system", global::CcsBackup.L10n.Msg.T("workbench.developer_system.writing_the_system_part"));
                 var r = con.DevSystemStep("sburn", auth, new[] { plan.NowMd5, plan.WantSha256 }, null, 0);
                 rec.Set("result", r.Line ?? r.Problem).Save();
-                if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = (r.Began ? "Writing the system part did not complete or did not read back (" + r.Problem + "). Nothing was written again." : "The console refused the write (" + r.Problem + "). Nothing was written.") + " Use Console Restore with your restore point (" + plan.Point.DateText + ")" + (r.Began ? "." : " if anything changed."); return o; }
-                o.Done.Add("system part"); rec.State("changed"); con.Card("done"); o.State = "changed"; return o;
+                if (!r.Ok) { rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.developer_system.console_refused_the_write_nothing_was", "form", (r.Began ? "yes" : "no") + "_" + (r.Began ? "yes" : "no"), "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem), "date_text", plan.Point.DateText); return o; }
+                o.Done.Add(global::CcsBackup.L10n.Msg.T("workbench.developer_system.system_part")); rec.State("changed"); con.Card("done"); o.State = "changed"; return o;
             }
         }
     }

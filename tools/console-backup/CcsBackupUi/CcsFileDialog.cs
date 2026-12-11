@@ -55,7 +55,7 @@ namespace CcsBackup.Ui
         public bool IsThisPc { get; set; }
         public string Glyph => IsThisPc ? "\uE7F4" : IsDrive ? "\uEDA2" : Name == "Desktop" ? "\uE8FC" : Name == "Downloads" ? "\uE896" : Name == "Pictures" ? "\uE91B" : "\uE8B7";
         public Brush GlyphBrush => IsDrive || IsThisPc ? FileDialogWindow.Muted : FileDialogWindow.FolderBrush;
-        public string Spoken => Name + (IsDrive ? ", drive" : IsThisPc ? ", the drives of this PC" : ", folder");
+        public string Spoken => L10n.Msg.T("workbench.file_dialog.drive_2", "case", (IsDrive) ? (IsThisPc) ? "drive_drives_pc" : "drive_folder" : (IsThisPc) ? "drives_pc_drives_pc" : "drives_pc_folder", "name", Name);
     }
 
     public static class CcsFileDialog
@@ -124,18 +124,18 @@ namespace CcsBackup.Ui
             if (PlacesHook != null) return PlacesHook().ToList();
             var l = new List<FilePlace>();
             void Known(string name, string path) { if (!string.IsNullOrEmpty(path) && FileDialogWindow.FolderExists(path) && !l.Any(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase))) l.Add(new FilePlace { Name = name, Path = path }); }
-            Known("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-            Known("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            Known("Downloads", KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B")));
-            Known("Pictures", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
-            l.Add(new FilePlace { Name = "This PC", Path = "", IsThisPc = true });
+            Known(L10n.Msg.T("workbench.file_dialog.desktop"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            Known(L10n.Msg.T("workbench.file_dialog.documents"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            Known(L10n.Msg.T("workbench.file_dialog.downloads"), KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B")));
+            Known(L10n.Msg.T("workbench.file_dialog.pictures"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            l.Add(new FilePlace { Name = L10n.Msg.T("workbench.file_dialog.pc"), Path = "", IsThisPc = true });
             try
             {
                 foreach (var d in DriveInfo.GetDrives())
                 {
                     if (d.DriveType == DriveType.NoRootDirectory) continue;
                     var letter = d.Name.TrimEnd('\\');
-                    string kind = d.DriveType == DriveType.Removable ? "USB or SD drive" : d.DriveType == DriveType.CDRom ? "Disc drive" : d.DriveType == DriveType.Network ? "Network drive" : "Local disk";
+                    string kind = d.DriveType == DriveType.Removable ? L10n.Msg.T("workbench.file_dialog.usb_sd_drive") : d.DriveType == DriveType.CDRom ? L10n.Msg.T("workbench.file_dialog.disc_drive") : d.DriveType == DriveType.Network ? L10n.Msg.T("workbench.file_dialog.network_drive") : L10n.Msg.T("workbench.file_dialog.local_disk");
                     l.Add(new FilePlace { Name = kind + " (" + letter + ")", Path = d.Name, IsDrive = true });
                 }
             }
@@ -166,7 +166,8 @@ namespace CcsBackup.Ui
         public Brush GlyphBrush => IsDrive ? FileDialogWindow.Muted : IsFolder ? FileDialogWindow.FolderBrush : FileDialogWindow.Muted;
         public string DateText => Modified?.ToString("MMM d, yyyy  h:mm tt", CultureInfo.GetCultureInfo("en-US")) ?? "";
         public string SizeText => IsFolder || Bytes == null ? "" : CcsBackup.Compose.Units.Size(Bytes.Value);
-        public string Spoken => Name + ", " + (IsDrive ? "drive" : IsFolder ? "folder" : TypeText + (Bytes != null ? ", " + SizeText : "")) + (Modified != null ? ", changed " + DateText : "");
+        public string Spoken => IsDrive || IsFolder ? L10n.Msg.T(IsDrive ? "workbench.file_dialog.row_spoken_drive" : "workbench.file_dialog.row_spoken_folder", "changed", Modified != null ? "changed" : "plain", "name", Name, "date", DateText)
+            : L10n.Msg.T("workbench.file_dialog.row_spoken_file", "case", Bytes != null ? (Modified != null ? "size_changed" : "size") : (Modified != null ? "changed" : "plain"), "name", Name, "type", TypeText, "size", SizeText, "date", DateText);
     }
 
     sealed class FileDialogWindow : Window
@@ -227,7 +228,7 @@ namespace CcsBackup.Ui
 
         internal string[] ShowModal() { ShowDialog(); return answer; }
 
-        string DefaultTitle() => q.Mode == FileDialogMode.Save ? "Save As" : q.Mode == FileDialogMode.Open ? (q.Multiple ? "Choose Files" : "Choose a File") : "Choose a Folder";
+        string DefaultTitle() => q.Mode == FileDialogMode.Save ? L10n.Msg.T("workbench.file_dialog.save_3") : q.Mode == FileDialogMode.Open ? (q.Multiple ? L10n.Msg.T("workbench.file_dialog.choose_files") : L10n.Msg.T("workbench.file_dialog.choose_file")) : L10n.Msg.T("workbench.file_dialog.choose_folder_2");
 
         // ------------------------------------------------------------------ the dialog's parts
         T Res<T>(string k) where T : class => TryFindResource(k) as T;
@@ -272,19 +273,19 @@ namespace CcsBackup.Ui
             var bar = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); bar.ColumnDefinitions.Add(new ColumnDefinition()); bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
             var tools = new StackPanel { Orientation = Orientation.Horizontal };
-            tools.Children.Add(bBack = Tool("\uE72B", "Back", "Back (Alt+Left)", GoBack));
-            tools.Children.Add(bForward = Tool("\uE72A", "Forward", "Forward (Alt+Right)", GoForward));
-            tools.Children.Add(bUp = Tool("\uE74A", "Up one folder", "Up one folder (Alt+Up)", GoUp));
-            tools.Children.Add(bRefresh = Tool("\uE72C", "Refresh", "Refresh (F5)", () => Load(current, false)));
+            tools.Children.Add(bBack = Tool("\uE72B", L10n.Msg.T("workbench.file_dialog.back"), L10n.Msg.T("workbench.file_dialog.back_alt_left"), GoBack));
+            tools.Children.Add(bForward = Tool("\uE72A", L10n.Msg.T("workbench.file_dialog.forward"), L10n.Msg.T("workbench.file_dialog.forward_alt_right"), GoForward));
+            tools.Children.Add(bUp = Tool("\uE74A", L10n.Msg.T("workbench.file_dialog.up_one_folder"), L10n.Msg.T("workbench.file_dialog.up_one_folder_alt_up"), GoUp));
+            tools.Children.Add(bRefresh = Tool("\uE72C", L10n.Msg.T("workbench.file_dialog.refresh"), L10n.Msg.T("workbench.file_dialog.refresh_f5"), () => Load(current, false)));
             bar.Children.Add(tools);
-            address = Box("Folder path"); address.Margin = new Thickness(4, 0, 8, 0);
-            AutomationProperties.SetHelpText(address, "Type or paste a folder's path, then press Enter (Ctrl+L)");
+            address = Box(L10n.Msg.T("workbench.file_dialog.folder_path")); address.Margin = new Thickness(4, 0, 8, 0);
+            AutomationProperties.SetHelpText(address, L10n.Msg.T("workbench.file_dialog.type_paste_folders_path_press_enter_ctrl_l"));
             address.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; GoTyped(address.Text); } };
             address.GotKeyboardFocus += (s, e) => address.SelectAll();
             address.LostKeyboardFocus += (s, e) => ShowAddress();
             Grid.SetColumn(address, 1); bar.Children.Add(address);
-            var sg = new Grid(); search = Box("Search this folder"); AutomationProperties.SetHelpText(search, "Shows only the names that contain these letters (Ctrl+F)");
-            searchHint = new TextBlock { Text = "Search this folder", FontSize = 13, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+            var sg = new Grid(); search = Box(L10n.Msg.T("workbench.file_dialog.search_folder")); AutomationProperties.SetHelpText(search, L10n.Msg.T("workbench.file_dialog.shows_only_names_contain_these_letters_ctrl_f"));
+            searchHint = new TextBlock { Text = L10n.Msg.T("workbench.file_dialog.search_folder"), FontSize = 13, Foreground = Res<Brush>("B.Muted"), Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
             search.TextChanged += (s, e) => { searchHint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Refill(); };
             search.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Down) { e.Handled = true; FocusList(); } };
             sg.Children.Add(search); sg.Children.Add(searchHint); Grid.SetColumn(sg, 2); bar.Children.Add(sg);
@@ -292,7 +293,7 @@ namespace CcsBackup.Ui
 
             // the breadcrumbs: each step of the folder's path, to click
             crumbs = new WrapPanel { Margin = new Thickness(0, 0, 0, 8), MinHeight = 28 };
-            AutomationProperties.SetName(crumbs, "Folder steps");
+            AutomationProperties.SetName(crumbs, L10n.Msg.T("workbench.file_dialog.folder_steps"));
             Grid.SetRow(crumbs, 1); root.Children.Add(crumbs);
 
             // the places, then the folder's list
@@ -300,7 +301,7 @@ namespace CcsBackup.Ui
             mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196), MinWidth = 140 }); mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); mid.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 280 });
             places = new ListBox { ItemContainerStyle = Res<Style>("FD.Place"), ItemTemplate = Res<DataTemplate>("FD.PlaceCell"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
             ScrollViewer.SetHorizontalScrollBarVisibility(places, ScrollBarVisibility.Disabled);
-            AutomationProperties.SetName(places, "Places");
+            AutomationProperties.SetName(places, L10n.Msg.T("workbench.file_dialog.places"));
             places.PreviewMouseLeftButtonUp += (s, e) => { if (ItemsControl.ContainerFromElement(places, e.OriginalSource as DependencyObject) is ListBoxItem li && li.DataContext is FilePlace p) OpenPlace(p); };
             places.KeyDown += (s, e) => { if ((e.Key == Key.Enter || e.Key == Key.Space) && places.SelectedItem is FilePlace p) { e.Handled = true; OpenPlace(p); FocusList(); } };
             places.GotKeyboardFocus += (s, e) => inPlaces = true; places.LostKeyboardFocus += (s, e) => inPlaces = false;
@@ -317,7 +318,7 @@ namespace CcsBackup.Ui
             list = new ListView { View = grid, Style = Res<Style>("FD.List"), ItemContainerStyle = Res<Style>("FD.Row"), SelectionMode = q.Mode == FileDialogMode.Open && q.Multiple ? SelectionMode.Extended : SelectionMode.Single };
             list.Resources[SystemColors.ControlBrushKey] = Brushes.Transparent;
             TextSearch.SetTextPath(list, "Name"); list.IsTextSearchEnabled = true;
-            AutomationProperties.SetName(list, IsFolderMode ? "Folders" : "Folders and files");
+            AutomationProperties.SetName(list, IsFolderMode ? L10n.Msg.T("workbench.file_dialog.folders") : L10n.Msg.T("workbench.file_dialog.folders_files"));
             list.AddHandler(GridViewColumnHeader.ClickEvent, new RoutedEventHandler(OnHeader));
             list.SelectionChanged += (s, e) => Chosen();
             list.MouseDoubleClick += (s, e) => { if (ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is ListViewItem li && li.DataContext is FileRow r) { e.Handled = true; OpenRow(r); } };
@@ -334,7 +335,7 @@ namespace CcsBackup.Ui
             // what is shown, and any problem, in plain words
             var info = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
             status = new TextBlock { FontSize = 12.5, Foreground = Res<Brush>("B.Muted"), TextWrapping = TextWrapping.Wrap };
-            AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite); AutomationProperties.SetName(status, "Status");
+            AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite); AutomationProperties.SetName(status, L10n.Msg.T("workbench.file_dialog.status"));
             message = new Border { BorderBrush = Res<Brush>("B.Red3"), BorderThickness = new Thickness(3, 0, 0, 0), Background = Res<Brush>("B.Surface2"), CornerRadius = new CornerRadius(0, 6, 6, 0), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
             var mt = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13 }; message.Child = mt;
             AutomationProperties.SetLiveSetting(mt, AutomationLiveSetting.Assertive);
@@ -345,7 +346,7 @@ namespace CcsBackup.Ui
             var foot = new Grid { Margin = new Thickness(0, 10, 0, 0) };
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); foot.ColumnDefinitions.Add(new ColumnDefinition()); foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             foot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); foot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); foot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            string nameLabel = q.Mode == FileDialogMode.Save ? "File name:" : q.Mode == FileDialogMode.Open ? (q.Multiple ? "File names:" : "File name:") : q.Mode == FileDialogMode.ExportFolder ? "Save in:" : "Folder:";
+            string nameLabel = q.Mode == FileDialogMode.Save ? L10n.Msg.T("workbench.file_dialog.file_name") : q.Mode == FileDialogMode.Open ? (q.Multiple ? L10n.Msg.T("workbench.file_dialog.file_names") : L10n.Msg.T("workbench.file_dialog.file_name")) : q.Mode == FileDialogMode.ExportFolder ? L10n.Msg.T("workbench.file_dialog.save") : L10n.Msg.T("workbench.file_dialog.folder");
             name = Box(nameLabel.TrimEnd(':')); name.FontFamily = Res<FontFamily>("F.Ui");
             if (q.Mode == FileDialogMode.ExportFolder) { name.IsReadOnly = true; name.Foreground = Res<Brush>("B.Muted"); }
             var nl = Label(nameLabel, name); foot.Children.Add(nl);
@@ -353,7 +354,7 @@ namespace CcsBackup.Ui
             name.TextChanged += (s, e) => { if (!settingName) { HideMessage(); UpdateExportLine(); } };
             name.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Accept(); } };
             kind = new ComboBox { MinWidth = 220, MaxWidth = 320, Margin = new Thickness(10, 0, 0, 0), MinHeight = 34 };
-            AutomationProperties.SetName(kind, "Kind of file");
+            AutomationProperties.SetName(kind, L10n.Msg.T("workbench.file_dialog.kind_file"));
             foreach (var (label, _) in kinds) kind.Items.Add(new ComboBoxItem { Content = label });
             if (kinds.Count > 0) kind.SelectedIndex = 0;
             kind.SelectionChanged += (s, e) => { if (q.Mode == FileDialogMode.Save) MatchExtension(); Refill(); };
@@ -362,8 +363,8 @@ namespace CcsBackup.Ui
             int row = 1;
             if (q.Mode == FileDialogMode.ExportFolder)
             {
-                subName = Box("New folder name"); subName.Margin = new Thickness(0, 8, 0, 0);
-                var sl = Label("New folder:", subName); sl.Margin = new Thickness(0, 8, 10, 0); Grid.SetRow(sl, row); foot.Children.Add(sl);
+                subName = Box(L10n.Msg.T("workbench.file_dialog.new_folder_name")); subName.Margin = new Thickness(0, 8, 0, 0);
+                var sl = Label(L10n.Msg.T("workbench.file_dialog.new_folder"), subName); sl.Margin = new Thickness(0, 8, 10, 0); Grid.SetRow(sl, row); foot.Children.Add(sl);
                 Grid.SetRow(subName, row); Grid.SetColumn(subName, 1); foot.Children.Add(subName);
                 subName.TextChanged += (s, e) => { HideMessage(); UpdateExportLine(); };
                 subName.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Accept(); } };
@@ -375,11 +376,11 @@ namespace CcsBackup.Ui
             var buttons = new Grid { Margin = new Thickness(0, 14, 0, 0) };
             buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); buttons.ColumnDefinitions.Add(new ColumnDefinition()); buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             bool canMake = q.Mode != FileDialogMode.Open && q.NewFolder;
-            bNewFolder = Btn("New Folder…", "Btn.Ghost", NewFolder); bNewFolder.Margin = new Thickness(0); bNewFolder.ToolTip = "Make a new folder here (Ctrl+Shift+N)";
+            bNewFolder = Btn(L10n.Msg.T("workbench.file_dialog.new_folder_2"), "Btn.Ghost", NewFolder); bNewFolder.Margin = new Thickness(0); bNewFolder.ToolTip = L10n.Msg.T("workbench.file_dialog.make_new_folder_here_ctrl_shift_n");
             if (!canMake) bNewFolder.Visibility = Visibility.Collapsed;
             buttons.Children.Add(bNewFolder);
-            bOk = Btn(q.Mode == FileDialogMode.Save ? "Save" : q.Mode == FileDialogMode.Open ? "Open" : q.Mode == FileDialogMode.ExportFolder ? "Choose This Place" : "Choose This Folder", "Btn.Primary", Accept);
-            bCancel = Btn("Cancel", "Btn.Ghost", Cancel); bCancel.IsCancel = false;
+            bOk = Btn(q.Mode == FileDialogMode.Save ? L10n.Msg.T("workbench.file_dialog.save_2") : q.Mode == FileDialogMode.Open ? L10n.Msg.T("workbench.file_dialog.open") : q.Mode == FileDialogMode.ExportFolder ? L10n.Msg.T("workbench.file_dialog.choose_place") : L10n.Msg.T("workbench.file_dialog.choose_folder"), "Btn.Primary", Accept);
+            bCancel = Btn(L10n.Msg.T("workbench.file_dialog.cancel"), "Btn.Ghost", Cancel); bCancel.IsCancel = false;
             var right = new StackPanel { Orientation = Orientation.Horizontal }; right.Children.Add(bOk); right.Children.Add(bCancel);
             Grid.SetColumn(right, 2); buttons.Children.Add(right);
             var outer = new StackPanel(); outer.Children.Add(foot); outer.Children.Add(buttons);
@@ -387,8 +388,11 @@ namespace CcsBackup.Ui
             return root;
         }
 
+        /// <summary>a column's heading as people read it (its token, the English name, sorts the list)</summary>
+        static string HeaderLabel(string t) => t == "Name" ? L10n.Msg.T("workbench.file_dialog.column_name") : t == "Date changed" ? L10n.Msg.T("workbench.file_dialog.column_date_changed")
+            : t == "Type" ? L10n.Msg.T("workbench.file_dialog.column_type") : t == "Size" ? L10n.Msg.T("workbench.file_dialog.column_size") : t;
         GridViewColumn Column(string header, double width, string cell)
-            => new GridViewColumn { Header = new GridViewColumnHeader { Content = header, Tag = header, Style = Res<Style>("FD.Header") }, Width = width, CellTemplate = Res<DataTemplate>(cell) };
+            => new GridViewColumn { Header = new GridViewColumnHeader { Content = HeaderLabel(header), Tag = header, Style = Res<Style>("FD.Header") }, Width = width, CellTemplate = Res<DataTemplate>(cell) };
 
         void ParseKinds()
         {
@@ -430,10 +434,10 @@ namespace CcsBackup.Ui
             int id = ++loadId;
             if (folder.Length == 0)
             {
-                all = PlaceList.Where(p => p.IsDrive).Select(p => new FileRow { Name = p.Name, Path = p.Path, IsFolder = true, IsDrive = true, TypeText = "Drive" }).ToList();
+                all = PlaceList.Where(p => p.IsDrive).Select(p => new FileRow { Name = p.Name, Path = p.Path, IsFolder = true, IsDrive = true, TypeText = L10n.Msg.T("workbench.file_dialog.drive") }).ToList();
                 Refill(); return;
             }
-            status.Text = "Opening…"; list.ItemsSource = null;
+            status.Text = L10n.Msg.T("workbench.file_dialog.opening"); list.ItemsSource = null;
             Task.Run(() => Read(folder)).ContinueWith(t =>
             {
                 if (id != loadId) return;   // another folder was opened meanwhile
@@ -449,7 +453,7 @@ namespace CcsBackup.Ui
             try
             {
                 var d = new DirectoryInfo(Long(folder));
-                if (!d.Exists) return (rows, "This folder is not there any more: " + folder);
+                if (!d.Exists) return (rows, L10n.Msg.T("workbench.file_dialog.folder_not_any_more", "folder", folder));
                 foreach (var e in d.EnumerateFileSystemInfos())
                 {
                     FileAttributes a; try { a = e.Attributes; } catch (Exception) { continue; }
@@ -458,14 +462,14 @@ namespace CcsBackup.Ui
                     DateTime? when = null; long? size = null;
                     try { when = e.LastWriteTime; } catch (Exception) { }
                     if (!dir) try { size = ((FileInfo)e).Length; } catch (Exception) { }
-                    rows.Add(new FileRow { Name = e.Name, Path = System.IO.Path.Combine(folder, e.Name), IsFolder = dir, Modified = when, Bytes = size, TypeText = dir ? "Folder" : TypeOf(e.Name) });
+                    rows.Add(new FileRow { Name = e.Name, Path = System.IO.Path.Combine(folder, e.Name), IsFolder = dir, Modified = when, Bytes = size, TypeText = dir ? L10n.Msg.T("workbench.file_dialog.folder_2") : TypeOf(e.Name) });
                 }
                 return (rows, null);
             }
-            catch (UnauthorizedAccessException) { return (rows, "Windows did not allow this folder to be opened (you may not have permission to see it): " + folder); }
-            catch (DirectoryNotFoundException) { return (rows, "This folder is not there any more: " + folder); }
-            catch (IOException ex) { return (rows, "This folder could not be opened: " + ex.Message.TrimEnd('.', ' ', '\r', '\n') + "."); }
-            catch (Exception ex) { return (rows, "This folder could not be opened: " + ex.Message.TrimEnd('.', ' ', '\r', '\n') + "."); }
+            catch (UnauthorizedAccessException) { return (rows, L10n.Msg.T("workbench.file_dialog.windows_did_not_allow_folder_opened_may_not", "folder", folder)); }
+            catch (DirectoryNotFoundException) { return (rows, L10n.Msg.T("workbench.file_dialog.folder_not_any_more", "folder", folder)); }
+            catch (IOException ex) { return (rows, L10n.Msg.T("workbench.file_dialog.folder_could_not_opened", "message", ex.Message.TrimEnd('.', ' ', '\r', '\n'))); }
+            catch (Exception ex) { return (rows, L10n.Msg.T("workbench.file_dialog.folder_could_not_opened", "message", ex.Message.TrimEnd('.', ' ', '\r', '\n'))); }
         }
 
         /// <summary>a plain name for a file's kind, from its extension</summary>
@@ -474,25 +478,25 @@ namespace CcsBackup.Ui
             var ext = System.IO.Path.GetExtension(fileName ?? "").TrimStart('.').ToLowerInvariant();
             switch (ext)
             {
-                case "": return "File";
-                case "zip": return "ZIP file";
-                case "json": return "Settings or data file";
-                case "png": return "PNG picture";
-                case "jpg": case "jpeg": return "JPEG picture";
-                case "gif": return "GIF picture";
-                case "bmp": return "Bitmap picture";
-                case "webp": return "WebP picture";
-                case "nes": case "unh": case "unif": case "fds": return "NES game file";
-                case "sfc": case "smc": return "SNES game file";
-                case "ccs": return "Classic Cart Studio backup";
-                case "ccshome": return "Shared HOME Design";
-                case "ccsplan": return "Shared Composition Plan";
-                case "hmod": return "Hakchi package";
-                case "hsqs": case "squashfs": return "System image";
-                case "img": case "bin": case "raw": case "iso": return "Image file";
-                case "exe": return "Program";
-                case "txt": return "Text file";
-                case "sav": case "srm": return "Game save file";
+                case "": return L10n.Msg.T("workbench.file_dialog.file");
+                case "zip": return L10n.Msg.T("workbench.file_dialog.zip_file");
+                case "json": return L10n.Msg.T("workbench.file_dialog.settings_data_file");
+                case "png": return L10n.Msg.T("workbench.file_dialog.png_picture");
+                case "jpg": case "jpeg": return L10n.Msg.T("workbench.file_dialog.jpeg_picture");
+                case "gif": return L10n.Msg.T("workbench.file_dialog.gif_picture");
+                case "bmp": return L10n.Msg.T("workbench.file_dialog.bitmap_picture");
+                case "webp": return L10n.Msg.T("workbench.file_dialog.webp_picture");
+                case "nes": case "unh": case "unif": case "fds": return L10n.Msg.T("workbench.file_dialog.nes_game_file");
+                case "sfc": case "smc": return L10n.Msg.T("workbench.file_dialog.snes_game_file");
+                case "ccs": return L10n.Msg.T("workbench.file_dialog.classic_cart_studio_backup");
+                case "ccshome": return L10n.Msg.T("workbench.file_dialog.shared_home_design");
+                case "ccsplan": return L10n.Msg.T("workbench.file_dialog.shared_composition_plan");
+                case "hmod": return L10n.Msg.T("workbench.file_dialog.hakchi_package");
+                case "hsqs": case "squashfs": return L10n.Msg.T("workbench.file_dialog.system_image");
+                case "img": case "bin": case "raw": case "iso": return L10n.Msg.T("workbench.file_dialog.image_file");
+                case "exe": return L10n.Msg.T("workbench.file_dialog.program");
+                case "txt": return L10n.Msg.T("workbench.file_dialog.text_file");
+                case "sav": case "srm": return L10n.Msg.T("workbench.file_dialog.game_save_file");
                 default: return ext.ToUpperInvariant() + " file";
             }
         }
@@ -516,11 +520,11 @@ namespace CcsBackup.Ui
             shown.Sort((a, b) => { if (a.IsFolder != b.IsFolder) return a.IsFolder ? -1 : 1; int c = by(a, b) * dir; return c != 0 ? c : names.Compare(a.Name, b.Name); });
             list.ItemsSource = shown;
             int folders = shown.Count(r => r.IsFolder), files = shown.Count - folders;
-            string what = current?.Length == 0 ? Count(shown.Count, "drive") : IsFolderMode ? Count(folders, "folder") : Count(folders, "folder") + ", " + Count(files, "file");
-            status.Text = (s.Length > 0 ? "Matching \u201C" + s + "\u201D: " : "") + what + (all.Count > shown.Count && s.Length == 0 && !IsFolderMode && kinds.Count > 1 && current?.Length > 0 ? " (files of other kinds are not shown; choose the kind below to see them)" : "");
-            foreach (var c in grid.Columns) if (c.Header is GridViewColumnHeader h && h.Tag is string t) h.Content = t + (t == sortBy ? (sortDown ? "  \u2193" : "  \u2191") : "");
+            string what = current?.Length == 0 ? L10n.Msg.T("workbench.file_dialog.drive_count", "count", shown.Count) : IsFolderMode ? L10n.Msg.T("workbench.file_dialog.folder_count", "count", folders)
+                : L10n.Msg.T("workbench.file_dialog.folder_count", "count", folders) + ", " + L10n.Msg.T("workbench.file_dialog.file_count", "count", files);
+            status.Text = L10n.Msg.T("workbench.file_dialog.matching_files_other_kinds_not_shown_choose_kind", "case", (s.Length > 0) ? (all.Count > shown.Count && s.Length == 0 && !IsFolderMode && kinds.Count > 1 && current?.Length > 0) ? "matching_files_other" : "matching_empty" : (all.Count > shown.Count && s.Length == 0 && !IsFolderMode && kinds.Count > 1 && current?.Length > 0) ? "empty_files_other" : "empty_empty", "value", (s.Length > 0) ? (object)(s) : "", "what", what);
+            foreach (var c in grid.Columns) if (c.Header is GridViewColumnHeader h && h.Tag is string t) h.Content = HeaderLabel(t) + (t == sortBy ? (sortDown ? "  \u2193" : "  \u2191") : "");
         }
-        static string Count(int n, string one) => n.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + " " + one + (n == 1 ? "" : "s");
 
         string[] SelectedPatterns()
         {
@@ -539,23 +543,23 @@ namespace CcsBackup.Ui
             return false;
         }
 
-        void ShowAddress() { if (address != null && !address.IsKeyboardFocusWithin) address.Text = string.IsNullOrEmpty(current) ? "This PC" : current; }
+        void ShowAddress() { if (address != null && !address.IsKeyboardFocusWithin) address.Text = string.IsNullOrEmpty(current) ? L10n.Msg.T("workbench.file_dialog.pc") : current; }
 
         void Crumbs()
         {
             crumbs.Children.Clear();
             void Add(string text, string path, bool last)
             {
-                var b = new Button { Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 }, Style = Res<Style>("FD.Crumb"), ToolTip = string.IsNullOrEmpty(path) ? "This PC" : path };
+                var b = new Button { Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 }, Style = Res<Style>("FD.Crumb"), ToolTip = string.IsNullOrEmpty(path) ? L10n.Msg.T("workbench.file_dialog.pc") : path };
                 if (last) b.FontWeight = FontWeights.SemiBold;
-                AutomationProperties.SetName(b, text + (last ? ", the folder shown" : ""));
+                AutomationProperties.SetName(b, L10n.Msg.T("workbench.file_dialog.folder_shown", "last", (last) ? "folder_shown" : "empty", "text", text));
                 b.Click += (s, e) => Load(path, true); crumbs.Children.Add(b);
                 if (!last) crumbs.Children.Add(new TextBlock { Text = "\uE76C", FontFamily = Res<FontFamily>("F.Icons"), FontSize = 9, Foreground = Res<Brush>("B.Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 1, 2, 0) });
             }
-            if (string.IsNullOrEmpty(current)) { Add("This PC", "", true); return; }
+            if (string.IsNullOrEmpty(current)) { Add(L10n.Msg.T("workbench.file_dialog.pc"), "", true); return; }
             var steps = new List<(string text, string path)>();
             for (var d = new DirectoryInfo(current); d != null; d = d.Parent) { var nm = d.Parent == null ? DriveName(d.FullName) : d.Name; steps.Insert(0, (nm, d.FullName)); }
-            steps.Insert(0, ("This PC", ""));
+            steps.Insert(0, (L10n.Msg.T("workbench.file_dialog.pc"), ""));
             for (int i = 0; i < steps.Count; i++) Add(steps[i].text, steps[i].path, i == steps.Count - 1);
         }
 
@@ -588,13 +592,13 @@ namespace CcsBackup.Ui
         void GoTyped(string typed)
         {
             var t = Environment.ExpandEnvironmentVariables((typed ?? "").Trim().Trim('"'));
-            if (t.Length == 0 || string.Equals(t, "This PC", StringComparison.OrdinalIgnoreCase)) { Load("", true); FocusList(); return; }
+            if (t.Length == 0 || string.Equals(t, "This PC", StringComparison.OrdinalIgnoreCase) || string.Equals(t, L10n.Msg.T("workbench.file_dialog.pc"), StringComparison.OrdinalIgnoreCase)) { Load("", true); FocusList(); return; }
             string full;
             try { full = Normal(System.IO.Path.IsPathRooted(t) || string.IsNullOrEmpty(current) ? t : System.IO.Path.Combine(current, t)); }
-            catch (Exception) { Problem("That is not a folder's path: " + t); return; }
+            catch (Exception) { Problem(L10n.Msg.T("workbench.file_dialog.not_folders_path", "value", t)); return; }
             if (FolderExists(full)) { Load(full, true); FocusList(); return; }
             if (!IsFolderMode && FileExists(full)) { Load(System.IO.Path.GetDirectoryName(full), true); SelectWhenShown(full); return; }
-            Problem("There is no folder at that place: " + t + ". Check the spelling, or choose a place at the side.");
+            Problem(L10n.Msg.T("workbench.file_dialog.no_folder_place_check_spelling_choose_place_side", "value", t));
         }
 
         void SelectWhenShown(string path)
@@ -681,7 +685,7 @@ namespace CcsBackup.Ui
                 else Cancel();
             }
         }
-        void ShowAddressNow() { address.Text = string.IsNullOrEmpty(current) ? "This PC" : current; }
+        void ShowAddressNow() { address.Text = string.IsNullOrEmpty(current) ? L10n.Msg.T("workbench.file_dialog.pc") : current; }
 
         // ------------------------------------------------------------------ the name box
         void SetName(string text) { settingName = true; name.Text = text; settingName = false; UpdateExportLine(); }
@@ -731,7 +735,7 @@ namespace CcsBackup.Ui
             if (exportLine == null) return;
             var f = ChosenFolder(); var n = subName.Text.Trim();
             settingName = true; name.Text = f ?? ""; settingName = false;
-            exportLine.Text = f == null ? "Choose a folder for the new folder." : n.Length == 0 ? "Type a name for the new folder." : "A new folder named \u201C" + n + "\u201D is made in " + f + ".";
+            exportLine.Text = f == null ? L10n.Msg.T("workbench.file_dialog.choose_folder_new_folder") : n.Length == 0 ? L10n.Msg.T("workbench.file_dialog.type_name_new_folder") : L10n.Msg.T("workbench.file_dialog.new_folder_named_made", "value", n, "value_2", f);
         }
 
         // ------------------------------------------------------------------ the choice
@@ -755,24 +759,24 @@ namespace CcsBackup.Ui
             if (sel != null && (sel.Name == typed || (sel.IsDrive && sel.Path == typed) || typed.Length == 0)) f = sel.Path;
             else if (typed.Length > 0)
             {
-                try { f = Normal(System.IO.Path.IsPathRooted(typed) || string.IsNullOrEmpty(current) ? typed : System.IO.Path.Combine(current, typed)); } catch (Exception) { Problem("That is not a folder's name or path: " + typed); return; }
-                if (!FolderExists(f)) { Problem("There is no folder named \u201C" + typed + "\u201D here. Choose a folder in the list, or make one with New Folder."); return; }
+                try { f = Normal(System.IO.Path.IsPathRooted(typed) || string.IsNullOrEmpty(current) ? typed : System.IO.Path.Combine(current, typed)); } catch (Exception) { Problem(L10n.Msg.T("workbench.file_dialog.not_folders_name_path", "typed", typed)); return; }
+                if (!FolderExists(f)) { Problem(L10n.Msg.T("workbench.file_dialog.no_folder_named_here_choose_folder_list_make_one", "typed", typed)); return; }
             }
             else f = string.IsNullOrEmpty(current) ? null : current;
-            if (f == null) { Problem("Choose a drive or a folder first."); return; }
-            if (!FolderExists(f)) { Problem("That folder is not there any more: " + f); return; }
+            if (f == null) { Problem(L10n.Msg.T("workbench.file_dialog.choose_drive_folder_first")); return; }
+            if (!FolderExists(f)) { Problem(L10n.Msg.T("workbench.file_dialog.folder_not_any_more_2", "value", f)); return; }
             Finish(new[] { f });
         }
 
         void AcceptExport()
         {
             var f = ChosenFolder();
-            if (f == null) { Problem("Choose a drive or a folder for the new folder first."); return; }
-            if (!FolderExists(f)) { Problem("That folder is not there any more: " + f); return; }
+            if (f == null) { Problem(L10n.Msg.T("workbench.file_dialog.choose_drive_folder_new_folder_first")); return; }
+            if (!FolderExists(f)) { Problem(L10n.Msg.T("workbench.file_dialog.folder_not_any_more_2", "value", f)); return; }
             var n = subName.Text.Trim();
             var why = NameProblem(n, "folder"); if (why != null) { Problem(why); subName.Focus(); return; }
             var target = System.IO.Path.Combine(f, n);
-            if (FolderExists(target) || FileExists(target)) { Problem("Something named \u201C" + n + "\u201D is already in " + f + ". Type another name for the new folder; nothing already there is changed."); subName.Focus(); subName.SelectAll(); return; }
+            if (FolderExists(target) || FileExists(target)) { Problem(L10n.Msg.T("workbench.file_dialog.something_named_already_type_another_name_new", "value", n, "value_2", f)); subName.Focus(); subName.SelectAll(); return; }
             Finish(new[] { f, n });
         }
 
@@ -784,16 +788,16 @@ namespace CcsBackup.Ui
             if (names.Count == 0)
             {
                 if (list.SelectedItem is FileRow fr && fr.IsFolder) { OpenRow(fr); return; }
-                Problem(q.Multiple ? "Choose one or more files first." : "Choose a file first."); return;
+                Problem(q.Multiple ? L10n.Msg.T("workbench.file_dialog.choose_one_more_files_first") : L10n.Msg.T("workbench.file_dialog.choose_file_first")); return;
             }
-            if (!q.Multiple && names.Count > 1) { Problem("Choose only one file."); return; }
+            if (!q.Multiple && names.Count > 1) { Problem(L10n.Msg.T("workbench.file_dialog.choose_only_one_file")); return; }
             var paths = new List<string>();
             foreach (var n in names)
             {
                 string full;
-                try { full = Normal(System.IO.Path.IsPathRooted(n) || string.IsNullOrEmpty(current) ? n : System.IO.Path.Combine(current, n)); } catch (Exception) { Problem("That is not a file's name: " + n); return; }
+                try { full = Normal(System.IO.Path.IsPathRooted(n) || string.IsNullOrEmpty(current) ? n : System.IO.Path.Combine(current, n)); } catch (Exception) { Problem(L10n.Msg.T("workbench.file_dialog.not_files_name", "value", n)); return; }
                 if (FolderExists(full) && names.Count == 1) { Load(full, true); SetName(""); FocusList(); return; }
-                if (!FileExists(full)) { Problem("There is no file named \u201C" + n + "\u201D here. Check the name, or choose the file in the list."); return; }
+                if (!FileExists(full)) { Problem(L10n.Msg.T("workbench.file_dialog.no_file_named_here_check_name_choose_file_list", "value", n)); return; }
                 paths.Add(full);
             }
             Finish(paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
@@ -802,19 +806,19 @@ namespace CcsBackup.Ui
         void AcceptSave()
         {
             var n = name.Text.Trim().Trim('"');
-            if (n.Length == 0) { Problem("Type a name for the file."); name.Focus(); return; }
+            if (n.Length == 0) { Problem(L10n.Msg.T("workbench.file_dialog.type_name_file")); name.Focus(); return; }
             string full;
-            try { full = Normal(System.IO.Path.IsPathRooted(n) || string.IsNullOrEmpty(current) ? n : System.IO.Path.Combine(current, n)); } catch (Exception) { Problem(NameProblem(System.IO.Path.GetFileName(n), "file") ?? "That is not a file's name: " + n); return; }
+            try { full = Normal(System.IO.Path.IsPathRooted(n) || string.IsNullOrEmpty(current) ? n : System.IO.Path.Combine(current, n)); } catch (Exception) { Problem(NameProblem(System.IO.Path.GetFileName(n), "file") ?? L10n.Msg.T("workbench.file_dialog.not_files_name", "value", n)); return; }
             if (FolderExists(full)) { Load(full, true); SetName(""); name.Focus(); return; }
             var folder = System.IO.Path.GetDirectoryName(full); var file = System.IO.Path.GetFileName(full);
-            if (string.IsNullOrEmpty(folder)) { Problem("Choose a drive or a folder to save in first."); return; }
+            if (string.IsNullOrEmpty(folder)) { Problem(L10n.Msg.T("workbench.file_dialog.choose_drive_folder_save_first")); return; }
             var why = NameProblem(file, "file"); if (why != null) { Problem(why); name.Focus(); return; }
-            if (!FolderExists(folder)) { Problem("There is no folder at " + folder + ". Choose a folder in the list, or make one with New Folder."); return; }
+            if (!FolderExists(folder)) { Problem(L10n.Msg.T("workbench.file_dialog.no_folder_choose_folder_list_make_one_new_folder", "folder", folder)); return; }
             if (string.IsNullOrEmpty(System.IO.Path.GetExtension(file))) { var ext = ConcreteExtension(); if (ext != null) { file += ext; full = System.IO.Path.Combine(folder, file); } }
-            if (FolderExists(full)) { Problem("A folder named \u201C" + file + "\u201D is already there. Type another name for the file."); return; }
+            if (FolderExists(full)) { Problem(L10n.Msg.T("workbench.file_dialog.folder_named_already_type_another_name_file", "file", file)); return; }
             if (FileExists(full) && q.ConfirmOverwrite)
             {
-                if (!Confirm("Replace the file?", "\u201C" + file + "\u201D is already in " + folder + ".\n\nReplace it with the new file? The file there now is lost.", "Replace It", "Keep It")) { name.Focus(); return; }
+                if (!Confirm(L10n.Msg.T("workbench.file_dialog.replace_file"), L10n.Msg.T("workbench.file_dialog.already_replace_new_file_file_now_lost", "file", file, "folder", folder), L10n.Msg.T("workbench.file_dialog.replace"), L10n.Msg.T("workbench.file_dialog.keep"))) { name.Focus(); return; }
             }
             Finish(new[] { full });
         }
@@ -833,13 +837,13 @@ namespace CcsBackup.Ui
         /// <summary>why a name cannot be a file's or a folder's name on Windows (null: it can)</summary>
         internal static string NameProblem(string n, string what)
         {
-            if (string.IsNullOrWhiteSpace(n)) return "Type a name for the " + what + ".";
-            if (n.IndexOfAny(new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' }) >= 0 || n.Any(c => c < 32)) return "A " + what + " name cannot contain any of these: \\ / : * ? \" < > |";
-            if (n.EndsWith(".", StringComparison.Ordinal) || n.EndsWith(" ", StringComparison.Ordinal)) return "A " + what + " name cannot end with a period or a space.";
-            if (n == "." || n == "..") return "Type a name for the " + what + ".";
+            if (string.IsNullOrWhiteSpace(n)) return L10n.Msg.T("workbench.file_dialog.type_name", "what", what);
+            if (n.IndexOfAny(new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' }) >= 0 || n.Any(c => c < 32)) return L10n.Msg.T("workbench.file_dialog.name_cannot_contain", "what", what, "characters", "\\ / : * ? \" < > |");
+            if (n.EndsWith(".", StringComparison.Ordinal) || n.EndsWith(" ", StringComparison.Ordinal)) return L10n.Msg.T("workbench.file_dialog.name_cannot_end_period_space", "what", what);
+            if (n == "." || n == "..") return L10n.Msg.T("workbench.file_dialog.type_name", "what", what);
             var stem = n.Split('.')[0].TrimEnd();
-            if (Reserved.Any(r => string.Equals(r, stem, StringComparison.OrdinalIgnoreCase))) return "\u201C" + stem + "\u201D is a name Windows keeps for itself. Type another name.";
-            if (n.Length > 240) return "That name is too long (" + n.Length + " characters). Use a shorter one.";
+            if (Reserved.Any(r => string.Equals(r, stem, StringComparison.OrdinalIgnoreCase))) return L10n.Msg.T("workbench.file_dialog.name_windows_keeps_itself_type_another_name", "stem", stem);
+            if (n.Length > 240) return L10n.Msg.T("workbench.file_dialog.name_too_long_characters_use_shorter_one", "count", (n.Length).ToString());
             return null;
         }
 
@@ -849,17 +853,17 @@ namespace CcsBackup.Ui
         // ------------------------------------------------------------------ New Folder
         void NewFolder()
         {
-            if (string.IsNullOrEmpty(current)) { Problem("Open a drive or a folder first; a new folder is made in the folder shown."); return; }
-            string suggestion = "New folder"; for (int i = 2; FolderExists(System.IO.Path.Combine(current, suggestion)) || FileExists(System.IO.Path.Combine(current, suggestion)); i++) suggestion = "New folder (" + i + ")";
-            var made = AskName("New Folder", "A new folder is made in " + current + ".", suggestion, "Make the Folder");
+            if (string.IsNullOrEmpty(current)) { Problem(L10n.Msg.T("workbench.file_dialog.open_drive_folder_first_new_folder_made_folder")); return; }
+            string suggestion = L10n.Msg.T("workbench.file_dialog.new_folder_3"); for (int i = 2; FolderExists(System.IO.Path.Combine(current, suggestion)) || FileExists(System.IO.Path.Combine(current, suggestion)); i++) suggestion = L10n.Msg.T("workbench.file_dialog.new_folder_4", "value", (i).ToString());
+            var made = AskName(L10n.Msg.T("workbench.file_dialog.new_folder_5"), L10n.Msg.T("workbench.file_dialog.new_folder_made", "current", current), suggestion, L10n.Msg.T("workbench.file_dialog.make_folder"));
             if (made == null) return;
             var target = System.IO.Path.Combine(current, made);
             try
             {
-                if (FolderExists(target) || FileExists(target)) { Problem("Something named \u201C" + made + "\u201D is already here. Nothing was changed."); return; }
+                if (FolderExists(target) || FileExists(target)) { Problem(L10n.Msg.T("workbench.file_dialog.something_named_already_here_nothing_changed", "made", made)); return; }
                 Directory.CreateDirectory(Long(target));
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Problem("The folder could not be made here: " + (ex is UnauthorizedAccessException ? "Windows did not allow it (you may not have permission to change this folder)." : ex.Message)); return; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Problem(L10n.Msg.T("workbench.file_dialog.folder_could_not_made_here_windows_did_not_allow", "unauthorized_access_exception", (ex is UnauthorizedAccessException) ? "windows_did" : "value", "error", !(ex is UnauthorizedAccessException) ? (object)(ex.Message) : "")); return; }
             Load(current, false); SelectWhenShown(target);
         }
 
@@ -870,13 +874,13 @@ namespace CcsBackup.Ui
             var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 14) };
             sp.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) });
             sp.Children.Add(new TextBlock { Text = text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
-            var box = Box("Folder name"); box.Text = value; sp.Children.Add(box);
+            var box = Box(L10n.Msg.T("workbench.file_dialog.folder_name")); box.Text = value; sp.Children.Add(box);
             var err = new TextBlock { FontSize = 12.5, Foreground = Res<Brush>("B.Red3"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
             AutomationProperties.SetLiveSetting(err, AutomationLiveSetting.Assertive); sp.Children.Add(err);
             string result = null;
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             var yes = Btn(ok, "Btn.Primary", () => { var n = box.Text.Trim(); var why = NameProblem(n, "folder"); if (why != null) { err.Text = why; err.Visibility = Visibility.Visible; box.Focus(); return; } result = n; w.Close(); });
-            var no = Btn("Cancel", "Btn.Ghost", () => w.Close());
+            var no = Btn(L10n.Msg.T("workbench.file_dialog.cancel"), "Btn.Ghost", () => w.Close());
             yes.IsDefault = true; row.Children.Add(yes); row.Children.Add(no); sp.Children.Add(row);
             w.Content = Framed(sp);
             w.Loaded += (s, e) => { box.Focus(); box.SelectAll(); };

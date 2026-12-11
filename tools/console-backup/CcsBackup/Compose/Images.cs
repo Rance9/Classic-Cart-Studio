@@ -41,13 +41,13 @@ namespace CcsBackup.Compose
     public sealed class ImageSlotRule
     {
         public string Id, Text; public int MaxW, MaxH; public bool Exact, Png, Jpeg, Alpha; public long MaxBytes;
-        public (string code, string why) Check(ImageInfo i, long bytes)
+        public (string code, global::CcsBackup.L10n.Why why) Check(ImageInfo i, long bytes)
         {
-            if (i.Format == "png" && !Png || i.Format == "jpeg" && !Jpeg) return ("design.slot-format", "must be a " + (Png ? "PNG" : "JPEG") + " picture");
-            if (Exact && (i.Width != MaxW || i.Height != MaxH)) return ("design.slot-size", "must be exactly " + MaxW + "x" + MaxH + " pixels (it is " + i.Width + "x" + i.Height + ")");
-            if (!Exact && (i.Width > MaxW || i.Height > MaxH)) return ("design.slot-size", "must be at most " + MaxW + "x" + MaxH + " pixels (it is " + i.Width + "x" + i.Height + ")");
-            if (i.Alpha && !Alpha) return ("design.slot-alpha", "cannot have see-through pixels");
-            if (bytes > MaxBytes) return ("design.slot-bytes", "must be at most " + Units.Size(MaxBytes) + " (it is " + Units.Size(bytes) + ")");
+            if (i.Format == "png" && !Png || i.Format == "jpeg" && !Jpeg) return ("design.slot-format", new global::CcsBackup.L10n.Why("workbench.images.slot_must_be_format", "format", Png ? "PNG" : "JPEG"));
+            if (Exact && (i.Width != MaxW || i.Height != MaxH)) return ("design.slot-size", new global::CcsBackup.L10n.Why("workbench.images.must_be_exactly_x_pixels_it", "max_w", MaxW.ToString(), "max_h", MaxH.ToString(), "width", i.Width.ToString(), "height", i.Height.ToString()));
+            if (!Exact && (i.Width > MaxW || i.Height > MaxH)) return ("design.slot-size", new global::CcsBackup.L10n.Why("workbench.images.must_be_at_most_x_pixels", "max_w", MaxW.ToString(), "max_h", MaxH.ToString(), "width", i.Width.ToString(), "height", i.Height.ToString()));
+            if (i.Alpha && !Alpha) return ("design.slot-alpha", new global::CcsBackup.L10n.Why("workbench.images.cannot_have_see_through_pixels"));
+            if (bytes > MaxBytes) return ("design.slot-bytes", new global::CcsBackup.L10n.Why("workbench.images.must_be_at_most_it_is", "size", Units.Size(MaxBytes), "size_2", Units.Size(bytes)));
             return (null, null);
         }
     }
@@ -57,7 +57,7 @@ namespace CcsBackup.Compose
         public const long FrameBytes = 1280L * 720 * 4;   // one full RGBA frame: 3,686,400 bytes (3.69 MB)
         public const int ImportMaxBytes = 25000000, ImportMaxSide = 12000; public const long ImportMaxPixels = 50000000;
 
-        static ComposeException Bad(string code, string why) => new ComposeException(code, "The picture " + why + ".");
+        static ComposeException Bad(string code, string why) => new ComposeException(code, global::CcsBackup.L10n.Msg.T("workbench.images.picture", "why", why));
         static uint BE32(byte[] b, int o) => (uint)(b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]);
         static int BE16(byte[] b, int o) => b[o] << 8 | b[o + 1];
         static bool At(byte[] b, int o, params byte[] m) { if (b == null || o + m.Length > b.Length) return false; for (int k = 0; k < m.Length; k++) if (b[o + k] != m[k]) return false; return true; }
@@ -66,19 +66,19 @@ namespace CcsBackup.Compose
         /// <summary>what a file really is, from its first bytes (a name or an extension never decides it)</summary>
         public static string Sniff(byte[] b)
         {
-            if (b == null || b.Length < 4) return "empty or too short";
+            if (b == null || b.Length < 4) return global::CcsBackup.L10n.Msg.T("workbench.images.empty_or_too_short");
             if (At(b, 0, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return "PNG";
             if (At(b, 0, 0xFF, 0xD8, 0xFF)) return "JPEG";
             if (AtText(b, 0, "GIF8")) return "GIF";
             if (AtText(b, 0, "RIFF") && AtText(b, 8, "WEBP")) return "WebP";
-            if (AtText(b, 4, "ftyp")) return "HEIF or video";
+            if (AtText(b, 4, "ftyp")) return global::CcsBackup.L10n.Msg.T("workbench.images.heif_or_video");
             if (AtText(b, 0, "BM")) return "BMP";
             if (At(b, 0, 0x49, 0x49, 0x2A, 0x00) || At(b, 0, 0x4D, 0x4D, 0x00, 0x2A)) return "TIFF";
             if (At(b, 0, 0x00, 0x00, 0x01, 0x00)) return "icon";
-            if (AtText(b, 0, "MZ")) return "Windows program";
-            if (At(b, 0, 0x7F, 0x45, 0x4C, 0x46)) return "Linux program";
-            if (At(b, 0, 0x50, 0x4B, 0x03, 0x04) || At(b, 0, 0x50, 0x4B, 0x05, 0x06)) return "ZIP archive";
-            if (At(b, 0, 0x1F, 0x8B)) return "gzip archive";
+            if (AtText(b, 0, "MZ")) return global::CcsBackup.L10n.Msg.T("workbench.images.windows_program");
+            if (At(b, 0, 0x7F, 0x45, 0x4C, 0x46)) return global::CcsBackup.L10n.Msg.T("workbench.images.linux_program");
+            if (At(b, 0, 0x50, 0x4B, 0x03, 0x04) || At(b, 0, 0x50, 0x4B, 0x05, 0x06)) return global::CcsBackup.L10n.Msg.T("workbench.images.zip_archive");
+            if (At(b, 0, 0x1F, 0x8B)) return global::CcsBackup.L10n.Msg.T("workbench.images.gzip_archive");
             if (AtText(b, 0, "%PDF")) return "PDF";
             if (AtText(b, 0, "#!")) return "script";
             int p = At(b, 0, 0xEF, 0xBB, 0xBF) ? 3 : 0;
@@ -86,9 +86,9 @@ namespace CcsBackup.Compose
             if (p < b.Length && b[p] == '<')
             {
                 var head = Encoding.ASCII.GetString(b, p, Math.Min(4096, b.Length - p)).ToLowerInvariant();
-                return head.Contains("<svg") ? "SVG" : head.Contains("<html") || head.Contains("<!doctype html") || head.Contains("<script") ? "HTML" : "XML or HTML";
+                return head.Contains("<svg") ? "SVG" : head.Contains("<html") || head.Contains("<!doctype html") || head.Contains("<script") ? "HTML" : global::CcsBackup.L10n.Msg.T("workbench.images.xml_or_html");
             }
-            if (p < b.Length && (b[p] == '{' || b[p] == '[')) return "JSON text";
+            if (p < b.Length && (b[p] == '{' || b[p] == '[')) return global::CcsBackup.L10n.Msg.T("workbench.images.json_text");
             return "unknown";
         }
 
@@ -100,16 +100,16 @@ namespace CcsBackup.Compose
             var kind = Sniff(b);
             if (kind == "PNG") return Png(b, maxSide, maxPixels, verifyPixels);
             if (kind == "JPEG") return Jpeg(b, maxSide, maxPixels);
-            if (kind == "GIF" || kind == "WebP" || kind == "BMP" || kind == "TIFF" || kind == "HEIF or video" || kind == "icon")
-                throw Bad("image.type", "is a " + kind + " file; only PNG and JPEG pictures are accepted");
-            throw Bad("image.type", "is not a picture (it is " + (kind == "unknown" ? "of an unknown kind" : kind.StartsWith("empty") ? kind : "a " + kind + " file") + ")");
+            if (kind == "GIF" || kind == "WebP" || kind == "BMP" || kind == "TIFF" || kind == global::CcsBackup.L10n.Msg.T("workbench.images.heif_or_video") || kind == "icon")
+                throw new ComposeException("image.type", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_a_file_only_png", "kind", kind));
+            throw new ComposeException("image.type", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_not_a_picture_it", "form", (kind == "unknown" ? "yes" : "no" + "_" + (kind.StartsWith("empty") ? "yes" : "no")), "kind", !(kind == "unknown") && !(kind.StartsWith("empty")) || !(kind == "unknown") && (kind.StartsWith("empty")) ? (object)(kind) : null));
         }
 
         static void Dims(int w, int h, int maxSide, long maxPixels)
         {
-            if (w <= 0 || h <= 0) throw Bad("image.damaged", "has no size");
+            if (w <= 0 || h <= 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_no_size"));
             if (w > maxSide || h > maxSide || (long)w * h > maxPixels)
-                throw Bad("image.dimensions", "is " + w + "x" + h + " pixels; at most " + maxSide + " pixels a side and " + maxPixels.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " pixels are accepted");
+                throw new ComposeException("image.dimensions", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_x_pixels_at_most", "value", w.ToString(), "pixels", h.ToString(), "max_side", maxSide.ToString(), "max_pixels", maxPixels));
         }
 
         static ImageInfo Png(byte[] b, int maxSide, long maxPixels, bool verifyPixels)
@@ -118,45 +118,45 @@ namespace CcsBackup.Compose
             int p = 8; bool ihdr = false, iend = false, plte = false, idatSeen = false, idatDone = false; var idat = new MemoryStream();
             while (p < b.Length)
             {
-                if (iend) throw Bad("image.trailing", "has data after its end (" + Units.Size(b.Length - p) + ")");
-                if (p + 12 > b.Length) throw Bad("image.damaged", "ends inside a part");
+                if (iend) throw new ComposeException("image.trailing", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_data_after_its_end", "size", Units.Size(b.Length - p)));
+                if (p + 12 > b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_ends_inside_a_part"));
                 uint len = BE32(b, p);
-                if (len > (uint)(b.Length - p - 12)) throw Bad("image.damaged", "has a part longer than the file");
+                if (len > (uint)(b.Length - p - 12)) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_part_longer_than"));
                 var type = Encoding.ASCII.GetString(b, p + 4, 4);
-                if (!type.All(c => c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z')) throw Bad("image.damaged", "has a damaged part");
+                if (!type.All(c => c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z')) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_part"));
                 var crc = new Crc32(); crc.Update(b, p + 4, (int)len + 4);
-                if (crc.Value != BE32(b, p + 8 + (int)len)) throw Bad("image.damaged", "has a part that fails its checksum");
+                if (crc.Value != BE32(b, p + 8 + (int)len)) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_part_that_fails"));
                 int d = p + 8;
-                if (!ihdr && type != "IHDR") throw Bad("image.damaged", "does not start with its header");
+                if (!ihdr && type != "IHDR") throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_does_not_start_with_its"));
                 if (idatSeen && type != "IDAT") idatDone = true;
                 switch (type)
                 {
                     case "IHDR":
-                        if (ihdr || len != 13) throw Bad("image.damaged", "has a damaged header");
+                        if (ihdr || len != 13) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_header"));
                         ihdr = true; info.Width = (int)Math.Min(int.MaxValue, BE32(b, d)); info.Height = (int)Math.Min(int.MaxValue, BE32(b, d + 4));
                         info.BitDepth = b[d + 8]; info.ColorType = b[d + 9]; info.Interlaced = b[d + 12] == 1;
-                        if (b[d + 10] != 0 || b[d + 11] != 0 || b[d + 12] > 1) throw Bad("image.damaged", "has a damaged header");
+                        if (b[d + 10] != 0 || b[d + 11] != 0 || b[d + 12] > 1) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_header"));
                         var ok = new Dictionary<int, int[]> { [0] = new[] { 1, 2, 4, 8, 16 }, [2] = new[] { 8, 16 }, [3] = new[] { 1, 2, 4, 8 }, [4] = new[] { 8, 16 }, [6] = new[] { 8, 16 } };
-                        if (!ok.TryGetValue(info.ColorType, out var depths) || !depths.Contains(info.BitDepth)) throw Bad("image.damaged", "has a color format PNG does not define");
+                        if (!ok.TryGetValue(info.ColorType, out var depths) || !depths.Contains(info.BitDepth)) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_color_format_png"));
                         Dims(info.Width, info.Height, maxSide, maxPixels);
                         info.Alpha = info.ColorType == 4 || info.ColorType == 6;
                         info.Components = info.ColorType == 0 ? 1 : info.ColorType == 2 ? 3 : info.ColorType == 3 ? 1 : info.ColorType == 4 ? 2 : 4;
                         break;
-                    case "PLTE": if (idatSeen || plte) throw Bad("image.damaged", "has its palette in the wrong place"); plte = true; break;
-                    case "IDAT": if (idatDone) throw Bad("image.damaged", "has its pixel data in pieces"); idatSeen = true; idat.Write(b, d, (int)len); break;
-                    case "IEND": if (len != 0) throw Bad("image.damaged", "has a damaged end"); iend = true; break;
-                    case "acTL": case "fcTL": case "fdAT": throw Bad("image.animated", "is animated; only still pictures are accepted");
+                    case "PLTE": if (idatSeen || plte) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_its_palette_in_the")); plte = true; break;
+                    case "IDAT": if (idatDone) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_its_pixel_data_in")); idatSeen = true; idat.Write(b, d, (int)len); break;
+                    case "IEND": if (len != 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_end")); iend = true; break;
+                    case "acTL": case "fcTL": case "fdAT": throw new ComposeException("image.animated", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_animated_only_still_pictures"));
                     default:
-                        if (char.IsUpper(type[0])) throw Bad("image.unsupported", "uses a PNG feature this program does not support (" + type + ")");
+                        if (char.IsUpper(type[0])) throw new ComposeException("image.unsupported", global::CcsBackup.L10n.Msg.T("workbench.images.picture_uses_a_png_feature_this", "type", type));
                         if (type == "tRNS") info.Alpha = true;
-                        notes.Add("metadata or extra part " + type); break;
+                        notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.metadata_or_extra_part", "type", type)); break;
                 }
                 p = d + (int)len + 4;
             }
-            if (!ihdr || !idatSeen || !iend) throw Bad("image.damaged", "is incomplete");
-            if (info.ColorType == 3 && !plte) throw Bad("image.damaged", "has no palette");
+            if (!ihdr || !idatSeen || !iend) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_incomplete"));
+            if (info.ColorType == 3 && !plte) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_no_palette"));
             if (info.BitDepth != 8) notes.Add(info.BitDepth + "-bit channels");
-            if (info.ColorType != 2 && info.ColorType != 6) notes.Add(info.ColorType == 3 ? "palette colors" : "gray colors");
+            if (info.ColorType != 2 && info.ColorType != 6) notes.Add(info.ColorType == 3 ? global::CcsBackup.L10n.Msg.T("workbench.images.palette_colors") : global::CcsBackup.L10n.Msg.T("workbench.images.gray_colors"));
             if (info.Interlaced) notes.Add("interlaced");
             info.Canonical = notes.Count == 0; info.NotCanonical = notes.Count == 0 ? null : string.Join(", ", notes);
             if (info.Canonical && verifyPixels) PixelData(idat.ToArray(), info.Width, info.Height, info.ColorType == 6 ? 4 : 3);
@@ -167,9 +167,9 @@ namespace CcsBackup.Compose
         /// row starting with a filter type 0-4, and whose Adler-32 matches. The size is known before inflating (bounded by Dims).</summary>
         static void PixelData(byte[] z, int w, int h, int ch)
         {
-            if (z.Length < 6) throw Bad("image.damaged", "has no pixel data");
+            if (z.Length < 6) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_no_pixel_data"));
             int cmf = z[0], flg = z[1];
-            if ((cmf & 0x0F) != 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 != 0 || (flg & 0x20) != 0) throw Bad("image.damaged", "has damaged pixel data");
+            if ((cmf & 0x0F) != 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 != 0 || (flg & 0x20) != 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_damaged_pixel_data"));
             long row = 1 + (long)w * ch, expect = row * h, n = 0; uint a = 1, s2 = 0;
             var buf = new byte[1 << 16];
             try
@@ -181,15 +181,15 @@ namespace CcsBackup.Compose
                         if (got <= 0) break;
                         for (int k = 0; k < got; k++)
                         {
-                            if (n % row == 0 && buf[k] > 4) throw Bad("image.damaged", "has a damaged pixel row");
-                            if (++n > expect) throw Bad("image.damaged", "holds more pixel data than its size");
+                            if (n % row == 0 && buf[k] > 4) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_pixel_row"));
+                            if (++n > expect) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_holds_more_pixel_data_than"));
                             a = (a + buf[k]) % 65521; s2 = (s2 + a) % 65521;
                         }
                     }
             }
-            catch (InvalidDataException) { throw Bad("image.damaged", "has pixel data that cannot be decompressed"); }
-            if (n != expect) throw Bad("image.damaged", "holds less pixel data than its size");
-            if ((s2 << 16 | a) != BE32(z, z.Length - 4)) throw Bad("image.damaged", "has pixel data that fails its checksum");
+            catch (InvalidDataException) { throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_pixel_data_that_cannot")); }
+            if (n != expect) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_holds_less_pixel_data_than"));
+            if ((s2 << 16 | a) != BE32(z, z.Length - 4)) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_pixel_data_that_fails"));
         }
 
         static ImageInfo Jpeg(byte[] b, int maxSide, long maxPixels)
@@ -198,42 +198,42 @@ namespace CcsBackup.Compose
             int p = 2, sofMarker = -1, scans = 0, jfif = 0, lastNs = 0; bool eoi = false;
             while (!eoi)
             {
-                if (p >= b.Length) throw Bad("image.damaged", "ends without its end marker");
-                if (b[p] != 0xFF) throw Bad("image.damaged", "has bytes outside its segments");
+                if (p >= b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_ends_without_its_end_marker"));
+                if (b[p] != 0xFF) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_bytes_outside_its_segments"));
                 while (p < b.Length && b[p] == 0xFF) p++;
-                if (p >= b.Length) throw Bad("image.damaged", "ends without its end marker");
+                if (p >= b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_ends_without_its_end_marker"));
                 int m = b[p++];
                 if (m == 0xD9) { eoi = true; break; }
-                if (m == 0x00 || m == 0x01 || m == 0xD8 || m >= 0xD0 && m <= 0xD7) throw Bad("image.damaged", "has a marker in the wrong place");
-                if (p + 2 > b.Length) throw Bad("image.damaged", "ends inside a segment");
-                int L = BE16(b, p); if (L < 2 || p + L > b.Length) throw Bad("image.damaged", "has a segment longer than the file");
+                if (m == 0x00 || m == 0x01 || m == 0xD8 || m >= 0xD0 && m <= 0xD7) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_marker_in_the"));
+                if (p + 2 > b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_ends_inside_a_segment"));
+                int L = BE16(b, p); if (L < 2 || p + L > b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_segment_longer_than"));
                 int d = p + 2, dl = L - 2;
-                if (m == 0xE0) { if (dl >= 5 && AtText(b, d, "JFIF\0")) { if (++jfif > 1) notes.Add("two JFIF headers"); } else notes.Add("metadata APP0"); }
-                else if (m >= 0xE1 && m <= 0xEF) notes.Add("metadata APP" + (m - 0xE0) + (m == 0xE1 ? " (EXIF or XMP)" : m == 0xE2 ? " (color profile)" : ""));
+                if (m == 0xE0) { if (dl >= 5 && AtText(b, d, "JFIF\0")) { if (++jfif > 1) notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.two_jfif_headers")); } else notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.metadata_app0")); }
+                else if (m >= 0xE1 && m <= 0xEF) notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.metadata_app", "form", (m == 0xE1 ? "yes" : "no" + "_" + (m == 0xE2 ? "yes" : "no")), "x_e0", (m - 0xE0).ToString()));
                 else if (m == 0xFE) notes.Add("comment");
                 else if (m == 0xDB || m == 0xC4 || m == 0xDD) { }
                 else if (m == 0xC0 || m == 0xC1 || m == 0xC2)
                 {
-                    if (sofMarker >= 0) throw Bad("image.damaged", "describes two pictures");
+                    if (sofMarker >= 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_describes_two_pictures"));
                     sofMarker = m;
-                    if (dl < 6) throw Bad("image.damaged", "has a damaged frame header");
+                    if (dl < 6) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_frame_header"));
                     int prec = b[d]; info.Height = BE16(b, d + 1); info.Width = BE16(b, d + 3); info.Components = b[d + 5];
-                    if (dl != 6 + 3 * info.Components) throw Bad("image.damaged", "has a damaged frame header");
-                    if (prec != 8) throw Bad("image.unsupported", "uses " + prec + "-bit samples; only 8-bit JPEG is accepted");
-                    if (info.Components != 1 && info.Components != 3) throw Bad("image.unsupported", "has " + info.Components + " color components (CMYK and other kinds are not accepted)");
-                    if (info.Height == 0) throw Bad("image.unsupported", "declares its height later (not supported)");
-                    for (int c = 0; c < info.Components; c++) { int hv = b[d + 6 + 3 * c + 1]; if ((hv >> 4) < 1 || (hv >> 4) > 4 || (hv & 15) < 1 || (hv & 15) > 4) throw Bad("image.damaged", "has damaged sampling factors"); }
+                    if (dl != 6 + 3 * info.Components) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_frame_header"));
+                    if (prec != 8) throw new ComposeException("image.unsupported", global::CcsBackup.L10n.Msg.T("workbench.images.picture_uses_bit_samples_only_8", "prec", prec.ToString()));
+                    if (info.Components != 1 && info.Components != 3) throw new ComposeException("image.unsupported", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_color_components_cmyk_and", "components", info.Components.ToString()));
+                    if (info.Height == 0) throw new ComposeException("image.unsupported", global::CcsBackup.L10n.Msg.T("workbench.images.picture_declares_its_height_later_not"));
+                    for (int c = 0; c < info.Components; c++) { int hv = b[d + 6 + 3 * c + 1]; if ((hv >> 4) < 1 || (hv >> 4) > 4 || (hv & 15) < 1 || (hv & 15) > 4) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_damaged_sampling_factors")); }
                     Dims(info.Width, info.Height, maxSide, maxPixels);
-                    info.Progressive = m == 0xC2; if (m != 0xC0) notes.Add(m == 0xC2 ? "progressive" : "extended sequential");
+                    info.Progressive = m == 0xC2; if (m != 0xC0) notes.Add(m == 0xC2 ? "progressive" : global::CcsBackup.L10n.Msg.T("workbench.images.extended_sequential"));
                 }
                 else if (m == 0xDA)
                 {
-                    if (sofMarker < 0) throw Bad("image.damaged", "has picture data before its frame header");
-                    if (dl < 1 || dl != 4 + 2 * b[d]) throw Bad("image.damaged", "has a damaged scan header");
+                    if (sofMarker < 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_picture_data_before_its"));
+                    if (dl < 1 || dl != 4 + 2 * b[d]) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_a_damaged_scan_header"));
                     lastNs = b[d]; scans++; p += L;
                     while (true)   // the entropy-coded data: up to the next marker that is not a stuffed byte or a restart marker
                     {
-                        if (p + 1 >= b.Length) throw Bad("image.damaged", "ends inside its picture data");
+                        if (p + 1 >= b.Length) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_ends_inside_its_picture_data"));
                         if (b[p] != 0xFF) { p++; continue; }
                         int n2 = b[p + 1];
                         if (n2 == 0x00 || n2 >= 0xD0 && n2 <= 0xD7) { p += 2; continue; }
@@ -243,14 +243,14 @@ namespace CcsBackup.Compose
                     continue;
                 }
                 else if (m >= 0xC3 && m <= 0xCF || m == 0xDC || m == 0xDE || m == 0xDF || m >= 0xF0 && m <= 0xFD)
-                    throw Bad("image.unsupported", "uses a JPEG kind this program does not support (lossless, hierarchical or arithmetic coding)");
-                else throw Bad("image.damaged", "has an unknown segment");
+                    throw new ComposeException("image.unsupported", global::CcsBackup.L10n.Msg.T("workbench.images.picture_uses_a_jpeg_kind_this"));
+                else throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_an_unknown_segment"));
                 p += L;
             }
-            if (p != b.Length) throw Bad("image.trailing", "has data after its end (" + Units.Size(b.Length - p) + ")");
-            if (sofMarker < 0 || scans == 0) throw Bad("image.damaged", "is incomplete");
-            if (scans > 1 && sofMarker == 0xC0) notes.Add("more than one scan");
-            if (sofMarker == 0xC0 && lastNs != info.Components) notes.Add("separate scans per color");
+            if (p != b.Length) throw new ComposeException("image.trailing", global::CcsBackup.L10n.Msg.T("workbench.images.picture_has_data_after_its_end", "size", Units.Size(b.Length - p)));
+            if (sofMarker < 0 || scans == 0) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_incomplete"));
+            if (scans > 1 && sofMarker == 0xC0) notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.more_than_one_scan"));
+            if (sofMarker == 0xC0 && lastNs != info.Components) notes.Add(global::CcsBackup.L10n.Msg.T("workbench.images.separate_scans_per_color"));
             info.Canonical = notes.Count == 0; info.NotCanonical = notes.Count == 0 ? null : string.Join(", ", notes);
             return info;
         }
@@ -323,7 +323,7 @@ namespace CcsBackup.Compose
 
     public static class ImageNormalizer
     {
-        static ComposeException Bad(string code, string why) => new ComposeException(code, "The picture " + why + ".");
+        static ComposeException Bad(string code, string why) => new ComposeException(code, global::CcsBackup.L10n.Msg.T("workbench.images.picture", "why", why));
 
         /// <summary>a person's own PNG or JPEG as the slot's canonical picture (see the file header). fit, for a slot of an exact size:
         /// "cover" fills it (centered crop) or "contain" shows all of it (centered, on black or, where see-through is allowed, on nothing).
@@ -331,19 +331,19 @@ namespace CcsBackup.Compose
         /// still over the slot's byte limit after conversion.</summary>
         public static byte[] Normalize(byte[] input, ImageSlotRule rule, string fit = "cover")
         {
-            if (input == null || input.Length > ImageRules.ImportMaxBytes) throw Bad("image.size", "is larger than " + Units.Size(ImageRules.ImportMaxBytes));
+            if (input == null || input.Length > ImageRules.ImportMaxBytes) throw new ComposeException("image.size", global::CcsBackup.L10n.Msg.T("workbench.images.picture_is_larger_than", "size", Units.Size(ImageRules.ImportMaxBytes)));
             var info = ImageRules.Inspect(input, ImageRules.ImportMaxSide, ImageRules.ImportMaxPixels, false);
             Bitmap src;
             try { src = new Bitmap(new MemoryStream(input), false); }
-            catch (Exception ex) when (ex is ArgumentException || ex is ExternalException || ex is OutOfMemoryException) { throw Bad("image.damaged", "could not be decoded"); }
+            catch (Exception ex) when (ex is ArgumentException || ex is ExternalException || ex is OutOfMemoryException) { throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_could_not_be_decoded")); }
             try { return Convert(src, info, rule, fit); }
-            catch (Exception ex) when (ex is ExternalException || ex is OutOfMemoryException) { throw Bad("image.damaged", "could not be decoded"); }   // how Windows' decoder reports damaged data
+            catch (Exception ex) when (ex is ExternalException || ex is OutOfMemoryException) { throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_could_not_be_decoded")); }   // how Windows' decoder reports damaged data
             finally { src.Dispose(); }
         }
 
         static byte[] Convert(Bitmap src, ImageInfo info, ImageSlotRule rule, string fit)
         {
-            if (src.Width != info.Width || src.Height != info.Height) throw Bad("image.damaged", "decodes to a different size than its header says");
+            if (src.Width != info.Width || src.Height != info.Height) throw new ComposeException("image.damaged", global::CcsBackup.L10n.Msg.T("workbench.images.picture_decodes_to_a_different_size"));
             Orient(src);
             int sw = src.Width, sh = src.Height, W, H; RectangleF from; Rectangle to;
             if (rule.Exact)
@@ -393,9 +393,9 @@ namespace CcsBackup.Compose
                 foreach (var q in new[] { 90, 85, 80, 75, 70, 65, 60, 50 }) { outBytes = Jpeg(W, H, px, q); if (outBytes.Length <= rule.MaxBytes) break; }
             }
             var oi = ImageRules.Inspect(outBytes, Math.Max(rule.MaxW, rule.MaxH), (long)rule.MaxW * rule.MaxH, true);
-            if (!oi.Canonical) throw Bad("image.internal", "could not be written in the console profile (" + oi.NotCanonical + ")");
+            if (!oi.Canonical) throw new ComposeException("image.internal", global::CcsBackup.L10n.Msg.T("workbench.images.picture_could_not_be_written_in", "not_canonical", oi.NotCanonical));
             var (code, why) = rule.Check(oi, outBytes.Length);
-            if (code != null) throw Bad(code == "design.slot-bytes" ? "image.size" : code, "does not fit this place after conversion: it " + why);
+            if (code != null) throw new ComposeException(code == "design.slot-bytes" ? "image.size" : code, why.In("converted"));
             return outBytes;
         }
 

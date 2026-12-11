@@ -24,7 +24,7 @@ namespace CcsBackup.Archive
         public const string OriginalKernelName = "recovery/original-kernel.img";
         public const string DescriptorName = "repair/descriptor.json", ChunkMapName = "repair/chunk-map.json";
         public const string Extension = ".zip", Partial = ".zip.partial";
-        public const string ScopeText = "Backs up your console's built-in storage. Games and saves on USB or SD storage are not included.";
+        public static string ScopeText => global::CcsBackup.L10n.Msg.T("workbench.backup_format.backs_up_your_console_s_built");
 
         static readonly Regex AllowedRe = new Regex(@"^(README\.txt|ccs-console-backup\.json|restore/(boot2-active|boot2-slot68|nand[a-f])\.img|recovery/original-kernel\.img|reference/(boot0\.bin|boot1\.bin|nand-logical-head\.bin|nand-physical\.bin|partition-table\.txt)|inventory/data-files\.json|CCS/Console-HOME\.ccs|repair/(descriptor|chunk-map)\.json)$", RegexOptions.CultureInvariant);
         public static bool Allowed(string name) => name != null && AllowedRe.IsMatch(name);
@@ -70,38 +70,32 @@ namespace CcsBackup.Archive
         public static string Readme(Dictionary<string, object> m, bool repairMap = false)
         {
             var c = m.O("console"); var st = m.O("state");
+            string Item(string folder, string text) => "  " + folder.PadRight(13) + text;   // the list's folder column, as aligned before
             var lines = new List<string>
             {
-                "Classic Cart Studio console backup" + (m.B("simulated") ? " (SIMULATED: made from a simulated console on a PC, not from hardware)" : ""),
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_title", "simulated", m.B("simulated") ? "yes" : "no"),
                 "",
                 ScopeText,
                 "",
-                "Made:      " + m.S("completed_utc") + " (UTC)",
-                "Console:   " + (c.S("model") ?? "NES Classic Edition") + ", console " + c.S("tag") + ", region " + c.S("region") + ", system " + c.S("oem_version"),
-                "State:     " + st.S("text"),
-                "Made with: " + m.O("tool").S("name") + " " + m.O("tool").S("version"),
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_made", "completed_utc", m.S("completed_utc")),
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_console", "model", c.S("model") ?? "NES Classic Edition", "tag", c.S("tag"), "region", c.S("region"), "oem_version", c.S("oem_version")),
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_state", "text", st.S("text")),
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_made_with", "name", m.O("tool").S("name"), "version", m.O("tool").S("version")),
                 "",
-                "What this file is",
-                "  A complete copy of the console's built-in storage at the time above, made by reading it from a Classic Cart Studio",
-                "  program running in the console's memory (nothing was written to the console). Open it with CCS Console Workbench (on",
-                "  its own, or in Classic Cart Studio for Windows) to check it, browse it or restore it to THIS console. Restoring is only",
-                "  offered for the same console, and only when its storage is still laid out the same way.",
-                "",
-                "What is inside",
-                "  restore/     the startup software and each part of the built-in storage, exactly as read: what a restore puts back",
-                "  recovery/    the console's original Nintendo kernel, on its own" + (st.B("original_kernel") ? "" : " (NOT found on this console: see the manifest)"),
-                "  reference/   the raw NAND image, the bootloaders and the storage table: kept as evidence, never written to a console",
-                "  inventory/   the list of files on the data storage (games, saves, settings, other programs), read on the PC",
-                "  CCS/         Console-HOME.ccs, the console's Classic Cart Studio HOME as an ordinary .ccs package, when there is one",
+                global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_what_this_file_is"),
             };
-            if (repairMap) lines.Add("  repair/      a second list of everything here, with checksums of every piece, so a damaged copy can be repaired");
-            lines.AddRange(new[]
-            {
-                "  " + ManifestName + "   every file above with its size and checksums",
-                "",
-                "Unpacking this file with a ZIP program is fine for looking at it; it does not restore a console. Keep it private: it",
-                "contains your console's identity and everything on it.",
-            });
+            lines.AddRange(global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_what_this_file_is_text").Split('\n').Select(l => "  " + l));
+            lines.Add("");
+            lines.Add(global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_what_is_inside"));
+            lines.Add(Item("restore/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_restore")));
+            lines.Add(Item("recovery/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_recovery", "original_kernel", st.B("original_kernel") ? "yes" : "no")));
+            lines.Add(Item("reference/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_reference")));
+            lines.Add(Item("inventory/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_inventory")));
+            lines.Add(Item("CCS/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_ccs")));
+            if (repairMap) lines.Add(Item("repair/", global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_repair")));
+            lines.Add("  " + ManifestName + "   " + global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_inside_manifest"));
+            lines.Add("");
+            lines.AddRange(global::CcsBackup.L10n.Msg.T("workbench.backup_format.readme_unpacking").Split('\n'));
             return string.Join("\r\n", lines) + "\r\n";
         }
     }

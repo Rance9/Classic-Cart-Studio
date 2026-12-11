@@ -180,10 +180,10 @@ namespace CcsBackup.Driver
             var r = new RestartState();
             using (var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
             {
-                using (var k = b.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending", false)) if (k != null) r.Reasons.Add("Windows component servicing");
-                using (var k = b.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", false)) if (k != null) r.Reasons.Add("Windows Update");
+                using (var k = b.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending", false)) if (k != null) r.Reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.windows_driver_store.windows_component_servicing"));
+                using (var k = b.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", false)) if (k != null) r.Reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.windows_driver_store.windows_update"));
                 using (var k = b.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager", false))
-                    if (k?.GetValue("PendingFileRenameOperations") is string[] ops && ops.Any(o => !string.IsNullOrEmpty(o))) r.Reasons.Add("files waiting to be replaced");
+                    if (k?.GetValue("PendingFileRenameOperations") is string[] ops && ops.Any(o => !string.IsNullOrEmpty(o))) r.Reasons.Add(global::CcsBackup.L10n.Msg.T("workbench.windows_driver_store.files_waiting_to_be_replaced"));
             }
             r.SystemPending = r.Reasons.Count > 0;
             r.BootUtc = (DateTime.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64())).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");   // a restart gives a later one
@@ -195,7 +195,7 @@ namespace CcsBackup.Driver
         {
             using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {
-                if (s.Length > max) throw new FormatException(Path.GetFileName(f) + " is larger than " + max + " bytes");
+                if (s.Length > max) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.windows_driver_store.is_larger_than_bytes", "file", Path.GetFileName(f), "max", max.ToString()));
                 var b = new byte[s.Length]; int got = 0; while (got < b.Length) { int n = s.Read(b, got, b.Length - got); if (n <= 0) break; got += n; }
                 return b;
             }

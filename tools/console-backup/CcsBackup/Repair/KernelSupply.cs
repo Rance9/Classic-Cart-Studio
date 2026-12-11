@@ -46,8 +46,8 @@ namespace CcsBackup.Repair
         public static readonly string[] Members = { "restore/boot2-active.img", "restore/boot2-slot68.img", BackupFormat.OriginalKernelName };
 
         public static string NameOf(string member) =>
-            member == "restore/boot2-active.img" ? "The startup software in use" : member == "restore/boot2-slot68.img" ? "The spare startup slot (hakchi's)"
-            : member == BackupFormat.OriginalKernelName ? "The original Nintendo startup software" : member;
+            member == "restore/boot2-active.img" ? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.startup_software_in_use") : member == "restore/boot2-slot68.img" ? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.spare_startup_slot_hakchi_s")
+            : member == BackupFormat.OriginalKernelName ? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.original_nintendo_startup_software") : member;
 
         static string N(long x) => x.ToString("N0", CultureInfo.InvariantCulture);
 
@@ -59,12 +59,12 @@ namespace CcsBackup.Repair
             try
             {
                 var paths = new List<string> { backup }; if (copies != null) paths.AddRange(copies);
-                foreach (var p in paths) { if (!File.Exists(p)) { sv.Problem = "The file " + p + " was not found."; return sv; } files.Add(BackupFile.Open(p, Path.GetFileName(p))); }
+                foreach (var p in paths) { if (!File.Exists(p)) { sv.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_was_not_found", "file", p); return sv; } files.Add(BackupFile.Open(p, Path.GetFileName(p))); }
                 var map = TrustedMap.Build(files, out var problem);
-                if (map == null) { sv.Problem = "No trustworthy record of this backup's parts survives, so a supplied file could not be checked against anything (" + problem + ")."; return sv; }
+                if (map == null) { sv.Problem = global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.no_trustworthy_record_of_this_backup", "problem", problem); return sv; }
                 sv.BackupId = map.BackupId; sv.ConsoleTag = map.Tag;
                 long total = files.Sum(f => f.Length), seen = 0;
-                foreach (var f in files) f.Examine(map, opt.Cancelled, n => { seen += n; opt.Say("examine", "Checking the backup...", seen, total); });
+                foreach (var f in files) f.Examine(map, opt.Cancelled, n => { seen += n; opt.Say("examine", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup"), seen, total); });
                 foreach (var m in Members)
                 {
                     var r = map.Find(m); if (r == null || r.Sha256 == null) continue;   // this backup has no such part (a stock console has no spare slot)
@@ -72,10 +72,10 @@ namespace CcsBackup.Repair
                     sv.Parts.Add(new SupplyPart { Member = m, Name = NameOf(m), Sha256 = r.Sha256, Md5 = r.Md5, Size = r.Size, RecordedBy = r.RecordedBy,
                         State = checks.Any(c => c.Verified) ? "intact" : checks.Any(c => c.At != null) ? "damaged" : "missing" });
                 }
-                if (sv.Parts.Count == 0) sv.Problem = "This backup's records list no startup software part.";
+                if (sv.Parts.Count == 0) sv.Problem = global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.this_backup_s_records_list_no");
             }
-            catch (OperationCanceledException) { sv.Problem = "Canceled before the check finished; nothing was written."; }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { sv.Problem = "A file could not be read: " + ex.Message; }
+            catch (OperationCanceledException) { sv.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.canceled_before_the_check_finished_nothing"); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { sv.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.file_could_not_be_read", "error", ex.Message); }
             finally { foreach (var f in files) f.Dispose(); }
             return sv;
         }
@@ -96,35 +96,35 @@ namespace CcsBackup.Repair
             foreach (var (member, file) in supplied)
             {
                 var name = Path.GetFileName(file);
-                if (!Members.Contains(member)) return "A file can be supplied only for a startup software part (" + string.Join(", ", Members) + "), not for " + (member ?? "an unnamed part") + ".";
+                if (!Members.Contains(member)) return global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.file_can_be_supplied_only_for", "list", string.Join(", ", Members), "member", member ?? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.unnamed_part"));
                 var r = map.Find(member);
-                if (r == null || r.Sha256 == null || r.Md5 == null || r.Size < 0) return "This backup's records do not list " + member + " with its size and checksums, so there is nothing to check " + name + " against.";
-                if (files.Any(f => f.Check(member)?.Verified == true)) return NameOf(member) + " (" + member + ") is intact in this backup; nothing needs to be supplied for it.";
-                var sf = BackupFile.Supplied(file, "the file you supplied (" + name + ")", r, opt.Cancelled);
+                if (r == null || r.Sha256 == null || r.Md5 == null || r.Size < 0) return global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.this_backup_s_records_do_not", "member", member, "name", name);
+                if (files.Any(f => f.Check(member)?.Verified == true)) return global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.is_intact_in_this_backup_nothing", "name_of", NameOf(member), "member", member);
+                var sf = BackupFile.Supplied(file, global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.file_you_supplied", "name", name), r, opt.Cancelled);
                 supplies.Add(sf);
                 var c = sf.Check(member);
                 if (!c.Verified)
                 {
-                    var why = sf.Length != r.Size ? name + " is " + N(sf.Length) + " bytes; this backup recorded " + N(r.Size) + " bytes for " + member + "."
-                        : c.Sha256 == null ? name + " could not be read in full (" + c.Note + ")."
-                        : name + " has the SHA-256 " + c.Sha256 + "; this backup recorded " + r.Sha256 + " for " + member + ".";
+                    var why = sf.Length != r.Size ? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.is_bytes_this_backup_recorded_bytes", "name", name, "bytes", N(sf.Length), "recorded", N(r.Size), "member", member)
+                        : c.Sha256 == null ? global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.could_not_be_read_in_full", "name", name, "note", c.Note)
+                        : global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.has_the_sha_256_this_backup", "name", name, "sha256", c.Sha256, "sha256_2", r.Sha256, "member", member);
                     // another of this backup's startup software parts? (a file of that part's recorded size is read once more against its record)
                     var other = Members.Where(m => m != member).Select(map.Find).Where(o => o?.Sha256 != null && o.Size == sf.Length).FirstOrDefault(o =>
                     {
                         if (c.Sha256 != null) return o.Sha256 == c.Sha256 && o.Md5 == c.Md5;
                         using (var t = BackupFile.Supplied(file, sf.Label, o, opt.Cancelled)) return t.Check(o.Path).Verified;
                     });
-                    if (other != null) why += " It is this backup's " + other.Path + " (" + NameOf(other.Path).ToLowerInvariant() + ") instead, so it was not used for " + member + ".";
-                    else why += " It is not the file this backup recorded, so it was not used.";
+                    if (other != null) why += " " + global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.it_is_this_backup_s_instead", "path", other.Path, "name_of", NameOf(other.Path).ToLowerInvariant(), "member", member);
+                    else why += " " + global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.it_is_not_the_file_this");
                     rep.Skip(sf.Label, why);
                     return why;
                 }
-                rep.Others.Add(new JObj { { "role", "supplied file" }, { "label", sf.Label }, { "file", name }, { "folder", Path.GetDirectoryName(sf.Path) }, { "bytes", sf.Length },
+                rep.Others.Add(new JObj { { "role", global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.supplied_file") }, { "label", sf.Label }, { "file", name }, { "folder", Path.GetDirectoryName(sf.Path) }, { "bytes", sf.Length },
                     { "modified_utc", sf.ModifiedUtc.ToString("o", CultureInfo.InvariantCulture) }, { "sha256_as_read", c.Sha256 }, { "for_part", member },
-                    { "condition", "chosen for " + member + "; its size, SHA-256 and MD5" + (r.Map?.Chunks != null ? " and every piece checksum" : "") + " equal this backup's record of that part (" + r.RecordedBy + ")" } });
-                rep.Methods.Add("The file you supplied for " + member + " (" + name + ") was accepted only because its size (" + N(r.Size) + " bytes), SHA-256 and MD5 equal this backup's own record of that part (from " + r.RecordedBy + "). It was only read; where it came from was not asked and does not matter, because only its bytes were checked.");
+                    { "condition", global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.chosen_for_its_size_sha_256", "chunks", (r.Map?.Chunks != null ? "yes" : "no"), "member", member, "recorded_by", r.RecordedBy) } });
+                rep.Methods.Add(global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.file_you_supplied_for_was_accepted", "member", member, "name", name, "bytes", N(r.Size), "recorded_by", r.RecordedBy));
             }
-            rep.Unknowns.Add("Where the supplied file came from: Classic Cart Studio checked only that its bytes are exactly the ones this backup recorded.");
+            rep.Unknowns.Add(global::CcsBackup.L10n.Msg.T("workbench.kernel_supply.where_the_supplied_file_came_from"));
             return null;
         }
     }

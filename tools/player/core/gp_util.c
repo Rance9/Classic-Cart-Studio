@@ -6,6 +6,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "gp.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -167,7 +168,7 @@ static void r_settle(int seq, const char *fail) {
             else if (J->had) rset(J->key, J->prev, J->prevn); else rdel(J->key); }
         free(J->prev); RJ[i] = RJ[--nrj]; RS.pending = nrj; return; } }
 static void r_gone(void) {   /* the app's side ended: every unanswered write failed, each file put back */
-    while (nrj) r_settle(RJ[0].seq, "Classic Cart Studio's saved games could not be reached, so this save was not stored."); }
+    while (nrj) r_settle(RJ[0].seq, ccs_l10n("player.gp_util.saves_unreachable_store")); }
 static void r_line(const char *s, size_t n) {
     char err[80]; jval *j = json_parse(s, n, err, sizeof err); if (!j || j->t != J_OBJ) { json_free(j); return; }
     const jval *k = json_get(j, "saves"), *q = json_get(j, "seq"), *p = json_get(j, "p"), *b = json_get(j, "b64"), *w = json_get(j, "why");
@@ -175,13 +176,13 @@ static void r_line(const char *s, size_t n) {
     if (!strcmp(kind, "file") && seq == RS.prep_seq && p && p->t == J_STR && b && b->t == J_STR) { char key[220]; size_t len = 0; uint8_t *d = b64_dec(b->s, &len);
         if (d && rkey(p->s, key, sizeof key)) rset(key, d, len); free(d); }
     else if ((!strcmp(kind, "ready") || !strcmp(kind, "ask") || !strcmp(kind, "refused")) && seq == RS.prep_seq) { RS.prep = !strcmp(kind, "ready") ? 1 : !strcmp(kind, "ask") ? 2 : 3; snprintf(RS.prep_why, sizeof RS.prep_why, "%s", why); }
-    else if (!strcmp(kind, "done") || !strcmp(kind, "failed")) r_settle(seq, !strcmp(kind, "failed") ? (why[0] ? why : "This save could not be stored.") : NULL);
+    else if (!strcmp(kind, "done") || !strcmp(kind, "failed")) r_settle(seq, !strcmp(kind, "failed") ? (why[0] ? why : ccs_l10n("player.gp_util.save_not_stored")) : NULL);
     json_free(j); }
 void gp_remote_poll(void) { if (!RS.on) return; r_read(); size_t st = 0;
     for (size_t i = 0; i < RS.inl; i++) if (RS.in[i] == '\n') { r_line(RS.in + st, i - st); st = i + 1; }
     if (st) { memmove(RS.in, RS.in + st, RS.inl - st); RS.inl -= st; }
     if (RS.gone && nrj) r_gone();
-    if (RS.gone && RS.prep_seq && !RS.prep) { RS.prep = 3; snprintf(RS.prep_why, sizeof RS.prep_why, "Classic Cart Studio's saved games could not be reached, so this game did not start."); } }
+    if (RS.gone && RS.prep_seq && !RS.prep) { RS.prep = 3; ccs_l10n_copy(RS.prep_why, sizeof RS.prep_why, ccs_l10n("player.native_shared.saves_unreachable_start")); } }
 int gp_remote_on(const char *prefix) {
 #ifdef _WIN32
     r_in = GetStdHandle(STD_INPUT_HANDLE); r_out = GetStdHandle(STD_OUTPUT_HANDLE); if (!r_in || r_in == INVALID_HANDLE_VALUE || !r_out || r_out == INVALID_HANDLE_VALUE) return -1;
@@ -434,7 +435,8 @@ int gp_local_time(const char *iso, char *out, size_t n) {
 #if defined(CCS_WEB)
     if (!getenv("CCS_PLAYER_UTC")) return js_local_time(iso, out, (int)n);
 #endif
-    g.tm_year -= 1900; g.tm_mon -= 1; static const char *MON[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    g.tm_year -= 1900; g.tm_mon -= 1; static const char *MON[12] = { "player.gp_util.month_jan", "player.gp_util.month_feb", "player.gp_util.month_mar", "player.gp_util.month_apr", "player.gp_util.month_may", "player.gp_util.month_jun",
+                                                               "player.gp_util.month_jul", "player.gp_util.month_aug", "player.gp_util.month_sep", "player.gp_util.month_oct", "player.gp_util.month_nov", "player.gp_util.month_dec" };
 #ifdef _WIN32
     time_t t = _mkgmtime(&g);
 #else
@@ -458,7 +460,9 @@ int gp_local_time(const char *iso, char *out, size_t n) {
     }
     int h12 = l.tm_hour % 12 ? l.tm_hour % 12 : 12; char z[24];
     if (off % 60) snprintf(z, sizeof z, "UTC%c%ld:%02ld", off < 0 ? '-' : '+', (off < 0 ? -off : off) / 60, (off < 0 ? -off : off) % 60); else snprintf(z, sizeof z, "UTC%c%ld", off < 0 ? '-' : '+', (off < 0 ? -off : off) / 60);
-    snprintf(out, n, "%s %d, %d, %d:%02d:%02d %s %s", MON[l.tm_mon], l.tm_mday, l.tm_year + 1900, h12, l.tm_min, l.tm_sec, l.tm_hour < 12 ? "AM" : "PM", z); return 0; }
+    char d[12], y[12], hh[12], mm[12], ss[12]; snprintf(d, sizeof d, "%d", l.tm_mday); snprintf(y, sizeof y, "%d", l.tm_year + 1900); snprintf(hh, sizeof hh, "%d", h12); snprintf(mm, sizeof mm, "%02d", l.tm_min); snprintf(ss, sizeof ss, "%02d", l.tm_sec);
+    const char *nm[7] = { "month", "day", "year", "hour", "minute", "second", "zone" }, *vl[7] = { ccs_l10n(MON[l.tm_mon]), d, y, hh, mm, ss, z };
+    ccs_l10n_fill(out, n, ccs_l10n(l.tm_hour < 12 ? "player.gp_util.time_am" : "player.gp_util.time_pm"), nm, vl, 7); return 0; }
 void gp_now_iso(char out[32]) {
 #if defined(GP_OLD_KERNEL)
     long t32[2] = { 0, 0 }; gp_clock32(CLOCK_REALTIME, t32); time_t t = (time_t)(unsigned long)t32[0]; struct tm g;
@@ -507,16 +511,16 @@ static int hexval(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && 
 int gp_rom_load(const char *path, const char *header_hex, const char *want, gp_rom *out, char *why, size_t whylen) {
     memset(out, 0, sizeof *out); uint8_t *b; size_t n;
     int r = gp_read_file(path, &b, &n, 16u << 20);
-    if (r) { snprintf(why, whylen, r == -2 ? "The game file is larger than any NES game." : "The game file could not be read."); return -1; }
+    if (r) { ccs_l10n_copy(why, whylen, ccs_l10n(r == -2 ? "player.gp_util.rom_too_large" : "player.gp_util.rom_unreadable")); return -1; }
     int headered = n >= 16 && b[0] == 'N' && b[1] == 'E' && b[2] == 'S' && b[3] == 0x1A;
     size_t skip = headered ? 16 + ((b[6] & 0x04) ? 512 : 0) : 0;
-    if (skip > n) { free(b); snprintf(why, whylen, "The game file is damaged (it ends inside its header)."); return -1; }
+    if (skip > n) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_truncated")); return -1; }
     gp_sha256(b + skip, n - skip, out->content_sha256);
-    if (want && *want && strcmp(want, out->content_sha256)) { free(b); snprintf(why, whylen, "The game file is not this version of the game any more (its content changed). Locate the right file in the Studio."); return -1; }
+    if (want && *want && strcmp(want, out->content_sha256)) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_changed")); return -1; }
     if (headered) { out->data = b; out->len = n; return 0; }
-    if (!header_hex || strlen(header_hex) != 32) { free(b); snprintf(why, whylen, "This game file has no header and the Game Library has no header information for it, so it cannot be played (nothing is guessed)."); return -1; }
-    uint8_t *o = malloc(n + 16); if (!o) { free(b); snprintf(why, whylen, "Out of memory."); return -1; }
-    for (int i = 0; i < 16; i++) { int hi = hexval(header_hex[2 * i]), lo = hexval(header_hex[2 * i + 1]); if (hi < 0 || lo < 0) { free(b); free(o); snprintf(why, whylen, "The header information for this game is not valid."); return -1; } o[i] = (uint8_t)(hi << 4 | lo); }
-    if (!(o[0] == 'N' && o[1] == 'E' && o[2] == 'S' && o[3] == 0x1A)) { free(b); free(o); snprintf(why, whylen, "The header information for this game is not an iNES header."); return -1; }
+    if (!header_hex || strlen(header_hex) != 32) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_no_header")); return -1; }
+    uint8_t *o = malloc(n + 16); if (!o) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.native_shared.out_of_memory")); return -1; }
+    for (int i = 0; i < 16; i++) { int hi = hexval(header_hex[2 * i]), lo = hexval(header_hex[2 * i + 1]); if (hi < 0 || lo < 0) { free(b); free(o); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.header_invalid")); return -1; } o[i] = (uint8_t)(hi << 4 | lo); }
+    if (!(o[0] == 'N' && o[1] == 'E' && o[2] == 'S' && o[3] == 0x1A)) { free(b); free(o); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.header_not_ines")); return -1; }
     memcpy(o + 16, b, n); free(b); out->data = o; out->len = n + 16; return 0; }
 void gp_rom_free(gp_rom *r) { free(r->data); memset(r, 0, sizeof *r); }

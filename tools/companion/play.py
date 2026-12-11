@@ -26,6 +26,7 @@ from __future__ import annotations
 import json, os, re, shutil, stat, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from common import FROZEN, APP_ROOT, WORK, data_path   # noqa: E402
 
 PROBLEM: str | None = None
@@ -38,7 +39,7 @@ def player_binary() -> str | None:
         import bundle_integrity as bi
         try: return next(p for p in bi.require("player") if p.lower().endswith("ccs-player.exe"))
         except bi.ComponentError as e: PROBLEM = str(e); return None
-        except StopIteration: PROBLEM = "the game player is missing from this installation"; return None
+        except StopIteration: PROBLEM = T("studio.play.game_player_missing_from_installation"); return None
     p = os.path.join(WORK, "m23", "build", "ccs-player.exe")
     return p if os.path.isfile(p) else None
 def fonts_dir() -> str:
@@ -61,10 +62,10 @@ def _header_for(vid: str, content_sha256: str) -> str:
             if not h: r = LL.resolve(vid) or {}; h = r.get("header_hex") or ""
     except Exception: h = ""
     return h if isinstance(h, str) and re.fullmatch(r"(?i)4e45531a[0-9a-f]{24}", h or "") else ""
-REASONS = {"missing": "The game file for this game is not on this computer. Add it with Add Your Own Game (Choose Files… or Choose a Folder…): a file is matched to this version by its content.",
-           "mismatched": "The game file on this computer is a different version of this game, so it is not used (nothing is substituted). Add the file of this exact version with Add Your Own Game.",
-           "no_identity": "This entry has no exact game identity, so no game file can be matched to it.",
-           "no_header": "This game file has no header and the Game Library has no header information for it, so it cannot be played (nothing is guessed)."}
+REASONS = {"missing": T("studio.play.game_file_game_not_computer_add"),
+           "mismatched": T("studio.play.game_file_computer_different_version_game_2"),
+           "no_identity": T("studio.play.entry_has_no_exact_game_identity"),
+           "no_header": T("studio.play.game_file_has_no_header_game")}
 def rom_for(vid: str, title: str = "", ctx: dict | None = None) -> dict:
     import package_api as PA, ccs_package as cp
     if not cp.is_identity_id(vid): return {"playable": False, "code": "no_identity", "reason": REASONS["no_identity"]}
@@ -98,7 +99,7 @@ def _end_run(proc):
 def _watch(proc, d):
     rc = proc.wait(); res = None
     try: res = json.load(open(os.path.join(d, "result.json"), encoding="utf-8"))
-    except Exception: res = {"exit": "no_result", "error": "The game player closed without a result."}
+    except Exception: res = {"exit": "no_result", "error": T("studio.play.game_player_closed_without_result")}
     with RUN.lock: RUN.last = {"rc": rc, "result": res, "mode": RUN.mode, "title": RUN.title, "ended": time.time()}
     _end_run(proc)
 def _relay(proc):
@@ -124,9 +125,9 @@ def _pipe_listening(name: str) -> bool:
     except OSError: return True   # not listed here: the player finds out itself (it ends when the pipe is gone)
 def _start(mode: str, title: str, games: list, direct_id: str = "", pack: str = "", state_dir: str = "", embed: str = "", select: str = "") -> dict:
     with RUN.lock:
-        if _running(): return {"ok": False, "busy": True, "error": f"{RUN.title or 'A game'} is already open in the player. Close it first."}
+        if _running(): return {"ok": False, "busy": True, "error": (T("studio.play.game_open_named", title=RUN.title) if RUN.title else T("studio.play.game_open"))}
         exe = player_binary()
-        if not exe: return {"ok": False, "error": PROBLEM or "The game player is not available in this installation.", "repair_required": bool(PROBLEM)}
+        if not exe: return {"ok": False, "error": PROBLEM or T("studio.play.game_player_not_available_installation"), "repair_required": bool(PROBLEM)}
         root = data_path("play"); os.makedirs(root, exist_ok=True); _prune_sessions(root)
         d = os.path.join(root, time.strftime("session-%Y%m%d-%H%M%S-") + os.urandom(3).hex()); os.makedirs(os.path.join(d, "scratch"))
         sess = {"schema": "ccs-play-session/1", "mode": mode, "saves_root": "/data/saves", "saves_remote": True, "fonts_dir": fonts_dir(), "scratch_dir": os.path.join(d, "scratch"),
@@ -140,16 +141,16 @@ def _start(mode: str, title: str, games: list, direct_id: str = "", pack: str = 
         if os.environ.get("CCS_PLAYER_TRACE") == "1": args += ["--trace", os.path.join(d, "trace.jsonl")]   # tests: the player's own event trace
         if os.environ.get("CCS_PLAYER_TEST_INPUT") == "1": args += ["--test-posted-input"]   # tests: keys posted to the player's window count without focus (labeled in its trace)
         if not FROZEN and os.environ.get("CCS_PLAYER_SCRIPT"): args += ["--script", os.environ["CCS_PLAYER_SCRIPT"]]   # tests (a development backend only): the headless player's injected input
-        if embed and not _pipe_listening(embed): return {"ok": False, "error": "The Preview was closed before its HOME started."}   # no late start: the Preview closed while this HOME was prepared
+        if embed and not _pipe_listening(embed): return {"ok": False, "error": T("studio.play.preview_closed_before_home_started")}   # no late start: the Preview closed while this HOME was prepared
         # the data folder's saved games are this game's for its whole run (their one writer, held here for the player this program starts):
         # a --play game, a restore or an import holding them refuses the start; they are free again when the player has ended
         import ccs_save_store as SS
-        try: os.makedirs(data_path(), exist_ok=True); anchor = SS.anchor(data_path(), "This app's data folder"); hold = SS.hold_writer(anchor)
+        try: os.makedirs(data_path(), exist_ok=True); anchor = SS.anchor(data_path(), "data_folder"); hold = SS.hold_writer(anchor)
         except SS.StoreError as e: return {"ok": False, "busy": e.code == "busy", "error": e.ccs_why}
         try: store = SS.CcsSaveStore(anchor)
-        except (OSError, SS.StoreError) as e: hold.release(); return {"ok": False, "error": getattr(e, "ccs_why", None) or "This app's saved games could not be opened."}
+        except (OSError, SS.StoreError) as e: hold.release(); return {"ok": False, "error": getattr(e, "ccs_why", None) or T("studio.play.app_s_saved_games_could_not")}
         try: proc = subprocess.Popen(args, cwd=d, close_fds=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        except OSError as e: store.close(); hold.release(); return {"ok": False, "error": f"The game player could not start ({e})."}
+        except OSError as e: store.close(); hold.release(); return {"ok": False, "error": T("studio.play.game_player_could_not_start", error=e)}
         with RUN.cv: RUN.reqs = []; RUN.ended = False
         RUN.hold = hold; RUN.store = store; RUN.proc = proc; RUN.mode = mode; RUN.title = title; RUN.dir = d; RUN.started = time.time(); RUN.embedded = bool(embed); RUN.kind = "player"
         threading.Thread(target=_relay, args=(proc,), daemon=True).start()
@@ -166,25 +167,25 @@ def saves_wait(sid, after: int, wait: float = 25.0) -> dict:
         return {"ok": True, "ended": RUN.ended, "requests": [r for r in RUN.reqs if r["i"] > after][:64]}
 def saves_reply(sid, lines) -> dict:
     """the page's answers to the player's save requests, given to the player in order"""
-    if not _session_ok(sid): return {"ok": False, "ended": True, "error": "The game has closed."}
-    if not isinstance(lines, list) or len(lines) > 400: return {"ok": False, "error": "Not a reply."}
+    if not _session_ok(sid): return {"ok": False, "ended": True, "error": T("studio.play.game_has_closed")}
+    if not isinstance(lines, list) or len(lines) > 400: return {"ok": False, "error": T("studio.play.not_reply")}
     proc = RUN.proc
     try:
         for m in lines:
             if not isinstance(m, dict) or not isinstance(m.get("saves"), str): continue
             proc.stdin.write((json.dumps(m, separators=(",", ":")) + "\n").encode("utf-8"))
         proc.stdin.flush()
-    except (OSError, ValueError): return {"ok": False, "ended": True, "error": "The game has closed."}
+    except (OSError, ValueError): return {"ok": False, "ended": True, "error": T("studio.play.game_has_closed")}
     return {"ok": True}
 def store_op(sid, req) -> dict:
     """the page's saved-games model reading and writing this data folder's store, only while the game it answers for runs (the one writer)"""
     import base64, ccs_save_store as SS
-    if not _session_ok(sid): return {"ok": False, "ended": True, "why": "The game has closed, so its saves are not changed here.", "code": "ended"}
+    if not _session_ok(sid): return {"ok": False, "ended": True, "why": T("studio.play.game_has_closed_so_saves_not"), "code": "ended"}
     op = req.get("op") if isinstance(req, dict) else None
     try:
         with RUN.store_lock:
             s = RUN.store
-            if s is None: return {"ok": False, "ended": True, "why": "The game has closed, so its saves are not changed here.", "code": "ended"}
+            if s is None: return {"ok": False, "ended": True, "why": T("studio.play.game_has_closed_so_saves_not"), "code": "ended"}
             if op == "list": v = [{"path": p, "size": n} for p, n in s.list()]
             elif op == "limits": v = s.limits()
             elif op == "get": b = s.get(req.get("p")); v = None if b is None else base64.b64encode(b).decode("ascii")
@@ -192,14 +193,14 @@ def store_op(sid, req) -> dict:
                 j = req.get("job") if isinstance(req.get("job"), dict) else {}
                 v = s.apply({"op": j.get("op"), "p": j.get("p"), "to": j.get("to"), "bytes": base64.b64decode(j["bytes"]) if isinstance(j.get("bytes"), str) else None})
             elif op == "lockState": v = s.lock_state(req.get("p"))
-            else: raise SS.StoreError("Not a save request.")
+            else: raise SS.StoreError(T("studio.play.not_save_request"))
         return {"ok": True, "value": v}
     except SS.StoreError as e: return {"ok": False, "why": e.ccs_why, "code": e.code}
-    except Exception as e: return {"ok": False, "why": f"This app could not save it ({type(e).__name__}).", "code": "store"}
+    except Exception as e: return {"ok": False, "why": T("studio.play.app_could_not_save", error_type=type(e).__name__), "code": "store"}
 
 # ---------------- the Studio's Play on PC: the game's own window, the shared player (ClassicCartStudio.exe --play FILE) ----------------
-WINDOW_EXIT = {1: "The game player ended with an error.", 2: "The game player was not started as expected.", 3: "This game file cannot be played.",
-               4: "A game is already open in the player, or this app's saved games are being changed right now.", 5: "The game player could not start. Run the Classic Cart Studio installer again to repair it."}
+WINDOW_EXIT = {1: T("studio.play.game_player_ended_error"), 2: T("studio.play.game_player_not_started_expected"), 3: T("studio.play.game_file_cannot_played"),
+               4: T("studio.play.game_already_open_player_app_s"), 5: T("studio.play.game_player_could_not_start_run")}
 def launcher_exe() -> str | None:
     """the installation's own ClassicCartStudio.exe beside this backend (a development backend: CCS_LAUNCHER_EXE)"""
     env = os.environ.get("CCS_LAUNCHER_EXE") if not FROZEN else None
@@ -214,13 +215,13 @@ def _start_window(title: str, path: str) -> dict:
     """the game file in the shared player's own window: the file read fresh then, its saved games the data folder's (held by that window's
     own backend for the game's run), the same window and saves as ClassicCartStudio.exe --play"""
     with RUN.lock:
-        if _running(): return {"ok": False, "busy": True, "error": f"{RUN.title or 'A game'} is already open in the player. Close it first."}
-        if player_busy(): return {"ok": False, "busy": True, "error": "A game is already open in Classic Cart Studio's player. Close it first."}
+        if _running(): return {"ok": False, "busy": True, "error": (T("studio.play.game_open_named", title=RUN.title) if RUN.title else T("studio.play.game_open"))}
+        if player_busy(): return {"ok": False, "busy": True, "error": T("studio.play.game_already_open_classic_cart_studio")}
         exe = launcher_exe()
-        if not exe: return {"ok": False, "error": "The game player is not available in this installation. Run the Classic Cart Studio installer again to repair it.", "repair_required": True}
+        if not exe: return {"ok": False, "error": T("studio.play.game_player_not_available_installation_run"), "repair_required": True}
         env = dict(os.environ); env.pop("CCS_HOST_TOKEN", None)
         try: proc = subprocess.Popen([exe, "--play", path], env=env, close_fds=True)
-        except OSError as e: return {"ok": False, "error": f"The game player could not start ({e})."}
+        except OSError as e: return {"ok": False, "error": T("studio.play.game_player_could_not_start", error=e)}
         RUN.proc = proc; RUN.mode = "direct"; RUN.title = title; RUN.dir = None; RUN.started = time.time(); RUN.embedded = False; RUN.kind = "window"
         with RUN.cv: RUN.reqs = []; RUN.ended = False
         threading.Thread(target=_watch_window, args=(proc,), daemon=True).start()
@@ -261,18 +262,18 @@ def _identify_file(path: str):
     """(code, message, game, data): the file read once, now; its identity as play_file finds it"""
     import ccs_package as cp, personal as ps
     p = os.path.abspath(path)
-    if not os.path.isfile(p): return PLAY_FILE, f"There is no game file at {p}.", None, None
+    if not os.path.isfile(p): return PLAY_FILE, T("studio.play.there_no_game_file_at", path=p), None, None
     try:
-        if os.path.getsize(p) > PLAY_MAX: return PLAY_FILE, f"{os.path.basename(p)} is too large to be an NES game file.", None, None
+        if os.path.getsize(p) > PLAY_MAX: return PLAY_FILE, T("studio.play.too_large_nes_game_file", path=os.path.basename(p)), None, None
         with open(p, "rb") as f: data = f.read()
-    except OSError as e: return PLAY_FILE, f"{os.path.basename(p)} could not be read ({e.strerror or e}).", None, None
+    except OSError as e: return PLAY_FILE, T("studio.play.could_not_read", path=os.path.basename(p), error=e.strerror or e), None, None
     ident = cp.identify_bytes(data); cs = ident["content_sha256"]
-    if ident["content_size"] < ps.MIN_CONTENT: return PLAY_FILE, f"{os.path.basename(p)} is too small to be an NES game file.", None, None
+    if ident["content_size"] < ps.MIN_CONTENT: return PLAY_FILE, T("studio.play.too_small_nes_game_file", path=os.path.basename(p)), None, None
     hdr = ""
     if not ident["headered"]:   # the header a record holds for exactly this content: the Game Library's, this computer's own games', or a known one
         hdr = _header_for(cs[:16], cs) or _header_for("p_" + cs[:16], cs) or ps.known_header(cs)
-        if not hdr: return PLAY_FILE, f"{os.path.basename(p)} has no NES header, and its content is not a game Classic Cart Studio knows, so it cannot be played (nothing is guessed). Use the .nes file with its header.", None, None
-    title = os.path.splitext(os.path.basename(p))[0][:120] or "Game"
+        if not hdr: return PLAY_FILE, T("studio.play.has_no_nes_header_content_not", path=os.path.basename(p)), None, None
+    title = os.path.splitext(os.path.basename(p))[0][:120] or T("studio.play.game")
     try:
         sys.path.insert(0, os.path.join(HERE, "..", "rom-pipeline")); import library_lookup as LL
         known = LL._catalog().get(cs[:16]); vid = cs[:16] if known else "p_" + cs[:16]
@@ -301,11 +302,11 @@ def _documents() -> str:
 def _exchange_dir(title: str, cs: str, create: bool):
     import ccs_save_store as SS
     safe = re.sub(r"[^A-Za-z0-9 ._()-]+", " ", title or "Game").strip(" .")[:60] or "Game"
-    a = SS.anchor(_documents(), "Your Documents folder")
-    return SS.owned_dir(a, ("Classic Cart Studio", "Saved Progress", f"{safe} ({cs[:8]})"), create, "The folder for exported saved progress"), os.path.join(a, "Classic Cart Studio", "Saved Progress", f"{safe} ({cs[:8]})")
+    a = SS.anchor(_documents(), "documents")
+    return SS.owned_dir(a, ("Classic Cart Studio", "Saved Progress", f"{safe} ({cs[:8]})"), create, "export_folder"), os.path.join(a, "Classic Cart Studio", "Saved Progress", f"{safe} ({cs[:8]})")
 def exchange_export(title: str, cs: str, data: bytes) -> dict:
     import ccs_save_store as SS
-    if not data or len(data) > EXCHANGE_MAX: raise SS.StoreError("This export is larger than the player writes.", "bounds")
+    if not data or len(data) > EXCHANGE_MAX: raise SS.StoreError(T("studio.play.export_larger_than_player_writes"), "bounds")
     d, where = _exchange_dir(title, cs, True); base = time.strftime("Saved progress %Y-%m-%d %H%M%S")
     for k in range(100):
         name = base + (f" ({k + 1})" if k else "") + ".zip"; p = os.path.join(d, name)
@@ -316,9 +317,9 @@ def exchange_export(title: str, cs: str, data: bytes) -> dict:
             os.close(fd)
             try: os.unlink(p)
             except OSError: pass
-            raise SS.StoreError("The export could not be written completely.", "write")
+            raise SS.StoreError(T("studio.play.export_could_not_written_completely"), "write")
         os.close(fd); return {"where": os.path.join(where, name), "name": name}
-    raise SS.StoreError("An export file name was not free.", "write")
+    raise SS.StoreError(T("studio.play.export_file_name_not_free"), "write")
 def exchange_list(title: str, cs: str) -> dict:
     import ccs_save_store as SS
     d, where = _exchange_dir(title, cs, False)
@@ -332,9 +333,9 @@ def exchange_list(title: str, cs: str) -> dict:
     out.sort(reverse=True); return {"where": where, "files": [{"name": n, "size": z} for _t, n, z in out[:200]]}
 def exchange_read(title: str, cs: str, name: str) -> bytes:
     import ccs_save_store as SS
-    if not any(f["name"] == name for f in exchange_list(title, cs)["files"]): raise SS.StoreError("That file is not in the folder any more. Nothing was imported.", "missing")
-    d, _w = _exchange_dir(title, cs, False); p, st = SS.plain_file(d, name, "That file")
-    if st is None or st.st_size > EXCHANGE_MAX: raise SS.StoreError("That file cannot be read. Nothing was imported.", "missing")
+    if not any(f["name"] == name for f in exchange_list(title, cs)["files"]): raise SS.StoreError(T("studio.play.file_not_folder_any_more_nothing"), "missing")
+    d, _w = _exchange_dir(title, cs, False); p, st = SS.plain_file(d, name, "that_file")
+    if st is None or st.st_size > EXCHANGE_MAX: raise SS.StoreError(T("studio.play.file_cannot_read_nothing_imported"), "missing")
     with open(p, "rb") as f: return f.read()
 
 def _carry_pads() -> None:
@@ -349,11 +350,11 @@ def play_session(path: str, inp, out) -> int:
     def say(o) -> None: out.write(json.dumps(o) + "\n"); out.flush()
     code, msg, game, data = _identify_file(path)
     if code: say({"exit": code, "message": msg}); return code
-    if player_busy() or _running(): say({"exit": PLAY_BUSY, "message": "A game is already open in Classic Cart Studio's player. Close it first, then try again."}); return PLAY_BUSY
+    if player_busy() or _running(): say({"exit": PLAY_BUSY, "message": T("studio.play.game_already_open_classic_cart_studio_2")}); return PLAY_BUSY
     page = web_page_dir()
-    if not page: say({"exit": PLAY_START, "message": "The game player is not complete in this installation. Reinstall Classic Cart Studio; your collections are kept."}); return PLAY_START
-    try: os.makedirs(data_path(), exist_ok=True); anchor = SS.anchor(data_path(), "This app's data folder")
-    except (OSError, SS.StoreError) as e: say({"exit": PLAY_START, "message": getattr(e, "ccs_why", None) or "This app's data folder could not be opened."}); return PLAY_START
+    if not page: say({"exit": PLAY_START, "message": T("studio.play.game_player_not_complete_installation_reinstall")}); return PLAY_START
+    try: os.makedirs(data_path(), exist_ok=True); anchor = SS.anchor(data_path(), "data_folder")
+    except (OSError, SS.StoreError) as e: say({"exit": PLAY_START, "message": getattr(e, "ccs_why", None) or T("studio.play.app_s_data_folder_could_not")}); return PLAY_START
     try: writer = SS.hold_writer(anchor)
     except SS.StoreError as e: say({"exit": PLAY_BUSY if e.code == "busy" else PLAY_START, "message": e.ccs_why}); return PLAY_BUSY if e.code == "busy" else PLAY_START
     _carry_pads()
@@ -381,10 +382,10 @@ def play_session(path: str, inp, out) -> int:
                 elif op == "exchangeExport": res["value"] = exchange_export(game["title"], game["content_sha256"], base64.b64decode(req.get("bytes") or ""))
                 elif op == "exchangeList": res["value"] = exchange_list(game["title"], game["content_sha256"])
                 elif op == "exchangeRead": res["value"] = base64.b64encode(exchange_read(game["title"], game["content_sha256"], str(req.get("name") or ""))).decode("ascii")
-                else: raise SS.StoreError("Not a save request.")
+                else: raise SS.StoreError(T("studio.play.not_save_request"))
                 res["ok"] = True
             except SS.StoreError as e: res.update(ok=False, why=e.ccs_why, code=e.code)
-            except Exception as e: res.update(ok=False, why=f"This app could not save it ({type(e).__name__}).", code="store")
+            except Exception as e: res.update(ok=False, why=T("studio.play.app_could_not_save", error_type=type(e).__name__), code="store")
             say(res)
     finally:
         store.close(); writer.release()
@@ -402,15 +403,14 @@ def start_direct(vid: str, embed: str = "") -> dict:
     # single game is never drawn in the Preview; the Preview plays its HOME)
     return _start_window(title, r["rom"])
 def _incomplete_text(missing: list) -> str:
-    names = ", ".join(m.get("title") or m.get("id") or "?" for m in missing[:6]) + (" and others" if len(missing) > 6 else "")
-    return (f"{len(missing)} game{'' if len(missing) == 1 else 's'} of this collection {'has' if len(missing) == 1 else 'have'} no usable game file on this computer ({names}). "
-            "Add the game file, or remove the game from this collection, then try again.")
+    names = ", ".join(m.get("title") or m.get("id") or "?" for m in missing[:6])
+    return T("studio.play.incomplete_more" if len(missing) > 6 else "studio.play.incomplete", count=str(len(missing)), names=names)
 def start_home(manifest: dict, home: dict, embed: str = "", select: str = "") -> dict:
     with RUN.lock:
-        if _running(): return {"ok": False, "busy": True, "error": f"{RUN.title or 'A game'} is already open in the player. Close it first."}
+        if _running(): return {"ok": False, "busy": True, "error": (T("studio.play.game_open_named", title=RUN.title) if RUN.title else T("studio.play.game_open"))}
     from native_home import package as P
     res = P.build(manifest, home, mode="play")
-    if not res.get("ok"): return {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or "The HOME could not be prepared."}
+    if not res.get("ok"): return {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or T("studio.play.home_could_not_prepared")}
     pack = res["package_dir"]; pg = json.load(open(os.path.join(pack, "games.json"), encoding="utf-8")).get("games") or []
     games, ctx, ready, missing = [], {}, 0, []
     for e in pg:
@@ -420,7 +420,7 @@ def start_home(manifest: dict, home: dict, embed: str = "", select: str = "") ->
              "content_sha256": r.get("content_sha256", ""), "unavailable": "" if r["playable"] else r["reason"]}
         games.append(g); ready += 1 if r["playable"] else 0
         if not r["playable"]: missing.append({"id": vid, "title": title, "code": r["code"]})
-    if not games: return {"ok": False, "error": "This HOME has no games."}
+    if not games: return {"ok": False, "error": T("studio.play.home_has_no_games")}
     # the whole collection or nothing: HOME never opens with a game whose ROM file is not usable here; the games are named
     if missing: return {"ok": False, "code": "incomplete", "error": _incomplete_text(missing), "unavailable": missing[:50], "unavailable_count": len(missing)}
     out = _start("home", (manifest.get("name") or "HOME"), games, pack=pack, embed=embed, select=select)   # HOME preferences in the session's own folder: as Preview on TV, no theme carried over
@@ -435,19 +435,19 @@ def refresh_home(manifest: dict, home: dict) -> dict:
     """the embedded HOME's package again (same folder): the collection, loadout or HOME settings changed while it is open"""
     from native_home import package as P
     res = P.build(manifest, home, mode="play")
-    return {"ok": True} if res.get("ok") else {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or "The HOME could not be prepared."}
+    return {"ok": True} if res.get("ok") else {"ok": False, "error": res.get("error") or "; ".join(res.get("problems") or []) or T("studio.play.home_could_not_prepared")}
 
 # ---------------- a change of the player's settings files in this data folder (the saved games' own folder: every player reads them there)
 # is made only by their one writer: this program's game player lock and the data folder's writer held for the change (as a restore holds
 # them), so a game open in any player, or a restore or import running, refuses it at once with nothing changed ----------------
-SETTINGS_BUSY = "A game is open, or this app's saved games are being changed right now, so these settings can't be changed now. Close the game (or wait until the other change has finished), then try again. Nothing was changed."
+SETTINGS_BUSY = T("studio.play.game_open_app_s_saved_games")
 def owned_change(fn):
     import ccs_save_store as SS
     with RUN.lock:
         if _running(): return {"ok": False, "busy": True, "error": SETTINGS_BUSY}
-        try: os.makedirs(data_path(), exist_ok=True); hold = SS.hold_writer(SS.anchor(data_path(), "This app's data folder"))
+        try: os.makedirs(data_path(), exist_ok=True); hold = SS.hold_writer(SS.anchor(data_path(), "data_folder"))
         except SS.StoreError as e: return {"ok": False, "busy": e.code == "busy", "error": SETTINGS_BUSY if e.code == "busy" else e.ccs_why}
-        except OSError as e: return {"ok": False, "error": f"The settings could not be saved on this computer ({e.strerror or e}). Nothing was changed."}
+        except OSError as e: return {"ok": False, "error": T("studio.play.settings_could_not_saved_computer_nothing", error=e.strerror or e)}
         try: return fn()
         finally: hold.release()
 
@@ -487,7 +487,7 @@ def settings_save(body: dict) -> dict:
         if d.get("aspect") in ("tv", "square"): cur["display"]["aspect"] = d["aspect"]
         if isinstance(d.get("integer"), bool): cur["display"]["integer"] = d["integer"]
     if isinstance(body.get("swap_pads") if isinstance(body, dict) else None, bool): cur["swap_pads"] = body["swap_pads"]
-    if bad: return {"ok": False, "error": "These keys cannot be used: " + ", ".join(bad)}
+    if bad: return {"ok": False, "error": T("studio.play.these_keys_cannot_used_join_bad", bad=", ".join(bad))}
     p = data_path("player-settings.json"); os.makedirs(os.path.dirname(p), exist_ok=True); tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f: json.dump(cur, f, indent=1); f.flush(); os.fsync(f.fileno())
     os.replace(tmp, p); return {"ok": True, "settings": cur}
@@ -538,7 +538,7 @@ def defaults_load() -> dict:
 def defaults_save(body) -> dict:
     d = clean_defaults(body if isinstance(body, dict) else None)
     try: _atomic_json(os.path.join(_gs_dir(), "defaults.json"), {"schema": "ccs-game-defaults/1", **d})
-    except OSError as e: return {"ok": False, "error": f"The defaults could not be saved on this computer ({e.strerror or e}). The earlier defaults are unchanged."}
+    except OSError as e: return {"ok": False, "error": T("studio.play.defaults_could_not_saved_computer_earlier", error=e.strerror or e)}
     return {"ok": True, "defaults": d}
 def record_load(sha: str) -> dict | None:
     try: r = json.load(open(os.path.join(_gs_dir(), sha + ".json"), encoding="utf-8"))
@@ -553,14 +553,14 @@ def record_save(sha: str, title, version, rec) -> dict:
             if os.path.exists(path): os.remove(path)
             return {"ok": True, "record": {}}
         _atomic_json(path, {"schema": "ccs-game-prefs/1", "rom_content_sha256": sha, "title": str(title or "")[:200], "version": str(version or "")[:200], **clean})
-    except OSError as e: return {"ok": False, "error": f"The game settings could not be saved on this computer ({e.strerror or e}). The earlier settings are unchanged."}
+    except OSError as e: return {"ok": False, "error": T("studio.play.game_settings_could_not_saved_computer", error=e.strerror or e)}
     return {"ok": True, "record": clean}
 
 # ---------------- HTTP routes (desktop principal only; dispatched from ccs_backend.py) ----------------
 def _desktop(h) -> bool:
     b = h._bearer(); return bool(b and b.get("desktop"))
 def handle_get(h, path: str, qs: str):
-    if not _desktop(h): return h._json(403, {"ok": False, "error": "Play on PC works only in Classic Cart Studio for Windows."})
+    if not _desktop(h): return h._json(403, {"ok": False, "error": T("studio.play.play_pc_works_only_classic_cart")})
     if path == "/api/play/status": return h._json(200, status())
     if path == "/api/play/saves-wait":
         import urllib.parse
@@ -574,7 +574,7 @@ def handle_get(h, path: str, qs: str):
     if path == "/api/play/game-settings":
         import urllib.parse
         sha = (urllib.parse.parse_qs(qs).get("sha") or [""])[0]
-        if not _sha_ok(sha): return h._json(400, {"ok": False, "error": "the game's exact identity is required"})
+        if not _sha_ok(sha): return h._json(400, {"ok": False, "error": T("studio.play.game_s_exact_identity_required")})
         rec = record_load(sha); disp = settings_load()["display"]
         if rec is None: return h._json(200, {"ok": True, "defaults": defaults_load(), "record": {}, "unreadable": True, "display": disp})
         return h._json(200, {"ok": True, "defaults": defaults_load(), "record": rec, "display": disp})
@@ -584,31 +584,31 @@ def handle_get(h, path: str, qs: str):
         for vid in ids:
             r = rom_for(vid, "", ctx); out[vid] = {"playable": r["playable"], "code": r.get("code"), "reason": r.get("reason")}
         win = bool(launcher_exe())   # a single game plays in the shared player's own window (ClassicCartStudio.exe --play)
-        return h._json(200, {"ok": True, "games": out, "player": win, "problem": None if win else "The game player is not available in this installation. Run the Classic Cart Studio installer again to repair it."})
-    return h._json(404, {"ok": False, "error": "unknown play endpoint"})
+        return h._json(200, {"ok": True, "games": out, "player": win, "problem": None if win else T("studio.play.game_player_not_available_installation_run")})
+    return h._json(404, {"ok": False, "error": T("studio.play.unknown_play_endpoint")})
 def handle_post(h, path: str, body: dict):
-    if not _desktop(h): return h._json(403, {"ok": False, "error": "Play on PC works only in Classic Cart Studio for Windows."})
+    if not _desktop(h): return h._json(403, {"ok": False, "error": T("studio.play.play_pc_works_only_classic_cart")})
     body = body if isinstance(body, dict) else {}
     if path == "/api/play/home-music":
         import home_music as HMU; r = HMU.save(body.get("music") if isinstance(body.get("music"), str) else "")
-        return h._json(200 if r.get("ok") else 400 if "On or Off" in r.get("error", "") else 500, r)
+        return h._json(200 if r.get("ok") else 400 if r.get("error") == T("studio.home_music.home_music_off") else 500, r)   # the refusal of a value other than on/off (the same message in every language)
     if path == "/api/play/direct":
         vid = body.get("id")
-        if not isinstance(vid, str) or len(vid) > 40: return h._json(400, {"ok": False, "error": "the game is required"})
+        if not isinstance(vid, str) or len(vid) > 40: return h._json(400, {"ok": False, "error": T("studio.play.game_required")})
         try: r = start_direct(vid, embed_pipe(body))
-        except Exception as e: r = {"ok": False, "error": f"The game could not start ({e})."}
+        except Exception as e: r = {"ok": False, "error": T("studio.play.game_could_not_start", error=e)}
         return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/home":
         man, home = body.get("manifest"), body.get("home")
-        if not isinstance(man, dict) or not isinstance(home, dict): return h._json(400, {"ok": False, "error": "the collection and the HOME configuration are required"})
+        if not isinstance(man, dict) or not isinstance(home, dict): return h._json(400, {"ok": False, "error": T("studio.play.collection_home_configuration_required")})
         try: r = start_home(man, home, embed_pipe(body), body.get("select") if isinstance(body.get("select"), str) else "")
-        except Exception as e: r = {"ok": False, "error": f"The HOME could not start ({e})."}
+        except Exception as e: r = {"ok": False, "error": T("studio.play.home_could_not_start", error=e)}
         return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/home-refresh":
         man, home = body.get("manifest"), body.get("home")
-        if not isinstance(man, dict) or not isinstance(home, dict): return h._json(400, {"ok": False, "error": "the collection and the HOME configuration are required"})
+        if not isinstance(man, dict) or not isinstance(home, dict): return h._json(400, {"ok": False, "error": T("studio.play.collection_home_configuration_required")})
         try: r = refresh_home(man, home)
-        except Exception as e: r = {"ok": False, "error": f"The HOME could not be prepared ({e})."}
+        except Exception as e: r = {"ok": False, "error": T("studio.play.home_could_not_prepared_2", error=e)}
         return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/saves-reply": r = saves_reply(body.get("session"), body.get("lines")); return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/store": return h._json(200, store_op(body.get("session"), body))
@@ -616,6 +616,6 @@ def handle_post(h, path: str, body: dict):
     if path == "/api/play/game-defaults": r = owned_change(lambda: defaults_save(body)); return h._json(200 if r.get("ok") else 409 if r.get("busy") else 500, r)
     if path == "/api/play/game-settings":
         sha = body.get("sha")
-        if not _sha_ok(sha): return h._json(400, {"ok": False, "error": "the game's exact identity is required"})
+        if not _sha_ok(sha): return h._json(400, {"ok": False, "error": T("studio.play.game_s_exact_identity_required")})
         r = owned_change(lambda: record_save(sha, body.get("title"), body.get("version"), body.get("record"))); return h._json(200 if r.get("ok") else 409 if r.get("busy") else 500, r)
-    return h._json(404, {"ok": False, "error": "unknown play endpoint"})
+    return h._json(404, {"ok": False, "error": T("studio.play.unknown_play_endpoint")})

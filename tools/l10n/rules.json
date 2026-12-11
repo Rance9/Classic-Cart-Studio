@@ -1,0 +1,225 @@
+{
+ "schema": "ccs-l10n-rules/1",
+ "source": "Unicode CLDR 46 plural rules (cardinal, integer operands n = i, v = 0) and number symbols, transcribed for the eight interface languages",
+ "locales": [
+  "en",
+  "es",
+  "fr",
+  "de",
+  "it",
+  "pt-BR",
+  "ru",
+  "ja"
+ ],
+ "autonyms": {
+  "en": "ENGLISH",
+  "es": "ESPAÑOL",
+  "fr": "FRANÇAIS",
+  "de": "DEUTSCH",
+  "it": "ITALIANO",
+  "pt-BR": "PORTUGUÊS",
+  "ru": "РУССКИЙ",
+  "ja": "日本語"
+ },
+ "plural": {
+  "en": {
+   "categories": [
+    "one",
+    "other"
+   ],
+   "one": "i = 1"
+  },
+  "de": {
+   "categories": [
+    "one",
+    "other"
+   ],
+   "one": "i = 1"
+  },
+  "es": {
+   "categories": [
+    "one",
+    "many",
+    "other"
+   ],
+   "one": "i = 1",
+   "many": "i != 0 and i % 1000000 = 0"
+  },
+  "fr": {
+   "categories": [
+    "one",
+    "many",
+    "other"
+   ],
+   "one": "i = 0,1",
+   "many": "i != 0 and i % 1000000 = 0"
+  },
+  "it": {
+   "categories": [
+    "one",
+    "many",
+    "other"
+   ],
+   "one": "i = 1",
+   "many": "i != 0 and i % 1000000 = 0"
+  },
+  "pt-BR": {
+   "categories": [
+    "one",
+    "many",
+    "other"
+   ],
+   "one": "i = 0,1",
+   "many": "i != 0 and i % 1000000 = 0"
+  },
+  "ru": {
+   "categories": [
+    "one",
+    "few",
+    "many",
+    "other"
+   ],
+   "one": "i % 10 = 1 and i % 100 != 11",
+   "few": "i % 10 = 2..4 and i % 100 != 12..14",
+   "many": "i % 10 = 0 or i % 10 = 5..9 or i % 100 = 11..14"
+  },
+  "ja": {
+   "categories": [
+    "other"
+   ]
+  }
+ },
+ "numbers": {
+  "en": {
+   "decimal": ".",
+   "group": ",",
+   "min_grouping": 1
+  },
+  "es": {
+   "decimal": ",",
+   "group": ".",
+   "min_grouping": 2
+  },
+  "fr": {
+   "decimal": ",",
+   "group": " ",
+   "min_grouping": 1
+  },
+  "de": {
+   "decimal": ",",
+   "group": ".",
+   "min_grouping": 1
+  },
+  "it": {
+   "decimal": ",",
+   "group": ".",
+   "min_grouping": 1
+  },
+  "pt-BR": {
+   "decimal": ",",
+   "group": ".",
+   "min_grouping": 1
+  },
+  "ru": {
+   "decimal": ",",
+   "group": " ",
+   "min_grouping": 1
+  },
+  "ja": {
+   "decimal": ".",
+   "group": ",",
+   "min_grouping": 1
+  }
+ },
+ "size_units": {
+  "note": "decimal units from exact byte counts (1 KB = 1,000 B); never binary units",
+  "en": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ],
+  "es": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ],
+  "fr": [
+   "o",
+   "ko",
+   "Mo",
+   "Go",
+   "To"
+  ],
+  "de": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ],
+  "it": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ],
+  "pt-BR": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ],
+  "ru": [
+   "Б",
+   "КБ",
+   "МБ",
+   "ГБ",
+   "ТБ"
+  ],
+  "ja": [
+   "B",
+   "KB",
+   "MB",
+   "GB",
+   "TB"
+  ]
+ },
+ "matching": {
+  "pt": "pt-BR",
+  "pt-PT": "pt-BR",
+  "pt-BR": "pt-BR",
+  "es": "es",
+  "fr": "fr",
+  "de": "de",
+  "it": "it",
+  "ru": "ru",
+  "ja": "ja",
+  "en": "en"
+ },
+ "protected_names": [
+  "Classic Cart Studio",
+  "CCS Console Workbench",
+  "CCS HOME",
+  "CCS Mod for Hakchi",
+  "CCS Mod",
+  "CCS Nucleus",
+  "Console Composer",
+  "HOME Designer",
+  "Backup Browser",
+  "Console Browser",
+  "Console Rescue",
+  "Rance9 LLC",
+  "Rance9",
+  "Workbench",
+  "Studio",
+  "HOME",
+  "CCS"
+ ],
+ "protected_names_note": "kept exactly as written in every language (longest match first); a text may add an article around a name, never change the name"
+}

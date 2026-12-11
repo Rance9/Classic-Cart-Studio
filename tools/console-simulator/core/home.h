@@ -45,10 +45,27 @@ void gfx_mask(framebuffer *fb, rect clip, const mask *m, color c);
 
 /* ---------- baked fonts (font/<name>.ccsf from the pack exporter) ---------- */
 typedef struct { uint32_t cp; int32_t adv; int16_t x0, y0; uint16_t w, h; uint32_t off; } glyph;
-typedef struct font { int px, ascent, descent, gap; glyph *g; uint32_t n; uint8_t *bits; uint32_t nbits; struct font *hi; } font;   /* the browser's normal line
-     metrics; hi: the same face baked at ccs_scale x the size (its glyphs are drawn, this font's advances and metrics lay out) */
+typedef struct font { int px, ascent, descent, gap; glyph *g; uint32_t n; uint8_t *bits; uint32_t nbits; struct font *hi; struct font_pages *pages; } font;   /* the browser's normal line
+     metrics; hi: the same face baked at ccs_scale x the size (its glyphs are drawn, this font's advances and metrics lay out);
+     pages: the shared fallback pages it draws the characters it lacks from (NULL: none) */
 int font_load(font *f, const char *path, char *err, size_t errlen);
 void font_free(font *f);
+/* Shared fallback pages (tools/companion/native_home/pages.py): the characters a role's atlas lacks (Japanese) come from pages
+   shared by every role, one group of pages per size tier. A role uses the 1x tier nearest its size (a tie: the smaller) and, at
+   ccs_scale 2, that tier's twice-size pages when the set has them (PC previews). A glyph the atlas has never comes from a page.
+   Opening reads only <dir>/pages.idx; a page (at most FONT_PAGE_MAX_BYTES) is read the first time one of its characters is
+   measured or drawn. Page memory stays within cap bytes (0, or more than FONT_PAGES_CAP: FONT_PAGES_CAP, the largest atlas
+   font_load reads); the page used least recently is let go first and read again when needed. A character neither the atlas nor
+   its pages draw appears as an outlined box where the atlas has a '?' (the text itself is never changed). Not thread-safe: one
+   set is used by the thread that draws. Callers that never open a set (a direct start without the chooser) read no page. */
+#define FONT_PAGE_MAX_BYTES (4u << 20)
+#define FONT_PAGES_CAP (16u << 20)
+typedef struct font_pages font_pages;
+font_pages *font_pages_open(const char *dir, size_t cap, char *err, size_t errlen);   /* NULL with why (no index, or an index that does not check out) */
+void font_pages_close(font_pages *p);   /* after the fonts that use it are freed or no longer draw */
+void font_use_pages(font *f, font_pages *p);   /* f looks up what it lacks in p (NULL: no pages); call after font_load */
+size_t font_pages_resident(const font_pages *p);   /* bytes held: the index plus the pages read now */
+size_t font_pages_describe(const font_pages *p, char *out, size_t n);   /* JSON: tiers, the pages read now, reads, pages let go, resident and peak bytes */
 uint32_t utf8_next(const char **s);
 int text_w(const font *f, const char *s, size_t len, double spacing);   /* advance width in px (rounded), CSS letter-spacing included */
 /* draws len bytes of s with the pen at x, baseline y; shear > 0 slants (synthetic italic); target is the framebuffer or a mask */

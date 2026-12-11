@@ -1,0 +1,4826 @@
+{
+ "messages": {
+  "player.play.engine.exit": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the game player's program ended by itself; shown after The game player stopped:"
+    }
+   ],
+   "en": "the game player stopped ({code})",
+   "placeholders": {
+    "code": {
+     "fills": "its exit code, digits",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.engine.load_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the game player's program could not be fetched"
+    }
+   ],
+   "en": "The game player could not be loaded ({status}).",
+   "placeholders": {
+    "status": {
+     "fills": "the HTTP status the site answered with, digits (for example 404)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.engine.stopped": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game stopped (the apps' The game stopped message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the game player's program failed while the game played"
+    }
+   ],
+   "en": "The game player stopped: {error}",
+   "placeholders": {
+    "error": {
+     "fills": "the program's own error text as the browser gives it (or engine.exit)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.lock.busy": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "another tab or window holds this browser's games"
+    }
+   ],
+   "en": {
+    "game": "A game is already open in another tab or window of this browser. Close it there first.",
+    "restore": "A backup is being restored in this browser. Try again when it has finished.",
+    "select": "holder"
+   },
+   "placeholders": {
+    "holder": {
+     "fills": "which form: restore (a backup is being restored), game (a game is open elsewhere)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.pad.name": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a controller's name in the game player's own menus (Controllers, Choose Player 1's or 2's Controller) and the button pictures",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a connected controller (never the product's own name)"
+    }
+   ],
+   "en": {
+    "game": "game controller",
+    "select": "kind",
+    "xbox": "Xbox-compatible controller"
+   },
+   "placeholders": {
+    "kind": {
+     "fills": "which form: xbox (the browser reads it as an Xbox-compatible controller), game (any other)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.pad.name_numbered": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a controller's name in the game player's own menus (Controllers, Choose Player 1's or 2's Controller) and the button pictures",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the second and later controllers of the same kind"
+    }
+   ],
+   "en": {
+    "game": "game controller {number}",
+    "select": "kind",
+    "xbox": "Xbox-compatible controller {number}"
+   },
+   "placeholders": {
+    "kind": {
+     "fills": "which form: xbox, game (as pad.name)",
+     "type": "key"
+    },
+    "number": {
+     "fills": "its number among the controllers of that kind, from 2, written as digits without grouping",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.pad.unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a controller's name in the game player's own menus (Controllers, Choose Player 1's or 2's Controller) and the button pictures",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a controller the page no longer lists"
+    }
+   ],
+   "en": "controller",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.read_error.named": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a read of this browser's storage failed (the website: Play, the kept games' marks, Saved Progress, backups, Game Saves import and export, Game Settings)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "nothing was changed; the caller stops and says so"
+    }
+   ],
+   "en": {
+    "game_settings": "This browser could not read its Game Settings ({error}). Nothing was changed. Try again.",
+    "kept_games": "This browser could not read the games it keeps for playing here ({error}). Nothing was changed. Try again.",
+    "other": "This browser could not read {what} ({error}). Nothing was changed. Try again.",
+    "replaced_saves": "This browser could not read the saves an import replaced ({error}). Nothing was changed. Try again.",
+    "save": "This browser could not read that save ({error}). Nothing was changed. Try again.",
+    "saved_games": "This browser could not read its saved games ({error}). Nothing was changed. Try again.",
+    "saved_games_settings": "This browser could not read its saved games and settings ({error}). Nothing was changed. Try again.",
+    "select": "reads"
+   },
+   "placeholders": {
+    "error": {
+     "fills": "the browser's own error name (for example AbortError), as the browser gives it",
+     "type": "text"
+    },
+    "reads": {
+     "fills": "which form: saved_games (its saved games), kept_games (the games it keeps for playing here), saved_games_settings (its saved games and settings), game_settings (its Game Settings), replaced_saves (the saves an import replaced), save (that save); other: a caller's own words in {what}",
+     "type": "key"
+    },
+    "what": {
+     "fills": "only in the other form: what was read, in the caller's words",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.read_error.no_answer": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a read of this browser's storage failed (the website: Play, the kept games' marks, Saved Progress, backups, Game Saves import and export, Game Settings)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "nothing was changed; the caller stops and says so"
+    }
+   ],
+   "en": {
+    "game_settings": "This browser could not read its Game Settings (its storage did not answer). Nothing was changed. Try again.",
+    "kept_games": "This browser could not read the games it keeps for playing here (its storage did not answer). Nothing was changed. Try again.",
+    "other": "This browser could not read {what} (its storage did not answer). Nothing was changed. Try again.",
+    "replaced_saves": "This browser could not read the saves an import replaced (its storage did not answer). Nothing was changed. Try again.",
+    "save": "This browser could not read that save (its storage did not answer). Nothing was changed. Try again.",
+    "saved_games": "This browser could not read its saved games (its storage did not answer). Nothing was changed. Try again.",
+    "saved_games_settings": "This browser could not read its saved games and settings (its storage did not answer). Nothing was changed. Try again.",
+    "select": "reads"
+   },
+   "placeholders": {
+    "reads": {
+     "fills": "which form: saved_games (its saved games), kept_games (the games it keeps for playing here), saved_games_settings (its saved games and settings), game_settings (its Game Settings), replaced_saves (the saves an import replaced), save (that save); other: a caller's own words in {what}",
+     "type": "key"
+    },
+    "what": {
+     "fills": "only in the other form: what was read, in the caller's words",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.read_error.unavailable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a read of this browser's storage failed (the website: Play, the kept games' marks, Saved Progress, backups, Game Saves import and export, Game Settings)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "nothing was changed; the caller stops and says so"
+    }
+   ],
+   "en": {
+    "game_settings": "This browser could not read its Game Settings (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "kept_games": "This browser could not read the games it keeps for playing here (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "other": "This browser could not read {what} (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "replaced_saves": "This browser could not read the saves an import replaced (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "save": "This browser could not read that save (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "saved_games": "This browser could not read its saved games (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "saved_games_settings": "This browser could not read its saved games and settings (its storage for this site is not available right now). Nothing was changed. Try again.",
+    "select": "reads"
+   },
+   "placeholders": {
+    "reads": {
+     "fills": "which form: saved_games (its saved games), kept_games (the games it keeps for playing here), saved_games_settings (its saved games and settings), game_settings (its Game Settings), replaced_saves (the saves an import replaced), save (that save); other: a caller's own words in {what}",
+     "type": "key"
+    },
+    "what": {
+     "fills": "only in the other form: what was read, in the caller's words",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.refresh.writing": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: a message (Classic Cart Studio's Play window, the apps)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a save was chosen while the open game was still writing one"
+    }
+   ],
+   "en": "A save is still being written. Try again in a moment.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.rom.other_version": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the website: a game file is kept for playing here",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the file chosen is not the version the collection names"
+    }
+   ],
+   "en": "This file is a different version of the game (its content does not match), so it was not kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.start.already_open": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a game was started while one is open on this page"
+    }
+   ],
+   "en": "A game is already open.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.start.no_rom": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the website: the game file is not kept in this browser"
+    }
+   ],
+   "en": "This game is not ready to play in this browser yet: choose its file again (or restore your backup) so a copy can be kept here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.start.open_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the game player refused the game"
+    }
+   ],
+   "en": "The game player could not open this game ({code}).",
+   "placeholders": {
+    "code": {
+     "fills": "the game player's result code, digits",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.start.rom_mismatch": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game could not start (the apps' This game cannot start message, the website's notice, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the app's own game file does not match its package"
+    }
+   ],
+   "en": "This game file is not the one this player was given (its content does not match).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.blocked": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the browser refused to open this site's storage"
+    }
+   ],
+   "en": "This browser does not allow this site to keep games (storage is blocked, for example in a private window).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.full": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a game or a save could not be written: the site's storage is full"
+    }
+   ],
+   "en": "This browser has no room left for it (its storage for this site is full). Free space by removing games here, or by clearing other site data, then try again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.open_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "this site's storage could not be opened"
+    }
+   ],
+   "en": "This browser could not open its storage for games ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the browser's own error name (for example VersionError), as the browser gives it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.open_failed_unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "this site's storage could not be opened, and the browser gave no error name"
+    }
+   ],
+   "en": "This browser could not open its storage for games (unknown).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.tx_error": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the error a storage step reports when the browser gave none"
+    }
+   ],
+   "en": "the browser's storage reported an error",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.tx_stopped": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the error a storage write reports when the browser stopped it without an error"
+    }
+   ],
+   "en": "the browser stopped the write",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.unavailable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a game or a save could not be written: the storage is not available"
+    }
+   ],
+   "en": "This browser's storage for this site is not available right now (it may be in a private window, or storage was cleared).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.write_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a game or a save could not be written, with no error name"
+    }
+   ],
+   "en": "This browser could not write it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.store.write_failed_named": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a browser storage refusal (the website's player and its kept games: the game could not be kept or its saves written)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a game or a save could not be written"
+    }
+   ],
+   "en": "This browser could not write it ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the browser's own error name, as the browser gives it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.surface.about_label": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game's picture (the website's player, the apps, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the accessible name of the CCS mark when it opens the information screen"
+    }
+   ],
+   "en": "About Classic Cart Studio (the game pauses)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.surface.menu_label": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game's picture (the website's player, the apps, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the accessible name of the X button over the picture"
+    }
+   ],
+   "en": "Game menu (the game pauses)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.surface.menu_tooltip": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game's picture (the website's player, the apps, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the tooltip of the X button over the picture"
+    }
+   ],
+   "en": "Game menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.surface.tap_for_sound": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the game's picture (the website's player, the apps, Classic Cart Studio's Play window)",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the button over a game whose sound the browser keeps waiting"
+    }
+   ],
+   "en": "Tap for game sound",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.am": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a time before noon (this browser's time zone)"
+    }
+   ],
+   "en": "{month} {day}, {year}, {hour}:{minute}:{second} AM {zone}",
+   "placeholders": {
+    "day": {
+     "fills": "the day of the month, written as digits without grouping",
+     "type": "number"
+    },
+    "hour": {
+     "fills": "the hour on a 12-hour clock (1 to 12), written as digits without grouping",
+     "type": "number"
+    },
+    "minute": {
+     "fills": "minutes, two digits, written as digits without grouping",
+     "type": "number"
+    },
+    "month": {
+     "fills": "the month's short name (player.play.time.month_*)",
+     "type": "text"
+    },
+    "second": {
+     "fills": "seconds, two digits, written as digits without grouping",
+     "type": "number"
+    },
+    "year": {
+     "fills": "the year, four digits, written as digits without grouping",
+     "type": "number"
+    },
+    "zone": {
+     "fills": "the offset from UTC, for example UTC-6 or UTC+5:30 (not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_apr": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Apr",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_aug": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Aug",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_dec": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Dec",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_feb": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Feb",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_jan": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Jan",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_jul": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Jul",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_jun": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Jun",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_mar": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Mar",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_may": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "May",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_nov": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Nov",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_oct": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Oct",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.month_sep": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "the month's short name in a time"
+    }
+   ],
+   "en": "Sep",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play.time.pm": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a save's time in the game player's own menus (slots, the start choices), drawn by the game player as the native players write it",
+     "source": "tools/rom-pipeline/studio/ccs-play.js",
+     "when": "a time from noon (this browser's time zone)"
+    }
+   ],
+   "en": "{month} {day}, {year}, {hour}:{minute}:{second} PM {zone}",
+   "placeholders": {
+    "day": {
+     "fills": "the day of the month, written as digits without grouping",
+     "type": "number"
+    },
+    "hour": {
+     "fills": "the hour on a 12-hour clock (1 to 12), written as digits without grouping",
+     "type": "number"
+    },
+    "minute": {
+     "fills": "minutes, two digits, written as digits without grouping",
+     "type": "number"
+    },
+    "month": {
+     "fills": "the month's short name (player.play.time.month_*)",
+     "type": "text"
+    },
+    "second": {
+     "fills": "seconds, two digits, written as digits without grouping",
+     "type": "number"
+    },
+    "year": {
+     "fills": "the year, four digits, written as digits without grouping",
+     "type": "number"
+    },
+    "zone": {
+     "fills": "the offset from UTC, for example UTC-6 or UTC+5:30 (not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.axis": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's axis direction"
+    }
+   ],
+   "en": "AXIS {axis}",
+   "placeholders": {
+    "axis": {
+     "fills": "the axis number and direction as the controller reports it, for example 2+ (not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.button": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's numbered button"
+    }
+   ],
+   "en": "BUTTON {number}",
+   "placeholders": {
+    "number": {
+     "fills": "the button's number, from 1, written as digits without grouping",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.dpad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the D-pad (or the touch controls' D-pad)"
+    }
+   ],
+   "en": "D-PAD",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.dpad_direction": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "one direction of the D-pad"
+    }
+   ],
+   "en": {
+    "down": "D-PAD DOWN",
+    "left": "D-PAD LEFT",
+    "other": "D-PAD {name}",
+    "right": "D-PAD RIGHT",
+    "select": "direction",
+    "up": "D-PAD UP"
+   },
+   "placeholders": {
+    "direction": {
+     "fills": "which form: up, down, left, right (other: a direction a controller names otherwise)",
+     "type": "key"
+    },
+    "name": {
+     "fills": "that other direction's code in capitals, as the controller reports it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.face_bottom": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's bottom face button (its own marking is not known)"
+    }
+   ],
+   "en": "BOTTOM",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.face_left": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's left face button (its own marking is not known)"
+    }
+   ],
+   "en": "LEFT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.face_right": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's right face button (its own marking is not known)"
+    }
+   ],
+   "en": "RIGHT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.face_top": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a generic controller's top face button (its own marking is not known)"
+    }
+   ],
+   "en": "TOP",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.left_pad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a Steam Deck's left trackpad"
+    }
+   ],
+   "en": "L PAD",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.left_stick": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the left stick, or one direction of it"
+    }
+   ],
+   "en": {
+    "down": "L STICK DOWN",
+    "left": "L STICK LEFT",
+    "none": "L STICK",
+    "right": "L STICK RIGHT",
+    "select": "direction",
+    "up": "L STICK UP"
+   },
+   "placeholders": {
+    "direction": {
+     "fills": "which form: none (the stick itself), up, down, left, right",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.menu": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the Menu button of an Xbox controller or a Steam Deck"
+    }
+   ],
+   "en": "MENU",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.minus": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a Switch Pro Controller's minus button"
+    }
+   ],
+   "en": "MINUS",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.plus": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a Switch Pro Controller's plus button"
+    }
+   ],
+   "en": "PLUS",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.right_pad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a Steam Deck's right trackpad"
+    }
+   ],
+   "en": "R PAD",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.right_stick": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the right stick, or one direction of it"
+    }
+   ],
+   "en": {
+    "down": "R STICK DOWN",
+    "left": "R STICK LEFT",
+    "none": "R STICK",
+    "right": "R STICK RIGHT",
+    "select": "direction",
+    "up": "R STICK UP"
+   },
+   "placeholders": {
+    "direction": {
+     "fills": "which form: none (the stick itself), up, down, left, right",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.touch_pad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a PlayStation controller's touch pad"
+    }
+   ],
+   "en": "TOUCH PAD",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.control.view": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the View button of an Xbox controller or a Steam Deck"
+    }
+   ],
+   "en": "VIEW",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.info.back_to_game": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "CCS information screen (the CCS mark)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that closes the screen"
+    }
+   ],
+   "en": "BACK TO THE GAME",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.info.this_copy": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "CCS information screen (the CCS mark)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over what the host says about this copy (version, edition)"
+    }
+   ],
+   "en": "This copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.backspace": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's Backspace key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "BACKSPACE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.ctrl": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's a Ctrl key key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "CTRL",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.enter": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's Enter key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "ENTER",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.escape": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's Escape key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "ESC",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.numpad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a key of the keyboard's number pad"
+    }
+   ],
+   "en": "NUM {key}",
+   "placeholders": {
+    "key": {
+     "fills": "the rest of the key's code in capitals, for example 1 or ADD (as the browser names the key)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.shift": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's a Shift key key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "SHIFT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.space": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's the space bar key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "SPACE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.key.tab": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the keyboard's Tab key, as its key cap is commonly labeled"
+    }
+   ],
+   "en": "TAB",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that closes the screen"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.license_unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "in place of a game license's text that could not be read"
+    }
+   ],
+   "en": "(The text of this license could not be read.)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.player": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over the game player's own license and notices"
+    }
+   ],
+   "en": "The game player",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.text_unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "in place of a game player license's text that could not be read"
+    }
+   ],
+   "en": "(This text could not be read.)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.this_app": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over what the app says about its own parts"
+    }
+   ],
+   "en": "This app",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.this_game": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over the game's own licenses and notices"
+    }
+   ],
+   "en": "This game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.licenses.title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Licenses & Source screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the screen's title"
+    }
+   ],
+   "en": "Licenses & Source",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.message.close": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a message screen (any)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that closes a message, when the message names no other"
+    }
+   ],
+   "en": "CLOSE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.automatic": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the first choice (the pictures follow the controller used last); also its name in the Now line"
+    }
+   ],
+   "en": "Automatic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.chosen": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the mark after the chosen profile's button (drawn as ✓ Chosen by ccs-play.css from the button's data-chosen attribute)"
+    }
+   ],
+   "en": "Chosen",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.done": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that closes the screen"
+    }
+   ],
+   "en": "DONE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.generic": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the last choice: a controller drawn with neutral labels; also its name in the Now line"
+    }
+   ],
+   "en": "Generic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.keyboard": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "in the Now line while Automatic follows the keyboard"
+    }
+   ],
+   "en": "Keyboard",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.now": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the line naming the pictures in use"
+    }
+   ],
+   "en": {
+    "automatic": "Now: {profile} ({input})",
+    "chosen": "Now: {profile}",
+    "select": "mode"
+   },
+   "placeholders": {
+    "input": {
+     "fills": "the profile Automatic follows now: one of those names, or Keyboard",
+     "type": "text"
+    },
+    "mode": {
+     "fills": "which form: chosen (a profile was chosen), automatic (Automatic: the profile it follows now is named in parentheses)",
+     "type": "key"
+    },
+    "profile": {
+     "fills": "the chosen choice's name as its button shows it (Automatic, NES, Steam Deck, Xbox, PlayStation, Switch Pro, Generic)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.preview_dpad": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the preview row: the words after the picture of the D-pad (A, B, SELECT and START are the NES buttons' own names and stay as printed)"
+    }
+   ],
+   "en": "D-pad",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.save_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a choice could not be kept; the reason the host or the saves model gave follows"
+    }
+   ],
+   "en": "Your choice could not be saved, so it was not changed. {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason the host's store or the saves model gave (empty when none was given)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the explanation under the title"
+    }
+   ],
+   "en": "How the buttons are drawn on these screens. Automatic follows the controller you use; a profile only changes the drawing, never which button is shown.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.pictures.title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures screen (the game menu's Button Pictures)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the screen's title; also the title of the message when the choice could not be saved"
+    }
+   ],
+   "en": "Button Pictures",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.prompt.back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "every shared screen (questions, messages, Saved Progress, Button Pictures, information)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the prompt line: the words after the B button picture (goes back) (written into the prompt line's spec: must not contain ; or =)"
+    }
+   ],
+   "en": "Back",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.prompt.choose": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "every shared screen (questions, messages, Saved Progress, Button Pictures, information)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the prompt line: the words after the D-pad picture (moves between the choices) (written into the prompt line's spec: must not contain ; or =)"
+    }
+   ],
+   "en": "Choose",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.prompt.read": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "CCS information and Licenses & Source screens",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the prompt line: the words after the D-pad picture (scrolls the text) (written into the prompt line's spec: must not contain ; or =)"
+    }
+   ],
+   "en": "Read",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.prompt.select": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "every shared screen (questions, messages, Saved Progress, Button Pictures, information)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the prompt line: the words after the A button picture (chooses the highlighted choice) (written into the prompt line's spec: must not contain ; or =)"
+    }
+   ],
+   "en": "Select",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.cart_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a cartridge save that did not pass its check (a line, not a choice)"
+    }
+   ],
+   "en": "Saved {when} — {detail}",
+   "placeholders": {
+    "detail": {
+     "fills": "how it came to be, with the failed check (saves.source_damaged)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.cart_in_use": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the cartridge save in use (a line, not a choice)"
+    }
+   ],
+   "en": "IN USE: Saved {when} — {detail}. The save in use cannot be removed: to remove it, choose another save first.",
+   "placeholders": {
+    "detail": {
+     "fills": "how it came to be (saves.source or saves.source_damaged)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved, in the browser's own date format, or the unknown time message",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.cart_saved": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Remove This Save button of an earlier cartridge save"
+    }
+   ],
+   "en": "Saved {when}",
+   "placeholders": {
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.cart_saved_detail": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Play From This Save button of an earlier cartridge save"
+    }
+   ],
+   "en": "Saved {when} · {detail}",
+   "placeholders": {
+    "detail": {
+     "fills": "how it came to be (saves.source)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.cart_section": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over the cartridge saves of this version"
+    }
+   ],
+   "en": "Cartridge save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.done": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that closes the screen"
+    }
+   ],
+   "en": "DONE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.export": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that writes every save of this game to a file"
+    }
+   ],
+   "en": "Export Saved Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.export_failed_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "an export failed"
+    }
+   ],
+   "en": "{reason} Nothing was changed.",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason the saves model or the host gave",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.export_failed_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the title when an export failed"
+    }
+   ],
+   "en": "Saved Progress Was Not Exported",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.exported_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "after an export"
+    }
+   ],
+   "en": "Every save of this game was written to {where}.",
+   "placeholders": {
+    "where": {
+     "fills": "where the host wrote the file: its full path (Windows) or the place the phone names",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.exported_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the title after an export"
+    }
+   ],
+   "en": "Saved Progress Exported",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.held_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a copy kept beside a cartridge save, whose file does not match its record"
+    }
+   ],
+   "en": "A kept copy from {when} did not pass its check and is not used.",
+   "placeholders": {
+    "when": {
+     "fills": "when it was kept (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.held_imported": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a copy kept beside a cartridge save that an import brought: its time"
+    }
+   ],
+   "en": "imported {when}",
+   "placeholders": {
+    "when": {
+     "fills": "when it was kept (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.held_sub": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the buttons of a copy kept beside a cartridge save (this version's or another version's)"
+    }
+   ],
+   "en": "A copy kept beside it · {detail}",
+   "placeholders": {
+    "detail": {
+     "fills": "when the copy was kept, or saves.held_imported",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.import": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that opens Import Saved Progress"
+    }
+   ],
+   "en": "Import Saved Progress…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.no_cart": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under Cartridge save, when there is none"
+    }
+   ],
+   "en": "No cartridge save has been kept for this game yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.no_progress": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the only line when the game has no saves here"
+    }
+   ],
+   "en": "No progress has been saved for this game yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.no_slots": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under Save slots, when this version has none"
+    }
+   ],
+   "en": "No slot has been saved in this version of the game yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.other_cart": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Remove This Save button of another version's cartridge save"
+    }
+   ],
+   "en": {
+    "no": "Cartridge save of another version of this game, saved {when}",
+    "select": "in_use",
+    "yes": "Cartridge save of another version of this game, saved {when} (the one that version uses)"
+   },
+   "placeholders": {
+    "in_use": {
+     "fills": "which form: yes (that version uses it), no",
+     "type": "key"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.other_section": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over the saves of other versions of the game"
+    }
+   ],
+   "en": "Other versions of this game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.other_state": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the remove button of another version's slot state"
+    }
+   ],
+   "en": {
+    "no": "{name} of another version of this game (its file {file}…), saved {when}",
+    "select": "in_use",
+    "yes": "{name} of another version of this game (its file {file}…), saved {when} (in that slot)"
+   },
+   "placeholders": {
+    "file": {
+     "fills": "the first 8 characters of that version's game file identity (hexadecimal, not words)",
+     "type": "text"
+    },
+    "in_use": {
+     "fills": "which form: yes (the state that version's slot holds), no",
+     "type": "key"
+    },
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.other_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the explanation under Other versions of this game"
+    }
+   ],
+   "en": "These saves belong to other versions of this game. This version cannot load or play from them; they stay until you remove them.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.play_from": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that uses an earlier cartridge save or a kept copy"
+    }
+   ],
+   "en": "Play From This Save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.play_from_confirm": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the choice that uses the save"
+    }
+   ],
+   "en": "PLAY FROM THIS SAVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.play_from_held_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before a copy kept beside a cartridge save is used"
+    }
+   ],
+   "en": "The game closes and starts again from this kept copy ({detail}). Your current cartridge save is kept in Saved Progress too.",
+   "placeholders": {
+    "detail": {
+     "fills": "when the copy was kept, or saves.held_imported",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.play_from_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before an earlier cartridge save is used"
+    }
+   ],
+   "en": "The game closes and starts again from the save of {when}. Your current cartridge save is kept in Saved Progress too.",
+   "placeholders": {
+    "when": {
+     "fills": "when that save was made (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.play_from_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the question's title"
+    }
+   ],
+   "en": "Play From This Save?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.put_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that puts an earlier state back in its slot"
+    }
+   ],
+   "en": "Put Back in {name}",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.question_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the choice that goes back without changing anything (its words also name the B button's prompt)"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.read_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the saves could not be read when the screen opened"
+    }
+   ],
+   "en": "{reason} Nothing was changed.",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason the saves model or the host's store gave",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.read_failed_unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the saves could not be read when the screen opened, with no reason given"
+    }
+   ],
+   "en": "Saved progress could not be read. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_cart_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before an earlier cartridge save is removed"
+    }
+   ],
+   "en": "The cartridge save from {when} ({detail}) and the copies kept beside it are removed. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. The save in use and every other save stay as they are.",
+   "placeholders": {
+    "detail": {
+     "fills": "how it came to be (saves.source or saves.source_damaged)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when that save was made (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_confirm": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the choice that removes the save"
+    }
+   ],
+   "en": "REMOVE",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_copy": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that removes a copy kept beside a cartridge save"
+    }
+   ],
+   "en": "Remove This Copy…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_copy_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the question's title before a kept copy is removed"
+    }
+   ],
+   "en": "Remove This Copy?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that removes a slot's state in use, emptying the slot"
+    }
+   ],
+   "en": "Remove and Empty {name}…",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty_other": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that removes the state another version's slot holds"
+    }
+   ],
+   "en": "Remove and Empty That Slot…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty_other_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before another version's slot state in use is removed"
+    }
+   ],
+   "en": "The save in {name} of another version of this game, saved {when}, is removed, and that slot becomes empty for that version. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. This version cannot use it; removing it changes nothing in this version.",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty_other_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the question's title before another version's slot state in use is removed"
+    }
+   ],
+   "en": "Remove This Save and Empty {name} of That Version?",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before a slot's state in use is removed"
+    }
+   ],
+   "en": "The save in {name}, saved {when}, is removed, and {name} becomes empty. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. Every other save stays as it is.",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_empty_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the question's title before a slot's state in use is removed"
+    }
+   ],
+   "en": "Remove This Save and Empty {name}?",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_held_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before a copy kept beside this version's cartridge save is removed"
+    }
+   ],
+   "en": "The copy kept beside the save from {when} ({detail}) is removed. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. Every other save stays as it is.",
+   "placeholders": {
+    "detail": {
+     "fills": "when the copy was kept, or saves.held_imported",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when the cartridge save was made (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_other_cart_in_use_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before the cartridge save another version uses is removed"
+    }
+   ],
+   "en": "The cartridge save from {when} that another version of this game uses is removed, with the copies kept beside it. That version then starts without a cartridge save. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. This version cannot use it; removing it changes nothing in this version.",
+   "placeholders": {
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_other_cart_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before an earlier cartridge save of another version is removed"
+    }
+   ],
+   "en": "The cartridge save from {when} of another version of this game is removed, with the copies kept beside it. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. This version cannot use it; removing it changes nothing in this version.",
+   "placeholders": {
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_other_held_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before a copy kept beside another version's cartridge save is removed"
+    }
+   ],
+   "en": "The copy kept beside the cartridge save from {when} of another version of this game ({held_when}) is removed. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. This version cannot use it; removing it changes nothing in this version.",
+   "placeholders": {
+    "held_when": {
+     "fills": "when the copy was kept (as in saves.cart_in_use)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when the cartridge save was made (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_other_state_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before an earlier state of another version's slot is removed"
+    }
+   ],
+   "en": "The save in {name} of another version of this game, saved {when}, is removed. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. This version cannot use it; removing it changes nothing in this version.",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_save": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the button that removes a save"
+    }
+   ],
+   "en": "Remove This Save…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_save_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the question's title before a save is removed"
+    }
+   ],
+   "en": "Remove This Save?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.remove_state_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the question before a save is used or removed",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "before an earlier state of a slot is removed"
+    }
+   ],
+   "en": "The earlier save in {name}, saved {when}, is removed. This cannot be undone: it is deleted from this computer, and Saved Progress no longer lists it. The save in {name} and every other save stay as they are.",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.removed_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "after a save was removed, when the folder's use could not be read"
+    }
+   ],
+   "en": "The save was removed from this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.removed_text_usage": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "after a save was removed, with what the save folder holds now"
+    }
+   ],
+   "en": {
+    "one": "The save was removed from this computer. This game's save folder now holds {files} file ({size}).",
+    "other": "The save was removed from this computer. This game's save folder now holds {files} files ({size}).",
+    "plural": "files"
+   },
+   "placeholders": {
+    "files": {
+     "fills": "the number of files in the game's save folder, grouped like the page's own number format (1,234)",
+     "type": "count"
+    },
+    "size": {
+     "fills": "their total size, written by the shared size rule (decimal units, for example 12.3 KB)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.removed_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress): message",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the title after a save was removed"
+    }
+   ],
+   "en": "Save Removed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.slot_name": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a slot's name inside the slot lines, questions and buttons"
+    }
+   ],
+   "en": {
+    "continue": "The earlier automatic save",
+    "other": "Slot {number}",
+    "select": "slot"
+   },
+   "placeholders": {
+    "number": {
+     "fills": "the slot's number, 1 to 4",
+     "type": "text"
+    },
+    "slot": {
+     "fills": "which form: continue (the automatic save), other (a numbered slot)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.slot_name_in_text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a slot's name inside running text (the explanations of the Remove questions)"
+    }
+   ],
+   "en": {
+    "continue": "the earlier automatic save",
+    "other": "Slot {number}",
+    "select": "slot"
+   },
+   "placeholders": {
+    "number": {
+     "fills": "the slot's number, 1 to 4",
+     "type": "text"
+    },
+    "slot": {
+     "fills": "which form: continue (the automatic save), other (a numbered slot)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.slot_name_in_title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "a slot's name inside a button or a question's title (title case)"
+    }
+   ],
+   "en": {
+    "continue": "the Earlier Automatic Save",
+    "other": "Slot {number}",
+    "select": "slot"
+   },
+   "placeholders": {
+    "number": {
+     "fills": "the slot's number, 1 to 4",
+     "type": "text"
+    },
+    "slot": {
+     "fills": "which form: continue (the automatic save), other (a numbered slot)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.slots_section": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the heading over this version's save slots"
+    }
+   ],
+   "en": "Save slots",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.source": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "how a cartridge save came to be, shown after its time"
+    }
+   ],
+   "en": {
+    "adopted": "continued from an earlier version",
+    "adopted_by_choice": "continued from an earlier version",
+    "chosen": "chosen from Saved Progress",
+    "import": "imported",
+    "migration": "copied from earlier save files",
+    "new": "started in this version",
+    "new_after_set_aside": "started after an unusable save was set aside",
+    "new_by_choice": "started over (the earlier save is kept)",
+    "other": "kept",
+    "select": "kind",
+    "transfer": "moved from another place"
+   },
+   "placeholders": {
+    "kind": {
+     "fills": "which form: the save's origin as its record names it: new, adopted, adopted_by_choice, new_by_choice, migration, import, transfer, chosen, new_after_set_aside (other: kept)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.source_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "how a cartridge save came to be, for a save whose file does not match its record"
+    }
+   ],
+   "en": "{source} · this copy did not pass its check and is not used",
+   "placeholders": {
+    "source": {
+     "fills": "how the save came to be (the saves.source message)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "an earlier state of a slot whose file does not match its record"
+    }
+   ],
+   "en": "{name}, saved {when}: this copy did not pass its check and is not used.",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_earlier": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Remove This Save button of an earlier state"
+    }
+   ],
+   "en": "An earlier save in {name}, saved {when}",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_earlier_sub": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Put Back button of an earlier state"
+    }
+   ],
+   "en": {
+    "empty": "An earlier save in {name}, saved {when} (the slot is empty now)",
+    "filled": "An earlier save in {name}, saved {when}",
+    "select": "slot"
+   },
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "slot": {
+     "fills": "which form: filled (the slot holds a state), empty (the slot was emptied)",
+     "type": "key"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_in_use": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the state in a save slot (a line, not a choice)"
+    }
+   ],
+   "en": {
+    "none": "IN USE: {name}, saved {when}",
+    "platform": "IN USE: {name}, saved {when} · made by {platform}: this player cannot load it",
+    "platform_core": "IN USE: {name}, saved {when} · made by {platform} with emulation core {core}: this player cannot load it",
+    "select": "made",
+    "unknown": "IN USE: {name}, saved {when} · made by another player: this player cannot load it",
+    "unknown_core": "IN USE: {name}, saved {when} · made by another player with emulation core {core}: this player cannot load it"
+   },
+   "placeholders": {
+    "core": {
+     "fills": "the emulation core's version, as recorded",
+     "type": "text"
+    },
+    "made": {
+     "fills": "which form: none (this player can load it), platform (made by another player that names its platform), platform_core (with its emulation core), unknown (no platform named), unknown_core (no platform, an emulation core named)",
+     "type": "key"
+    },
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "platform": {
+     "fills": "the platform the state names, as recorded (for example windows-x86_64)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_in_use_sub": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "under the Remove and Empty button of a slot's state in use"
+    }
+   ],
+   "en": "In use: {name}, saved {when}",
+   "placeholders": {
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.state_kept": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "an earlier state of a slot that another kind of player made (kept, never offered)"
+    }
+   ],
+   "en": {
+    "platform": "Kept: {name}, saved {when} · made by {platform}: this player cannot load it.",
+    "platform_core": "Kept: {name}, saved {when} · made by {platform} with emulation core {core}: this player cannot load it.",
+    "select": "made",
+    "unknown": "Kept: {name}, saved {when} · made by another player: this player cannot load it.",
+    "unknown_core": "Kept: {name}, saved {when} · made by another player with emulation core {core}: this player cannot load it."
+   },
+   "placeholders": {
+    "core": {
+     "fills": "the emulation core's version, as recorded",
+     "type": "text"
+    },
+    "made": {
+     "fills": "which form: platform (made by another player that names its platform), platform_core (with its emulation core), unknown (no platform named), unknown_core (no platform, an emulation core named)",
+     "type": "key"
+    },
+    "name": {
+     "fills": "the slot's name (saves.slot_name)",
+     "type": "text"
+    },
+    "platform": {
+     "fills": "the platform the state names, as recorded (for example windows-x86_64)",
+     "type": "text"
+    },
+    "when": {
+     "fills": "when it was saved (as in saves.cart_in_use)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.text": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the explanation under the title"
+    }
+   ],
+   "en": "Every save of this game is kept here. The one in use is marked.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.title": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the screen's title; also the title of its messages (a save could not be used or removed)"
+    }
+   ],
+   "en": "Saved Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.unknown_time": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "in place of the time a save was made, when its record has none"
+    }
+   ],
+   "en": "at an unknown time",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.saves.usage": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress screen (the game menu's Saved Progress)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the line under the saves: how full the game's save folder is"
+    }
+   ],
+   "en": {
+    "one": "This game's save folder holds {files} file ({size}) of at most {max_files} files ({max_size}). Save history is not cleared automatically to make room. When the folder is full, new saves are refused and the earlier ones stay.",
+    "other": "This game's save folder holds {files} files ({size}) of at most {max_files} files ({max_size}). Save history is not cleared automatically to make room. When the folder is full, new saves are refused and the earlier ones stay.",
+    "plural": "files"
+   },
+   "placeholders": {
+    "files": {
+     "fills": "the number of files in the game's save folder, grouped like the page's own number format (1,234)",
+     "type": "count"
+    },
+    "max_files": {
+     "fills": "the most files the folder holds, grouped like the page's own number format (1,234)",
+     "type": "count"
+    },
+    "max_size": {
+     "fills": "the most bytes the folder holds, written by the shared size rule (decimal units, for example 268 MB)",
+     "type": "text"
+    },
+    "size": {
+     "fills": "their total size, written by the shared size rule (decimal units, for example 12.3 KB)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.circle": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (circle)"
+    }
+   ],
+   "en": "Circle",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.cross": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (cross)"
+    }
+   ],
+   "en": "Cross",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.down_arrow": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (down arrow)"
+    }
+   ],
+   "en": "Down arrow",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.left_arrow": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (left arrow)"
+    }
+   ],
+   "en": "Left arrow",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.right_arrow": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (right arrow)"
+    }
+   ],
+   "en": "Right arrow",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.square": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (square)"
+    }
+   ],
+   "en": "Square",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.triangle": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (triangle)"
+    }
+   ],
+   "en": "Triangle",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.play_ui.spoken.up_arrow": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "button prompts (the picture of a control drawn as a labeled badge, under the shared screens and the game player's menus)",
+     "source": "tools/rom-pipeline/studio/ccs-play-ui.js",
+     "when": "the name screen readers and the tooltip give a control drawn as a symbol (up arrow)"
+    }
+   ],
+   "en": "Up arrow",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.cart_too_large": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier cartridge save is too large"
+    }
+   ],
+   "en": "An earlier cartridge save is larger than the player keeps, so it was not adopted. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.copy_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an interrupted adoption's copy changed"
+    }
+   ],
+   "en": "A copy made by an earlier, interrupted adoption no longer matches its record, so the adoption stopped. The earlier files are unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.no_room": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "no room for the adoption"
+    }
+   ],
+   "en": "This game's save folder has no room to copy the earlier saves, so they were not adopted. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.other_game": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the folder holds another game's saves"
+    }
+   ],
+   "en": "This save folder holds saves of another game, so it was not adopted. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.read_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a copied save did not read back"
+    }
+   ],
+   "en": "A copied save did not read back as it was written, so the adoption stopped. The earlier files are unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.rollback_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an interrupted adoption cannot be undone"
+    }
+   ],
+   "en": "A copy made by an earlier, interrupted adoption no longer matches its record, so nothing was removed and the adoption stopped. The earlier files are unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.unknown_file": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an unknown file"
+    }
+   ],
+   "en": "This save folder holds a file the player does not know (\"{name}\"), so it was not adopted. Nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "the file's place in the data folder (saves/<build>/<name>) (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.adopt.unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the first opening of a save folder with an earlier player's saves (adoption): the reason nothing was adopted",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier save could not be read"
+    }
+   ],
+   "en": "An earlier save could not be read, so it was not adopted. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.file_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a file to be replaced changed"
+    }
+   ],
+   "en": "A file this game's saves copy was about to replace has changed since, so the copy stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.journal_unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier copy's record cannot be read"
+    }
+   ],
+   "en": "A record of an earlier copy of this game's saves cannot be read, so nothing was copied. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.no_room": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "no room for the copy"
+    }
+   ],
+   "en": "This game's save folder has no room to copy its earlier saves, so they were not copied. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.read_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a copied save did not read back"
+    }
+   ],
+   "en": "A copied save did not read back as it was written, so the copy stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.record_gone": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a record to be replaced is gone"
+    }
+   ],
+   "en": "A record this game's saves copy was about to replace is not there any more, so the copy stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.source_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier save changed during the copy"
+    }
+   ],
+   "en": "An earlier save changed while it was being copied, so the copy stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.stopped": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the copy stopped; its reason first"
+    }
+   ],
+   "en": {
+    "not_yet": "{reason} Nothing of this game's earlier saves was copied yet; the copy is tried again the next time this game opens. No save in use was changed.",
+    "select": "progress",
+    "started": "{reason} Some of this game's earlier saves were already copied when this stopped; the copy is finished the next time this game opens (its record is kept). No save in use was replaced."
+   },
+   "placeholders": {
+    "progress": {
+     "fills": "which form: started (some files were copied), not_yet (nothing was copied)",
+     "type": "key"
+    },
+    "reason": {
+     "fills": "the reason the copy stopped (one of these messages or the host store's own reason), without a closing Nothing was changed sentence",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.stopped_unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the copy stopped without a reason"
+    }
+   ],
+   "en": {
+    "not_yet": "The copy of this game's earlier saves stopped. Nothing of this game's earlier saves was copied yet; the copy is tried again the next time this game opens. No save in use was changed.",
+    "select": "progress",
+    "started": "The copy of this game's earlier saves stopped. Some of this game's earlier saves were already copied when this stopped; the copy is finished the next time this game opens (its record is kept). No save in use was replaced."
+   },
+   "placeholders": {
+    "progress": {
+     "fills": "which form: started (some files were copied), not_yet (nothing was copied)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.too_large": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier save is too large"
+    }
+   ],
+   "en": "An earlier save of this game (\"{name}\") is larger than the player keeps, so nothing was copied. Nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "the file's name (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.two_open": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "two unfinished copies"
+    }
+   ],
+   "en": "This game's saves hold two unfinished copies, so nothing was copied. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.undo_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an unfinished copy cannot be undone"
+    }
+   ],
+   "en": "A file an earlier, unfinished copy of this game's saves made has changed since, so nothing was removed and nothing was copied. Your saves are as they were.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.unknown_file": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an unknown file in the earlier saves folder"
+    }
+   ],
+   "en": "This game's earlier saves folder holds a file the player does not know (\"{name}\"), so nothing was copied. Nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "the file's place in the data folder (saves/<build>/<name>) (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.catchup.unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the copy of a game's earlier saves (Classic Cart Studio's Play window and Preview HOME, when a game opens)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier save could not be read"
+    }
+   ],
+   "en": "An earlier save of this game (\"{name}…\") could not be read, so nothing was copied. Nothing was changed.",
+   "placeholders": {
+    "name": {
+     "fills": "the first 40 characters of the file's place in the data folder (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.choice.damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the chosen save does not match its record"
+    }
+   ],
+   "en": "This save did not pass its check, so it is not used. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.choice.missing": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the chosen save is gone"
+    }
+   ],
+   "en": "This save is not there any more. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.choice.no_progress": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game has no saves"
+    }
+   ],
+   "en": "This game has no saved progress here yet. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.choice.not_ours": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the chosen save is not one of this player's"
+    }
+   ],
+   "en": "This save is not one the player uses. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.export.mismatch": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Export Saved Progress and transfers: the reason nothing was exported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save does not match its record"
+    }
+   ],
+   "en": "A save does not match its record, so the export stopped. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.game.no_record": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's saves have no record"
+    }
+   ],
+   "en": "These saves have no record of which game they belong to, so they are not used. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.game.other_game": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's saves record names another game"
+    }
+   ],
+   "en": "These saves belong to another game or another region, so this game does not use them. Nothing was read or changed there.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.build_no_content": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game build's identity is missing"
+    }
+   ],
+   "en": "The game build has no exact content identity.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.no_content": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a game file without a package has no content identity"
+    }
+   ],
+   "en": "A game without a package needs its exact content identity.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.no_family": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's identity has no save family"
+    }
+   ],
+   "en": "The game identity has no save family.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.no_region": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's identity has no region"
+    }
+   ],
+   "en": "The game identity has no region.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.none": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's identity is missing"
+    }
+   ],
+   "en": "No game identity was given.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.identity.not_permanent": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's identity is malformed"
+    }
+   ],
+   "en": "The game identity is not a permanent game ID.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.build_no_identity": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a build without its identity"
+    }
+   ],
+   "en": "This saves file names a build without its exact identity, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.mismatch": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save does not match the file's list"
+    }
+   ],
+   "en": "A save in this file does not match its record, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.newer": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file's format is unknown"
+    }
+   ],
+   "en": "This saves file was made by a newer or different version, so it is not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.no_cart": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file's cartridge save pointer names no save"
+    }
+   ],
+   "en": "This saves file points to a cartridge save it does not hold, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.no_manifest": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file has no saves list"
+    }
+   ],
+   "en": "This file is not a Classic Cart Studio saves file (it has no ccs-game-saves.json).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.no_room": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "no room for the import"
+    }
+   ],
+   "en": "This game's save folder has no room for everything in this file, so nothing was imported. Your progress is unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.no_state": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file's slot pointer names no state"
+    }
+   ],
+   "en": "This saves file points to a save state it does not hold, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.other_identity": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a game is listed under another identity"
+    }
+   ],
+   "en": "This saves file lists a game under another identity, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.too_many_asides": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "too many set-aside cartridge saves"
+    }
+   ],
+   "en": "This game has too many set-aside cartridge saves to add another, so the import stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import.unlisted_member": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file holds an unlisted member"
+    }
+   ],
+   "en": "This saves file holds a member it does not list (\"{name}\"), so nothing was imported.",
+   "placeholders": {
+    "name": {
+     "fills": "the first 60 characters of the member's name (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import_v1.mismatch": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an older Game Saves file's save does not match its list"
+    }
+   ],
+   "en": "A save in this Game Saves file does not match its list, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import_v1.no_identity": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an older Game Saves file names a game without its identity"
+    }
+   ],
+   "en": "This Game Saves file names a game without its exact identity, so nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.import_v1.unlisted_member": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an older Game Saves file holds an unlisted member"
+    }
+   ],
+   "en": "This Game Saves file holds a member it does not list (\"{name}\"), so nothing was imported.",
+   "placeholders": {
+    "name": {
+     "fills": "the first 60 characters of the member's name (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.lock.live": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier player still holds its saves folder"
+    }
+   ],
+   "en": "This game is open in another player now, so its earlier saves are not copied while they may be changing. Close that player, then start the game again. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.lock.unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an earlier player's lock that cannot be judged"
+    }
+   ],
+   "en": "This save folder holds a lock from another player, and this player cannot tell whether that player is still open, so nothing was copied. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.account_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the confirmed account changed or was lost"
+    }
+   ],
+   "en": "The account changed, so the move stopped.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.copy_missing": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a copy in the account is gone"
+    }
+   ],
+   "en": "An account copy is not there now, so the move stopped. Your guest progress has not been deleted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.empty": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "Guest holds nothing to move"
+    }
+   ],
+   "en": "There is no guest progress to move.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.no_room": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "no room in the account"
+    }
+   ],
+   "en": "The account's save folder has no room for this guest progress, so nothing was moved. Your guest progress has not been deleted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.not_account": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the account is not a Steam account"
+    }
+   ],
+   "en": "This is not a Steam account the player uses.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.not_offer": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an unknown change to the record of move offers"
+    }
+   ],
+   "en": "Not an offer record.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.other_account": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "an unfinished move into another account"
+    }
+   ],
+   "en": "This move belongs to another account.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.source_changed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a guest save changed during the move"
+    }
+   ],
+   "en": "A guest save changed or could not be read while it was being moved, so the move stopped. Your guest progress has not been deleted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.too_many_asides": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "too many set-aside cartridge saves"
+    }
+   ],
+   "en": "This game has too many set-aside cartridge saves to add another, so the move stopped. Your guest progress has not been deleted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.move.verify_failed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "the Steam edition: moving Guest progress into a Steam account (the reason the move stopped or was refused)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a copy in the account did not read back"
+    }
+   ],
+   "en": "An account copy did not pass verification, so the move stopped. Your guest progress has not been deleted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.note.other_build": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save note names another game build"
+    }
+   ],
+   "en": "An earlier save note belongs to another game build than the one it is kept under, so nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.pref.unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Button Pictures and menu language: the reason a choice was not kept",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a preference the player does not keep (Button Pictures, menu language)"
+    }
+   ],
+   "en": "This is not a preference the player keeps.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.record_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a record of the saves cannot be read"
+    }
+   ],
+   "en": {
+    "cart": "A cartridge save's record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "cart_in_use": "This game's cartridge save record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "cart_pointer": "A cartridge save's pointer cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "game": "This game's save record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "listed_game": "A game's save record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "move": "A record of an earlier move cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "offers": "The record of move offers cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "preference": "A preference cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "root": "This save folder's record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed.",
+    "select": "record",
+    "slot": "A save slot's record cannot be read, or was made by a different version, so the player does not use it. Nothing was changed."
+   },
+   "placeholders": {
+    "record": {
+     "fills": "which form: root (the save folder's record), game (this game's save record), listed_game (a game's record while the folder is listed), cart (a cartridge save's record), cart_pointer (the pointer to the cartridge save in use), cart_in_use (the record of the cartridge save in use), slot (a save slot's record), move (a guest move's record), offers (the record of move offers), preference (a preference)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.remove.in_use": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the cartridge save in use was to be removed"
+    }
+   ],
+   "en": "This save is in use, so it is not removed. To remove it, first choose another save with Play From This Save, then remove this one. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.remove.other_version_in_use": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "another version's cartridge save in use was to be removed without that choice"
+    }
+   ],
+   "en": "This save is the one another version of this game uses, so it is not removed unless you choose that. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.remove.slot_in_use": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Saved Progress: the reason when a save could not be used or removed (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a slot's state in use was to be removed without emptying the slot"
+    }
+   ],
+   "en": "This save is the one in its slot, so it is not removed unless the slot is emptied with it. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.room.full": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save or a choice did not fit in the save folder"
+    }
+   ],
+   "en": "This game's save folder has no room for this, so it was not saved. Your earlier progress is kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.identity_incomplete": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game's identity is incomplete"
+    }
+   ],
+   "en": "This game's identity is incomplete, so its saves are not opened.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.kind_unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the host asked for an unknown kind of save folder"
+    }
+   ],
+   "en": "This save folder's kind is not known.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.not_opened": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the save folder has no record yet"
+    }
+   ],
+   "en": "This save folder has not been opened for a game yet, so nothing in it is read. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.other_game": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the save folder is another game's"
+    }
+   ],
+   "en": "This save folder belongs to another game or another region, so this game does not use it. Nothing was read or changed there.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.other_kind": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the save folder is of another kind or edition"
+    }
+   ],
+   "en": "This save folder belongs to another kind of saves, so it is not opened. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.record_unreadable": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the save folder's record cannot be read"
+    }
+   ],
+   "en": "This save folder's record cannot be read, or was made by a newer or different player, so it is not opened. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.root.unbound": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the save folder has saves but no record"
+    }
+   ],
+   "en": "This save folder holds saves without the record that says whose they are, so it is not opened. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.cart_kept": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player asked to delete the cartridge save"
+    }
+   ],
+   "en": "A cartridge save is never deleted here; earlier progress is kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.cart_mismatch": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the cartridge save in use does not match its record"
+    }
+   ],
+   "en": "This game's cartridge save does not match its record, so it is not used. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.cart_too_large": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player wrote a cartridge save over 1 MB (the game player's message names it)"
+    }
+   ],
+   "en": "This cartridge save is larger than the player keeps.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.choice_needed": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a game started without the choice about its progress"
+    }
+   ],
+   "en": "This game needs your choice about its existing progress first.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.missing": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player moved a save that is not there"
+    }
+   ],
+   "en": "This save is not there.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.not_request": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player asked for a step the saves do not do"
+    }
+   ],
+   "en": "Not a save request.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.path_unknown": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player wrote outside its save files"
+    }
+   ],
+   "en": "This save path is not one the player uses.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.session.state_too_large": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the game player wrote a save state over the limit"
+    }
+   ],
+   "en": "This save state is larger than the player keeps.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.state.damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save state's own header cannot be read"
+    }
+   ],
+   "en": {
+    "file": "A save state in this file is damaged or not a Classic Cart Studio save state, so its game build cannot be verified. Nothing was changed.",
+    "here": "A save state here is damaged or not a Classic Cart Studio save state, so its game build cannot be verified. Nothing was changed.",
+    "name": "A save state in \"{name}…\" is damaged or not a Classic Cart Studio save state, so its game build cannot be verified. Nothing was changed.",
+    "select": "where"
+   },
+   "placeholders": {
+    "name": {
+     "fills": "only in the name form: the first 40 characters of the earlier file's name in the save folder (not words)",
+     "type": "text"
+    },
+    "where": {
+     "fills": "which form: here (in the save folder), file (in the file being imported), name (an earlier player's file, named)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.state.other_build": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a save state names another game build"
+    }
+   ],
+   "en": {
+    "file": "A save state in this file belongs to another game build than the one it is kept under, so nothing was changed.",
+    "here": "A save state here belongs to another game build than the one it is kept under, so nothing was changed.",
+    "name": "A save state in \"{name}…\" belongs to another game build than the one it is kept under, so nothing was changed.",
+    "select": "where"
+   },
+   "placeholders": {
+    "name": {
+     "fills": "only in the name form: the first 40 characters of the earlier file's name in the save folder (not words)",
+     "type": "text"
+    },
+    "where": {
+     "fills": "which form: here (in the save folder), file (in the file being imported), name (an earlier player's file, named)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.store.cannot_list": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the host's save store is not usable"
+    }
+   ],
+   "en": "This save store cannot list its files without reading them, so the player does not use it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.store.no_limits": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the host's save store gave no limits"
+    }
+   ],
+   "en": "This save store did not say how much it holds, so the player does not use it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.store.no_list": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the host's save store gave no list"
+    }
+   ],
+   "en": "This save store did not list its files.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.transfer.no_room": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a transfer between two editions' saves: the reason nothing was transferred",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "no room for the transfer's record"
+    }
+   ],
+   "en": "The saves this comes from have no room for the record of this transfer, so nothing was transferred. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.write.cart_read_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a written cartridge save did not read back"
+    }
+   ],
+   "en": "A cartridge save did not read back as it was written. The earlier progress is unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.write.read_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a written file did not read back"
+    }
+   ],
+   "en": "A save did not read back as it was written. The earlier progress is unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.write.state_read_back": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "a saved-games refusal, shown as the reason in the host's message (the apps' This game cannot start and Saved Progress messages, Classic Cart Studio's Play window and Saved Progress, the website's player)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a written save state did not read back"
+    }
+   ],
+   "en": "A save state did not read back as it was written. The earlier saves are unchanged.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.bad_name": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a member's name is not allowed"
+    }
+   ],
+   "en": "This saves file has a name that is not allowed (\"{name}\").",
+   "placeholders": {
+    "name": {
+     "fills": "the first 60 characters of the member's name (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.encrypted": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file is encrypted"
+    }
+   ],
+   "en": "This saves file is encrypted, so it is not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.link": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file holds a link"
+    }
+   ],
+   "en": "This saves file holds a link, so it is not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.member_damaged": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a member is damaged"
+    }
+   ],
+   "en": "A member of this saves file is damaged (\"{name}\").",
+   "placeholders": {
+    "name": {
+     "fills": "the first 60 characters of the member's name (a file name, not words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.not_zip": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the chosen file is not a ZIP file"
+    }
+   ],
+   "en": "This file is not a saves file this player reads (it is not an ordinary ZIP file).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.packing": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file uses another compression"
+    }
+   ],
+   "en": "This saves file is compressed in a way this player does not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.too_large": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "the file is too large"
+    }
+   ],
+   "en": "This saves file is larger than the player reads.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.saves.zip.twice": {
+   "consumers": [
+    {
+     "product": "shared player",
+     "screen": "Import Saved Progress and Game Saves imports: the reason nothing was imported (its message)",
+     "source": "tools/rom-pipeline/studio/ccs-saves.js",
+     "when": "a member is named twice"
+    }
+   ],
+   "en": "This saves file names one member twice.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "studioa",
+ "schema": "ccs-messages-contract/1"
+}

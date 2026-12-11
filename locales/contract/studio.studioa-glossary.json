@@ -1,0 +1,2047 @@
+{
+ "generated_from": "tools/rom-pipeline/studio/glossary.json",
+ "messages": {
+  "studio.studio_glossary.battery_save.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"battery-save\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"battery-save\" term)"
+    }
+   ],
+   "en": "NES Classic Mini: cartridge.sram, or save.sram for games added with hakchi. Workbench's save conversion is for NES games.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.battery_save.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"battery-save\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"battery-save\" term)"
+    }
+   ],
+   "en": "Battery save",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.battery_save.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"battery-save\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"battery-save\" term)"
+    }
+   ],
+   "en": "battery save",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.battery_save.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"battery-save\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"battery-save\" term)"
+    }
+   ],
+   "en": "A game's own save, the kind an original cartridge kept with a battery: your progress, kept by the game itself.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.battery_save.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"battery-save\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"battery-save\" term)"
+    }
+   ],
+   "en": "Battery save",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.bootloader.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"bootloader\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"bootloader\" term)"
+    }
+   ],
+   "en": "NES and SNES Classic Mini: two stages, boot0 and boot1 (U-Boot).",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.bootloader.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"bootloader\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"bootloader\" term)"
+    }
+   ],
+   "en": "Bootloader",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.bootloader.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"bootloader\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"bootloader\" term)"
+    }
+   ],
+   "en": "bootloader",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.bootloader.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"bootloader\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"bootloader\" term)"
+    }
+   ],
+   "en": "The small programs a console runs first when it is turned on. They prepare the console and then load and start its startup software. Console Rescue is the Workbench task for repairing them from this console's own backup.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.bootloader.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"bootloader\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"bootloader\" term)"
+    }
+   ],
+   "en": "Bootloader",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.ccs.text": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"ccs\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio, CCS for short, is a free app for building and playing collections of NES games, on classiccartstudio.com and as an app for Windows. CCS HOME is the game-selection screen it makes for a console. CCS Console Workbench, its tool for backing up, restoring and repairing a console, is part of the Windows app and also comes as a standalone program that works on its own.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "community mod",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "Community mod",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.form_3": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "community add-on",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.form_4": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "Community add-on",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "a Hakchi package (.hmod) by another author",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "A mod another author makes for the console, such as extra controls, a theme tool or an emulator. Workbench lists one only after its author agrees and its exact version is reviewed, installs it through Hakchi2 CE's own package route after backing up the console, and can remove it again. A mod's own code runs with full control of the console.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.community_mod.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"community-mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"community-mod\" term)"
+    }
+   ],
+   "en": "Community mod",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.console_backup.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"console-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"console-backup\" term)"
+    }
+   ],
+   "en": "Console backup",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.console_backup.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"console-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"console-backup\" term)"
+    }
+   ],
+   "en": "console backup",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.console_backup.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"console-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"console-backup\" term)"
+    }
+   ],
+   "en": "A complete copy of one console's built-in storage, made by Back Up Console (a .zip file). Restore puts it back on that same console.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.console_backup.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"console-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"console-backup\" term)"
+    }
+   ],
+   "en": "Console backup",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.file_check.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"file-check\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"file-check\" term)"
+    }
+   ],
+   "en": "File check",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.file_check.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"file-check\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"file-check\" term)"
+    }
+   ],
+   "en": "file check",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.file_check.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"file-check\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"file-check\" term)"
+    }
+   ],
+   "en": "SHA-256 checksums",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.file_check.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"file-check\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"file-check\" term)"
+    }
+   ],
+   "en": "Reading a backup file back in full and comparing every part with the check values recorded for it. A passed check means the file is intact; it is not a test of restoring it.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.file_check.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"file-check\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"file-check\" term)"
+    }
+   ],
+   "en": "File check",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.game_saves.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"game-saves\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"game-saves\" term)"
+    }
+   ],
+   "en": "Game save file",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.game_saves.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"game-saves\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"game-saves\" term)"
+    }
+   ],
+   "en": "game save file",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.game_saves.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"game-saves\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"game-saves\" term)"
+    }
+   ],
+   "en": "A battery save converted from a backup for Classic Cart Studio's player, with a report beside it. The backup itself is never changed.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.game_saves.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"game-saves\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"game-saves\" term)"
+    }
+   ],
+   "en": "Game save file",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.hakchi.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"hakchi\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"hakchi\" term)"
+    }
+   ],
+   "en": "The free community project that lets people add games and software to these consoles. Classic Cart Studio uses parts of its version 3.9.3, and CCS Mod and CCS Nucleus run on top of it.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"home\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"home\" term)"
+    }
+   ],
+   "en": "It plays NES games with Classic Cart Studio's own game player. Whether this version puts it on a console is decided by that console's model, which the console's own software names.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio's HOME",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home.form_3": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio’s HOME",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"home\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"home\" term)"
+    }
+   ],
+   "en": "The game-selection screen Classic Cart Studio makes for a console, in one of four themes. It is separate from the console's original menu, which stays. You can preview it on a PC, and put it on your console from Classic Cart Studio for Windows or CCS Console Workbench.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home_design.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home-design\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"home-design\" term)"
+    }
+   ],
+   "en": "Shared HOME Design",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home_design.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"home-design\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"home-design\" term)"
+    }
+   ],
+   "en": "Pictures and appearance settings for CCS HOME, made in HOME Designer (a .ccshome file). No games, saves or console files.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.home_design.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"home-design\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"home-design\" term)"
+    }
+   ],
+   "en": "Shared HOME Design",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.mod.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"mod\" term)"
+    }
+   ],
+   "en": "the hakchi package ccs-mod (CCS Mod for Hakchi)",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.mod.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"mod\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"mod\" term)"
+    }
+   ],
+   "en": "An add-on that adds CCS HOME, a menu for your game collections, with a tile in the console's own menu (Original Menu), using Hakchi2 CE underneath. It adds nothing that runs when the console is turned on: CCS Nucleus can open CCS HOME first. Setting it up changes the console.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.nucleus.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"nucleus\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"nucleus\" term)"
+    }
+   ],
+   "en": "the hakchi package ccs-nucleus",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.nucleus.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"nucleus\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"nucleus\" term)"
+    }
+   ],
+   "en": "An add-on that chooses what opens when the console is turned on: a menu straight away, or a startup chooser, where other system software you set up on the console can be chosen too. It works with or without CCS HOME and uses Hakchi2 CE underneath. Setting it up changes the console, and any other system software must come from you and is checked before it is offered.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.package.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"package\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"package\" term)"
+    }
+   ],
+   "en": "Private Restore Package",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.package.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"package\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"package\" term)"
+    }
+   ],
+   "en": "Built by Console Composer for one console (a .zip file): the files to put on that console. It holds your own files, so keep it private.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.package.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"package\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"package\" term)"
+    }
+   ],
+   "en": "Private Restore Package",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.plan.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"plan\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"plan\" term)"
+    }
+   ],
+   "en": "Shared Composition Plan",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.plan.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"plan\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"plan\" term)"
+    }
+   ],
+   "en": "A plan from Console Composer (a .ccsplan file): the choices for a setup, with no game files, saves or private console details. It never changes a console by itself.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.plan.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"plan\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"plan\" term)"
+    }
+   ],
+   "en": "Shared Composition Plan",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"recovery\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"recovery\" term)"
+    }
+   ],
+   "en": "NES and SNES Classic Mini: the USB mode of the console's chip (FEL).",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery\" term)"
+    }
+   ],
+   "en": "Recovery mode",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery\" term)"
+    }
+   ],
+   "en": "recovery mode",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"recovery\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"recovery\" term)"
+    }
+   ],
+   "en": "A way of starting a console so that it waits for a connected PC instead of starting its normal software. Workbench uses it for tasks that start the console from the PC, including backup, restore and recovery. Workbench's connection steps explain how to start the console you chose. Entering this mode by itself does not change the console.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"recovery\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"recovery\" term)"
+    }
+   ],
+   "en": "Recovery mode",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery_data.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery-data\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery-data\" term)"
+    }
+   ],
+   "en": "Recovery data",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery_data.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery-data\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"recovery-data\" term)"
+    }
+   ],
+   "en": "recovery data",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery_data.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"recovery-data\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"recovery-data\" term)"
+    }
+   ],
+   "en": "PAR2 parity",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery_data.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"recovery-data\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"recovery-data\" term)"
+    }
+   ],
+   "en": "Extra data Backup Repair can make beside a backup file, so that a later small damage to the file can be repaired. It is not a second copy.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.recovery_data.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"recovery-data\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"recovery-data\" term)"
+    }
+   ],
+   "en": "Recovery data",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.restore_point.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"restore-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"restore-point\" term)"
+    }
+   ],
+   "en": "Restore point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.restore_point.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"restore-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"restore-point\" term)"
+    }
+   ],
+   "en": "restore point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.restore_point.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"restore-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"restore-point\" term)"
+    }
+   ],
+   "en": "In Expert Mode and Developer Mode: a backup of this console you choose as the dated point you can go back to. Changes made after that backup are not in it.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.restore_point.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"restore-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"restore-point\" term)"
+    }
+   ],
+   "en": "Restore point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.session.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"session\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"session\" term)"
+    }
+   ],
+   "en": "Console session",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.session.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"session\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"session\" term)"
+    }
+   ],
+   "en": "console session",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.session.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"session\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"session\" term)"
+    }
+   ],
+   "en": "The time a console task is connected to the console. Workbench identifies a console only in a task's own session; an earlier session's console is shown apart, marked earlier.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.session.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"session\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"session\" term)"
+    }
+   ],
+   "en": "Console session",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "NES and SNES Classic Mini: a boot image holding a Linux kernel and its start-up files.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "Startup software",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "startup software",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.tech": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's technical name, after \"Technical name:\" (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "kernel (boot image)",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "The console's startup image: the operating system's start-up software that the bootloader loads, which then starts everything else. Preparing a console replaces it, a change you review in Developer Mode can, and a restore puts back the console's own copy from its backup.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.startup.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"startup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"startup\" term)"
+    }
+   ],
+   "en": "Startup software",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.storage.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"storage\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"storage\" term)"
+    }
+   ],
+   "en": "NES and SNES Classic Mini: NAND flash memory.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.storage.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"storage\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"storage\" term)"
+    }
+   ],
+   "en": "Built-in storage",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.storage.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"storage\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"storage\" term)"
+    }
+   ],
+   "en": "built-in storage",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.storage.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"storage\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"storage\" term)"
+    }
+   ],
+   "en": "The storage built into a console that keeps its software and data: its startup software, its system, games, saves and settings. A console backup copies all of it. Games on a USB drive or SD card are not in it.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.storage.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"storage\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"storage\" term)"
+    }
+   ],
+   "en": "Built-in storage",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.studio_backup.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"studio-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"studio-backup\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio backup",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.studio_backup.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"studio-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"studio-backup\" term)"
+    }
+   ],
+   "en": "A collection or full Studio backup made in the Classic Cart Studio app (a .ccs file), with its game files. It is not a console backup and is not used here.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.studio_backup.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"studio-backup\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"studio-backup\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio backup",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.suspend_point.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"suspend-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"suspend-point\" term)"
+    }
+   ],
+   "en": "NES Classic Mini: suspendpoint1 to suspendpoint4 (*.state files).",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.suspend_point.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"suspend-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"suspend-point\" term)"
+    }
+   ],
+   "en": "Suspend point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.suspend_point.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"suspend-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"suspend-point\" term)"
+    }
+   ],
+   "en": "suspend point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.suspend_point.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"suspend-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"suspend-point\" term)"
+    }
+   ],
+   "en": "A snapshot of a game at one moment, made when you suspend it from the console's menu, so you can continue from exactly there. It is not the game's own battery save.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.suspend_point.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"suspend-point\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"suspend-point\" term)"
+    }
+   ],
+   "en": "Suspend point",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.system_image.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"system-image\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"system-image\" term)"
+    }
+   ],
+   "en": "NES and SNES Classic Mini: a SquashFS file system image (.hsqs).",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.system_image.form_1": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"system-image\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"system-image\" term)"
+    }
+   ],
+   "en": "System image",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.system_image.form_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"system-image\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "a word in a sentence that gets the dotted underline; written exactly as the translated sentences write it (a plural s is matched too) (the glossary's \"system-image\" term)"
+    }
+   ],
+   "en": "system image",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.system_image.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"system-image\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"system-image\" term)"
+    }
+   ],
+   "en": "A console's system software (its own programs and built-in games) as one file. CCS Nucleus can add system images you supply as choices; Workbench checks each one first. A system image is not startup software, and one console's system image is not automatically right for another.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.system_image.word": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading in its explanation (the glossary's \"system-image\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the word's heading (Help's Glossary and an explained word's explanation) (the glossary's \"system-image\" term)"
+    }
+   ],
+   "en": "System image",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.workbench.detail": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"workbench\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the line under the explanation about the consoles this version knows (the glossary's \"workbench\" term)"
+    }
+   ],
+   "en": "Consoles to choose from at the top of its window: the NES Classic Mini and the SNES Classic Mini. Every console task works with both; a console's backup only ever goes back to that same console.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_glossary.workbench.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "explained words (glossary.js): Help, Install on Console and dialogs",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (the glossary's \"workbench\" term)"
+    },
+    {
+     "product": "CCS Console Workbench (standalone and in Classic Cart Studio for Windows)",
+     "screen": "Help > Glossary and explained words",
+     "source": "tools/rom-pipeline/studio/glossary.json",
+     "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"workbench\" term)"
+    }
+   ],
+   "en": "Classic Cart Studio's tool for a console's backups: back up, restore, repair and compose. It is part of Classic Cart Studio for Windows and also comes as a standalone program that works without the full app. It works with a real console: backing up and checking only read it, and every change is backed up first, reviewed and confirmed before anything is written. Backups already on a PC can be browsed, checked and repaired.",
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "studioa-glossary",
+ "schema": "ccs-messages-contract/1"
+}

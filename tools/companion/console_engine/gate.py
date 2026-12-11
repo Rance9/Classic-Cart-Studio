@@ -11,12 +11,13 @@ the reviewed plan and a confirmation for exactly that operation (console_home, c
 HOME operations (ccs_install) reach a console; the older game sync through hakchi is not part of Classic Cart Studio.
 """
 from __future__ import annotations
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 PHYSICAL_INSPECT_ENABLED = True    # open in this version: reading a real console
 PHYSICAL_WRITE_ENABLED = True      # open in this version: changing a real console, after its own checks, plan and confirmation
 
 TIERS = ("simulate", "inspect", "install")
-GATE_STATE_TEXT = "Changing a real console is turned off in this build."   # shown only while a tier is closed in code
+GATE_STATE_TEXT = T("studio.gate.changing_real_console_turned_off_build")   # shown only while a tier is closed in code
 
 
 class GateClosed(PermissionError):
@@ -39,4 +40,4 @@ def require(tier: str, what: str = "") -> None:
 
 def state() -> dict:
     """Machine-readable gate state for /api/version and the UI; never trusts anything but the constants."""
-    return {"simulate": True, "inspect": allowed("inspect"), "install": allowed("install"), "text": GATE_STATE_TEXT if not allowed("install") else "physical writes enabled"}
+    return {"simulate": True, "inspect": allowed("inspect"), "install": allowed("install"), "text": GATE_STATE_TEXT if not allowed("install") else T("studio.gate.physical_writes_enabled")}

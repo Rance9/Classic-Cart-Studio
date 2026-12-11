@@ -92,11 +92,11 @@ namespace CcsBackup.Driver
         public List<string> Problems()
         {
             var p = new List<string>();
-            if (!Hex.IsHex(OperationId, 32)) p.Add("the cleanup names no operation");
-            if (!UsbId.IsPublishedName(PublishedName)) p.Add("the package the certificates signed is not one published package name (oemNN.inf): " + (PublishedName ?? "(none)"));
-            if (Certificates.Count == 0) p.Add("the cleanup names no certificate");
-            foreach (var c in Certificates) if (!UsbId.IsThumbprint(UsbId.NormThumbprint(c.Thumbprint))) p.Add("a certificate is not named by an exact thumbprint: " + (c.Thumbprint ?? "(none)"));
-            if (RestartFirst && string.IsNullOrEmpty(AfterUtc)) p.Add("the cleanup needs a restart but names no moment after which it must be");
+            if (!Hex.IsHex(OperationId, 32)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.trust_cleanup.cleanup_names_no_operation"));
+            if (!UsbId.IsPublishedName(PublishedName)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.trust_cleanup.package_the_certificates_signed_is_not", "published_name", PublishedName ?? "(none)"));
+            if (Certificates.Count == 0) p.Add(global::CcsBackup.L10n.Msg.T("workbench.trust_cleanup.cleanup_names_no_certificate"));
+            foreach (var c in Certificates) if (!UsbId.IsThumbprint(UsbId.NormThumbprint(c.Thumbprint))) p.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.certificate_is_not_named_by_an", "thumbprint", c.Thumbprint ?? "(none)"));
+            if (RestartFirst && string.IsNullOrEmpty(AfterUtc)) p.Add(global::CcsBackup.L10n.Msg.T("workbench.trust_cleanup.cleanup_needs_a_restart_but_names"));
             return p;
         }
         public JObj ToJson() => new JObj { { "operation_id", OperationId }, { "published_name", PublishedName }, { "certificates", Certificates.Select(c => c.ToJson()).ToList() },

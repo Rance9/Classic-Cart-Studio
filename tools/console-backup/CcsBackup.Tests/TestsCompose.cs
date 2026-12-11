@@ -206,7 +206,7 @@ namespace CcsBackup.Tests
                 "plain text: links, file locations (drive and network), markup, console identities, invisible characters, unnormalized text, fingerprints and overlong text are each refused with their own code");
             Check(Display.Html("<script>alert('x')</script> & \"q\"") == "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt; &amp; &quot;q&quot;" && Display.Line("a\u202Eb\nc  d", 40) == "a\uFFFDb c d",
                 "display: text from a file is escaped for HTML and made one plain line (invisible controls shown as \uFFFD)");
-            Check(Units.Size(ImageRules.FrameBytes) == "3.69 MB" && ImageRules.FrameBytes == 3686400 && Units.Size(450000) == "450 KB" && Units.Size(DesignProfile.DecodeWorkBudget) == "29.49 MB" && Units.Size(DesignProfile.ActiveDecodedBudget) == "16 MB" && Units.Size(999) == "999 B",
+            Check(Units.Size(ImageRules.FrameBytes) == "3.7 MB" && ImageRules.FrameBytes == 3686400 && Units.Size(450000) == "450 KB" && Units.Size(DesignProfile.DecodeWorkBudget) == "29.5 MB" && Units.Size(DesignProfile.ActiveDecodedBudget) == "16.0 MB" && Units.Size(999) == "999 B",
                 "sizes in decimal units: one 1280x720 RGBA frame is 3,686,400 bytes = " + Units.Size(ImageRules.FrameBytes) + "; the decoding-work budget is " + Units.Size(DesignProfile.DecodeWorkBudget) + " and the measured memory budget " + Units.Size(DesignProfile.ActiveDecodedBudget));
         }
 
@@ -517,7 +517,7 @@ namespace CcsBackup.Tests
                 ["ccs-collection"] = ZipOf(("ccs-manifest.json", Encoding.UTF8.GetBytes("{\"format\":\"classic-cart-studio-package\",\"schema\":\"ccs-package/2\",\"kind\":\"collection\",\"files\":[]}"), true)),
             };
             foreach (var kv in samples) Check(PrivateRoles.Check(kv.Key, new MemoryStream(kv.Value)) == null, "role " + kv.Key + ": the synthetic sample passes its content check");
-            string R(string role, byte[] b) => PrivateRoles.Check(role, new MemoryStream(b)) ?? "ok";
+            string R(string role, byte[] b) => PrivateRoles.Check(role, new MemoryStream(b))?.In("skipped", "target", role) ?? "ok";
             var flipped = BootImage.Synthetic(true, 24576, "boot0"); flipped[1000] ^= 1;
             var wrong = new (string role, byte[] data, string why)[]
             {

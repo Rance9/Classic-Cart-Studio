@@ -54,6 +54,8 @@ namespace CcsBackup.Tests
                 ("storage-repair", Tests.StorageRepairs), ("storage-restore", Tests.StorageRestores), ("storage-protect", Tests.StorageProtect), ("storage-large", Tests.StorageLarge),
                 ("storage-spec", Tests.StorageSpecGroup), ("storage-report", Tests.StorageReportGroup), ("storage-raw", Tests.StorageRaw),
                 ("identity-names", Tests.IdentityNames),
+                ("l10n", Tests.L10nGroup), ("l10n-engine", Tests.L10nEngine),
+                ("l10n-window", Tests.L10nWindowGroup),
             };
             foreach (var g in groups)
             {

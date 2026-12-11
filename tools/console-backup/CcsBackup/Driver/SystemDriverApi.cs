@@ -75,11 +75,11 @@ namespace CcsBackup.Driver
             {
                 ushort process, native;
                 try { if (!IsWow64Process2(GetCurrentProcess(), out process, out native)) throw new EntryPointNotFoundException(); }
-                catch (EntryPointNotFoundException) { return Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? "a 32-bit program on 64-bit Windows" : null; }   // before Windows 10 version 1511
-                if (process != 0) return "a 32-bit program on 64-bit Windows";
+                catch (EntryPointNotFoundException) { return Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.32_bit_program_on_64_bit") : null; }   // before Windows 10 version 1511
+                if (process != 0) return global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.32_bit_program_on_64_bit");
                 var mine = RuntimeInformation.ProcessArchitecture;
-                if (native == IMAGE_FILE_MACHINE_ARM64 && mine != Architecture.Arm64) return "an x64 program on an Arm-based PC";
-                if (native == IMAGE_FILE_MACHINE_AMD64 && mine != Architecture.X64) return "a program for another processor";
+                if (native == IMAGE_FILE_MACHINE_ARM64 && mine != Architecture.Arm64) return global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.x64_program_on_an_arm_based");
+                if (native == IMAGE_FILE_MACHINE_AMD64 && mine != Architecture.X64) return global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.program_for_another_processor");
                 return null;
             }
         }
@@ -91,10 +91,10 @@ namespace CcsBackup.Driver
             try
             {
                 var sa = new SECURITY_ATTRIBUTES { nLength = Marshal.SizeOf<SECURITY_ATTRIBUTES>(), lpSecurityDescriptor = sd };
-                if (!CreateDirectoryW(path, ref sa)) throw new Win32Exception(Marshal.GetLastWin32Error(), "the working folder could not be created new");
+                if (!CreateDirectoryW(path, ref sa)) throw new Win32Exception(Marshal.GetLastWin32Error(), global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.working_folder_could_not_be_created"));
             }
             finally { LocalFree(sd); }
-            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("the working folder is not a plain folder");
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.system_driver_api.working_folder_is_not_a_plain"));
             return path;
         }
 

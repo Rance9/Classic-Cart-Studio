@@ -65,22 +65,25 @@ def build(a) -> dict:
     m = json.load(open(os.path.join(www, "game", "manifest.json"), encoding="utf-8"))["manifest"]
     app_id = (m.get("platforms", {}).get("android") or {}).get("application_id")
     if not app_id: raise SystemExit("the package has no Android application ID (platforms.android.application_id)")
-    # 2. the manifest from the package, and the launcher icon (the CCS app icon) as a compiled resource
+    # 2. the manifest from the package; the launcher icon (the CCS app icon) and the shell's words (shells/l10n/android-strings.xml, written
+    # by tools/l10n/generate.py from the message contract) as compiled resources
     with open(os.path.join(out, "AndroidManifest.xml"), "w", encoding="utf-8") as f:
         f.write(MANIFEST % {"code": int(m["package"]["revision"]), "name": html.escape(str(m["game"]["version"]), quote=True),
                             "min": MIN_SDK, "target": TARGET_SDK, "label": html.escape(m["game"]["title"], quote=True)})
     res = os.path.join(out, "res", "mipmap-xxxhdpi"); os.makedirs(res); shutil.copyfile(os.path.join(REPO, "tools", "publish", "assets", "icon-192.png"), os.path.join(res, "ic_launcher.png"))
+    values = os.path.join(out, "res", "values"); os.makedirs(values); shutil.copyfile(os.path.join(HERE, "..", "l10n", "android-strings.xml"), os.path.join(values, "strings.xml"))
     flat = os.path.join(out, "res.zip"); run([aapt2, "compile", "--dir", os.path.join(out, "res"), "-o", flat])
-    # 3. the shell's code
+    # 3. the package: manifest, resources and assets, with the R class the shell's code names its words by (the code is added below)
+    base, gen = os.path.join(out, "base.apk"), os.path.join(out, "gen")
+    run([aapt2, "link", "-o", base, "-I", android_jar, "--manifest", os.path.join(out, "AndroidManifest.xml"), "-A", os.path.join(out, "assets"), "-R", flat, "--auto-add-overlay",
+         "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(TARGET_SDK), "--rename-manifest-package", app_id,
+         "--java", gen, "--custom-package", "com.classiccartstudio.game"])
+    # 4. the shell's code, then the package with it, aligned and signed
     cls = os.path.join(out, "classes"); os.makedirs(cls)
-    srcs = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(HERE, "src")) for f in fs if f.endswith(".java")]
+    srcs = [os.path.join(d, f) for top in (os.path.join(HERE, "src"), gen) for d, _, fs in os.walk(top) for f in fs if f.endswith(".java")]
     run([javac, "-source", "8", "-target", "8", "-bootclasspath", android_jar, "-encoding", "UTF-8", "-d", cls, "-Xlint:-options"] + srcs)
     dex = os.path.join(out, "dex"); os.makedirs(dex)
     run([d8, "--release", "--min-api", str(MIN_SDK), "--lib", android_jar, "--output", dex] + [os.path.join(d, f) for d, _, fs in os.walk(cls) for f in fs if f.endswith(".class")])
-    # 4. the package: manifest and assets, then the code, aligned and signed
-    base = os.path.join(out, "base.apk")
-    run([aapt2, "link", "-o", base, "-I", android_jar, "--manifest", os.path.join(out, "AndroidManifest.xml"), "-A", os.path.join(out, "assets"), "-R", flat, "--auto-add-overlay",
-         "--min-sdk-version", str(MIN_SDK), "--target-sdk-version", str(TARGET_SDK), "--rename-manifest-package", app_id])
     with zipfile.ZipFile(base, "a", zipfile.ZIP_DEFLATED) as z: z.write(os.path.join(dex, "classes.dex"), "classes.dex")
     aligned = os.path.join(out, "aligned.apk"); run([zipalign, "-p", "-f", "4", base, aligned])
     ks, pw = a.keystore, a.keystore_pass

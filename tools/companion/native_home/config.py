@@ -30,6 +30,7 @@ for p in (os.path.join(TOOLS, "rom-pipeline"), os.path.join(TOOLS, "companion"))
 import library_lookup as LL   # noqa: E402
 from native_home import scenes as SC   # noqa: E402
 from common import site_path, data_path, art_alias, REPORTS   # noqa: E402
+from ccs_l10n import T   # noqa: E402  (the messages, from the one message source: locales/contract)
 
 CONFIG_SCHEMA = "ccs-native-home-config/1"
 HOME_THEMES = ("arcade-grid", "box-art-showcase", "featured-shelf", "adventure-map")
@@ -132,7 +133,7 @@ def cover_source(g: dict) -> dict:
     if rel and not g.get("cover_generated"):
         p = _art_path(rel)
         if p: return {"kind": "authentic", "path": p, "rel": rel.split("?")[0], "problem": None}
-        return {"kind": "mock", "path": None, "rel": rel, "problem": f"artwork listed but not found ({rel})"}
+        return {"kind": "mock", "path": None, "rel": rel, "problem": T("home.config.artwork_missing", path=rel)}
     return {"kind": "mock", "path": None, "rel": None, "problem": None}
 
 def _extended(version_id: str) -> dict | None:
@@ -207,7 +208,7 @@ def kept_game(h: dict) -> dict | None:
     k = h.get("kept") if isinstance(h, dict) and isinstance(h.get("kept"), dict) else None
     if k is None: return None
     rel, user = _kept_art(k.get("art")); desc = _kept_text(k.get("description"), 4000)
-    rec = {"source": "kept", "title": _kept_text(h.get("title"), 120) or "Unknown game", "version_label": _kept_text(h.get("version_label"), 120),
+    rec = {"source": "kept", "title": _kept_text(h.get("title"), 120) or T("home.config.unknown_game"), "version_label": _kept_text(h.get("version_label"), 120),
            "year": _kept_text(k.get("year"), 16), "players": _kept_text(k.get("players"), 16), "genre": _kept_text(k.get("genre"), 60),
            "publisher": _kept_text(k.get("publisher"), 120), "developer": None, "art": rel, "hero": None, "hero_title": None,
            "texts": {"description": desc} if desc else None, "builtin_code": None, "title_id": None}
@@ -218,21 +219,21 @@ def fingerprint(obj) -> str: return hashlib.sha256(json.dumps(obj, sort_keys=Tru
 
 def resolve(manifest: dict, home: dict) -> dict:
     """the effective configuration (deployment): exactly the games the configured HOME can show, in its order"""
-    if not isinstance(manifest, dict) or manifest.get("schema") not in COLLECTION_SCHEMAS: raise ConfigError("the collection is missing or not a nes-classic-collection/4 document")
+    if not isinstance(manifest, dict) or manifest.get("schema") not in COLLECTION_SCHEMAS: raise ConfigError(T("home.config.no_collection"))
     import platform_ids   # a collection for a game system this version does not support is never configured as NES
     tgt = platform_ids.resolve_target(manifest, "collection", manifest.get("selections"), manifest.get("personal_library"))
     if not tgt["ok"]: raise ConfigError(tgt["text"])
-    if not isinstance(home, dict): raise ConfigError("the HOME configuration is missing")
-    if home.get("sample"): raise ConfigError("the tray is empty: the HOME shows a sample of the built-in games, which is not a configuration to install")
+    if not isinstance(home, dict): raise ConfigError(T("home.config.no_home"))
+    if home.get("sample"): raise ConfigError(T("home.config.tray_empty"))
     theme = home.get("theme")
-    if theme not in HOME_THEMES: raise ConfigError(f"unknown HOME theme {theme!r}")
+    if theme not in HOME_THEMES: raise ConfigError(T("home.config.unknown_theme", theme=repr(theme)))
     apply_theme = bool(home.get("apply_theme"))   # the user asked to apply this default on the console at the next installation
     sels = [s for s in manifest.get("selections") or [] if isinstance(s, dict)]
     ids = [s.get("game_id") or s.get("version_id") for s in sels]
-    if not sels or not all(ids): raise ConfigError("the collection selects no games (an empty selection is never packaged)")
-    if len(set(ids)) != len(ids): raise ConfigError("the collection lists a game twice")
+    if not sels or not all(ids): raise ConfigError(T("home.config.no_games"))
+    if len(set(ids)) != len(ids): raise ConfigError(T("home.config.game_twice"))
     order = [str(x) for x in home.get("order") or []]
-    if sorted(order) != sorted(ids): raise ConfigError("the HOME order does not list exactly the collection's games (refresh the Preview on TV and try again)")
+    if sorted(order) != sorted(ids): raise ConfigError(T("home.config.order_mismatch"))
     hg = {g.get("id"): g for g in home.get("games") or [] if isinstance(g, dict)}
     by_sel = {(s.get("game_id") or s.get("version_id")): s for s in sels}; D = _descriptions(); LO = _library_overviews(); games = []; unknown = []
     for gid in order:
@@ -245,7 +246,7 @@ def resolve(manifest: dict, home: dict) -> dict:
         rec["builtin_code"] = s.get("builtin_code") or rec.get("builtin_code"); rec["install_required"] = bool(s.get("install_required"))
         g = rec if rec.get("source") == "kept" else effective(gid, rec)
         games.append(with_scene(g))
-    if unknown: raise ConfigError(f"{len(unknown)} selected game(s) are not in this library: {', '.join(unknown[:5])}")
+    if unknown: raise ConfigError(T("home.config.unknown_games", count=len(unknown), games=", ".join(unknown[:5])))
     installed = set(order)
     folders = [{"id": f.get("id"), "name": f.get("name"), "parent": f.get("parent"), "pos": f.get("pos") or 0, "order": [x for x in f.get("order") or [] if x in installed], "art": bool((f.get("art") or {}).get("src"))}
                for f in home.get("folders") or [] if isinstance(f, dict) and f.get("id")]
@@ -274,7 +275,7 @@ def development_full_catalog(theme: str = "featured-shelf") -> dict:
         st = g.get("builtin_status") or "NOT BUILT-IN"; kept = st in ("BUILT-IN: DIFFERENT REVISION", "BUILT-IN: IDENTITY ONLY"); install = st not in ("BUILT-IN: EXACT MATCH",) and not kept
         if kept: rec["title"] = g.get("builtin_title") or g.get("display_title")
         version = (g.get("builtin_factory_version") or "factory version") if kept else (g.get("nointro_name") or g.get("display_title"))
-        rec["version_label"] = ("" if version == "factory version" else version) or ("factory version" if g.get("builtin_code") and not install else "")
+        rec["version_label"] = ("" if version == "factory version" else version) or (T("home.config.factory_version") if g.get("builtin_code") and not install else "")   # "factory version" above: the sentinel for no version of its own
         rec["home_kind"] = "factory" if g.get("builtin_code") and not install else "added"; games.append(with_scene(rec))
     key = lambda r: ((r["title"] or "").lower()[4:] if (r["title"] or "").lower().startswith("the ") else (r["title"] or "").lower(), r["id"])
     games.sort(key=key)
