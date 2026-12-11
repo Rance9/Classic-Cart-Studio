@@ -62,28 +62,28 @@ namespace CcsBackup.Engine
 
         public static (FilePlan plan, string why) Plan(RecoveryConsole con, SessionRestorePoint point, string scope, IList<FileChange> changes, Func<bool> cancelled)
         {
-            if (con.Profile != SessionProfile.Files) return (null, "The console is not in a file session.");
-            if (scope != "user" && scope != "dev") return (null, "Unknown mode.");
+            if (con.Profile != SessionProfile.Files) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_file"));
+            if (scope != "user" && scope != "dev") return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.unknown_mode"));
             var rp = RestorePoints.Require(point, con, RestorePoints.UserFiles, cancelled);
             if (rp != null) return (null, rp);
-            if (changes == null || changes.Count == 0) return (null, "No changes were chosen.");
-            if (changes.Select(c => c.Path).Distinct(StringComparer.Ordinal).Count() != changes.Count) return (null, "A file appears more than once in the changes.");
+            if (changes == null || changes.Count == 0) return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.no_changes_were_chosen"));
+            if (changes.Select(c => c.Path).Distinct(StringComparer.Ordinal).Count() != changes.Count) return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.file_appears_more_than_once_in"));
             var p = new FilePlan { Scope = scope, Hwid = point.Hwid, ConsoleTag = point.ConsoleTag, Session = con.SessionId, Simulated = con.Simulated, Point = point };
             foreach (var c in changes)
             {
-                if (!PathOk(c.Path)) return (null, "\"" + c.Path + "\" is not a file name this mode accepts (plain names inside the console's data storage).");
-                if (!InScope(scope, c.Path)) return (null, "\"" + c.Path + "\" is not a user file (games, saves, artwork and settings). Developer Mode is a separate area.");
-                if (c.Op != "put" && c.Op != "del") return (null, "Unknown change.");
-                if (c.Op == "put" && (c.Data == null || c.Data.LongLength > MaxFileBytes)) return (null, "\"" + c.Path + "\": no content, or larger than " + Units.Gb(MaxFileBytes) + ".");
+                if (!PathOk(c.Path)) return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.is_not_a_file_name_this", "path", c.Path));
+                if (!InScope(scope, c.Path)) return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.is_not_a_user_file_games", "path", c.Path));
+                if (c.Op != "put" && c.Op != "del") return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.unknown_change"));
+                if (c.Op == "put" && (c.Data == null || c.Data.LongLength > MaxFileBytes)) return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.no_content_or_larger_than", "path", c.Path, "size", Units.Gb(MaxFileBytes)));
                 var (state, bytes) = con.FileStat(scope, c.Path);
-                if (state == "folder" || state == "link" || state == "special") return (null, "\"" + c.Path + "\" is a " + (state == "folder" ? "folder" : state == "link" ? "link" : "special file") + " on the console; only regular files are changed.");
-                if (c.Op == "del" && state == "absent") return (null, "\"" + c.Path + "\" is not on the console.");
+                if (state == "folder" || state == "link" || state == "special") return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.is_a_special_file_on_the", "form", (state == "folder" ? "yes" : "no" + "_" + (state == "link" ? "yes" : "no")), "path", c.Path));
+                if (c.Op == "del" && state == "absent") return (null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.is_not_on_the_console", "path", c.Path));
                 var data = c.Data;
                 if (c.Op == "put" && scope == "user" && point.Model.IsNes) { var (d2, note, refusal) = SaveDrop(c.Path, data); if (refusal != null) return (null, refusal); if (note != null) p.Notes.Add(note); data = d2; }
-                else if (c.Op == "put" && scope == "user" && IsBatteryName(c.Path)) p.Notes.Add("\"" + c.Path + "\" is written exactly as you chose it: Workbench does not convert the " + point.Model.Name + "'s saves.");
+                else if (c.Op == "put" && scope == "user" && IsBatteryName(c.Path)) p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.files_engine.is_written_exactly_as_you_chose", "path", c.Path, "name", point.Model.Name));
                 p.Changes.Add(new PlannedFileChange { Op = c.Op, Path = c.Path, Data = data, Bytes = c.Op == "put" ? data.LongLength : 0, NewSha256 = c.Op == "put" ? Sha(data) : null, OldState = state, OldBytes = bytes });
             }
-            if (p.Changes.Any(c => c.Op == "put" && c.Path.StartsWith("hakchi/games/", StringComparison.Ordinal))) p.Notes.Add("Copying a game file does not by itself add it to the console's menu: a menu entry needs its own data.");
+            if (p.Changes.Any(c => c.Op == "put" && c.Path.StartsWith("hakchi/games/", StringComparison.Ordinal))) p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.files_engine.copying_a_game_file_does_not"));
             p.Notes.Add(point.Banner);
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow; p.Digest = DigestOf(p);
             return (p, null);
@@ -101,16 +101,16 @@ namespace CcsBackup.Engine
             if (!path.StartsWith("clover/profiles/", StringComparison.Ordinal) || Saves.StockSave.IsSuspendPointPath(path)) return (data, null, null);
             var name = path.Substring(path.LastIndexOf('/') + 1);
             if (!Saves.StockWrapper.BatteryNames.Contains(name)) return (data, null, null);
-            var src = Saves.SaveSource.FromConsolePath("/var/lib/" + path, null, "a file chosen on this computer");
+            var src = Saves.SaveSource.FromConsolePath("/var/lib/" + path, null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.file_chosen_on_this_computer"));
             var ins = Saves.StockSave.Inspect(data, src);
             if (ins.Recognized) return (data, null, null);
-            if (ins.Kind != "not-recognized") return (null, null, "\"" + path + "\" was not changed: " + ins.Text);
+            if (ins.Kind != "not-recognized") return (null, null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.was_not_changed", "path", path, "text", ins.Text));
             var game = new Saves.GameIdentity { ConsoleCode = src.ConsoleCode };
             var entry = Saves.BatteryTable.For(game);
-            if (entry == null) return (null, null, "\"" + path + "\" was not changed: this game has no battery-save entry in this version, so a plain battery save is not converted for it (nothing is guessed).");
+            if (entry == null) return (null, null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.was_not_changed_this_game_has", "path", path));
             var conv = Saves.StockSave.ConvertToStock(data, game, entry, src);
-            if (!conv.Ok) return (null, null, "\"" + path + "\" was not changed: " + conv.Text);
-            if (!conv.ForConsole) return (null, null, "\"" + path + "\" was not changed: this game's save format is not yet confirmed on a real console, so a converted save is never put on one.");
+            if (!conv.Ok) return (null, null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.was_not_changed", "path", path, "text", conv.Text));
+            if (!conv.ForConsole) return (null, null, global::CcsBackup.L10n.Msg.T("workbench.files_engine.was_not_changed_this_game_s", "path", path));
             return (conv.Output, "\"" + path + "\": " + conv.Text, null);
         }
 
@@ -126,28 +126,28 @@ namespace CcsBackup.Engine
         {
             var o = new FileOutcome();
             FileOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
-            if (plan == null) return Refuse("No plan.");
-            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse("The confirmation does not match the reviewed changes.");
-            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse("The confirmation is more than 10 minutes old. Review the changes again.");
-            if (con.SessionId != plan.Session) return Refuse("The console was connected again after the review. Review the changes again. Nothing was changed.");
+            if (plan == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_plan"));
+            if (digest != plan.Digest || nonce != plan.Nonce || plan.Nonce == null || DigestOf(plan) != plan.Digest) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.files_engine.confirmation_does_not_match_the_reviewed"));
+            if (DateTime.UtcNow > plan.ExpiresUtc) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.files_engine.confirmation_is_more_than_10_minutes"));
+            if (con.SessionId != plan.Session) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.files_engine.console_was_connected_again_after_the"));
             var id = con.Identify();
-            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse("A different console is connected now. Nothing was changed.");
+            if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             using (var hold = Evidence.Hold.Open(plan.Point?.Archive?.Path))
             {
-                if (hold.Problem != null) return Refuse("The restore point cannot be used (" + hold.Problem + "). Nothing was changed.");
+                if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.restore_point_cannot_be_used_nothing", "problem", hold.Problem));
                 var rp = RestorePoints.Require(plan.Point, con, RestorePoints.UserFiles, ctx.Cancelled);
-                if (rp != null) return Refuse(rp + " Nothing was changed.");
+                if (rp != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed", "value", rp));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), plan.Scope == "dev" ? "developer-files" : "expert-files", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse("The change record could not be saved in " + ctx.Settings.RecordsFolder + " (" + ex.Message + "), so nothing was changed."); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.files_engine.change_record_could_not_be_saved", "records_folder", ctx.Settings.RecordsFolder, "error", ex.Message)); }
                 plan.Nonce = null;
                 o.RecordFile = rec.File; var log = new List<object>();
                 var auth = new WriteAuthority(plan.Digest, plan.Hwid, plan.Targets, plan.Scope == "dev" ? (Func<bool>)(() => con.Simulated || Gate.DeveloperWrites) : () => con.Simulated || Gate.ExpertWrites, plan.Scope == "dev" ? Gate.DeveloperText : Gate.ExpertText);
                 rec.State("writing"); con.Card("writing");
                 foreach (var c in plan.Changes)
                 {
-                    if (ctx.Cancelled()) { rec.State("stopped", "canceled between changes"); o.State = "stopped"; o.Problem = "Canceled. Changes made: " + (o.Done.Count == 0 ? "none" : string.Join(", ", o.Done)) + "."; return o; }
-                    ctx.Say("files", (c.Op == "put" ? "Writing " : "Removing ") + c.Path + "...");
+                    if (ctx.Cancelled()) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.files_engine.canceled_between_changes")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.files_engine.canceled_changes_made", "done", (o.Done.Count == 0 ? "yes" : "no"), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done)) : null); return o; }
+                    ctx.Say("files", global::CcsBackup.L10n.Msg.T("workbench.files_engine.removing", "form", (c.Op == "put" ? "yes" : "no"), "path", c.Path));
                     log.Add(new JObj { { "op", c.Op }, { "path", c.Path }, { "state", "began" }, { "at", Record.Now() } }); rec.Set("changes", log).Save();
                     WriteResult r;
                     try { r = con.FileStep(c.Op, plan.Scope, c.Path, c.NewSha256, c.OldState, c.Op == "put" ? c.Data : null, auth); }
@@ -156,7 +156,7 @@ namespace CcsBackup.Engine
                     if (!r.Ok)
                     {
                         rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped";
-                        o.Problem = "Stopped at " + c.Path + " (" + r.Problem + "). Nothing more was changed and nothing was retried. Changes made before: " + (o.Done.Count == 0 ? "none" : string.Join(", ", o.Done)) + ". " + SessionRestorePoint.NoticeText;
+                        o.Problem = global::CcsBackup.L10n.Msg.T("workbench.files_engine.stopped_at_nothing_more_was_changed", "done", (o.Done.Count == 0 ? "yes" : "no"), "path", c.Path, "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done)) : null, "notice_text", SessionRestorePoint.NoticeText);
                         return o;
                     }
                     o.Done.Add(c.Path);

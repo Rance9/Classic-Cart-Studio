@@ -28,7 +28,7 @@ namespace CcsBackup.Driver
         public const string CertificateFriendlyName = "libwdi";
         public const string HelperFile = @"driver\classic_driver.exe";
         public const string HelperSha256 = "88a2c6bc3e296c81ca3544557a2e254e894c867ceb0d60e14c2fc2e5d610462d";
-        public const string HelperSource = "TeamShinkansen/libwdi tag classic_driver_1 = 6d379a32e93e8a8f27e6205cf2c45d26ab98a68d (examples/classic-driver.c)";
+        public static string HelperSource => global::CcsBackup.L10n.Msg.T("workbench.driver_model.teamshinkansen_libwdi_tag_classic_driver_1");
         /// <summary>the package the pinned setup creates: libwdi's WinUSB INF named nintendo_classic.inf with the pinned interface GUID</summary>
         public static bool IsPinned(DriverPackage p) => p != null && !p.IsInbox && Eq(p.OriginalName, InfName) && Eq(p.Provider, Provider)
             && p.InterfaceGuids.Any(g => Eq(g, InterfaceGuid)) && p.Services.Any(s => Eq(s, Service));

@@ -38,6 +38,7 @@ This Python worker is the protocol reference, the simulation tier and the engine
 """
 from __future__ import annotations
 import json, os, queue, shutil, sys, threading, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import ENGINE_VERSION, PROTOCOL_VERSION, CAPABILITY, gate, plan as planmod, profiles, ccs_install
 from .engine import Engine, new_run_id
 from .journal import Journal
@@ -60,7 +61,7 @@ def _open_real(tier: str, package_dir: str | None):
         try: return open_worker_console(kind, package_dir, tier=tier)
         except gate.GateClosed: raise
         except (ConnectionError, OSError) as e: last = e
-    raise ConnectionError(f"no console answered ({last})")
+    raise ConnectionError(T("studio.worker.no_console_answered", last=last))
 
 def _stamp() -> str:   # record names sort in the order they were written (to the millisecond)
     t = time.time(); return time.strftime("%Y%m%dT%H%M%S", time.gmtime(t)) + f"{int(t * 1000) % 1000:03d}Z"
@@ -78,7 +79,7 @@ def read_home_records(records: str, staged: str | None) -> dict:
     for n in names:
         try:
             with open(os.path.join(records, n), encoding="utf-8") as f: ops.append(json.load(f))
-        except (OSError, ValueError): ops.append({"file": n, "outcome": "unknown", "why": "the record cannot be read"})
+        except (OSError, ValueError): ops.append({"file": n, "outcome": "unknown", "why": T("studio.worker.record_cannot_read")})
     plan = (last or {}).get("plan") or {}
     return {"last_plan": last, "last_plan_current": bool(plan) and bool(staged) and plan.get("manifest_sha256") == staged, "operations": ops, "staged_manifest_sha256": staged}
 HOME_FAULTS = ("before", "after", "corrupt", "no_space_after")
@@ -119,7 +120,7 @@ class Worker:
             if tgt["ok"] and isinstance(args.get("manifest"), dict):   # plan's collection: the same rule as every collection file
                 tgt = platform_ids.resolve_target(args["manifest"], "collection", args["manifest"].get("selections"))
                 if not tgt["ok"]: tgt["text"] = platform_ids.REQUEST_TEXT
-        except ImportError: tgt = {"ok": False, "code": "no-registry", "text": "The platform registry is missing. Nothing was done."}
+        except ImportError: tgt = {"ok": False, "code": "no-registry", "text": T("studio.worker.platform_registry_missing_nothing_done")}
         if not tgt["ok"]: self._final({"id": rid, "event": "error", "code": "unsupported-target", "reason": tgt["code"], "text": tgt["text"]}); return
         try:
             if cmd in PHYSICAL_TIER and not self.allowed(PHYSICAL_TIER[cmd]): raise gate.GateClosed(PHYSICAL_TIER[cmd], cmd)
@@ -169,7 +170,7 @@ class Worker:
         e.identify(t); return e.simulate(p, t)
 
     def cmd_cancel_if_safe(self, rid, a):
-        if not self.engine: return {"accepted": False, "text": "no operation running"}
+        if not self.engine: return {"accepted": False, "text": T("studio.worker.no_operation_running")}
         return self.engine.cancel_if_safe()
 
     def cmd_recover(self, rid, a):
@@ -205,7 +206,7 @@ class Worker:
         if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games and lineage: the package is the one the app staged")
         choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage")})   # Refused (its reason in plain words) when the choice cannot be made
         d = ccs_install.staged_package(self.console_package)
-        if not d: raise KeyError("no console package has been staged by the app")
+        if not d: raise KeyError(T("studio.worker.no_console_package_has_been_staged"))
         p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage")); ccs_install.save_plan(p, self.home_plans)
         summary = self._summary(p)
         self._write_record("last-plan.json", {"schema": "ccs-console-last-plan/1", "saved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "plan": summary})
@@ -213,11 +214,11 @@ class Worker:
 
     def _home_plan(self, a) -> dict:
         h = str(a.get("plan_hash") or "")
-        if not (len(h) == 64 and all(c in "0123456789abcdef" for c in h)): raise KeyError("plan_hash must be the plan's SHA-256")
+        if not (len(h) == 64 and all(c in "0123456789abcdef" for c in h)): raise KeyError(T("studio.worker.plan_hash_must_plan_s_sha"))
         f = os.path.join(self.home_plans, f"plan-{h}.json")
-        if not os.path.isfile(f): raise KeyError("plan not found (plans are addressed by hash and must be built by this worker)")
+        if not os.path.isfile(f): raise KeyError(T("studio.worker.plan_not_found_plans_addressed_hash"))
         p = ccs_install.load_plan(f)
-        if p.get("manifest_sha256") != self._staged(): raise PlanObsolete("this plan is for a console package that is no longer the prepared one (the collection, loadout or HOME setup changed): prepare and review it again")
+        if p.get("manifest_sha256") != self._staged(): raise PlanObsolete(T("studio.worker.plan_console_package_no_longer_prepared"))
         return p
 
     def _stand_in(self, a):
@@ -245,12 +246,12 @@ class Worker:
         game (an empty cartridge image made here, not a game) so that an earlier collection without CCS Mod has a Hakchi game too"""
         import hashlib
         cart = b"NES\x1a\x01\x01" + bytes(10) + bytes(16384 + 8192); cs = hashlib.sha256(cart[16:]).hexdigest()
-        sess = {"schema": "ccs-play-session/1", "earlier": True, "games": [{"id": "earlier", "title": "An earlier game", "rom": f"/tmp/ccs/pkg/roms/{cs}.nes", "header_hex": "", "content_sha256": cs, "unavailable": ""}]}
+        sess = {"schema": "ccs-play-session/1", "earlier": True, "games": [{"id": "earlier", "title": T("studio.worker.earlier_game"), "rom": f"/tmp/ccs/pkg/roms/{cs}.nes", "header_hex": "", "content_sha256": cs, "unavailable": ""}]}
         files = {"bin/ccs-player-armv7": b"\x7fELF earlier player", "session.json": json.dumps(sess).encode(), "config/controller-map.txt": b"key 304 a\n", f"roms/{cs}.nes": cart}
         for rel, b in files.items():
             q = os.path.join(d, *rel.split("/")); os.makedirs(os.path.dirname(q), exist_ok=True)
             with open(q, "wb") as f: f.write(b)
-        man = {"schema": "ccs-console-package/1", "layout": layout, "label": "an earlier HOME", "games": 0, "playable": 0, "console_paths": {"pkg": "/tmp/ccs/pkg"},
+        man = {"schema": "ccs-console-package/1", "layout": layout, "label": T("studio.worker.earlier_home"), "games": 0, "playable": 0, "console_paths": {"pkg": "/tmp/ccs/pkg"},
                "files": {rel: {"size": len(b), "sha256": hashlib.sha256(b).hexdigest(), "mode": "0o755" if rel.startswith("bin/") else "0o644"} for rel, b in files.items()}}
         with open(os.path.join(d, "MANIFEST.json"), "w", encoding="utf-8") as f: json.dump(man, f)
         return d
@@ -274,14 +275,14 @@ class Worker:
                 if scenario == "repair" and r0.get("ok") and c.stat(rep)["type"] == "file":
                     q = c.p(rep)
                     with open(q, "ab") as f: f.write(b" ")
-                    setup.append({"changed_on_console": f"{rep.rsplit('/', 1)[1]} of the copy in use"})
+                    setup.append({"changed_on_console": T("studio.worker.copy_use", file=rep.rsplit('/', 1)[1])})
             c = ccs_install.FakeConsole(d, fault)
             inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set)
             r = inst.run(); journal = os.path.basename(inst.journal)
             out = {"simulated": True, "scenario": scenario, "profile": a.get("profile") or "hakchi-ready", "addons": p["addons"], "start": p["start_line"], "start_text": p["start_text"], "setup": setup, "install": {k: v for k, v in r.items() if k != "preflight"},
                    "preflight": {k: v for k, v in (r.get("preflight") or {}).items() if k != "identity"}, "writes": len(c.writes), "stock_unchanged": ccs_install.stock_digest(d) == before, "journal": journal}
             if scenario == "interrupted" and not r.get("ok"):
-                emit({"event": "progress", "stage": "recover", "note": "the interrupted attempt is recovered from its own journal"})
+                emit({"event": "progress", "stage": "recover", "note": T("studio.worker.interrupted_attempt_recovered_from_own_journal")})
                 out["recovered"] = {"result": (r.get("rolled_back") or {}).get("ok") and "rolled-back" or r.get("result"), "verified": (r.get("rolled_back") or {}).get("verified")}
                 out["after_recovery"] = ccs_install.Installer(ccs_install.FakeConsole(d), p, self._package_of(p), self.journals, emit=emit).run().get("result")
             if "uninstall" in then and (r.get("ok") or out.get("after_recovery") == "installed"):
@@ -405,7 +406,7 @@ class Worker:
                 sw = [e for e in es if e.get("op") == "switch"]
                 out.append({"attempt": att, "journal": os.path.isfile(j), "plan": bool(plan), "changes": sum(1 for e in es if e.get("state") == "intent"),
                             "switched": "no" if not sw else ("yes" if any(e.get("state") == "done" for e in sw) else "unknown"),
-                            "recoverable": bool(plan) and bool(es), "why": None if plan and es else "this computer has no journal or plan for that attempt: its recovery needs its own diagnosis"})
+                            "recoverable": bool(plan) and bool(es), "why": None if plan and es else T("studio.worker.computer_has_no_journal_plan_attempt")})
             return {"ok": True, "device": ins["device"], "attempts": out}
         return self._run_session("inspect", "review a recovery", "recover-review", body, device=dev)
 
@@ -413,7 +414,7 @@ class Worker:
         dev = self._device(a); att = str(a.get("attempt") or "")
         if not (len(att) == 8 and all(ch in "0123456789abcdef" for ch in att)): raise KeyError("attempt: the interrupted attempt's id")
         j, plan = self._attempt_journal(att)
-        if plan is None: raise KeyError("this computer has no journal or plan for that attempt; its recovery needs its own diagnosis")
+        if plan is None: raise KeyError(T("studio.worker.computer_has_no_journal_plan_attempt_2"))
         return self._run_session("install", "recover an attempt on a console (G3: its own approval for that incident)", "recover",
                                  lambda c: ccs_install.Installer(c, plan, self._package_of_any(plan), j, device=dev, policy="stop").resume(), admission=a.get("admission"), device=dev, plan=plan["hash"], attempt=att)
 
@@ -433,8 +434,8 @@ class Worker:
                     try: req = json.loads(s)
                     except ValueError: req = None
                     if isinstance(req, dict) and req.get("cmd") == "cancel-if-safe":
-                        if not self.busy: r = {"accepted": False, "text": "no operation running"}
-                        else: self.cancel_flag.set(); r = self.engine.cancel_if_safe() if self.engine else {"accepted": True, "text": "stops at the next safe point (before the switch)"}
+                        if not self.busy: r = {"accepted": False, "text": T("studio.worker.no_operation_running")}
+                        else: self.cancel_flag.set(); r = self.engine.cancel_if_safe() if self.engine else {"accepted": True, "text": T("studio.worker.stops_at_next_safe_point_before")}
                         self.send({"id": req.get("id"), "event": "result", "result": r}); continue
                 q.put(s)
                 if s == "quit": break

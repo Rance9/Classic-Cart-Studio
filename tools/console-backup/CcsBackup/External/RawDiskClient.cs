@@ -94,7 +94,7 @@ namespace CcsBackup.External
             if (f == null)
             {
                 if (cancelled()) throw new OperationCanceledException();
-                if (s.Channel.Ended) throw new IOException("Workbench's administrator step ended before it finished reading the drive (after " + Engine.Units.Gb(read) + ").");
+                if (s.Channel.Ended) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_ended_before", "size", Engine.Units.Gb(read)));
                 return false;
             }
             switch (f.Value.type)
@@ -103,7 +103,7 @@ namespace CcsBackup.External
                 case RawFrame.Region: var j = RawFrame.P(f.Value.payload); Regions.Add((j.L("k"), j.S("sha256"), j.L("bytes"))); break;
                 case RawFrame.Result:
                     done = true; s.Finished = true; s.FinalResult = RawFrame.P(f.Value.payload);
-                    if (s.FinalResult?.L("code") != RawDiskExit.Done) throw new IOException(s.FinalResult?.S("text") ?? "Workbench's administrator step stopped reading the drive.");
+                    if (s.FinalResult?.L("code") != RawDiskExit.Done) throw new IOException(s.FinalResult?.S("text") ?? global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_stopped_reading"));
                     break;
             }
             return true;
@@ -145,7 +145,7 @@ namespace CcsBackup.External
         /// <summary>where request folders are made (null: the person's temporary folder)</summary>
         internal static string TempRoot;
 
-        public static string DeclinedText(string kind) => kind == "read" ? "Windows did not give administrator permission, so the drive was not read." : "Windows did not give administrator permission, so nothing was written to the drive.";
+        public static string DeclinedText(string kind) => kind == "read" ? global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.windows_did_not_give_administrator_permission") : global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.windows_did_not_give_administrator_permission_so_nothing");
 
         /// <summary>a whole-drive read, checked and ready for the go-ahead (RawDiskReader), or a session whose Refusal says why not</summary>
         public static RawDiskSession OpenRead(DiskIdentity target, long regionSize, IEnumerable<ProtectedPath> protect, Func<bool> cancelled)
@@ -181,32 +181,32 @@ namespace CcsBackup.External
             var s = new RawDiskSession(); cancelled = cancelled ?? (() => false);
             req.OperationId = Guid.NewGuid().ToString("N"); req.Nonce = Hex.Of(RawFrame.Random32()); req.Pipe = "ccs-raw-disk-" + Guid.NewGuid().ToString("N");
             req.WindowPid = System.Diagnostics.Process.GetCurrentProcess().Id; req.WindowProgram = Program(); req.CreatedUtc = DateTime.UtcNow;
-            var problems = req.Problems(); if (problems.Count > 0) { s.Refusal = "Workbench could not make a usable request for its administrator step (" + string.Join("; ", problems) + ")."; return s; }
+            var problems = req.Problems(); if (problems.Count > 0) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_could_not_make_a_usable", "list", string.Join("; ", problems)); return s; }
             IRawDiskLauncher launcher;
             try { launcher = Launcher(req.Kind); } catch (GateClosedException ex) { s.Refusal = ex.Text; return s; }
             string file, sha;
             try { s.Server = NewServer(req.Pipe); (file, sha) = RawDiskRequestFile.Write(req, TempRoot); s.RequestFolder = Path.GetDirectoryName(file); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) { s.Refusal = "Workbench could not prepare its administrator step (" + ex.Message + ")."; return s; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_could_not_prepare_its_administrator", "error", ex.Message); return s; }
             try { s.Process = launcher.Start(RawDiskHost.Flag + " \"" + file + "\" " + sha); }
             catch (ElevationCanceledException) { s.Declined = true; s.Refusal = DeclinedText(req.Kind); return s; }
-            catch (Win32Exception ex) { s.Refusal = "Workbench could not start its administrator step: " + ex.Message; return s; }
+            catch (Win32Exception ex) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.workbench_could_not_start_its_administrator", "error", ex.Message); return s; }
             // the step's connection, from the process Windows started and no other
             var ar = s.Server.BeginWaitForConnection(null, null); var until = DateTime.UtcNow.AddSeconds(90);
             while (!ar.AsyncWaitHandle.WaitOne(250))
             {
                 if (s.Process.HasExited) { s.ExitCode = s.Process.ExitCode; s.Refusal = RawDiskExit.Text(s.Process.ExitCode); s.Finished = true; return s; }
-                if (cancelled()) { s.Canceled = true; s.Refusal = "Canceled before the drive was opened."; return s; }
-                if (DateTime.UtcNow > until) { s.Refusal = "Workbench's administrator step did not answer, so nothing was read or written."; return s; }
+                if (cancelled()) { s.Canceled = true; s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_before_the_drive_was_opened"); return s; }
+                if (DateTime.UtcNow > until) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_did_not"); return s; }
             }
-            try { s.Server.EndWaitForConnection(ar); } catch (IOException ex) { s.Refusal = "The connection to Workbench's administrator step failed (" + ex.Message + ")."; return s; }
-            if (!N.GetNamedPipeClientProcessId(s.Server.SafePipeHandle, out int pid) || pid != s.Process.Id) { s.Refusal = "A program other than Workbench's administrator step answered, so nothing was read or written."; return s; }
+            try { s.Server.EndWaitForConnection(ar); } catch (IOException ex) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.connection_to_workbench_s_administrator_step", "error", ex.Message); return s; }
+            if (!N.GetNamedPipeClientProcessId(s.Server.SafePipeHandle, out int pid) || pid != s.Process.Id) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.program_other_than_workbench_s_administrator"); return s; }
             s.Channel = new FrameChannel(s.Server);
             var mine = RawFrame.Random32(); s.Channel.Send(RawFrame.Challenge, mine);
             var hello = Next(s, 30000, cancelled); var hj = hello?.type == RawFrame.Hello ? RawFrame.P(hello.Value.payload) : null;
-            if (hj == null && cancelled()) { s.Canceled = true; s.Refusal = "Canceled before the drive was opened."; return s; }
+            if (hj == null && cancelled()) { s.Canceled = true; s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_before_the_drive_was_opened"); return s; }
             if (hj == null || hj.S("operation_id") != req.OperationId || !RawFrame.Same(hj.S("proof"), RawFrame.Proof(req.Nonce, "helper", req.OperationId, mine)) || !Hex.IsHex(hj.S("challenge"), 64))
             {
-                s.Refusal = "Workbench could not confirm that its administrator step answered, so nothing was read or written.";
+                s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_could_not_confirm_that_its");
                 if (hj == null && s.Process.WaitForExit(3000)) { s.ExitCode = s.Process.ExitCode; s.Refusal += " " + RawDiskExit.Text(s.Process.ExitCode); }
                 return s;
             }
@@ -216,20 +216,20 @@ namespace CcsBackup.External
             if (ready?.type == RawFrame.Result)
             {
                 var r = RawFrame.P(ready.Value.payload); s.Finished = true;
-                s.Refusal = r?.S("text") ?? "Workbench's administrator step refused, so nothing was read or written."; s.RefusalKind = r?.S("refusal") ?? r?.S("state");
+                s.Refusal = r?.S("text") ?? global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_refused_so"); s.RefusalKind = r?.S("refusal") ?? r?.S("state");
                 return s;
             }
             if (ready?.type != RawFrame.Ready)
             {
-                if (cancelled()) { s.Canceled = true; s.Refusal = "Canceled before the drive was opened."; return s; }
-                s.Refusal = "Workbench's administrator step stopped before the drive was ready, so nothing was read or written."; return s;
+                if (cancelled()) { s.Canceled = true; s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_before_the_drive_was_opened"); return s; }
+                s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_stopped_before"); return s;
             }
             var rj = RawFrame.P(ready.Value.payload);
             s.Identity = DiskIdentity.FromJson(rj?.O("identity")); s.Consistent = rj?.B("consistent") ?? false;
             foreach (var v in rj?.A("volumes") ?? new List<object>()) { var dv = DiskVolume.FromJson(v as Dictionary<string, object>); if (dv != null) s.Volumes.Add(dv); }
             foreach (var v in rj?.A("not_locked") ?? new List<object>()) if (v is string t) s.NotLocked.Add(t);
             var d = req.Target.Differs(s.Identity);
-            if (d != null) { s.Refusal = "The drive the administrator step opened is not the one you chose: " + d + " is different. Nothing was read or written."; s.Cancel(); return s; }
+            if (d != null) { s.Refusal = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.drive_the_administrator_step_opened_is", "value", d); s.Cancel(); return s; }
             return s;
         }
 
@@ -245,15 +245,15 @@ namespace CcsBackup.External
                 if (s.Refusal != null)
                 {
                     w.State = s.Declined ? "declined" : s.Canceled ? "canceled" : "refused";
-                    w.Text = s.Refusal + (s.Refusal.Contains("Nothing was written") || s.Refusal.Contains("nothing was written") || s.Refusal.Contains("nothing was read or written") ? "" : " Nothing was written to the drive.");
+                    w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.nothing_was_written_to_the_drive", "contains", (s.Refusal.Contains("Nothing was written") || s.Refusal.Contains("nothing was written") || s.Refusal.Contains("nothing was read or written") ? "yes" : "no"), "refusal", s.Refusal);
                     return w;
                 }
-                if (cancelled()) { w.State = "canceled"; w.Text = "Canceled before anything was written. Nothing was written to the drive."; return w; }
+                if (cancelled()) { w.State = "canceled"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_before_anything_was_written_nothing"); return w; }
                 beforeGo?.Invoke();
                 try { s.Go(); }
                 catch (IOException)
                 {   // the step ended as it was told to start: whether it began is not known, so the drive is not called unchanged
-                    w.State = "interrupted"; w.Text = "Workbench's administrator step ended just as it was told to start writing. The drive may hold part of the image and cannot be relied on. Write the image again to finish.";
+                    w.State = "interrupted"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_ended_just");
                     return w;
                 }
                 bool cancelSent = false;
@@ -267,7 +267,7 @@ namespace CcsBackup.External
                         {
                             if (s.Process.WaitForExit(5000)) w.ExitCode = s.Process.ExitCode;
                             w.State = "interrupted";
-                            w.Text = "Workbench's administrator step ended before it said it had finished" + (w.Written > 0 ? " (it had written " + Of(w.Written) + " of " + Of(image.ImageBytes) + ")" : "") + ". Writing may have stopped part way: the drive may hold part of the image and part of what was there before, so it cannot be relied on. Write the image again to finish.";
+                            w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_ended_before_it_said", "written", (w.Written > 0 ? "yes" : "no"), "written_2", (w.Written > 0) ? (object)(Of(w.Written)) : null, "of_2", (w.Written > 0) ? (object)(Of(image.ImageBytes)) : null);
                             return w;
                         }
                         continue;
@@ -287,14 +287,14 @@ namespace CcsBackup.External
                     var why = r?.S("text") ?? "";
                     switch (state)
                     {
-                        case "done": w.State = "complete"; w.Text = "The drive image was written and read back from the drive: every region matches the backup's recorded checksum."; break;
-                        case "canceled" when w.Written == 0: w.State = "canceled"; w.Text = "Canceled before anything was written. Nothing was written to the drive."; break;
+                        case "done": w.State = "complete"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.drive_image_was_written_and_read"); break;
+                        case "canceled" when w.Written == 0: w.State = "canceled"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_before_anything_was_written_nothing"); break;
                         case "canceled":
-                        case "canceled-incomplete": w.State = "canceled-incomplete"; w.Text = "Canceled while writing, after " + Of(w.Written) + " of " + Of(image.ImageBytes) + ". The drive now holds part of the image and part of what was there before, so it cannot be relied on. Write the image again to finish."; break;
-                        case "stopped-incomplete": w.State = "stopped-incomplete"; w.Text = "Writing stopped after " + Of(w.Written) + " of " + Of(image.ImageBytes) + ": " + why.TrimEnd('.') + ". The drive holds part of the image and cannot be relied on. Nothing is retried."; break;
-                        case "written-not-checked": w.State = "written-not-checked"; w.Text = why.TrimEnd('.') + ". Do not rely on the drive until the image is written again and read back in full."; break;
-                        case "read-back-differs": w.State = "read-back-differs"; w.Text = "The image was written, but " + Engine.Units.Count(w.BadRegions.Count, "region") + " read back differently from the backup, so the drive cannot be relied on."; break;
-                        default: w.State = "interrupted"; w.Text = "Workbench's administrator step stopped while writing (" + why.TrimEnd('.') + "). The drive may hold part of the image and cannot be relied on."; break;
+                        case "canceled-incomplete": w.State = "canceled-incomplete"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.canceled_while_writing_after_of_the", "of", Of(w.Written), "of_2", Of(image.ImageBytes)); break;
+                        case "stopped-incomplete": w.State = "stopped-incomplete"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.writing_stopped_after_of_the_drive", "of", Of(w.Written), "of_2", Of(image.ImageBytes), "why", why.TrimEnd('.')); break;
+                        case "written-not-checked": w.State = "written-not-checked"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.do_not_rely_on_the_drive", "why", why.TrimEnd('.')); break;
+                        case "read-back-differs": w.State = "read-back-differs"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.image_was_written_but_regions_read", "count", w.BadRegions.Count); break;
+                        default: w.State = "interrupted"; w.Text = global::CcsBackup.L10n.Msg.T("workbench.raw_disk_client.workbench_s_administrator_step_stopped_while", "why", why.TrimEnd('.')); break;
                     }
                     return w;
                 }

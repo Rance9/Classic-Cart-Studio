@@ -1,0 +1,94 @@
+{
+ "messages": {
+  "player.host_win.pad_label": {
+   "consumers": [
+    {
+     "product": "the game player on the computer (ccs-player.exe)",
+     "screen": "Controllers and Players (the players' choice, the controller lists)",
+     "source": "tools/player/core/host_win.c",
+     "when": "a game controller read through DirectInput: how it connects, never the product's own name"
+    }
+   ],
+   "en": {
+    "bluetooth": "Bluetooth game controller",
+    "other": "game controller",
+    "select": "bus",
+    "usb": "USB game controller"
+   },
+   "placeholders": {
+    "bus": {
+     "fills": "how the controller connects: bluetooth, usb, or other when Windows does not say",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.host_win.pad_numbered": {
+   "consumers": [
+    {
+     "product": "the game player on the computer (ccs-player.exe)",
+     "screen": "Controllers and Players (the players' choice, the controller lists)",
+     "source": "tools/player/core/host_win.c",
+     "when": "a second (third…) controller that reads the same as one already listed"
+    }
+   ],
+   "en": "{name} {number}",
+   "placeholders": {
+    "name": {
+     "fills": "the controller's name (the message above)",
+     "type": "text"
+    },
+    "number": {
+     "fills": "its number among controllers with that name, from 2",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.host_win.xinput": {
+   "consumers": [
+    {
+     "product": "the game player on the computer (ccs-player.exe)",
+     "screen": "Controllers and Players (the players' choice, the controller lists)",
+     "source": "tools/player/core/host_win.c",
+     "when": "a controller read through XInput (Xbox-compatible)"
+    }
+   ],
+   "en": "Xbox-compatible controller",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.host_win.xinput_numbered": {
+   "consumers": [
+    {
+     "product": "the game player on the computer (ccs-player.exe)",
+     "screen": "Controllers and Players (the players' choice, the controller lists)",
+     "source": "tools/player/core/host_win.c",
+     "when": "a second (third…) Xbox-compatible controller"
+    }
+   ],
+   "en": "Xbox-compatible controller {number}",
+   "placeholders": {
+    "number": {
+     "fills": "its number among the Xbox-compatible controllers, from 2",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "native-names",
+ "schema": "ccs-messages-contract/1"
+}

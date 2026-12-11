@@ -1,0 +1,977 @@
+{
+ "messages": {
+  "nucleus.relayed.help": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the help line under the settings"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "If your console does not start the way it should: turn it off, connect it to a computer with its USB cable, hold RESET, switch POWER on and keep holding RESET for about 5 seconds. Then open Console Rescue in the CCS Console Workbench.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.label_original_menu": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system's name in the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the name it records once in the console's registry for the console's own menu"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system's name in the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Original Menu",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_cannot_start": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a chosen system cannot start"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "{label} cannot start now. {reason}",
+   "placeholders": {
+    "label": {
+     "fills": "a system's name as the console's registry records it (Original Menu, CCS HOME or the owner's own name)",
+     "type": "text"
+    },
+    "reason": {
+     "fills": "why it cannot start (one of the reasons above)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_cleared": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: Clear Start Problems was chosen"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start problems cleared: a system that did not start before can start by itself again.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_countdown": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the countdown was changed"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Countdown: {seconds} seconds.",
+   "placeholders": {
+    "seconds": {
+     "fills": "the countdown in whole seconds",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_countdown_off": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the countdown was turned off"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Countdown: Off. At start this screen waits for a choice.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_ended": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a system ended with an error"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "{label} ended with a problem.",
+   "placeholders": {
+    "label": {
+     "fills": "a system's name as the console's registry records it (Original Menu, CCS HOME or the owner's own name)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_every_start": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: Show This Screen at Start was turned on"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "This screen shows at every start.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_home_ended": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: CCS HOME ended with an error"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "CCS HOME ended with a problem.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_not_at_start": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: Show This Screen at Start was turned off"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "This screen no longer shows at start. It still opens when you leave CCS HOME, or from CCS Nucleus in your console's menu.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_not_changed": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a setting could not be saved"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "That could not be changed. Nothing was changed.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_own_images": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the chooser cannot be hidden while an owner's image starts first"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Your own system images start only from this screen. Change Start With first.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_restart_into": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the restart into a system could not be prepared"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "The console could not prepare the restart into {label}.",
+   "placeholders": {
+    "label": {
+     "fills": "a system's name as the console's registry records it (Original Menu, CCS HOME or the owner's own name)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_start_with": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: Start With was changed to a system"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start With: {label}.",
+   "placeholders": {
+    "label": {
+     "fills": "a system's name as the console's registry records it (Original Menu, CCS HOME or the owner's own name)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.notice_start_with_last": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: Start With was changed to Last Used"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start With: Last Used. The last system chosen starts first.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_clear_problems": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Clear Start Problems",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_countdown": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: the countdown's length"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Countdown: {seconds} Seconds",
+   "placeholders": {
+    "seconds": {
+     "fills": "the countdown in whole seconds",
+     "type": "number"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_countdown_off": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: no countdown"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Countdown: Off",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_show_off": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: the chooser does not show at start"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Show This Screen at Start: Off",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_show_on": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: the chooser shows at every start"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Show This Screen at Start: On",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_start_original_menu": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start Original Menu",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_start_with": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: this system starts first"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start With: {label}",
+   "placeholders": {
+    "label": {
+     "fills": "a system's name as the console's registry records it (Original Menu, CCS HOME or the owner's own name)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.row_start_with_last": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a settings row: the last system chosen starts first"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Start With: Last Used",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.settings_heading": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the heading of the settings rows"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "Recovery and Settings",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Recovery and Settings",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.title": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "the chooser's title",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: every time the chooser is shown"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "the chooser's title",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Choose a System",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_cannot_start": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: any other reason"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It cannot start now.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_did_not_start": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the system did not finish starting"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It did not finish starting last time.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_driver": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image needs a missing driver"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It needs a driver this console does not have.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_ended": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the system ended with an error at its last run"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It ended with a problem last time.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_ended_just_now": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the system ended with a problem this time"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It ended with a problem just now. Turn the console off and on to try it again.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_home_incomplete": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: CCS HOME's files are incomplete"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "CCS HOME is not completely installed. Install it again from your computer.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_image_changed": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image's size or SHA-256 differs from the record"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its system image changed after it was added.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_image_missing": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: an owner's system image file is gone"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its system image is not on the console.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_image_on_usb": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: an owner's system image is on USB storage that is not connected"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its system image is on USB storage that is not connected.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_kernel": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image needs another kernel"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It needs a different kernel than this console runs.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_menu_not_installed": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a community menu is not installed"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It is not installed on this console.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_menu_program": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: a community menu's program is missing"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its program is not on the console. Install it again from your computer.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_needs_other": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image needs something else that is missing"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Something it needs is not on the console.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_needs_usb": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image needs USB storage"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "It needs USB storage that is not connected.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_not_loaded": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the image failed to open at the last start"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its system image could not be opened last time.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_not_system_image": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the file is not a system image"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "Its file is not a system image CCS Nucleus can start.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.relayed.why_restart_not_prepared": {
+   "consumers": [
+    {
+     "product": "CCS Nucleus (ccs-nucleus)",
+     "screen": "a system in the chooser's list; the notice at the top of the chooser",
+     "source": "tools/console-nucleus/console/nucleus/bin/ccs-nucleus",
+     "when": "writes it: the restart into another system could not be prepared"
+    },
+    {
+     "product": "startup chooser",
+     "screen": "a system in the chooser's list; the notice at the top of the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "shows it in this program's words (ccs_l10n_reason)"
+    }
+   ],
+   "en": "The console could not prepare the restart.",
+   "relayed": true,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "nucleus",
+ "part": "relayed",
+ "schema": "ccs-messages-contract/1"
+}

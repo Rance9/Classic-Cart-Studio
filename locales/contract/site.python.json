@@ -1,0 +1,608 @@
+{
+ "messages": {
+  "site.community_showcase.alpha": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the badge after an alpha mod's name"
+    }
+   ],
+   "en": "Alpha",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.also_credited": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card"
+    }
+   ],
+   "en": "Also credited: {names}",
+   "placeholders": {
+    "names": {
+     "fills": "the other credited names, joined by commas",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.author_says": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's warning"
+    }
+   ],
+   "en": "Its author says: {warning}",
+   "placeholders": {
+    "warning": {
+     "fills": "the author's own warning, as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.back": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the link back to the website"
+    }
+   ],
+   "en": "Back to Classic Cart Studio",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.empty_text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the card shown while no mod is listed"
+    }
+   ],
+   "en": "A mod appears here once its author agrees to have it listed and its exact version has been reviewed. None is listed yet, so there is nothing to show here.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.empty_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the card shown while no mod is listed"
+    }
+   ],
+   "en": "No community mods are listed yet",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the page's heading"
+    }
+   ],
+   "en": "Community Mods",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.intro": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the page's introduction"
+    }
+   ],
+   "en": "Mods other authors make for the NES Classic and SNES Classic, listed only with their authors' agreement, each at one exact version.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.link_license": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's link"
+    }
+   ],
+   "en": "License",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.link_picture": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's link to a picture"
+    }
+   ],
+   "en": "Picture: {caption}",
+   "placeholders": {
+    "caption": {
+     "fills": "the picture's caption from the community catalog (the author's words)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.link_project": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's link"
+    }
+   ],
+   "en": "Project page",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.link_source": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's link"
+    }
+   ],
+   "en": "Source",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.link_support": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's link"
+    }
+   ],
+   "en": "Support",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.meta_by": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's details line (fields joined by ·)"
+    }
+   ],
+   "en": "By {author}",
+   "placeholders": {
+    "author": {
+     "fills": "the author's name",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.meta_version": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a mod card's details line (fields joined by ·)"
+    }
+   ],
+   "en": "Version {version}",
+   "placeholders": {
+    "version": {
+     "fills": "the mod's version, as its catalog entry writes it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.page_description": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the page's description (meta)"
+    }
+   ],
+   "en": "Community mods for the NES and SNES Classic, listed with their authors' permission. Installation happens in CCS Console Workbench on Windows.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.page_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the page's title"
+    }
+   ],
+   "en": "Classic Cart Studio | Community Mods",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.scope": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the note above the listed mods"
+    }
+   ],
+   "en": "Community add-ons are designed for Original Menu — Nintendo's own menu. Their features and settings may not work in CCS HOME or other menus. Each card explains where it applies.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.section_emulators": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a section heading"
+    }
+   ],
+   "en": "Emulators",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.section_menus": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a section heading"
+    }
+   ],
+   "en": "Menus",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.section_themes": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a section heading"
+    }
+   ],
+   "en": "Themes",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.section_utilities": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "a section heading"
+    }
+   ],
+   "en": "Utilities",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.community_showcase.windows": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Community Mods page (/community/)",
+     "source": "tools/publish/community_showcase.py",
+     "when": "the note under the intro"
+    }
+   ],
+   "en": "Installation happens in CCS Console Workbench on Windows, which downloads each mod's exact approved file from its author's release and backs up your console first. This page only shows what is listed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.kit_download.details": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/): the CCS Collection Interface kit",
+     "source": "tools/publish/kit_download.py",
+     "when": "Windows Downloads page: the kit's details line (its SHA-256 follows on the next line)"
+    }
+   ],
+   "en": "Version {version} · interface v{interface} · ZIP, {size}",
+   "placeholders": {
+    "interface": {
+     "fills": "the interface version, digits",
+     "type": "number"
+    },
+    "size": {
+     "fills": "the archive's size in decimal units (the page's own helper)",
+     "type": "text"
+    },
+    "version": {
+     "fills": "the kit's version",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.kit_download.download": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/): the CCS Collection Interface kit",
+     "source": "tools/publish/kit_download.py",
+     "when": "Windows Downloads page: the kit's download button"
+    }
+   ],
+   "en": "Download the kit",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.kit_download.heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/): the CCS Collection Interface kit",
+     "source": "tools/publish/kit_download.py",
+     "when": "Windows Downloads page: the kit's entry heading"
+    }
+   ],
+   "en": "CCS Collection Interface kit",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.kit_download.manifest": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/): the CCS Collection Interface kit",
+     "source": "tools/publish/kit_download.py",
+     "when": "Windows Downloads page: the kit's manifest link"
+    }
+   ],
+   "en": "Kit manifest",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.kit_download.text": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/): the CCS Collection Interface kit",
+     "source": "tools/publish/kit_download.py",
+     "when": "Windows Downloads page: the kit's entry text"
+    }
+   ],
+   "en": "For people who make console menus: read the collections Classic Cart Studio installs. The guide, the JSON Schema, examples, a reference reader and a conformance checker, under the MIT License.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.legal_terms.heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Installation Terms page",
+     "source": "tools/publish/legal_terms.py",
+     "when": "Help & User Guide, Installation Terms chapter: its heading (the terms themselves stay English)"
+    }
+   ],
+   "en": "Installation Terms (EULA) <span>· version {version}</span>",
+   "markup": [
+    "span"
+   ],
+   "placeholders": {
+    "version": {
+     "fills": "the terms' version",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.legal_terms.intro": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Installation Terms page",
+     "source": "tools/publish/legal_terms.py",
+     "when": "Help & User Guide, Installation Terms chapter: its introduction"
+    }
+   ],
+   "en": "These are the terms the Windows installer shows before it installs anything. Reading them here is not agreeing to them, and neither the website nor the Studio asks you to agree again. The Windows app keeps a copy in its program folder, in <b>{path}</b>, beside the GNU General Public License and the third-party notices.",
+   "markup": [
+    "b"
+   ],
+   "placeholders": {
+    "path": {
+     "fills": "the copy's path in the program folder (legal\\INSTALLATION-TERMS.txt)",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.legal_terms.licenses": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Installation Terms page",
+     "source": "tools/publish/legal_terms.py",
+     "when": "Help & User Guide, Installation Terms chapter: the licenses line (the links' targets stay in the code)"
+    }
+   ],
+   "en": "Open-source licenses: <a1>Credits</a1> lists every component and its license; the full texts are <a2>LICENSE</a2> and <a3>THIRD_PARTY_NOTICES.md</a3>.",
+   "markup": [
+    "a"
+   ],
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.legal_terms.next": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Installation Terms page",
+     "source": "tools/publish/legal_terms.py",
+     "when": "Help & User Guide, Installation Terms chapter: the next-chapter button"
+    }
+   ],
+   "en": "Next: Credits →",
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.legal_terms.previous": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Installation Terms page",
+     "source": "tools/publish/legal_terms.py",
+     "when": "Help & User Guide, Installation Terms chapter: the previous-chapter button"
+    }
+   ],
+   "en": "← Legal, Privacy & Disclaimers",
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.public_entry.app_description": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "the website's entry pages (splash and app page)",
+     "source": "tools/publish/public_entry.py",
+     "when": "the app page's description (meta, Open Graph and Twitter)"
+    }
+   ],
+   "en": "A free, open-source app for organizing and playing your NES collection in a browser, on a phone or on Windows.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "site.public_entry.wordmark_alt": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "the website's entry pages (splash and app page)",
+     "source": "tools/publish/public_entry.py",
+     "when": "the link-preview card's description (og:image:alt, twitter:image:alt)"
+    }
+   ],
+   "en": "{name} wordmark",
+   "placeholders": {
+    "name": {
+     "fills": "Classic Cart Studio",
+     "type": "product"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "site",
+ "part": "python",
+ "schema": "ccs-messages-contract/1"
+}

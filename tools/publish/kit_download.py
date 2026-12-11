@@ -9,6 +9,7 @@ from __future__ import annotations
 import html, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # the one message source (locales/contract): the entry's words
 KIT = os.path.join(REPO, "tools", "collection-interface-kit")
 SWITCH = "CCS_PUBLISH_COLLECTION_KIT"
 ANCHOR = '</div>\n<p class="fine">'   # the end of the downloads page's cards (tools/publish/site-static/app/index.html)
@@ -25,10 +26,10 @@ def kb(n: int) -> str: return f"{n / 1000:.0f} KB" if n < 1_000_000 else f"{n / 
 def entry_html(man: dict) -> str:
     """the downloads page's entry for the kit (links relative to /app/)"""
     f = html.escape(man["file"]); m = html.escape(f"{man['file'][:-4]}.json")
-    return ('<article><h2>CCS Collection Interface kit</h2><p>For people who make console menus: read the collections Classic Cart Studio installs. '
-            'The guide, the JSON Schema, examples, a reference reader and a conformance checker, under the MIT License.</p>'
-            f'<p class="fine">Version {html.escape(man["version"])} · interface v{int(man["interface"])} · ZIP, {kb(int(man["size"]))}<br>SHA-256 {html.escape(man["sha256"])}</p>\n'
-            f'<a class="button" href="../downloads/{f}">Download the kit</a>\n<a class="secondary fine" href="../downloads/{m}">Kit manifest</a></article>\n')
+    T = lambda key, **a: html.escape(l10n.T("site.kit_download." + key, **a), quote=False)
+    return (f'<article><h2>{T("heading")}</h2><p>{T("text")}</p>'
+            f'<p class="fine">{html.escape(l10n.T("site.kit_download.details", version=man["version"], interface=str(int(man["interface"])), size=kb(int(man["size"]))))}<br>SHA-256 {html.escape(man["sha256"])}</p>\n'
+            f'<a class="button" href="../downloads/{f}">{T("download")}</a>\n<a class="secondary fine" href="../downloads/{m}">{T("manifest")}</a></article>\n')
 
 def apply(site: str, env: dict | None = None) -> dict | None:
     """with the switch on: the kit in site/downloads/ and its entry on site/app/index.html (before the page's closing notes); otherwise

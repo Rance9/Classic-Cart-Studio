@@ -33,20 +33,20 @@ in-process worker over pipes, with an already simulated console) and its own gat
 and nothing a request carries can change them. Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import hashlib, os, re, secrets, threading, time
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import console_runs, backup_admission
 import console_confirm as cc
 from console_engine import gate as cg
 
 SESSION_TTL = 600   # seconds: a console checked longer ago is checked again before anything is confirmed or run on it
-ORIGINAL_UNAVAILABLE_TITLE = "Returning to Nintendo's original software is unavailable"   # = CcsBackup Admission.OriginalUnavailableTitle/Text
-ORIGINAL_UNAVAILABLE_TEXT = ("Classic Cart Studio can back up your current Hakchi setup and add the changes you choose. It cannot return this console to Nintendo's "
-                             "original software without the original material from your own backup.")
+ORIGINAL_UNAVAILABLE_TITLE = T("studio.console_home.returning_nintendo_s_original_software_unavailable")   # = CcsBackup Admission.OriginalUnavailableTitle/Text
+ORIGINAL_UNAVAILABLE_TEXT = (T("studio.console_home.classic_cart_studio_can_back_up"))
 WRITE = {"install": "home-execute", "update": "home-execute", "uninstall": "home-uninstall", "recover": "home-recover"}
 READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console"}
 TIER = {**{k: "inspect" for k in READ}, **{k: "install" for k in WRITE}}
-CLOSED = {"inspect": "Reading a real console is turned off in this build.", "install": "Changing a real console is turned off in this build."}   # only when a tier is closed in code
-BUSY = {"ok": False, "code": "busy", "error": "Another console operation is still running; wait for it to finish."}
-STUCK = {"ok": False, "code": "busy", "error": "The last console operation did not stop. Close Classic Cart Studio and open it again before the next console operation."}
+CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_build"), "install": T("studio.console_home.changing_real_console_turned_off_build")}   # only when a tier is closed in code
+BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_console_operation_still_running_wait")}
+STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
 CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice) and its Hakchi games
 
@@ -81,7 +81,8 @@ class Dispatcher:
         dev = (r or {}).get("device") if (r or {}).get("ok") else None
         if epoch != self.epoch or not dev or not cc.HWID_RE.match(str(dev.get("hwid") or "")): return
         self.console = {"id": secrets.token_hex(6), "epoch": epoch, "device": dev["hwid"], "at": self.clock(), "written": False, "simulated": bool(r.get("simulated")),
-                        "label": f"{dev.get('model_name') or 'Console'} ({dev.get('system')}, hakchi {dev.get('hakchi')}), console {hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8]}",
+                        "label": (T("studio.console_home.console_label", model=dev.get('model_name'), system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8]) if dev.get('model_name')
+                                  else T("studio.console_home.console_label_unnamed", system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8])),
                         "identity": {k: dev.get(k) for k in ("system", "kernel", "hakchi", "model", "model_name", "board", "region")},
                         "state": {k: r.get(k) for k in ("pointer", "module", "addons", "addons_text", "addons_problem", "start", "attempts", "copies", "games_copies", "in_use", "free_bytes")}}
     def _finished(self, epoch: int, op: str, ev: dict | None, stopped: bool = True):
@@ -100,20 +101,20 @@ class Dispatcher:
         if op == "plan":   # the add-on choice: only its fields, each of its own kind (the worker checks the values and says why one cannot be made)
             choice = {k: body[k] for k in CHOICE if body.get(k) is not None}
             if any(type(v) is not CHOICE[k] or (isinstance(v, str) and not re.fullmatch(r"[a-z0-9-]{1,31}", v)) for k, v in choice.items()):
-                return 400, {"ok": False, "code": "bad-choice", "error": "Choose the add-ons again, then make the plan again."}
+                return 400, {"ok": False, "code": "bad-choice", "error": T("studio.console_home.choose_add_ons_again_then_make")}
             lin = self.lineage()   # what this app's Replace with Rebuilt File records (the review shows a rebuilt game as replaced, not removed and added)
             return self._res(self.runs.call("home-plan", {**choice, **({"lineage": lin} if lin else {})}, timeout=300, spawn=self.spawn))
         if op == "preflight":
-            if not hsh or not prof: return 400, {"ok": False, "error": "Prepare and review the plan again, then choose a simulated console."}
+            if not hsh or not prof: return 400, {"ok": False, "error": T("studio.console_home.prepare_review_plan_again_then_choose")}
             return self._res(self.runs.call("home-preflight", {"plan_hash": hsh, "profile": prof}, timeout=120, spawn=self.spawn))
         if op == "rehearse":
             sc = str(body.get("scenario") or "first-install"); then = [x for x in (body.get("then") or []) if x in ("uninstall", "export")][:2]
-            if not hsh or not prof or sc not in SCENARIOS: return 400, {"ok": False, "error": "Choose a simulated console and a rehearsal, then try again."}
+            if not hsh or not prof or sc not in SCENARIOS: return 400, {"ok": False, "error": T("studio.console_home.choose_simulated_console_rehearsal_then_try")}
             return 200, {"ok": True, "run": self.runs.start("home-simulate", {"plan_hash": hsh, "profile": prof, "scenario": sc, "then": then}, spawn=self.spawn), "simulated": True}
         if op == "cancel": return 200, {"ok": True, **self.runs.cancel(re.sub(r"[^A-Za-z0-9-]", "", str(body.get("run") or ""))[:40])}
         if op == "confirm": return self._confirm(body)
         if op in TIER: return self._physical(op, body)
-        return 404, {"ok": False, "error": "unknown console operation"}
+        return 404, {"ok": False, "error": T("studio.console_home.unknown_console_operation")}
 
     @staticmethod
     def own_lineage() -> dict:
@@ -136,18 +137,17 @@ class Dispatcher:
     def _confirm(self, body: dict) -> tuple[int, dict]:
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}   # first, whatever was sent
         op = str(body.get("operation") or "")
-        if op not in WRITE: return 400, {"ok": False, "error": "Choose the operation to confirm."}
+        if op not in WRITE: return 400, {"ok": False, "error": T("studio.console_home.choose_operation_confirm")}
         with self.lock:   # the checked console as it is now: not while an operation runs, not after a change
             if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
             s = self._session()
-            if not s or s["written"]: return 409, {"ok": False, "code": "check-console", "error": "Check the console first (again, after a change or after 10 minutes)."}
+            if not s or s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_change")}
             subject = self._subject(op, body)
-            if not subject: return 400, {"ok": False, "code": "bad-subject", "error": "Review the plan, the removal or the recovery again, then confirm."}
+            if not subject: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
             try: c = self.conf.mint(op, subject, s["device"])
             except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             except cc.ConfirmationRefused as e: return 400, {"ok": False, "code": e.code, "error": str(e)}
             label = s["label"]
-        what = {"install": "install this collection as planned", "update": "update this console as planned", "uninstall": "remove what Classic Cart Studio added, exactly as reviewed", "recover": "recover this interrupted attempt"}[op]
         # what the backup prerequisite will be, before anything proceeds: a data-only admission (no original Nintendo material in this
         # console's backups) is said here, in the approved words; the change itself checks again
         try: pv = self.admit_preview(s["device"], backup_admission.operation_for(op, body), subject)
@@ -155,7 +155,7 @@ class Dispatcher:
         backup = {"data_only": pv.get("data_only") is True, "ok": pv.get("ok") is True, "text": str(pv.get("text") or "")}
         if backup["data_only"]: backup.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
         return 200, {"ok": True, "confirmation": c["token"], "operation": op, "subject": subject, "console": label, "expires_in": c["expires_in"], "backup": backup,
-                     "covers": f"Once, within {c['expires_in'] // 60} minutes: {what} on {label}. Another console, plan or change needs a new confirmation."}
+                     "covers": T("studio.console_home.covers", operation=op, minutes=str(c['expires_in'] // 60), console=label)}
 
     def _physical(self, op: str, body: dict) -> tuple[int, dict]:
         tier = TIER[op]
@@ -165,20 +165,20 @@ class Dispatcher:
             with self.lock:
                 if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
                 s0 = self._session()
-                if not s0: return 409, {"ok": False, "code": "check-console", "error": "Check the console first (again after 10 minutes)."}
+                if not s0: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
                 sid, dev0, subject0 = s0["id"], s0["device"], self._subject(op, body)
-            if not subject0: return 400, {"ok": False, "code": "bad-subject", "error": "Review the plan, the removal or the recovery again, then confirm."}
+            if not subject0: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
             adm = self.admit(dev0, backup_admission.operation_for(op, body), subject0)
-            if not adm.get("ok"): return 409, {"ok": False, "code": adm.get("code") or "backup-required", "error": adm.get("text") or "Back up this console first."}
+            if not adm.get("ok"): return 409, {"ok": False, "code": adm.get("code") or "backup-required", "error": adm.get("text") or T("studio.console_home.back_up_console_first")}
             ticket = adm["ticket"]
         with self.lock:   # admission: every check below reads the state as it is now
-            if op in WRITE and (not self.console or self.console.get("id") != sid): return 409, {"ok": False, "code": "check-console", "error": "The console was checked again while its backup was being verified. Confirm again."}
+            if op in WRITE and (not self.console or self.console.get("id") != sid): return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.console_checked_again_while_backup_being")}
             if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
             s = self._session() if op != "inspect" else None
-            if op != "inspect" and not s: return 409, {"ok": False, "code": "check-console", "error": "Check the console first (again after 10 minutes)."}
+            if op != "inspect" and not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
             args = {"device": s["device"]} if s else {}
             if op in ("check", "verify", "install", "update"):
-                if not _hex(body.get("plan_hash"), 64): return 400, {"ok": False, "error": "Prepare and review the plan again."}
+                if not _hex(body.get("plan_hash"), 64): return 400, {"ok": False, "error": T("studio.console_home.prepare_review_plan_again")}
                 args["plan_hash"] = _hex(body.get("plan_hash"), 64)
             if op in ("uninstall-review", "uninstall"): args["keep_data"] = body.get("keep_data") is not False
             if op in WRITE:
@@ -186,7 +186,7 @@ class Dispatcher:
                 try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"])
                 except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
                 except cc.ConfirmationRefused as e: return 403, {"ok": False, "code": e.code, "error": str(e)}
-                if s["written"]: return 409, {"ok": False, "code": "check-console", "error": "Check the console again before the next change."}
+                if s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_again_before_next_change")}
                 if op in ("install", "update"): args["operation"] = op
                 if op == "uninstall": args["review"] = subject
                 if op == "recover": args["attempt"] = subject
@@ -202,8 +202,8 @@ class Dispatcher:
                 self._finished(epoch, op, ev, stopped)
             try: rid = self.runs.start(WRITE.get(op) or READ[op], args, spawn=self.spawn, on_done=done)
             except Exception as e:
-                if tid: done({"event": "error", "text": f"The console operation could not start: {e}"})
-                return 500, {"ok": False, "code": "worker-start", "error": f"The console operation could not start: {e}"}
+                if tid: done({"event": "error", "text": T("studio.console_home.console_operation_could_not_start", error=e)})
+                return 500, {"ok": False, "code": "worker-start", "error": T("studio.console_home.console_operation_could_not_start", error=e)}
             self.active = {"run": rid, "epoch": epoch, "op": op, "task": tid}; self.last = rid
             return 200, {"ok": True, "run": rid, "operation": op, "physical": True, "task": tid}
 

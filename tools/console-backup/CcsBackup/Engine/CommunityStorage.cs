@@ -36,12 +36,11 @@ namespace CcsBackup.Engine
         public List<(string location, string source, string how)> Cover = new List<(string, string, string)>();
         public string When => CommunityStorage.Local(CompletedUtc ?? CreatedUtc);
         /// <summary>the storage the backup is of, in plain words for the review</summary>
-        public string IdentityText => Display + (StorageBytes > 0 ? ", " + Compose.Units.Size(StorageBytes) : "") + (string.IsNullOrEmpty(FileSystem) ? "" : ", " + FileSystem)
-            + (string.IsNullOrEmpty(VolumeSerial) ? "" : ", serial number " + VolumeSerial) + ". Backed up on " + When + ".";
+        public string IdentityText => global::CcsBackup.L10n.Msg.T("workbench.community_storage.serial_number_backed_up_on", "form", (StorageBytes > 0 ? "yes" : "no") + "_" + (string.IsNullOrEmpty(FileSystem) ? "yes" : "no") + "_" + (string.IsNullOrEmpty(VolumeSerial) ? "yes" : "no"), "value", Display, "size", (StorageBytes > 0) ? (object)(Compose.Units.Size(StorageBytes)) : null, "file_system", !(string.IsNullOrEmpty(FileSystem)) ? (object)(FileSystem) : null, "volume_serial", !(string.IsNullOrEmpty(VolumeSerial)) ? (object)(VolumeSerial) : null, "when", When);
         public string DigestLine() => string.Join("|", "storage", Path, Sha256, Bytes.ToString(CultureInfo.InvariantCulture), BackupId, CompletedUtc, DriveKey, Mode, string.Join(",", Locations), string.Join(",", Cover.Select(c => c.location + ">" + c.source)));
         public JObj ToJson() => new JObj
         {
-            { "role", "USB and SD backup of the storage the mod changes" }, { "path", Path }, { "sha256", Sha256 }, { "bytes", Bytes }, { "backup_id", BackupId },
+            { "role", global::CcsBackup.L10n.Msg.T("workbench.community_storage.usb_and_sd_backup_of_the") }, { "path", Path }, { "sha256", Sha256 }, { "bytes", Bytes }, { "backup_id", BackupId },
             { "created_utc", CreatedUtc }, { "completed_utc", CompletedUtc }, { "made", When }, { "storage", Display }, { "label", Label }, { "storage_bytes", StorageBytes },
             { "file_system", FileSystem }, { "volume_serial", VolumeSerial }, { "drive_key", DriveKey }, { "mode", Mode }, { "identity_text", IdentityText },
             { "locations", Locations.Cast<object>().ToList() }, { "cover", Cover.Select(c => (object)new JObj { { "location", c.location }, { "source", c.source }, { "how", c.how } }).ToList() },
@@ -51,10 +50,10 @@ namespace CcsBackup.Engine
 
     public static class CommunityStorage
     {
-        public const string CheckedText = "Workbench checked this backup file from scratch: it is undamaged, everything chosen for it was copied, and it holds every place the mod changes. It is checked again when you confirm.";
-        public const string NotCheckedText = "Workbench cannot check that this backup is of the USB drive or SD card you use with this console: the console's USB port is the one connected to this computer, and Workbench never reads or writes that storage through the console. Confirm it yourself.";
-        public const string ConfirmText = "This backup is of the USB drive or SD card I use with this console.";
-        public const string NeedConfirm = "Confirm that the USB and SD backup is of the USB drive or SD card you use with this console. Nothing was changed.";
+        public static string CheckedText => global::CcsBackup.L10n.Msg.T("workbench.community_storage.workbench_checked_this_backup_file_from");
+        public static string NotCheckedText => global::CcsBackup.L10n.Msg.T("workbench.community_storage.workbench_cannot_check_that_this_backup");
+        public static string ConfirmText => global::CcsBackup.L10n.Msg.T("workbench.community_storage.this_backup_is_of_the_usb");
+        public static string NeedConfirm => global::CcsBackup.L10n.Msg.T("workbench.community_storage.confirm_that_the_usb_and_sd");
 
         /// <summary>a storage source that is a USB drive or SD card (or a drive image file)</summary>
         static bool IsUsbOrSd(SourceIdentity id) => id != null && (id.Kind == SourceKind.ImageFile || id.Kind == SourceKind.Disk && (id.BusType == "USB" || id.BusType == "SD" || id.BusType == "MMC") || (id.Kind == SourceKind.Volume || id.Kind == SourceKind.Folder) && id.Removable);
@@ -63,7 +62,7 @@ namespace CcsBackup.Engine
         internal static Func<SourceIdentity, SourceIdentity> Seen = id => id;
 
         internal static string Local(string utc) => DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
-            ? t.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : "an unrecorded time";
+            ? t.ToLocalTime().ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-US")) : global::CcsBackup.L10n.Msg.T("workbench.community_storage.unrecorded_time");
 
         /// <summary>where a console place is on the drive: "/media/hakchi/x" -> "/hakchi/x" (hakchi mounts the USB drive or SD card at /media)</summary>
         public static string OnDrive(string location)
@@ -86,7 +85,7 @@ namespace CcsBackup.Engine
             foreach (var s in v.SourceList)
             {
                 var id = SourceIdentity.FromJson(s.O("identity")); if (id == null) continue; id = Seen(id);
-                if (s.S("mode") == "image") return (s, id, "the whole drive image " + s.S("id"));
+                if (s.S("mode") == "image") return (s, id, global::CcsBackup.L10n.Msg.T("workbench.community_storage.whole_drive_image", "id", s.S("id")));
                 var root = id.Kind == SourceKind.Folder ? Win2Posix(id.RelativePath) : "/";
                 if (!Under(onDrive, root)) continue;
                 var rel = root == "/" ? onDrive : onDrive.Length == root.Length ? "/" : onDrive.Substring(root.Length);
@@ -96,9 +95,9 @@ namespace CcsBackup.Engine
                 // a chosen folder is listed in the backup as a folder (the selection the manifest names is what was copied)
                 bool listed(string f) => f == "/" || rows.Any(x => x.S("type") == "folder" && string.Equals(x.S("path"), f, StringComparison.OrdinalIgnoreCase));
                 var f0 = sel.FirstOrDefault(f => Under(rel, f) && listed(f));
-                if (f0 != null) return (s, id, f0 == "/" ? "everything on " + (root == "/" ? "the drive" : "the folder " + root) : "the folder " + (root == "/" ? "" : root) + f0 + " and everything in it");
+                if (f0 != null) return (s, id, f0 == "/" ? global::CcsBackup.L10n.Msg.T("workbench.community_storage.everything_on_the_folder", "form", (root == "/" ? "yes" : "no"), "root", !(root == "/") ? (object)(root) : null) : global::CcsBackup.L10n.Msg.T("workbench.community_storage.folder_and_everything_in_it", "form", (root == "/" ? "yes" : "no"), "root", !(root == "/") ? (object)(root) : null, "folder", f0));
             }
-            why = noSelection ? "the backup does not record which folders were chosen for it (it was made with an earlier version of Workbench)" : "it is not among the folders the backup holds";
+            why = noSelection ? global::CcsBackup.L10n.Msg.T("workbench.community_storage.backup_does_not_record_which_folders") : global::CcsBackup.L10n.Msg.T("workbench.community_storage.it_is_not_among_the_folders");
             return (null, null, null);
         }
 
@@ -109,23 +108,23 @@ namespace CcsBackup.Engine
         {
             verification = null;
             var places = string.Join(", ", locations);
-            if (string.IsNullOrWhiteSpace(file)) return (null, "This mod also changes a USB drive or SD card used with the console (" + places + "). Choose a USB and SD backup of that storage, made with USB and SD Backup on this PC, before it is installed, updated or removed. Nothing was changed.");
-            if (!File.Exists(file)) return (null, "The chosen USB and SD backup is not there (" + file + "). Nothing was changed.");
+            if (string.IsNullOrWhiteSpace(file)) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.this_mod_also_changes_a_usb", "places", places));
+            if (!File.Exists(file)) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.chosen_usb_and_sd_backup_is", "file", file));
             var v = StorageVerifier.Verify(file, null, cancelled); verification = v;
-            if (!v.Ok) return (null, "The chosen USB and SD backup did not pass its check (" + v.Problems[0] + "). Repair it with USB and SD Backup, or choose another. Nothing was changed.");
-            if (!v.ScopeComplete) return (null, "The chosen USB and SD backup does not hold everything that was chosen for it (some files could not be read or changed while they were copied), so it is not protection for that storage. Make a new USB and SD backup. Nothing was changed.");
+            if (!v.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.chosen_usb_and_sd_backup_did", "problems", v.Problems[0]));
+            if (!v.ScopeComplete) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.chosen_usb_and_sd_backup_does"));
             var man = v.Manifest;
             var b = new CommunityStorageBinding { Path = System.IO.Path.GetFullPath(file), Sha256 = v.ArchiveSha256, Bytes = v.Bytes, BackupId = v.BackupId, CreatedUtc = man.S("created_utc"), CompletedUtc = man.S("completed_utc"), Locations = locations.ToList() };
             SourceIdentity drive = null; string driveKey = null; var modes = new HashSet<string>(StringComparer.Ordinal);
             foreach (var loc in locations)
             {
                 var onDrive = OnDrive(loc);
-                if (onDrive == null) return (null, "Workbench cannot tell where " + loc + " is on a USB drive or SD card, so it cannot check a backup of it. Nothing was changed.");
+                if (onDrive == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.workbench_cannot_tell_where_is_on", "loc", loc));
                 var (src, id, how) = Holder(v, onDrive, out var why);
-                if (src == null) return (null, "The chosen USB and SD backup does not hold " + loc + " (on the drive: " + onDrive + "): " + why + "." + (why.Contains("earlier version") ? " Make a new USB and SD backup of that drive with this version." : " Back up that folder, or the whole drive, with USB and SD Backup.") + " Nothing was changed.");
-                if (!IsUsbOrSd(id)) return (null, "The chosen backup is of " + (id.Display ?? "a folder") + ", which is not a USB drive or SD card. Choose a backup of the USB drive or SD card you use with this console. Nothing was changed.");
+                if (src == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.chosen_usb_and_sd_backup_does_not_hold", "contains", (why.Contains("earlier version") ? "yes" : "no"), "loc", loc, "on_drive", onDrive, "why", why));
+                if (!IsUsbOrSd(id)) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.chosen_backup_is_of_which_is", "value", id.Display ?? "a folder"));
                 var key = DriveOf(id);
-                if (driveKey != null && key != driveKey) return (null, "The places this mod changes are in the chosen backup on more than one drive (" + drive.Display + " and " + id.Display + "). Choose a backup of the one USB drive or SD card you use with this console. Nothing was changed.");
+                if (driveKey != null && key != driveKey) return (null, global::CcsBackup.L10n.Msg.T("workbench.community_storage.places_this_mod_changes_are_in", "drive", drive.Display, "value", id.Display));
                 driveKey = key; drive = drive ?? id; modes.Add(src.S("mode"));
                 b.Cover.Add((loc, src.S("label") ?? id.Display, how));
             }
@@ -139,12 +138,12 @@ namespace CcsBackup.Engine
         public static string Recheck(CommunityStorageBinding b, Func<bool> cancelled, out StorageVerification verification)
         {
             verification = null;
-            if (b == null || string.IsNullOrEmpty(b.Path) || !Hex.IsHex(b.Sha256, 64)) return "The plan does not name its USB and SD backup completely.";
-            if (!File.Exists(b.Path)) return "The USB and SD backup is missing (" + b.Path + ").";
+            if (b == null || string.IsNullOrEmpty(b.Path) || !Hex.IsHex(b.Sha256, 64)) return global::CcsBackup.L10n.Msg.T("workbench.community_storage.plan_does_not_name_its_usb");
+            if (!File.Exists(b.Path)) return global::CcsBackup.L10n.Msg.T("workbench.community_storage.usb_and_sd_backup_is_missing", "path", b.Path);
             var (again, why) = Bind(b.Path, b.Locations, cancelled, out verification);
             if (again == null) return why.Replace(" Nothing was changed.", "");
-            if (again.Sha256 != b.Sha256 || again.Bytes != b.Bytes || again.BackupId != b.BackupId) return "The USB and SD backup changed after the review.";
-            if (again.DigestLine() != b.DigestLine()) return "The USB and SD backup does not match what the review saw.";
+            if (again.Sha256 != b.Sha256 || again.Bytes != b.Bytes || again.BackupId != b.BackupId) return global::CcsBackup.L10n.Msg.T("workbench.community_storage.usb_and_sd_backup_changed_after");
+            if (again.DigestLine() != b.DigestLine()) return global::CcsBackup.L10n.Msg.T("workbench.community_storage.usb_and_sd_backup_does_not");
             return null;
         }
     }

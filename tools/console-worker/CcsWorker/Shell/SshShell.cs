@@ -27,11 +27,11 @@ namespace CcsWorker.Shell
 
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
-            if (!IsOnline) throw new ShellLostException("the SSH connection is closed");
+            if (!IsOnline) throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.ssh_shell.ssh_connection_is_closed"));
             try { return session.Run(command, stdin, stdout, stderr, timeoutMs); }
             catch (ShellTimeoutException) { throw; }
             catch (ShellLostException) { lost = true; throw; }
-            catch (Exception ex) when (!session.IsConnected) { lost = true; throw new ShellLostException("the SSH connection ended (" + ex.Message + ")", ex); }
+            catch (Exception ex) when (!session.IsConnected) { lost = true; throw new ShellLostException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ssh_connection_ended", "error", ex.Message), ex); }
         }
 
         public void Disconnect() { lost = true; try { session.Disconnect(); } catch { } }

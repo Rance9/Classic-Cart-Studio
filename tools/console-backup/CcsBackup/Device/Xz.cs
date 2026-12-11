@@ -20,7 +20,7 @@ namespace CcsBackup.Device
         public static uint Crc32(byte[] b, int o, int n) { uint c = 0xFFFFFFFF; for (int i = 0; i < n; i++) c = Crc32Table[(c ^ b[o + i]) & 0xFF] ^ (c >> 8); return ~c; }
         static ulong Crc64(byte[] b, int o, int n) { ulong c = ulong.MaxValue; for (int i = 0; i < n; i++) c = Crc64Table[(c ^ b[o + i]) & 0xFF] ^ (c >> 8); return ~c; }
 
-        static InvalidDataException Bad(string why) => new InvalidDataException("a damaged xz block (" + why + ")");
+        static InvalidDataException Bad(string why) => new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block", "why", why));
         static uint U32(byte[] b, int o) => BitConverter.ToUInt32(b, o);
 
         static ulong Vli(byte[] b, ref int p, int end)
@@ -28,30 +28,30 @@ namespace CcsBackup.Device
             ulong v = 0;
             for (int i = 0; i < 9; i++)
             {
-                if (p >= end) throw Bad("a size runs past its header");
+                if (p >= end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_size_runs"));
                 byte x = b[p++]; v |= (ulong)(x & 0x7F) << (7 * i);
-                if ((x & 0x80) == 0) { if (i > 0 && x == 0) throw Bad("a size is not in its shortest form"); return v; }
+                if ((x & 0x80) == 0) { if (i > 0 && x == 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_size_is")); return v; }
             }
-            throw Bad("a size is too long");
+            throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_size_is_too_long"));
         }
 
         /// <summary>one whole .xz stream (exactly the bytes given, no stream padding) decoded; at most max bytes come out</summary>
         public static byte[] Decode(byte[] z, int max)
         {
-            if (z == null || z.Length < 32) throw Bad("too short");
-            for (int i = 0; i < 6; i++) if (z[i] != Magic[i]) throw Bad("not an xz stream");
-            if (z[6] != 0 || z[7] > 0x0F || Crc32(z, 6, 2) != U32(z, 8)) throw Bad("its stream header");
+            if (z == null || z.Length < 32) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_too_short"));
+            for (int i = 0; i < 6; i++) if (z[i] != Magic[i]) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_not_an_xz"));
+            if (z[6] != 0 || z[7] > 0x0F || Crc32(z, 6, 2) != U32(z, 8)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_stream_header"));
             int check = z[7]; int checkSize = check == 0 ? 0 : check == 1 ? 4 : check == 4 ? 8 : check == 10 ? 32 : -1;
-            if (checkSize < 0) throw Bad("a check type this version does not know");
+            if (checkSize < 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_check_type"));
             // the stream footer: CRC32, backward size, the same flags, "YZ"
             int f = z.Length - 12;
-            if (z[f + 10] != 0x59 || z[f + 11] != 0x5A || z[f + 8] != z[6] || z[f + 9] != z[7] || Crc32(z, f + 4, 6) != U32(z, f)) throw Bad("its stream footer");
+            if (z[f + 10] != 0x59 || z[f + 11] != 0x5A || z[f + 8] != z[6] || z[f + 9] != z[7] || Crc32(z, f + 4, 6) != U32(z, f)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_stream_footer"));
             long indexSize = ((long)U32(z, f + 4) + 1) * 4; long indexAt = f - indexSize;
-            if (indexAt < 12) throw Bad("its index position");
+            if (indexAt < 12) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_index_position"));
             // the block header
-            int p = 12; if (z[p] == 0) throw Bad("a stream with no block");
-            int hsize = (z[p] + 1) * 4; if (p + hsize > indexAt || Crc32(z, p, hsize - 4) != U32(z, p + hsize - 4)) throw Bad("its block header");
-            int hend = p + hsize - 4; byte flags = z[p + 1]; if ((flags & 0x3C) != 0) throw Bad("reserved block flags");
+            int p = 12; if (z[p] == 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_stream_with"));
+            int hsize = (z[p] + 1) * 4; if (p + hsize > indexAt || Crc32(z, p, hsize - 4) != U32(z, p + hsize - 4)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_block_header"));
+            int hend = p + hsize - 4; byte flags = z[p + 1]; if ((flags & 0x3C) != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_reserved_block_flags"));
             int q = p + 2; long csize = -1, usize = -1;
             if ((flags & 0x40) != 0) csize = (long)Vli(z, ref q, hend);
             if ((flags & 0x80) != 0) usize = (long)Vli(z, ref q, hend);
@@ -59,34 +59,34 @@ namespace CcsBackup.Device
             for (int k = 0; k < filters; k++)
             {
                 ulong id = Vli(z, ref q, hend); ulong psize = Vli(z, ref q, hend);
-                if ((long)psize > hend - q) throw Bad("a filter's properties run past its header");
-                if (id != 0x21) throw new InvalidDataException("an xz filter this version cannot read (" + FilterName(id) + "): its contents cannot be checked here");
-                if (k != filters - 1 || psize != 1) throw Bad("the LZMA2 filter's place or properties");
+                if ((long)psize > hend - q) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_filter_s"));
+                if (id != 0x21) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.xz_filter_this_version_cannot_read", "filter_name", FilterName(id)));
+                if (k != filters - 1 || psize != 1) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma2_filter"));
                 dictByte = z[q]; q += 1;
             }
-            for (; q < hend; q++) if (z[q] != 0) throw Bad("its block header padding");
-            if (dictByte < 0 || dictByte > 40) throw Bad("the LZMA2 dictionary size");
-            if (usize > max) throw new InvalidDataException("a block larger than allowed");
+            for (; q < hend; q++) if (z[q] != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_block_header_padding"));
+            if (dictByte < 0 || dictByte > 40) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma2_dictionary"));
+            if (usize > max) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.block_larger_than_allowed"));
             // the compressed data, the block padding and the check
             int dataAt = p + hsize;
             var (outBytes, used) = Lzma2(z, dataAt, (int)indexAt, max);
-            if (csize >= 0 && used != csize) throw Bad("its compressed size");
-            if (usize >= 0 && outBytes.Length != usize) throw Bad("its uncompressed size");
-            int after = dataAt + used; while ((after - p) % 4 != 0) { if (after >= indexAt || z[after] != 0) throw Bad("its block padding"); after++; }
-            if (after + checkSize != indexAt) throw Bad("what follows the block");
-            if (check == 1 && Crc32(outBytes, 0, outBytes.Length) != U32(z, after)) throw Bad("its CRC32 does not match");
-            if (check == 4 && Crc64(outBytes, 0, outBytes.Length) != BitConverter.ToUInt64(z, after)) throw Bad("its CRC64 does not match");
-            if (check == 10) using (var h = SHA256.Create()) { var d = h.ComputeHash(outBytes); for (int i = 0; i < 32; i++) if (d[i] != z[after + i]) throw Bad("its SHA-256 does not match"); }
+            if (csize >= 0 && used != csize) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_compressed_size"));
+            if (usize >= 0 && outBytes.Length != usize) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_uncompressed_size"));
+            int after = dataAt + used; while ((after - p) % 4 != 0) { if (after >= indexAt || z[after] != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_block_padding")); after++; }
+            if (after + checkSize != indexAt) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_what_follows_the"));
+            if (check == 1 && Crc32(outBytes, 0, outBytes.Length) != U32(z, after)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_crc32_does"));
+            if (check == 4 && Crc64(outBytes, 0, outBytes.Length) != BitConverter.ToUInt64(z, after)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_crc64_does"));
+            if (check == 10) using (var h = SHA256.Create()) { var d = h.ComputeHash(outBytes); for (int i = 0; i < 32; i++) if (d[i] != z[after + i]) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_sha_256")); }
             // the index: exactly this one block
-            int ip = (int)indexAt, iend = f - 4; if (z[ip] != 0 || Crc32(z, ip, (int)indexSize - 4) != U32(z, f - 4)) throw Bad("its index");
-            ip++; if (Vli(z, ref ip, iend) != 1) throw Bad("its index does not list one block");
+            int ip = (int)indexAt, iend = f - 4; if (z[ip] != 0 || Crc32(z, ip, (int)indexSize - 4) != U32(z, f - 4)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_index"));
+            ip++; if (Vli(z, ref ip, iend) != 1) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_index_does"));
             ulong unpadded = Vli(z, ref ip, iend), uncompressed = Vli(z, ref ip, iend);
-            if ((long)unpadded != hsize + used + checkSize || (long)uncompressed != outBytes.Length) throw Bad("its index does not match the block");
-            for (; ip < iend; ip++) if (z[ip] != 0) throw Bad("its index padding");
+            if ((long)unpadded != hsize + used + checkSize || (long)uncompressed != outBytes.Length) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_index_does_not_match"));
+            for (; ip < iend; ip++) if (z[ip] != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_its_index_padding"));
             return outBytes;
         }
 
-        static string FilterName(ulong id) => id == 3 ? "delta" : id == 4 ? "x86 branch converter" : id == 5 ? "PowerPC branch converter" : id == 6 ? "IA-64 branch converter" : id == 7 ? "ARM branch converter" : id == 8 ? "ARM-Thumb branch converter" : id == 9 ? "SPARC branch converter" : id == 0x0A ? "ARM64 branch converter" : "filter 0x" + id.ToString("X");
+        static string FilterName(ulong id) => id == 3 ? "delta" : id == 4 ? global::CcsBackup.L10n.Msg.T("workbench.xz.x86_branch_converter") : id == 5 ? global::CcsBackup.L10n.Msg.T("workbench.xz.powerpc_branch_converter") : id == 6 ? global::CcsBackup.L10n.Msg.T("workbench.xz.ia_64_branch_converter") : id == 7 ? global::CcsBackup.L10n.Msg.T("workbench.xz.arm_branch_converter") : id == 8 ? global::CcsBackup.L10n.Msg.T("workbench.xz.arm_thumb_branch_converter") : id == 9 ? global::CcsBackup.L10n.Msg.T("workbench.xz.sparc_branch_converter") : id == 0x0A ? global::CcsBackup.L10n.Msg.T("workbench.xz.arm64_branch_converter") : global::CcsBackup.L10n.Msg.T("workbench.xz.filter_0x", "value", id.ToString("X"));
 
         /// <summary>LZMA2 chunks from z[at] (not past end): the bytes they produce and how many input bytes they took (through the end marker)</summary>
         static (byte[] data, int used) Lzma2(byte[] z, int at, int end, int max)
@@ -96,25 +96,25 @@ namespace CcsBackup.Device
             var o = new Out(max); var lz = new Lzma(); int p = at; bool needDict = true, needProps = true;
             while (true)
             {
-                if (p >= end) throw Bad("the LZMA2 data has no end");
+                if (p >= end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma2_data"));
                 byte c = z[p++];
                 if (c == 0x00) break;
                 if (c == 0x01 || c >= 0xE0) { o.ResetDict(); needDict = false; needProps = true; }
-                else if (needDict) throw Bad("an LZMA2 chunk before its dictionary reset");
+                else if (needDict) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk"));
                 if (c < 0x80)
                 {
-                    if (c > 0x02) throw Bad("an LZMA2 chunk type");
-                    if (p + 2 > end) throw Bad("an LZMA2 chunk header");
+                    if (c > 0x02) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_type"));
+                    if (p + 2 > end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_header"));
                     int n = (z[p] << 8 | z[p + 1]) + 1; p += 2;
-                    if (p + n > end) throw Bad("an LZMA2 chunk runs past the block");
+                    if (p + n > end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_runs_past"));
                     o.Copy(z, p, n); p += n; continue;
                 }
-                if (p + 4 > end) throw Bad("an LZMA2 chunk header");
+                if (p + 4 > end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_header"));
                 int unpacked = ((c & 0x1F) << 16 | z[p] << 8 | z[p + 1]) + 1, packed = (z[p + 2] << 8 | z[p + 3]) + 1; p += 4;
-                if (c >= 0xC0) { if (p >= end) throw Bad("an LZMA2 chunk header"); lz.SetProps(z[p++]); needProps = false; }
-                else if (needProps) throw Bad("an LZMA2 chunk before its properties");
-                if (c >= 0xA0) lz.ResetState(); else if (lz.NeedStateReset) throw Bad("an LZMA2 chunk before its state reset");
-                if (p + packed > end) throw Bad("an LZMA2 chunk runs past the block");
+                if (c >= 0xC0) { if (p >= end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_header")); lz.SetProps(z[p++]); needProps = false; }
+                else if (needProps) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_before_its"));
+                if (c >= 0xA0) lz.ResetState(); else if (lz.NeedStateReset) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_before_its_state_reset"));
+                if (p + packed > end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_runs_past"));
                 lz.Chunk(z, p, packed, o, unpacked); p += packed;
             }
             return (o.ToArray(), p - at);
@@ -126,7 +126,7 @@ namespace CcsBackup.Device
             byte[] b = new byte[65536]; public int Pos, DictStart; readonly int max;
             public Out(int max) { this.max = max; }
             public void ResetDict() => DictStart = Pos;
-            void Room(int n) { if ((long)Pos + n > max) throw new InvalidDataException("a block larger than allowed"); if (Pos + n > b.Length) Array.Resize(ref b, Math.Max(b.Length * 2, Pos + n)); }
+            void Room(int n) { if ((long)Pos + n > max) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.block_larger_than_allowed")); if (Pos + n > b.Length) Array.Resize(ref b, Math.Max(b.Length * 2, Pos + n)); }
             public void Put(byte x) { Room(1); b[Pos++] = x; }
             public void Copy(byte[] s, int o, int n) { Room(n); Buffer.BlockCopy(s, o, b, Pos, n); Pos += n; }
             public byte Back(uint dist) => dist < (uint)(Pos - DictStart) ? b[Pos - 1 - (int)dist] : (byte)0;   // dist 0: the last byte
@@ -149,20 +149,20 @@ namespace CcsBackup.Device
 
             public void SetProps(byte d)
             {
-                if (d >= 9 * 5 * 5) throw Bad("the LZMA properties");
+                if (d >= 9 * 5 * 5) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma_properties"));
                 lc = d % 9; d /= 9; lp = d % 5; pb = d / 5;
-                if (lc + lp > 4) throw Bad("the LZMA2 properties (lc + lp above 4)");
+                if (lc + lp > 4) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma2_properties"));
                 lit = new ushort[0x300 << (lc + lp)];
             }
 
             public void ResetState()
             {
-                if (lit == null) throw Bad("an LZMA2 chunk before its properties");
+                if (lit == null) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_lzma2_chunk_before_its"));
                 foreach (var a in new[] { lit, isMatch, isRep, isRepG0, isRepG1, isRepG2, isRep0Long, posSlot, posSpecial, align }) for (int i = 0; i < a.Length; i++) a[i] = 1024;
                 len.Reset(); repLen.Reset(); state = 0; rep0 = rep1 = rep2 = rep3 = 0; NeedStateReset = false;
             }
 
-            byte Next() { if (p >= end) throw Bad("the LZMA data ends early"); return z[p++]; }
+            byte Next() { if (p >= end) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_lzma_data")); return z[p++]; }
             void Normalize() { if (range < 1u << 24) { range <<= 8; code = code << 8 | Next(); } }
 
             int Bit(ushort[] probs, int i)
@@ -193,9 +193,9 @@ namespace CcsBackup.Device
             public void Chunk(byte[] zz, int at, int packed, Out o, int unpacked)
             {
                 z = zz; p = at; end = at + packed;
-                if (Next() != 0) throw Bad("the range decoder's first byte");
+                if (Next() != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_range_decoder"));
                 code = 0; for (int i = 0; i < 4; i++) code = code << 8 | Next(); range = 0xFFFFFFFF;
-                if (code == range) throw Bad("the range decoder's start");
+                if (code == range) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_range_decoder_s_start"));
                 int stop = o.Pos + unpacked; int pbMask = (1 << pb) - 1, lpMask = (1 << lp) - 1;
                 while (o.Pos < stop)
                 {
@@ -208,7 +208,7 @@ namespace CcsBackup.Device
                         if (state < 7) { while (sym < 0x100) sym = sym << 1 | Bit(lit, bas + sym); }
                         else
                         {
-                            if (!o.Has(rep0)) throw Bad("a match before the dictionary start");
+                            if (!o.Has(rep0)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_match_before"));
                             int mb = o.Back(rep0);
                             while (sym < 0x100)
                             {
@@ -223,12 +223,12 @@ namespace CcsBackup.Device
                     int n;
                     if (Bit(isRep, state) == 1)
                     {
-                        if (!o.Has(0)) throw Bad("a repeat with an empty dictionary");
+                        if (!o.Has(0)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_repeat_with"));
                         if (Bit(isRepG0, state) == 0)
                         {
                             if (Bit(isRep0Long, state * PosStatesMax + posState) == 0)
                             {
-                                state = state < 7 ? 9 : 11; if (!o.Has(rep0)) throw Bad("a match before the dictionary start"); o.Put(o.Back(rep0)); continue;
+                                state = state < 7 ? 9 : 11; if (!o.Has(rep0)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_match_before")); o.Put(o.Back(rep0)); continue;
                             }
                         }
                         else
@@ -253,14 +253,14 @@ namespace CcsBackup.Device
                             else { dist += Direct(direct - AlignBits) << AlignBits; dist += (uint)Reverse(align, 0, AlignBits); }
                             rep0 = dist;
                         }
-                        if (rep0 == 0xFFFFFFFF) throw Bad("an end marker inside an LZMA2 chunk");
+                        if (rep0 == 0xFFFFFFFF) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_an_end_marker"));
                     }
                     n += 2;
-                    if (!o.Has(rep0)) throw Bad("a match before the dictionary start");
-                    if (o.Pos + n > stop) throw Bad("a match past the chunk's size");
+                    if (!o.Has(rep0)) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_match_before"));
+                    if (o.Pos + n > stop) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_a_match_past"));
                     o.Repeat(rep0, n);
                 }
-                if (p != end || code != 0) throw Bad("the chunk's compressed size or its end");
+                if (p != end || code != 0) throw new InvalidDataException(global::CcsBackup.L10n.Msg.T("workbench.xz.damaged_xz_block_the_chunk_s"));
             }
         }
     }

@@ -57,6 +57,7 @@ attempt is never undone. A stand-in rolls back automatically; a real console nev
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import base64, hashlib, json, os, re, secrets, shutil, time
+from ccs_l10n import T, reason   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import gate, hakchi_publish as HP, games_only as GO, storage_model as SM
 
 PLAN_SCHEMA = "ccs-home-install-plan/5"
@@ -64,7 +65,7 @@ ROOT_DIR = "/var/lib/ccs"; PKG_DIR = ROOT_DIR + "/pkg"; DATA_DIR = ROOT_DIR + "/
 BIN_DIR = ROOT_DIR + "/bin"   # p3a1's launcher place: never written now (a file there is someone else's and is kept)
 # the add-ons, by their tools/console-nucleus/build_packages.py name, in the order they are installed (CCS Nucleus before its chooser)
 ADDONS = {"mod": "ccs-mod", "nucleus": "ccs-nucleus", "nucleus-chooser": "ccs-nucleus-chooser"}
-ADDON_LABELS = {"mod": "CCS Mod", "nucleus": "CCS Nucleus", "nucleus-chooser": "CCS Nucleus's startup chooser"}
+ADDON_LABELS = {"mod": "CCS Mod", "nucleus": "CCS Nucleus", "nucleus-chooser": T("studio.install.ccs_nucleus_s_startup_chooser")}
 # each add-on's program in hakchi's overlay: there without its package listed by hakchi, it is not this program's (refused, nothing changed)
 ADDON_PROGRAMS = {"mod": "/bin/ccs-mod", "nucleus": "/bin/ccs-nucleus", "nucleus-chooser": "/etc/ccs/nucleus/chooser/bin/ccs-home-armv7"}
 ADDON_RECORDS = ("owned", "nucleus")   # what the add-on packages' own scripts keep in /var/lib/ccs (read, never written here)
@@ -89,14 +90,11 @@ PC_DIR = "native-covers"   # a console package's files for this computer only (n
 PC_DIRS = (PC_DIR, "hakchi-copies")   # and its Hakchi-ready copies too large for one message (hakchi_publish.COPY_DIR): sent only as a Hakchi entry's game file
 REGISTRY = ROOT_DIR + "/nucleus/registry"   # CCS Nucleus's sealed registry (ccs-boot-registry/1): read here, changed only by its own command
 REGISTRY_SCHEMA = "ccs-boot-registry/1"
-REMOVES_TEXT = "This console already has add-ons this choice would remove. Changing or removing add-ons is in CCS Console Workbench's Console Restore."
-HOME_NEEDS_MOD = "CCS HOME opens at power-on only with CCS Mod, which provides CCS HOME. Add CCS Mod, or choose Original Menu."
-NOTHING_TEXT = ("Nothing from this collection would go to the console: CCS Mod is not chosen and its games are not added to Original Menu. "
-                "Choose CCS Mod to play the collection in CCS HOME, or add its games to Original Menu as Hakchi games.")
-NO_HAKCHI_GAMES_TEXT = ("None of this collection's games can be added to Original Menu as Hakchi games, and CCS Mod is not chosen, so nothing from this "
-                        "collection would go to the console. Choose CCS Mod to play it in CCS HOME.")
-CHOOSER_MISSING = ("CCS Nucleus's startup chooser cannot be added from this installation: the program it shows itself with or its menu fonts "
-                   "are not here. Install Classic Cart Studio again, or choose CCS Nucleus without its startup chooser. Nothing was changed.")
+REMOVES_TEXT = T("studio.install.console_already_has_add_ons_choice")
+HOME_NEEDS_MOD = T("studio.install.ccs_home_opens_at_power_only")
+NOTHING_TEXT = (T("studio.install.nothing_from_collection_would_go_console"))
+NO_HAKCHI_GAMES_TEXT = (T("studio.install.none_collection_s_games_can_added"))
+CHOOSER_MISSING = (T("studio.install.ccs_nucleus_s_startup_chooser_cannot"))
 # the chooser package's own inputs (build_packages.CHOOSER_INPUTS): {"program": the console build of the native HOME program, "fonts": the
 # player's menu fonts}. None: CCS_CHOOSER_PROGRAM and CCS_CHOOSER_FONTS when both are set, else the app's own (native_home.package.runtime_binary,
 # play.fonts_dir). A test sets stand-ins here
@@ -125,7 +123,6 @@ MODELS = {
     "snes-classic-edition": {"name": "Super NES Classic Edition", "short": "SNES Classic", "capability": "snes-classic", "systems": ("snes-usa", "snes-eur"), "stock_games": 21, "nes_emulator": False},
 }
 DATA_MOUNT = "/dev/nandc ext4"   # where both models keep their data storage (/var/lib): the console's NAND part nandc, an ext4 file system
-SUPPORTED_TEXT = "the NES Classic Edition and the Super NES Classic Edition, of North America or Europe"
 HWID_RE = re.compile(r"^[0-9A-Za-z-]{4,64}$")
 PROTECTED =("/usr", "/var/saves", "/etc", "/var/lib/hakchi", "/var/lib/clover", "/bin", "/sbin", "/lib", "/boot", "/dev", "/proc", "/sys", "/newroot")
 WRITE_ROOTS = (ROOT_DIR + "/", "/tmp/ccs/")
@@ -175,9 +172,10 @@ HAKCHI_MARKER = "[hakchi-3.9.3-required]"
 HAKCHI_URL = "https://github.com/TeamShinkansen/Hakchi2-CE/releases/tag/v3.9.3"
 def hakchi_required(i: dict) -> str:
     h = i.get("hakchi"); k = i.get("kernel")
-    found = ("no Hakchi files on its data storage" if not h or h == "none" else f"hakchi {h}") + (f", kernel {k}" if k else "")
-    return (f"{HAKCHI_MARKER}\nHakchi2 CE 3.9.3 is required\nThis console's Hakchi setup does not match the version Classic Cart Studio needs. "
-            f"Nothing has been changed.\nInstall Hakchi2 CE 3.9.3 on your PC, use it to update your console, then return to Classic Cart Studio.\nDetected: {found}")
+    found = T("studio.install.hakchi_found", found=("none" if not h or h == "none" else "version") + ("_kernel" if k else ""), hakchi=h, kernel=k)
+    # the marker, the line order and the "Detected: " prefix are what the page reads (install.js hakchiNotice); each line is its own message
+    return (f"{HAKCHI_MARKER}\n" + T("studio.install.hakchi_required_title") + "\n" + T("studio.install.hakchi_required_text") + "\n"
+            + T("studio.install.hakchi_required_step") + f"\nDetected: {found}")
 
 class Refused(RuntimeError):
     """a precondition does not hold: nothing was changed. detail: what the refusal can tell its caller beyond the reason (the console's
@@ -213,7 +211,7 @@ def _nucleus_dir() -> str:
     for d in (os.environ.get("CCS_CONSOLE_NUCLEUS"), os.path.join(getattr(sys, "_MEIPASS", ""), "console-nucleus") if getattr(sys, "frozen", False) else None,
               os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "console-nucleus"))):
         if d and os.path.isfile(os.path.join(d, "build_packages.py")): return d
-    raise FileNotFoundError("the CCS Mod / CCS Nucleus package sources (tools/console-nucleus) are not part of this installation")
+    raise FileNotFoundError(T("studio.install.ccs_mod_ccs_nucleus_package_sources"))
 
 _ADDON_CACHE: dict = {}
 def _build_packages():
@@ -239,11 +237,11 @@ def addon_package(addon: str) -> dict:
     build_packages.py builds it reproducibly; build_images.METHOD_SHAS and the transport worker pin it): {"addon", "name", "hmod" (bytes),
     "sha256", "package_id" (its VERSION's package), "files" ({overlay path: SHA-256}: what hakchi copies into its overlay), "overlay_bytes"}.
     The chooser's package carries its own program and menu fonts (chooser_inputs); without them it raises ChooserUnavailable"""
-    if addon not in ADDONS: raise PlanError(f"unknown add-on {addon!r}")
+    if addon not in ADDONS: raise PlanError(T("studio.install.unknown_add", addon=repr(addon)))
     key = addon
     if addon == "nucleus-chooser":
         ci = chooser_inputs()
-        if not (ci.get("program") and os.path.isfile(ci["program"]) and ci.get("fonts") and os.path.isdir(ci["fonts"])): raise ChooserUnavailable("its program or menu fonts are not here")
+        if not (ci.get("program") and os.path.isfile(ci["program"]) and ci.get("fonts") and os.path.isdir(ci["fonts"])): raise ChooserUnavailable(T("studio.install.program_menu_fonts_not_here"))
         st = os.stat(ci["program"]); key = json.dumps([addon, os.path.abspath(ci["program"]), st.st_size, st.st_mtime_ns, os.path.abspath(ci["fonts"]), sorted(os.listdir(ci["fonts"]))])
     if key not in _ADDON_CACHE:
         BP = _build_packages()
@@ -280,13 +278,13 @@ def addon_choice(d: dict | None = None) -> dict:
     ch = dict(STUDIO_CHOICE)
     for k in ch:
         if isinstance(d, dict) and d.get(k) is not None: ch[k] = d[k]
-    if not isinstance(ch["mod"], bool): raise Refused("addons", "Choose whether CCS Mod is added.")
-    if ch["nucleus"] not in NUCLEUS_PROFILES: raise Refused("addons", "Choose whether CCS Nucleus is added, and how it starts.")
-    if not isinstance(ch["start"], str) or not START_ID_RE.match(ch["start"]): raise Refused("addons", "Choose what opens when the console is turned on.")
-    if ch["auto"] not in AUTOS: raise Refused("addons", "Choose what the startup chooser starts by itself.")
+    if not isinstance(ch["mod"], bool): raise Refused("addons", T("studio.install.choose_whether_ccs_mod_added"))
+    if ch["nucleus"] not in NUCLEUS_PROFILES: raise Refused("addons", T("studio.install.choose_whether_ccs_nucleus_added_how"))
+    if not isinstance(ch["start"], str) or not START_ID_RE.match(ch["start"]): raise Refused("addons", T("studio.install.choose_what_opens_when_console_turned"))
+    if ch["auto"] not in AUTOS: raise Refused("addons", T("studio.install.choose_what_startup_chooser_starts_itself"))
     if isinstance(ch["countdown"], bool) or not isinstance(ch["countdown"], int) or not 0 <= ch["countdown"] <= 99 or (ch["countdown"] == 0 and ch["auto"] == "menu"):
-        raise Refused("addons", "Choose how long the startup chooser counts down.")
-    if not isinstance(ch["at_start"], bool): raise Refused("addons", "Choose whether the startup chooser shows at start.")
+        raise Refused("addons", T("studio.install.choose_how_long_startup_chooser_counts"))
+    if not isinstance(ch["at_start"], bool): raise Refused("addons", T("studio.install.choose_whether_startup_chooser_shows_at"))
     if ch["nucleus"] != "none" and ch["start"] == "ccs-home" and not ch["mod"]: raise Refused("addons", HOME_NEEDS_MOD)
     if ch["nucleus"] == "none": ch.update(start="native", auto="menu", countdown=COUNTDOWN, at_start=True)
     return ch
@@ -303,29 +301,28 @@ def start_line(ch: dict) -> str | None:
     return " ".join([ch["start"], "always" if shown else "never", "on" if ch["mod"] else "off", "last" if ch["auto"] == "last" else "default",
                      "0" if ch["auto"] == "wait" else str(ch.get("countdown", COUNTDOWN))])
 
-def _menu_name(default: str, name: str | None = None) -> str: return {"native": "Original Menu", "ccs-home": "CCS HOME"}.get(default) or name or "one of your own system images"
+def _menu_name(default: str, name: str | None = None) -> str: return {"native": T("studio.install.original_menu"), "ccs-home": "CCS HOME"}.get(default) or name or T("studio.install.own_system_image_menu")
 def start_words(default: str, chooser_on: bool, selection: str, timeout: int, name: str | None = None, chooser_installed: bool = False) -> str:
     """what opens at power-on, in plain words (name: what the console calls its default when it is another of its choices)"""
     nm = _menu_name(default, name)
     if not chooser_on:
-        first = f"the menu you used last opens straight away ({nm} the first time)" if selection == "last" else f"{nm} opens straight away"
-        return f"When the console is turned on, {first}. " + ("The startup chooser does not show at start; it opens from CCS Nucleus in Original Menu, or with Choose Another Menu in CCS HOME."
-                                                             if chooser_installed else "The startup chooser is off.")
-    secs = f"{timeout} second{'' if timeout == 1 else 's'}"
-    return "When the console is turned on, the startup chooser appears first. " + (
-        (f"Nothing starts until you choose; the menu you used last is selected first ({nm} the first time)." if selection == "last" else "Nothing starts until you choose.") if timeout == 0
-        else f"If you do nothing, the menu you used last starts in {secs} ({nm} the first time)." if selection == "last" else f"If you do nothing, {nm} starts in {secs}.")
+        return (T("studio.install.power_on_opens", selection="last" if selection == "last" else "other", menu=nm) + " "
+                + (T("studio.install.chooser_not_at_start") if chooser_installed else T("studio.install.chooser_off")))
+    return T("studio.install.power_on_chooser_first") + " " + (
+        (T("studio.install.chooser_waits_last", menu=nm) if selection == "last" else T("studio.install.chooser_waits")) if timeout == 0
+        else T("studio.install.chooser_countdown_last", seconds=str(timeout), menu=nm) if selection == "last" else T("studio.install.chooser_countdown", seconds=str(timeout), menu=nm))
 
 def start_text(ch: dict, name: str | None = None) -> str:
     """what opens at power-on with a choice, in plain words (the CCS Console Workbench's AddonChoice.StartText)"""
-    if ch["nucleus"] == "none": return "When the console is turned on, Original Menu opens, as it does now." + (" CCS HOME opens from its tile there." if ch["mod"] else "")
+    if ch["nucleus"] == "none": return T("studio.install.power_on_original_as_now") + (" " + T("studio.install.ccs_home_from_tile") if ch["mod"] else "")
     p = start_line(ch).split(" ")
     return start_words(p[0], p[1] == "always", p[3], int(p[4]), name, ch["nucleus"] == "chooser")
 
-def addons_words(ch: dict) -> str:
-    """which add-ons a choice names, in plain words ("CCS Mod and CCS Nucleus with its startup chooser"; "no CCS add-ons")"""
-    parts = (["CCS Mod"] if ch["mod"] else []) + {"none": [], "direct": ["CCS Nucleus"], "chooser": ["CCS Nucleus with its startup chooser"]}[ch["nucleus"]]
-    return " and ".join(parts) if parts else "no CCS add-ons"
+def addons_case(ch: dict) -> str:
+    """which add-ons a choice names, as the case of the messages that say it in plain words ("mod_chooser": CCS Mod and CCS Nucleus with
+    its startup chooser; "none": no CCS add-ons)"""
+    parts = (["mod"] if ch["mod"] else []) + {"none": [], "direct": ["nucleus"], "chooser": ["chooser"]}[ch["nucleus"]]
+    return "_".join(parts) if parts else "none"
 
 def removes(now: dict, want: dict) -> list[str]:
     """the add-ons the console has (now) that a choice (want) would take away"""
@@ -407,21 +404,21 @@ def console_addons(c) -> dict:
         for a, n in ADDONS.items():
             mf = c.method_files(n)
             if mf is None:
-                if c.overlay_sha256(ADDON_PROGRAMS[a]) is not None: raise Refused("preflight", f"{ADDON_LABELS[a]}'s program is on the console but hakchi does not list its package ({n}); it is not this program's to change. Nothing was changed")
+                if c.overlay_sha256(ADDON_PROGRAMS[a]) is not None: raise Refused("preflight", T("studio.install.s_program_console_but_hakchi_does", addon=ADDON_LABELS[a], package=n))
                 continue
             pid = str(mf.get("package") or "")
-            if not re.match(r"^[0-9a-f]{64}$", pid): raise Refused("preflight", f"a {n} package this program does not recognize (no package record of its own) is on the console; it is kept, and nothing was changed")
+            if not re.match(r"^[0-9a-f]{64}$", pid): raise Refused("preflight", T("studio.install.package_program_does_not_recognize_no", package=n))
             try: ap = addon_package(a)
             except ChooserUnavailable: pk[a] = {"name": n, "package": pid, "state": "present"}; continue
             if pid == ap["package_id"]:
                 bad = [p for p, s in ap["files"].items() if (mf.get("files") or {}).get(p) != s]
-                if bad: raise Refused("preflight", f"files of {n} on the console were changed ({', '.join(bad[:3])}); they are kept, and nothing was changed")
+                if bad: raise Refused("preflight", T("studio.install.files_console_were_changed_join_bad", name=n, files=', '.join(bad[:3])))
                 pk[a] = {"name": n, "package": pid, "state": "current"}
             else: pk[a] = {"name": n, "package": pid, "state": "older"}
-        if "nucleus-chooser" in pk and "nucleus" not in pk: raise Refused("preflight", "CCS Nucleus's startup chooser is on the console without CCS Nucleus, which it needs; it is kept, and nothing was changed. CCS Console Workbench's Console Restore can repair it")
+        if "nucleus-chooser" in pk and "nucleus" not in pk: raise Refused("preflight", T("studio.install.ccs_nucleus_s_startup_chooser_console"))
         start = nucleus_start_state(c) if "nucleus" in pk else {"state": "none", "line": None}
-    except (ConnectionError, OSError, ValueError) as e: raise Refused("preflight", f"the add-ons on this console could not be read ({e}); nothing was changed") from None
-    if "nucleus" in pk and start["state"] == "invalid": raise Refused("preflight", "CCS Nucleus's settings on this console cannot be read (its registry is not one it would use); they are kept as they are, and nothing was changed. CCS Console Workbench's Console Restore can repair them")
+    except (ConnectionError, OSError, ValueError) as e: raise Refused("preflight", T("studio.install.add_ons_console_could_not_read", error=e)) from None
+    if "nucleus" in pk and start["state"] == "invalid": raise Refused("preflight", T("studio.install.ccs_nucleus_s_settings_console_cannot"))
     nuc = "none" if "nucleus" not in pk else ("chooser" if "nucleus-chooser" in pk else "direct")
     # the start setting exactly as the console has it (also a setting its own startup chooser made: another default, any countdown, the
     # menu used last with no countdown, the chooser not shown at start), so a choice made from it writes back what was not changed
@@ -430,8 +427,8 @@ def console_addons(c) -> dict:
     ch = {"mod": "mod" in pk, "nucleus": nuc, "start": p[0] if ok5 and START_ID_RE.match(p[0]) else "native", "auto": auto,
           "countdown": int(p[4]) if ok5 and auto != "wait" else COUNTDOWN, "at_start": not (ok5 and "nucleus-chooser" in pk and p[1] == "never")}
     if nuc == "none": ch.update(start="native", auto="menu", countdown=COUNTDOWN, at_start=True)
-    text = f"This console has {addons_words(ch)}. " + (start_words(start["default"], start["chooser"] == "always" and nuc == "chooser", start["selection"], start["timeout"], start.get("default_label"), nuc == "chooser") if start.get("line")
-            else "When the console is turned on, Original Menu opens." + (" CCS HOME opens from its tile there." if ch["mod"] else ""))
+    text = T("studio.install.console_has", addons=addons_case(ch)) + " " + (start_words(start["default"], start["chooser"] == "always" and nuc == "chooser", start["selection"], start["timeout"], start.get("default_label"), nuc == "chooser") if start.get("line")
+            else T("studio.install.power_on_original") + (" " + T("studio.install.ccs_home_from_tile") if ch["mod"] else ""))
     return {"packages": pk, "choice": ch, "start": start, "text": text}
 
 def pointer_bytes(copy: str) -> bytes: return (copy + "\n").encode()
@@ -448,17 +445,16 @@ def model_refusal(model: str, operation: str = "addons") -> str | None:
     """None when this program may change a console of this model, else why not: on the NES Classic always; on any other model only when the
     shared platform registry supports its "<prefix>-<operation>" capability (the same rule as CCS Console Workbench's ConsoleModel.Refusal)"""
     m = MODELS.get(model)
-    if not m: return "This console's model is not one Classic Cart Studio supports. Nothing was changed."
+    if not m: return T("studio.install.console_s_model_not_one_classic")
     if model == "nes-classic-edition": return None
     import platform_ids
     cap = f"{m['capability']}-{operation}"
     if platform_ids.allowed("capability", cap): return None
-    why = (platform_ids.entry("capability", cap) or {}).get("reason") or ""
-    return f"Installing Classic Cart Studio's add-ons on the {m['name']} is not available in this version" + (f": {why.rstrip('.')}." if why else ".") + " Nothing was changed."
+    why = reason((platform_ids.entry("capability", cap) or {}).get("reason") or "")   # the platform registry's own words, in this program's language
+    return T("studio.install.addons_not_available_why", model=m['name'], reason=why.rstrip('.')) if why else T("studio.install.addons_not_available", model=m['name'])
 
 def no_nes_emulator_text(model: str) -> str:
-    return (f"The {MODELS[model]['name']}'s own software has no NES emulator, so this collection's games cannot be added to its menu as Hakchi games. "
-            "Choose CCS Mod to play them in CCS HOME, and leave Also add this collection's games to Original Menu unchecked. Nothing was changed.")
+    return (T("studio.install.s_own_software_has_no_nes", model=MODELS[model]['name']))
 
 def check_device(ident: dict | None, step: str = "device") -> dict:
     """the console this session reads now, against the supported consoles: its hardware id; hakchi's kernel; its model from the board and
@@ -467,32 +463,32 @@ def check_device(ident: dict | None, step: str = "device") -> dict:
     nothing changed). What a model allows to change is decided by the operation (model_refusal)"""
     i = ident or {}
     hwid = str(i.get("hwid") or "")
-    if not HWID_RE.match(hwid): raise Refused(step, "the console's identity could not be read; nothing was changed")
+    if not HWID_RE.match(hwid): raise Refused(step, T("studio.install.console_s_identity_could_not_read"))
     if i.get("kernel") != SUPPORTED["kernel"]:
         if "madmonkey" in str(i.get("kernel") or ""): raise Refused(step, hakchi_required(i))   # another Hakchi build's kernel
-        raise Refused(step, f"the console runs kernel {i.get('kernel')!r}: hakchi must be installed first (Prepare Console in CCS Console Workbench); nothing was changed")
+        raise Refused(step, T("studio.install.console_runs_kernel_hakchi_must_installed", kernel=repr(i.get('kernel'))))
     if i.get("hakchi") != SUPPORTED["hakchi"]: raise Refused(step, hakchi_required(i))
     import platform_ids
     board, region = str(i.get("board") or ""), str(i.get("region") or "")
-    if not board or not region: raise Refused(step, "the console's model could not be read (its software does not name its board and region); nothing was changed")
+    if not board or not region: raise Refused(step, T("studio.install.console_s_model_could_not_read"))
     model = platform_ids.model_for(board, region)
-    if model not in MODELS: raise Refused(step, f"this console (board {board}, region {region}) is not one Classic Cart Studio supports: it works with {SUPPORTED_TEXT}. Nothing was changed")
+    if model not in MODELS: raise Refused(step, T("studio.install.console_not_supported", board=board, region=region))
     m = MODELS[model]; system = str(i.get("system") or "")
-    if system != hakchi_system(model, region): raise Refused(step, f"this console's software names a {m['name']} (board {board}, region {region}), but hakchi reports {system or 'nothing'}; nothing was changed")
-    if system not in m["systems"]: raise Refused(step, f"this console reports {system}; Classic Cart Studio works with {SUPPORTED_TEXT}. Nothing was changed")
-    if i.get("data_mount") != DATA_MOUNT: raise Refused(step, f"this console's data storage is not where the {m['name']} keeps it (found {i.get('data_mount') or 'nothing readable'}); nothing was changed")
-    if i.get("can_interact") is not True: raise Refused(step, "hakchi reports that this console cannot be used as it is (its boot, kernel or scripts are too old); nothing was changed")
-    if i.get("custom_firmware") is not False: raise Refused(step, "this console runs a custom firmware (or it could not be read); only its own firmware is supported. Nothing was changed")
+    if system != hakchi_system(model, region): raise Refused(step, T("studio.install.hakchi_reports_other_system", model=m['name'], board=board, region=region, system=system) if system else T("studio.install.hakchi_reports_no_system", model=m['name'], board=board, region=region))
+    if system not in m["systems"]: raise Refused(step, T("studio.install.console_reports_unsupported_system", system=system))
+    if i.get("data_mount") != DATA_MOUNT: raise Refused(step, T("studio.install.data_storage_elsewhere", model=m['name'], found=i.get('data_mount')) if i.get('data_mount') else T("studio.install.data_storage_unreadable", model=m['name']))
+    if i.get("can_interact") is not True: raise Refused(step, T("studio.install.hakchi_reports_console_cannot_used_boot"))
+    if i.get("custom_firmware") is not False: raise Refused(step, T("studio.install.console_runs_custom_firmware_could_not"))
     return {"hwid": hwid, "system": system, "kernel": i["kernel"], "hakchi": i["hakchi"], "model": model, "model_name": m["name"], "board": board, "region": region, "simulated": i.get("simulated") is True}
 
 def same_console(c, hwid: str, step: str = "device"):
     """the console answering now is still the bound one (read again, not from a cached answer): otherwise stop before the next change"""
     i = c.identity(fresh=True)
-    if str(i.get("hwid") or "") != hwid: raise InstallStopped(step, "another console answers now (or its identity cannot be read): stopped before the next change")
+    if str(i.get("hwid") or "") != hwid: raise InstallStopped(step, T("studio.install.another_console_answers_now_identity_cannot"))
 
 def check_rel(rel: str) -> str:
     """a package path: relative, plain names (letters, digits, . _ -), no empty, "." or ".." part, at most 8 deep"""
-    if not isinstance(rel, str) or not REL_RE.match(rel) or any(p in (".", "..") or p.startswith("..") for p in rel.split("/")): raise PlanError(f"package path not allowed: {rel!r}")
+    if not isinstance(rel, str) or not REL_RE.match(rel) or any(p in (".", "..") or p.startswith("..") for p in rel.split("/")): raise PlanError(T("studio.install.package_path_not_allowed", file=repr(rel)))
     return rel
 
 def hakchi_plan(package_dir: str, files: list[dict], publish: bool, base: str = PKG_DIR) -> dict:
@@ -510,17 +506,14 @@ def hakchi_plan(package_dir: str, files: list[dict], publish: bool, base: str = 
     return {"publish": True, "projection": HP.summary(sp), "review": HP.review(sp), "program": prog["pins"], "program_dir": prog["dir"], "entry_bytes": ent, "entry_copies": copies, "_spec": sp,
             "bytes": 2 * ent + 2 * idx + 4096 * (len(lay["entries"]) + 4) + sum(len(b) for b in prog["files"].values())}
 
-def _games_words(n: int) -> str: return f"{n} game{'' if n == 1 else 's'}"
 def hakchi_where_text(hk: dict, games_only: dict | None) -> str:
     """where the Hakchi games' files go and how large they are, in plain words (the plan's hakchi_text after the review's own line)"""
     nc = hk.get("entry_copies") or 0
-    ent = (f"their entries (launch files and pictures" + (f", and {nc} game file{'' if nc == 1 else 's'} in the form Hakchi stores" if nc else "")
-           + f": {GO.size_text(hk['entry_bytes'])}) go into Hakchi's game folder")
-    if games_only is None: return f"They use the game files already in CCS HOME's copy; {ent}."
+    ent = (T("studio.install.entries_go_copies", count=str(nc), size=GO.size_text(hk['entry_bytes'])) if nc else T("studio.install.entries_go", size=GO.size_text(hk['entry_bytes'])))
+    if games_only is None: return T("studio.install.games_use_home_copy", entries=ent)
     n = len([f for f in games_only["files"] if f["path"].startswith("roms/")])
-    if not n: return f"Their game files travel inside their entries; {ent}. CCS HOME is not installed."
-    return (f"Their game files ({n} file{'' if n == 1 else 's'}, {GO.size_text(games_only['rom_bytes'])}) go into a folder of Classic Cart Studio's own, with the license notices "
-            f"that come with them ({GO.size_text(games_only['bytes'] - games_only['rom_bytes'])}); {ent}. CCS HOME is not installed.")
+    if not n: return T("studio.install.games_travel_in_entries", entries=ent)
+    return T("studio.install.games_own_folder", count=str(n), size=GO.size_text(games_only['rom_bytes']), notices_size=GO.size_text(games_only['bytes'] - games_only['rom_bytes']), entries=ent)
 
 earlier_setting = SM.earlier_setting   # Settings > CCS HOME > Earlier HOME versions, as CCS Console Workbench saves it (storage_model.py)
 
@@ -546,7 +539,7 @@ def plan_games(package_dir: str, files: list[dict]) -> list[dict]:
         if m.get("home_kind") == "factory" and m.get("builtin_code"): row.update(kind="builtin", code=str(m["builtin_code"])[:32])
         elif SHA_RE.match(cs) and f"roms/{cs}.nes" in by:
             f = by[f"roms/{cs}.nes"]; row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom={"path": f["path"], "bytes": f["size"], "sha256": f["sha256"]})
-        else: row.update(kind="file", unavailable=str(g.get("unavailable") or "its game file is not in this package")[:300])
+        else: row.update(kind="file", unavailable=str(g.get("unavailable") or T("studio.install.game_file_not_package"))[:300])
         out.append(row)
     return out
 
@@ -643,9 +636,9 @@ def game_changes(now: dict, plan: dict) -> dict:
                 if h["rom_sha256"] != r["to"]["rom_sha256"]: r.update(state="replaced", change="header", **{"from": frm})
                 else:
                     r.update(state="unchanged", same_file=True)
-                    if hdr_differs: r["note"] = "your file's header differs from the earlier one, but the file the console gets is the same"
+                    if hdr_differs: r["note"] = T("studio.install.your_file_s_header_differs_from")
             elif hdr_differs: r.update(state="replaced", change="header", **{"from": frm})
-            else: r.update(state="not compared", why="the file of this game on the console could not be identified, so it is not known whether it changes")
+            else: r.update(state="not compared", why=T("studio.install.file_game_console_could_not_identified"))
             rows.append(r); continue
         old = by_id.get(w["id"]) if w.get("kind") == "file" and (by_id.get(w["id"]) or {}).get("kind") == "file" and key(by_id[w["id"]]) not in used else None   # the same game id, other content
         for o in ([] if old else lin.get(w["id"]) or []):
@@ -672,50 +665,50 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
     games can be a Hakchi game. A choice that cannot be made raises Refused (its reason in plain words); a package that cannot be used,
     PlanError"""
     ch = addon_choice(choice)
-    if hakchi_games is not None and not isinstance(hakchi_games, bool): raise Refused("addons", "Choose whether this collection's games are added to Original Menu as Hakchi games.")
+    if hakchi_games is not None and not isinstance(hakchi_games, bool): raise Refused("addons", T("studio.install.choose_whether_collection_s_games_added"))
     publish = (not ch["mod"]) if hakchi_games is None else hakchi_games
     if not ch["mod"] and not publish: raise Refused("addons", NOTHING_TEXT)
     man_b = _read(os.path.join(package_dir, "MANIFEST.json")); man = json.loads(man_b)
-    if man.get("schema") != "ccs-console-package/1": raise PlanError("not a Classic Cart Studio console package")
+    if man.get("schema") != "ccs-console-package/1": raise PlanError(T("studio.install.not_classic_cart_studio_console_package"))
     import platform_ids   # a package for a game system, core or method this version does not support is never planned
     tgt = platform_ids.resolve_target(man, "console-package", man.get("games") if isinstance(man.get("games"), list) else None)
     if not tgt["ok"]: raise PlanError(tgt["text"])
-    if man.get("layout") == "install": raise PlanError("this package was made for the earlier start-up module, which hakchi removes at every start: prepare the HOME menu again")
-    if man.get("layout") != HOME_LAYOUT: raise PlanError(f"a {man.get('layout')!r} package is not for installing (CCS HOME's package is made for CCS Mod's layout): prepare the HOME menu again")
-    if (man.get("console_paths") or {}).get("pkg") not in (None, "/tmp/ccs/pkg"): raise PlanError("the package was made for another place on the console (prepare it again)")
+    if man.get("layout") == "install": raise PlanError(T("studio.install.package_made_earlier_start_up_module"))
+    if man.get("layout") != HOME_LAYOUT: raise PlanError(T("studio.install.package_not_installing_ccs_home_s", layout=repr(man.get('layout'))))
+    if (man.get("console_paths") or {}).get("pkg") not in (None, "/tmp/ccs/pkg"): raise PlanError(T("studio.install.package_made_another_place_console_prepare"))
     entries = man.get("files")
-    if not isinstance(entries, dict) or not entries or len(entries) > MAX_FILES: raise PlanError("the package's file list is missing or too long")
+    if not isinstance(entries, dict) or not entries or len(entries) > MAX_FILES: raise PlanError(T("studio.install.package_s_file_list_missing_too"))
     files, seen = [], set()
     for rel, info in sorted(entries.items()):
         check_rel(rel)
-        if rel in ("MANIFEST.json",) or rel.lower() in seen: raise PlanError(f"package path listed twice: {rel!r}")
+        if rel in ("MANIFEST.json",) or rel.lower() in seen: raise PlanError(T("studio.install.package_path_listed_twice", file=repr(rel)))
         seen.add(rel.lower()); mode = (info or {}).get("mode", "0o644")
-        if mode not in MODES: raise PlanError(f"{rel}: mode {mode!r} is not allowed (only 0644 and 0755)")
-        if mode == "0o755" and "bin" not in rel.split("/")[:-1]: raise PlanError(f"{rel}: only programs in a bin folder are executable")
+        if mode not in MODES: raise PlanError(T("studio.install.mode_not_allowed_only_0644_0755", file=rel, mode=repr(mode)))
+        if mode == "0o755" and "bin" not in rel.split("/")[:-1]: raise PlanError(T("studio.install.only_programs_bin_folder_executable", file=rel))
         b = _read(os.path.join(package_dir, *rel.split("/")))
-        if len(b) > MAX_FILE: raise PlanError(f"{rel} is larger than any file of a console package")
-        if len(b) != info.get("size") or _sha(b) != info.get("sha256"): raise PlanError(f"{rel} differs from the package's manifest")
+        if len(b) > MAX_FILE: raise PlanError(T("studio.install.larger_than_any_file_console_package", file=rel))
+        if len(b) != info.get("size") or _sha(b) != info.get("sha256"): raise PlanError(T("studio.install.differs_from_package_s_manifest", file=rel))
         files.append({"path": rel, "size": len(b), "sha256": info["sha256"], "mode": mode})
     files.append({"path": "MANIFEST.json", "size": len(man_b), "sha256": _sha(man_b), "mode": "0o644"})
     total = sum(f["size"] for f in files)
-    if total > MAX_TOTAL: raise PlanError("the package is larger than the console can hold")
-    if not any(f["path"] == "bin/ccs-player-armv7" for f in files) or not any(f["path"] == "session.json" for f in files): raise PlanError("the package has no console player or session")
+    if total > MAX_TOTAL: raise PlanError(T("studio.install.package_larger_than_console_can_hold"))
+    if not any(f["path"] == "bin/ccs-player-armv7" for f in files) or not any(f["path"] == "session.json" for f in files): raise PlanError(T("studio.install.package_has_no_console_player_session"))
     # this computer's only (console_package.py PC.json: what Original Menu's covers are made from): PC.json is the one the manifest names,
     # its files are checked like the package's, the Hakchi projection reads them, and none is ever sent to the console
     pcf = []
     if man.get("pc_sha256"):
         try: pcb = _read(os.path.join(package_dir, HP.PC_FILE))
         except OSError: pcb = b""
-        if _sha(pcb) != man["pc_sha256"]: raise PlanError(f"{HP.PC_FILE} differs from the package's manifest")
+        if _sha(pcb) != man["pc_sha256"]: raise PlanError(T("studio.install.differs_from_package_s_manifest_2", pc_file=HP.PC_FILE))
         try: pcl = json.loads(pcb).get("files")
         except ValueError: pcl = None
-        if not isinstance(pcl, dict) or len(pcl) > MAX_FILES: raise PlanError(f"the package's {HP.PC_FILE} is not valid")
+        if not isinstance(pcl, dict) or len(pcl) > MAX_FILES: raise PlanError(T("studio.install.package_s_not_valid", pc_file=HP.PC_FILE))
         pcf.append({"path": HP.PC_FILE, "size": len(pcb), "sha256": man["pc_sha256"]})
         for rel, info in sorted(pcl.items()):
             check_rel(rel)
-            if not rel.startswith(tuple(d + "/" for d in PC_DIRS)) or rel in entries: raise PlanError(f"{rel} is not one of this computer's files of a console package")
+            if not rel.startswith(tuple(d + "/" for d in PC_DIRS)) or rel in entries: raise PlanError(T("studio.install.not_one_computer_s_files_console", file=rel))
             b = _read(os.path.join(package_dir, *rel.split("/")))
-            if len(b) != (info or {}).get("size") or _sha(b) != info.get("sha256"): raise PlanError(f"{rel} differs from the package's {HP.PC_FILE}")
+            if len(b) != (info or {}).get("size") or _sha(b) != info.get("sha256"): raise PlanError(T("studio.install.differs_from_package_s", file=rel, pc_file=HP.PC_FILE))
             pcf.append({"path": rel, "size": len(b), "sha256": info["sha256"]})
     names = choice_addons(ch); home = ch["mod"]
     pk = {a: addon_package(a) for a in names}   # the chooser's package needs its own inputs (ChooserUnavailable: refused in plain words)
@@ -724,12 +717,11 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
     if not home:   # without CCS Mod: only what the Hakchi entries need, never CCS HOME (games_only.py)
         if not hk["review"]["games"]: raise Refused("addons", NO_HAKCHI_GAMES_TEXT)
         try: gfiles, _made = GO.files_for(package_dir, {f["path"]: f["sha256"] for f in files}, sp, str(man.get("label") or "Classic Cart Studio")[:80])
-        except (ValueError, KeyError, OSError) as e: raise PlanError(f"the game files for the Hakchi games cannot be prepared: {e}") from None
+        except (ValueError, KeyError, OSError) as e: raise PlanError(T("studio.install.game_files_hakchi_games_cannot_prepared", error=e)) from None
         go = {"files": gfiles, "bytes": sum(f["size"] for f in gfiles), "rom_bytes": sum(f["size"] for f in gfiles if f["path"].startswith("roms/"))}
     version = _sha(man_b)[:16] if home else GO.version(go["files"])[:16]
     pfiles = {f["path"]: f["sha256"] for f in files + pcf}; out = files if home else go["files"]; total = sum(f["size"] for f in out)
-    games_note = ("Without CCS Mod, CCS HOME is not installed: no menu, game player, themes or pictures of CCS HOME go to the console, only the game "
-                  "files these Hakchi games use, with the license notices that come with them.")
+    games_note = (T("studio.install.without_ccs_mod_ccs_home_not"))
     gl = plan_games(package_dir, files)
     if sp:   # the Hakchi games: a game Hakchi stores in its own form is sent as that copy (its bytes and SHA-256); without CCS Mod a game reaches
         #     the console only as a Hakchi game, so one that cannot be is not sent, and the review says why
@@ -738,38 +730,33 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
             g = st.get(row["id"])
             if g is None: continue
             if g.get("status") == "publish" and isinstance(g.get("copy"), (bytes, bytearray)): row["hakchi_copy"] = {"bytes": len(g["copy"]), "sha256": _sha(bytes(g["copy"]))}
-            if not home and g.get("status") != "publish" and not row.get("unavailable"): row["unavailable"] = ("not added as a Hakchi game: " + str(g.get("reason") or ""))[:300]
+            if not home and g.get("status") != "publish" and not row.get("unavailable"): row["unavailable"] = T("studio.install.not_added_hakchi_game", reason=str(g.get("reason") or ""))[:300]
     plan = {"schema": PLAN_SCHEMA, "delivery": "home" if home else "games", "version": version, "label": man.get("label"), "games": man.get("games"),
             "game_list": gl, "lineage": _lineage(lineage, {g["id"] for g in gl}), "playable": man.get("playable") if home else hk["review"]["games"],
             "startup": man.get("startup") if home else None, "player": man.get("player") if home else None, "manifest_sha256": _sha(man_b), "state_identity": dict(STATE_IDENTITY), "layout": HOME_LAYOUT,
             "paths": ({"root": ROOT_DIR, "package": f"{PKG_DIR}/{version}.<attempt>", "pointer": POINTER, "data": DATA_DIR, "records": INST_DIR, "nucleus_settings": REGISTRY} if home else
                       {"root": ROOT_DIR, "games": f"{GO.GAMES_DIR}/{version}.<attempt>", "records": INST_DIR, "nucleus_settings": REGISTRY}),
             "files": out, "package_files": pfiles, "bytes": total,
-            "addons": ch, "addons_text": f"Afterwards this console has {addons_words(ch)}.", "start_line": line, "start_text": start_text(ch),
+            "addons": ch, "addons_text": T("studio.install.afterwards_console_has", addons=addons_case(ch)), "start_line": line, "start_text": start_text(ch),
             "notes": ([] if home else [games_note]) + hk.get("review", {}).get("notes", []),
-            "hakchi": hk, "hakchi_text": (hk["review"]["text"] + " " + hakchi_where_text(hk, go)) if hk["publish"] else "This collection's games are not added to Original Menu as Hakchi games.",
+            "hakchi": hk, "hakchi_text": (hk["review"]["text"] + " " + hakchi_where_text(hk, go)) if hk["publish"] else T("studio.install.collection_s_games_not_added_original"),
             "games_only": None if home else {"files": len(go["files"]), "bytes": go["bytes"], "game_files": len([f for f in go["files"] if f["path"].startswith("roms/")]), "rom_bytes": go["rom_bytes"]},
             "packages": {a: {"name": p["name"], "label": ADDON_LABELS[a], "sha256": p["sha256"], "package_id": p["package_id"], "files": p["files"], "overlay_bytes": p["overlay_bytes"], "overlay_sizes": p["overlay_sizes"]} for a, p in pk.items()},
-            "where": (f"this collection's console package as a new copy {PKG_DIR}/{version}.<attempt>, which {POINTER} names after it is read back (CCS HOME starts it); " if home else
-                      f"only the game files the Hakchi entries launch and their license notices, as a new copy {GO.GAMES_DIR}/{version}.<attempt> (nothing of CCS HOME: no player, "
-                      f"menu, themes, pictures, music, fonts or session; {POINTER} is not written; the copy is removed once no Hakchi entry names it); ")
-                     + f"hakchi's pack_install of each add-on's package that is missing: its install script copies its files into {OVERLAY}, records them in {ROOT_DIR}/owned and adds its menu entry; hakchi keeps its uninstall list {HMOD_DIR}/uninstall-<name>"
-                     + (f"; CCS Nucleus's start set by its own command (ccs-nucleus start {line}) when it differs" if line else "")
-                     + (f"; this collection's games added to Original Menu as Hakchi game entries by this program's console program ({hk['program_dir']}/ccs-collections), "
-                        f"which writes only the entries it records in its own journal ({HP.JOURNAL}) into hakchi's game storage and the index {HP.INDEX_PATH}" if hk["publish"] else ""),
-            "requires": {"kernel": HAKCHI_KERNEL, "note": "hakchi's kernel must already be installed (its first installation is a separate step: the CCS Console Workbench's Prepare Console)"},
-            "never_written": ["/usr (the stock games and system)", "/var/saves (the stock saves)",
-                              "/etc and /var/lib/hakchi other than through hakchi's own pack_install of the add-ons this choice includes and the console lacks"
-                              + (", the Hakchi game entries named below" if hk["publish"] else "") + " "
-                              f"(their own files, menu entries and records), and the retirement of this program's earlier start-up module {LEGACY_NAME} (hakchi's pack_uninstall of its own list)",
-                              "/bin, /sbin, /lib, /boot, /dev, /proc, /sys, /newroot",
-                              "an add-on the console already has: never removed (Changing or removing add-ons is in CCS Console Workbench's Console Restore); "
-                              "an older version of one this choice includes is updated by its own package's install",
-                              f"CCS Nucleus's settings ({REGISTRY}) other than through its own start command",
-                              "hakchi's game storage and the console menu's game folders other than the Hakchi game entries and folders this program's console program "
-                              "added and records (another game, folder or entry, Hakchi's own included, is kept as it is; an entry with the same code is never replaced)",
-                              f"anything under {ROOT_DIR} that is not this program's by its records (kept as it is and reported)"]
-                             + ([] if home else [f"CCS HOME's copies, their pointer {POINTER} and the saves folder {DATA_DIR}: nothing of CCS HOME is installed, and a CCS HOME already on the console is kept as it is"]),
+            # what the plan writes, as clauses joined by "; " (each clause is its own message)
+            "where": (T("studio.install.where_home_copy", copy=f"{PKG_DIR}/{version}.<attempt>", pointer=POINTER) if home else
+                      T("studio.install.where_games_copy", copy=f"{GO.GAMES_DIR}/{version}.<attempt>", pointer=POINTER))
+                     + "; " + T("studio.install.where_addons", overlay=OVERLAY, owned=f"{ROOT_DIR}/owned", uninstall=f"{HMOD_DIR}/uninstall-<name>")
+                     + ("; " + T("studio.install.where_start", line=line) if line else "")
+                     + ("; " + T("studio.install.where_hakchi_games", program=f"{hk['program_dir']}/ccs-collections", journal=HP.JOURNAL, index=HP.INDEX_PATH) if hk["publish"] else ""),
+            "requires": {"kernel": HAKCHI_KERNEL, "note": T("studio.install.hakchi_s_kernel_must_already_installed")},
+            "never_written": [T("studio.install.usr_stock_games_system"), T("studio.install.var_saves_stock_saves"),
+                              T("studio.install.never_etc_hakchi", entries="yes" if hk["publish"] else "other", module=LEGACY_NAME),
+                              T("studio.install.bin_sbin_lib_boot_dev_proc"),
+                              T("studio.install.add_console_already_has_never_removed"),
+                              T("studio.install.ccs_nucleus_s_settings_other_than", registry=REGISTRY),
+                              T("studio.install.hakchi_s_game_storage_console_menu"),
+                              T("studio.install.anything_under_not_program_s_records", root_dir=ROOT_DIR)]
+                             + ([] if home else [T("studio.install.ccs_home_s_copies_their_pointer", pointer=POINTER, data_dir=DATA_DIR)]),
             "steps": ["preflight", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else []) + ["retire", "tidy", "finish"]}
     if home: plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
     room = space_account(plan, list(pk), bool(hk["publish"]), False, None)   # the room it needs on a console that has none of it yet
@@ -781,13 +768,13 @@ def space_items(plan: dict, add, hakchi: bool, same: bool) -> list:
     """what this plan writes to the console's data storage, in order, for the shared storage accounting: the package's or games copy's files
     (nothing when this exact copy is already there), each add-on package's files in hakchi's overlay, the Hakchi games' entries (their
     room as hakchi_plan works it out: staged and then written). The copy it replaces stays on the console beside it."""
-    items = [] if same else [{"category": "home" if plan["delivery"] == "home" else "game-files", "label": "CCS HOME's package" if plan["delivery"] == "home" else "the games copy",
+    items = [] if same else [{"category": "home" if plan["delivery"] == "home" else "game-files", "label": T("studio.install.ccs_home_s_package") if plan["delivery"] == "home" else T("studio.install.games_copy"),
                               "files": [{"bytes": f["size"]} for f in plan["files"]]}]
     for a in add:
         p = plan["packages"][a]; items.append({"category": "addon", "label": p["label"], "files": [{"bytes": b} for b in p.get("overlay_sizes") or [p["overlay_bytes"]]]})
     if hakchi and plan["hakchi"].get("publish"):
-        b = plan["hakchi"]["bytes"]; items.append({"category": "hakchi-games", "label": "the Hakchi games", "estimate": {"logical_bytes": b, "allocated_bytes": b},
-                                                    "what": "their entries staged and then written, the index twice and a block for each entry"})
+        b = plan["hakchi"]["bytes"]; items.append({"category": "hakchi-games", "label": T("studio.install.hakchi_games"), "estimate": {"logical_bytes": b, "allocated_bytes": b},
+                                                    "what": T("studio.install.their_entries_staged_then_written_index")})
     return items
 
 def space_account(plan: dict, add, hakchi: bool, same: bool, storage: dict | None, profile: str = PROFILE) -> dict:
@@ -797,9 +784,9 @@ def space_account(plan: dict, add, hakchi: bool, same: bool, storage: dict | Non
 
 def space_refusal(room: dict) -> str:
     mb = lambda n: f"{n / 1e6:.1f} MB"
-    if room["status"] == "over": return f"not enough room on the console: {mb(room['available_bytes'])} available, {mb(room['steady_bytes'])} needed (with room kept for saves and a safety margin)"
-    if room["status"] == "over-at-peak": return f"not enough room on the console while the new copy is beside the old one: {mb(room['available_bytes'])} available, {mb(room['peak_bytes'])} needed"
-    return "the room needed on the console cannot be confirmed: " + "; ".join(room["unknown"]) + " is not known"
+    if room["status"] == "over": return T("studio.install.not_enough_room_console_available_needed", available=mb(room['available_bytes']), needed=mb(room['steady_bytes']))
+    if room["status"] == "over-at-peak": return T("studio.install.not_enough_room_console_while_new", available=mb(room['available_bytes']), needed=mb(room['peak_bytes']))
+    return T("studio.install.room_needed_console_cannot_confirmed_join", unknown="; ".join(room["unknown"]))
 
 def save_plan(plan: dict, folder: str) -> str:
     """written once, named by its hash; an existing plan file of that name is never rewritten"""
@@ -810,14 +797,19 @@ def save_plan(plan: dict, folder: str) -> str:
     return p
 def load_plan(path: str) -> dict:
     plan = json.loads(_read(path)); h = plan.pop("hash", None)
-    if h != _sha(_canon(plan)) or not os.path.basename(path).endswith(f"{h}.json"): raise PlanError("the plan file changed after it was written")
-    if plan.get("schema") != PLAN_SCHEMA: raise PlanError("the plan was made by another version of Classic Cart Studio (prepare it again)")
+    if h != _sha(_canon(plan)) or not os.path.basename(path).endswith(f"{h}.json"): raise PlanError(T("studio.install.plan_file_changed_after_written"))
+    if plan.get("schema") != PLAN_SCHEMA: raise PlanError(T("studio.install.plan_made_another_version_classic_cart"))
     plan["hash"] = h; return plan
 
 def _writable(path: str) -> bool:   # the roots themselves and what is under them (the worker's ConsolePath.Write)
     return isinstance(path, str) and path.startswith("/") and any(path == r.rstrip("/") or path.startswith(r) for r in WRITE_ROOTS) and "/../" not in path + "/" and "/./" not in path + "/" and "//" not in path
 
 # ---------------------------------------------------------------- the disposable stand-in
+class _What(str):
+    """a stand-in change's label, as the stand-in's test hooks see it, with the action and target its fault messages name"""
+    def __new__(cls, label: str, action: str, target: str = ""):
+        w = super().__new__(cls, label); w.action, w.target = action, target; return w
+
 class FakeConsole:
     """a disposable folder standing in for a console that runs hakchi. The same operations as the console worker (console_engine/
     worker_console.py, ccs-console-worker): identity and free space from console.json; console links emulated in .fake-links.json (resolved in
@@ -937,7 +929,7 @@ class FakeConsole:
         if offset < 0 or offset % 4096 or length < 4096 or length > 262144 or length % 4096: raise ValueError("offset and length: whole 4,096-byte blocks, at most 262,144 bytes")
         if self.stat(path)["type"] != "file": return None
         self.nreads += 1
-        if self.faults.get("read_fail_at") == self.nreads: raise ConnectionError(f"the console stopped answering while {path} was read")
+        if self.faults.get("read_fail_at") == self.nreads: raise ConnectionError(T("studio.install.console_stopped_answering_while_read", path=path))
         q = self.p(path)
         with open(q, "rb") as f: size = os.fstat(f.fileno()).st_size; f.seek(offset); d = f.read(length)
         if self.faults.get("grow_on_read") == self.nreads:
@@ -972,17 +964,19 @@ class FakeConsole:
                 with open(q, "wb") as f: f.write(b)
     # changing (each is one console-changing call; the faults count them)
     def _change(self, what: str, act):
+        """what: the change's label (_What: its action and target choose the words of its faults; a plain label is named as written)"""
         self.nchanges += 1; n = self.nchanges
-        if self.faults.get("before") == n: raise ConnectionError(f"the console stopped answering before {what} (change {n})")
+        action, target = getattr(what, "action", "other"), getattr(what, "target", str(what))
+        if self.faults.get("before") == n: raise ConnectionError(T("studio.install.stand_in_lost_before", action=action, target=target, change=str(n)))
         r = act()
         if self.faults.get("swap_after") == n:
             info = dict(self.info, hwid="sim-SWAPPED")
             with open(os.path.join(self.root, "console.json"), "w", encoding="utf-8") as f: json.dump(info, f)
-        if self.faults.get("after") == n: raise ConnectionError(f"the console stopped answering after {what} (change {n})")
-        if self.faults.get("crash_after") == n: raise SystemExit(f"simulated crash after {what} (change {n})")
+        if self.faults.get("after") == n: raise ConnectionError(T("studio.install.stand_in_lost_after", action=action, target=target, change=str(n)))
+        if self.faults.get("crash_after") == n: raise SystemExit(T("studio.install.stand_in_crash_after", action=action, target=target, change=str(n)))
         return r
     def _may_write(self, path: str):
-        if not _writable(path): raise PermissionError(f"refused: {path} is outside the places this program writes")
+        if not _writable(path): raise PermissionError(T("studio.install.refused_outside_places_program_writes", path=path))
         root = next(r.rstrip("/") for r in WRITE_ROOTS if path == r.rstrip("/") or path.startswith(r)); parent = path.rsplit("/", 1)[0] or "/"
         chain, d = ([parent] if path == root else []), parent
         while path != root:   # every folder from the root down to the parent must be a real folder (the worker's Chain; a link would lead elsewhere)
@@ -993,10 +987,10 @@ class FakeConsole:
             if self.stat(q)["type"] != "dir": raise OSError(f"parent-not-folder: a folder on the way to {path} is missing or is a link")
     def _parent_real(self, path: str):
         parent = path.rsplit("/", 1)[0] or "/"
-        if self.stat(parent)["type"] != "dir": raise OSError(f"{parent} is not a real folder")
+        if self.stat(parent)["type"] != "dir": raise OSError(T("studio.install.not_real_folder", parent=parent))
     def put(self, path: str, data: bytes, mode: str = "0o644", source: str | None = None) -> str:   # source: the file on this computer (the worker streams it)
         self._may_write(path)
-        if self.stat(path)["type"] != "none": raise FileExistsError(f"{path} already exists (a new file never replaces anything)")
+        if self.stat(path)["type"] != "none": raise FileExistsError(T("studio.install.already_exists_new_file_never_replaces", path=path))
         self._parent_real(path)
         nf = self.faults.get("no_space_after")
         if nf is not None and self.written_bytes + len(data) > nf: raise OSError(28, "No space left on device", path)
@@ -1008,37 +1002,37 @@ class FakeConsole:
             try: os.chmod(q, int(MODES.get(mode, "0644"), 8))
             except OSError: pass
             self.writes.append(path); self.written_bytes += len(d); return _sha(d)
-        return self._change(f"writing {path}", act)
+        return self._change(_What(f"writing {path}", "write", path), act)
     def mkdir(self, path: str):
         self._may_write(path)
-        if self.stat(path)["type"] != "none": raise FileExistsError(f"{path} already exists")
-        self._parent_real(path); return self._change(f"creating {path}", lambda: (os.mkdir(self.p(path)), self.writes.append(path + "/")))
+        if self.stat(path)["type"] != "none": raise FileExistsError(T("studio.install.already_exists", path=path))
+        self._parent_real(path); return self._change(_What(f"creating {path}", "mkdir", path), lambda: (os.mkdir(self.p(path)), self.writes.append(path + "/")))
     def rmdir(self, path: str):
         self._may_write(path)
-        if self.stat(path)["type"] != "dir": raise OSError(f"{path} is not a real folder")
-        if self.listdir(path): raise OSError(f"{path} is not empty")
-        return self._change(f"removing the folder {path}", lambda: (os.rmdir(self.p(path)), self.writes.append("-" + path + "/")))
+        if self.stat(path)["type"] != "dir": raise OSError(T("studio.install.not_real_folder_2", path=path))
+        if self.listdir(path): raise OSError(T("studio.install.not_empty", path=path))
+        return self._change(_What(f"removing the folder {path}", "rmdir", path), lambda: (os.rmdir(self.p(path)), self.writes.append("-" + path + "/")))
     def rename(self, a: str, b: str):
         self._may_write(a); self._may_write(b)
-        if self.stat(a)["type"] not in ("file", "dir"): raise OSError(f"{a} is not a real file or folder")
-        if self.stat(b)["type"] != "none": raise FileExistsError(f"{b} already exists")
-        return self._change(f"renaming {a}", lambda: (os.rename(self.p(a), self.p(b)), self.writes.append(b)))
+        if self.stat(a)["type"] not in ("file", "dir"): raise OSError(T("studio.install.not_real_file_folder", path=a))
+        if self.stat(b)["type"] != "none": raise FileExistsError(T("studio.install.already_exists_2", path=b))
+        return self._change(_What(f"renaming {a}", "rename", a), lambda: (os.rename(self.p(a), self.p(b)), self.writes.append(b)))
     def remove(self, path: str, sha256: str) -> bool:
         self._may_write(path)
         if self.stat(path)["type"] != "file" or self.sha256(path) != sha256: return False
-        return self._change(f"removing {path}", lambda: (os.remove(self.p(path)), self.writes.append("-" + path), True)[-1])
+        return self._change(_What(f"removing {path}", "remove", path), lambda: (os.remove(self.p(path)), self.writes.append("-" + path), True)[-1])
     def set_pointer(self, path: str, value: str, expect: str | None = None):
         """replaced in one rename; expect ("absent" or the SHA-256 of the file there now) is checked in the same step (the worker's pointer
         command checks it in the same shell command): anything else there is left as it is (PointerChanged)"""
         self._may_write(path)
         if not COPY_RE.match(value): raise ValueError("not a copy name")
-        if self.stat(path)["type"] not in ("none", "file"): raise OSError(f"{path} is not a plain file; it is left as it is")
-        if expect is not None and (self.stat(path)["type"] != "none" if expect == "absent" else self.sha256(path) != expect): raise PointerChanged(f"{path} is not what was checked; it is left as it is")
+        if self.stat(path)["type"] not in ("none", "file"): raise OSError(T("studio.install.not_plain_file_left", path=path))
+        if expect is not None and (self.stat(path)["type"] != "none" if expect == "absent" else self.sha256(path) != expect): raise PointerChanged(T("studio.install.not_what_checked_left", path=path))
         def act():
             q = self.p(path)
             with open(q + ".new", "wb") as f: f.write((value + "\n").encode())
             os.replace(q + ".new", q); self.writes.append(path)
-        return self._change(f"switching {path}", act)
+        return self._change(_What(f"switching {path}", "switch", path), act)
     # hakchi's own module handling (b0030_package: pack_install copies the module's files into its overlay and writes an uninstall list)
     def _ov(self, path: str) -> str: return os.path.join(self.root, "var/lib/hakchi/rootfs", path.lstrip("/"))
     def _ulist(self, name: str) -> str: return os.path.join(self.root, "var/lib/hakchi/hmod", f"uninstall-{name}")
@@ -1079,7 +1073,7 @@ class FakeConsole:
                 for d in ("nucleus", "nucleus/state", "nucleus/staging"): os.makedirs(self.p(f"{ROOT_DIR}/{d}"), exist_ok=True)
                 if self._registry() is None: self._registry_write(self._reg_first("native", "default", "never", "on" if self.method_files(ADDONS["mod"]) is not None else "off"))
             self.writes.append(f"hakchi:pack_install {name}")
-        return self._change(f"hakchi pack_install {name}", act)
+        return self._change(_What(f"hakchi pack_install {name}", "pack_install", name), act)
     def method_files(self, name: str) -> dict | None:
         """a CCS add-on package as the console holds it (the worker's module-files): None when hakchi does not list it; else its VERSION's
         package id and every file its own FILES list names, with the SHA-256 each has now (None: missing)"""
@@ -1184,7 +1178,7 @@ class FakeConsole:
             for k, v in ((("chooser", chooser),) if chooser == "always" else ()) + (("default", default), ("selection", selection), ("timeout", timeout), ("chooser", chooser)):
                 if str(self._registry()[k]) != v and not self._reg_set(k, v): refuse(f"failed {k}")
             self.writes.append("ccs-nucleus:start"); return f"result start ok default={default} chooser={chooser} home={home} selection={selection} timeout={timeout}"
-        return self._change("ccs-nucleus start", act)
+        return self._change(_What("ccs-nucleus start", "nucleus_start"), act)
     def collections(self, command: str, stage: str | None = None) -> str:
         """the console program for Hakchi games, as the transport worker runs it (its "collections" command): only the pinned program and
         library in the folder named by the program's pin (else not-installed); a stage only under integration/stage/; its output (its
@@ -1196,7 +1190,7 @@ class FakeConsole:
         for n, s in HP.PROGRAM_PINS.items():
             if self.stat(f"{d}/{n}")["type"] != "file" or self.sha256(f"{d}/{n}") != s: raise OSError(f"not-installed: the console program for Hakchi games is not in {d} as pinned")
         if command in ("where", "check", "status"): return HP.emulate(self, command, stage)
-        return self._change(f"ccs-collections {command}", lambda: (self.writes.append(f"ccs-collections:{command}"), HP.emulate(self, command, stage))[1])
+        return self._change(_What(f"ccs-collections {command}", "collections", command), lambda: (self.writes.append(f"ccs-collections:{command}"), HP.emulate(self, command, stage))[1])
     def pack_uninstall(self, name: str):
         """hakchi's pack_uninstall: the uninstall list sourced. A CCS add-on package's own script returns before hakchi's generated list and
         removes only its unchanged files (here: the files its FILES list names with those bytes). As on a console: CCS Nucleus's removal
@@ -1225,7 +1219,7 @@ class FakeConsole:
                     q = self._ov(d)
                     if runs and os.path.isdir(q) and not os.listdir(q): os.rmdir(q)
                 os.remove(self._ulist(name)); self.writes.append(f"hakchi:pack_uninstall {name}")
-            return self._change(f"hakchi pack_uninstall {name}", act_ccs)
+            return self._change(_What(f"hakchi pack_uninstall {name}", "pack_uninstall", name), act_ccs)
         def act():
             for path in list(self.pack_files(name)):
                 q = self._ov(path)
@@ -1236,7 +1230,7 @@ class FakeConsole:
                 if m and os.path.isdir(self._ov(m.group(1))) and not os.listdir(self._ov(m.group(1))): os.rmdir(self._ov(m.group(1)))
             if os.path.isfile(u): os.remove(u)
             self.writes.append(f"hakchi:pack_uninstall {name}")
-        return self._change(f"hakchi pack_uninstall {name}", act)
+        return self._change(_What(f"hakchi pack_uninstall {name}", "pack_uninstall", name), act)
 
 def open_console(kind: str, target=None):
     """a disposable stand-in ("fake"), or a real console (ssh, clovershell) through the console transport worker
@@ -1255,12 +1249,12 @@ def read_records(c) -> dict:
     out = {"versions": {}, "games": {}, "modules": {}, "attempts": {}, "collections": {}, "problems": [], "files": {}}
     st = c.stat(INST_DIR)["type"]
     if st == "none": return out
-    if st != "dir": out["problems"].append(f"{INST_DIR} is not a real folder"); return out
+    if st != "dir": out["problems"].append(T("studio.install.not_real_folder_3", inst_dir=INST_DIR)); return out
     for name in c.listdir(INST_DIR):
         path = f"{INST_DIR}/{name}"; b = c.read(path, 1_000_000)
         try: rec = json.loads(b) if b is not None else None
         except ValueError: rec = None
-        if not isinstance(rec, dict): out["problems"].append(f"{path} cannot be read as a record"); continue
+        if not isinstance(rec, dict): out["problems"].append(T("studio.install.cannot_read_record", path=path)); continue
         out["files"][path] = _sha(b)
         m = re.match(r"^v-([0-9a-f]{16}\.[0-9a-f]{8})\.json$", name)
         if m and rec.get("schema") == "ccs-owned-copy/1" and rec.get("copy") == m.group(1): out["versions"][m.group(1)] = rec | {"_record": path}; continue
@@ -1273,7 +1267,7 @@ def read_records(c) -> dict:
         m = re.match(r"^collections-([0-9a-f]{16})\.json$", name)
         if m and rec.get("schema") == COLLECTIONS_RECORD and rec.get("dir") == f"{HP.INTEGRATION}/program-{m.group(1)}" and isinstance(rec.get("files"), dict):
             out["collections"][m.group(1)] = rec | {"_record": path}; continue
-        out["problems"].append(f"{path} is not one of this program's records")
+        out["problems"].append(T("studio.install.not_one_program_s_records", path=path))
     return out
 
 def owned_module_shas(recs: dict) -> set: return {r["sha256"] for r in recs["modules"].values()} | {module_sha()}
@@ -1388,9 +1382,8 @@ def remove_copy(c, copy: str, rec: dict, journal=None, where: str = PKG_DIR) -> 
 
 # ---------------------------------------------------------------- what the console's menus name
 MENU_ROOTS = ("/var/lib/hakchi", "/media/hakchi")   # hakchi's folders on the data storage and on a USB drive or SD card (the worker's menu-refs)
-NAMED_YES = "something on the console still names it"   # storage_model.retention's own words for a referenced copy
-NAMED_UNKNOWN = ("an entry of the console's menu may name it: not every entry could be read now (for example one on a USB drive or SD card "
-                 "that is not connected)")
+NAMED_YES = T("studio.install.something_console_still_names")   # storage_model.retention's own words for a referenced copy
+NAMED_UNKNOWN = (T("studio.install.entry_console_s_menu_may_name"))
 
 def own_entries(c) -> dict | None:
     """the files the console program recorded as its own (lib.sh's ownership journal: path -> SHA-256 when written); {} when there is
@@ -1419,14 +1412,14 @@ def menu_names(c, names: list[str], rewritten: bool = False) -> dict:
     try: r = c.menu_refs(names)
     except ConnectionError: raise
     except (OSError, AttributeError) as e:   # a session that cannot list the menu entries (an older worker): nothing is known
-        return {"named": {n: "unknown" for n in names}, "entries": entries, "why": f"the console's menu entries could not be listed ({e})"}
+        return {"named": {n: "unknown" for n in names}, "entries": entries, "why": T("studio.install.console_s_menu_entries_could_not", error=e)}
     own = own_entries(c); why = None
     if not r.get("complete"):
-        why = "not every menu entry on the console could be read" + (f" ({', '.join((r.get('unreadable') or [])[:3])})" if r.get("unreadable") else "")
-        if r.get("linked"): why += f"; a folder link leads where the entries are not read ({', '.join(r['linked'][:3])})"
-    if own is None: why = why or f"{HP.JOURNAL} cannot be read"
+        why = T("studio.install.menu_entries_unreadable_list", entries=", ".join((r.get("unreadable") or [])[:3])) if r.get("unreadable") else T("studio.install.menu_entries_unreadable")
+        if r.get("linked"): why += "; " + T("studio.install.menu_folder_link", links=", ".join(r["linked"][:3]))
+    if own is None: why = why or T("studio.install.cannot_read", journal=HP.JOURNAL)
     elif any(p.startswith("/media/") for p in own) and (r.get("roots") or {}).get("/media/hakchi") != "listed":
-        why = why or "Classic Cart Studio's games were added to a menu on a USB drive or SD card that cannot be read now"
+        why = why or T("studio.install.classic_cart_studio_s_games_were")
     for x in r.get("refs") or []:
         n, p = x.get("name"), x.get("path")
         if n not in named: continue
@@ -1437,8 +1430,7 @@ def menu_names(c, names: list[str], rewritten: bool = False) -> dict:
             if named[n] == "no": named[n] = "unknown"
     return {"named": named, "entries": entries, "why": why}
 
-RESTORE_EARLIER_TEXT = ("The backup made before this installation keeps every file of this copy: CCS Console Workbench's Console Restore can put "
-                        "them back on this console.")
+RESTORE_EARLIER_TEXT = (T("studio.install.backup_made_before_installation_keeps_every"))
 
 def _copy_label(c, v: str) -> dict:
     """a copy's collection name, games and logical size from its own MANIFEST.json (unknown when it cannot be read)"""
@@ -1527,7 +1519,7 @@ class Installer:
             if self._made is None:
                 sp = HP.spec(self.pkg, self.plan["package_files"])
                 _files, self._made = GO.files_for(self.pkg, self.plan["package_files"], sp, str(self.plan.get("label") or "Classic Cart Studio")[:80])
-            if f["path"] not in self._made: raise InstallStopped("stage", f"{f['path']} cannot be made again on this computer (prepare it again)")
+            if f["path"] not in self._made: raise InstallStopped("stage", T("studio.install.cannot_made_again_computer_prepare_again", path=f['path']))
             return self._made[f["path"]]
         return _read(os.path.join(self.pkg, *f["path"].split("/")))
     def _source(self, f: dict) -> str | None:
@@ -1544,7 +1536,7 @@ class Installer:
         try:
             with open(self.journal, "x", encoding="utf-8") as f:
                 f.write(json.dumps({"t": round(time.time(), 3), "attempt": self.attempt, "plan": self.plan["hash"], "op": "begin", "copy": self.copy, "device": self.device}) + "\n"); f.flush(); os.fsync(f.fileno())
-        except FileExistsError: raise Refused("journal", "this journal belongs to an earlier attempt and is never reused; each attempt keeps its own record") from None
+        except FileExistsError: raise Refused("journal", T("studio.install.journal_belongs_earlier_attempt_never_reused")) from None
     @staticmethod
     def entries(journal: str) -> list[dict]:
         """the journal's lines. A last line cut short (this computer stopped while writing it) is left out: its change had not started, since
@@ -1557,8 +1549,8 @@ class Installer:
             try: e = json.loads(l.decode("utf-8"))
             except (ValueError, UnicodeDecodeError):
                 if k == len(lines) - 1: break
-                raise JournalCorrupt(f"line {k + 1} of the journal {os.path.basename(journal)} is damaged") from None
-            if not isinstance(e, dict): raise JournalCorrupt(f"line {k + 1} of the journal {os.path.basename(journal)} is not a record")
+                raise JournalCorrupt(T("studio.install.line_journal_damaged", line=k + 1, journal=os.path.basename(journal))) from None
+            if not isinstance(e, dict): raise JournalCorrupt(T("studio.install.line_journal_not_record", line=k + 1, journal=os.path.basename(journal)))
             out.append(e)
         return out
     def _progress(self, stage: str, **k): self.emit({"event": "progress", "stage": stage, **k})
@@ -1566,41 +1558,41 @@ class Installer:
         """what was written so far becomes persistent on the console (its sync; with drop, the clean page cache is dropped too, so the next
         read-back reads the storage rather than memory). Readback is not a power-loss test: it shows the bytes the console reads now"""
         s = getattr(self.c, "sync", None)
-        if s is None: raise InstallStopped("sync", "this console session cannot make its writes persistent; stopped before the next change")
+        if s is None: raise InstallStopped("sync", T("studio.install.console_session_cannot_make_writes_persistent"))
         self.log(op="sync", why=why, drop_caches=drop); s(drop_caches=drop); self.log(op="sync", state="done")
 
     # ---- preflight: reads only
     def preflight(self) -> dict:
         if getattr(self.c, "simulated", False) is not True: gate.require("inspect", "read a real console before installing")
         c = self.c; dev = check_device(c.identity(fresh=True), "preflight")
-        if self.device and dev["hwid"] != self.device: raise Refused("device", "this is not the console that was checked and confirmed; nothing was changed")
+        if self.device and dev["hwid"] != self.device: raise Refused("device", T("studio.install.not_console_checked_confirmed_nothing_changed"))
         self.device = dev["hwid"]; i = c.identity()
         why = model_refusal(dev["model"])   # a model whose CCS add-ons this version does not install (the registry's capability), before anything else is read
         if why: raise Refused("device", why)
         for d in (ROOT_DIR, PKG_DIR, INST_DIR, DATA_DIR, GAMES_DIR):
             t = c.stat(d)["type"]
-            if t not in ("none", "dir"): raise Refused("preflight", f"{d} is {'a link' if t == 'link' else 'not a folder'}; it is not this program's, so nothing was changed")
+            if t not in ("none", "dir"): raise Refused("preflight", T("studio.install.place_link_or_not_folder", kind="link" if t == "link" else "other", path=d))
         recs = read_records(c)
-        if recs["problems"]: raise Refused("preflight", "this program's records on the console cannot all be read (" + "; ".join(recs["problems"][:3]) + "); nothing was changed")
-        if recs["attempts"]: a = sorted(recs["attempts"])[0]; raise Refused("preflight", f"an earlier attempt ({a}) did not finish; recover it first (nothing was changed)")
+        if recs["problems"]: raise Refused("preflight", T("studio.install.program_s_records_console_cannot_all", problems="; ".join(recs["problems"][:3])))
+        if recs["attempts"]: a = sorted(recs["attempts"])[0]; raise Refused("preflight", T("studio.install.earlier_attempt_did_not_finish_recover", attempt=a))
         pst = c.stat(POINTER); cur = None; psha = None
         if pst["type"] == "file":
             b = c.read(POINTER, 64); cur = (b or b"").decode("ascii", "replace").strip(); psha = _sha(b) if b is not None else None
-            if not COPY_RE.match(cur) or cur not in recs["versions"] or b != pointer_bytes(cur): raise Refused("preflight", f"{POINTER} names {cur!r}, which this program's records do not know; nothing was changed")
-            if c.stat(f"{PKG_DIR}/{cur}")["type"] != "dir": raise Refused("preflight", f"the copy in use ({cur}) is not a real folder; nothing was changed")
-        elif pst["type"] != "none": raise Refused("preflight", f"{POINTER} is {'a link' if pst['type'] == 'link' else 'not a plain file'}, not this program's pointer; nothing was changed")
+            if not COPY_RE.match(cur) or cur not in recs["versions"] or b != pointer_bytes(cur): raise Refused("preflight", T("studio.install.names_which_program_s_records_do", pointer=POINTER, copy=repr(cur)))
+            if c.stat(f"{PKG_DIR}/{cur}")["type"] != "dir": raise Refused("preflight", T("studio.install.copy_use_not_real_folder_nothing", copy=cur))
+        elif pst["type"] != "none": raise Refused("preflight", T("studio.install.pointer_link_or_not_file", kind="link" if pst["type"] == "link" else "other", pointer=POINTER))
         # the add-ons: this installation's packages are the ones the plan names; the console's add-ons now (read; Refused when they cannot be
         # established); a choice never removes one (that is the CCS Console Workbench's Console Restore)
         want = self.plan["addons"]
         for a, p in self.plan["packages"].items():
             try: ok = addon_package(a)["sha256"] == p["sha256"]
             except ChooserUnavailable: ok = False
-            if not ok: raise Refused("preflight", f"this installation's {ADDON_LABELS[a]} package is not the one the plan names: prepare the HOME menu and review the plan again. Nothing was changed")
+            if not ok: raise Refused("preflight", T("studio.install.installation_s_package_not_one_plan", addon_labels=ADDON_LABELS[a]))
         now = console_addons(c); have = now["choice"]
         if want["nucleus"] != "none" and want["start"] not in STARTS:   # another choice as what opens first: only the console's own, kept as it is
-            if have["nucleus"] == "none" or want["start"] != now["start"].get("default"): raise Refused("addons", "Choose what opens when the console is turned on: Original Menu or CCS HOME. Nothing was changed")
+            if have["nucleus"] == "none" or want["start"] != now["start"].get("default"): raise Refused("addons", T("studio.install.choose_what_opens_when_console_turned_2"))
             if now["start"].get("default_kind") == "owner-root" and not (want["nucleus"] == "chooser" and want["at_start"]):
-                raise Refused("addons", "Your own system image opens first only from the startup chooser at start. Choose Original Menu or CCS HOME to open first, or keep the startup chooser showing at start. Nothing was changed")
+                raise Refused("addons", T("studio.install.your_own_system_image_opens_first"))
         gone = removes(have, want)
         if gone: raise Refused("addons", REMOVES_TEXT, addons_now=have, addons_now_text=now["text"], would_remove=[ADDONS[a] for a in gone], keep_choice=keep_choice(want, have),
                                start_now_name=now["start"].get("default_label"), start_now_kind=now["start"].get("default_kind"))
@@ -1611,14 +1603,14 @@ class Installer:
             start = {"now": line, "want": self.plan["start_line"], "change": line != self.plan["start_line"],
                      "text": start_text(want, now["start"].get("default_label")) if want["start"] not in STARTS else self.plan["start_text"]}
         legacy = legacy_state(c, recs)
-        if legacy == "foreign": raise Refused("preflight", f"a {LEGACY_NAME} module is installed that this program did not make (or that was changed); nothing was changed")
+        if legacy == "foreign": raise Refused("preflight", T("studio.install.module_installed_program_did_not_make", legacy_name=LEGACY_NAME))
         ident = c.read(f"{DATA_DIR}/IDENTITY.json", 65536) if not self.games else None; data = {"state": "new"}   # (CCS HOME's saves: a games copy has none)
         if ident is not None:
             try: d = json.loads(ident)
             except ValueError: d = None
-            if not isinstance(d, dict) or d.get("schema") != "ccs-console-data/1": raise Refused("preflight", f"{DATA_DIR}/IDENTITY.json cannot be read; the saves there are kept and nothing was changed")
+            if not isinstance(d, dict) or d.get("schema") != "ccs-console-data/1": raise Refused("preflight", T("studio.install.identity_json_cannot_read_saves_there", data_dir=DATA_DIR))
             if d.get("state_identity") != self.plan["state_identity"]:
-                raise Refused("preflight", f"the saves on the console were made by another player build ({d.get('state_identity')}); this package's player ({self.plan['state_identity']}) would not load them. Nothing was changed")
+                raise Refused("preflight", T("studio.install.saves_console_were_made_another_player", state_identity=d.get('state_identity'), state_identity_2=self.plan['state_identity']))
             data = {"state": "kept", "identity": d.get("state_identity")}
         elif c.stat(DATA_DIR)["type"] == "dir" and c.listdir(DATA_DIR): data = {"state": "kept-unidentified"}
         same = None; ref = None
@@ -1630,7 +1622,7 @@ class Installer:
         # this collection's Hakchi games: added (or brought up to date) when the plan asks for them, removed when it does not and this
         # program added them before; nothing when they are already this plan's for the copy whose game files they launch
         hkp = self.plan.get("hakchi") or {"publish": False}; hs = hakchi_state(c, recs)
-        if hs["index_type"] not in ("none", "file"): raise Refused("preflight", f"{HP.INDEX_PATH} is not a plain file; it is kept, and nothing was changed")
+        if hs["index_type"] not in ("none", "file"): raise Refused("preflight", T("studio.install.not_plain_file_kept_nothing_changed", index_path=HP.INDEX_PATH))
         published = bool(hs["journal"] or hs["index_sha256"])
         if hkp["publish"] and (hkp["review"]["games"] or published):   # (none of the collection's games can be a Hakchi game, none were: nothing to do)
             up = bool(ref) and hs["program"] and hs["index"] is not None and (hs["index"].get("producer") or {}).get("projection") == projection_id(hkp["projection"], ref)
@@ -1646,9 +1638,12 @@ class Installer:
         unknown += [f"{ROOT_DIR}/{x}" for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
         older = [v for v in recs["games"] if v != same] if self.games else [v for v in recs["versions"] if v != cur]
         gch = game_changes(console_games(c, recs, cur, hs), self.plan)   # the review's games: added, replaced, removed, unchanged (reads only)
-        words = ([f"Adds {' and '.join(ADDON_LABELS[a] for a in add if now['packages'].get(a) is None)}." ] if any(now["packages"].get(a) is None for a in add) else [])               + ([f"Updates {' and '.join(ADDON_LABELS[a] for a in add if now['packages'].get(a) is not None)} to this version of its package."] if any(now["packages"].get(a) is not None for a in add) else [])               + ([("Updates" if start["now"] else "Sets") + " CCS Nucleus's start setting: " + start["text"]] if start and start["change"] else [])
-        words += [self.plan["hakchi_text"]] if hk_action == "publish" else ["Removes the Hakchi games Classic Cart Studio added to Original Menu earlier."] if hk_action == "unpublish" else []
-        if self.games and same and hk_action == "none" and not words: words = ["This collection's games are already in Original Menu as Hakchi games."]
+        def _case(names): return "_".join({"mod": "mod", "nucleus": "nucleus", "nucleus-chooser": "chooser"}[a] for a in names)
+        words = ([T("studio.install.review_adds", addons=_case([a for a in add if now["packages"].get(a) is None]))] if any(now["packages"].get(a) is None for a in add) else []) \
+              + ([T("studio.install.review_updates", addons=_case([a for a in add if now["packages"].get(a) is not None]))] if any(now["packages"].get(a) is not None for a in add) else []) \
+              + ([T("studio.install.review_start_setting", change="update" if start["now"] else "other", setting=start["text"])] if start and start["change"] else [])
+        words += [self.plan["hakchi_text"]] if hk_action == "publish" else [T("studio.install.review_removes_hakchi_games")] if hk_action == "unpublish" else []
+        if self.games and same and hk_action == "none" and not words: words = [T("studio.install.review_games_already_there")]
         # the review's earlier versions: whether an entry of the console's menus names each one now (this collection's own entries, which
         # this installation rewrites or removes, left out); the clean-up reads the entries again after they are written, and once more
         # just before each copy goes
@@ -1664,7 +1659,7 @@ class Installer:
                 "addons": want, "addons_now": have, "addons_now_text": now["text"], "packages_now": now["packages"], "start_now": now["start"].get("line"),
                 "start_now_name": now["start"].get("default_label"), "start_now_kind": now["start"].get("default_kind"),
                 "add": [ADDONS[a] for a in add if now["packages"].get(a) is None], "update": [ADDONS[a] for a in add if now["packages"].get(a) is not None], "add_addons": add,
-                "start": start, "changes_text": " ".join(words) or "The add-ons and what opens at power-on stay as they are.",
+                "start": start, "changes_text": " ".join(words) or T("studio.install.add_ons_what_opens_at_power"),
                 "legacy": legacy, "data": data, "kept_unknown": unknown, "earlier_copies": older, "records": len(recs["files"]),
                 "earlier": earlier, "game_changes": gch}
 
@@ -1691,7 +1686,7 @@ class Installer:
                 self.log(op="end", result="stopped-needs-recovery")
                 return {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": None, "changed": bool(self.undo),
                         "switched": self._switch_state(),
-                        "next": "No further writes. Collect the diagnostics; recovering this attempt is its own approved operation (G3)."}
+                        "next": T("studio.install.no_further_writes_collect_diagnostics_recovering")}
             rb = self._rollback(self.undo, self.prior)
             self.log(op="end", result="rolled-back" if rb["ok"] else "rollback-incomplete", rolled_back=rb)
             return {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": rb}
@@ -1714,9 +1709,9 @@ class Installer:
         """CCS Nucleus's own command on the console (ccs-nucleus start DEFAULT CHOOSER HOME SELECTION TIMEOUT, the worker's nucleus-start), then
         its registry read back; anything but its plain success, read back as asked, stops the attempt"""
         r = str(self.c.nucleus_start(*line.split(" ")) or "")
-        if not r.startswith("result start ok "): raise InstallStopped("start", f"CCS Nucleus's own command answered: {r}")
+        if not r.startswith("result start ok "): raise InstallStopped("start", T("studio.install.ccs_nucleus_s_own_command_answered", answer=r))
         got = nucleus_start_state(self.c).get("line")
-        if got != line: raise InstallStopped("start", f"CCS Nucleus's start does not read back as asked ({got or 'none'} instead of {line})")
+        if got != line: raise InstallStopped("start", T("studio.install.start_reads_back_other", got=got, line=line) if got else T("studio.install.start_reads_back_none", line=line))
         return r
 
     def _install(self, pf):
@@ -1747,13 +1742,13 @@ class Installer:
             self._progress(stage, done=0, total=len(plan["files"]), bytes=0, total_bytes=plan["bytes"]); sent = 0
             made = set()
             for k, f in enumerate(plan["files"]):
-                if self.cancel(): raise Cancelled("canceled before the games were added" if g else "canceled before the switch")
+                if self.cancel(): raise Cancelled(T("studio.install.canceled_before_games_were_added") if g else T("studio.install.canceled_before_switch"))
                 parts = f["path"].split("/")[:-1]
                 for i in range(1, len(parts) + 1):
                     d = "/".join(parts[:i])
                     if d not in made: self._do("mkdir", lambda d=d: c.mkdir(f"{self.target}/{d}"), None, path=f"{self.target}/{d}"); made.add(d)
                 data = self._data(f)
-                if _sha(data) != f["sha256"]: raise InstallStopped("stage", f"{f['path']} on this computer changed after the plan was made (prepare it again)")
+                if _sha(data) != f["sha256"]: raise InstallStopped("stage", T("studio.install.computer_changed_after_plan_made_prepare", path=f['path']))
                 src = self._source(f)
                 self._do("put", lambda f=f, data=data, src=src: c.put(f"{self.target}/{f['path']}", data, f["mode"], source=src), None, path=f"{self.target}/{f['path']}", sha256=f["sha256"], size=f["size"])
                 sent += f["size"]; self._progress(stage, done=k + 1, total=len(plan["files"]), bytes=sent, total_bytes=plan["bytes"])
@@ -1761,14 +1756,14 @@ class Installer:
             if not g:
                 if c.stat(DATA_DIR)["type"] == "none": self._do("mkdir", lambda: c.mkdir(DATA_DIR), {"op": "rmdir-if-empty", "path": DATA_DIR}, path=DATA_DIR)
                 if c.stat(f"{DATA_DIR}/IDENTITY.json")["type"] == "none":
-                    ib = _record_bytes({"schema": "ccs-console-data/1", "state_identity": plan["state_identity"], "created": _now(), "note": "saves, slots and settings made on this console by Classic Cart Studio's console player"})
+                    ib = _record_bytes({"schema": "ccs-console-data/1", "state_identity": plan["state_identity"], "created": _now(), "note": T("studio.install.saves_slots_settings_made_console_classic")})
                     self._do("data-identity", lambda: c.put(f"{DATA_DIR}/IDENTITY.json", ib), {"op": "remove", "path": f"{DATA_DIR}/IDENTITY.json", "sha256": _sha(ib)}, path=f"{DATA_DIR}/IDENTITY.json")
             # 4. persistent, then read back every file from the storage (the page cache dropped), before the switch
             self._sync(drop=True, why="the new copy, before it is read back" + ("" if g else " and switched to"))
             bad = [rel for rel, h in files.items() if c.sha256(f"{self.target}/{rel}") != h]; self.log(op="readback", mismatches=bad[:20], files=len(files))
             self._progress("readback", ok=not bad, files=len(files))
-            if bad: raise InstallStopped("readback", f"{len(bad)} file(s) on the console differ from the plan ({', '.join(bad[:3])})")
-            if self.cancel(): raise Cancelled("canceled before the games were added" if g else "canceled before the switch")
+            if bad: raise InstallStopped("readback", T("studio.install.file_s_console_differ_from_plan", bad_count=len(bad), bad=', '.join(bad[:3])))
+            if self.cancel(): raise Cancelled(T("studio.install.canceled_before_games_were_added") if g else T("studio.install.canceled_before_switch"))
             # 5. the switch (CCS HOME only): one rename of the pointer, only over exactly what the preflight read there; then persistent. A games
             # copy has no pointer: the Hakchi entries written after the verification name it
             if not g:
@@ -1781,7 +1776,7 @@ class Installer:
         for a in pf["add_addons"]:
             same_console(c, self.device, "addons")
             ap = addon_package(a); pb4 = before.get(a) or {}
-            if ap["sha256"] != plan["packages"][a]["sha256"]: raise InstallStopped("addons", f"{ADDON_LABELS[a]}'s package on this computer is not the one the plan names (prepare it again)")
+            if ap["sha256"] != plan["packages"][a]["sha256"]: raise InstallStopped("addons", T("studio.install.s_package_computer_not_one_plan", addon_labels=ADDON_LABELS[a]))
             mrec_b = _record_bytes({"schema": "ccs-owned-module/2", "name": ap["name"], "addon": a, "sha256": ap["sha256"], "package_id": ap["package_id"]})
             mpath = f"{INST_DIR}/module-{ap['sha256'][:16]}.json"
             if c.stat(mpath)["type"] == "none": self._do("record-module", lambda mpath=mpath, mrec_b=mrec_b: c.put(mpath, mrec_b), {"op": "remove", "path": mpath, "sha256": _sha(mrec_b)}, path=mpath)
@@ -1794,7 +1789,7 @@ class Installer:
         line = plan["start_line"]
         if line:
             now = nucleus_start_state(c)
-            if now["state"] == "invalid": raise InstallStopped("start", "CCS Nucleus's settings on the console cannot be read now; they are kept as they are")
+            if now["state"] == "invalid": raise InstallStopped("start", T("studio.install.ccs_nucleus_s_settings_console_cannot_2"))
             if now["line"] != line:
                 same_console(c, self.device, "start")
                 self._do("nucleus-start", lambda: self._nucleus_start(line), {"op": "nucleus-start", "prior": now["line"], "want": line, "nucleus_before": (before.get("nucleus") or {}).get("state") or "absent"},
@@ -1809,7 +1804,7 @@ class Installer:
         st = nucleus_start_state(c).get("line") if line else None
         ok = not bad and (g or pb == pointer_bytes(vcopy)) and not addons_bad and st == line
         self.log(op="verify", ok=ok, mismatches=bad[:20], pointer=None if g else (pb or b"").decode(errors="replace").strip(), addons_not_as_planned=[ADDONS[a] for a in addons_bad], start=st); self._progress("verify", ok=ok)
-        if not ok: raise InstallStopped("verify", ("the game files, " if g else "after the switch, the copy, the pointer, ") + (", ".join(ADDONS[a] for a in addons_bad) + "'s package" if addons_bad else "an add-on's package") + " or CCS Nucleus's start is not as planned")
+        if not ok: raise InstallStopped("verify", T("studio.install.verify_not_as_planned", what=("games" if g else "home") + ("_named" if addons_bad else ""), packages=", ".join(ADDON_LABELS[a] for a in addons_bad)))
         # installed: from here nothing is undone. 8. this collection's Hakchi games, then the tidy of what this program owns of the earlier
         # state (the earlier start-up module, earlier copies, console programs and records), then the attempt's record. A removal the console
         # does not confirm stops every write that would follow: the attempt's record stays open and the result says what is known
@@ -1823,7 +1818,7 @@ class Installer:
             self._finish(rec_b)   # 9. the attempt is finished: its record goes last, after the tidy is persistent
         except CleanupStopped as e: stopped = e
         except (Refused, InstallStopped, ConnectionError, OSError, ValueError) as e:   # a read during the clean-up: nothing more is written either
-            stopped = CleanupStopped("reading the console during the clean-up", getattr(e, "why", None) or str(e) or type(e).__name__)
+            stopped = CleanupStopped(T("studio.install.reading_console_during_clean_up"), getattr(e, "why", None) or str(e) or type(e).__name__)
         # without CCS Mod the Hakchi games are what this installation delivers: when they could not be added it is not complete (the game files
         # stay, checked; installing the same plan again finishes it)
         result = "cleanup-stopped" if stopped else "incomplete" if g and not hk["ok"] else "installed"
@@ -1836,16 +1831,14 @@ class Installer:
         if stopped:
             self.log(op="cleanup-stopped", at=stopped.at, why=stopped.why, uncertain=stopped.uncertain, partial=stopped.partial, tidy=tidy)
             self.log(op="end", result="cleanup-stopped"); self._progress("done", ok=False)
-            what = "This collection's game files were copied and checked" if g else "The new HOME is installed and checked: the console starts it"
             self.done.update(cleanup={"stopped": True, "at": stopped.at, "why": stopped.why, "uncertain": stopped.uncertain, "partial": stopped.partial},
-                             why=f"{what}. The clean-up afterwards stopped while {stopped.at}: {stopped.why}."
-                                 + (f" Whether this changed is not known: {', '.join(stopped.uncertain)}." if stopped.uncertain else "")
-                                 + (f" {stopped.partial['removed_files']} file(s) of {stopped.partial['copy']} were removed before it stopped." if stopped.partial else ""),
-                             next="No further writes were made. This attempt's record stays open on the console; recovering it is its own approved operation. "
-                                  "The backup made before this installation keeps every file of the earlier copies.")
+                             why=T("studio.install.cleanup_stopped", delivery="games" if g else "other", step=stopped.at, reason=stopped.why)
+                                 + (" " + T("studio.install.cleanup_uncertain", items=", ".join(stopped.uncertain)) if stopped.uncertain else "")
+                                 + (" " + T("studio.install.cleanup_partial", count=stopped.partial['removed_files'], copy=stopped.partial['copy']) if stopped.partial else ""),
+                             next=T("studio.install.no_further_writes_were_made_attempt"))
             return
         self.log(op="end", result="installed"); self._progress("done", ok=result == "installed")
-        if result == "incomplete": self.done.update(why=hk["text"], next="Install the collection again to finish adding its games to Original Menu.")
+        if result == "incomplete": self.done.update(why=hk["text"], next=T("studio.install.install_collection_again_finish_adding_games"))
 
     def _tidy(self, pf: dict, hk: dict, vcopy: str, tidy: list):
         """after the installation is verified: what this program owns of the earlier state, each removal only of exactly what its record
@@ -1853,15 +1846,15 @@ class Installer:
         goes on. A removal the console does not confirm (lost before it acted, or after it may have acted) raises CleanupStopped: nothing
         more is written"""
         c = self.c; g = self.games; plan = self.plan
-        if hk.get("stage_failed"): raise CleanupStopped("removing the entry files staged for Original Menu", hk["stage_failed"], [f"{HP.STAGE_ROOT}/{self.attempt}"])
+        if hk.get("stage_failed"): raise CleanupStopped(T("studio.install.removing_entry_files_staged_original_menu"), hk["stage_failed"], [f"{HP.STAGE_ROOT}/{self.attempt}"])
         try: same_console(c, self.device, "tidy")
-        except Refused as e: raise CleanupStopped("checking that the same console answers before the clean-up", e.why) from None
+        except Refused as e: raise CleanupStopped(T("studio.install.checking_same_console_answers_before_clean"), e.why) from None
         if pf.get("legacy") == "mine":   # this program's earlier start-up module (hakchi deletes its file at every start anyway)
             self.log(op="retire", state="intent", module=LEGACY_NAME)
             try: c.pack_uninstall(LEGACY_NAME)
             except (ConnectionError, OSError) as e:
                 tidy.append({"module": LEGACY_NAME, "removed": False, "why": str(e)})
-                raise CleanupStopped(f"removing the earlier start-up module {LEGACY_NAME}", str(e), [f"hakchi's package {LEGACY_NAME}"]) from e
+                raise CleanupStopped(T("studio.install.removing_earlier_start_up_module", legacy_name=LEGACY_NAME), str(e), [T("studio.install.hakchi_s_package", legacy_name=LEGACY_NAME)]) from e
             self.log(op="retire", state="done")
         recs = read_records(c)
         # CCS HOME's earlier copies (never the one in use; without CCS Mod none of CCS HOME's is touched): the setting keeps the most recent;
@@ -1885,7 +1878,7 @@ class Installer:
             if c.stat(GAMES_DIR)["type"] == "dir" and not c.listdir(GAMES_DIR):
                 self.log(op="rmdir", path=GAMES_DIR)
                 try: c.rmdir(GAMES_DIR)
-                except (ConnectionError, OSError) as e: raise CleanupStopped(f"removing the empty folder {GAMES_DIR}", str(e), [GAMES_DIR]) from e
+                except (ConnectionError, OSError) as e: raise CleanupStopped(T("studio.install.removing_empty_folder", games_dir=GAMES_DIR), str(e), [GAMES_DIR]) from e
             self._tidy_programs(recs, keep_current=hk["action"] == "publish", tidy=tidy)
         for k16, r in recs["modules"].items():
             if record_gone(c, r):   # an earlier one's record, once nothing of it is installed (removed since, or replaced by another version)
@@ -1893,7 +1886,7 @@ class Installer:
                 if b is None: continue
                 self.log(op="remove-record", path=r["_record"], sha256=_sha(b))
                 try: c.remove(r["_record"], _sha(b))
-                except (ConnectionError, OSError) as e: raise CleanupStopped(f"removing the record {r['_record']}", str(e), [r["_record"]]) from e
+                except (ConnectionError, OSError) as e: raise CleanupStopped(T("studio.install.removing_record", record=r['_record']), str(e), [r["_record"]]) from e
         self.log(op="tidy", result=tidy)
 
     def _remove_checked(self, v: str, rec: dict, kind: str, where: str, whole: bool, tidy: list) -> dict:
@@ -1907,24 +1900,24 @@ class Installer:
         if whole:
             st = copy_state(self.c, v, rec, where)
             if st["changed"] or st["missing"] or st["unknown"]:
-                return {"copy": v, "removed": False, "refused": True, "why": "it changed since it was checked", "kept": [f"{where}/{v}/{x}" for x in st["changed"] + st["unknown"]]}
+                return {"copy": v, "removed": False, "refused": True, "why": T("studio.install.changed_since_checked"), "kept": [f"{where}/{v}/{x}" for x in st["changed"] + st["unknown"]]}
         try: return remove_copy(self.c, v, rec, journal=lambda **k: self.log(**k), where=where)
         except RemovalFailed as e:
             tidy.append({"copy": v, "removed": False, "stopped": True, "removed_files": e.removed_files, "uncertain": [e.path], "why": str(e.cause)})
-            raise CleanupStopped(f"removing the earlier copy {where}/{v}", str(e.cause), [e.path], {"copy": f"{where}/{v}", "removed_files": e.removed_files}) from e
+            raise CleanupStopped(T("studio.install.removing_earlier_copy", where=where, copy=v), str(e.cause), [e.path], {"copy": f"{where}/{v}", "removed_files": e.removed_files}) from e
 
     def _finish(self, rec_b: bytes):
         """the attempt's record removed, last, once the tidy is persistent; then that too. A step the console does not confirm raises
         CleanupStopped (the record is then open, or whether it is closed is not known)"""
         c = self.c
         try: self._sync(why="the tidy, before the attempt record is closed")
-        except (ConnectionError, OSError, InstallStopped) as e: raise CleanupStopped("making the clean-up persistent", getattr(e, "why", None) or str(e)) from e
+        except (ConnectionError, OSError, InstallStopped) as e: raise CleanupStopped(T("studio.install.making_clean_up_persistent"), getattr(e, "why", None) or str(e)) from e
         self.log(op="finish", state="intent", path=self.attempt_path)
         try: ok = c.remove(self.attempt_path, _sha(rec_b))
-        except (ConnectionError, OSError) as e: raise CleanupStopped("closing this attempt's record", str(e), [self.attempt_path]) from e
-        if not ok: raise CleanupStopped("closing this attempt's record", f"{self.attempt_path} is not the record this attempt wrote; it is kept")
+        except (ConnectionError, OSError) as e: raise CleanupStopped(T("studio.install.closing_attempt_s_record"), str(e), [self.attempt_path]) from e
+        if not ok: raise CleanupStopped(T("studio.install.closing_attempt_s_record"), T("studio.install.not_record_attempt_wrote_kept", attempt_path=self.attempt_path))
         try: self._sync(why="the closed attempt")
-        except (ConnectionError, OSError, InstallStopped) as e: raise CleanupStopped("making the closed record persistent", getattr(e, "why", None) or str(e), [self.attempt_path]) from e
+        except (ConnectionError, OSError, InstallStopped) as e: raise CleanupStopped(T("studio.install.making_closed_record_persistent"), getattr(e, "why", None) or str(e), [self.attempt_path]) from e
         self.log(op="finish", state="done")
 
     # ---- this collection's Hakchi games (hakchi_publish.py; the console program tools/console-nucleus/console/collections/ccs-collections)
@@ -1941,40 +1934,40 @@ class Installer:
             if act == "unpublish":
                 r = self._run_program("remove")
                 out.update(ok=True, removed=[l.split(" ", 1)[1] for l in r["lines"] if l.startswith("removed ")], kept=[l.split(" ", 1)[1] for l in r["lines"] if l.startswith("kept")],
-                           text="The Hakchi games Classic Cart Studio added earlier were removed from Original Menu.")
+                           text=T("studio.install.hakchi_games_classic_cart_studio_added"))
                 return out
             hkp = self.plan["hakchi"]; files = self.plan.get("package_files") or {f["path"]: f["sha256"] for f in self.plan["files"]}
             sp = HP.spec(self.pkg, files)
-            if HP.summary(sp) != hkp["projection"]: raise InstallStopped("hakchi", "the collection's games on this computer are not the ones the plan names (prepare it again)")
+            if HP.summary(sp) != hkp["projection"]: raise InstallStopped("hakchi", T("studio.install.collection_s_games_computer_not_ones"))
             w = self._run_program("where")["where"]
-            if w.get("mode") not in HP.MODES or not w.get("menu"): raise InstallStopped("hakchi", "the console program could not say where the console's menu lists games")
+            if w.get("mode") not in HP.MODES or not w.get("menu"): raise InstallStopped("hakchi", T("studio.install.console_program_could_not_say_where"))
             where = {"mode": w["mode"], "menu": w["menu"], "store": None if w.get("store") in (None, "-") else w["store"], "system": w.get("system")}
             lay = HP.layout(sp, where["mode"], vcopy, self.where); staged = HP.stage_files(lay)
             self._stage_put(stage, staged, HP.stage_sources(lay))
             ck = self._run_program("check", stage)
             foreign = [m for m, s in ck["menus"].items() if s != "free" and s != "ours"]
-            if foreign: raise InstallStopped("hakchi", f"a folder in hakchi's game storage ({where['store']}/{foreign[0]}) is not Classic Cart Studio's; it is kept, and no Hakchi games were added")
+            if foreign: raise InstallStopped("hakchi", T("studio.install.folder_hakchi_s_game_storage_not", store=where['store'], foreign=foreign[0]))
             skip = sorted(k for k, s in ck["entries"].items() if s not in ("free", "ours"))
             top = f"root/{sp['collection']['code']}"
             if where["mode"] == "storage" and top in skip:   # the collection's folder entry is what opens all the others
-                raise InstallStopped("hakchi", f"an entry with the code of this collection's folder ({sp['collection']['code']}) is already in the console menu's first page; it is kept, and no Hakchi games were added")
+                raise InstallStopped("hakchi", T("studio.install.entry_code_collection_s_folder_already", code=sp['collection']['code']))
             gen = int(pf["hakchi"].get("generation") or 0) + 1
             doc = HP.index_doc(sp, lay, where, ck["entries"], gen, producer={"name": "Classic Cart Studio", "projection": projection_id(hkp["projection"], self._ref(vcopy))})
             ib = HP.index_bytes(doc); ab = HP.apply_file(skip, _sha(ib), pf["hakchi"].get("index_sha256"), gen)
             staged |= {"index.json": ib, "apply": ab}; self._stage_put(stage, {"index.json": ib, "apply": ab})
             r = self._run_program("apply", stage)
-            if c.sha256(HP.INDEX_PATH) != _sha(ib): raise InstallStopped("hakchi", "the index on the console does not read back as written")
+            if c.sha256(HP.INDEX_PATH) != _sha(ib): raise InstallStopped("hakchi", T("studio.install.index_console_does_not_read_back"))
             pub = [g for g in doc["games"].values() if g["status"] == "published"]
             notp = [{"title": g["title"], "why": g.get("reason", "")} for g in doc["games"].values() if g["status"] != "published"]
             out.update(ok=True, mode=where["mode"], published=len(pub), not_published=notp, generation=gen, index_sha256=_sha(ib), result=r["result"],
-                       text=(f"{len(pub)} of this collection's games were added to Original Menu as Hakchi games" + (f', in a folder named "{sp["collection"]["name"]}".' if where["mode"] == "storage" and pub else ".")
-                             + ("" if not notp else f" {len(notp)} could not be added.")))
+                       text=(T("studio.install.hakchi_added_in_folder", count=str(len(pub)), folder=sp["collection"]["name"]) if where["mode"] == "storage" and pub else T("studio.install.hakchi_added", count=str(len(pub))))
+                             + ("" if not notp else " " + T("studio.install.hakchi_not_added_count", count=str(len(notp)))))
         except (Refused, InstallStopped, ConnectionError, OSError, ValueError, HP.PublishError) as e:
             why = getattr(e, "why", None) or str(e)
             self.log(op="hakchi", ok=False, why=why)
-            out.update(ok=False, why=why, text=(f"This collection's game files were copied and checked, but its games could not be added to Original Menu as Hakchi games: {why}. Install the collection again to finish it."
+            out.update(ok=False, why=why, text=(T("studio.install.collection_s_game_files_were_copied_2", reason=why)
                                                 if self.games and act != "unpublish" else
-                                                f"Classic Cart Studio's HOME was installed, but this collection's games could not be {'removed from' if act == 'unpublish' else 'added to'} Original Menu as Hakchi games: {why}. Install the collection again to try once more."))
+                                                T("studio.install.home_installed_hakchi_failed", action="remove" if act == "unpublish" else "other", reason=why)))
         finally:
             if staged:
                 try: self._stage_remove(stage, staged)
@@ -1991,14 +1984,14 @@ class Installer:
         self.log(op="program", command=command, state="intent", stage=stage)
         r = HP.parse_output(self.c.collections(command, stage))
         self.log(op="program", command=command, state="done", result=r["result"])
-        if not r["ok"]: raise InstallStopped("hakchi", r["result"][len("result " + command + " "):] or f"the console program did not answer {command}")
+        if not r["ok"]: raise InstallStopped("hakchi", r["result"][len("result " + command + " "):] or T("studio.install.console_program_did_not_answer", command=command))
         return r
 
     def _program_put(self):
         """the console program and its library in their folder (named by the program's SHA-256), its record first; nothing when they are
         already there exactly"""
         c = self.c; prog = HP.program()
-        if prog["pins"] != HP.PROGRAM_PINS: raise InstallStopped("hakchi", "this installation's console program for Hakchi games is not the pinned one (install Classic Cart Studio again)")
+        if prog["pins"] != HP.PROGRAM_PINS: raise InstallStopped("hakchi", T("studio.install.installation_s_console_program_hakchi_games"))
         d = prog["dir"]; k16 = d.rsplit("-", 1)[1]; want = {f"{d}/{n}": _sha(b) for n, b in prog["files"].items()}
         if all(c.sha256(p) == s for p, s in want.items()) and k16 in read_records(c)["collections"]: return
         rb = _record_bytes({"schema": COLLECTIONS_RECORD, "dir": d, "files": want}); rp = f"{INST_DIR}/collections-{k16}.json"
@@ -2011,7 +2004,7 @@ class Installer:
         for n, b in prog["files"].items():
             p = f"{d}/{n}"
             if c.sha256(p) == _sha(b): continue
-            if c.stat(p)["type"] != "none": raise InstallStopped("hakchi", f"{p} is there but is not this program's file; it is kept")
+            if c.stat(p)["type"] != "none": raise InstallStopped("hakchi", T("studio.install.there_but_not_program_s_file", path=p))
             self.log(op="put", state="intent", path=p, sha256=_sha(b)); c.put(p, b, "0o644")
         self._sync(why="the console program")
 
@@ -2064,7 +2057,7 @@ class Installer:
                 tidy.append({"program": k16, "removed": not left, "kept": left})
             except (ConnectionError, OSError) as e:
                 tidy.append({"program": k16, "removed": False, "why": str(e)})
-                raise CleanupStopped(f"removing the earlier console program {k16}", str(e), [path]) from e
+                raise CleanupStopped(T("studio.install.removing_earlier_console_program", k16=k16), str(e), [path]) from e
 
     # ---- undo (stand-ins automatically; a real console only through resume(), its own approved operation)
     def _put_intents(self) -> set:
@@ -2095,18 +2088,18 @@ class Installer:
         c = self.c; base = self.target; problems = []
         st = c.stat(base)["type"]
         if st == "none": return []
-        if st != "dir": return [f"{base} is a {st}, not this attempt's folder; it is kept"]
+        if st != "dir": return [T("studio.install.not_attempt_s_folder_kept", base=base, kind=st)]
         planned = {f["path"]: f for f in self.plan["files"]}; begun = self._put_intents(); written = self._put_written()
         for rel, f in sorted(planned.items()):
             p = f"{base}/{rel}"; s = c.stat(p)
             if s["type"] == "none": continue
-            if s["type"] != "file": problems.append(f"{p} is a {s['type']}, not a file this attempt wrote; it is kept"); continue
+            if s["type"] != "file": problems.append(T("studio.install.not_file_attempt_wrote_kept", path=p, type=s['type'])); continue
             h = c.sha256(p)
             if h == f["sha256"] or (h is not None and h == written.get(p)) or (p in begun and h is not None and h == self._partial_sha(rel, f, s.get("size"))):
-                if not c.remove(p, h): problems.append(f"{p} changed while it was being removed; it is kept")
-            else: problems.append(f"{p} holds bytes this attempt did not write (neither the plan's file nor a transfer cut short); it is kept")
+                if not c.remove(p, h): problems.append(T("studio.install.changed_while_being_removed_kept", path=p))
+            else: problems.append(T("studio.install.holds_bytes_attempt_did_not_write", path=p))
         r = remove_copy(c, self.copy, {"files": {k: v["sha256"] for k, v in planned.items()}}, where=self.where)
-        if not r["removed"] and not problems: problems.append(f"{base} keeps {len(r['kept'])} item(s) this attempt did not write; they are kept")
+        if not r["removed"] and not problems: problems.append(T("studio.install.keeps_item_s_attempt_did_not", base=base, kept_count=len(r['kept'])))
         return problems
 
     def _rollback(self, undo: list[dict], prior: dict | None) -> dict:
@@ -2122,36 +2115,36 @@ class Installer:
                     if u["value"]:
                         if now == _sha(pointer_bytes(u["value"])): pass   # never switched, or already back
                         elif now == mine_ptr: c.set_pointer(POINTER, u["value"], expect=mine_ptr)
-                        else: problems.append(f"{POINTER} names neither the earlier copy nor this attempt's; it is kept as it is")
+                        else: problems.append(T("studio.install.names_neither_earlier_copy_nor_attempt", pointer=POINTER))
                     elif st != "none":
-                        if now != mine_ptr or not c.remove(POINTER, mine_ptr): problems.append(f"{POINTER} is not this attempt's pointer; it is kept as it is")
+                        if now != mine_ptr or not c.remove(POINTER, mine_ptr): problems.append(T("studio.install.not_attempt_s_pointer_kept", pointer=POINTER))
                 elif op == "module":   # an add-on this attempt installed: removed by hakchi's pack_uninstall (its own removal), only while exactly this attempt's
                     a = u.get("addon") or next((k for k, n in ADDONS.items() if n == u.get("name")), None)
                     ap = addon_package(a); now = c.method_files(ap["name"])
                     if u["prior"] == "absent":
                         if now is not None and now.get("package") == ap["package_id"] and all((now.get("files") or {}).get(p) == s for p, s in ap["files"].items()):
                             c.pack_uninstall(ap["name"])
-                            if a == "nucleus": kept.append(f"CCS Nucleus's own settings ({ROOT_DIR}/nucleus) stay, as its own removal keeps them; without CCS Nucleus they change nothing at power-on")
-                        elif now is not None: problems.append(f"{ap['name']}'s package is not exactly the one this attempt installed (or its files were changed since); it is left as it is")
+                            if a == "nucleus": kept.append(T("studio.install.ccs_nucleus_s_own_settings_nucleus", root_dir=ROOT_DIR))
+                        elif now is not None: problems.append(T("studio.install.s_package_not_exactly_one_attempt", name=ap['name']))
                     elif now is None or now.get("package") != u.get("prior_package"):
-                        problems.append(f"{ap['name']}'s earlier version was updated by this attempt; it is not put back (the newer one stays)")
+                        problems.append(T("studio.install.s_earlier_version_updated_attempt_not", name=ap['name']))
                 elif op == "nucleus-start":   # CCS Nucleus's start back as it was before this attempt set it, by its own command, only while it is still this attempt's
                     now = nucleus_start_state(c)
                     if u["prior"] is None:
-                        if u.get("nucleus_before", "absent") != "absent": problems.append("CCS Nucleus had no start setting before this attempt set one; that one is left as it is")
+                        if u.get("nucleus_before", "absent") != "absent": problems.append(T("studio.install.ccs_nucleus_had_no_start_setting"))
                         # (CCS Nucleus arrived with this attempt: its own removal, next, takes it out of the console's start)
                     elif now.get("line") == u["prior"]: pass
                     elif now.get("line") == u["want"] and c.method_files(ADDONS["nucleus"]) is not None:
                         parts = u["prior"].split(" ")
-                        if parts[0] not in STARTS: problems.append("CCS Nucleus's start could not be put back: it began with one of your own system images, which only the CCS Console Workbench sets; it is left as this attempt set it")
+                        if parts[0] not in STARTS: problems.append(T("studio.install.ccs_nucleus_s_start_could_not"))
                         else:
                             r = str(c.nucleus_start(*parts) or "")
-                            if not r.startswith("result start ok ") or nucleus_start_state(c).get("line") != u["prior"]: problems.append("CCS Nucleus's start could not be put back; it is left as it is")
-                    else: problems.append("CCS Nucleus's start is neither as it was nor as this attempt set it; it is left as it is")
+                            if not r.startswith("result start ok ") or nucleus_start_state(c).get("line") != u["prior"]: problems.append(T("studio.install.ccs_nucleus_s_start_could_not_2"))
+                    else: problems.append(T("studio.install.ccs_nucleus_s_start_neither_nor"))
                 elif op == "remove":
                     st = c.stat(u["path"])["type"]
-                    if st == "file" and not c.remove(u["path"], u["sha256"]): problems.append(f"{u['path']} changed after it was written; it is kept")
-                    elif st not in ("file", "none"): problems.append(f"{u['path']} is now a {st}, not the file written; it is kept")
+                    if st == "file" and not c.remove(u["path"], u["sha256"]): problems.append(T("studio.install.changed_after_written_kept", path=u['path']))
+                    elif st not in ("file", "none"): problems.append(T("studio.install.now_not_file_written_kept", path=u['path'], kind=st))
                 elif op == "rmdir-if-empty":
                     if c.stat(u["path"])["type"] == "dir" and not c.listdir(u["path"]): c.rmdir(u["path"])
                 elif op == "remove-copy":
@@ -2159,16 +2152,16 @@ class Installer:
                 if problems: break
                 done.append(u.get("path") or (self.target if op == "remove-copy" else op))
             except (ConnectionError, OSError, PermissionError, ValueError) as e:
-                problems.append(f"undoing {u.get('op')} failed: {e}"); break
+                problems.append(T("studio.install.undoing_failed", op=u.get('op'), error=e)); break
         if not problems:
             try: self._sync(drop=True, why="the undo, before it is verified")
-            except (ConnectionError, OSError, InstallStopped) as e: problems.append(f"the undo could not be made persistent: {e}")
+            except (ConnectionError, OSError, InstallStopped) as e: problems.append(T("studio.install.undo_could_not_made_persistent", error=e))
         v = self._verify_prior(prior) if not problems else {"ok": False, "checks": {}}
         ok = not problems and v["ok"]
         out = {"ok": ok, "undone": done, "verified": v["checks"]}
         if kept: out["kept"] = kept
         if problems: out["problems"] = problems
-        if not ok: out["next"] = "The rollback is not complete: no further writes. The journal and the console's attempt record stay and say what is where; collect diagnostics."
+        if not ok: out["next"] = T("studio.install.rollback_not_complete_no_further_writes")
         return out
 
     def _verify_prior(self, prior: dict | None) -> dict:
@@ -2191,17 +2184,17 @@ class Installer:
         recovery is its own confirmed operation (G3), in a session opened for the install tier"""
         if getattr(self.c, "simulated", False) is not True: gate.require("install", "recover an attempt on a real console")
         try: es = self.entries(self.journal)
-        except JournalCorrupt as e: return {"ok": False, "result": "unknown", "why": f"{e}; nothing was changed. Collect diagnostics"}
-        if not es: return {"ok": True, "result": "nothing to resume", "why": "no journal"}
+        except JournalCorrupt as e: return {"ok": False, "result": "unknown", "why": T("studio.install.nothing_changed_collect_diagnostics", error=e)}
+        if not es: return {"ok": True, "result": "nothing to resume", "why": T("studio.install.no_journal")}
         begin = es[0]; attempt = begin.get("attempt"); ends = [e for e in es if e.get("op") == "end"]
-        if begin.get("op") != "begin" or not re.match(r"^[0-9a-f]{8}$", str(attempt)): return {"ok": False, "result": "unknown", "why": "the journal does not begin with its attempt; nothing was changed"}
-        if begin.get("plan") != self.plan["hash"]: return {"ok": False, "result": "refused", "why": "this journal belongs to another plan"}
-        if ends and ends[-1].get("result") not in ("stopped-needs-recovery", "installed-record-open", "cleanup-stopped", "rollback-incomplete"): return {"ok": True, "result": "nothing to resume", "why": f"that attempt ended ({ends[-1].get('result')})"}
+        if begin.get("op") != "begin" or not re.match(r"^[0-9a-f]{8}$", str(attempt)): return {"ok": False, "result": "unknown", "why": T("studio.install.journal_does_not_begin_attempt_nothing")}
+        if begin.get("plan") != self.plan["hash"]: return {"ok": False, "result": "refused", "why": T("studio.install.journal_belongs_another_plan")}
+        if ends and ends[-1].get("result") not in ("stopped-needs-recovery", "installed-record-open", "cleanup-stopped", "rollback-incomplete"): return {"ok": True, "result": "nothing to resume", "why": T("studio.install.attempt_ended", result=ends[-1].get('result'))}
         try: dev = check_device(self.c.identity(fresh=True))
         except Refused as e: return {"ok": False, "result": "refused", "why": e.why}
         pf = next((e for e in es if e.get("op") == "preflight"), None); jh = ((pf or {}).get("identity") or {}).get("hwid")
-        if self.device and dev["hwid"] != self.device: return {"ok": False, "result": "refused", "why": "this is not the console that was checked and confirmed; nothing was changed"}
-        if jh and dev["hwid"] != jh: return {"ok": False, "result": "refused", "why": "the console answering now is not the one this attempt changed; nothing was changed"}
+        if self.device and dev["hwid"] != self.device: return {"ok": False, "result": "refused", "why": T("studio.install.not_console_checked_confirmed_nothing_changed")}
+        if jh and dev["hwid"] != jh: return {"ok": False, "result": "refused", "why": T("studio.install.console_answering_now_not_one_attempt")}
         self.device = dev["hwid"]
         self.attempt = attempt; self._name(attempt)
         if COPY_RE.match(str(begin.get("copy") or "")): self.copy = begin["copy"]; self.target = f"{self.where}/{self.copy}"; self.copy_record = f"{INST_DIR}/{'games' if self.games else 'v'}-{self.copy}.json"
@@ -2211,11 +2204,11 @@ class Installer:
         except ValueError: pass
         if rec is None:
             if any(e.get("op") == "record-attempt" and e.get("state") == "intent" for e in es) and self.c.stat(path)["type"] != "none":
-                return {"ok": False, "result": "unknown", "why": f"{path} cannot be read; nothing was changed"}
+                return {"ok": False, "result": "unknown", "why": T("studio.install.cannot_read_nothing_changed", path=path)}
             if any(e.get("op") == "installed" for e in es):
-                self.log(op="end", result="installed", how="its record was already closed"); return {"ok": True, "result": "installed", "why": "the attempt had finished; only its last journal line was missing"}
+                self.log(op="end", result="installed", how="its record was already closed"); return {"ok": True, "result": "installed", "why": T("studio.install.attempt_had_finished_only_last_journal")}
             undo = [e["undo"] for e in es if e.get("state") == "intent" and e.get("undo")]
-            if not undo: self.log(op="end", result="nothing-changed"); return {"ok": True, "result": "nothing to resume", "why": "the attempt stopped before changing the console"}
+            if not undo: self.log(op="end", result="nothing-changed"); return {"ok": True, "result": "nothing to resume", "why": T("studio.install.attempt_stopped_before_changing_console")}
             # the console has no record of it: if it kept none of the attempt's changes (it lost power before they were persistent), or only
             # empty folders this attempt meant to make, those folders are the whole of it; anything else is unknown
             intended = [e["path"] for e in es if e.get("state") == "intent" and isinstance(e.get("path"), str) and e.get("op") in ("mkdir", "record-attempt", "record-copy", "put", "data-identity", "record-module")]
@@ -2225,14 +2218,14 @@ class Installer:
                 for q in sorted(left, key=lambda q: -q.count("/")):
                     if not self.c.listdir(q): self.log(op="rmdir", state="intent", path=q); self.c.rmdir(q)
                 left = [q for q in left if self.c.stat(q)["type"] != "none"]
-            if not left: self.log(op="end", result="nothing-changed", how="the console kept none of this attempt's changes"); return {"ok": True, "result": "nothing to resume", "why": "the console kept none of this attempt's changes"}
-            return {"ok": False, "result": "unknown", "why": "the journal shows changes but the console has no record of this attempt; nothing was changed. Collect diagnostics"}
+            if not left: self.log(op="end", result="nothing-changed", how="the console kept none of this attempt's changes"); return {"ok": True, "result": "nothing to resume", "why": T("studio.install.console_kept_none_attempt_s_changes")}
+            return {"ok": False, "result": "unknown", "why": T("studio.install.journal_shows_changes_but_console_has")}
         if not jh or rec.get("attempt") != attempt or rec.get("plan") != self.plan["hash"] or (rec.get("device") or {}).get("hwid") != dev["hwid"]:
-            return {"ok": False, "result": "refused", "why": "the console's attempt record is for another attempt, plan or console; nothing was changed"}
+            return {"ok": False, "result": "refused", "why": T("studio.install.console_s_attempt_record_another_attempt")}
         if any(e.get("op") == "installed" for e in es):   # the switch was verified: finish instead of undoing
             try: self.log(op="finish", state="intent", path=path); self.c.remove(path, _sha(b)); self._sync(why="the closed attempt")
             except (ConnectionError, OSError, InstallStopped) as e: return {"ok": False, "result": "unknown", "why": str(e)}
-            self.log(op="end", result="installed", how="finished after an interruption"); return {"ok": True, "result": "installed", "why": "the installation had been verified; its record was closed"}
+            self.log(op="end", result="installed", how="finished after an interruption"); return {"ok": True, "result": "installed", "why": T("studio.install.installation_had_been_verified_record_closed")}
         pr = rec.get("prior") or {}; prior = {"pointer": pr.get("pointer"), "addons": pr.get("addons") or {}, "start": pr.get("start")}
         undo = [e["undo"] for e in es if e.get("state") == "intent" and e.get("undo")]
         rb = self._rollback(undo, prior); self.log(op="end", result="rolled-back" if rb["ok"] else "rollback-incomplete", rolled_back=rb, how="after an interruption")
@@ -2246,7 +2239,7 @@ def inspect_console(c, device: str | None = None) -> dict:
     if getattr(c, "simulated", False) is not True: gate.require("inspect", "read a real console")
     try: dev = check_device(c.identity(fresh=True), "inspect")
     except Refused as e: return {"ok": False, "why": e.why, "identity": {k: v for k, v in c.identity().items() if k != "hwid"}}
-    if device and dev["hwid"] != device: return {"ok": False, "why": "this is not the console that was checked before; check it again"}
+    if device and dev["hwid"] != device: return {"ok": False, "why": T("studio.install.not_console_checked_before_check_again")}
     recs = read_records(c); pst = c.stat(POINTER); pb = c.read(POINTER, 64) if pst["type"] == "file" else None
     pv = pb.decode("ascii", "replace").strip() if pb is not None else None
     in_use = pv if pb is not None and COPY_RE.match(pv or "") and pv in recs["versions"] and pb == pointer_bytes(pv) else None
@@ -2276,18 +2269,18 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     if getattr(c, "simulated", False) is not True: gate.require("inspect", "read a real console")
     try: dev = check_device(c.identity(fresh=True), "verify")
     except Refused as e: return {"ok": False, "verified": False, "why": e.why}
-    if device and dev["hwid"] != device: return {"ok": False, "verified": False, "why": "this is not the console that was checked before; check it again"}
+    if device and dev["hwid"] != device: return {"ok": False, "verified": False, "why": T("studio.install.not_console_checked_before_check_again")}
     recs = read_records(c); games = plan.get("delivery") == "games"
     s = getattr(c, "sync", None)
     if games:
         if s: s(drop_caches=True)
         pv = f"{plan['version']}.{'0' * 8}" if not plan["files"] else games_copy_of(c, recs, plan)
-        if not pv: return {"ok": True, "verified": False, "why": "the console does not have this plan's game files", "in_use": None}
+        if not pv: return {"ok": True, "verified": False, "why": T("studio.install.console_does_not_have_plan_s"), "in_use": None}
         base = f"{GAMES_DIR}/{pv}"; ref = f"games/{pv}"
     else:
         pb = c.read(POINTER, 64); pv = (pb or b"").decode("ascii", "replace").strip()
         rec = recs["versions"].get(pv) if pb is not None and pb == pointer_bytes(pv) else None
-        if not rec or rec.get("manifest_sha256") != plan["manifest_sha256"]: return {"ok": True, "verified": False, "why": "the console does not start this plan's copy", "in_use": pv if rec else None}
+        if not rec or rec.get("manifest_sha256") != plan["manifest_sha256"]: return {"ok": True, "verified": False, "why": T("studio.install.console_does_not_start_plan_s"), "in_use": pv if rec else None}
         if s: s(drop_caches=True)
         base = f"{PKG_DIR}/{pv}"; ref = pv
     files = {f["path"]: f["sha256"] for f in plan["files"]}
@@ -2312,85 +2305,85 @@ def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict
     if getattr(c, "simulated", False) is not True: gate.require("inspect", "read a real console")
     try: dev = check_device(c.identity(fresh=True), "uninstall")
     except Refused as e: return {"ok": False, "why": e.why}
-    if device and dev["hwid"] != device: return {"ok": False, "why": "this is not the console that was checked and confirmed; nothing would be changed"}
+    if device and dev["hwid"] != device: return {"ok": False, "why": T("studio.install.not_console_checked_confirmed_nothing_would")}
     for d in (ROOT_DIR, PKG_DIR, INST_DIR, DATA_DIR, GAMES_DIR):
         t = c.stat(d)["type"]
-        if t not in ("none", "dir"): return {"ok": False, "why": f"{d} is {'a link' if t == 'link' else 'not a folder'}; nothing would be changed"}
+        if t not in ("none", "dir"): return {"ok": False, "why": T("studio.install.place_link_or_not_folder_review", kind="link" if t == "link" else "other", path=d)}
     recs = read_records(c)
-    if recs["problems"]: return {"ok": False, "why": "this program's records on the console cannot all be read: " + "; ".join(recs["problems"][:3])}
-    if recs["attempts"]: return {"ok": False, "why": f"an attempt ({sorted(recs['attempts'])[0]}) did not finish; recover it first"}
+    if recs["problems"]: return {"ok": False, "why": T("studio.install.program_s_records_console_cannot_all_2", problems="; ".join(recs["problems"][:3]))}
+    if recs["attempts"]: return {"ok": False, "why": T("studio.install.attempt_did_not_finish_recover_first", attempts=sorted(recs['attempts'])[0])}
     actions, remove, keep = [], [], []
     # first this collection's Hakchi games (they name the copies removed below): by this program's console program, only the entries it
     # added and are unchanged; then the program itself, file by file, and its record
     hs = hakchi_state(c, recs)
     if hs["journal"] or hs["index_sha256"]:
-        if hs["program"]: actions.append({"op": "collections-remove"}); remove.append("this collection's Hakchi games in Original Menu (only the entries Classic Cart Studio added, while unchanged; every other game and entry stays)")
-        else: keep.append("this collection's Hakchi games in Original Menu: the console program that removes them is not on the console (install the collection again, then remove it)")
+        if hs["program"]: actions.append({"op": "collections-remove"}); remove.append(T("studio.install.collection_s_hakchi_games_original_menu"))
+        else: keep.append(T("studio.install.collection_s_hakchi_games_original_menu_2"))
     for k16, r in sorted(recs["collections"].items()):
         rb = c.read(r["_record"], 65536); fl = r.get("files") or {}
         actions += [{"op": "remove", "path": p, "sha256": s} for p, s in sorted(fl.items()) if c.sha256(p) == s]
         keep += [f"{p} (changed)" for p, s in sorted(fl.items()) if c.stat(p)["type"] != "none" and c.sha256(p) != s]
         actions.append({"op": "rmdir-if-empty", "path": r["dir"]})
         if rb is not None: actions.append({"op": "remove-record", "path": r["_record"], "sha256": _sha(rb), "when_gone": r["dir"]})
-        remove.append(f"{r['dir']}: the console program for Hakchi games")
+        remove.append(T("studio.install.console_program_hakchi_games", dir=r['dir']))
     listed = {x["addon"]: x for x in installed_addons(c)}; legacy = legacy_state(c, recs); mine = studio_installed(recs); going = []
-    what = {"nucleus-chooser": "the startup chooser and its menu entry leave the console", "nucleus": "CCS Nucleus no longer decides what opens at power-on",
-            "mod": "the CCS HOME tile leaves Original Menu"}
+    what = {"nucleus-chooser": T("studio.install.startup_chooser_menu_entry_leave_console"), "nucleus": T("studio.install.ccs_nucleus_no_longer_decides_what"),
+            "mod": T("studio.install.ccs_home_tile_leaves_original_menu")}
     for a in ("nucleus-chooser", "nucleus", "mod"):   # the reverse of the install order: CCS Nucleus's startup chooser before CCS Nucleus
         x = listed.get(a)
         if not x: continue
-        if x["state"] == "not this program's": keep.append(f"{x['name']} (a package this installation does not recognize)"); continue
-        if (x["name"], x["package"]) not in mine: keep.append(f"{ADDON_LABELS[a]} ({x['name']}): Classic Cart Studio did not add it (another tool did, such as the CCS Console Workbench); it stays as it is"); continue
-        if a == "nucleus" and "nucleus-chooser" in listed and "nucleus-chooser" not in going: keep.append(f"CCS Nucleus ({x['name']}): its startup chooser, which stays, needs it; it stays as it is"); continue
+        if x["state"] == "not this program's": keep.append(T("studio.install.package_installation_does_not_recognize", name=x['name'])); continue
+        if (x["name"], x["package"]) not in mine: keep.append(T("studio.install.classic_cart_studio_did_not_add", addon_labels=ADDON_LABELS[a], name=x['name'])); continue
+        if a == "nucleus" and "nucleus-chooser" in listed and "nucleus-chooser" not in going: keep.append(T("studio.install.ccs_nucleus_startup_chooser_which_stays", name=x['name'])); continue
         actions.append({"op": "addon-uninstall", "name": x["name"], "addon": a, "package": x["package"]}); going.append(a)
-        remove.append(f"{ADDON_LABELS[a]} ({x['name']}, through hakchi's pack_uninstall: its own removal takes only its unchanged files; its settings stay): {what[a]}")
+        remove.append(T("studio.install.through_hakchi_s_pack_uninstall_own", addon_labels=ADDON_LABELS[a], name=x['name'], what=what[a]))
     if "mod" in going and "nucleus" in listed and "nucleus" not in going:
         try: home_offered = nucleus_start_state(c).get("home") == "on"
         except (ConnectionError, OSError): home_offered = False
-        if home_offered: keep.append("CCS Nucleus's settings stay as they are: while CCS HOME is not installed, its CCS HOME choice cannot start and Original Menu opens instead")
+        if home_offered: keep.append(T("studio.install.ccs_nucleus_s_settings_stay_they"))
     if legacy == "mine":
-        actions.append({"op": "legacy-uninstall"}); remove.append(f"this program's earlier start-up module {LEGACY_NAME} (hakchi's own list for it)")
-    elif legacy == "foreign": keep.append(f"{LEGACY_NAME} (a module this program did not make)")
+        actions.append({"op": "legacy-uninstall"}); remove.append(T("studio.install.program_s_earlier_start_up_module", legacy_name=LEGACY_NAME))
+    elif legacy == "foreign": keep.append(T("studio.install.module_program_did_not_make", legacy_name=LEGACY_NAME))
     pst = c.stat(POINTER); pb = c.read(POINTER, 64) if pst["type"] == "file" else None; pv = pb.decode("ascii", "replace").strip() if pb is not None else None
     owned_ptr = pb is not None and bool(COPY_RE.match(pv or "")) and pv in recs["versions"] and pb == pointer_bytes(pv)
     if owned_ptr: actions.append({"op": "remove", "path": POINTER, "sha256": _sha(pb)}); remove.append(POINTER)
-    elif pst["type"] != "none": keep.append(f"{POINTER} (not this program's pointer)")
+    elif pst["type"] != "none": keep.append(T("studio.install.not_program_s_pointer", pointer=POINTER))
     for v, r in sorted(recs["versions"].items()):
         base = f"{PKG_DIR}/{v}"; s = copy_state(c, v, r); files = r.get("files") or {}
         if (hs["journal"] or hs["index_sha256"]) and not hs["program"]:   # Hakchi games that stay may launch this copy's game files: kept with them
-            keep.append(f"{base}: CCS HOME's copy, whose game files the Hakchi games in Original Menu open, which stay with them"); continue
+            keep.append(T("studio.install.ccs_home_s_copy_whose_game", base=base)); continue
         actions += [{"op": "remove", "path": f"{base}/{rel}", "sha256": files[rel]} for rel in sorted(s["ours"])]
         dirs = sorted({"/".join(rel.split("/")[:i]) for rel in files for i in range(1, rel.count("/") + 1)}, key=lambda d: (-d.count("/"), d))
         actions += [{"op": "rmdir-if-empty", "path": f"{base}/{d}" if d else base} for d in dirs + [""]]
         rb = c.read(r["_record"], 1_000_000)
-        others = [f"{base}/{x} (changed)" for x in s["changed"]] + [f"{base}/{x} (not this program's)" for x in s["unknown"]]
-        if others: keep += others + [f"{r['_record']} (the record of {base}, which keeps those items)"]
+        others = [T("studio.install.changed", base=base, item=x) for x in s["changed"]] + [T("studio.install.not_program_s_5", base=base, item=x) for x in s["unknown"]]
+        if others: keep += others + [T("studio.install.record_which_keeps_those_items", record=r['_record'], base=base)]
         elif rb is not None: actions.append({"op": "remove-record", "path": r["_record"], "sha256": _sha(rb), "when_gone": base})
-        remove.append(f"{base}: {len(s['ours'])} file(s) of this program")
+        remove.append(T("studio.install.file_s_program", base=base, ours_count=len(s['ours'])))
     for v, r in sorted(recs["games"].items()):   # the games copies (games_only.py), after the Hakchi games that launch their files
         base = f"{GAMES_DIR}/{v}"; s = copy_state(c, v, r, GAMES_DIR); files = r.get("files") or {}
         if (hs["journal"] or hs["index_sha256"]) and not hs["program"]:   # Hakchi games that stay may launch these files: kept with them
-            keep.append(f"{base}: the game files the Hakchi games in Original Menu open, which stay with them"); continue
+            keep.append(T("studio.install.game_files_hakchi_games_original_menu", base=base)); continue
         actions += [{"op": "remove", "path": f"{base}/{rel}", "sha256": files[rel]} for rel in sorted(s["ours"])]
         dirs = sorted({"/".join(rel.split("/")[:i]) for rel in files for i in range(1, rel.count("/") + 1)}, key=lambda d: (-d.count("/"), d))
         actions += [{"op": "rmdir-if-empty", "path": f"{base}/{d}" if d else base} for d in dirs + [""]]
         rb = c.read(r["_record"], 1_000_000)
-        others = [f"{base}/{x} (changed)" for x in s["changed"]] + [f"{base}/{x} (not this program's)" for x in s["unknown"]]
-        if others: keep += others + [f"{r['_record']} (the record of {base}, which keeps those items)"]
+        others = [T("studio.install.changed", base=base, item=x) for x in s["changed"]] + [T("studio.install.not_program_s_5", base=base, item=x) for x in s["unknown"]]
+        if others: keep += others + [T("studio.install.record_which_keeps_those_items", record=r['_record'], base=base)]
         elif rb is not None: actions.append({"op": "remove-record", "path": r["_record"], "sha256": _sha(rb), "when_gone": base})
-        remove.append(f"{base}: {len(s['ours'])} file(s) this program copied for the Hakchi games (game files and their notices)")
+        remove.append(T("studio.install.file_s_program_copied_hakchi_games", base=base, ours_count=str(len(s['ours']))))
     for k16, r in sorted(recs["modules"].items()):   # a module record goes once nothing it names is installed (the add-ons removed here, the earlier module retired)
         rb = c.read(r["_record"], 65536)
         if rb is None: continue
         if record_gone(c, r) or (r.get("name"), r.get("package_id")) in {(ADDONS[a], listed[a]["package"]) for a in going} or (legacy == "mine" and (r.get("schema") == "ccs-owned-module/1" or r.get("name") == LEGACY_NAME)):
             actions.append({"op": "remove-record", "path": r["_record"], "sha256": _sha(rb), "when_gone_module": r.get("name") or LEGACY_NAME, "package_id": r.get("package_id")})
-        else: keep.append(f"{r['_record']} (the record of {r.get('name')}, which stays)")
-    keep += [f"{PKG_DIR}/{x} (not this program's)" for x in c.listdir(PKG_DIR) if x != "current" and x not in recs["versions"]]
-    keep += [f"{GAMES_DIR}/{x} (not this program's)" for x in c.listdir(GAMES_DIR) if x not in recs["games"]]
-    keep += [f"{ROOT_DIR}/{x} (not this program's)" for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
-    keep += [f"{ROOT_DIR}/{x} (the add-ons' own records and settings: kept)" if x != "owned" else f"{OWNED_DIR} (the records of what stays: kept; the folder goes once it is empty)"
+        else: keep.append(T("studio.install.record_which_stays", record=r['_record'], name=r.get('name')))
+    keep += [T("studio.install.not_program_s", pkg_dir=PKG_DIR, item=x) for x in c.listdir(PKG_DIR) if x != "current" and x not in recs["versions"]]
+    keep += [T("studio.install.not_program_s_2", games_dir=GAMES_DIR, item=x) for x in c.listdir(GAMES_DIR) if x not in recs["games"]]
+    keep += [T("studio.install.not_program_s_3", root_dir=ROOT_DIR, item=x) for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
+    keep += [T("studio.install.add_ons_own_records_settings_kept", root_dir=ROOT_DIR, item=x) if x != "owned" else T("studio.install.records_what_stays_kept_folder_goes", owned_dir=OWNED_DIR)
              for x in c.listdir(ROOT_DIR) if x in ADDON_RECORDS]
-    if keep_data: keep.append(f"{DATA_DIR} (the console's saves, slots and settings: kept)")
+    if keep_data: keep.append(T("studio.install.console_s_saves_slots_settings_kept", data_dir=DATA_DIR))
     elif c.stat(DATA_DIR)["type"] == "dir":
         dfiles, ddirs = [], []
         def walk(p):
@@ -2398,11 +2391,11 @@ def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict
                 q = f"{p}/{n}"; t = c.stat(q)["type"]
                 if t == "dir": ddirs.append(q); walk(q)
                 elif t == "file": dfiles.append(q)
-                else: keep.append(f"{q} ({t}, not followed)")
+                else: keep.append(T("studio.install.not_followed_2", path=q, kind=t))
         walk(DATA_DIR)
         actions += [{"op": "remove", "path": q, "sha256": c.sha256(q)} for q in sorted(dfiles)]
         actions += [{"op": "rmdir-if-empty", "path": q} for q in sorted(ddirs, key=lambda d: (-d.count("/"), d)) + [DATA_DIR]]
-        remove.append(f"{DATA_DIR}: {len(dfiles)} file(s) (the console's saves, slots and settings, as asked)")
+        remove.append(T("studio.install.file_s_console_s_saves_slots", data_dir=DATA_DIR, dfiles_count=str(len(dfiles))))
     # this program's folders when empty, and the console programs' journal folder once their own removal has left it empty: nothing of Classic
     # Cart Studio's own stays behind (a folder that holds anything, or is a link, stays)
     actions += [{"op": "rmdir-if-empty", "path": d} for d in (PKG_DIR, GAMES_DIR, INST_DIR, HP.STAGE_ROOT, HP.INTEGRATION, OWNED_DIR, ROOT_DIR)]
@@ -2419,13 +2412,13 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
     if getattr(console, "simulated", False) is not True: gate.require("install", "uninstall from a real console")
     c = console; plan = uninstall_plan(c, keep_data, device)
     if not plan["ok"]: return {"ok": False, "result": "refused", "why": plan["why"], "changed": False}
-    if expect is not None and plan["hash"] != expect: return {"ok": False, "result": "refused", "why": "the console is not as it was when the removal was reviewed (or another console answers); review it again. Nothing was changed", "changed": False}
+    if expect is not None and plan["hash"] != expect: return {"ok": False, "result": "refused", "why": T("studio.install.console_not_when_removal_reviewed_another"), "changed": False}
     def log(**k):
         if journal:
             with open(journal, "a", encoding="utf-8") as f: f.write(json.dumps({"t": round(time.time(), 3), "uninstall": plan["hash"], **k}) + "\n"); f.flush(); os.fsync(f.fileno())
     def sync(drop=False):
         s = getattr(c, "sync", None)
-        if s is None: raise InstallStopped("sync", "this console session cannot make its writes persistent")
+        if s is None: raise InstallStopped("sync", T("studio.install.console_session_cannot_make_writes_persistent_2"))
         log(op="sync", drop_caches=drop); s(drop_caches=drop)
     log(op="begin", device=plan["device"], keep_data=keep_data, actions=len(plan["actions"]))
     removed, kept, problems = [], [], []
@@ -2434,40 +2427,40 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
         try:
             if op == "collections-remove":
                 log(op=op, state="intent"); r = HP.parse_output(c.collections("remove")); sync()
-                if not r["ok"]: problems.append(f"the Hakchi games could not be removed: {r['result']}"); break
-                removed += [f"Hakchi game entry {l.split(' ', 1)[1]}" for l in r["lines"] if l.startswith("removed ")]
-                kept += [f"{l.split(' ', 1)[1]} (a Hakchi game entry changed since Classic Cart Studio added it)" for l in r["lines"] if l.startswith("kept")]
+                if not r["ok"]: problems.append(T("studio.install.hakchi_games_could_not_removed", result=r['result'])); break
+                removed += [T("studio.install.hakchi_game_entry", entry=l.split(' ', 1)[1]) for l in r["lines"] if l.startswith("removed ")]
+                kept += [T("studio.install.hakchi_game_entry_changed_since_classic", entry=l.split(' ', 1)[1]) for l in r["lines"] if l.startswith("kept")]
             elif op == "addon-uninstall":
-                if (c.method_files(a["name"]) or {}).get("package") != a["package"]: problems.append(f"{a['name']} changed since the review; it is kept and nothing more is changed"); break
-                log(op=op, name=a["name"], state="intent"); c.pack_uninstall(a["name"]); sync(); removed.append(f"module {a['name']}")
+                if (c.method_files(a["name"]) or {}).get("package") != a["package"]: problems.append(T("studio.install.changed_since_review_kept_nothing_more", name=a['name'])); break
+                log(op=op, name=a["name"], state="intent"); c.pack_uninstall(a["name"]); sync(); removed.append(T("studio.install.module", name=a['name']))
             elif op == "legacy-uninstall":
-                if legacy_state(c, read_records(c)) != "mine": problems.append(f"{LEGACY_NAME} changed since the review; it is kept and nothing more is changed"); break
-                log(op=op, state="intent"); c.pack_uninstall(LEGACY_NAME); sync(); removed.append(f"module {LEGACY_NAME}")
+                if legacy_state(c, read_records(c)) != "mine": problems.append(T("studio.install.changed_since_review_kept_nothing_more_2", legacy_name=LEGACY_NAME)); break
+                log(op=op, state="intent"); c.pack_uninstall(LEGACY_NAME); sync(); removed.append(T("studio.install.module_2", legacy_name=LEGACY_NAME))
             elif op == "remove":
                 if c.stat(path)["type"] == "none": continue
                 log(op=op, path=path, sha256=a["sha256"], state="intent")
                 if c.remove(path, a["sha256"]): removed.append(path)
-                else: kept.append(f"{path} (changed since the review, or no longer a plain file)")
+                else: kept.append(T("studio.install.changed_since_review_no_longer_plain", path=path))
             elif op == "rmdir-if-empty":
                 if c.stat(path)["type"] == "dir" and not c.listdir(path): log(op=op, path=path, state="intent"); c.rmdir(path)
             elif op == "remove-record":
-                if a.get("when_gone") and c.stat(a["when_gone"])["type"] != "none": kept.append(f"{path} (its copy keeps items, so its record stays)"); continue
-                if a.get("when_gone_module") and not record_gone(c, {"name": a["when_gone_module"], "package_id": a.get("package_id")}): kept.append(f"{path} (what it names is still there)"); continue
+                if a.get("when_gone") and c.stat(a["when_gone"])["type"] != "none": kept.append(T("studio.install.copy_keeps_items_so_record_stays", path=path)); continue
+                if a.get("when_gone_module") and not record_gone(c, {"name": a["when_gone_module"], "package_id": a.get("package_id")}): kept.append(T("studio.install.what_names_still_there", path=path)); continue
                 if c.stat(path)["type"] == "none": continue
                 log(op=op, path=path, sha256=a["sha256"], state="intent")
                 if c.remove(path, a["sha256"]): removed.append(path)
-                else: kept.append(f"{path} (changed since the review)")
+                else: kept.append(T("studio.install.changed_since_review", path=path))
         except (ConnectionError, OSError, PermissionError, InstallStopped) as e:
-            problems.append(f"{op} {path or ''} stopped: {e}"); break
+            problems.append(T("studio.install.stopped", op=op, path=path or '', error=e)); break
     if not problems:
         try: sync(drop=True)
-        except (ConnectionError, OSError, InstallStopped) as e: problems.append(f"the removal could not be made persistent: {e}")
+        except (ConnectionError, OSError, InstallStopped) as e: problems.append(T("studio.install.removal_could_not_made_persistent", error=e))
     try:
         mod_after = [n for n in ADDONS.values() if c.method_files(n) is not None and n in {a["name"] for a in plan["actions"] if a["op"] == "addon-uninstall"}] + ([LEGACY_NAME] if c.pack_files(LEGACY_NAME) and any(a["op"] == "legacy-uninstall" for a in plan["actions"]) else []); pa = c.stat(POINTER)["type"]
         ptr_ok = (pa == "none") if plan["pointer"]["owned"] else ((c.sha256(POINTER) if pa == "file" else None) == plan["pointer_sha256"])
         gone = [a["path"] for a in plan["actions"] if a["op"] == "remove" and c.stat(a["path"])["type"] != "none"]
         checks = {"module_removed": not mod_after, "pointer": ptr_ok, "planned_removals_left": len(gone)}
-    except (ConnectionError, OSError) as e: checks = {"unreadable": str(e)}; problems.append(f"the result could not be read back: {e}")
+    except (ConnectionError, OSError) as e: checks = {"unreadable": str(e)}; problems.append(T("studio.install.result_could_not_read_back", error=e))
     complete = not problems and not kept and checks.get("module_removed") is True and checks.get("pointer") is True and checks.get("planned_removals_left") == 0
     data = "kept" if keep_data else ("removed" if c.stat(DATA_DIR)["type"] == "none" else "partly kept")
     log(op="end", result="uninstalled" if complete else "incomplete", problems=problems[:10], kept=kept[:50])
@@ -2475,14 +2468,14 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
             "problems": problems, "data": data, "module": "removed" if plan["module"] else "absent", "verified": checks, "changed": bool(removed),
             "addons_removed": plan["addons_removed"], "addons_kept": plan["addons_kept"],
             "after_restart": (_after_text(plan["addons_kept"], bool(plan["copies"]) or ADDONS["mod"] in plan["addons_removed"] or plan["pointer"]["owned"]) if checks.get("module_removed") else
-                              "Not everything was removed: the console may still offer Classic Cart Studio's HOME. Review the removal again.")}
+                              T("studio.install.not_everything_removed_console_may_still"))}
 
 def _after_text(kept: list[str], home: bool = True) -> str:
     """what the console does after a complete removal, in plain words (home: there was CCS HOME to remove, not only Hakchi games)"""
-    if not home: t = ("CCS Nucleus stays as it is and still decides what opens at power-on. " if ADDONS["nucleus"] in kept else "") + "The console's own menu keeps its own games and saves; the games Classic Cart Studio added to it are gone."
-    elif ADDONS["nucleus"] in kept: t = "CCS Nucleus stays as it is and still decides what opens at power-on; Classic Cart Studio's HOME no longer starts, and the console's own menu keeps its games and saves."
-    else: t = "The console starts with its own menu, games and saves; CCS HOME's tile is gone and Classic Cart Studio's HOME no longer starts."
-    if ADDONS["mod"] in kept: t += " CCS Mod stays, but its CCS HOME tile has no HOME to open until one is installed again."
+    if not home: t = (T("studio.install.after_nucleus_stays") + " " if ADDONS["nucleus"] in kept else "") + T("studio.install.after_games_gone")
+    elif ADDONS["nucleus"] in kept: t = T("studio.install.after_nucleus_stays_home_gone")
+    else: t = T("studio.install.after_home_gone")
+    if ADDONS["mod"] in kept: t += " " + T("studio.install.after_mod_stays")
     return t
 
 EXPORT_CHUNK = 262144   # bytes per read (64 blocks of 4,096): one bounded message each, whatever the file's size
@@ -2494,25 +2487,25 @@ def export_data(c, out_dir: str, device: str | None = None, max_file: int = MAX_
     if getattr(c, "simulated", False) is not True: gate.require("inspect", "read the console's data")
     try: dev = check_device(c.identity(fresh=True), "export")
     except Refused as e: return {"ok": False, "status": "refused", "why": e.why, "files": 0}
-    if device and dev["hwid"] != device: return {"ok": False, "status": "refused", "why": "this is not the console that was checked before; check it again", "files": 0}
+    if device and dev["hwid"] != device: return {"ok": False, "status": "refused", "why": T("studio.install.not_console_checked_before_check_again"), "files": 0}
     os.makedirs(out_dir, exist_ok=False); files, skipped = {}, []; state = {"total": 0, "interrupted": None}
     def copy_one(r: str):
         p = f"{DATA_DIR}/{r}"; size = c.stat(p).get("size")
-        if not isinstance(size, int): skipped.append({"path": r, "why": "its size could not be read"}); return
-        if size > max_file: skipped.append({"path": r, "why": f"larger than {max_file / 1e6:.0f} MB, the largest file this export copies"}); return
-        if state["total"] + size > max_total: skipped.append({"path": r, "why": f"the export would exceed {max_total / 1e6:.0f} MB"}); return
+        if not isinstance(size, int): skipped.append({"path": r, "why": T("studio.install.size_could_not_read")}); return
+        if size > max_file: skipped.append({"path": r, "why": T("studio.install.larger_than_mb_largest_file_export", max_file=format(max_file / 1e6, '.0f'))}); return
+        if state["total"] + size > max_total: skipped.append({"path": r, "why": T("studio.install.export_would_exceed_mb", max_total=format(max_total / 1e6, '.0f'))}); return
         h0 = c.sha256(p); q = os.path.join(out_dir, "data", *r.split("/")); os.makedirs(os.path.dirname(q), exist_ok=True); part = q + ".part"; off = 0; why = None
         try:
             with open(part, "xb") as f:
                 while True:
                     ch = c.read_chunk(p, off, EXPORT_CHUNK)
-                    if ch is None: why = "it is no longer a regular file"; break
-                    if ch["file_size"] != size: why = "it changed while it was read"; break
+                    if ch is None: why = T("studio.install.no_longer_regular_file"); break
+                    if ch["file_size"] != size: why = T("studio.install.changed_while_read"); break
                     f.write(ch["data"]); off += len(ch["data"])
                     if len(ch["data"]) < EXPORT_CHUNK or off >= size: break
             if why is None:
                 hl = _sha(_read(part)); h1 = c.sha256(p)
-                if off != size or hl != h0 or h1 != h0: why = "it changed while it was read"
+                if off != size or hl != h0 or h1 != h0: why = T("studio.install.changed_while_read")
             if why is None: os.replace(part, q); files[r] = {"size": size, "sha256": h0}; state["total"] += size
             else: skipped.append({"path": r, "why": why})
         finally:
@@ -2522,9 +2515,9 @@ def export_data(c, out_dir: str, device: str | None = None, max_file: int = MAX_
         for n in c.listdir(base):
             r = f"{rel}/{n}" if rel else n; t = c.stat(f"{DATA_DIR}/{r}")["type"]
             if t == "dir": walk(r); continue
-            if t != "file": skipped.append({"path": r, "why": f"a {t}, not followed"}); continue
+            if t != "file": skipped.append({"path": r, "why": T("studio.install.not_followed", kind=t)}); continue
             try: check_rel(r)
-            except PlanError: skipped.append({"path": r, "why": "a name this export does not copy"}); continue
+            except PlanError: skipped.append({"path": r, "why": T("studio.install.name_export_does_not_copy")}); continue
             copy_one(r)
     os.makedirs(os.path.join(out_dir, "data"))
     try:

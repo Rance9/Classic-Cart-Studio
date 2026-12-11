@@ -33,12 +33,19 @@ namespace CcsBackup.Ui
                 if (info != null)
                     using (var r = new StreamReader(info.Stream))
                         foreach (var e in Json.Parse(r.ReadToEnd()).A("examples")?.OfType<Dictionary<string, object>>() ?? Enumerable.Empty<Dictionary<string, object>>())
-                            l.Add(new ThemeExample { Theme = e.S("theme"), Name = e.S("name"), File = e.S("file"), Description = e.S("description") });
+                            l.Add(new ThemeExample { Theme = e.S("theme"), Name = ExampleText(e.S("theme"), "name", e.S("name")), File = e.S("file"), Description = ExampleText(e.S("theme"), "description", e.S("description")) });
             }
             catch (Exception ex) when (ex is IOException || ex is FormatException || ex is InvalidDataException || ex is ArgumentException) { }
             return themeExamples = l;
         }
 
+        /// <summary>an example's name or description as people read it: its message (the manifest's English is the source,
+        /// tools/l10n/compose_window.py), or the manifest's own words for an example the contract does not have yet</summary>
+        static string ExampleText(string theme, string field, string english)
+        {
+            if (string.IsNullOrEmpty(theme) || english == null) return english;
+            return L10n.Msg.TryT("workbench.theme_examples_theme_examples." + System.Text.RegularExpressions.Regex.Replace(theme.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_') + "_" + field) ?? english;
+        }
         static readonly Dictionary<string, BitmapSource> themeThumbs = new Dictionary<string, BitmapSource>();
         /// <summary>an example picture: small (decoded at 640 pixels wide, kept) for the thumbnail, or whole (decoded each time) for the larger view</summary>
         static BitmapSource ThemePicture(ThemeExample x, bool small)
@@ -73,15 +80,15 @@ namespace CcsBackup.Ui
                 var src = ThemePicture(cur, true);
                 img.Source = src; b.IsEnabled = src != null;
                 var name = cur?.Name ?? ThemeName(theme);
-                caption.Text = src != null ? "An example of " + name + ", filled with games. Select the picture to see it larger. It shows the theme, not your design." : "No example picture of " + name + " in this copy.";
-                AutomationProperties.SetName(b, "Example of the " + name + " theme. Select to see it larger.");
+                caption.Text = src != null ? L10n.Msg.T("workbench.theme_examples.example_filled_games_select_picture_see_larger", "name", name) : L10n.Msg.T("workbench.theme_examples.no_example_picture_copy", "name", name);
+                AutomationProperties.SetName(b, L10n.Msg.T("workbench.theme_examples.example_theme_select_see_larger", "name", name));
                 AutomationProperties.SetHelpText(b, cur?.Description ?? "");
             }
             b.Click += (s, e) =>
             {
                 var big = ThemePicture(cur, false); if (big == null) return;
-                ShowPicture(big, cur.Name + ": an example", cur.Description,
-                    "An example of the " + cur.Name + " theme with the NES Classic's 30 built-in games. It is not your design, and it is not a check of your design: the editor's own preview and the design check are separate.");
+                ShowPicture(big, L10n.Msg.T("workbench.theme_examples.example", "name", cur.Name), cur.Description,
+                    L10n.Msg.T("workbench.theme_examples.example_theme_nes_classics_30_built_games_not", "name", cur.Name));
                 b.Focus();   // back to the picture that opened it (its ring shows only when the keyboard was used: FocusCue)
             };
             choice.SelectionChanged += (s, e) => Refresh();

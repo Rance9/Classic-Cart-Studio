@@ -141,7 +141,7 @@ namespace CcsBackup.Tests
                 new StorageReport { ConsoleModel = "NES Classic Edition", ConsoleBoard = "dp-nes", EarlierKeep = keep });
             var h1 = Rep(true, 1, 395460608); var ha = h1.HomeCopies.First(x => x.Copy == A); var hb = h1.HomeCopies.First(x => x.Copy == B); var hz = h1.HomeCopies.First(x => x.Copy == Z);
             Check(ha.InUse && ha.Collection == "Family Favorites" && ha.Games == 31 && ha.Installed == "2026-11-20T15:04:05Z" && ha.Previous == B && ha.Recorded && hb.Collection == "Weekend Games" && hb.Installed == null
-                  && hz.Collection == null && hz.Named == "yes" && hb.Named == "no" && h1.Text().Contains("Family Favorites, 31 game(s), installed 2026-11-20T15:04:05Z"),
+                  && hz.Collection == null && hz.Named == "yes" && hb.Named == "no" && h1.Text().Contains("Family Favorites, 31 games, installed 2026-11-20T15:04:05Z"),
                   "each CCS HOME copy with its collection name, games and date (date not known without one in its record), and whether an entry of Original Menu names it");
             var n1 = h1.NextHomeUpdate(); var n0 = Rep(true, 0, 395460608).NextHomeUpdate(); var nfree = Rep(false, 0, 395460608).NextHomeUpdate();
             Check(n1 != null && n1.Remove.SequenceEqual(new[] { B }) && n0.Remove.SequenceEqual(new[] { A, B }) && nfree.Remove.SequenceEqual(new[] { A, B, Z }) && n0.Status == "fits",

@@ -36,9 +36,9 @@ namespace CcsBackup.Browse
     public static class SegaPictures
     {
         public const string Role = "sega-composite";
-        public const string Title = "Pictures for the Sega Mini menu";
-        public const string Explanation = "These pictures are only used if you start a Sega Mini menu on this console.";
-        public const string Recreated = "A later sync by another program, such as Hakchi2 CE, may make them again.";
+        public static string Title => global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.pictures_for_the_sega_mini_menu");
+        public static string Explanation => global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.these_pictures_are_only_used_if");
+        public static string Recreated => global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.later_sync_by_another_program_such");
         public const string Suffix = "_mdmini";
 
         /// <summary>the names Hakchi2 CE gives an entry's picture for the Sega Mini menu: from its icon file (a game) and from its code (a folder)</summary>
@@ -66,7 +66,7 @@ namespace CcsBackup.Browse
             var all = data.Where(e => e.Source == EntrySource.DataFile && e.ImagePath != null).ToList();
             var looks = all.Where(e => LooksLike(e.Name)).OrderBy(e => e.ImagePath, StringComparer.Ordinal).ToList();
             if (looks.Count == 0) return set;
-            if (!complete) { set.Complete = false; set.Incomplete = "the backup's list of the data storage is not complete"; }
+            if (!complete) { set.Complete = false; set.Incomplete = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.backup_s_list_of_the_data"); }
             // every value of every menu entry on the data storage: a picture an entry names is in use there
             var named = new List<string>(); string unreadable = null;
             foreach (var d in all.Where(e => e.Kind == EntryKind.File && e.Name.EndsWith(".desktop", StringComparison.Ordinal)))
@@ -75,20 +75,20 @@ namespace CcsBackup.Browse
                 if (t == null) { unreadable = unreadable ?? d.ImagePath; continue; }
                 foreach (var line in t.Split('\n')) { var i = line.IndexOf('='); if (i > 0) named.Add(line.Substring(i + 1)); }
             }
-            if (unreadable != null) { set.Complete = false; set.Incomplete = set.Incomplete ?? "a menu entry could not be read (" + unreadable + ")"; }
+            if (unreadable != null) { set.Complete = false; set.Incomplete = set.Incomplete ?? global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.menu_entry_could_not_be_read", "unreadable", unreadable); }
             var inodes = new HashSet<uint>();
             foreach (var e in looks)
             {
                 string why = null;
-                if (!set.Complete) why = "Not offered: " + set.Incomplete + ", so whether a menu uses it is not known.";
-                else if (e.Kind != EntryKind.File || e.TypeCode != 'f') why = "Kept: it is a " + (e.Kind == EntryKind.Link ? "link" : e.Kind == EntryKind.Folder ? "folder" : "special file") + ", not a regular file.";
-                else if (e.Role != Role) why = e.Role == "box-art" ? "Kept: a menu entry shows it as its picture." : "Kept: it is not where Hakchi2 CE puts a game's or folder's picture for the Sega Mini menu, or not named as it names one, so who it belongs to is not known.";
-                else if (!e.ImagePath.StartsWith("/hakchi/games/", StringComparison.Ordinal)) why = "Kept: it is outside hakchi's game folders.";
-                else if (e.Links != 1) why = "Kept: its stored data is shared with another name (" + e.Links + " names).";
-                else if (e.Unreadable != null) why = "Kept: it cannot be read from the backup (" + e.Unreadable + ").";
-                else if (named.Any(v => v.IndexOf(e.Name, StringComparison.Ordinal) >= 0)) why = "Kept: a menu entry names it.";
-                else if (!FilesEngine.PathOk(e.ImagePath.Substring(1))) why = "Kept: its name is not one Workbench changes.";
-                else if (!inodes.Add(e.Inode)) why = "Kept: its stored data is counted with another name already.";
+                if (!set.Complete) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.not_offered_so_whether_a_menu", "incomplete", set.Incomplete);
+                else if (e.Kind != EntryKind.File || e.TypeCode != 'f') why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_it_is_a_special_file", "form", (e.Kind == EntryKind.Link ? "yes" : "no" + "_" + (e.Kind == EntryKind.Folder ? "yes" : "no")));
+                else if (e.Role != Role) why = e.Role == "box-art" ? global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_a_menu_entry_shows_it") : global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_it_is_not_where_hakchi2");
+                else if (!e.ImagePath.StartsWith("/hakchi/games/", StringComparison.Ordinal)) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_it_is_outside_hakchi_s");
+                else if (e.Links != 1) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_its_stored_data_is_shared", "links", e.Links.ToString());
+                else if (e.Unreadable != null) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_it_cannot_be_read_from", "unreadable", e.Unreadable);
+                else if (named.Any(v => v.IndexOf(e.Name, StringComparison.Ordinal) >= 0)) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_a_menu_entry_names_it");
+                else if (!FilesEngine.PathOk(e.ImagePath.Substring(1))) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_its_name_is_not_one");
+                else if (!inodes.Add(e.Inode)) why = global::CcsBackup.L10n.Msg.T("workbench.sega_pictures.kept_its_stored_data_is_counted");
                 if (why != null) { set.Kept.Add((e, why)); continue; }
                 set.Eligible.Add(new SegaPicture { Entry = e, Path = e.ImagePath.Substring(1), Bytes = e.Size, Allocated = e.Allocated, Inode = e.Inode, Sha256 = e.Sha256, Game = e.GameKey });
             }

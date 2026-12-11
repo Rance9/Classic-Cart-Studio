@@ -103,7 +103,7 @@ namespace CcsBackup.Browse
                 if (kids.ContainsKey(nm)) continue;
                 kids[nm] = key; return assigned[key] = Join(parent, nm);
             }
-            throw new IOException("too many different files share the name " + safe);
+            throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.safe_names.too_many_different_files_share_the", "safe", safe));
         }
     }
 }

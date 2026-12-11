@@ -31,7 +31,7 @@ namespace CcsBackup.Engine
 {
     public sealed class SessionRestorePoint
     {
-        public const string NoticeText = "Restoring returns this console to that restore point. Changes and saves made after it are not protected.";
+        public static string NoticeText => global::CcsBackup.L10n.Msg.T("workbench.restore_point.restoring_returns_this_console_to_that");
         public string Hwid, ConsoleTag, Session, MadeUtc; public BoundArchive Archive; public DateTime EstablishedUtc; public bool Simulated;
         /// <summary>the console model the point's backup and the console are (ConsoleModels: its saves' handling in Expert Mode)</summary>
         public ConsoleModel Model = ConsoleModels.Nes;
@@ -39,8 +39,8 @@ namespace CcsBackup.Engine
         /// RecoveryConsole operation never accepts it then</summary>
         public bool LayoutChecked = true;
         public HashSet<string> Covers = new HashSet<string>();
-        public string DateText => DateTime.TryParse(MadeUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("MMMM d, yyyy h:mm tt", CultureInfo.GetCultureInfo("en-US")) : "a date not recorded";
-        public string Banner => "Restore point: " + DateText + ". " + NoticeText;
+        public string DateText => DateTime.TryParse(MadeUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t.ToLocalTime().ToString("MMMM d, yyyy h:mm tt", CultureInfo.GetCultureInfo("en-US")) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.date_not_recorded");
+        public string Banner => global::CcsBackup.L10n.Msg.T("workbench.restore_point.restore_point", "date_text", DateText, "notice_text", NoticeText);
         public JObj ToJson() => new JObj { { "console_tag", ConsoleTag }, { "made_utc", MadeUtc }, { "established_utc", EstablishedUtc.ToString("o", CultureInfo.InvariantCulture) }, { "covers", Covers.OrderBy(x => x).ToList<object>() }, { "archive", Archive?.ToJson() }, { "notice", NoticeText } };
     }
 
@@ -52,7 +52,7 @@ namespace CcsBackup.Engine
         /// the mode it protects, as the console model's capability names it ("files": Expert Mode; "developer": Developer Mode)</summary>
         public static (SessionRestorePoint point, string why) Establish(RecoveryConsole con, string backupPath, Func<bool> cancelled, string operation = "files")
         {
-            if (string.IsNullOrEmpty(backupPath) || !File.Exists(backupPath)) return (null, "Choose a backup of this console to use as the restore point.");
+            if (string.IsNullOrEmpty(backupPath) || !File.Exists(backupPath)) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.choose_a_backup_of_this_console"));
             ConsoleIdentity id;
             try { id = con.Identify(); } catch (ConsoleRefusedException ex) { return (null, ex.Message); }
             var mw = ConsoleModels.RefusalFor(id, operation) ?? ConsoleData.Refusal(id); if (mw != null) return (null, mw);
@@ -64,16 +64,16 @@ namespace CcsBackup.Engine
         /// own model must allow the operation, and be the console's model when that is known.</summary>
         public static (SessionRestorePoint point, string why) EstablishFor(string hwid, bool simulated, string session, string parttableNow, string backupPath, Func<bool> cancelled, string operation = "files", ConsoleModel consoleModel = null)
         {
-            if (string.IsNullOrEmpty(backupPath) || !File.Exists(backupPath)) return (null, "Choose a backup of this console to use as the restore point.");
+            if (string.IsNullOrEmpty(backupPath) || !File.Exists(backupPath)) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.choose_a_backup_of_this_console"));
             var v = Verifier.VerifyFile(backupPath, null, cancelled);
-            if (!v.Ok) return (null, "This backup did not pass its check: " + v.Problems[0]);
-            if (!ConsoleIdentity.SameConsole(v.Hwid, hwid)) return (null, "This backup belongs to a different console (console " + v.ConsoleTag + "). Another console's backup can be a source in Console Composer, but never this console's restore point.");
-            if (v.Simulated != simulated) return (null, "A simulated console's backup and a real console are never mixed.");
-            if (!v.RestoreReady) return (null, "This backup does not hold everything a restore needs, so it cannot be a restore point.");
-            if (v.Model == null) return (null, "This backup does not name a console model this version supports, so it cannot be a restore point.");
-            if (consoleModel != null && v.Model != consoleModel) return (null, "This backup is of " + v.Model.Name + ", not of this console's model (" + consoleModel.Name + "): one kind of console's backup is never another kind's restore point.");
+            if (!v.Ok) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_backup_did_not_pass_its", "problems", v.Problems[0]));
+            if (!ConsoleIdentity.SameConsole(v.Hwid, hwid)) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_backup_belongs_to_a_different", "console_tag", v.ConsoleTag));
+            if (v.Simulated != simulated) return (null, global::CcsBackup.L10n.Msg.T("workbench.engine_shared.simulated_console_s_backup_and_a"));
+            if (!v.RestoreReady) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_backup_does_not_hold_everything"));
+            if (v.Model == null) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_backup_does_not_name_a"));
+            if (consoleModel != null && v.Model != consoleModel) return (null, global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_backup_is_of_not_of", "name", v.Model.Name, "name_2", consoleModel.Name));
             var ow = v.Model.Refusal(operation ?? "files"); if (ow != null) return (null, ow);
-            var p = new SessionRestorePoint { Hwid = ConsoleIdentity.NormalizeHwid(hwid), ConsoleTag = ConsoleIdentity.HwidTag(hwid), Session = session, MadeUtc = v.Manifest.S("completed_utc"), EstablishedUtc = DateTime.UtcNow, Simulated = simulated, Archive = BoundArchive.From("session restore point", backupPath, v), LayoutChecked = parttableNow != null, Model = v.Model };
+            var p = new SessionRestorePoint { Hwid = ConsoleIdentity.NormalizeHwid(hwid), ConsoleTag = ConsoleIdentity.HwidTag(hwid), Session = session, MadeUtc = v.Manifest.S("completed_utc"), EstablishedUtc = DateTime.UtcNow, Simulated = simulated, Archive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.restore_point.session_restore_point"), backupPath, v), LayoutChecked = parttableNow != null, Model = v.Model };
             var layoutSame = parttableNow != null && v.Manifest.O("layout")?.S("partition_table") == parttableNow;
             var layoutOk = layoutSame || parttableNow == null;   // unknown here: the backup's own coverage, and Console Restore checks the layout when used
             if (layoutSame) p.Covers.Add(Layout);
@@ -93,14 +93,14 @@ namespace CcsBackup.Engine
         /// backup again (the point names exact bytes) unless quick (between file changes of one session, the hold of the operation covers it).</summary>
         public static string Require(SessionRestorePoint p, RecoveryConsole con, string capability, Func<bool> cancelled)
         {
-            if (p == null) return "Choose a restore point first: a confirmed backup of this console.";
-            if (p.Session != con.SessionId) return "The console was connected again, so this session needs its restore point chosen again.";
-            if (!ConsoleIdentity.SameConsole(p.Hwid, con.Hwid ?? con.Identify().Hwid)) return "A different console is connected now.";
-            if (!p.LayoutChecked) return "This restore point was chosen without reading the console's storage table; choose it again in this session.";
-            if (!p.Covers.Contains(capability)) return capability == UserFiles ? "This restore point cannot bring back the console's files (its storage is divided differently now, or the backup has no file list)."
-                : capability == Kernel ? "This restore point cannot bring back the startup software, so a kernel change is not allowed under it." : capability == SystemPart ? "This restore point does not hold the system part, so a system change is not allowed under it."
-                : capability == BootStages ? "This restore point does not hold this console's startup stages (boot0 and boot1) as Console Rescue needs them, so code that could change them is not started under it."
-                : "This restore point does not cover this change.";
+            if (p == null) return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.choose_a_restore_point_first_a");
+            if (p.Session != con.SessionId) return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_was_connected_again_so_this");
+            if (!ConsoleIdentity.SameConsole(p.Hwid, con.Hwid ?? con.Identify().Hwid)) return global::CcsBackup.L10n.Msg.T("workbench.restore_point.different_console_is_connected_now");
+            if (!p.LayoutChecked) return global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_restore_point_was_chosen_without");
+            if (!p.Covers.Contains(capability)) return capability == UserFiles ? global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_restore_point_cannot_bring_back")
+                : capability == Kernel ? global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_restore_point_cannot_bring_back_the_startup") : capability == SystemPart ? global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_restore_point_does_not_hold")
+                : capability == BootStages ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.this_restore_point_does_not_hold")
+                : global::CcsBackup.L10n.Msg.T("workbench.restore_point.this_restore_point_does_not_cover");
             return Evidence.Recheck(p.Archive, p.Hwid, con.Simulated, null, cancelled);
         }
 
@@ -108,9 +108,9 @@ namespace CcsBackup.Engine
         public static (SessionRestorePoint point, string why) Update(RecoveryConsole con, EngineContext ctx, SessionRestorePoint earlier, string operation = "files")
         {
             var b = CaptureEngine.Run(con, ctx);
-            if (!b.Ok || b.Verification == null || !b.Verification.Ok) return (earlier, "The new backup did not complete (" + (b.Problem ?? b.State) + "). Your earlier restore point is still the one in use.");
+            if (!b.Ok || b.Verification == null || !b.Verification.Ok) return (earlier, global::CcsBackup.L10n.Msg.T("workbench.restore_point.new_backup_did_not_complete_your", "problem", b.Problem ?? b.State));
             var (p, why) = Establish(con, b.PrimaryPath, ctx.Cancelled, operation);
-            return p == null ? (earlier, why + " Your earlier restore point is still the one in use.") : (p, null);
+            return p == null ? (earlier, global::CcsBackup.L10n.Msg.T("workbench.restore_point.your_earlier_restore_point_is_still", "why", why)) : (p, null);
         }
     }
 }

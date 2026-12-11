@@ -99,7 +99,7 @@ public final class ShellChecks {
         for (int k = 0; k < 16; k++) Files.delete(data.resolve("big/b" + k));
 
         // ---- the person's chosen file (Exchange) ----
-        Exchange ex = new Exchange();
+        Exchange ex = new Exchange("Unnamed");   // the app passes its own word for a file without a name
         @SuppressWarnings("unchecked") Map<String, Object> held = (Map<String, Object>) ex.hold("Saved progress 2026.zip", "zip bytes".getBytes("UTF-8"));
         String shown = (String) ((Map<?, ?>) ((List<?>) held.get("files")).get(0)).get("name");
         ok("a chosen file is listed under a plain name", "Saved progress 2026.zip".equals(shown));
@@ -110,7 +110,9 @@ public final class ShellChecks {
         ok("and not again", again);
         boolean empty = false; try { ex.hold("x.zip", new byte[0]); } catch (Bridge.Refused e) { empty = true; }
         ok("an empty chosen file is refused", empty);
-        ok("names are cleaned (no folder marks, at most 120 characters, ends in .zip)", Exchange.cleanName("a/b\\c\u0001" + "x".repeat(300) + ".ZIP").length() <= 120 && !Exchange.cleanName("a/b").contains("/") && Exchange.cleanName(null).equals("Chosen file.zip"));
+        ok("names are cleaned (no folder marks, at most 120 characters, ends in .zip)", Exchange.cleanName("a/b\\c\u0001" + "x".repeat(300) + ".ZIP", "Unnamed").length() <= 120 && !Exchange.cleanName("a/b", "Unnamed").contains("/") && Exchange.cleanName(null, "Unnamed").equals("Unnamed.zip"));
+        boolean keyed = false; try { ex.hold("x.zip", new byte[0]); } catch (Bridge.Refused e) { keyed = "player.phone.file_empty".equals(e.getMessage()); }
+        ok("a refusal names its message by its key (the app shows it in its own words)", keyed);
 
         // ---- the lifecycle order ----
         final List<String> steps = new ArrayList<>();

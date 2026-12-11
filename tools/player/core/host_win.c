@@ -20,6 +20,7 @@
 #include <xinput.h>
 #include <dinput.h>
 #include "host.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +30,7 @@
 #define BUF_FRAMES 512
 #define MAXDEV 8
 typedef DWORD (WINAPI *xget_fn)(DWORD, XINPUT_STATE *);
-typedef struct { int kind; int xi; LPDIRECTINPUTDEVICE8W dev; GUID guid; wchar_t name[128]; int map[GA_COUNT]; int connected; uint8_t btn[32]; uint8_t prevbtn[32]; uint8_t act[GA_COUNT];
+typedef struct { int kind; int xi; LPDIRECTINPUTDEVICE8W dev; GUID guid; wchar_t name[128]; char bus[12]; int map[GA_COUNT]; int connected; uint8_t btn[32]; uint8_t prevbtn[32]; uint8_t act[GA_COUNT];
                  int uid; gp_raw raw; char rawsig[96]; uint8_t pact[GA_COUNT]; int hit, configured; int vid, pid; const char *known; } pad_dev;   /* hit: a button went down in the last read (its action + 1, or 9) */   /* kind 1 XInput, 2 DirectInput (raw: its state for gp_pads.c; uid: stable while connected) */
 #define SHM_HDR 4096
 #define SHM_SLOT (2560 * 1440 * 4)
@@ -333,12 +334,15 @@ static void assign_load(host *H) {   /* player-assign.json: {"p1":"<device>","p2
     for (int p = 0; p < GP_PLAYERS; p++) { char tag[8]; snprintf(tag, sizeof tag, "\"p%d\":\"", p + 1); char *s = strstr(b, tag); if (!s) continue; s += strlen(tag); char *e = strchr(s, '"');
         if (e && e - s < 63) { memcpy(H->pick_key[p], s, (size_t)(e - s)); H->pick_key[p][e - s] = 0; } } }
 static void assign_save(host *H) { FILE *f = fopen(H->assign_path, "wb"); if (!f) return; fprintf(f, "{\"p1\":\"%s\",\"p2\":\"%s\"}\n", H->pick_key[0], H->pick_key[1]); fclose(f); }
-static void pad_label(host *H, const wchar_t *path, wchar_t *out, size_t n) {
+static void pad_label(host *H, const wchar_t *path, wchar_t *out, size_t n, char bus_out[12]) {   /* bus_out: how it connects (numbering counts these) */
     wchar_t lp[MAX_PATH] = L""; if (path) { wcsncpy(lp, path, MAX_PATH - 1); _wcslwr(lp); }
-    const wchar_t *bus = wcsstr(lp, L"{00001124-") || wcsstr(lp, L"{00001812-") ? L"Bluetooth " : wcsstr(lp, L"vid_") ? L"USB " : L"";
-    _snwprintf(out, n, L"%lsgame controller", bus); out[n - 1] = 0; size_t L = wcslen(out); int same = 0;
-    for (int i = 0; i < H->ndev; i++) if (!wcsncmp(H->dev[i].name, out, L) && (!H->dev[i].name[L] || H->dev[i].name[L] == L' ')) same++;
-    if (same) { _snwprintf(out + L, n - L, L" %d", same + 1); out[n - 1] = 0; } }
+    const char *bus = wcsstr(lp, L"{00001124-") || wcsstr(lp, L"{00001812-") ? "bluetooth" : wcsstr(lp, L"vid_") ? "usb" : "other";
+    snprintf(bus_out, 12, "%s", bus); int same = 0;
+    for (int i = 0; i < H->ndev; i++) if (H->dev[i].kind == 2 && !strcmp(H->dev[i].bus, bus)) same++;
+    char base[200], o8[300], num[16]; ccs_l10n_copy(base, sizeof base, ccs_l10n_select("player.host_win.pad_label", bus));
+    if (same) { const char *nm[2] = { "name", "number" }, *vl[2] = { base, num }; snprintf(num, sizeof num, "%d", same + 1); ccs_l10n_fill(o8, sizeof o8, ccs_l10n("player.host_win.pad_numbered"), nm, vl, 2); }
+    else ccs_l10n_copy(o8, sizeof o8, base);
+    MultiByteToWideChar(CP_UTF8, 0, o8, -1, out, (int)n); out[n - 1] = 0; }
 static BOOL CALLBACK enum_cb(LPCDIDEVICEINSTANCEW inst, LPVOID ctx) {
     host *H = ctx; if (H->ndev >= MAXDEV) return DIENUM_STOP;
     for (int i = 0; i < H->ndev; i++) if (H->dev[i].kind == 2 && IsEqualGUID(&H->dev[i].guid, &inst->guidInstance)) { H->dev[i].connected = 2; return DIENUM_CONTINUE; }
@@ -351,8 +355,8 @@ static BOOL CALLBACK enum_cb(LPCDIDEVICEINSTANCEW inst, LPVOID ctx) {
     for (int a = 0; a < GP_AXES; a++) { pr.diph.dwObj = AXO[a]; IDirectInputDevice8_SetProperty(dv, DIPROP_RANGE, &pr.diph); }
     IDirectInputDevice8_Acquire(dv);
     DIPROPGUIDANDPATH gp; memset(&gp, 0, sizeof gp); gp.diph.dwSize = sizeof gp; gp.diph.dwHeaderSize = sizeof gp.diph; gp.diph.dwHow = DIPH_DEVICE;
-    wchar_t label[128]; pad_label(H, SUCCEEDED(IDirectInputDevice8_GetProperty(dv, DIPROP_GUIDANDPATH, &gp.diph)) ? gp.wszPath : NULL, label, 128);
-    pad_dev *d = &H->dev[H->ndev++]; memset(d, 0, sizeof *d); d->kind = 2; d->dev = dv; d->guid = inst->guidInstance; d->connected = 2; wcscpy(d->name, label);
+    wchar_t label[128]; char bus[12]; pad_label(H, SUCCEEDED(IDirectInputDevice8_GetProperty(dv, DIPROP_GUIDANDPATH, &gp.diph)) ? gp.wszPath : NULL, label, 128, bus);
+    pad_dev *d = &H->dev[H->ndev++]; memset(d, 0, sizeof *d); d->kind = 2; d->dev = dv; d->guid = inst->guidInstance; d->connected = 2; wcscpy(d->name, label); snprintf(d->bus, sizeof d->bus, "%s", bus);
     d->vid = (int)LOWORD(inst->guidProduct.Data1); d->pid = (int)HIWORD(inst->guidProduct.Data1); pads_load(H, d);   /* a USB HID device's product GUID carries its vendor and product ids */
     d->uid = ++H->next_uid; d->raw.pov = -1;
     char n8[256], p8[256]; WideCharToMultiByte(CP_UTF8, 0, d->name, -1, n8, sizeof n8, NULL, NULL); WideCharToMultiByte(CP_UTF8, 0, inst->tszProductName, -1, p8, sizeof p8, NULL, NULL);
@@ -368,7 +372,8 @@ static void read_pads(host *H) {
     for (int x = 0; x < 4; x++) { pad_dev *d = NULL; for (int i = 0; i < H->ndev; i++) if (H->dev[i].kind == 1 && H->dev[i].xi == x) d = &H->dev[i];
         if (!d && gp_ms() < H->xi_next[x]) continue;   /* an empty slot: asked again about once a second */
         XINPUT_STATE st; int on = H->xget && H->xget((DWORD)x, &st) == ERROR_SUCCESS; if (!on) H->xi_next[x] = gp_ms() + 1000;
-        if (on && !d && H->ndev < MAXDEV) { d = &H->dev[H->ndev++]; memset(d, 0, sizeof *d); d->kind = 1; d->xi = x; d->uid = ++H->next_uid; { int same = 0; for (int j = 0; j < H->ndev - 1; j++) if (H->dev[j].kind == 1) same++; if (same) _snwprintf(d->name, 128, L"Xbox-compatible controller %d", same + 1); else wcscpy(d->name, L"Xbox-compatible controller"); } host_trace(H, "{\"ev\":\"pad_connected\",\"kind\":\"xinput\",\"slot\":%d,\"id\":%d}", x, d->uid); }
+        if (on && !d && H->ndev < MAXDEV) { d = &H->dev[H->ndev++]; memset(d, 0, sizeof *d); d->kind = 1; d->xi = x; d->uid = ++H->next_uid; { int same = 0; for (int j = 0; j < H->ndev - 1; j++) if (H->dev[j].kind == 1) same++; char o8[200], num[16]; const char *nm[1] = { "number" }, *vl[1] = { num }; snprintf(num, sizeof num, "%d", same + 1);
+            ccs_l10n_fill(o8, sizeof o8, ccs_l10n(same ? "player.host_win.xinput_numbered" : "player.host_win.xinput"), nm, vl, 1); MultiByteToWideChar(CP_UTF8, 0, o8, -1, d->name, 128); d->name[127] = 0; } host_trace(H, "{\"ev\":\"pad_connected\",\"kind\":\"xinput\",\"slot\":%d,\"id\":%d}", x, d->uid); }
         if (!on && d) { host_trace(H, "{\"ev\":\"pad_disconnected\",\"kind\":\"xinput\",\"slot\":%d}", x); *d = H->dev[--H->ndev]; continue; }
         if (!on) continue; WORD b = st.Gamepad.wButtons; SHORT lx = st.Gamepad.sThumbLX, ly = st.Gamepad.sThumbLY; const SHORT DZ = 12000;
         memcpy(d->prevbtn, d->btn, sizeof d->btn); for (int k = 0; k < 16; k++) d->btn[k] = (b >> k) & 1;
@@ -457,9 +462,9 @@ host *host_open(const host_config *c, const gp_settings *s, char *err, size_t n)
         wchar_t *wp = wide(c->embed_pipe); uint64_t until = gp_ms() + 8000;
         while (wp) { pipe = CreateFileW(wp, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL); if (pipe != INVALID_HANDLE_VALUE) break; pipe = NULL;
             if (gp_ms() > until) break; if (GetLastError() == ERROR_PIPE_BUSY) WaitNamedPipeW(wp, 500); else Sleep(100); }
-        free(wp); if (!pipe) { snprintf(err, n, "The Studio's Preview could not be reached, so the HOME was not opened there."); return NULL; } }
+        free(wp); if (!pipe) { ccs_l10n_copy(err, n, ccs_l10n("player.host_win.preview_unreachable")); return NULL; } }
     HANDLE mx = CreateMutexW(NULL, TRUE, L"Local\\ClassicCartStudio.Player");
-    if (mx && GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(mx); snprintf(err, n, "A game is already open in Classic Cart Studio's player. Close it first."); return NULL; }
+    if (mx && GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(mx); ccs_l10n_copy(err, n, ccs_l10n("player.host_win.already_open")); return NULL; }
     host *H = calloc(1, sizeof *H); G = H; H->mutex = mx; H->pipe = pipe; H->embed = pipe != NULL; H->music_cmd = -1;
     if (c->studio_pid > 0) H->studio_proc = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)c->studio_pid);   /* the parent: when it is gone, the session ends */ H->s = s; H->tv_aspect = s->tv_aspect; H->integer_scale = s->integer_scale; H->swap = s->swap_pads; H->studio_pid = c->studio_pid; H->posted_input = c->posted_input;   /* tests: keys posted to this window count without focus */
    
@@ -483,7 +488,7 @@ host *host_open(const host_config *c, const gp_settings *s, char *err, size_t n)
     int ww = r.right - r.left, wh = r.bottom - r.top, wx = wa.left + ((wa.right - wa.left) - ww) / 2, wy = wa.top + ((wa.bottom - wa.top) - wh) / 2;
     wchar_t *t = wide(c->title ? c->title : "Classic Cart Studio");
     H->hwnd = CreateWindowExW(0, wc.lpszClassName, t, WS_OVERLAPPEDWINDOW, wx, wy, ww, wh, NULL, NULL, wc.hInstance, NULL); free(t);
-    if (!H->hwnd) { snprintf(err, n, "The game window could not be opened."); free(H); G = NULL; return NULL; }
+    if (!H->hwnd) { ccs_l10n_copy(err, n, ccs_l10n("player.host_win.window_failed")); free(H); G = NULL; return NULL; }
     H->uw = s->win_w; H->uh = s->win_h; H->auto_size = 1; fit_client(H->hwnd, cw, ch); H->auto_size = 0;   /* exactly that client size, whatever the frame */
     if (app_icon) { SendMessageW(H->hwnd, WM_SETICON, ICON_BIG, (LPARAM)app_icon); SendMessageW(H->hwnd, WM_SETICON, ICON_SMALL, (LPARAM)app_icon); }   /* taskbar and title bar */
     if (!H->embed) { ShowWindow(H->hwnd, SW_SHOW); UpdateWindow(H->hwnd); bring_forward(H); }   /* embedded: shown only by Pop Out */

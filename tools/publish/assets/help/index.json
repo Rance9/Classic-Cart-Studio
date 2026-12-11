@@ -170,50 +170,50 @@
  {
   "name": "install-check",
   "size": [
-   1400,
-   979
+   1132,
+   435
   ],
-  "bytes": 137864
+  "bytes": 68657
  },
  {
   "name": "install-connect",
   "size": [
-   1400,
-   794
+   1132,
+   502
   ],
-  "bytes": 117532
+  "bytes": 84122
  },
  {
   "name": "install-console-state",
   "size": [
-   1400,
-   979
+   1132,
+   583
   ],
-  "bytes": 205887
+  "bytes": 81562
  },
  {
   "name": "install-review",
   "size": [
-   1400,
-   768
+   1132,
+   991
   ],
-  "bytes": 141600
+  "bytes": 160185
  },
  {
   "name": "install-rehearse",
   "size": [
-   1400,
-   751
+   1132,
+   973
   ],
-  "bytes": 144048
+  "bytes": 136338
  },
  {
   "name": "install-verify",
   "size": [
-   1400,
-   580
+   1132,
+   394
   ],
-  "bytes": 84100
+  "bytes": 55147
  },
  {
   "name": "tv-sample",

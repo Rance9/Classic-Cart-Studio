@@ -28,10 +28,10 @@ namespace CcsBackup.Ui
         void ShowBackupRepair(BackupListEntry justChecked = null, DateTime checkedFrom = default(DateTime))
         {
             settings = Reload();
-            var sp = SectionHead("Backup Repair", "Check, copy and repair your backup files on this PC, without a console: run a file check, copy a file to another folder, add recovery data that can repair it later, or make a repaired copy of a damaged one. A repair always writes a new file; the original stays exactly as it is.");
-            sp.Children.Add(T("This is not Console Rescue, which is for a console that no longer starts and changes the console.", Ty.Text, false, true, new Thickness(0, -8, 0, 12)));
+            var sp = SectionHead(L10n.Msg.T("workbench.repair.backup_repair"), L10n.Msg.T("workbench.repair.check_copy_repair_backup_files_pc_without"));
+            sp.Children.Add(T(L10n.Msg.T("workbench.repair.not_console_rescue_console_no_longer_starts"), Ty.Text, false, true, new Thickness(0, -8, 0, 12)));
             if (justChecked != null) sp.Children.Add(CheckedNote(justChecked, checkedFrom));
-            sp.Children.Add(Buttons(B("Open a Backup File…", "Btn", OpenFileForRepair), B("Backup Locations", "Btn.Ghost", () => Go("Settings"))));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.open_backup_file"), "Btn", OpenFileForRepair), B(L10n.Msg.T("workbench.window_shared.backup_locations"), "Btn.Ghost", () => Go("Settings"))));
             List<BackupListEntry> list = null;
             try { list = BackupList.List(settings); }
             catch (Exception) { }
@@ -40,32 +40,32 @@ namespace CcsBackup.Ui
             if (repairOpened != null && list != null && list.Any(x => string.Equals(x.Path, repairOpened, StringComparison.OrdinalIgnoreCase))) repairOpened = null;
             if (repairOpened != null)
             {
-                sp.Children.Add(Group("A backup file you opened", 0));
-                sp.Children.Add(T("It stays where it is: it is not moved or added to your backup locations. Anything a repair makes is a new file; this one is only read.", Ty.Text, false, true));
+                sp.Children.Add(Group(L10n.Msg.T("workbench.repair.backup_file_opened"), 0));
+                sp.Children.Add(T(L10n.Msg.T("workbench.repair.stays_where_not_moved_added_backup_locations"), Ty.Text, false, true));
                 var row = BackupList.Row(settings, repairOpened); var path = repairOpened;
-                var acts = new List<UIElement> { File.Exists(path) ? B("Check the File", "Btn.Ghost", () => CheckForRepair(path)) : null };
-                if (row != null && path.EndsWith(CcsBackup.Archive.BackupFormat.Extension, StringComparison.OrdinalIgnoreCase) && (row.Status == BrowseStatus.Damaged || row.Status == BrowseStatus.Salvage) && File.Exists(path)) acts.Add(B("Find What Can Be Saved…", "Btn.Ghost", () => FindWhatCanBeSaved(row)));
+                var acts = new List<UIElement> { File.Exists(path) ? B(L10n.Msg.T("workbench.window_shared.check_file"), "Btn.Ghost", () => CheckForRepair(path)) : null };
+                if (row != null && path.EndsWith(CcsBackup.Archive.BackupFormat.Extension, StringComparison.OrdinalIgnoreCase) && (row.Status == BrowseStatus.Damaged || row.Status == BrowseStatus.Salvage) && File.Exists(path)) acts.Add(B(L10n.Msg.T("workbench.window_shared.find_saved"), "Btn.Ghost", () => FindWhatCanBeSaved(row)));
                 if (row != null) acts.AddRange(RepairActionList(row));
-                acts.Add(B("Close This File", "Btn.Ghost", () => { repairOpened = null; ShowBackupRepair(); }));
-                sp.Children.Add(row != null ? (UIElement)BackupEntryCard(row, acts.ToArray()) : Card(T("The file could not be read.", Ty.Text, false, true)));
+                acts.Add(B(L10n.Msg.T("workbench.repair.close_file"), "Btn.Ghost", () => { repairOpened = null; ShowBackupRepair(); }));
+                sp.Children.Add(row != null ? (UIElement)BackupEntryCard(row, acts.ToArray()) : Card(T(L10n.Msg.T("workbench.repair.file_could_not_read"), Ty.Text, false, true)));
             }
-            sp.Children.Add(Group("Your backups", repairOpened != null ? 14 : 0));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.window_shared.backups"), repairOpened != null ? 14 : 0));
             try { if (list == null) list = BackupList.List(settings); }
             catch (Exception ex) { sp.Children.Add(LocationsUnreadable(ex, () => ShowBackupRepair())); }
             if (list != null && list.Count == 0) sp.Children.Add(NoBackupsYet(true, () => ShowBackupRepair()));
             foreach (var e in list ?? new List<BackupListEntry>())
             {
-                var x = e; var acts = new List<UIElement> { File.Exists(e.Path) ? B("Check the File", "Btn.Ghost", () => CheckForRepair(x.Path)) : null }; acts.AddRange(RepairActionList(x));
+                var x = e; var acts = new List<UIElement> { File.Exists(e.Path) ? B(L10n.Msg.T("workbench.window_shared.check_file"), "Btn.Ghost", () => CheckForRepair(x.Path)) : null }; acts.AddRange(RepairActionList(x));
                 sp.Children.Add(BackupEntryCard(e, acts.ToArray()));
             }
             if (list != null && list.Count > 0) sp.Children.Add(T(VerifiedNote, Ty.Fine, false, true, new Thickness(0, 2, 0, 0)));
-            sp.Children.Add(Group("Scheduled check (optional)", 14));
+            sp.Children.Add(Group(L10n.Msg.T("workbench.repair.scheduled_check_optional"), 14));
             Func<bool> scheduleChanged = null;
             sp.Children.Add(ScheduleCard(f => scheduleChanged = f));
             Show(sp, "backup-repair");
             // the schedule's typed choices are not lost silently when the person opens another page
-            LeaveGuard(() => scheduleChanged == null || !scheduleChanged() ? null : "The scheduled check's choices, which are not turned on",
-                       "The scheduled check's choices are not turned on yet. If you leave, they are not kept.");
+            LeaveGuard(() => scheduleChanged == null || !scheduleChanged() ? null : L10n.Msg.T("workbench.repair.scheduled_checks_choices_not_turned"),
+                       L10n.Msg.T("workbench.repair.scheduled_checks_choices_not_turned_yet_leave"));
         }
 
         /// <summary>the repair routes offered for one backup (joined from the repair engine); null when there is none to offer</summary>
@@ -80,7 +80,7 @@ namespace CcsBackup.Ui
         /// <summary>Open a Backup File in Backup Repair: any console backup on this PC, chosen with the file picker; it is only read</summary>
         void OpenFileForRepair()
         {
-            var chosenFile = CcsFileDialog.OpenFile(this, "Open a console backup to check or repair", null, FileKinds.ConsoleBackupFilter, "console-backup");
+            var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.repair.open_console_backup_check_repair"), null, FileKinds.ConsoleBackupFilter, "console-backup");
             if (chosenFile == null) return;
             repairOpened = chosenFile; ShowBackupRepair();
         }
@@ -90,50 +90,50 @@ namespace CcsBackup.Ui
         UIElement ScheduleCard(Action<Func<bool>> changed)
         {
             var c = new StackPanel();
-            c.Children.Add(T("Windows can run CCS Console Workbench on a schedule to check your backup files on this PC. Nothing is scheduled unless you turn it on here. The check reads your backup locations from a settings file you saved, writes a report to a folder you choose, and shows a window only when a check finds a problem. It never connects to a console or repairs anything by itself.", 13, false, true, new Thickness(0, 0, 0, 14)));
-            ScheduleState st; try { st = ScheduledCheck.Query(new SchtasksScheduler()); } catch (Exception ex) { st = new ScheduleState { Problem = "Windows' task list could not be read: " + ex.Message }; }
+            c.Children.Add(T(L10n.Msg.T("workbench.repair.windows_run_ccs_console_workbench_schedule_check"), 13, false, true, new Thickness(0, 0, 0, 14)));
+            ScheduleState st; try { st = ScheduledCheck.Query(new SchtasksScheduler()); } catch (Exception ex) { st = new ScheduleState { Problem = L10n.Msg.T("workbench.repair.windows_task_list_could_not_read", "error", ex.Message) }; }
             if (st.Registered)
             {
-                c.Children.Add(T("On: Windows checks your backups for this user.", 13.5, true));
-                c.Children.Add(KeyValues(("Runs", st.Trigger ?? "not known"), ("Next", st.NextRun ?? "not known"), ("Last", st.LastRun ?? "never")));
+                c.Children.Add(T(L10n.Msg.T("workbench.repair.windows_checks_backups_user"), 13.5, true));
+                c.Children.Add(KeyValues((L10n.Msg.T("workbench.repair.runs"), st.Trigger ?? L10n.Msg.T("workbench.window_shared.not_known")), (L10n.Msg.T("workbench.repair.next"), st.NextRun ?? L10n.Msg.T("workbench.window_shared.not_known")), (L10n.Msg.T("workbench.repair.last"), st.LastRun ?? L10n.Msg.T("workbench.repair.never"))));
                 if (st.Problem != null) c.Children.Add(Note(st.Problem, "warn"));
-                c.Children.Add(Details("Technical details", "Windows task: \"" + ScheduledCheck.TaskName + "\" (for this user only).", "Program it starts: " + (st.Exe ?? "not known"), st.LastResult != null ? "Last result code: " + st.LastResult : null));
-                c.Children.Add(Buttons(B("Remove Schedule", "Btn", () =>
+                c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.repair.windows_task_user_only", "task_name", ScheduledCheck.TaskName), L10n.Msg.T("workbench.repair.program_starts", "exe_case", (st.Exe != null) ? "value" : "not_known", "exe", (st.Exe != null) ? (object)(st.Exe) : ""), st.LastResult != null ? L10n.Msg.T("workbench.repair.last_result_code", "last_result", st.LastResult) : null));
+                c.Children.Add(Buttons(B(L10n.Msg.T("workbench.repair.remove_schedule"), "Btn", () =>
                 {
-                    var why = ScheduledCheck.Remove(new SchtasksScheduler()); if (why != null) Tell("The schedule was not removed", why); ShowBackupRepair();
+                    var why = ScheduledCheck.Remove(new SchtasksScheduler()); if (why != null) Tell(L10n.Msg.T("workbench.repair.schedule_not_removed"), why); ShowBackupRepair();
                 })));
                 return Card(c);
             }
-            c.Children.Add(T("Currently off.", 13.5, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.repair.currently_off"), 13.5, true));
             if (st.Problem != null) c.Children.Add(Note(st.Problem, "warn"));
             if (settings.InMemory || string.IsNullOrEmpty(settings.Path))
             {
-                c.Children.Add(Note("To turn it on, first save your Workbench settings to a file (Settings, then Save Settings to a File…): the scheduled check reads your backup locations from that file.", "info"));
-                c.Children.Add(Buttons(B("Settings", "Btn.Ghost", () => Go("Settings"))));
+                c.Children.Add(Note(L10n.Msg.T("workbench.repair.turn_first_save_workbench_settings_file_settings"), "info"));
+                c.Children.Add(Buttons(B(L10n.Msg.T("workbench.repair.settings"), "Btn.Ghost", () => Go("Settings"))));
                 return Card(c);
             }
             var self = Process.GetCurrentProcess().MainModule.FileName;
-            var exe = new TextBox { Text = opt.Portable ? self : "" }; System.Windows.Automation.AutomationProperties.SetName(exe, "Workbench program");
-            var report = new TextBox { Text = Path.Combine(settings.PrimaryFolder, "Check reports") }; System.Windows.Automation.AutomationProperties.SetName(report, "Report folder");
-            var freq = new ComboBox { MinWidth = 120 }; freq.Items.Add(new ComboBoxItem { Content = "Weekly", Tag = "weekly", IsSelected = true }); freq.Items.Add(new ComboBoxItem { Content = "Daily", Tag = "daily" });
+            var exe = new TextBox { Text = opt.Portable ? self : "" }; System.Windows.Automation.AutomationProperties.SetName(exe, L10n.Msg.T("workbench.repair.workbench_program"));
+            var report = new TextBox { Text = Path.Combine(settings.PrimaryFolder, "Check reports") }; System.Windows.Automation.AutomationProperties.SetName(report, L10n.Msg.T("workbench.repair.report_folder"));
+            var freq = new ComboBox { MinWidth = 120 }; freq.Items.Add(new ComboBoxItem { Content = L10n.Msg.T("workbench.repair.weekly"), Tag = "weekly", IsSelected = true }); freq.Items.Add(new ComboBoxItem { Content = L10n.Msg.T("workbench.repair.daily"), Tag = "daily" });
             var day = new ComboBox { MinWidth = 140 }; foreach (DayOfWeek d in Enum.GetValues(typeof(DayOfWeek))) day.Items.Add(new ComboBoxItem { Content = d.ToString(), Tag = d, IsSelected = d == DayOfWeek.Sunday });
             var hour = new ComboBox { MinWidth = 110 }; for (int h = 0; h < 24; h++) hour.Items.Add(new ComboBoxItem { Content = new DateTime(2000, 1, 1, h, 0, 0).ToString("h tt", En), Tag = h, IsSelected = h == 12 });
-            System.Windows.Automation.AutomationProperties.SetName(freq, "How often"); System.Windows.Automation.AutomationProperties.SetName(day, "Day"); System.Windows.Automation.AutomationProperties.SetName(hour, "Time");
+            System.Windows.Automation.AutomationProperties.SetName(freq, L10n.Msg.T("workbench.repair.how_often")); System.Windows.Automation.AutomationProperties.SetName(day, L10n.Msg.T("workbench.repair.day")); System.Windows.Automation.AutomationProperties.SetName(hour, L10n.Msg.T("workbench.repair.time"));
             string exe0 = exe.Text, report0 = report.Text;
             changed(() => exe.Text != exe0 || report.Text != report0 || freq.SelectedIndex != 0 || day.SelectedIndex != (int)DayOfWeek.Sunday || hour.SelectedIndex != 12);
-            c.Children.Add(Field("Workbench program (keep it where it is; the schedule starts it from here)", exe, B("Choose…", "Btn.Ghost", () => { var chosenFile = CcsFileDialog.OpenFile(this, "Choose CCS-Console-Workbench.exe", null, "CCS Console Workbench (*.exe)|*.exe", "workbench-program"); if (chosenFile != null) exe.Text = chosenFile; })));
-            c.Children.Add(Field("Report folder", report));
-            c.Children.Add(FieldRow(("How often", freq, 150), ("Day (weekly)", day, 170), ("Time", hour, 130)));
-            c.Children.Add(T("Settings file it reads:", Ty.Small, false, true, new Thickness(0, 0, 0, 2))); c.Children.Add(PathText(settings.Path, 12));
-            c.Children.Add(Buttons(B("Turn On the Schedule", "Btn.Primary", () =>
+            c.Children.Add(Field(L10n.Msg.T("workbench.repair.workbench_program_keep_where_schedule_starts"), exe, B(L10n.Msg.T("workbench.window_shared.choose"), "Btn.Ghost", () => { var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.repair.choose_ccs_console_workbench_exe"), null, L10n.Msg.T("workbench.repair.ccs_console_workbench_exe") + "|*.exe", "workbench-program"); if (chosenFile != null) exe.Text = chosenFile; })));
+            c.Children.Add(Field(L10n.Msg.T("workbench.repair.report_folder"), report));
+            c.Children.Add(FieldRow((L10n.Msg.T("workbench.repair.how_often"), freq, 150), (L10n.Msg.T("workbench.repair.day_weekly"), day, 170), (L10n.Msg.T("workbench.repair.time"), hour, 130)));
+            c.Children.Add(T(L10n.Msg.T("workbench.repair.settings_file_reads"), Ty.Small, false, true, new Thickness(0, 0, 0, 2))); c.Children.Add(PathText(settings.Path, 12));
+            c.Children.Add(Buttons(B(L10n.Msg.T("workbench.repair.turn_schedule"), "Btn.Primary", () =>
             {
                 var spec = new ScheduleSpec { Exe = exe.Text.Trim(), SettingsFile = settings.Path, ReportFolder = report.Text.Trim(), Frequency = (string)((ComboBoxItem)freq.SelectedItem).Tag, Day = (DayOfWeek)((ComboBoxItem)day.SelectedItem).Tag, Hour = (int)((ComboBoxItem)hour.SelectedItem).Tag };
                 var why = spec.Problem();
-                if (why == null && !File.Exists(spec.Exe)) why = "The Workbench program was not found at that path.";
-                if (why == null && Ask("Turn on the scheduled check?", "Windows will run " + Path.GetFileName(spec.Exe) + " " + (spec.Frequency == "daily" ? "every day" : "every " + spec.Day) + " at " + new DateTime(2000, 1, 1, spec.Hour, spec.Minute, 0).ToString("h:mm tt", En) + " for this user, to check your backups offline. You can remove it here at any time.",
-                                       new[] { "Turn It On", "Cancel" }, 0, 1) != 0) return;
+                if (why == null && !File.Exists(spec.Exe)) why = L10n.Msg.T("workbench.repair.workbench_program_not_found_path");
+                if (why == null && Ask(L10n.Msg.T("workbench.repair.turn_scheduled_check"), L10n.Msg.T("workbench.repair.windows_run_every_day_user_check_backups_offline", "daily", (spec.Frequency == "daily") ? "every_day" : "every", "file_name", Path.GetFileName(spec.Exe), "day", !(spec.Frequency == "daily") ? (object)(spec.Day) : "", "date_time", new DateTime(2000, 1, 1, spec.Hour, spec.Minute, 0).ToString("h:mm tt", En)),
+                                       new[] { L10n.Msg.T("workbench.repair.turn"), L10n.Msg.T("workbench.window_shared.cancel") }, 0, 1) != 0) return;
                 if (why == null) why = ScheduledCheck.Register(new SchtasksScheduler(), spec, Environment.UserDomainName + "\\" + Environment.UserName, Path.GetDirectoryName(settings.Path));
-                if (why != null) Tell("The schedule was not turned on", why);
+                if (why != null) Tell(L10n.Msg.T("workbench.repair.schedule_not_turned"), why);
                 ShowBackupRepair();
             })));
             return Card(c);

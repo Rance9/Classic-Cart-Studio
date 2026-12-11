@@ -6,6 +6,9 @@ import hashlib, os, re, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE); import legal_terms as LT
 ISS = os.path.join(REPO, "tools", "companion", "installer.iss")
+# the Setup's words: the message contract's English, as tools/l10n/generate.py writes it for Setup (installer-l10n.iss); the script names each
+# by CustomMessage('name') or {cm:name}, and its Setup directives and message overrides by {#Msg("name")} (read when it is compiled)
+L10N = os.path.join(REPO, "tools", "companion", "installer-l10n.iss")
 # plain words on every page; the control is still expressly labeled "I agree" (Installation Terms section 1)
 AGREE = "I agree to the terms and understand the risks."
 # the boundary: installing alone authorizes no console change; open-source and legal rights are preserved
@@ -15,6 +18,10 @@ def wr(p, b):
     with open(p, "wb") as f: f.write(b)
 def rd(p):
     with open(p, encoding="utf-8-sig") as f: return f.read()
+def setup_words():
+    return dict(re.findall(r"^english\.([A-Za-z0-9_]+)=(.*)$", rd(L10N), re.M))
+def resolved(s):   # the script with each {#Msg("name")} written out as Setup is compiled with it
+    w = setup_words(); return re.sub(r'\{#Msg\("([A-Za-z0-9_]+)"\)\}', lambda m: w[m.group(1)], s)
 
 class T(unittest.TestCase):
     def test_01_the_three_copies_are_the_source(self):
@@ -26,6 +33,9 @@ class T(unittest.TestCase):
             for rel in ("tools/publish/legal_terms.py", "tools/publish/assets/legal/INSTALLATION-TERMS.md", "tools/publish/assets/legal/INSTALLATION-TERMS.txt",
                         "tools/publish/assets/legal/terms-manifest.json", "tools/rom-pipeline/studio/guide.html"):
                 os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True); shutil.copy2(os.path.join(REPO, rel), os.path.join(d, rel))
+            for rel in ("tools/l10n/l10n.py", "tools/l10n/rules.json"):   # the chapter's own words come from the message contract
+                os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True); shutil.copy2(os.path.join(REPO, rel), os.path.join(d, rel))
+            shutil.copytree(os.path.join(REPO, "locales", "contract"), os.path.join(d, "locales", "contract"))
             run = lambda: subprocess.run([sys.executable, os.path.join(d, "tools", "publish", "legal_terms.py"), "--check"], capture_output=True, text=True)
             self.assertEqual(run().returncode, 0)
             t = os.path.join(d, "tools", "publish", "assets", "legal", "INSTALLATION-TERMS.txt")
@@ -49,10 +59,11 @@ class T(unittest.TestCase):
         with open(prev, "rb") as f: self.assertEqual(hashlib.sha256(f.read()).hexdigest(), "6b106bf68426ac86f7931c44d3e56f25db8bd275b387fc310a6ee22eab1dd202")
         for n in range(1, 21): self.assertRegex(md, rf"\n## {n}\. ")
     def test_04_the_setup_page(self):
-        s = rd(ISS)
-        self.assertIn(AGREE, s); self.assertIn(NOTE, s); self.assertIn(INTRO, s)
-        self.assertIn("CreateCustomPage(wpWelcome, 'Before You Install'", s); self.assertTrue(AGREE.startswith("I agree "))
-        self.assertIn("AGREE_LABEL = '" + AGREE + "';", s); self.assertIn("TermsAgree.AddCheckBox(AGREE_LABEL, '', 0, False,", s)   # unchecked
+        s = rd(ISS); w = setup_words()
+        self.assertEqual(w["setup_installer_terms_agree"], AGREE); self.assertEqual(w["setup_installer_terms_note"], NOTE); self.assertEqual(w["setup_installer_terms_intro"], INTRO)
+        for name in ("terms_note", "terms_intro"): self.assertIn("CustomMessage('setup_installer_" + name + "')", s)
+        self.assertIn("CreateCustomPage(wpWelcome, CustomMessage('setup_installer_terms_title')", s); self.assertEqual(w["setup_installer_terms_title"], "Before You Install"); self.assertTrue(AGREE.startswith("I agree "))
+        self.assertIn("TermsAgree.AddCheckBox(CustomMessage('setup_installer_terms_agree'), '', 0, False,", s)   # unchecked
         for proc in ("procedure InitializeWizard;", "procedure CurPageChanged(CurPageID: Integer);", "function NextButtonClick(CurPageID: Integer): Boolean;"): self.assertEqual(s.count(proc), 1, proc)
         self.assertIn("if WizardSilent then Exit;", s); self.assertIn("WizardForm.NextButton.Enabled := TermsAgree.Checked[0];", s)
         for src in ('Source: "..\\publish\\assets\\legal\\INSTALLATION-TERMS.txt"; DestDir: "{app}\\legal"', 'Source: "..\\..\\LICENSE"; DestDir: "{app}\\legal"', 'Source: "..\\..\\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\\legal"'): self.assertIn(src, s)
@@ -62,22 +73,30 @@ class T(unittest.TestCase):
         self.assertEqual(re.findall(r"RegWriteStringValue\([^;]*", before_uninstall), ["RegWriteStringValue(HKCU, RUNONCE_KEY, RUNONCE_NAME, Cmd)"], "no agreement receipt is written")
         self.assertEqual(re.findall(r"Cmd := [^;]*", before_uninstall), ["Cmd := '\"' + ExpandConstant('{srcexe}') + '\"'"], "the one registry value is the resume entry: this Setup, in quotes")
         # the copy the setup saves names the version it holds (the same version as Help and the guide)
-        self.assertIn("'Classic Cart Studio Installation Terms " + LT.VERSION + ".txt'", s); self.assertEqual(len(re.findall(r"Installation Terms \d+\.\d+\.txt", s)), 1)
+        self.assertEqual(w["setup_installer_terms_file_terms"], "Classic Cart Studio Installation Terms " + LT.VERSION + ".txt"); self.assertIn("TermsNames[0] := CustomMessage('setup_installer_terms_file_terms');", s)
+        self.assertEqual(len(re.findall(r"Installation Terms \d+\.\d+\.txt", rd(L10N))), 1); self.assertEqual(len(re.findall(r"Installation Terms \d+\.\d+\.txt", s)), 0)
         self.assertIn("PrivilegesRequired=lowest", s); self.assertIn("AppId={{7E4C1C3A-6B0C-4B59-9F3D-2A1D5C0E9B11}", s)
     def test_05_help_reaches_the_terms(self):
         g = rd(LT.GUIDE); j = rd(os.path.join(REPO, "tools", "rom-pipeline", "studio", "studio.js"))
         self.assertIn('<a href="#" data-guide="terms">Installation Terms (EULA)</a>', g); self.assertIn('data-guide-to="g-privacy"', g); self.assertIn('id="g-privacy"', g)
-        self.assertIn("['legal','Legal, Privacy & Disclaimers'],['terms','Installation Terms (EULA)'],['credits','Credits']", j)
+        self.assertIn("['legal',CCSL10N.t('studio.studio_studio2.ch_legal')],['terms',CCSL10N.t('studio.studio_studio2.ch_terms')],['credits',CCSL10N.t('studio.studio_studio2.ch_credits')]", j)   # the chapter names are keyed messages
+        sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n as L10N
+        self.assertEqual([L10N.T("studio.studio_studio2.ch_" + k) for k in ("legal", "terms", "credits")], ["Legal, Privacy & Disclaimers", "Installation Terms (EULA)", "Credits"])
         self.assertIn("Reading them here is not agreeing to them", g)
         self.assertNotRegex(g, r"There is no account, no analytics and no telemetry")
     def test_06_the_optional_usage_page(self):   # its own page after the terms; the default, the kept choice, silent setup and the saved file
-        s = rd(ISS); code = s.split("[Code]", 1)[1]
-        self.assertIn("CreateCustomPage(TermsPage.ID, 'Usage and Diagnostics', 'Choose whether to share usage and diagnostic data.')", s)   # (Q2)
-        self.assertIn("USAGE_LABEL = '" + USAGE_LABEL + "';", s); self.assertIn("UsageBox.AddCheckBox(USAGE_LABEL, '', 0, UsageStartsChecked,", s)   # checked, unchecked where opt-in applies
-        self.assertIn("Desc.Caption := '" + USAGE_DESC_ISS + "';", s); self.assertIn("'&View Details'", s); self.assertIn("ExtractTemporaryFile('ccs-usage.txt')", s)
+        s = rd(ISS); code = s.split("[Code]", 1)[1]; w = setup_words()
+        self.assertIn("CreateCustomPage(TermsPage.ID, CustomMessage('setup_installer_usage_title'), CustomMessage('setup_installer_usage_subtitle'))", s)   # (Q2)
+        self.assertEqual((w["setup_installer_usage_title"], w["setup_installer_usage_subtitle"]), ("Usage and Diagnostics", "Choose whether to share usage and diagnostic data."))
+        self.assertEqual(w["setup_installer_usage_choice"], USAGE_LABEL); self.assertIn("UsageBox.AddCheckBox(CustomMessage('setup_installer_usage_choice'), '', 0, UsageStartsChecked,", s)   # checked, unchecked where opt-in applies
+        self.assertEqual(w["setup_installer_usage_text"], USAGE_DESC); self.assertIn("Desc.Caption := CustomMessage('setup_installer_usage_text');", s)
+        self.assertEqual(w["setup_installer_usage_view_details"], "&View Details"); self.assertIn("More.Caption := CustomMessage('setup_installer_usage_view_details');", s); self.assertIn("ExtractTemporaryFile('ccs-usage.txt')", s)
         self.assertIn("under Studio \u2192 Usage Reporting", USAGE_DESC)   # where the choice really is (build_html.py's Studio menu)
         for claim in ("no personal identifiers", "never used for advertising or marketing"): self.assertIn(claim, USAGE_DESC); self.assertIn(claim, rd(USAGE_TXT)); self.assertIn(claim, rd(os.path.join(REPO, "PRIVACY.md")))
-        self.assertIn('_mi("mUsage", "📊", "Usage Reporting…"', rd(os.path.join(REPO, "tools", "rom-pipeline", "build_html.py")))
+        # the Studio menu's item (build_html.py) reads its words from the message contract: the key it names says Usage Reporting
+        m = re.search(r'_mi\("mUsage", "📊", "\{\{t:([a-z0-9_.]+)\}\}"', rd(os.path.join(REPO, "tools", "rom-pipeline", "build_html.py"))); self.assertTrue(m, "the Studio menu's Usage Reporting item")
+        sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n
+        self.assertEqual(l10n.T(m.group(1)), "Usage Reporting…")
         # unchecked when the Windows region OR the time zone is in the EU, the EEA, the UK or Switzerland, or the region is unknown
         self.assertIn("Result := (Region <> '') and (Pos(',' + Region + ',', OPTIN_REGIONS) = 0) and ((Zone = '') or (Pos(',' + Zone + ',', OPTIN_ZONES) = 0));", code)
         regions = re.search(r"OPTIN_REGIONS = '([A-Z,]+)';", s).group(1).strip(",").split(",")
@@ -86,7 +105,11 @@ class T(unittest.TestCase):
         zones = re.search(r"OPTIN_ZONES = '([^']+)';", s).group(1)
         for z in ("GMT Standard Time", "W. Europe Standard Time", "Romance Standard Time", "Central Europe Standard Time", "Central European Standard Time", "GTB Standard Time", "FLE Standard Time"): self.assertIn("," + z + ",", zones)
         for gone in ("GetUserGeoID", "GEOID_UNITED_STATES", "UsUsageDefault"): self.assertNotIn(gone, s)   # (k3f6's US-only rule stays gone)
-        for lang in ("GetUILanguage", "ActiveLanguage", "LangID", "LCID"): self.assertNotIn(lang, code, "the default never comes from the display language")
+        usage = code.split("function UsageStartsChecked: Boolean;", 1)[1].split("function CheckLabelIndent", 1)[0] + code.split("procedure CreateUsagePage;", 1)[1].split("// ---- Windows components", 1)[0] \
+            + code.split("procedure CurStepChanged(CurStep: TSetupStep);", 1)[1].split("procedure InitializeWizard;", 1)[0]
+        for lang in ("GetUILanguage", "ActiveLanguage", "LangID", "LCID"): self.assertNotIn(lang, usage, "the default never comes from the display language")
+        for lang in ("GetUILanguage", "LangID", "LCID"): self.assertNotIn(lang, code)
+        self.assertEqual(code.count("ActiveLanguage"), 1); self.assertIn("if ActiveLanguage <> 'english' then begin", code)   # only the terms page's note that the English terms are binding
         for proc in ("function ShouldSkipPage(PageID: Integer): Boolean;", "procedure CurStepChanged(CurStep: TSetupStep);", "  CreateUsagePage;"): self.assertEqual(s.count(proc), 1, proc)
         self.assertIn("Result := (PageID = UsagePage.ID) and (UsageStored <> '');", s)   # a choice already kept: no page, nothing written
         self.assertIn("if (CurStep = ssPostInstall) and (not WizardSilent) and (UsageStored = '') then begin", s)
@@ -166,7 +189,7 @@ class T(unittest.TestCase):
         css = rd(os.path.join(REPO, "tools", "rom-pipeline", "studio", "studio.css"))
         self.assertIn(".hero h1 .wmark .wm1{font-size:16px;color:#f5f6fc}", css); self.assertIn(".hero h1 .wmark .wm2{font-size:20px;color:#ff344b}", css)   # the same as the site's
         lines = code.splitlines()
-        for row in ("  FitCheckRow(UsageBox, USAGE_LABEL);", "FitCheckRow(TermsAgree, AGREE_LABEL);"):   # rows as tall as their wrapped words, as code (not inside a comment)
+        for row in ("  FitCheckRow(UsageBox, CustomMessage('setup_installer_usage_choice'));", "FitCheckRow(TermsAgree, CustomMessage('setup_installer_terms_agree'));"):   # rows as tall as their wrapped words, as code (not inside a comment)
             self.assertTrue([l for l in lines if row.strip() in l and "//" not in l.split(row.strip())[0]], row)
         # no words reach the background's horizon line; the desktop shortcut starts checked
         self.assertIn("Note.Top := SafeBottom(TermsPage.Surface) - Note.Height;", code); self.assertIn("HORIZON_PCT = 80;", code)
@@ -177,7 +200,7 @@ class T(unittest.TestCase):
         # the last page before installing says Install, and the files the pages extract come first (solid compression: no 20 s wait)
         self.assertIn("WizardForm.NextButton.Enabled := TermsAgree.Checked[0] or WizardSilent;", code)
         self.assertIn("if CurPageID = wpSelectTasks then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);", code)
-        self.assertIn("\nSelectTasksLabel2=Classic Cart Studio will be in your Start menu. You can also put it on your desktop. Then click Install.\n", s)   # its words name that button
+        self.assertIn("\nSelectTasksLabel2=Classic Cart Studio will be in your Start menu. You can also put it on your desktop. Then click Install.\n", resolved(s))   # its words name that button
         files = s.split("\n[Files]\n", 1)[1].split("\n[", 1)[0]
         self.assertLess(files.rfind("Flags: dontcopy"), files.index('Source: "{#SourceDir}\\*"'))
         for key, name in (("WizardImageFile", "wizard-panel"), ("WizardSmallImageFile", "wizard-wordmark"), ("WizardBackImageFile", "wizard-back")):
@@ -186,7 +209,7 @@ class T(unittest.TestCase):
             for pct in (100, 125, 150, 175, 200, 250): self.assertTrue(os.path.isfile(os.path.join(art, f"{name}-{pct}.png")), (name, pct))
         self.assertNotIn(".bmp", s); self.assertNotIn("wizard-*.bmp", rd(os.path.join(REPO, ".github", "workflows", "release.yml")))
         self.assertIn("#if Ver < EncodeVer(6, 7, 0)", s)
-        msgs = s.split("[Messages]", 1)[1].split("\n[", 1)[0]
+        msgs = resolved(s).split("\n[Messages]\n", 1)[1].split("\n[", 1)[0]
         self.assertEqual(msgs.count("Click Next"), 1); self.assertIn("\nClickNext=Click Next to get started.\n", msgs)   # Setup adds that sentence itself, once
         for tech in ("administrator", "ROM", "EULA", "GPL", "registry", "Setup has", "Setup will"): self.assertNotIn(tech, msgs, tech)   # plain words
         self.assertIn("TermsAgree.WantTabs := True;", s); self.assertIn("UsageBox.WantTabs := True;", s)   # check-box look: no list box or selection bar
@@ -195,7 +218,6 @@ INSTALLER_ON = '{"schema":"ccs-usage-choice/1","choice":"on","source":"installer
 USAGE_LABEL = "Send optional usage and diagnostic data (recommended)"   # (Q2)
 USAGE_DESC = ("Help improve Classic Cart Studio's performance and reliability. Reports contain no personal identifiers and are never used for advertising or marketing. "
               "You can change this setting at any time under Studio \u2192 Usage Reporting.")
-USAGE_DESC_ISS = USAGE_DESC.replace("'", "''").replace("Studio \u2192 Usage", "Studio ' + #$2192 + ' Usage")   # as Pascal writes it
 USAGE_TXT = os.path.join(REPO, "tools", "publish", "assets", "legal", "USAGE-REPORTS.txt")
 ROWS = ("None are sent, and the Windows app makes no remote request for them.",
         "because the Usage Reporting choice does not cover it. A content or privacy blocker can block it without breaking the website.",

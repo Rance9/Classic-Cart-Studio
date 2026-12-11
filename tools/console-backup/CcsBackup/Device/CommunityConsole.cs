@@ -38,10 +38,10 @@ namespace CcsBackup.Device
 
         string CommText(string args, out int code)
         {
-            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException("Only a preparation session reads or changes community mods.");
+            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.community_console.only_a_preparation_session_reads_or"));
             var o = new MemoryStream(); var e = new MemoryStream();
             code = shell.Execute(CommunityHelper + " " + args, null, o, e, ReadSilenceMs);
-            if (o.Length > 4000000) throw new IOException("the console's answer was unexpectedly large");
+            if (o.Length > 4000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             return Encoding.UTF8.GetString(o.ToArray());
         }
 
@@ -88,7 +88,7 @@ namespace CcsBackup.Device
         /// the other steps take none.</summary>
         public WriteResult CommunityStep(string step, WriteAuthority authority, string[] args, Stream input = null, long size = 0)
         {
-            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException("Only a preparation session changes community mods.");
+            if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.community_console.only_a_preparation_session_changes_community"));
             if (!CommunityWriteSteps.Contains(step) || args == null) throw new ArgumentException("not a community step: " + step);
             bool ok;
             switch (step)
@@ -100,16 +100,16 @@ namespace CcsBackup.Device
                 default: ok = args.Length == 1 && PackageArg(args[0]) && input == null; break;
             }
             if (!ok) throw new ArgumentException("bad community step request");
-            if (authority == null) throw new InvalidOperationException("No community change was admitted.");
+            if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.community_console.no_community_change_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute(CommunityHelper + " " + step + " " + string.Join(" ", args), input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
-            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = "the connection ended during " + step + ": " + ex.Message; return wr; }
+            catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
             wr.Line = lines.LastOrDefault(l => l.StartsWith("result " + step + " "));
             wr.Ok = code == 0 && wr.Line != null && Regex.IsMatch(wr.Line, "^result " + step + " ok( |$)");
-            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : "no result from the console (status " + code + ")"; authority.Revoke(step + ": " + wr.Problem); }
+            if (!wr.Ok) { wr.Problem = wr.Line != null ? wr.Line.Substring(("result " + step + " ").Length) : global::CcsBackup.L10n.Msg.T("workbench.engine_shared.no_result_from_the_console_status", "code", code.ToString()); authority.Revoke(step + ": " + wr.Problem); }
             return wr;
         }
     }

@@ -153,27 +153,27 @@ namespace CcsBackup.Engine
             int Dispatch(Dictionary<string, object> req)
             {
                 var cmd = req.S("cmd");
-                if (cmd != "backup" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", "unknown request" } }); return 2; }
+                if (cmd != "backup" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
                 var addons = AddonsOf(req);
                 if ((cmd == "prepare-plan" || cmd == "method-plan") && (cmd == "method-plan" && addons == null && !req.B("choose") || addons != null && (addons.Problem() != null || req.B("choose")) || req.ContainsKey("policy") || req.ContainsKey("mod_start") || req.ContainsKey("op") || req.ContainsKey("method")))
-                { Send(new JObj { { "event", "error" }, { "text", "unknown add-on request" } }); return 2; }   // the add-ons only as mod/nucleus/start/auto or "choose"
-                if (cmd == "firmware-plan" && req.S("op") != "add" && req.S("op") != "remove") { Send(new JObj { { "event", "error" }, { "text", "unknown system image request" } }); return 2; }
-                if (cmd == "files" && req.S("scope") != "user" && req.S("scope") != "dev") { Send(new JObj { { "event", "error" }, { "text", "unknown file mode" } }); return 2; }
-                if (cmd == "sega-pictures" && !(req.S("op") == "remove" && req.S("record") == null || req.S("op") == "put-back" && !string.IsNullOrEmpty(req.S("record")))) { Send(new JObj { { "event", "error" }, { "text", "unknown picture request" } }); return 2; }
+                { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_add_on_request") } }); return 2; }   // the add-ons only as mod/nucleus/start/auto or "choose"
+                if (cmd == "firmware-plan" && req.S("op") != "add" && req.S("op") != "remove") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_system_image_request") } }); return 2; }
+                if (cmd == "files" && req.S("scope") != "user" && req.S("scope") != "dev") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_file_mode") } }); return 2; }
+                if (cmd == "sega-pictures" && !(req.S("op") == "remove" && req.S("record") == null || req.S("op") == "put-back" && !string.IsNullOrEmpty(req.S("record")))) { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_picture_request") } }); return 2; }
                 // a request that names a game system, console model, provider or capability this version does not support stops here,
                 // before the console lock or any console session; one that names none is the NES Classic, as always
                 var target = CcsBackup.Compose.Capabilities.CheckRequest(req);
                 if (!target.Ok) { Send(new JObj { { "event", "result" }, { "state", "unavailable" }, { "code", target.Code }, { "problem", target.Text } }); return 4; }
                 using (var lk = ConsoleLock.TryAcquire(toolName, cmd, out var busy))
                 {
-                    if (lk == null) { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", "Another console operation is running in " + busy + ". Wait for it to finish." } }); return 3; }
+                    if (lk == null) { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.another_console_operation_is_running_in", "busy", busy) } }); return 3; }
                     if (cmd == "test-boot") return TestBootOp(req);   // no console program runs: the console stays in its boot ROM's USB mode
                     var kind = RecoverySessions.KindOf(cmd);
                     RecoveryConsole con;
                     try { con = Open(req, kind, out var folder0); }
                     catch (GateClosedException ex) { Send(new JObj { { "event", "result" }, { "state", "unavailable" }, { "problem", ex.Message } }); return 4; }
                     catch (ConsoleRefusedException ex) { Send(new JObj { { "event", "result" }, { "state", "refused" }, { "problem", ex.Message } }); return 4; }
-                    catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", "Canceled before the console answered. Nothing was read or written." } }); return 0; }
+                    catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
                     var ctx = Ctx(con, kind, folder);
                     if (cmd == "backup" && req.S("name") == "ask") ctx.NameBackup = AskBackupName;   // Back Up Console's backup name (WorkerHostIdentity.cs)
@@ -205,11 +205,11 @@ namespace CcsBackup.Engine
                     if (!queue.TryTake(out var c, 500)) continue;
                     if (c == null || c.S("cmd") == "quit" || c.S("cmd") == "end") break;
                     if (c.S("cmd") == "finish") { restart = true; break; }   // the check-up page's Restart the Console: the session ends, then the console restarts normally (nothing written)
-                    if (c.S("cmd") != "range") { Send(new JObj { { "event", "error" }, { "text", "Console Browser only reads." } }); continue; }
+                    if (c.S("cmd") != "range") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.console_browser_only_reads") } }); continue; }
                     idle = DateTime.UtcNow.AddHours(2);
                     long off = c.L("offset"); long len = c.L("length");
                     if (off < 0 || len <= 0 || len > RecoveryConsole.RangeMax || off + len > size || off % 4096 != 0 || len % 4096 != 0)
-                    { Send(new JObj { { "event", "range-data" }, { "id", c.S("id") }, { "ok", false }, { "problem", "a read outside the data storage was refused" } }); continue; }
+                    { Send(new JObj { { "event", "range-data" }, { "id", c.S("id") }, { "ok", false }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.read_outside_the_data_storage_was") } }); continue; }
                     var ms = new MemoryStream(); var rr = con.ReadRange(c0.DataDevice, off, (int)len, ms, ctx.Cancelled);
                     Send(rr.Ok ? new JObj { { "event", "range-data" }, { "id", c.S("id") }, { "ok", true }, { "data", Convert.ToBase64String(ms.ToArray()) } }
                                : new JObj { { "event", "range-data" }, { "id", c.S("id") }, { "ok", false }, { "problem", rr.Problem } });
@@ -244,7 +244,7 @@ namespace CcsBackup.Engine
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "restore-confirm" || c.S("cmd") == "quit") break; } }
                 if (c == null || c.S("cmd") != "restore-confirm")
                 {
-                    Send(new JObj { { "event", "result" }, { "operation", "restore" }, { "state", "canceled" }, { "problem", cancel ? "Canceled before anything was written. The console is unchanged." : "The restore was not confirmed within 10 minutes. Nothing was written." }, { "protective", plan.ProtectivePath } });
+                    Send(new JObj { { "event", "result" }, { "operation", "restore" }, { "state", "canceled" }, { "problem", cancel ? global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_anything_was_written_the") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.restore_was_not_confirmed_within_10") }, { "protective", plan.ProtectivePath } });
                     AfterOperation(con); return 0;
                 }
                 var o = RestoreEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
@@ -263,7 +263,7 @@ namespace CcsBackup.Engine
             {
                 if (req.S("home") == null || addons == null || !addons.Mod) return (null, null);
                 try { return (HomePackage.Folder(req.S("home"), HomePackage.ModLayout), null); }
-                catch (Exception ex) when (ex is HomePackageException || ex is IOException || ex is UnauthorizedAccessException) { return (null, "The HOME package cannot be used: " + ex.Message); }
+                catch (Exception ex) when (ex is HomePackageException || ex is IOException || ex is UnauthorizedAccessException) { return (null, global::CcsBackup.L10n.Msg.T("workbench.worker_host.home_package_cannot_be_used", "error", ex.Message)); }
             }
 
             /// <summary>the add-on pages ("choose"): the console's own add-ons reported, then the person's choice, which must be a valid one
@@ -289,7 +289,7 @@ namespace CcsBackup.Engine
                     var ms = con.PrepState(); var cls = Support.Classify(id);
                     var situation = ms.Ok && ms.Hakchi == Preparation.PinnedHakchiVersion ? "hakchi" : ms.Ok && ms.Hakchi == "none" && cls.ActiveIsStock && (!id.Slot68Valid || Preparation.ReturnedToOriginal(id, cls)) ? "original" : "other";
                     addons = Choose("prepare", situation, id, ms.Ok ? ms : null, out var why);
-                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                     if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", why } }); AfterOperation(con); return 1; }
                 }
                 var (home, hp) = HomeOf(req, addons);
@@ -300,7 +300,7 @@ namespace CcsBackup.Engine
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); AfterOperation(con); return 1; }
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "prepare-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 // the admission is checked inside Execute, under the evidence hold and after the plan's own checks (a refused
                 // confirmation does not use it up)
                 var o = Preparation.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx,
@@ -317,7 +317,7 @@ namespace CcsBackup.Engine
                     var (st, id, why0) = MethodEngine.Current(con, ctx);
                     if (why0 != null) { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "refused" }, { "problem", why0 } }); AfterOperation(con); return 1; }
                     addons = Choose("method", "hakchi", id, st, out var why);
-                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                     if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "refused" }, { "problem", why } }); AfterOperation(con); return 1; }
                 }
                 var (home, hp) = HomeOf(req, addons);
@@ -327,9 +327,9 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "method-plan" }, { "plan", plan.ToJson() } });
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "method-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "method-confirm") { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "canceled" }, { "problem", "Nothing was changed." }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "method-confirm") { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
                 var o = MethodEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
-                Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectivePath }, { "applies", o.Ok ? "at the console's next normal start" : null }, { "ui_gone", uiGone } });
+                Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectivePath }, { "applies", o.Ok ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal_start") : null }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
             }
 
@@ -341,7 +341,7 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "firmware-plan" }, { "plan", plan.ToJson() } });
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "firmware-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "firmware-confirm") { Send(new JObj { { "event", "result" }, { "operation", "firmware" }, { "state", "canceled" }, { "problem", "Nothing was changed." }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "firmware-confirm") { Send(new JObj { { "event", "result" }, { "operation", "firmware" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
                 var o = FirmwareEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "firmware" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectivePath }, { "id", plan.Id }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -354,7 +354,7 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "return-plan" }, { "plan", plan.ToJson() } });
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "return-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "return-confirm") { Send(new JObj { { "event", "result" }, { "operation", "return" }, { "state", "canceled" }, { "problem", "Nothing was changed." }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "return-confirm") { Send(new JObj { { "event", "result" }, { "operation", "return" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
                 var o = ReturnEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "return" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "snapshot", plan.Snapshot }, { "protective", plan.ProtectivePath }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -376,14 +376,14 @@ namespace CcsBackup.Engine
                 if (blocked != null) { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "refused" }, { "problem", blocked }, { "diagnosis", dg.ToJson() } }); AfterOperation(con); return 1; }
                 Send(new JObj { { "event", "rescue-diagnosis" }, { "console_tag", id.ShortTag }, { "diagnosis", dg.ToJson() }, { "text", dg.Text }, { "damaged", dg.DamagedStages.Cast<object>().ToList() }, { "unreadable", dg.DamagedStages.Where(dg.Unreadable).Cast<object>().ToList() }, { "acknowledgment", dg.DamagedStages.Count > 0 ? RescueEngine.AcknowledgmentFor(dg.DamagedStages, dg) : null } });
                 var ch = Next(DateTime.UtcNow + RestoreEngine.ConfirmWindow, "rescue-choose");
-                if (ch == null || ch.S("cmd") != "rescue-choose") { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (ch == null || ch.S("cmd") != "rescue-choose") { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 var stages = (ch.A("stages") ?? new List<object>()).OfType<string>().ToList();
                 var (plan, refused) = RescueEngine.Prepare(con, ctx, ch.S("backup"), stages, ch.S("ack"));
                 if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", refused.State }, { "problem", refused.Problem } }); AfterOperation(con); return 1; }
                 Send(new JObj { { "event", "rescue-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "nothing-to-do" }, { "problem", plan.Refusal } }); AfterOperation(con); return 0; }
                 var c = Next(plan.ExpiresUtc, "rescue-confirm");
-                if (c == null || c.S("cmd") != "rescue-confirm") { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "canceled" }, { "problem", "Nothing was changed." }, { "protective", plan.ProtectiveArchive?.Path } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "rescue-confirm") { Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") }, { "protective", plan.ProtectiveArchive?.Path } }); AfterOperation(con); return 0; }
                 var o = RescueEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "rescue" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectiveArchive?.Path }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -399,7 +399,7 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "compose-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "nothing-to-do" }, { "problem", plan.Refusal } }); AfterOperation(con); return 0; }
                 var c = Next(plan.ExpiresUtc, "compose-confirm");
-                if (c == null || c.S("cmd") != "compose-confirm") { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "compose-confirm") { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 var o = ComposerEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -413,7 +413,7 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "sega-pictures-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "sega-pictures" }, { "op", op }, { "state", "nothing-to-do" }, { "problem", plan.Refusal } }); AfterOperation(con); return 0; }
                 var c = Next(plan.ExpiresUtc, "sega-pictures-confirm");
-                if (c == null || c.S("cmd") != "sega-pictures-confirm") { Send(new JObj { { "event", "result" }, { "operation", "sega-pictures" }, { "op", op }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "sega-pictures-confirm") { Send(new JObj { { "event", "result" }, { "operation", "sega-pictures" }, { "op", op }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 var o = SegaCleanup.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "sega-pictures" }, { "op", op }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -427,7 +427,7 @@ namespace CcsBackup.Engine
                 Send(new JObj { { "event", "compose-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "nothing-to-do" }, { "problem", plan.Refusal } }); AfterOperation(con); return 0; }
                 var c = Next(plan.ExpiresUtc, "compose-confirm");
-                if (c == null || c.S("cmd") != "compose-confirm") { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "compose-confirm") { Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 var o = PackageComposer.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "compose" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -445,12 +445,12 @@ namespace CcsBackup.Engine
                     try { d = CcsBackup.Compose.CompiledDesign.Read(req.S("design") ?? ""); } catch (CcsBackup.Compose.ComposeException ex) { why = ex.Message; } catch (IOException ex) { why = ex.Message; }
                     (plan, why) = d == null ? (null, why) : DesignApplyEngine.PlanApply(con, ctx, d, CcsBackup.Compose.HomeRenderers.Find(req.S("renderer")), req.S("pack"));
                 }
-                else { plan = null; why = "Unknown HOME design action."; }
+                else { plan = null; why = global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_home_design_action"); }
                 if (plan == null) { Send(new JObj { { "event", "result" }, { "operation", "home-design" }, { "state", "refused" }, { "problem", why } }); AfterOperation(con); return 1; }
                 Send(new JObj { { "event", "home-design-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "home-design" }, { "state", "nothing-to-do" }, { "problem", plan.Refusal } }); AfterOperation(con); return 0; }
                 var c = Next(plan.ExpiresUtc, "home-design-confirm");
-                if (c == null || c.S("cmd") != "home-design-confirm") { Send(new JObj { { "event", "result" }, { "operation", "home-design" }, { "state", "canceled" }, { "problem", "Nothing was changed." } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "home-design-confirm") { Send(new JObj { { "event", "result" }, { "operation", "home-design" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
                 var o = DesignApplyEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
                 Send(new JObj { { "event", "result" }, { "operation", "home-design" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.Protective?.Path }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
@@ -489,7 +489,7 @@ namespace CcsBackup.Engine
                                 }
                             case "kernel-plan":
                                 {
-                                    if (scope != "dev") { Send(new JObj { { "event", "error" }, { "text", "Only Developer Mode changes the startup software." } }); break; }
+                                    if (scope != "dev") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.only_developer_mode_changes_the_startup") } }); break; }
                                     string why; (kplan, why) = DeveloperEngine.PlanKernel(con, rp, File.ReadAllBytes(c.S("from")), ctx.Cancelled);
                                     Send(kplan == null ? new JObj { { "event", "kernel-plan" }, { "ok", false }, { "problem", why } } : new JObj { { "event", "kernel-plan" }, { "ok", true }, { "plan", kplan.ToJson() } });
                                     break;
@@ -502,9 +502,9 @@ namespace CcsBackup.Engine
                                 }
                             case "system-plan":
                                 {
-                                    if (scope != "dev") { Send(new JObj { { "event", "error" }, { "text", "Only Developer Mode changes the system part." } }); break; }
+                                    if (scope != "dev") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.only_developer_mode_changes_the_system") } }); break; }
                                     var fi = new FileInfo(c.S("from") ?? ""); string why;
-                                    if (!fi.Exists || fi.Length > DeveloperSystem.MaxImageBytes) { splan = null; why = "Choose a system image file (SquashFS) of at most " + Units.Gb(DeveloperSystem.MaxImageBytes) + "."; }
+                                    if (!fi.Exists || fi.Length > DeveloperSystem.MaxImageBytes) { splan = null; why = global::CcsBackup.L10n.Msg.T("workbench.worker_host.choose_a_system_image_file_squashfs", "size", Units.Gb(DeveloperSystem.MaxImageBytes)); }
                                     else (splan, why) = DeveloperSystem.Plan(con, rp, File.ReadAllBytes(fi.FullName), fi.Name, ctx.Cancelled);
                                     Send(splan == null ? new JObj { { "event", "system-plan" }, { "ok", false }, { "problem", why } } : new JObj { { "event", "system-plan" }, { "ok", true }, { "plan", splan.ToJson() } });
                                     break;
@@ -544,21 +544,21 @@ namespace CcsBackup.Engine
                     var ctx = new EngineContext { Settings = loadSettings(), Entry = entry, ToolName = toolName, ToolVersion = toolVersion, Cancelled = () => cancel };
                     ctx.Progress = p => Send(new JObj { { "event", "progress" }, { "phase", p.Phase }, { "text", p.Text }, { "done", p.Done }, { "total", p.Total } });
                     JObj Result(string state, string problem, string record = null) => new JObj { { "event", "result" }, { "operation", "test-boot" }, { "state", state }, { "problem", problem }, { "record", record }, { "ui_gone", uiGone } };
-                    ctx.Say("check", "Checking the restore point...");
+                    ctx.Say("check", global::CcsBackup.L10n.Msg.T("workbench.worker_host.checking_the_restore_point"));
                     var (rp, why) = TestBootEngine.Point(t, req.S("backup"), ctx.Cancelled);
                     if (rp == null) { Send(Result("refused", why)); return 1; }
                     byte[] img = null; string origin = null;
                     if (req.S("class") == TestBootEngine.ImageFile)
                     {
                         var fi = new FileInfo(req.S("image") ?? "");
-                        if (!fi.Exists || fi.Length > 64L * 1024 * 1024) { Send(Result("refused", "Choose a startup image file (an Android boot image) of at most " + Units.Gb(64L * 1024 * 1024) + ".")); return 1; }
+                        if (!fi.Exists || fi.Length > 64L * 1024 * 1024) { Send(Result("refused", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.choose_a_startup_image_file_an", "size", Units.Gb(64L * 1024 * 1024)))); return 1; }
                         img = File.ReadAllBytes(fi.FullName); origin = fi.Name;
                     }
                     var (plan, pwhy) = TestBootEngine.Plan(t, rp, req.S("class"), img, origin, ctx.Cancelled);
                     if (plan == null) { Send(Result("refused", pwhy)); return 1; }
                     Send(new JObj { { "event", "test-boot-plan" }, { "plan", plan.ToJson() } });
                     var c = Next(plan.ExpiresUtc, "test-boot-confirm");
-                    if (c == null || c.S("cmd") != "test-boot-confirm") { Send(Result("canceled", "Nothing was sent to the console.")); return 0; }
+                    if (c == null || c.S("cmd") != "test-boot-confirm") { Send(Result("canceled", global::CcsBackup.L10n.Msg.T("workbench.worker_host.nothing_was_sent_to_the_console"))); return 0; }
                     var o = TestBootEngine.Execute(t, plan, c.S("digest"), c.S("nonce"), ctx);
                     Send(Result(o.State, o.Problem, o.RecordFile)); return o.Ok ? 0 : 1;
                 }

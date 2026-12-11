@@ -67,7 +67,7 @@ namespace CcsBackup.Compose
         {
             var r = new RenderCheckResult { Renderer = renderer, Report = json, ReportSha256 = Sha.Of(json.Trim()) };
             var d = Json.Parse(json);
-            if (d.S("schema") != "ccs-home-render-check/1") throw new ComposeException("render.report", "The HOME renderer did not answer with a render check report.");
+            if (d.S("schema") != "ccs-home-render-check/1") throw new ComposeException("render.report", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.home_renderer_did_not_answer_with"));
             r.Ok = d.B("ok"); r.Result = (int)d.L("result", 2); r.DesignId = d.S("design"); r.DesignTheme = d.S("design_theme"); r.PackJsonSha256 = d.S("pack_json_sha256");
             r.Problems.AddRange((d.A("problems") ?? new List<object>()).OfType<string>());
             foreach (var s in (d.A("states") ?? new List<object>()).OfType<Dictionary<string, object>>())
@@ -90,7 +90,7 @@ namespace CcsBackup.Compose
             }
             var fb = d.O("fallback"); if (fb != null) { r.FallbackSameAsDefaults = fb.B("same_as_defaults"); r.FallbackWhy = fb.S("why"); }
             var su = d.O("startup"); if (su != null) { r.StartupMode = su.S("mode"); r.StartupPeakBytes = su.L("peak_bytes", 0); }
-            if (r.Budget != DesignProfile.ActiveDecodedBudget) { r.Ok = false; r.Problems.Add("The console HOME renderer measures against another memory budget (" + Units.Size(r.Budget) + "); this program expects " + Units.Size(DesignProfile.ActiveDecodedBudget) + "."); }
+            if (r.Budget != DesignProfile.ActiveDecodedBudget) { r.Ok = false; r.Problems.Add(global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_measures_against_another", "size", Units.Size(r.Budget), "size_2", Units.Size(DesignProfile.ActiveDecodedBudget))); }
             return r;
         }
     }
@@ -114,7 +114,7 @@ namespace CcsBackup.Compose
         internal static HomeBootResult FromReport(string json)
         {
             var d = Json.Parse(json);
-            if (d.S("schema") != "ccs-home-design-boot/1") throw new ComposeException("render.report", "The HOME renderer did not answer with a start report.");
+            if (d.S("schema") != "ccs-home-design-boot/1") throw new ComposeException("render.report", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.home_renderer_did_not_answer_with_a_start"));
             return new HomeBootResult { Report = json, Ok = d.B("ok"), Source = d.S("source"), DesignId = d.S("design"), Theme = d.S("theme"), Screen = d.S("screen") ?? "start", FrameSha256 = d.S("frame_sha256"), Why = d.S("why") ?? d.S("error") };
         }
     }
@@ -140,7 +140,7 @@ namespace CcsBackup.Compose
             if (screen == "start") screen = null;
             if (renderer is HomeRenderNative n) return n.Boot(packDir, designRoot, workDir, screen);
             if (renderer is ProcessHomeRenderer p) return p.Boot(packDir, designRoot, workDir, screen);
-            throw new ComposeException("render.boot", "This HOME renderer cannot draw the HOME as it starts.");
+            throw new ComposeException("render.boot", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_home_renderer_cannot_draw_the"));
         }
 
         internal static HomeBootResult Finish(string report, string frame)
@@ -156,11 +156,11 @@ namespace CcsBackup.Compose
     {
         public readonly string Exe;
         public ProcessHomeRenderer(string exe) { Exe = exe; }
-        public string Name => "ccs-sim-core " + Path.GetFileName(Exe);
+        public string Name => global::CcsBackup.L10n.Msg.T("workbench.design_render_check.ccs_sim_core", "file", Path.GetFileName(Exe));
         public RenderCheckResult Check(string packDir, string designDir, RenderCheckOptions o)
         {
             o = o ?? new RenderCheckOptions();
-            if (!File.Exists(Exe)) throw new ComposeException("render.missing", "The console HOME renderer is not installed (" + Path.GetFileName(Exe) + ").");
+            if (!File.Exists(Exe)) throw new ComposeException("render.missing", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_is_not_installed", "file", Path.GetFileName(Exe)));
             var work = o.WorkDir ?? Path.Combine(Path.GetTempPath(), "ccs-render-check-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(work); var frames = Path.Combine(work, "frames"); Directory.CreateDirectory(frames); var state = Path.Combine(work, "work"); Directory.CreateDirectory(state);
             try
@@ -178,7 +178,7 @@ namespace CcsBackup.Compose
                     output = ot.Result; err = et.Result; code = p.ExitCode;
                 }
                 var line = output.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("{"));
-                if (line == null) throw new ComposeException("render.failed", "The console HOME renderer stopped without a report (status " + code + ")" + (err.Length > 0 ? ": " + Display.Line(err, 200) : "."));
+                if (line == null) throw new ComposeException("render.failed", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_stopped_without_a", "form", (err.Length > 0 ? "yes" : "no"), "code", code.ToString(), "err", (err.Length > 0) ? (object)(Display.Line(err, 200)) : null));
                 var r = RenderCheckResult.FromReport(line, Name);
                 foreach (var f in Directory.EnumerateFiles(frames, "*.ppm").OrderBy(x => x, StringComparer.Ordinal))
                 {
@@ -194,7 +194,7 @@ namespace CcsBackup.Compose
         /// <summary>ccs-sim-core.exe --design-boot (HomeBoot.Draw); screen: null for the first screen, else --screen</summary>
         public HomeBootResult Boot(string packDir, string designRoot, string workDir, string screen = null)
         {
-            if (!File.Exists(Exe)) throw new ComposeException("render.missing", "The console HOME renderer is not installed (" + Path.GetFileName(Exe) + ").");
+            if (!File.Exists(Exe)) throw new ComposeException("render.missing", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_is_not_installed", "file", Path.GetFileName(Exe)));
             Directory.CreateDirectory(workDir); var frame = Path.Combine(workDir, "start.ppm"); var state = Path.Combine(workDir, "state"); Directory.CreateDirectory(state);
             if (screen != null && !System.Text.RegularExpressions.Regex.IsMatch(screen, "^[a-z-]{1,40}$")) throw new ArgumentException("not a screen name", nameof(screen));
             var args = "--design-boot --pack " + Q(packDir) + " --work " + Q(state) + (designRoot != null ? " --design-root " + Q(designRoot) : "") + " --frame " + Q(frame) + (screen != null ? " --screen " + screen : "");
@@ -203,11 +203,11 @@ namespace CcsBackup.Compose
             using (var p = Process.Start(psi))
             {
                 var ot = p.StandardOutput.ReadToEndAsync(); var et = p.StandardError.ReadToEndAsync();
-                if (!p.WaitForExit(120000)) { try { p.Kill(); } catch (InvalidOperationException) { } throw new ComposeException("render.failed", "The console HOME renderer did not finish drawing."); }
+                if (!p.WaitForExit(120000)) { try { p.Kill(); } catch (InvalidOperationException) { } throw new ComposeException("render.failed", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_did_not_finish")); }
                 output = ot.Result; err = et.Result; code = p.ExitCode;
             }
             var line = output.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("{"));
-            if (line == null) throw new ComposeException("render.failed", "The console HOME renderer stopped without a report (status " + code + ")" + (err.Length > 0 ? ": " + Display.Line(err, 200) : "."));
+            if (line == null) throw new ComposeException("render.failed", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_stopped_without_a", "form", (err.Length > 0 ? "yes" : "no"), "code", code.ToString(), "err", (err.Length > 0) ? (object)(Display.Line(err, 200)) : null));
             return HomeBoot.Finish(line, frame);
         }
 
@@ -215,9 +215,9 @@ namespace CcsBackup.Compose
         {
             var b = File.ReadAllBytes(path); int p = 0;
             string Tok() { while (p < b.Length && char.IsWhiteSpace((char)b[p])) p++; int s = p; while (p < b.Length && !char.IsWhiteSpace((char)b[p])) p++; return Encoding.ASCII.GetString(b, s, p - s); }
-            if (Tok() != "P6") throw new IOException("not a PPM frame: " + path);
+            if (Tok() != "P6") throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.design_render_check.not_a_ppm_frame", "path", path));
             int w = int.Parse(Tok(), CultureInfo.InvariantCulture), h = int.Parse(Tok(), CultureInfo.InvariantCulture); Tok(); p++;
-            if (w <= 0 || h <= 0 || (long)w * h * 3 > b.Length - p) throw new IOException("a damaged PPM frame: " + path);
+            if (w <= 0 || h <= 0 || (long)w * h * 3 > b.Length - p) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.design_render_check.damaged_ppm_frame", "path", path));
             var rgb = new byte[w * h * 3]; Buffer.BlockCopy(b, p, rgb, 0, rgb.Length);
             return (w, h, rgb);
         }
@@ -255,20 +255,20 @@ namespace CcsBackup.Compose
         static readonly object Gate = new object();
         public static bool Available => abi.Value.fn != null;
         public static string UnavailableReason => abi.Value.why;
-        public string Name => "native host";
+        public string Name => global::CcsBackup.L10n.Msg.T("workbench.design_render_check.native_host");
 
         static (CheckFn, BootFn, ScreenFn, string) Find()
         {
-            const string not = "The HOME render check runs inside the standalone CCS Console Workbench, or through Classic Cart Studio's own HOME renderer.";
+            string not = global::CcsBackup.L10n.Msg.T("workbench.design_render_check.home_render_check_runs_inside_the");
             object d = null; try { d = AppDomain.CurrentDomain.GetData(AbiDataName); } catch { }
             if (!(d is long address) || address == 0) return (null, null, null, not);
             var t = new IntPtr(address); int p = IntPtr.Size;
             try
             {
-                if ((ulong)Marshal.ReadInt64(t, 0) != Magic || (uint)Marshal.ReadInt32(t, 8) < MinAbiVersion) return (null, null, null, not + " (this host has no HOME renderer)");
+                if ((ulong)Marshal.ReadInt64(t, 0) != Magic || (uint)Marshal.ReadInt32(t, 8) < MinAbiVersion) return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_host_has_no_home_renderer", "not", not));
                 int v1 = 24 + 6 * p, slot = v1 + 8;   // version 2: home_check_abi u32, reserved u32, then home_render_check, home_design_boot
-                if ((uint)Marshal.ReadInt32(t, 12) < slot + 2 * p || (uint)Marshal.ReadInt32(t, v1) != 1) return (null, null, null, not + " (this host's HOME renderer interface differs)");
-                var f = Marshal.ReadIntPtr(t, slot); if (f == IntPtr.Zero) return (null, null, null, not + " (this host was built without the HOME renderer)");
+                if ((uint)Marshal.ReadInt32(t, 12) < slot + 2 * p || (uint)Marshal.ReadInt32(t, v1) != 1) return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_host_s_home_renderer_interface", "not", not));
+                var f = Marshal.ReadIntPtr(t, slot); if (f == IntPtr.Zero) return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_host_was_built_without_the", "not", not));
                 var b = Marshal.ReadIntPtr(t, slot + p);
                 // version 3: home_design_screen after home_design_boot
                 var sc = (uint)Marshal.ReadInt32(t, 8) >= 3 && (uint)Marshal.ReadInt32(t, 12) >= slot + 3 * p ? Marshal.ReadIntPtr(t, slot + 2 * p) : IntPtr.Zero;
@@ -281,8 +281,8 @@ namespace CcsBackup.Compose
         /// <summary>home_design_boot in the host's ABI table (HomeBoot.Draw); with a screen, home_design_screen (ABI version 3)</summary>
         public HomeBootResult Boot(string packDir, string designRoot, string workDir, string screen = null)
         {
-            var a = abi.Value; if (a.boot == null) throw new ComposeException("render.not-hosted", a.why ?? "This host's HOME renderer cannot draw the HOME as it starts.");
-            if (screen != null && a.screen == null) throw new ComposeException("render.not-hosted", "This host's HOME renderer cannot draw one screen of the HOME.");
+            var a = abi.Value; if (a.boot == null) throw new ComposeException("render.not-hosted", a.why ?? global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_host_s_home_renderer_cannot"));
+            if (screen != null && a.screen == null) throw new ComposeException("render.not-hosted", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.this_host_s_home_renderer_cannot_draw_one"));
             Directory.CreateDirectory(workDir); var frame = Path.Combine(workDir, "start.ppm"); var state = Path.Combine(workDir, "state"); Directory.CreateDirectory(state);
             var handles = new List<IntPtr>(); IntPtr Utf8(string s) { if (s == null) return IntPtr.Zero; var b = Encoding.UTF8.GetBytes(s + "\0"); var h = Marshal.AllocHGlobal(b.Length); Marshal.Copy(b, 0, h, b.Length); handles.Add(h); return h; }
             try
@@ -293,9 +293,9 @@ namespace CcsBackup.Compose
                     IntPtr pk = Utf8(packDir), root = Utf8(designRoot), st = Utf8(state), fr = Utf8(frame), scr = Utf8(screen);
                     int Call(uint c, out uint l) => screen == null ? a.boot(pk, root, st, fr, rep, c, out l) : a.screen(pk, root, st, scr, fr, rep, c, out l);
                     int rc = Call(cap, out var len);
-                    if (rc == 5) throw new ComposeException("render.failed", "The console HOME renderer has no screen called " + screen + ".");
+                    if (rc == 5) throw new ComposeException("render.failed", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_has_no_screen", "screen", screen));
                     if (rc == 3) { cap = len + 1; rep = Marshal.AllocHGlobal((int)cap); handles.Add(rep); rc = Call(cap, out len); }
-                    if (len == 0 || len >= cap) throw new ComposeException("render.failed", "The console HOME renderer stopped without a report (status " + rc + ").");
+                    if (len == 0 || len >= cap) throw new ComposeException("render.failed", global::CcsBackup.L10n.Msg.T("workbench.design_render_check.console_home_renderer_stopped_without_a_report_status", "status", rc.ToString()));
                     var bytes = new byte[len]; Marshal.Copy(rep, bytes, 0, (int)len);
                     return HomeBoot.Finish(Encoding.UTF8.GetString(bytes), frame);
                 }

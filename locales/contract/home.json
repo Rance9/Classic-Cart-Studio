@@ -1,0 +1,137 @@
+{
+ "messages": {
+  "home.notice.not_available": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "any theme, notice",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "below NOT AVAILABLE"
+    }
+   ],
+   "en": "{what} is not available in CCS HOME.",
+   "max_utf8_bytes": 299,
+   "placeholders": {
+    "what": {
+     "fills": "the name of the item that was chosen (as HOME shows it)",
+     "max_utf8_bytes": 80,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.notice.not_available_title": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "any theme, notice",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "an item this version of CCS HOME does not offer is chosen (Favorites, Sort Games …)"
+    }
+   ],
+   "en": "NOT AVAILABLE",
+   "max_utf8_bytes": 79,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.notice.preview_launch": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "HOME preview on the PC without a game player",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "a game is chosen"
+    }
+   ],
+   "en": "{title} starts from CCS HOME on the console. This preview does not start games.",
+   "max_utf8_bytes": 599,
+   "placeholders": {
+    "title": {
+     "fills": "the game's title (as HOME shows it)",
+     "max_utf8_bytes": 200,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.notice.preview_only_title": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "HOME preview on the PC without a game player",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "a game or an item is chosen in a preview that cannot start it"
+    }
+   ],
+   "en": "PREVIEW ONLY",
+   "max_utf8_bytes": 79,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.notice.preview_opens": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "HOME preview on the PC without a game player",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "an item the preview does not open is chosen"
+    }
+   ],
+   "en": "{what} opens on the console, not in this preview.",
+   "max_utf8_bytes": 299,
+   "placeholders": {
+    "what": {
+     "fills": "the name of the item that was chosen (as HOME shows it)",
+     "max_utf8_bytes": 80,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.settings.language": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "HOME Settings (not in this version)",
+     "source": null,
+     "when": "setting name"
+    }
+   ],
+   "en": "LANGUAGE",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.settings.language_hint": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic)",
+     "screen": "HOME Settings (not in this version)",
+     "source": null,
+     "when": "below the setting"
+    }
+   ],
+   "en": "Changes the language of CCS HOME. The console's own menu keeps its language.",
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "home",
+ "schema": "ccs-messages-contract/1"
+}

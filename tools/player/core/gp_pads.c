@@ -4,6 +4,7 @@
  * player-pads.json. Xbox-compatible controllers are read through XInput by the Windows host and never pass through here. */
 #include "gp.h"
 #include "../../console-simulator/core/ccs_sim.h"
+#include "l10n_table.h"   /* the player's messages, from the one message source (locales/contract) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,12 +47,13 @@ void gp_raw_actions(const gp_raw *r, const int map[GA_COUNT], uint8_t act[GA_COU
         if (a <= GA_RIGHT) on |= gp_input_active(r, HAT[a]) || gp_input_active(r, STICK[a]);   /* directions always work from the hat and the stick */
         act[a] = (uint8_t)on; } }
 void gp_input_name(int code, char *out, size_t n) {
-    static const char *D[4] = { "up", "right", "down", "left" }, *AX[GP_AXES] = { "X", "Y", "Z", "Rx", "Ry", "Rz" };
-    if (code >= 0 && code < 32) snprintf(out, n, "button %d", code + 1);
-    else if (code >= GP_IN_POV && code < GP_IN_POV + 4) snprintf(out, n, "D-pad %s", D[code - GP_IN_POV]);
+    static const char *D[4] = { "player.gp_pads.dpad_up", "player.gp_pads.dpad_right", "player.gp_pads.dpad_down", "player.gp_pads.dpad_left" }, *AX[GP_AXES] = { "X", "Y", "Z", "Rx", "Ry", "Rz" };   /* the axes' own names */
+    if (code >= 0 && code < 32) { char d[12]; snprintf(d, sizeof d, "%d", code + 1); const char *nm[1] = { "number" }, *vl[1] = { d }; ccs_l10n_fill(out, n, ccs_l10n("player.gp_pads.button"), nm, vl, 1); }
+    else if (code >= GP_IN_POV && code < GP_IN_POV + 4) ccs_l10n_copy(out, n, ccs_l10n(D[code - GP_IN_POV]));
     else if (code >= GP_IN_AXIS && code < GP_IN_AXIS + 2 * GP_AXES) { int a = (code - GP_IN_AXIS) / 2, pos = (code - GP_IN_AXIS) % 2;
-        if (a == 0) snprintf(out, n, "stick %s", pos ? "right" : "left"); else if (a == 1) snprintf(out, n, "stick %s", pos ? "down" : "up"); else snprintf(out, n, "axis %s%s", AX[a], pos ? "+" : "-"); }
-    else snprintf(out, n, "none"); }
+        if (a == 0) ccs_l10n_copy(out, n, ccs_l10n(pos ? "player.gp_pads.stick_right" : "player.gp_pads.stick_left")); else if (a == 1) ccs_l10n_copy(out, n, ccs_l10n(pos ? "player.gp_pads.stick_down" : "player.gp_pads.stick_up"));
+        else { char ax[8]; snprintf(ax, sizeof ax, "%s%s", AX[a], pos ? "+" : "-"); const char *nm[1] = { "axis" }, *vl[1] = { ax }; ccs_l10n_fill(out, n, ccs_l10n("player.gp_pads.axis"), nm, vl, 1); } }
+    else ccs_l10n_copy(out, n, ccs_l10n("player.gp_pads.input_none")); }
 static int elem_code(int e) { return e < 32 ? e : e < 36 ? GP_IN_POV + (e - 32) : GP_IN_AXIS + (e - 36); }
 void gp_learn_begin(gp_learn *l, const gp_raw *r) { for (int e = 0; e < GP_IN_ELEMS; e++) l->armed[e] = !gp_input_active(r, elem_code(e)); }
 int gp_learn_poll(gp_learn *l, const gp_raw *r) {
@@ -99,16 +101,17 @@ void gp_players_text(const char *ctl[GP_PLAYERS], char *out, size_t n) {
     int has[GP_PLAYERS] = { ctl[0] != NULL, ctl[1] != NULL }, mp, sp; gp_keyboard_players(has, &mp, &sp); char who[GP_PLAYERS][240];
     for (int p = 0; p < GP_PLAYERS; p++) {
 #if defined(CCS_CONSOLE)   /* the console has no keyboard */
-        (void)mp; (void)sp; if (ctl[p]) snprintf(who[p], sizeof who[p], "the %s", ctl[p]); else snprintf(who[p], sizeof who[p], "no one"); }
-    const char *none = " No controller is connected; plug one into port 1 or 2 on the front of the console.";
+        (void)mp; (void)sp; if (ctl[p]) { const char *nm[1] = { "controller" }, *vl[1] = { ctl[p] }; ccs_l10n_fill(who[p], sizeof who[p], ccs_l10n("player.gp_pads.who_controller"), nm, vl, 1); } else ccs_l10n_copy(who[p], sizeof who[p], ccs_l10n("player.gp_pads.who_no_one")); }
+    const char *none = ccs_l10n("player.gp_pads.none_connected_console");
 #else
-        if (ctl[p]) snprintf(who[p], sizeof who[p], "the %s%s", ctl[p], mp == p ? " and the keyboard" : "");
-        else snprintf(who[p], sizeof who[p], "%s", mp == p ? "the keyboard" : sp == p ? "the keyboard's second set of keys" : "no one"); }
+        if (ctl[p]) { const char *nm[1] = { "controller" }, *vl[1] = { ctl[p] }; ccs_l10n_fill(who[p], sizeof who[p], ccs_l10n(mp == p ? "player.gp_pads.who_controller_keyboard" : "player.gp_pads.who_controller"), nm, vl, 1); }
+        else ccs_l10n_copy(who[p], sizeof who[p], ccs_l10n(mp == p ? "player.gp_pads.who_keyboard" : sp == p ? "player.gp_pads.who_keyboard_second" : "player.gp_pads.who_no_one")); }
 #endif
 #if defined(CCS_CONSOLE)
 #elif defined(__wasm__)   /* the browser shows a controller to a page only after one of its buttons is pressed */
-    const char *none = " No controller is connected; a USB or Bluetooth controller joins when this browser sees it (press one of its buttons).";
+    const char *none = ccs_l10n("player.gp_pads.none_connected_browser");
 #else
-    const char *none = " No controller is connected; Xbox-compatible and other USB or Bluetooth controllers join when Windows sees them.";
+    const char *none = ccs_l10n("player.gp_pads.none_connected_windows");
 #endif
-    snprintf(out, n, "Player 1: %s. Player 2: %s.%s", who[0], who[1], has[0] || has[1] ? "" : none); }
+    char pl[600]; { const char *nm[2] = { "player1", "player2" }, *vl[2] = { who[0], who[1] }; ccs_l10n_fill(pl, sizeof pl, ccs_l10n("player.gp_pads.players"), nm, vl, 2); }
+    if (has[0] || has[1]) snprintf(out, n, "%s", pl); else { const char *nm[2] = { "first", "second" }, *vl[2] = { pl, none }; ccs_l10n_fill(out, n, ccs_l10n("player.gp_session.join_sentences"), nm, vl, 2); } }

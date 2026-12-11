@@ -26,7 +26,7 @@ namespace CcsBackup.Ui
     public sealed partial class BackupWorkspace
     {
         public IPublicRegistry PublicRegistry { get; set; } = new LocalRegistry();
-        const string PlanFilter = "Shared Composition Plans (*.ccsplan)|*.ccsplan";
+        static string PlanFilter => L10n.Msg.T("workbench.plans.shared_composition_plans_ccsplan") + "|*.ccsplan";
 
         PrivateValues KnownPrivate()
         {
@@ -64,74 +64,74 @@ namespace CcsBackup.Ui
         void ShowSharePlan(CompositionDraft d, Action back)
         {
             var p = CompositionShare.Prepare(d, PublicRegistry, KnownPrivate());
-            var sp = SectionHead("Save a Shared Composition Plan", "Save your choices as a " + FileKinds.Plan + " on this PC that you can give to someone else. It holds only choices and public references; check what it holds before you pass it on.");
+            var sp = SectionHead(L10n.Msg.T("workbench.plans.save_shared_composition_plan"), L10n.Msg.T("workbench.plans.save_choices_shared_composition_plan_pc_give"));
             var c = new StackPanel(); c.Children.Add(T(Composition.Label, Ty.Small, false, true));
-            c.Children.Add(T("Included", Ty.Body, true, false, new Thickness(0, 8, 0, 4))); foreach (var x in p.Included) c.Children.Add(T("• " + x, Ty.Text));
-            if (p.Removed.Count > 0) { c.Children.Add(T("Removed from the shared copy", Ty.Body, true, false, new Thickness(0, 8, 0, 4))); foreach (var x in p.Removed) c.Children.Add(T("• " + x, Ty.Text)); }
+            c.Children.Add(T(L10n.Msg.T("workbench.plans.included"), Ty.Body, true, false, new Thickness(0, 8, 0, 4))); foreach (var x in p.Included) c.Children.Add(T("• " + x, Ty.Text));
+            if (p.Removed.Count > 0) { c.Children.Add(T(L10n.Msg.T("workbench.plans.removed_shared_copy"), Ty.Body, true, false, new Thickness(0, 8, 0, 4))); foreach (var x in p.Removed) c.Children.Add(T("• " + x, Ty.Text)); }
             foreach (var x in p.Refusals) c.Children.Add(Note(x, "bad"));
-            c.Children.Add(T("A plan never changes a console by itself and is never a restore point: whoever uses it chooses their own backups and files, and every change is reviewed on their console first.", Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
+            c.Children.Add(T(L10n.Msg.T("workbench.plans.plan_never_changes_console_itself_never_restore"), Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
             sp.Children.Add(Card(c));
             var problem = new ContentControl();
-            sp.Children.Add(Buttons(p.CanShare ? B("Save the Shared Plan…", "Btn.Primary", () =>
+            sp.Children.Add(Buttons(p.CanShare ? B(L10n.Msg.T("workbench.plans.save_shared_plan"), "Btn.Primary", () =>
             {
-                var chosenFile = CcsFileDialog.SaveFile(this, "Save a Shared Composition Plan", null, SafeFileName(string.IsNullOrWhiteSpace(d.Title) ? "My plan" : d.Title) + Composition.Extension, PlanFilter, false, "composition-plan");
+                var chosenFile = CcsFileDialog.SaveFile(this, L10n.Msg.T("workbench.plans.save_shared_composition_plan"), null, SafeFileName(string.IsNullOrWhiteSpace(d.Title) ? L10n.Msg.T("workbench.plans.my_plan") : d.Title) + Composition.Extension, PlanFilter, false, "composition-plan");
                 if (chosenFile == null) return;
                 try { CompositionShare.Write(p, chosenFile); }
-                catch (Exception ex) when (ex is ComposeException || ex is IOException || ex is UnauthorizedAccessException) { problem.Content = Note("The plan was not saved: " + ex.Message, "bad"); return; }
-                var r = SectionHead("Shared Composition Plan saved", "It was written and checked: it holds only your choices and public references, never your games, saves or console details.");
-                r.Children.Add(Card(new StackPanel { Children = { T("Saved as:", Ty.Small, false, true, new Thickness(0, 0, 0, 2)), PathText(chosenFile, 13) } }));
-                r.Children.Add(Buttons(B("Open Folder", "Btn", () => OpenFolder(chosenFile)), B("Back to Your Choices", "Btn.Ghost", back), B("Done", "Btn.Ghost", () => Go("Console Composer"))));
+                catch (Exception ex) when (ex is ComposeException || ex is IOException || ex is UnauthorizedAccessException) { problem.Content = Note(L10n.Msg.T("workbench.plans.plan_not_saved", "error", ex.Message), "bad"); return; }
+                var r = SectionHead(L10n.Msg.T("workbench.plans.shared_composition_plan_saved"), L10n.Msg.T("workbench.plans.written_checked_holds_only_choices_public"));
+                r.Children.Add(Card(new StackPanel { Children = { T(L10n.Msg.T("workbench.window_shared.saved"), Ty.Small, false, true, new Thickness(0, 0, 0, 2)), PathText(chosenFile, 13) } }));
+                r.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.open_folder"), "Btn", () => OpenFolder(chosenFile)), B(L10n.Msg.T("workbench.plans.back_choices"), "Btn.Ghost", back), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => Go("Console Composer"))));
                 Show(r, "plan-saved");
-            }) : null, B("Back", "Btn.Ghost", back)));
-            if (!p.CanShare) sp.Children.Add(T("This plan cannot be saved for sharing until the problems above are fixed.", Ty.Small, false, true));
+            }) : null, B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", back)));
+            if (!p.CanShare) sp.Children.Add(T(L10n.Msg.T("workbench.plans.plan_cannot_saved_sharing_until_problems_above"), Ty.Small, false, true));
             sp.Children.Add(problem);
             Show(sp, "plan-share");
         }
 
         void OpenPlan()
         {
-            var chosenFile = CcsFileDialog.OpenFile(this, "Open a Shared Composition Plan", null, PlanFilter, "composition-plan");
+            var chosenFile = CcsFileDialog.OpenFile(this, L10n.Msg.T("workbench.plans.open_shared_composition_plan"), null, PlanFilter, "composition-plan");
             if (chosenFile == null) return;
             Composition plan; string why = null;
             try
             {
-                if (new FileInfo(chosenFile).Length > Composition.MaxBytes) throw new ComposeException("composition.size", "This file is larger than a shared plan can be.");
+                if (new FileInfo(chosenFile).Length > Composition.MaxBytes) throw new ComposeException("composition.size", L10n.Msg.T("workbench.plans.file_larger_shared_plan"));
                 var role = ShareGuard.Classify(chosenFile);
-                if (role != FileRole.SharedComposition) throw new ComposeException("composition.role", "This is not a shared plan. " + ShareGuard.Describe(role));
+                if (role != FileRole.SharedComposition) throw new ComposeException("composition.role", L10n.Msg.T("workbench.plans.not_shared_plan", "describe", ShareGuard.Describe(role)));
                 plan = Composition.Parse(File.ReadAllBytes(chosenFile));
             }
             catch (Exception ex) when (ex is ComposeException || ex is IOException || ex is UnauthorizedAccessException) { plan = null; why = ex.Message; }
             if (plan == null)
             {
-                var ep = SectionHead("This plan could not be opened", "It is not a " + FileKinds.Plan + " this version can read. Nothing was changed.");
+                var ep = SectionHead(L10n.Msg.T("workbench.plans.plan_could_not_opened"), L10n.Msg.T("workbench.plans.not_shared_composition_plan_version_read_nothing"));
                 ep.Children.Add(Note(why ?? "", "bad")); ep.Children.Add(PathText(chosenFile));
-                ep.Children.Add(Buttons(B("Choose Another File…", "Btn", OpenPlan), B("Back", "Btn.Ghost", BackToSection)));
+                ep.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.choose_another_file"), "Btn", OpenPlan), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
                 Show(ep, "msg"); return;
             }
             ShowPlanChecklist(plan, System.IO.Path.GetFileName(chosenFile));
         }
 
-        static string StartingPointName(string s) => s == "fresh-ccs" ? "Start Fresh with Classic Cart Studio" : s == "like-my-other-console" ? "Set Up Like My Other Console" : s == "rebuild-from-backups" ? "Rebuild from My Backups" : null;
+        static string StartingPointName(string s) => s == "fresh-ccs" ? L10n.Msg.T("workbench.plans.start_fresh_classic_cart_studio") : s == "like-my-other-console" ? L10n.Msg.T("workbench.plans.set_up_like_my_other_console") : s == "rebuild-from-backups" ? L10n.Msg.T("workbench.plans.rebuild_my_backups") : null;
 
         void ShowPlanChecklist(Composition plan, string file)
         {
-            var sp = SectionHead("Shared Plan: " + Display.Line(plan.Title, 80), "What this " + FileKinds.Plan + " asks for, and what you would supply yourself. Opening a plan changes nothing, and a plan never changes a console by itself.");
+            var sp = SectionHead(L10n.Msg.T("workbench.plans.shared_plan", "line", Display.Line(plan.Title, 80)), L10n.Msg.T("workbench.plans.shared_composition_plan_asks_would_supply"));
             var c = new StackPanel();
-            c.Children.Add(KeyValues(("File", file), ("Starting point", StartingPointName(plan.StartingPoint) ?? Display.Line(plan.StartingPoint, 40)),
-                                     ("Add-ons", Composition.InstallPolicies.Contains(plan.InstallPolicy) ? Composition.PolicyName(plan.InstallPolicy) : Display.Line(plan.InstallPolicy, 40))));
+            c.Children.Add(KeyValues((L10n.Msg.T("workbench.plans.file"), file), (L10n.Msg.T("workbench.plans.starting_point"), StartingPointName(plan.StartingPoint) ?? Display.Line(plan.StartingPoint, 40)),
+                                     (L10n.Msg.T("workbench.plans.add_ons"), Composition.InstallPolicies.Contains(plan.InstallPolicy) ? Composition.PolicyName(plan.InstallPolicy) : Display.Line(plan.InstallPolicy, 40))));
             var items = plan.Checklist(PublicRegistry, id => false, (kind, name, version) => false, (id, sha) => false);
-            string Label(string s) => s == "ready" ? "Ready" : s == "supply-your-own" ? "Your own" : s == "missing" ? "Missing" : s == "mismatched" ? "Does not match" : s == "unknown-build" ? "Not confirmed" : s == "unsupported" ? "Cannot be used" : s;
-            c.Children.Add(T("What it asks for", Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
+            string Label(string s) => s == "ready" ? L10n.Msg.T("workbench.plans.ready") : s == "supply-your-own" ? L10n.Msg.T("workbench.plans.own") : s == "missing" ? L10n.Msg.T("workbench.plans.missing") : s == "mismatched" ? L10n.Msg.T("workbench.plans.does_not_match") : s == "unknown-build" ? L10n.Msg.T("workbench.plans.not_confirmed") : s == "unsupported" ? L10n.Msg.T("workbench.plans.cannot_used") : s;
+            c.Children.Add(T(L10n.Msg.T("workbench.plans.asks"), Ty.Heading, true, false, new Thickness(0, 10, 0, 4)));
             foreach (var i in items)
                 c.Children.Add(Note(Label(i.Status) + ": " + Display.Line(i.What, 80) + (i.Text != null ? ". " + Display.Line(i.Text, 240) : ""), i.Status == "ready" ? "ok" : i.Status == "supply-your-own" ? "info" : "warn"));
-            if (items.Count == 0) c.Children.Add(T("This plan asks for nothing beyond its choices.", Ty.Text, false, true));
-            c.Children.Add(T("A plan is never a restore point. To use it, choose your own backups and files in Console Composer; every change is reviewed on your console first, and the console is backed up before anything is written.", Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
-            if (!plan.CanApply) c.Children.Add(Note("This plan uses something this version does not know, so it can be read but not used: " + string.Join("; ", plan.Unsupported) + ".", "warn"));
-            c.Children.Add(Details("Technical details", Composition.Label, plan.Id != null ? "Plan ID: " + plan.Id : null, "Starting point: " + plan.StartingPoint + "; add-ons: " + plan.InstallPolicy));
+            if (items.Count == 0) c.Children.Add(T(L10n.Msg.T("workbench.plans.plan_asks_nothing_beyond_choices"), Ty.Text, false, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.plans.plan_never_restore_point_use_choose_own_backups"), Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
+            if (!plan.CanApply) c.Children.Add(Note(L10n.Msg.T("workbench.plans.plan_uses_something_version_does_not_know_read", "join", string.Join("; ", plan.Unsupported)), "warn"));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), Composition.Label, plan.Id != null ? L10n.Msg.T("workbench.plans.plan_id", "id", plan.Id) : null, L10n.Msg.T("workbench.plans.starting_point_add_ons", "starting_point", plan.StartingPoint, "install_policy", plan.InstallPolicy)));
             sp.Children.Add(Card(c));
             var go = plan.CanApply ? StartingPointName(plan.StartingPoint) : null;
             sp.Children.Add(Buttons(go != null ? B(go, "Btn.Primary", () => { if (plan.StartingPoint == "fresh-ccs") ShowPrepare(); else ShowComposerPlan(plan.StartingPoint, null, null, plan.InstallPolicy); }) : null,
-                                    B("Back", "Btn.Ghost", BackToSection)));
+                                    B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "plan-checklist");
         }
     }

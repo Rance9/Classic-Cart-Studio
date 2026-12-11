@@ -52,7 +52,7 @@ namespace CcsBackup.Browse
         public static ExportRequest WholeCategory(BackupContents c, Category cat, string destination)
         {
             var all = c.ByType(cat); var r = new ExportRequest { Destination = destination, Scope = ExportScope.WholeCategory, Category = cat, CategoryCount = all.Count, ShownCount = all.Count };
-            r.Entries.AddRange(all); r.ScopeText = "All " + all.Count + " item(s) in " + Categories.Label(cat) + " (the whole category, not filtered)."; r.FolderName = ExportNames.Kind(cat); return r;
+            r.Entries.AddRange(all); r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.all_item_s_in_the_whole", "all_count", all.Count, "label", Categories.Label(cat)); r.FolderName = ExportNames.Kind(cat); return r;
         }
 
         /// <summary>only what a search (in a category, or everywhere) shows</summary>
@@ -61,7 +61,7 @@ namespace CcsBackup.Browse
             var list = shown.ToList(); var r = new ExportRequest { Destination = destination, Scope = ExportScope.SearchResults, Category = cat, Search = search, ShownCount = list.Count, Layout = layout };
             r.CategoryCount = cat == null ? c.Entries.Count(e => e.Kind != EntryKind.Folder) : c.ByType(cat.Value).Count;
             r.Entries.AddRange(list);
-            r.ScopeText = "Only the " + list.Count + " search result(s) for \"" + search + "\"" + (cat == null ? "" : " in " + Categories.Label(cat.Value)) + " (filtered: " + list.Count + " of " + r.CategoryCount + ").";
+            r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.only_the_search_result_s_for", "cat", (cat == null ? "yes" : "no"), "list_count", list.Count, "search", search, "label", !(cat == null) ? (object)(Categories.Label(cat.Value)) : null, "category_count", r.CategoryCount);
             r.FolderName = ExportNames.Matching(cat, search); return r;
         }
 
@@ -69,13 +69,13 @@ namespace CcsBackup.Browse
         public static ExportRequest Selected(BackupContents c, Selection sel, string destination, ExportLayout layout = ExportLayout.ByGame)
         {
             var list = sel.Entries(c); var r = new ExportRequest { Destination = destination, Scope = ExportScope.Selection, Layout = layout, ShownCount = list.Count };
-            r.Entries.AddRange(list); r.ScopeText = "Only the " + list.Count + " selected item(s)" + (list.Any(e => e.Kind == EntryKind.Folder) ? ", with everything inside the selected folders." : "."); r.FolderName = ExportNames.ForEntries(c, list); return r;
+            r.Entries.AddRange(list); r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.only_the_selected_item_s", "any", (list.Any(e => e.Kind == EntryKind.Folder) ? "yes" : "no"), "list_count", list.Count); r.FolderName = ExportNames.ForEntries(c, list); return r;
         }
 
         /// <summary>one entry on its own (Export This File, Export This Image, Export the Key File), with its place as stored</summary>
         public static ExportRequest One(BackupContents c, BrowseEntry e, string destination)
         {
-            var r = new ExportRequest { Destination = destination, Scope = ExportScope.Selection, Layout = ExportLayout.OriginalPaths, ShownCount = 1, ScopeText = "One item: " + e.DisplayPath + "." };
+            var r = new ExportRequest { Destination = destination, Scope = ExportScope.Selection, Layout = ExportLayout.OriginalPaths, ShownCount = 1, ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.one_item", "display_path", e.DisplayPath) };
             r.Entries.Add(e); r.FolderName = ExportNames.ForEntries(c, r.Entries); return r;
         }
 
@@ -83,8 +83,8 @@ namespace CcsBackup.Browse
         /// package), with their original folders</summary>
         public static ExportRequest Inside(BackupContents c, BrowseEntry holder, string destination)
         {
-            var r = new ExportRequest { Destination = destination, Scope = ExportScope.Folder, Layout = ExportLayout.OriginalPaths, ScopeText = "Everything inside " + holder.DisplayPath + ", with its original folders." };
-            r.FolderName = holder.Member == c.DataMember && holder.Source == EntrySource.Member ? "Console files" : "Files inside " + holder.Name;
+            var r = new ExportRequest { Destination = destination, Scope = ExportScope.Folder, Layout = ExportLayout.OriginalPaths, ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.everything_inside_with_its_original_folders", "display_path", holder.DisplayPath) };
+            r.FolderName = holder.Member == c.DataMember && holder.Source == EntrySource.Member ? global::CcsBackup.L10n.Msg.T("workbench.exporter.console_files") : global::CcsBackup.L10n.Msg.T("workbench.exporter.files_inside", "name", holder.Name);
             r.Entries.AddRange(c.Children(holder.Id)); return r;
         }
 
@@ -92,7 +92,7 @@ namespace CcsBackup.Browse
         public static ExportRequest GameBundle(BackupContents c, GameGroup g, string destination)
         {
             var r = new ExportRequest { Destination = destination, Scope = ExportScope.Game, FolderName = ExportNames.Title(g), ShownCount = g.Entries.Count };
-            r.Entries.AddRange(g.Entries); r.ScopeText = "Everything found for " + g.Title + " (" + g.Entries.Count + " item(s))."; return r;
+            r.Entries.AddRange(g.Entries); r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.everything_found_for_item_s", "title", g.Title, "entries_count", g.Entries.Count); return r;
         }
 
         /// <summary>several games' bundles, each in its own folder</summary>
@@ -100,14 +100,14 @@ namespace CcsBackup.Browse
         {
             var gs = games.ToList(); var r = new ExportRequest { Destination = destination, Scope = ExportScope.Game, FolderName = gs.Count == 1 ? ExportNames.Title(gs[0]) : ExportNames.SeveralGames, ShownCount = gs.Count };
             foreach (var g in gs) r.Entries.AddRange(g.Entries);
-            r.ScopeText = "Everything found for " + gs.Count + " game(s), each in its own folder."; return r;
+            r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.everything_found_for_game_s_each", "count", gs.Count); return r;
         }
 
         /// <summary>All files: one folder (or member) with its original layout</summary>
         public static ExportRequest Folder(BackupContents c, BrowseEntry folder, string destination)
         {
             var r = new ExportRequest { Destination = destination, Scope = ExportScope.Folder, Layout = ExportLayout.OriginalPaths, FolderName = ExportNames.FolderOf(folder) };
-            r.Entries.Add(folder); r.ScopeText = "Everything in " + folder.DisplayPath + ", with its original folders."; return r;
+            r.Entries.Add(folder); r.ScopeText = global::CcsBackup.L10n.Msg.T("workbench.exporter.everything_in_with_its_original_folders", "display_path", folder.DisplayPath); return r;
         }
     }
 
@@ -117,20 +117,21 @@ namespace CcsBackup.Browse
     /// a name already used in the chosen folder gets " (2)", " (3)" ... (Exporter.FolderNameFor), and nothing is ever written over.</summary>
     public static class ExportNames
     {
-        public const string Neutral = "Backup files", SeveralGames = "Games";
+        public static string Neutral => global::CcsBackup.L10n.Msg.T("workbench.exporter.backup_files");
+        public static string SeveralGames => global::CcsBackup.L10n.Msg.T("workbench.exporter.several_games");
         const int Max = 60;
 
         /// <summary>a game's name for its folder: its title, its code when the title is not known</summary>
-        public static string Title(GameGroup g) => g == null ? "Game files" : g.TitleKnown && !string.IsNullOrWhiteSpace(g.Title) ? g.Title : g.Code ?? "Game files";
+        public static string Title(GameGroup g) => g == null ? global::CcsBackup.L10n.Msg.T("workbench.exporter.game_files") : g.TitleKnown && !string.IsNullOrWhiteSpace(g.Title) ? g.Title : g.Code ?? global::CcsBackup.L10n.Msg.T("workbench.exporter.game_files");
 
         /// <summary>a kind of file as a folder name ("Everything else" reads as "Other files")</summary>
-        public static string Kind(Category c) => c == Category.EverythingElse ? "Other files" : Categories.Label(c);
+        public static string Kind(Category c) => c == Category.EverythingElse ? global::CcsBackup.L10n.Msg.T("workbench.exporter.other_files") : Categories.Label(c);
 
         /// <summary>search results: the kind they were found in and what was searched for ("Saves matching mario")</summary>
         public static string Matching(Category? c, string search)
         {
             var s = (search ?? "").Trim(); if (s.Length > 30) s = s.Substring(0, 30).TrimEnd();
-            return (c == null ? "Files" : Kind(c.Value)) + (s.Length > 0 ? " matching " + s : "");
+            return global::CcsBackup.L10n.Msg.T("workbench.exporter.text", "form", (c == null ? "yes" : "no") + "_" + (s.Length > 0 ? "yes" : "no"), "kind", !(c == null) ? (object)(Kind(c.Value)) : null, "matching", (s.Length > 0) ? (object)(s) : null);
         }
 
         /// <summary>a folder of the All files tree: its own name (a part's folder such as "restore" included)</summary>
@@ -190,15 +191,13 @@ namespace CcsBackup.Browse
             get
             {
                 int h = KeyHolders.Count;
-                return (Withheld.Count == 1 ? "; the separate system key file was skipped (select the key file itself to export it)"
-                        : Withheld.Count > 1 ? "; the " + Withheld.Count + " separate system key files were skipped (select a key file itself to export it)" : "")
-                    + (h > 0 ? "; " + h + " exported file(s) are whole startup images, ramdisks or raw NAND images, which can contain the system key: keep this export private" : "");
+                return (Withheld.Count == 1 ? "; " + global::CcsBackup.L10n.Msg.T("workbench.exporter.key_withheld_one") : Withheld.Count > 1 ? "; " + global::CcsBackup.L10n.Msg.T("workbench.exporter.key_withheld_many", "count", Withheld.Count.ToString()) : "")
+                    + (h > 0 ? "; " + global::CcsBackup.L10n.Msg.T("workbench.exporter.key_holders", "count", h) : "");
             }
         }
         public string Summary => State == "refused" ? Problem
-            : State == "complete" ? Files.Count + " file(s) exported and checked (" + Engine.Units.Gb(Bytes) + ")" + (Described.Count > 0 ? "; " + Described.Count + " link(s) or special file(s) described in the export's list" : "")
-                + KeyText + "."
-            : (State == "canceled" ? "Export canceled. " : "Export not complete. ") + Files.Count + " file(s) were exported and checked; " + NotExported.Count + " item(s) were not exported (listed in the export's list)" + KeyText + ".";
+            : State == "complete" ? global::CcsBackup.L10n.Msg.T("workbench.exporter.file_s_exported_and_checked", "described", (Described.Count > 0 ? "yes" : "no"), "files_count", Files.Count, "size", Engine.Units.Gb(Bytes), "described_count", (Described.Count > 0) ? (object)(Described.Count.ToString()) : null, "key_text", KeyText)
+            : global::CcsBackup.L10n.Msg.T("workbench.exporter.export_not_complete_file_s_were", "state", (State == "canceled" ? "yes" : "no"), "files_count", Files.Count, "not_exported_count", NotExported.Count, "key_text", KeyText);
     }
 
     public static class Exporter
@@ -212,14 +211,14 @@ namespace CcsBackup.Browse
         /// <summary>null when the destination can be used; otherwise why not, in plain words</summary>
         public static string CheckDestination(string dest)
         {
-            if (string.IsNullOrWhiteSpace(dest)) return "Choose a folder to export to.";
-            if (dest.StartsWith(@"\\", StringComparison.Ordinal) || dest.StartsWith("//", StringComparison.Ordinal)) return "Choose a folder on one of this PC's drives (network and device paths are not used for exports).";
-            if (!Regex.IsMatch(dest, @"^[A-Za-z]:\\")) return "Choose a folder by its full path on one of this PC's drives.";
-            if (dest.IndexOf(':', 2) >= 0 || dest.IndexOfAny(new[] { '*', '?', '"', '<', '>', '|' }) >= 0) return "The folder path is not valid.";
-            string full; try { full = Path.GetFullPath(dest); } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { return "The folder path is not valid."; }
-            if (!string.Equals(full.TrimEnd('\\'), dest.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return "Write the folder's path out in full (without \".\" or \"..\" steps).";
-            if (!Directory.Exists(full)) return "The folder does not exist.";
-            if (full.TrimEnd('\\').Length > MaxDestination) return "The folder's path is too long for the files inside it; choose a folder closer to the top of the drive.";
+            if (string.IsNullOrWhiteSpace(dest)) return global::CcsBackup.L10n.Msg.T("workbench.exporter.choose_a_folder_to_export_to");
+            if (dest.StartsWith(@"\\", StringComparison.Ordinal) || dest.StartsWith("//", StringComparison.Ordinal)) return global::CcsBackup.L10n.Msg.T("workbench.exporter.choose_a_folder_on_one_of");
+            if (!Regex.IsMatch(dest, @"^[A-Za-z]:\\")) return global::CcsBackup.L10n.Msg.T("workbench.exporter.choose_a_folder_by_its_full");
+            if (dest.IndexOf(':', 2) >= 0 || dest.IndexOfAny(new[] { '*', '?', '"', '<', '>', '|' }) >= 0) return global::CcsBackup.L10n.Msg.T("workbench.exporter.folder_path_is_not_valid");
+            string full; try { full = Path.GetFullPath(dest); } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { return global::CcsBackup.L10n.Msg.T("workbench.exporter.folder_path_is_not_valid"); }
+            if (!string.Equals(full.TrimEnd('\\'), dest.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return global::CcsBackup.L10n.Msg.T("workbench.exporter.write_the_folder_s_path_out");
+            if (!Directory.Exists(full)) return global::CcsBackup.L10n.Msg.T("workbench.exporter.folder_does_not_exist");
+            if (full.TrimEnd('\\').Length > MaxDestination) return global::CcsBackup.L10n.Msg.T("workbench.exporter.folder_s_path_is_too_long");
             return null;
         }
 
@@ -234,7 +233,7 @@ namespace CcsBackup.Browse
             foreach (var e in r.Entries) Take(e);
             if (r.Layout == ExportLayout.ByGame) items.RemoveAll(e => e.Kind == EntryKind.Folder && e.GameKey != null);
             items = items.OrderBy(e => e.Id, StringComparer.Ordinal).ToList();
-            if (items.Count == 0) { res.Problem = "Nothing is chosen to export."; return res; }
+            if (items.Count == 0) { res.Problem = global::CcsBackup.L10n.Msg.T("workbench.exporter.nothing_is_chosen_to_export"); return res; }
             // where each goes
             var alloc = new ExportPaths(); alloc.Reserve("", ManifestName, "export-manifest");
             var gameKeys = items.Where(e => e.GameKey != null && c.Game(e.GameKey) != null).Select(e => e.GameKey).Distinct().ToList();
@@ -245,28 +244,28 @@ namespace CcsBackup.Browse
             var plan = items.Select(e => (e, rel: Place(c, r, e, alloc, gameNames, single))).ToList();
             long need = plan.Where(p => p.e.Kind == EntryKind.File && p.e.Unreadable == null).Sum(p => p.e.Size) + 1000000;
             long free = Durable.FreeBytes(dest);
-            if (free >= 0 && free < need) { res.Problem = "There is not enough free space in that folder: about " + Engine.Units.Gb(need) + " is needed and " + Engine.Units.Gb(free) + " is free. Nothing was exported."; return res; }
+            if (free >= 0 && free < need) { res.Problem = global::CcsBackup.L10n.Msg.T("workbench.exporter.there_is_not_enough_free_space", "size", Engine.Units.Gb(need), "size_2", Engine.Units.Gb(free)); return res; }
             string root;
             try { root = NewFolder(dest, ExportNames.Clean(r.FolderName) ?? ExportNames.Neutral); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = "The export folder could not be created there (" + ex.Message + "). Nothing was exported."; return res; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = global::CcsBackup.L10n.Msg.T("workbench.exporter.export_folder_could_not_be_created", "error", ex.Message); return res; }
             res.Folder = root;
             for (int i = 0; i < plan.Count; i++)   // a path that would be too long for Windows goes into "Long names", shortened (its original path stays in the manifest)
                 if (root.Length + 1 + plan[i].rel.Length > MaxPath)
                 {
                     var name = plan[i].e.Kind == EntryKind.Folder ? null : plan[i].e.Name;
-                    var lf = alloc.Folder("", "Long names", "long-names");
+                    var lf = alloc.Folder("", global::CcsBackup.L10n.Msg.T("workbench.exporter.long_names"), "long-names");
                     plan[i] = (plan[i].e, name == null ? null : alloc.File(lf, SafeNames.Component(name, Math.Max(16, MaxPath - root.Length - lf.Length - 12)), plan[i].e.Id + "#long"));
                 }
             long total = plan.Where(p => p.e.Kind == EntryKind.File).Sum(p => p.e.Size), done = 0; int k = 0; bool stop = false;
             foreach (var (e, rel) in plan)
             {
                 k++;
-                if (stop || cancelled()) { stop = true; res.NotExported.Add((e, "Canceled before it was exported.")); continue; }
+                if (stop || cancelled()) { stop = true; res.NotExported.Add((e, global::CcsBackup.L10n.Msg.T("workbench.exporter.canceled_before_it_was_exported"))); continue; }
                 progress?.Invoke(new ExportProgress { ItemsDone = k - 1, ItemsTotal = plan.Count, BytesDone = done, BytesTotal = total, Current = e.DisplayPath, Phase = "export" });
                 if (e.Kind == EntryKind.Folder)
                 {
-                    if (rel == null) { res.NotExported.Add((e, "Its path is too long to recreate as a folder on Windows.")); continue; }
-                    try { Folder(root, rel); res.Folders.Add(rel); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Skip) { res.NotExported.Add((e, "Its folder could not be created: " + ex.Message)); }
+                    if (rel == null) { res.NotExported.Add((e, global::CcsBackup.L10n.Msg.T("workbench.exporter.its_path_is_too_long_to"))); continue; }
+                    try { Folder(root, rel); res.Folders.Add(rel); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Skip) { res.NotExported.Add((e, global::CcsBackup.L10n.Msg.T("workbench.exporter.its_folder_could_not_be_created", "error", ex.Message))); }
                     continue;
                 }
                 if (e.Kind != EntryKind.File) { res.Described.Add(e); continue; }
@@ -277,7 +276,7 @@ namespace CcsBackup.Browse
                     if (e.Unreadable != null) throw new Skip(e.Unreadable);
                     var dir = Folder(root, Path.GetDirectoryName(rel) ?? "");
                     var expected = c.ExpectedHash(e, cancelled, n => progress?.Invoke(new ExportProgress { ItemsDone = k - 1, ItemsTotal = plan.Count, BytesDone = before, BytesTotal = total, Current = e.DisplayPath, Phase = "checksum" }));
-                    if (expected == null) throw new Skip("No trusted checksum is known for it, so it cannot be exported as checked.");
+                    if (expected == null) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.no_trusted_checksum_is_known_for"));
                     var full = Path.Combine(root, rel);
                     tmp = Path.Combine(dir, "~ccs-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part");
                     HashingSink h;
@@ -286,24 +285,24 @@ namespace CcsBackup.Browse
                         h = new HashingSink(f, n => progress?.Invoke(new ExportProgress { ItemsDone = k - 1, ItemsTotal = plan.Count, BytesDone = before + n, BytesTotal = total, Current = e.DisplayPath, Phase = "export" }), cancelled);
                         c.CopyTo(e, h, cancelled); h.Finish(); f.Flush(true);
                     }
-                    if (h.Count != e.Size || h.Sha256 != expected) throw new Skip("The bytes read from the backup do not match its checksum, so it was not exported.");
+                    if (h.Count != e.Size || h.Sha256 != expected) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.bytes_read_from_the_backup_do"));
                     var back = Durable.HashFile(tmp, cancelled);
-                    if (back.bytes != e.Size || back.sha256 != expected) throw new Skip("The copy written on this PC reads back differently, so it was not kept.");
-                    if (File.Exists(full) || Directory.Exists(full)) throw new Skip("Something with its name appeared in the export folder; nothing was replaced.");
+                    if (back.bytes != e.Size || back.sha256 != expected) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.copy_written_on_this_pc_reads"));
+                    if (File.Exists(full) || Directory.Exists(full)) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.something_with_its_name_appeared_in"));
                     File.Move(tmp, full); tmp = null;
                     var (set, note) = SetTime(full, e);
                     res.Files.Add(new ExportedFile { Entry = e, RelativePath = rel, Sha256 = expected, Size = e.Size, DateSet = set, DateNote = note }); res.Bytes += e.Size;
                 }
-                catch (OperationCanceledException) { stop = true; res.NotExported.Add((e, "Canceled while it was being exported; its unfinished copy was removed.")); }
+                catch (OperationCanceledException) { stop = true; res.NotExported.Add((e, global::CcsBackup.L10n.Msg.T("workbench.exporter.canceled_while_it_was_being_exported"))); }
                 catch (Skip ex) { res.NotExported.Add((e, ex.Message)); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Ext4Exception || ex is InvalidOperationException) { res.NotExported.Add((e, "It could not be exported: " + ex.Message)); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Ext4Exception || ex is InvalidOperationException) { res.NotExported.Add((e, global::CcsBackup.L10n.Msg.T("workbench.exporter.it_could_not_be_exported", "error", ex.Message))); }
                 finally { if (tmp != null) { try { File.Delete(tmp); } catch (Exception) { } if (File.Exists(tmp)) res.Leftovers.Add(tmp); } }
                 done = before + e.Size;
             }
             res.State = stop ? "canceled" : res.NotExported.Count > 0 ? "incomplete" : "complete";
             progress?.Invoke(new ExportProgress { ItemsDone = plan.Count, ItemsTotal = plan.Count, BytesDone = done, BytesTotal = total, Phase = "done" });
             try { res.ManifestPath = WriteManifest(c, r, res, root, plan.Count); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = "The export's list could not be written (" + ex.Message + ")."; if (res.State == "complete") res.State = "incomplete"; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { res.Problem = global::CcsBackup.L10n.Msg.T("workbench.exporter.export_s_list_could_not_be", "error", ex.Message); if (res.State == "complete") res.State = "incomplete"; }
             return res;
         }
 
@@ -311,7 +310,7 @@ namespace CcsBackup.Browse
         static Dictionary<string, string> GameFolderNames(BackupContents c, List<string> keys)
         {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var k in keys) { var g = c.Game(k); d[k] = g.TitleKnown ? g.Title : g.Code ?? ("Unknown game " + (g.ContentSha256 ?? "").Substring(0, Math.Min(16, (g.ContentSha256 ?? "").Length))); }
+            foreach (var k in keys) { var g = c.Game(k); d[k] = g.TitleKnown ? g.Title : g.Code ?? (global::CcsBackup.L10n.Msg.T("workbench.exporter.unknown_game", "content_sha256", (g.ContentSha256 ?? "").Substring(0, Math.Min(16, (g.ContentSha256 ?? "").Length)))); }
             foreach (var same in d.GroupBy(kv => SafeNames.Component(kv.Value), StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1).ToList())
                 foreach (var kv in same.ToList()) { var g = c.Game(kv.Key); d[kv.Key] = kv.Value + " (" + (g.Code ?? (g.ContentSha256 ?? "").Substring(0, Math.Min(16, (g.ContentSha256 ?? "").Length))) + ")"; }
             return d;
@@ -321,13 +320,13 @@ namespace CcsBackup.Browse
         {
             switch (e.Role)
             {
-                case "game-file": case "game-entry": return "Game files";
-                case "battery-save": return "Battery saves";
-                case "suspend-point": return e.SuspendSet > 0 ? "Suspend point " + e.SuspendSet : "Automatic continuation";
-                case "box-art": case "artwork": return "Artwork";
-                case "save-details": return "Settings";
-                case "package-copy": return "In " + (e.Container?.Name ?? "the package");
-                default: return e.Category == Category.Artwork ? "Artwork" : e.Category == Category.Settings ? "Settings" : "Other files";
+                case "game-file": case "game-entry": return global::CcsBackup.L10n.Msg.T("workbench.exporter.game_files");
+                case "battery-save": return global::CcsBackup.L10n.Msg.T("workbench.exporter.battery_saves");
+                case "suspend-point": return e.SuspendSet > 0 ? global::CcsBackup.L10n.Msg.T("workbench.exporter.suspend_point", "suspend_set", e.SuspendSet.ToString()) : global::CcsBackup.L10n.Msg.T("workbench.exporter.automatic_continuation");
+                case "box-art": case "artwork": return global::CcsBackup.L10n.Msg.T("workbench.exporter.artwork");
+                case "save-details": return global::CcsBackup.L10n.Msg.T("workbench.exporter.settings");
+                case "package-copy": return global::CcsBackup.L10n.Msg.T("workbench.exporter.in", "name", e.Container?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.exporter.package"));
+                default: return e.Category == Category.Artwork ? global::CcsBackup.L10n.Msg.T("workbench.exporter.artwork") : e.Category == Category.Settings ? global::CcsBackup.L10n.Msg.T("workbench.exporter.settings") : global::CcsBackup.L10n.Msg.T("workbench.exporter.other_files");
             }
         }
 
@@ -349,19 +348,19 @@ namespace CcsBackup.Browse
             if (e.Container != null)
             {
                 // inside a system image or the package: under "Files inside <its holder>", by its path there (one folder per holder)
-                Dir("Files inside " + (e.Container.Container != null ? e.Container.Container.Name + " " + e.Container.Name : e.Container.Name), "x:" + e.Container.Id);
+                Dir(global::CcsBackup.L10n.Msg.T("workbench.exporter.files_inside_2", "container", (e.Container.Container != null ? "yes" : "no"), "name", (e.Container.Container != null) ? (object)(e.Container.Container.Name) : null, "name_2", e.Container.Name), "x:" + e.Container.Id);
                 var segs = e.InnerPath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries); var key = "x:" + e.Container.Id;
                 for (int i = 0; i < segs.Length - 1; i++) { key += "/" + segs[i]; Dir(segs[i], key); }
                 return e.Kind == EntryKind.Folder ? a.Folder(parent, segs[segs.Length - 1], key + "/" + segs[segs.Length - 1]) : a.File(parent, segs[segs.Length - 1], e.Id);
             }
             if (e.Source == EntrySource.DataFile)
             {
-                Dir("Console files", "d:");
+                Dir(global::CcsBackup.L10n.Msg.T("workbench.exporter.console_files"), "d:");
                 var segs = e.ImagePath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries); var key = "d:";
                 for (int i = 0; i < segs.Length - 1; i++) { key += "/" + segs[i]; Dir(segs[i], key); }
                 return e.Kind == EntryKind.Folder ? a.Folder(parent, segs[segs.Length - 1], "d:" + e.ImagePath) : a.File(parent, segs[segs.Length - 1], e.Id);
             }
-            Dir("Backup parts", "m:");
+            Dir(global::CcsBackup.L10n.Msg.T("workbench.exporter.backup_parts"), "m:");
             var ms = (e.IsVirtual ? e.Name : e.Member).Split('/'); var mk = "m:";
             for (int i = 0; i < ms.Length - 1; i++) { mk += "/" + ms[i]; Dir(ms[i], mk); }
             return e.Kind == EntryKind.Folder ? a.Folder(parent, ms[ms.Length - 1], "m:/" + string.Join("/", ms)) : a.File(parent, ms[ms.Length - 1], e.Id);
@@ -397,7 +396,7 @@ namespace CcsBackup.Browse
                 if ((a & FileAttributes.ReparsePoint) != 0 || Directory.EnumerateFileSystemEntries(p).Any()) continue;   // someone else's folder appeared at that moment
                 return p;
             }
-            throw new IOException("too many exports with the same name");
+            throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.exporter.too_many_exports_with_the_same"));
         }
 
         /// <summary>the folder at rel inside root, created when missing; every step must be a real folder (not a link or a junction) inside root</summary>
@@ -406,12 +405,12 @@ namespace CcsBackup.Browse
             var cur = root;
             foreach (var seg in rel.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!SafeNames.IsSafe(seg)) throw new Skip("An unsafe name was refused.");
+                if (!SafeNames.IsSafe(seg)) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.unsafe_name_was_refused"));
                 cur = Path.Combine(cur, seg);
-                if (!Path.GetFullPath(cur).StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) throw new Skip("A path outside the export folder was refused.");
-                if (!Directory.Exists(cur)) { if (File.Exists(cur)) throw new Skip("A file stands where the export needs a folder."); Directory.CreateDirectory(cur); }
+                if (!Path.GetFullPath(cur).StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.path_outside_the_export_folder_was"));
+                if (!Directory.Exists(cur)) { if (File.Exists(cur)) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.file_stands_where_the_export_needs")); Directory.CreateDirectory(cur); }
                 var at = File.GetAttributes(cur);
-                if ((at & FileAttributes.ReparsePoint) != 0 || (at & FileAttributes.Directory) == 0) throw new Skip("A link stands where the export needs a folder; nothing was written through it.");
+                if ((at & FileAttributes.ReparsePoint) != 0 || (at & FileAttributes.Directory) == 0) throw new Skip(global::CcsBackup.L10n.Msg.T("workbench.exporter.link_stands_where_the_export_needs"));
             }
             return cur;
         }
@@ -419,21 +418,21 @@ namespace CcsBackup.Browse
         static (bool set, string note) SetTime(string full, BrowseEntry e)
         {
             var t = e.MtimeUtc;
-            if (t == null) return (false, e.DateNote ?? "No date was recorded for it; it has the date it was exported.");
-            if (t.Value < WindowsEpoch) return (false, "Its console date (" + e.DateText + ") is earlier than Windows can store; it has the date it was exported.");
+            if (t == null) return (false, e.DateNote ?? global::CcsBackup.L10n.Msg.T("workbench.exporter.no_date_was_recorded_for_it"));
+            if (t.Value < WindowsEpoch) return (false, global::CcsBackup.L10n.Msg.T("workbench.exporter.its_console_date_is_earlier_than", "date_text", e.DateText));
             try
             {
                 File.SetLastWriteTimeUtc(full, t.Value);
                 var back = File.GetLastWriteTimeUtc(full);
-                return (true, e.DateNote ?? (back == t.Value ? null : "Windows stored its date less precisely than the console recorded it."));
+                return (true, e.DateNote ?? (back == t.Value ? null : global::CcsBackup.L10n.Msg.T("workbench.exporter.windows_stored_its_date_less_precisely")));
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException) { return (false, "Its date could not be set (" + ex.Message + ")."); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException) { return (false, global::CcsBackup.L10n.Msg.T("workbench.exporter.its_date_could_not_be_set", "error", ex.Message)); }
         }
 
         static object Time(BrowseEntry e) => e.MtimeSeconds == null ? null : new JObj
         {
             { "utc", e.MtimeUtc?.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", System.Globalization.CultureInfo.InvariantCulture) }, { "seconds", e.MtimeSeconds.Value }, { "nanoseconds", (long)e.MtimeNanoseconds },
-            { "source", e.DateSource ?? "the console's clock" }, { "note", e.DateNote },
+            { "source", e.DateSource ?? global::CcsBackup.L10n.Msg.T("workbench.exporter.console_s_clock") }, { "note", e.DateNote },
         };
 
         static string WriteManifest(BackupContents c, ExportRequest r, ExportResult res, string root, int planned)
@@ -447,7 +446,7 @@ namespace CcsBackup.Browse
                 { "asked_for", new JObj { { "kind", r.Scope == ExportScope.WholeCategory ? "whole-category" : r.Scope == ExportScope.SearchResults ? "search-results" : r.Scope == ExportScope.Selection ? "selection" : r.Scope == ExportScope.Game ? "game-bundle" : "folder" },
                     { "text", r.ScopeText }, { "category", r.Category == null ? null : Categories.Label(r.Category.Value) }, { "search", r.Search }, { "shown", (long)r.ShownCount }, { "category_total", (long)r.CategoryCount }, { "items", (long)planned } } },
                 { "dates", BackupContents.ClockText },
-                { "checks", "Every file was read from the backup, compared with its expected SHA-256, written, read back from this PC's disk and compared again before it got its name." },
+                { "checks", global::CcsBackup.L10n.Msg.T("workbench.exporter.every_file_was_read_from_the") },
                 { "files", res.Files.Select(f => (object)new JObj
                     { { "original_path", f.Entry.DisplayPath }, { "in_backup", f.Entry.Locator }, { "exported_as", f.RelativePath }, { "size", f.Size }, { "sha256", f.Sha256 },
                       { "checksum_from", f.Entry.HashOrigin.ToString().ToLowerInvariant() }, { "checksum_kind", f.Entry.ChecksumKind }, { "checksum_text", f.Entry.HashText },
@@ -458,7 +457,7 @@ namespace CcsBackup.Browse
                       { "hard_links", f.Entry.Links > 1 ? (object)(long)f.Entry.Links : null } }).ToList() },
                 { "links_and_special_files", res.Described.Select(e => (object)new JObj
                     { { "original_path", e.DisplayPath }, { "kind", e.Kind == EntryKind.Link ? "link" : TypeName(e.TypeCode) }, { "target", e.LinkTarget }, { "console_date", Time(e) },
-                      { "note", e.Kind == EntryKind.Link ? "Described here only: a link is never followed or created on this PC." : "Described here only: a special file has no contents to export." } }).ToList() },
+                      { "note", e.Kind == EntryKind.Link ? global::CcsBackup.L10n.Msg.T("workbench.exporter.described_here_only_a_link_is") : global::CcsBackup.L10n.Msg.T("workbench.exporter.described_here_only_a_special_file") } }).ToList() },
                 { "folders", res.Folders.Cast<object>().ToList() },
                 { "not_exported", res.NotExported.Select(x => (object)new JObj { { "original_path", x.entry.DisplayPath }, { "reason", x.reason } }).ToList() },
                 { "withheld", res.Withheld.Select(e => (object)new JObj { { "original_path", e.DisplayPath }, { "reason", WithheldReason } }).ToList() },
@@ -473,10 +472,10 @@ namespace CcsBackup.Browse
             return p;
         }
 
-        public const string WithheldReason = "This is the separate system key file. It is skipped when a folder, a type, search results or a game is exported, and exported only when it is selected itself. Whole startup images, ramdisks and raw NAND images are exported exactly as the backup holds them and can still contain the key.";
-        public const string HoldersNote = "The whole files listed here are exported exactly as the backup holds them: startup images, ramdisks or raw NAND images. They can contain the console's system key. Keep this export private.";
-        public const string SkippedOnlyNote = "Only the separate key file entries listed under withheld were skipped. The other exported files were not searched for the key.";
+        public static string WithheldReason => global::CcsBackup.L10n.Msg.T("workbench.exporter.this_is_the_separate_system_key");
+        public static string HoldersNote => global::CcsBackup.L10n.Msg.T("workbench.exporter.whole_files_listed_here_are_exported");
+        public static string SkippedOnlyNote => global::CcsBackup.L10n.Msg.T("workbench.exporter.only_the_separate_key_file_entries");
 
-        static string TypeName(char t) => t == 'p' ? "named pipe (FIFO)" : t == 'c' ? "character device" : t == 'b' ? "block device" : t == 's' ? "socket" : "unknown kind";
+        static string TypeName(char t) => t == 'p' ? global::CcsBackup.L10n.Msg.T("workbench.exporter.named_pipe_fifo") : t == 'c' ? global::CcsBackup.L10n.Msg.T("workbench.exporter.character_device") : t == 'b' ? global::CcsBackup.L10n.Msg.T("workbench.exporter.block_device") : t == 's' ? "socket" : global::CcsBackup.L10n.Msg.T("workbench.exporter.unknown_kind");
     }
 }

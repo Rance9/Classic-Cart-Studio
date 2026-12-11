@@ -39,8 +39,8 @@ namespace CcsBackup.Ui
         public static bool AppRunDriverPending => appRunDriverFile != null || appCleanupFiles.Count > 0;
 
         /// <summary>why the driver is needed and what Workbench promises about it, in the words every driver page uses</summary>
-        string DriverWhy => "Windows needs a USB driver to talk to your " + Con + ". Workbench uses it only for console tasks: backing up, checking, restoring or changing the console. Opening, browsing, checking and repairing backup files on this PC never need it.";
-        const string DriverPromise = "Workbench asks before it sets up a driver and never installs or removes one by itself. It never replaces or removes another program's driver, such as Hakchi's.";
+        string DriverWhy => L10n.Msg.T("workbench.driver.windows_needs_usb_driver_talk_workbench_uses", "console", Con);
+        static string DriverPromise => L10n.Msg.T("workbench.driver.workbench_asks_before_sets_up_driver_never");
 
         SetupContext DriverContext(IDriverStore store) => new SetupContext
         {
@@ -52,7 +52,7 @@ namespace CcsBackup.Ui
         void WithDriver(Action go)
         {
             if (!string.IsNullOrEmpty(opt.SimulatedConsole) || driverReady) { go(); return; }
-            var pv = new ProgressView(this, "Checking This PC's USB Driver", "Workbench reads Windows' list of drivers to find the one for your " + Con + ". Nothing is changed. This can take a few seconds.", null, null); Show(pv.Panel, "progress");
+            var pv = new ProgressView(this, L10n.Msg.T("workbench.driver.checking_pcs_usb_driver"), L10n.Msg.T("workbench.driver.workbench_reads_windows_list_drivers_find_one", "console", Con), null, null); Show(pv.Panel, "progress");
             var store = new WindowsDriverStore();
             ConnSnapshot snap = null; ConnAssessment conn = null;
             Task.Run(() =>
@@ -77,92 +77,92 @@ namespace CcsBackup.Ui
         static bool NeedsAttention(ConnAssessment c) => c.Console != null && c.Console.Fel && (c.State == ConnState.Disabled || c.State == ConnState.FelDriverFailed || c.State == ConnState.RestartRequired);
 
         static readonly Dictionary<ConnRepair, string> RepairButton = new Dictionary<ConnRepair, string>
-        { { ConnRepair.Enable, "Turn It On" }, { ConnRepair.RestartDevice, "Restart the Device" }, { ConnRepair.BindMicrosoftRndis, "Switch to Windows' Driver" }, { ConnRepair.AutomaticAddress, "Set the Address Automatically" } };
+        { { ConnRepair.Enable, L10n.Msg.T("workbench.driver.turn") }, { ConnRepair.RestartDevice, L10n.Msg.T("workbench.driver.restart_device") }, { ConnRepair.BindMicrosoftRndis, L10n.Msg.T("workbench.driver.switch_windows_driver") }, { ConnRepair.AutomaticAddress, L10n.Msg.T("workbench.driver.set_address_automatically") } };
 
         /// <summary>the console's USB device needs attention before a task: what Windows reports, the repair (with Windows' permission, only
         /// this device), Check Again; a repair is called done only when the device is checked again and works</summary>
         void ShowConnectionAttention(ConnAssessment c, ConnSnapshot snap, Action go, string outcome)
         {
-            var sp = PageHead(c.Title, c.Detail + " The console task did not start, and nothing on the console was changed.");
+            var sp = PageHead(c.Title, L10n.Msg.T("workbench.driver.console_task_did_not_start_nothing_console", "detail", c.Detail));
             var box = new StackPanel();
             if (outcome != null) box.Children.Add(Note(outcome, "warn"));
             foreach (var step in c.PersonSteps) box.Children.Add(T(step, Ty.Text, false, false, new Thickness(0, 4, 0, 0)));
             if (c.Repair != ConnRepair.None)
-                box.Children.Add(T("Windows asks for an administrator's permission for this change. Only this console's USB device is changed; other devices and drivers stay as they are.", Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
+                box.Children.Add(T(L10n.Msg.T("workbench.driver.windows_asks_administrators_permission_change"), Ty.Small, false, true, new Thickness(0, 8, 0, 0)));
             var d = c.Console;
-            box.Children.Add(Details("Technical details", "State: " + c.State, "Device: " + d.InstanceId, "Service: " + (string.IsNullOrEmpty(d.Service) ? "none" : d.Service) + "; package: " + (string.IsNullOrEmpty(d.InfPath) ? "none" : d.InfPath) + "; provider: " + (string.IsNullOrEmpty(d.Provider) ? "none" : d.Provider),
-                "Windows' device problem code: " + d.ProblemCode + (d.NeedsRestart ? "; waiting for a restart" : "")));
+            box.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.driver.state", "state", c.State), L10n.Msg.T("workbench.driver.device", "instance_id", d.InstanceId), L10n.Msg.T("workbench.driver.service_package_provider", "service", string.IsNullOrEmpty(d.Service) ? L10n.Msg.T("workbench.driver.none") : d.Service, "package", string.IsNullOrEmpty(d.InfPath) ? L10n.Msg.T("workbench.driver.none") : d.InfPath, "provider", string.IsNullOrEmpty(d.Provider) ? L10n.Msg.T("workbench.driver.none") : d.Provider),
+                L10n.Msg.T("workbench.driver.windows_device_problem_code_waiting_restart", "needs_restart", (d.NeedsRestart) ? "waiting_restart" : "empty", "problem_code", (d.ProblemCode).ToString())));
             sp.Children.Add(Card(box));
-            var again = B("Check Again", "Btn", () => WithDriver(go));
+            var again = B(L10n.Msg.T("workbench.driver.check_again"), "Btn", () => WithDriver(go));
             Button fix = null;
             if (c.Repair != ConnRepair.None)
-                fix = B(RepairButton.TryGetValue(c.Repair, out var label) ? label : "Fix It", "Btn.Primary", () =>
+                fix = B(RepairButton.TryGetValue(c.Repair, out var label) ? label : L10n.Msg.T("workbench.driver.fix"), "Btn.Primary", () =>
                 {
-                    var pv = new ProgressView(this, "Changing the Console's USB Device", "Windows asks for permission, then Workbench makes the change and checks the device again.", null, null); Show(pv.Panel, "progress");
+                    var pv = new ProgressView(this, L10n.Msg.T("workbench.driver.changing_consoles_usb_device"), L10n.Msg.T("workbench.driver.windows_asks_permission_workbench_makes_change"), null, null); Show(pv.Panel, "progress");
                     Task.Run(() => ConnectionCli.Repair(c, snap, connMemory)).ContinueWith(t =>
                     {
-                        if (t.IsFaulted) { ShowConnectionAttention(c, snap, go, "The change could not be made (" + t.Exception.GetBaseException().Message + "). Nothing was changed."); return; }
+                        if (t.IsFaulted) { ShowConnectionAttention(c, snap, go, L10n.Msg.T("workbench.driver.change_could_not_made_nothing_changed", "error", t.Exception.GetBaseException().Message)); return; }
                         var r = t.Result;
                         if (r.Verified) { WithDriver(go); return; }
-                        var words = r.PermissionRefused ? "Nothing was changed: Windows did not give permission. Choose the button again to be asked again."
-                            : r.RestartRequired ? "Windows needs to restart to finish. Restart Windows, then open this task again; Workbench checks the device first."
-                            : "The change was made (" + r.StepWords + "), but the device does not work yet.";
+                        var words = r.PermissionRefused ? L10n.Msg.T("workbench.driver.nothing_changed_windows_did_not_give_permission")
+                            : r.RestartRequired ? L10n.Msg.T("workbench.driver.windows_needs_restart_finish_restart_windows")
+                            : L10n.Msg.T("workbench.driver.change_made_but_device_does_not_work_yet", "step_words", r.StepWords);
                         if (r.After != null && NeedsAttention(r.After)) ShowConnectionAttention(r.After, r.AfterSnapshot, go, words);
-                        else { driverReady = false; Show(Message(r.After?.Title ?? "Checked again", words + " " + (r.After?.Detail ?? ""), r.RestartRequired || r.PermissionRefused ? "warn" : "bad"), "msg"); }
+                        else { driverReady = false; Show(Message(r.After?.Title ?? L10n.Msg.T("workbench.driver.checked_again"), words + " " + (r.After?.Detail ?? ""), r.RestartRequired || r.PermissionRefused ? "warn" : "bad"), "msg"); }
                     }, TaskScheduler.FromCurrentSynchronizationContext());
                 });
-            sp.Children.Add(Buttons(B("Back", "Btn", BackToSection), again, fix));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", BackToSection), again, fix));
             Show(sp, "driver");
         }
 
         /// <summary>Windows' driver list could not be read: the task did not start (Windows' own words under Technical details)</summary>
         void ShowDriverReadFailed(string error) =>
-            Show(Message("This PC's USB drivers could not be read", "Workbench could not read Windows' list of USB drivers, so the console task did not start. Nothing on this PC or the console was changed. Try again in a moment.", "bad", error), "msg");
+            Show(Message(L10n.Msg.T("workbench.driver.pcs_usb_drivers_could_not_read"), L10n.Msg.T("workbench.driver.workbench_could_not_read_windows_list_usb"), "bad", error), "msg");
 
         /// <summary>a driver Workbench cannot use (another program's, one without the setting it needs, or a setup that would replace a
         /// certificate): explained, and nothing changed</summary>
         void ShowDriverProblem(Assessment a)
         {
             bool unreadable = a.Kind == AssociationKind.Unreadable, blocked = a.SetupBlocked;
-            var sp = PageHead(unreadable ? "This PC's USB drivers could not be read" : blocked ? "The USB driver cannot be set up" : "This PC's USB driver for the console cannot be used",
-                unreadable ? "The console task did not start: Workbench could not read Windows' list of USB drivers to find the one for your " + Con + ". Nothing on this PC or the console was changed."
-                : blocked ? "The console task did not start: this PC has no USB driver for your " + Con + " yet, and Workbench cannot set one up here as things are. Nothing on this PC or the console was changed."
-                : "The console task did not start: Workbench needs a USB driver on this PC to talk to your " + Con + ", and it cannot use the one this PC has for the console now. Nothing on this PC or the console was changed.");
+            var sp = PageHead(unreadable ? L10n.Msg.T("workbench.driver.pcs_usb_drivers_could_not_read") : blocked ? L10n.Msg.T("workbench.driver.usb_driver_cannot_set_up") : L10n.Msg.T("workbench.driver.pcs_usb_driver_console_cannot_used"),
+                unreadable ? L10n.Msg.T("workbench.driver.console_task_did_not_start_workbench_could_not", "console", Con)
+                : blocked ? L10n.Msg.T("workbench.driver.console_task_did_not_start_pc_no_usb_driver_yet", "console", Con)
+                : L10n.Msg.T("workbench.driver.console_task_did_not_start_workbench_needs_usb", "console", Con));
             var c = new StackPanel();
-            c.Children.Add(Note(a.Message ?? "This PC's USB driver for the console cannot be used as it is.", "warn"));
+            c.Children.Add(Note(a.Message ?? L10n.Msg.T("workbench.driver.pcs_usb_driver_console_cannot_used_2"), "warn"));
             foreach (var n in a.Notes) c.Children.Add(T(n, Ty.Small, false, true, new Thickness(0, 4, 0, 0)));
-            if (!unreadable) c.Children.Add(T("Workbench never replaces or removes another program's driver, so it changed nothing.", Ty.Text, false, false, new Thickness(0, 8, 0, 0)));
-            c.Children.Add(T("Backup files on this PC can still be opened, browsed, checked and repaired: they never need the USB driver.", Ty.Text, false, true, new Thickness(0, 8, 0, 0)));
-            c.Children.Add(Details("Technical details", AssessmentDetails(a).Cast<object>().ToArray()));
+            if (!unreadable) c.Children.Add(T(L10n.Msg.T("workbench.driver.workbench_never_replaces_removes_another"), Ty.Text, false, false, new Thickness(0, 8, 0, 0)));
+            c.Children.Add(T(L10n.Msg.T("workbench.driver.backup_files_pc_still_opened_browsed_checked"), Ty.Text, false, true, new Thickness(0, 8, 0, 0)));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), AssessmentDetails(a).Cast<object>().ToArray()));
             sp.Children.Add(Card(c));
-            sp.Children.Add(Buttons(B("Back", "Btn", BackToSection)));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", BackToSection)));
             Show(sp, "driver");
         }
 
         /// <summary>what Windows reported for the console's USB identity, for Technical details</summary>
         static IEnumerable<string> AssessmentDetails(Assessment a)
         {
-            yield return "USB identity: " + PinnedDriver.HardwareId + "; finding: " + a.Kind + (a.StagedOnly ? " (a package only, no console connected with it)" : "");
+            yield return L10n.Msg.T("workbench.driver.usb_identity_finding_package_only_no_console", "staged_only", (a.StagedOnly) ? "package_only" : "empty", "hardware_id", PinnedDriver.HardwareId, "kind", a.Kind);
             var d = a.Device;
             if (d != null)
             {
-                yield return "Device: " + d.InstanceId + (d.Present ? " (connected now)" : "");
-                yield return "Service: " + (string.IsNullOrEmpty(d.Service) ? "none" : d.Service) + "; package: " + (string.IsNullOrEmpty(d.InfPath) ? "none" : d.InfPath) + (d.Provider != null ? "; provider: " + d.Provider : "") + (d.DriverVersion != null ? "; version: " + d.DriverVersion : "");
-                if (d.InterfaceGuids.Count > 0) yield return "Device interface GUIDs: " + string.Join(", ", d.InterfaceGuids);
-                if (d.ProblemCode != 0) yield return "Windows' device problem code: " + d.ProblemCode;
-                if (d.NeedsRestart) yield return "Windows marked this device as waiting for a restart.";
+                yield return L10n.Msg.T("workbench.driver.device_connected_now", "present", (d.Present) ? "connected_now" : "empty", "instance_id", d.InstanceId);
+                yield return L10n.Msg.T("workbench.driver.service_package_line", "case", (d.Provider != null ? "provider" : "plain") + (d.DriverVersion != null ? "_version" : ""), "service", string.IsNullOrEmpty(d.Service) ? L10n.Msg.T("workbench.driver.none") : d.Service, "package", string.IsNullOrEmpty(d.InfPath) ? L10n.Msg.T("workbench.driver.none") : d.InfPath, "provider", d.Provider, "version", d.DriverVersion);
+                if (d.InterfaceGuids.Count > 0) yield return L10n.Msg.T("workbench.driver.device_interface_guids", "join", string.Join(", ", d.InterfaceGuids));
+                if (d.ProblemCode != 0) yield return L10n.Msg.T("workbench.driver.windows_device_problem_code", "problem_code", (d.ProblemCode).ToString());
+                if (d.NeedsRestart) yield return L10n.Msg.T("workbench.driver.windows_marked_device_waiting_restart");
             }
             var p = a.Package;
             if (p != null)
             {
-                yield return "Driver package: " + p.PublishedName + (p.OriginalName != null ? " (" + p.OriginalName + ")" : "") + (p.Provider != null ? "; provider: " + p.Provider : "") + (p.Services.Count > 0 ? "; services: " + string.Join(", ", p.Services) : "");
-                if (p.SignerSubject != null) yield return "Catalog signer: " + p.SignerSubject + (p.SignerThumbprint != null ? " (" + p.SignerThumbprint + ")" : "");
-                if (p.PendingRemoval) yield return "Windows has not finished removing this package (it waits for a restart).";
+                yield return L10n.Msg.T("workbench.driver.package_line", "original_case", p.OriginalName != null ? "with_original" : "plain", "name", p.PublishedName, "original", p.OriginalName) + (p.Provider != null ? "; " + L10n.Msg.T("workbench.driver.package_provider", "provider", p.Provider) : "") + (p.Services.Count > 0 ? "; " + L10n.Msg.T("workbench.driver.package_services", "services", string.Join(", ", p.Services)) : "");
+                if (p.SignerSubject != null) yield return L10n.Msg.T("workbench.driver.catalog_signer", "signer_thumbprint_case", (p.SignerThumbprint != null) ? "value" : "empty", "signer_subject", p.SignerSubject, "signer_thumbprint", (p.SignerThumbprint != null) ? (object)(p.SignerThumbprint) : "");
+                if (p.PendingRemoval) yield return L10n.Msg.T("workbench.driver.windows_not_finished_removing_package_waits");
             }
         }
 
-        static string StoreName(CertStore s) => s == CertStore.Root ? "Trusted Root Certification Authorities" : "Trusted Publishers";
-        static string CertText(CertificateEntry c) => (string.IsNullOrEmpty(c.Subject) ? "a certificate" : "\"" + c.Subject + "\"") + " in " + StoreName(c.Store) + ", thumbprint " + c.Thumbprint;
+        static string StoreName(CertStore s) => s == CertStore.Root ? L10n.Msg.T("workbench.driver.trusted_root_certification_authorities") : L10n.Msg.T("workbench.driver.trusted_publishers");
+        static string CertText(CertificateEntry c) => L10n.Msg.T("workbench.driver.certificate_thumbprint", "subject_case", (string.IsNullOrEmpty(c.Subject)) ? "certificate" : "value", "subject", !(string.IsNullOrEmpty(c.Subject)) ? (object)(c.Subject) : "", "store_name", StoreName(c.Store), "thumbprint", c.Thumbprint);
 
         void ShowDriverSetup(SetupContext ctx, Action go)
         {
@@ -172,10 +172,10 @@ namespace CcsBackup.Ui
             try { needs = DriverPrerequisites.ForThisPc(ctx.Elevation); } catch (Exception) { }
             var blocker = needs?.Blocker;
             var sp = PageHead(blocker != null ? DriverText.SetupNotPossibleTitle : DriverText.SetupTitle, blocker != null
-                ? "Workbench needs a Windows USB driver to communicate with your " + Con + ", and this PC does not meet one of its requirements, named below. " + DriverText.NothingChanged
+                ? L10n.Msg.T("workbench.driver.workbench_needs_windows_usb_driver_communicate", "console", Con, "nothing_changed", DriverText.NothingChanged)
                 : DriverText.SetupBodyFor(ctx.Elevation));
             var why = new StackPanel();
-            why.Children.Add(T("Why this PC needs it", Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+            why.Children.Add(T(L10n.Msg.T("workbench.driver.why_pc_needs"), Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
             why.Children.Add(T(DriverWhy, Ty.Text));
             why.Children.Add(T(DriverPromise, Ty.Text));
             sp.Children.Add(Card(why));
@@ -184,24 +184,24 @@ namespace CcsBackup.Ui
             var plan = ctx.Plan;
             if (plan != null && plan.IsCcs)
                 c.Children.Add(Numbered(
-                    "A small driver package that tells Windows to use its own WinUSB driver for your " + Con + " whenever it is connected. It contains no driver program.",
-                    "A new certificate, made for this setup only, added to this PC's Trusted Root Certification Authorities and Trusted Publishers lists so that Windows accepts that package. It can sign nothing else, and it stays on this PC with the driver.",
-                    "Nothing else is installed, nothing is installed on the console, and no other driver or certificate is replaced or removed.",
-                    "Windows keeps its own record of the setup in its logs. Removing the driver later does not erase that record."));
+                    L10n.Msg.T("workbench.driver.small_driver_package_tells_windows_use_own", "console", Con),
+                    L10n.Msg.T("workbench.driver.new_certificate_made_setup_only_added_pcs"),
+                    L10n.Msg.T("workbench.driver.nothing_else_installed_nothing_installed_console"),
+                    L10n.Msg.T("workbench.driver.windows_keeps_own_record_setup_logs_removing")));
             else c.Children.Add(Numbered(DriverText.SetupDetails(plan).ToArray()));
             c.Children.Add(T(DriverText.SetupKeepOrRemove, Ty.Text, false, false, new Thickness(0, 6, 0, 6)));
-            c.Children.Add(T("If you choose to remove it, Workbench removes only the driver it set up, and only when nothing on this PC still needs it. A removal Windows can finish only after a restart is left for that restart, and the certificate stays until then. Workbench never restarts your PC.", Ty.Small, false, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.driver.choose_remove_workbench_removes_only_driver_set"), Ty.Small, false, true));
             var tech = new List<object>();
             if (plan != null && plan.IsCcs) tech.AddRange(DriverText.SetupDetails(plan));
             if (plan != null)
             {
-                tech.Add("USB identity: " + plan.HardwareId + "; driver package: " + plan.InfName + (plan.CatalogName != null ? " with its catalog " + plan.CatalogName : "") + "; service: " + plan.Service + (plan.Provider != null ? "; provider: " + plan.Provider : ""));
-                if (plan.InterfaceGuid != null) tech.Add("Device interface GUID: " + plan.InterfaceGuid);
-                if (plan.InfSha256 != null) tech.Add("SHA-256 of the driver package's INF: " + plan.InfSha256);
-                if (plan.CertificateSubject != null) tech.Add("Certificate subject: " + plan.CertificateSubject);
+                tech.Add(L10n.Msg.T("workbench.driver.usb_identity_driver_package_catalog_service", "case", (plan.CatalogName != null) ? (plan.Provider != null) ? "its_catalog_provider" : "its_catalog_empty" : (plan.Provider != null) ? "empty_provider" : "empty_empty", "hardware_id", plan.HardwareId, "inf_name", plan.InfName, "catalog_name", (plan.CatalogName != null) ? (object)(plan.CatalogName) : "", "service", plan.Service, "provider", (plan.Provider != null) ? (object)(plan.Provider) : ""));
+                if (plan.InterfaceGuid != null) tech.Add(L10n.Msg.T("workbench.driver.device_interface_guid", "interface_guid", plan.InterfaceGuid));
+                if (plan.InfSha256 != null) tech.Add(L10n.Msg.T("workbench.driver.sha_256_driver_packages_inf", "inf_sha256", plan.InfSha256));
+                if (plan.CertificateSubject != null) tech.Add(L10n.Msg.T("workbench.driver.certificate_subject", "certificate_subject", plan.CertificateSubject));
             }
-            tech.Add("Each step is recorded before it happens, in " + (ctx.Ledger?.Folder ?? DriverLedger.FolderName) + ".");
-            c.Children.Add(Details("Technical details", tech.ToArray()));
+            tech.Add(L10n.Msg.T("workbench.driver.each_step_recorded_before_happens", "folder_name", ctx.Ledger?.Folder ?? DriverLedger.FolderName));
+            c.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), tech.ToArray()));
             sp.Children.Add(Card(c));
             if (needs != null)
             {
@@ -213,19 +213,19 @@ namespace CcsBackup.Ui
             if (blocker != null)
             {   // a real requirement of this PC is not met: said exactly, and no button that could only fail
                 sp.Children.Add(Note(blocker.Title + ": " + blocker.Text, "bad"));
-                sp.Children.Add(T("Backup files on this PC can still be opened, browsed, checked and repaired: they never need the USB driver.", Ty.Text, false, true, new Thickness(0, 4, 0, 8)));
-                sp.Children.Add(Buttons(B("Back", "Btn.Ghost", BackToSection)));
+                sp.Children.Add(T(L10n.Msg.T("workbench.driver.backup_files_pc_still_opened_browsed_checked"), Ty.Text, false, true, new Thickness(0, 4, 0, 8)));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
                 Show(sp, "driver-setup"); return;
             }
             if (!ctx.Actions.Available)
             {   // were the DriverChanges boundary closed (Gate.cs): the truth, and no button that would only fail
                 sp.Children.Add(Note(DriverText.SetupUnavailableNote, "warn"));
-                sp.Children.Add(Buttons(B("Back", "Btn.Ghost", BackToSection)));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
                 Show(sp, "driver-setup"); return;
             }
             sp.Children.Add(Buttons(B(DriverText.SetupButton, "Btn.Primary", () =>
             {
-                var pv = new ProgressView(this, DriverText.SetupTitle, DriverText.AdminSentence(ctx.Elevation) + " Workbench sets up its driver package, then checks this PC again.", null, null); Show(pv.Panel, "progress");
+                var pv = new ProgressView(this, DriverText.SetupTitle, L10n.Msg.T("workbench.driver.workbench_sets_up_driver_package_checks_pc_again", "admin_sentence", DriverText.AdminSentence(ctx.Elevation)), null, null); Show(pv.Panel, "progress");
                 Task.Run(() => DriverSetup.Run(ctx)).ContinueWith(t =>
                 {
                     var o = t.IsFaulted ? new SetupOutcome { Result = SetupResult.Failed, Message = t.Exception.GetBaseException().Message } : t.Result;
@@ -233,9 +233,9 @@ namespace CcsBackup.Ui
                     if (InStudioProcess && o.Record != null) appRunDriverFile = o.Record.File;
                     bool ok = o.Result == SetupResult.Installed || o.Result == SetupResult.InstalledNotOwned || o.Result == SetupResult.Reused || o.Result == SetupResult.NotNeeded;
                     if (ok) { driverReady = true; go(); return; }
-                    var main = t.IsFaulted ? "The USB driver setup stopped with a problem, so Workbench cannot say whether it finished. Workbench checks this PC again before its next console task." : o.Message ?? "The USB driver setup did not finish.";
-                    Show(Message(o.Result == SetupResult.InstalledRestartPending ? "Restart Windows to finish the driver setup" : "The USB driver was not set up", main,
-                        o.Result == SetupResult.Canceled || o.Result == SetupResult.ElevationRefused ? "info" : "bad", "Result: " + o.Result + (t.IsFaulted ? "; " + o.Message : "") + (o.Record?.File != null ? "; record: " + o.Record.File : "")), "msg");
+                    var main = t.IsFaulted ? L10n.Msg.T("workbench.driver.usb_driver_setup_stopped_problem_workbench") : o.Message ?? L10n.Msg.T("workbench.driver.usb_driver_setup_did_not_finish");
+                    Show(Message(o.Result == SetupResult.InstalledRestartPending ? L10n.Msg.T("workbench.driver.restart_windows_finish_driver_setup") : L10n.Msg.T("workbench.driver.usb_driver_not_set_up"), main,
+                        o.Result == SetupResult.Canceled || o.Result == SetupResult.ElevationRefused ? "info" : "bad", L10n.Msg.T("workbench.driver.result_record", "case", (t.IsFaulted) ? (o.Record?.File != null) ? "value_record" : "value_empty" : (o.Record?.File != null) ? "empty_record" : "empty_empty", "result", o.Result, "error", (t.IsFaulted) ? (object)(o.Message) : "", "file", (o.Record?.File != null) ? (object)(o.Record.File) : "")), "msg");
                 }, TaskScheduler.FromCurrentSynchronizationContext());
             }), B(DriverText.SetupCancelButton, "Btn.Ghost", BackToSection)));
             Show(sp, "driver-setup");
@@ -260,18 +260,18 @@ namespace CcsBackup.Ui
             var r = d?.Decision; var p = r?.Plan;
             if (p != null)
             {
-                yield return "Driver package to remove: " + p.PublishedName + (p.OriginalName != null ? " (" + p.OriginalName + ")" : "");
-                foreach (var c in p.Certificates) yield return "Certificate to remove once the package is gone: " + CertText(c);
-                if (p.Devices.Count > 0) yield return "Devices set up with it: " + string.Join(", ", p.Devices);
+                yield return L10n.Msg.T("workbench.driver.driver_package_remove", "original_name_case", (p.OriginalName != null) ? "value" : "empty", "published_name", p.PublishedName, "original_name", (p.OriginalName != null) ? (object)(p.OriginalName) : "");
+                foreach (var c in p.Certificates) yield return L10n.Msg.T("workbench.driver.certificate_remove_once_package_gone", "cert_text", CertText(c));
+                if (p.Devices.Count > 0) yield return L10n.Msg.T("workbench.driver.devices_set_up", "join", string.Join(", ", p.Devices));
             }
-            if (r != null) foreach (var (c, why) in r.CertificatesKept) yield return "Certificate kept: " + CertText(c) + ", because " + DriverText.Because(why);
-            if (r != null && r.Reasons.Count > 1) yield return "Every reason it is kept: " + string.Join("; ", r.Reasons.Select(DriverText.Because)) + ".";
+            if (r != null) foreach (var (c, why) in r.CertificatesKept) yield return L10n.Msg.T("workbench.driver.certificate_kept_because", "cert_text", CertText(c), "because", DriverText.Because(why));
+            if (r != null && r.Reasons.Count > 1) yield return L10n.Msg.T("workbench.driver.every_reason_kept", "join", string.Join("; ", r.Reasons.Select(DriverText.Because)));
         }
         /// <summary>the certificates a later cleanup would remove, for its question's Technical details</summary>
         static IEnumerable<string> CleanupDetails(DriverRecord rec)
         {
-            foreach (var c in rec?.DeferredCertificates ?? new List<CertificateEntry>()) yield return "Certificate: " + CertText(c);
-            if (rec?.File != null) yield return "Record: " + rec.File;
+            foreach (var c in rec?.DeferredCertificates ?? new List<CertificateEntry>()) yield return L10n.Msg.T("workbench.driver.certificate", "cert_text", CertText(c));
+            if (rec?.File != null) yield return L10n.Msg.T("workbench.driver.record", "file", rec.File);
         }
 
         /// <summary>at close: the removal question, only for a driver this Workbench set up and only when the rules allow; false = keep the window open</summary>
@@ -282,7 +282,7 @@ namespace CcsBackup.Ui
             CloseDecision d;
             try { d = DriverSetup.AtClose(driverRecord, store, CurrentUsage(false), Elevation.Current()); } catch (Exception) { return true; }
             if (d.Kind == CloseKind.Nothing) return true;
-            if (d.Kind == CloseKind.Message) { DriverDialog("The USB Driver", d.Message, new[] { "OK" }, 0, details: RemovalDetails(d)); return true; }
+            if (d.Kind == CloseKind.Message) { DriverDialog(L10n.Msg.T("workbench.driver.usb_driver"), d.Message, new[] { L10n.Msg.T("workbench.driver.ok") }, 0, details: RemovalDetails(d)); return true; }
             int chosen = DriverDialog(d.Title, d.Body, d.Buttons, d.DefaultButton, cancelIndex: 2, details: RemovalDetails(d));
             var ctx = DriverContext(store);
             if (chosen == 0) { DriverSetup.Keep(ctx, driverRecord); return true; }
@@ -295,7 +295,7 @@ namespace CcsBackup.Ui
             RemovalOutcome o; string error = null;
             try { o = DriverSetup.Remove(ctx, driverRecord, CurrentUsage(true)); }
             catch (Exception ex) { error = ex.Message; o = new RemovalOutcome { Result = RemovalResult.Failed, Message = DriverText.Kept(DriverText.Because(RetainReason.RemovalFailed)) }; }
-            DriverDialog(d.Title, o.Message ?? "Workbench could not show what happened to the USB driver; it checks again when it next starts.", new[] { "OK" }, 0, details: new[] { "Result: " + o.Result, error, driverRecord.File != null ? "Record: " + driverRecord.File : null });
+            DriverDialog(d.Title, o.Message ?? L10n.Msg.T("workbench.driver.workbench_could_not_show_happened_usb_driver"), new[] { L10n.Msg.T("workbench.driver.ok") }, 0, details: new[] { L10n.Msg.T("workbench.driver.result", "result", o.Result), error, driverRecord.File != null ? L10n.Msg.T("workbench.driver.record", "file", driverRecord.File) : null });
             return true;
         }
 
@@ -334,7 +334,7 @@ namespace CcsBackup.Ui
             CloseDecision d;
             try { d = DriverSetup.AtClose(rec, store, usage, Elevation.Current()); } catch (Exception) { return true; }
             if (d.Kind == CloseKind.Nothing) return true;
-            if (d.Kind == CloseKind.Message) { AppDialog(owner, "The USB Driver", d.Message, new[] { "OK" }, 0, -1, RemovalDetails(d)); return true; }
+            if (d.Kind == CloseKind.Message) { AppDialog(owner, L10n.Msg.T("workbench.driver.usb_driver"), d.Message, new[] { L10n.Msg.T("workbench.driver.ok") }, 0, -1, RemovalDetails(d)); return true; }
             int chosen = AppDialog(owner, d.Title, d.Body, d.Buttons, d.DefaultButton, 2, RemovalDetails(d));
             var ctx = AppCloseContext(store, file, version);
             if (chosen == 0) { DriverSetup.Keep(ctx, rec); return true; }
@@ -342,7 +342,7 @@ namespace CcsBackup.Ui
             RemovalOutcome o; string error = null;
             try { o = DriverSetup.Remove(ctx, rec, usage); }
             catch (Exception ex) { error = ex.Message; o = new RemovalOutcome { Result = RemovalResult.Failed, Message = DriverText.Kept(DriverText.Because(RetainReason.RemovalFailed)) }; }
-            AppDialog(owner, d.Title, o.Message ?? "Classic Cart Studio could not show what happened to the USB driver; Workbench checks again when it next starts.", new[] { "OK" }, 0, -1, new[] { "Result: " + o.Result, error, "Record: " + file });
+            AppDialog(owner, d.Title, o.Message ?? L10n.Msg.T("workbench.driver.classic_cart_studio_could_not_show_happened_usb"), new[] { L10n.Msg.T("workbench.driver.ok") }, 0, -1, new[] { L10n.Msg.T("workbench.driver.result", "result", o.Result), error, L10n.Msg.T("workbench.driver.record", "file", file) });
             return true;
         }
 
@@ -355,14 +355,14 @@ namespace CcsBackup.Ui
             CloseDecision d;
             try { d = DriverSetup.CleanupOffer(rec, store, usage, ctx.Elevation, ctx.Actions.Available); } catch (Exception) { return; }
             if (d.Kind == CloseKind.Nothing) return;
-            if (d.Kind == CloseKind.Message) { AppDialog(owner, "The USB Driver", d.Message, new[] { "OK" }, 0, -1, CleanupDetails(rec)); return; }
+            if (d.Kind == CloseKind.Message) { AppDialog(owner, L10n.Msg.T("workbench.driver.usb_driver"), d.Message, new[] { L10n.Msg.T("workbench.driver.ok") }, 0, -1, CleanupDetails(rec)); return; }
             int chosen = AppDialog(owner, d.Title, d.Body, d.Buttons, d.DefaultButton, DriverText.CleanupLaterButton, CleanupDetails(rec));
             if (chosen == 0) { try { DriverSetup.KeepCertificate(ctx, rec); } catch (Exception) { } return; }
             if (chosen != 1) return;   // Ask Me Later
             CleanupOutcome o; string error = null;
             try { o = DriverSetup.CleanUp(ctx, rec, usage); }
             catch (Exception ex) { error = ex.Message; o = new CleanupOutcome { Result = CleanupResult.Failed, Message = string.Format(DriverText.CleanupKeptFormat, DriverText.Because(RetainReason.RemovalFailed)) }; }
-            AppDialog(owner, d.Title, o.Message ?? "Classic Cart Studio could not show what happened to the certificate; Workbench checks again when it next starts.", new[] { "OK" }, 0, -1, new[] { "Result: " + o.Result, error, "Record: " + file });
+            AppDialog(owner, d.Title, o.Message ?? L10n.Msg.T("workbench.driver.classic_cart_studio_could_not_show_happened"), new[] { L10n.Msg.T("workbench.driver.ok") }, 0, -1, new[] { L10n.Msg.T("workbench.driver.result", "result", o.Result), error, L10n.Msg.T("workbench.driver.record", "file", file) });
         }
 
         /// <summary>DriverDialog's look for the app's own close (no Workbench window is needed): the Workbench theme, a dark title bar,
@@ -396,13 +396,13 @@ namespace CcsBackup.Ui
         {
             var body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(26, 4, 0, 4) };
             foreach (var s in lines) body.Children.Add(new TextBox { Text = s, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Padding = new Thickness(0), Margin = new Thickness(0, 0, 0, 4), FontSize = Ty.Small, Foreground = dlg.TryFindResource("B.Ink2") as System.Windows.Media.Brush ?? ink, MinHeight = 0 });
-            var copy = new Button { Content = "Copy Details", Style = dlg.TryFindResource("Btn.Ghost") as Style, MinHeight = 30, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(copy, "Copy Details");
+            var copy = new Button { Content = L10n.Msg.T("workbench.driver.copy_details"), Style = dlg.TryFindResource("Btn.Ghost") as Style, MinHeight = 30, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(copy, L10n.Msg.T("workbench.driver.copy_details"));
             copy.Click += (s, e) => { try { Clipboard.SetText(string.Join(Environment.NewLine, lines)); } catch (Exception) { } };
             body.Children.Add(copy);
             var glyph = new TextBlock { Text = "", FontFamily = dlg.TryFindResource("F.Icons") as System.Windows.Media.FontFamily, FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 10, 0), Foreground = dlg.TryFindResource("B.Muted") as System.Windows.Media.Brush ?? ink };
-            var head = new System.Windows.Controls.Primitives.ToggleButton { Style = dlg.TryFindResource("Wb.Disclosure") as Style, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { glyph, new TextBlock { Text = "Technical details", FontSize = Ty.Text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } } };
-            System.Windows.Automation.AutomationProperties.SetName(head, "Technical details");
+            var head = new System.Windows.Controls.Primitives.ToggleButton { Style = dlg.TryFindResource("Wb.Disclosure") as Style, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { glyph, new TextBlock { Text = L10n.Msg.T("workbench.window_shared.technical_details"), FontSize = Ty.Text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } } };
+            System.Windows.Automation.AutomationProperties.SetName(head, L10n.Msg.T("workbench.window_shared.technical_details"));
             head.Checked += (s, e) => { body.Visibility = Visibility.Visible; glyph.Text = ""; };
             head.Unchecked += (s, e) => { body.Visibility = Visibility.Collapsed; glyph.Text = ""; };
             var sp = new StackPanel { Margin = new Thickness(0, 0, 0, 8) }; sp.Children.Add(head); sp.Children.Add(body);
@@ -416,7 +416,7 @@ namespace CcsBackup.Ui
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 14) }; sp.Children.Add(T(title, 17, true, false, new Thickness(0, 0, 0, 10)));
             foreach (var para in (body ?? "").Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries)) sp.Children.Add(T(para, 13.5, false, false, new Thickness(0, 0, 0, 8)));
             var lines = (details ?? Enumerable.Empty<string>()).Where(x => !string.IsNullOrEmpty(x)).Cast<object>().ToArray();
-            if (lines.Length > 0) sp.Children.Add(Details("Technical details", lines));
+            if (lines.Length > 0) sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), lines));
             var row = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             for (int i = 0; i < buttons.Length; i++) { int k = i; var b = B(buttons[i], i == defaultIndex ? "Btn.Primary" : "Btn.Ghost", () => chosen(k)); b.IsDefault = i == defaultIndex; b.IsCancel = i == cancelIndex; row.Children.Add(b); }
             sp.Children.Add(row);
@@ -437,7 +437,7 @@ namespace CcsBackup.Ui
         }
 
         /// <summary>the lead of the start-of-window notice about earlier driver changes (the records and the PC are only read)</summary>
-        const string DriverRecordsLead = "Workbench read its records of earlier USB driver changes and this PC's list of drivers. Nothing was changed.";
+        static string DriverRecordsLead => L10n.Msg.T("workbench.driver.workbench_read_records_earlier_usb_driver");
 
         /// <summary>When the window first shows: if the backup folder has USB driver records, they and the PC are read (only, off the window's
         /// thread) and anything an earlier run left unfinished is explained: an interrupted setup or removal, a removal waiting for a restart, a
@@ -466,8 +466,8 @@ namespace CcsBackup.Ui
                 var shown = new[] { "incomplete-setup", "incomplete-removal", "removal-waiting-for-restart", "partial", "unreadable", "cleanup-deferred", "cleanup-ready" };
                 var items = rep.Items.Where(i => shown.Contains(i.Status) && !(i.Status == "cleanup-ready" && !hosted)).ToList();   // the standalone asks about those below
                 if (hosted) foreach (var i in rep.Items.Where(i => i.Status == "cleanup-ready")) if (!appCleanupFiles.Contains(i.File)) appCleanupFiles.Add(i.File);
-                if (items.Count > 0) DriverDialog("The USB Driver on This PC", DriverRecordsLead + "\n\n" + string.Join("\n\n", items.Select(i => i.Message + (hosted && i.Status == "cleanup-ready" ? " " + DriverText.CleanupAtAppClose : "")).Distinct()), new[] { "OK" }, 0,
-                    details: items.Select(i => "Record " + (i.File ?? "(unknown)") + ": " + i.Status).Concat(new[] { "Records folder: " + ledger.Folder }));
+                if (items.Count > 0) DriverDialog(L10n.Msg.T("workbench.driver.usb_driver_pc"), L10n.Msg.T("workbench.driver.workbench_read_records_earlier_usb_driver_2", "distinct", string.Join("\n\n", items.Select(i => i.Message + (hosted && i.Status == "cleanup-ready" ? " " + DriverText.CleanupAtAppClose : "")).Distinct())), new[] { L10n.Msg.T("workbench.driver.ok") }, 0,
+                    details: items.Select(i => L10n.Msg.T("workbench.driver.record_2", "file_case", (i.File != null) ? "value" : "unknown", "file", (i.File != null) ? (object)(i.File) : "", "status", i.Status)).Concat(new[] { L10n.Msg.T("workbench.driver.records_folder", "folder", ledger.Folder) }));
                 OfferCleanups(ctx, offers, 0, usage);
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -479,14 +479,14 @@ namespace CcsBackup.Ui
             var (rec, d) = offers[i];
             void Next() => OfferCleanups(ctx, offers, i + 1, usage);
             if (d.Kind == CloseKind.Nothing) { Next(); return; }
-            if (d.Kind == CloseKind.Message) { DriverDialog("The USB Driver", d.Message, new[] { "OK" }, 0, details: CleanupDetails(rec)); Next(); return; }
+            if (d.Kind == CloseKind.Message) { DriverDialog(L10n.Msg.T("workbench.driver.usb_driver"), d.Message, new[] { L10n.Msg.T("workbench.driver.ok") }, 0, details: CleanupDetails(rec)); Next(); return; }
             int chosen = DriverDialog(d.Title, d.Body, d.Buttons, d.DefaultButton, cancelIndex: DriverText.CleanupLaterButton, details: CleanupDetails(rec));
             if (chosen == 0) { try { DriverSetup.KeepCertificate(ctx, rec); } catch (Exception) { } Next(); return; }
             if (chosen != 1) { Next(); return; }   // Ask Me Later: asked again at the next start
             Task.Run(() => DriverSetup.CleanUp(ctx, rec, usage)).ContinueWith(t =>
             {
-                DriverDialog(d.Title, t.IsFaulted ? string.Format(DriverText.CleanupKeptFormat, DriverText.Because(RetainReason.RemovalFailed)) : t.Result.Message ?? "Workbench could not show what happened to the certificate; it checks again when it next starts.", new[] { "OK" }, 0,
-                    details: new[] { "Result: " + (t.IsFaulted ? CleanupResult.Failed : t.Result.Result), t.IsFaulted ? t.Exception.GetBaseException().Message : null, rec.File != null ? "Record: " + rec.File : null });
+                DriverDialog(d.Title, t.IsFaulted ? string.Format(DriverText.CleanupKeptFormat, DriverText.Because(RetainReason.RemovalFailed)) : t.Result.Message ?? L10n.Msg.T("workbench.driver.workbench_could_not_show_happened_certificate"), new[] { L10n.Msg.T("workbench.driver.ok") }, 0,
+                    details: new[] { L10n.Msg.T("workbench.driver.result_2", "result", (t.IsFaulted ? CleanupResult.Failed : t.Result.Result)), t.IsFaulted ? t.Exception.GetBaseException().Message : null, rec.File != null ? L10n.Msg.T("workbench.driver.record", "file", rec.File) : null });
                 Next();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }

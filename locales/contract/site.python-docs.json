@@ -1,0 +1,767 @@
+{
+ "generated_from": "tools/l10n/compose_python.py",
+ "messages": {
+  "site.dev_controller.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-controller.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "NES Classic controller",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_fourscore.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-fourscore.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "NES Four Score adapter",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_keyboard.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-keyboard.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "Family BASIC keyboard",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_piano.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-piano.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "Miracle Piano keyboard",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_powerpad.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-powerpad.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "Power Pad mat",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_rob.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-rob.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "R.O.B. robot",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_vaus.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-vaus.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "Arkanoid Vaus paddle controller",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.dev_zapper.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/dev-zapper.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "NES Zapper light gun",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.back_to_the_website": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Back to the website",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.both_previews_retain_the_pinned_hakchi": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Both previews retain the pinned Hakchi components. Exact corresponding source for some upstream binaries remains unresolved. The notices and source information distinguish the available source from those gaps; they do not claim that every component's source is available.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.classic_cart_studio_and_ccs_console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio and CCS Console Workbench",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.classic_cart_studio_windows_downloads": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/), its title",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio | Windows Downloads",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.complete_offline_installer_intel_amd_and": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Complete offline installer (Intel, AMD and Arm; over 1 GB)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.development_previews_signed_by_rance_llc": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "<strong1>Development previews · signed by Rance9 LLC</strong1>",
+   "markup": [
+    "strong"
+   ],
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.download_for_intel_or_amd_pcs": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Download for Intel or AMD PCs",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.download_for_windows_on_arm": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Download for Windows 11 on Arm",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.download_the_windows_previews_of_classic": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/), its description",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Download the Windows previews of Classic Cart Studio and CCS Console Workbench.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.download_workbench_for_x": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Download Workbench for x64",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.for_windows_on_arm_arm_pcs": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "For Windows 11 on Arm (Arm64) PCs.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.installer_checksums": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Installer checksums",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.organize_and_play_your_nes_collection": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Organize and play your NES collection on Windows. Includes CCS Console Workbench, which it opens in its own window.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.preview_shared_engine_windows": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Preview 0.14.0 · shared engine 0.14.0 · Windows 10/11",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.preview_windows_on_intel_or_amd": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Preview 0.14.0 · Windows 10/11 on Intel or AMD, Windows 11 on Arm · installer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.published_by_rance_llc_independent_not": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Published by <a1>Rance9 LLC</a1>. Independent; not affiliated with or endorsed by any console maker or game publisher.",
+   "markup": [
+    "a"
+   ],
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.source_information": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Source information",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.the_same_ccs_console_workbench_program": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "The same CCS Console Workbench program that Classic Cart Studio installs, on its own, without an installer. Browse, verify and export files from existing supported backups offline.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.the_two_smaller_installers_download_microsoft": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "The two smaller installers download Microsoft's .NET Framework or WebView2 Runtime only if this PC lacks them. The complete offline installer carries them, for a PC without internet. Windows 10 on Arm is not supported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.these_builds_are_available_for_review": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "These builds are available for review. CCS Console Workbench and Classic Cart Studio work with a real console: each change is backed up first, reviewed and confirmed before anything is written. Windows can still warn about a new download until it has seen it often.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.windows_downloads": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Windows downloads",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.workbench_checksums": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Workbench checksums",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.index.workbench_for_windows_on_arm": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Windows Downloads page (/app/)",
+     "source": "tools/publish/site-static/app/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Workbench for Windows on Arm",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.laptop_studio.classic_cart_studio_for_windows_showing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/laptop-studio.svg",
+     "when": "a label drawn in the picture"
+    }
+   ],
+   "en": "Classic Cart Studio for Windows, showing the live Studio",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.laptop_studio.this_pc": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/laptop-studio.svg",
+     "when": "a label drawn in the picture"
+    }
+   ],
+   "en": "THIS PC",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.laptop_studio.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/laptop-studio.svg",
+     "when": "the drawing's accessible title"
+    }
+   ],
+   "en": "A laptop running Classic Cart Studio",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.laptop_studio.your_classics_your_way": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a drawing (its title and labels)",
+     "source": "tools/publish/assets/help/laptop-studio.svg",
+     "when": "a label drawn in the picture"
+    }
+   ],
+   "en": "YOUR CLASSICS. YOUR WAY.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.music.provenance": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website, Windows app and CCS HOME)",
+     "screen": "HOME Music: the song's title and its origin",
+     "source": "tools/publish/assets/home-music/music.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Created by the Classic Cart Studio project owner (Rance9) with Suno, under the owner's own Suno subscription, and selected by the owner on 2026-11-04. It is a creative asset shipped with Classic Cart Studio; the software's GPL-3.0-or-later license does not apply to it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.music.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website, Windows app and CCS HOME)",
+     "screen": "HOME Music: the song's title and its origin",
+     "source": "tools/publish/assets/home-music/music.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Classic Cart Studio HOME theme",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.photo_credits.nes_classic_edition_back_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a photo's title in the credits",
+     "source": "tools/publish/assets/help/photo-credits.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "NES Classic Edition back right corner view",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.photo_credits.nes_classic_edition_front_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Help & User Guide: a photo's title in the credits",
+     "source": "tools/publish/assets/help/photo-credits.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "NES Classic Edition front right corner view",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.back_to_the_website": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/)",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Back to the website",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.classic_cart_studio_source_code": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/), its title",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio | Source Code",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.classic_cart_studio_source_code_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/)",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Classic Cart Studio source code",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.if_nothing_happens_open_the_classic": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/)",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "If nothing happens, open <a1>the Classic Cart Studio repository on GitHub</a1>.",
+   "markup": [
+    "a"
+   ],
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.taking_you_to_the_source_code": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/)",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Taking you to the source code on GitHub…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.source_index.windows_app": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio website",
+     "screen": "Source Code page (/source/)",
+     "source": "tools/publish/site-static/source/index.html",
+     "when": "the page is open"
+    }
+   ],
+   "en": "Windows app",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.startup_images.forgotten_keep_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "a console startup picture's name",
+     "source": "tools/publish/assets/startup/startup-images.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Forgotten Keep",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.startup_images.galactic_frontier_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "a console startup picture's name",
+     "source": "tools/publish/assets/startup/startup-images.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Galactic Frontier",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.startup_images.kingdoms_beyond_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "a console startup picture's name",
+     "source": "tools/publish/assets/startup/startup-images.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Kingdoms Beyond",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.startup_images.neon_highway_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "a console startup picture's name",
+     "source": "tools/publish/assets/startup/startup-images.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Neon Highway",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "site.startup_images.pixel_worlds_name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "a console startup picture's name",
+     "source": "tools/publish/assets/startup/startup-images.json",
+     "when": "the file's text is shown"
+    }
+   ],
+   "en": "Pixel Worlds",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "site",
+ "part": "python-docs",
+ "schema": "ccs-messages-contract/1"
+}

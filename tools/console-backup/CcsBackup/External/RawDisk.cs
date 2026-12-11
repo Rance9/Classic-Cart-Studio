@@ -28,7 +28,7 @@ namespace CcsBackup.External
     public sealed class DiskEntry
     {
         public int Number; public string Path;
-        public override string ToString() => "drive " + Number + " (" + Path + ")";
+        public override string ToString() => global::CcsBackup.L10n.Msg.T("workbench.raw_disk.drive", "number", Number.ToString(), "path", Path);
     }
 
     public sealed class DiskIdentity
@@ -40,22 +40,22 @@ namespace CcsBackup.External
 
         public bool IsSdCard => Bus == "SD" || Bus == "MMC";
         /// <summary>how people see it: "USB drive SanDisk Cruzer, 32.0 GB" (the serial number is shown beside it, not in it)</summary>
-        public string Display => (IsSdCard ? "SD card" : Bus == "USB" ? "USB drive" : "Drive") + (string.IsNullOrWhiteSpace(Name) ? "" : " " + Name) + (Bytes > 0 ? ", " + Engine.Units.Gb(Bytes) : "");
+        public string Display => global::CcsBackup.L10n.Msg.T("workbench.raw_disk.drive_display", "form", (string.IsNullOrWhiteSpace(Name) ? "no" : "yes") + "_" + (Bytes > 0 ? "yes" : "no"), "kind", global::CcsBackup.L10n.Msg.T(IsSdCard ? "workbench.raw_disk.kind_sd_card" : Bus == "USB" ? "workbench.raw_disk.kind_usb_drive" : "workbench.raw_disk.kind_drive"), "name", Name, "size", Bytes > 0 ? Engine.Units.Gb(Bytes) : null);
         public string Name => ((Vendor ?? "") + " " + (Product ?? "")).Trim();
-        public string BusText => Bus == "USB" ? "USB" : Bus == "SD" ? "SD card slot" : Bus == "MMC" ? "MMC card slot" : string.IsNullOrEmpty(Bus) ? "not reported" : Bus;
+        public string BusText => Bus == "USB" ? "USB" : Bus == "SD" ? global::CcsBackup.L10n.Msg.T("workbench.raw_disk.sd_card_slot") : Bus == "MMC" ? global::CcsBackup.L10n.Msg.T("workbench.raw_disk.mmc_card_slot") : string.IsNullOrEmpty(Bus) ? global::CcsBackup.L10n.Msg.T("workbench.raw_disk.not_reported") : Bus;
 
         /// <summary>the first field in which two identities of what should be one drive differ ("its serial number"), or null when the same</summary>
         public string Differs(DiskIdentity o)
         {
-            if (o == null) return "it is not there";
-            if (Number != o.Number) return "its number";
-            if (!string.Equals(Path ?? "", o.Path ?? "", StringComparison.OrdinalIgnoreCase)) return "its device path";
-            if ((Serial ?? "") != (o.Serial ?? "")) return "its serial number";
-            if ((Vendor ?? "") != (o.Vendor ?? "") || (Product ?? "") != (o.Product ?? "")) return "its maker or model";
-            if ((Bus ?? "") != (o.Bus ?? "")) return "how it is connected";
-            if (RemovableMedia != o.RemovableMedia) return "whether its media is removable";
-            if (Bytes != o.Bytes) return "its size";
-            if (SectorBytes != o.SectorBytes) return "its sector size";
+            if (o == null) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.it_is_not_there");
+            if (Number != o.Number) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_number");
+            if (!string.Equals(Path ?? "", o.Path ?? "", StringComparison.OrdinalIgnoreCase)) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_device_path");
+            if ((Serial ?? "") != (o.Serial ?? "")) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_serial_number");
+            if ((Vendor ?? "") != (o.Vendor ?? "") || (Product ?? "") != (o.Product ?? "")) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_maker_or_model");
+            if ((Bus ?? "") != (o.Bus ?? "")) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.how_it_is_connected");
+            if (RemovableMedia != o.RemovableMedia) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.whether_its_media_is_removable");
+            if (Bytes != o.Bytes) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_size");
+            if (SectorBytes != o.SectorBytes) return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.its_sector_size");
             return null;
         }
 
@@ -75,7 +75,7 @@ namespace CcsBackup.External
             s.MakeKey(); return s;
         }
 
-        public override string ToString() => Display + (Serial != null ? ", serial " + Serial : "") + ", connected by " + BusText;
+        public override string ToString() => global::CcsBackup.L10n.Msg.T("workbench.raw_disk.connected_by", "form", (Serial != null ? "yes" : "no"), "value", Display, "serial", (Serial != null) ? (object)(Serial) : null, "bus_text", BusText);
     }
 
     /// <summary>a volume with a part on a drive: its Windows volume name, its drive letters or folders, label and file system</summary>
@@ -83,8 +83,8 @@ namespace CcsBackup.External
     {
         public string Name; public List<string> Mounts = new List<string>(); public string Label, FileSystem; public long Bytes;
         public bool SpansOtherDisks;
-        public string Display => (Mounts.Count > 0 ? string.Join(", ", Mounts.Select(m => m.TrimEnd('\\'))) + " " : "") + (string.IsNullOrEmpty(Label) ? "" : "\"" + Label + "\" ")
-            + "(" + (string.IsNullOrEmpty(FileSystem) ? "no file system Windows recognizes" : FileSystem) + (Bytes > 0 ? ", " + Engine.Units.Gb(Bytes) : "") + ")";
+        public string Display => global::CcsBackup.L10n.Msg.T("workbench.raw_disk.volume_display", "form", (Mounts.Count > 0 ? "yes" : "no") + "_" + (string.IsNullOrEmpty(Label) ? "no" : "yes"), "mounts", string.Join(", ", Mounts.Select(m => m.TrimEnd('\\'))), "label", Label,
+                "details", global::CcsBackup.L10n.Msg.T("workbench.raw_disk.volume_details", "form", Bytes > 0 ? "yes" : "no", "file_system", string.IsNullOrEmpty(FileSystem) ? global::CcsBackup.L10n.Msg.T("workbench.raw_disk.no_file_system") : FileSystem, "size", Bytes > 0 ? Engine.Units.Gb(Bytes) : null));
         public JObj ToJson() => new JObj { { "name", Name }, { "mounts", Mounts.Cast<object>().ToList() }, { "label", Label }, { "file_system", FileSystem }, { "bytes", Bytes }, { "spans_other_disks", SpansOtherDisks } };
         public static DiskVolume FromJson(Dictionary<string, object> d) => d == null ? null : new DiskVolume
         { Name = d.S("name"), Mounts = (d.A("mounts") ?? new List<object>()).OfType<string>().ToList(), Label = d.S("label"), FileSystem = d.S("file_system"), Bytes = d.L("bytes", 0), SpansOtherDisks = d.B("spans_other_disks") };
@@ -96,7 +96,7 @@ namespace CcsBackup.External
         public string Path, What;
         public ProtectedPath(string path, string what) { Path = path; What = what; }
         public JObj ToJson() => new JObj { { "path", Path }, { "what", What } };
-        public static ProtectedPath FromJson(Dictionary<string, object> d) => d == null || d.S("path") == null ? null : new ProtectedPath(d.S("path"), d.S("what") ?? "a file Workbench needs");
+        public static ProtectedPath FromJson(Dictionary<string, object> d) => d == null || d.S("path") == null ? null : new ProtectedPath(d.S("path"), d.S("what") ?? global::CcsBackup.L10n.Msg.T("workbench.raw_disk.file_workbench_needs"));
     }
 
     /// <summary>which drives can be read or written whole. Only connected by USB, SD or MMC: never an internal drive, a network or virtual
@@ -146,26 +146,26 @@ namespace CcsBackup.External
         {
             var c = new TargetCheck();
             TargetCheck No(RawDiskRefusal r, string text) { c.Refusal = r; c.Text = text; return c; }
-            if (wanted == null || wanted.Number < 0) return No(RawDiskRefusal.Gone, "No drive was chosen.");
+            if (wanted == null || wanted.Number < 0) return No(RawDiskRefusal.Gone, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.no_drive_was_chosen"));
             var all = q.Disks();
             var hits = all.Where(d => d.Number == wanted.Number).ToList();
-            if (hits.Count == 0) return No(RawDiskRefusal.Gone, "That drive is no longer connected: Windows lists no drive " + wanted.Number + " now.");
-            if (hits.Count > 1) return No(RawDiskRefusal.Ambiguous, "Windows lists more than one drive with the number " + wanted.Number + ", so Workbench cannot be sure which one you chose.");
+            if (hits.Count == 0) return No(RawDiskRefusal.Gone, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.that_drive_is_no_longer_connected", "number", wanted.Number.ToString()));
+            if (hits.Count > 1) return No(RawDiskRefusal.Ambiguous, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.windows_lists_more_than_one_drive", "number", wanted.Number.ToString()));
             c.Entry = hits[0];
             var now = c.Now = q.Describe(c.Entry);
-            if (now == null) return No(RawDiskRefusal.Gone, "Windows does not describe drive " + wanted.Number + " now (it may have been disconnected).");
-            if (now.Bytes <= 0) return No(RawDiskRefusal.NoMedia, "Drive " + wanted.Number + " reports no size: there may be no card in the reader.");
+            if (now == null) return No(RawDiskRefusal.Gone, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.windows_does_not_describe_drive_now", "number", wanted.Number.ToString()));
+            if (now.Bytes <= 0) return No(RawDiskRefusal.NoMedia, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.drive_reports_no_size_there_may", "number", wanted.Number.ToString()));
             var diff = wanted.Differs(now);
-            if (diff != null) return No(RawDiskRefusal.NotSame, "The drive connected as drive " + wanted.Number + " is not the one you chose: " + diff + " is different now (" + now + ").");
-            if (!policy.Allows(now.Bus)) return No(RawDiskRefusal.NotUsbOrSd, "That drive is not a USB drive or SD card: Windows reports it as connected by " + now.BusText + ". Only USB drives and SD cards are read or written whole.");
-            if (q.SystemDisk() < 0) return No(RawDiskRefusal.UnknownDrive, "Windows does not say which drive it runs from, so this drive cannot be shown to be a different one.");
-            if (now.Number == q.SystemDisk()) return No(RawDiskRefusal.SystemDisk, "That is the drive Windows runs from. It is never read or written whole.");
+            if (diff != null) return No(RawDiskRefusal.NotSame, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.drive_connected_as_drive_is_not", "number", wanted.Number.ToString(), "diff", diff, "now", now));
+            if (!policy.Allows(now.Bus)) return No(RawDiskRefusal.NotUsbOrSd, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.that_drive_is_not_a_usb", "bus_text", now.BusText));
+            if (q.SystemDisk() < 0) return No(RawDiskRefusal.UnknownDrive, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.windows_does_not_say_which_drive"));
+            if (now.Number == q.SystemDisk()) return No(RawDiskRefusal.SystemDisk, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.that_is_the_drive_windows_runs"));
             foreach (var p in protect ?? Enumerable.Empty<ProtectedPath>())
             {
                 if (string.IsNullOrEmpty(p.Path)) continue;
                 var ds = q.DisksOf(p.Path);
-                if (ds == null) return No(RawDiskRefusal.UnknownDrive, "Which drive holds " + p.What + " cannot be determined, so this drive cannot be shown to be a different one.");
-                if (ds.Contains(now.Number)) return No(RawDiskRefusal.HoldsProtected, "That drive holds " + p.What + ". Choose another drive.");
+                if (ds == null) return No(RawDiskRefusal.UnknownDrive, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.which_drive_holds_cannot_be_determined", "what", p.What));
+                if (ds.Contains(now.Number)) return No(RawDiskRefusal.HoldsProtected, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.that_drive_holds_choose_another_drive", "what", p.What));
             }
             if (string.IsNullOrEmpty(now.Serial))
             {
@@ -173,12 +173,12 @@ namespace CcsBackup.External
                 {
                     var x = q.Describe(o);
                     if (x != null && x.Bytes == now.Bytes && (x.Vendor ?? "") == (now.Vendor ?? "") && (x.Product ?? "") == (now.Product ?? "") && (x.Bus ?? "") == (now.Bus ?? ""))
-                        return No(RawDiskRefusal.LookAlike, "Another connected drive has the same maker, model and size, and neither reports a serial number, so Workbench cannot tell them apart. Disconnect the other drive and try again.");
+                        return No(RawDiskRefusal.LookAlike, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.another_connected_drive_has_the_same"));
                 }
             }
             c.Volumes = q.VolumesOn(now.Number) ?? new List<DiskVolume>();
             var span = c.Volumes.FirstOrDefault(v => v.SpansOtherDisks);
-            if (span != null) return No(RawDiskRefusal.Spans, "The volume " + span.Display + " on that drive also spans another drive, so the drive cannot be read or written on its own.");
+            if (span != null) return No(RawDiskRefusal.Spans, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.volume_on_that_drive_also_spans", "span", span.Display));
             return c;
         }
 
@@ -188,7 +188,7 @@ namespace CcsBackup.External
             var l = new List<ProtectedPath>();
             var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             if (!string.IsNullOrEmpty(win)) l.Add(new ProtectedPath(win, "Windows"));
-            if (!string.IsNullOrEmpty(program)) l.Add(new ProtectedPath(program, "this program (CCS Console Workbench)"));
+            if (!string.IsNullOrEmpty(program)) l.Add(new ProtectedPath(program, global::CcsBackup.L10n.Msg.T("workbench.raw_disk.this_program_ccs_console_workbench")));
             return l;
         }
     }
@@ -205,16 +205,16 @@ namespace CcsBackup.External
         {
             switch (code)
             {
-                case Done: return "The administrator step finished.";
+                case Done: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_finished");
                 case GateClosed: return Gate.StorageRawText;
-                case BadRequest: return "The administrator step did not accept Workbench's request, so it read and wrote nothing.";
-                case NotElevated: return "The administrator step ran without administrator permission, so it read and wrote nothing.";
-                case PeerRefused: return "The administrator step could not confirm it was talking to this Workbench window, so it read and wrote nothing.";
-                case TargetRefused: return "The administrator step refused the drive, so it read and wrote nothing.";
-                case InUse: return "Another program is using the drive, so the administrator step wrote nothing.";
-                case CanceledNothingWritten: return "Canceled before anything was written.";
+                case BadRequest: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_did_not_accept_workbench");
+                case NotElevated: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_ran_without_administrator_permission");
+                case PeerRefused: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_could_not_confirm_it");
+                case TargetRefused: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_refused_the_drive_so");
+                case InUse: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.another_program_is_using_the_drive");
+                case CanceledNothingWritten: return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.canceled_before_anything_was_written");
             }
-            return "The administrator step ended with code 0x" + code.ToString("X8", CultureInfo.InvariantCulture) + ".";
+            return global::CcsBackup.L10n.Msg.T("workbench.raw_disk.administrator_step_ended_with_code_0x", "code", code.ToString("X8", CultureInfo.InvariantCulture));
         }
     }
 }

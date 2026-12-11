@@ -35,7 +35,7 @@ namespace CcsBackup.Saves
 
         /// <summary>tests only: an entry for synthetic vectors (never in BatteryTable.All; its conversions are never for a console)</summary>
         internal static BatteryEntry Synthetic(string consoleCode, string contentSha256, long rawBytes, long? stockPayloadBytes, string digestCase, string stockFileName = "save.sram")
-            => new BatteryEntry("synthetic-" + (consoleCode ?? "game"), "Synthetic test game", consoleCode, contentSha256, rawBytes, stockPayloadBytes, digestCase, stockFileName, SyntheticTest, "synthetic test vector");
+            => new BatteryEntry("synthetic-" + (consoleCode ?? "game"), global::CcsBackup.L10n.Msg.T("workbench.battery_table.synthetic_test_game"), consoleCode, contentSha256, rawBytes, stockPayloadBytes, digestCase, stockFileName, SyntheticTest, global::CcsBackup.L10n.Msg.T("workbench.battery_table.synthetic_test_vector"));
 
         public JObj ToJson() => new JObj
         {
@@ -56,8 +56,8 @@ namespace CcsBackup.Saves
         {
             // The folder is verified; the size is believed from the core's code for the cartridge type the
             // game is documented to use; the console's own game file (and so its exact identity and header) has not been examined.
-            new BatteryEntry("clv-p-naane", "The Legend of Zelda (NES Classic, North America)", "CLV-P-NAANE", null, 8192, null, null, null, BatteryEntry.NeedsConfirmation,
-                "Believed 8,192 bytes: the game is documented as an MMC1 (mapper 1) cartridge with battery-backed memory, and the pinned core keeps 8 KiB for such a file. Not confirmed: the console's own game file (its exact identity and header), the stock payload length, the check value's letter case and play in both directions are recorded in hardware run W02.",
+            new BatteryEntry("clv-p-naane", global::CcsBackup.L10n.Msg.T("workbench.battery_table.legend_of_zelda_nes_classic_north"), "CLV-P-NAANE", null, 8192, null, null, null, BatteryEntry.NeedsConfirmation,
+                global::CcsBackup.L10n.Msg.T("workbench.battery_table.believed_8_192_bytes_the_game"),
                 Hakchi, Cart, Fceumm, Player),
         };
 

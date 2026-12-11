@@ -12,11 +12,11 @@ namespace CcsWorker
     {
         public const bool PhysicalInspectEnabled = true;    // open in this version: connecting to a real console and reading it
         public const bool PhysicalWriteEnabled = true;      // open in this version: each command that changes the console (asked again per command)
-        public const string Text = "Connecting to a real console is turned off in this build.";   // only while a tier is closed in code
+        public static string Text => global::CcsBackup.L10n.Msg.T("workbench.ccs_worker_gate.connecting_to_a_real_console_is");   // only while a tier is closed in code
     }
 
     public sealed class GateClosedException : Exception
     {
-        public GateClosedException(string what) : base(Gate.Text + " (" + what + ": closed in code, Gate G1)") { }
+        public GateClosedException(string what) : base(global::CcsBackup.L10n.Msg.T("workbench.ccs_worker_gate.closed_in_code_gate_g1", "text", Gate.Text, "what", what)) { }
     }
 }

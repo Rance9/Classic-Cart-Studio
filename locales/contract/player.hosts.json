@@ -1,0 +1,4596 @@
+{
+ "messages": {
+  "player.build_game_web.not_in_build": {
+   "consumers": [
+    {
+     "product": "fixed-game web app (offline copy)",
+     "screen": "a file of the web app's address (the browser shows the answer)",
+     "source": "tools/game-app/build_game_web.py",
+     "when": "a file of this build is missing from its offline copy"
+    }
+   ],
+   "en": "This file is not part of this game's build.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.bad_name": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a step's name is not a plain name"
+    }
+   ],
+   "en": {
+    "engine_folder": "This game's engine folder has a name this player does not use.",
+    "exchange_folder": "The folder for exported saved progress has a name this player does not use.",
+    "game_folder": "This game's folder has a name this player does not use.",
+    "guest_folder": "This game's guest folder has a name this player does not use.",
+    "lock_folder": "This game's lock folder has a name this player does not use.",
+    "other": "This folder has a name this player does not use.",
+    "player_files": "The app's player files has a name this player does not use.",
+    "save_folder": "This game's save folder has a name this player does not use.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder has a name this player does not use."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.file_in_place": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a step below the trusted folder is a file"
+    }
+   ],
+   "en": {
+    "engine_folder": "This game's engine folder has a file where a folder belongs (\"{segment}\").",
+    "exchange_folder": "The folder for exported saved progress has a file where a folder belongs (\"{segment}\").",
+    "game_folder": "This game's folder has a file where a folder belongs (\"{segment}\").",
+    "guest_folder": "This game's guest folder has a file where a folder belongs (\"{segment}\").",
+    "lock_folder": "This game's lock folder has a file where a folder belongs (\"{segment}\").",
+    "other": "This folder has a file where a folder belongs (\"{segment}\").",
+    "player_files": "The app's player files has a file where a folder belongs (\"{segment}\").",
+    "save_folder": "This game's save folder has a file where a folder belongs (\"{segment}\").",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder has a file where a folder belongs (\"{segment}\")."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    },
+    "segment": {
+     "fills": "the name of the step that is a link or a file, as it is on disk",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.hard_link": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "the file has more than one name (a hard link)"
+    }
+   ],
+   "en": {
+    "lock_file": "This game's save folder lock is shared with another place (a hard link), so the player does not use it.",
+    "other": "This file is shared with another place (a hard link), so the player does not use it.",
+    "save_file": "A file in this game's save folder (\"{name}\") is shared with another place (a hard link), so the player does not use it.",
+    "select": "place",
+    "that_file": "That file is shared with another place (a hard link), so the player does not use it.",
+    "this_save": "This save is shared with another place (a hard link), so the player does not use it.",
+    "unfinished_copy": "This save's unfinished copy is shared with another place (a hard link), so the player does not use it."
+   },
+   "placeholders": {
+    "name": {
+     "fills": "the save's path below the save folder, as it is on disk",
+     "type": "path"
+    },
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.link_at": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a step below the trusted folder is a link or junction"
+    }
+   ],
+   "en": {
+    "engine_folder": "This game's engine folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "exchange_folder": "The folder for exported saved progress leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "game_folder": "This game's folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "guest_folder": "This game's guest folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "lock_folder": "This game's lock folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "other": "This folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "player_files": "The app's player files leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "save_folder": "This game's save folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder leads somewhere else through a link (\"{segment}\"), so the player does not use it. Nothing was read or changed there."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    },
+    "segment": {
+     "fills": "the name of the step that is a link or a file, as it is on disk",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.not_folder": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a file where the folder should be"
+    }
+   ],
+   "en": {
+    "app_data": "This computer's app data folder is not a folder.",
+    "app_folder": "The app's folder is not a folder.",
+    "engine_folder": "This game's engine folder is not a folder.",
+    "exchange_folder": "The folder for exported saved progress is not a folder.",
+    "game_folder": "This game's folder is not a folder.",
+    "guest_folder": "This game's guest folder is not a folder.",
+    "lock_folder": "This game's lock folder is not a folder.",
+    "other": "This folder is not a folder.",
+    "player_files": "The app's player files is not a folder.",
+    "save_folder": "This game's save folder is not a folder.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder is not a folder."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.not_found": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "the folder (or the trusted folder it is below) is not there"
+    }
+   ],
+   "en": {
+    "app_data": "This computer's app data folder could not be found.",
+    "app_folder": "The app's folder could not be found.",
+    "engine_folder": "This game's engine folder could not be found.",
+    "exchange_folder": "The folder for exported saved progress could not be found.",
+    "game_folder": "This game's folder could not be found.",
+    "guest_folder": "This game's guest folder could not be found.",
+    "lock_folder": "This game's lock folder could not be found.",
+    "other": "This folder could not be found.",
+    "player_files": "The app's player files could not be found.",
+    "save_folder": "This game's save folder could not be found.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder could not be found."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.not_made": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a missing folder could not be made"
+    }
+   ],
+   "en": {
+    "engine_folder": "This game's engine folder could not be made.",
+    "exchange_folder": "The folder for exported saved progress could not be made.",
+    "game_folder": "This game's folder could not be made.",
+    "guest_folder": "This game's guest folder could not be made.",
+    "lock_folder": "This game's lock folder could not be made.",
+    "other": "This folder could not be made.",
+    "player_files": "The app's player files could not be made.",
+    "save_folder": "This game's save folder could not be made.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder could not be made."
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.not_plain": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "the file is a folder or a device"
+    }
+   ],
+   "en": {
+    "lock_file": "This game's save folder lock is not a plain file.",
+    "other": "This file is not a plain file.",
+    "save_file": "A file in this game's save folder (\"{name}\") is not a plain file.",
+    "select": "place",
+    "that_file": "That file is not a plain file.",
+    "this_save": "This save is not a plain file.",
+    "unfinished_copy": "This save's unfinished copy is not a plain file."
+   },
+   "placeholders": {
+    "name": {
+     "fills": "the save's path below the save folder, as it is on disk",
+     "type": "path"
+    },
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.not_read": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "a trusted folder could not be read"
+    }
+   ],
+   "en": {
+    "app_data": "This computer's app data folder could not be read.",
+    "app_folder": "The app's folder could not be read.",
+    "other": "This folder could not be read.",
+    "select": "place"
+   },
+   "placeholders": {
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.fs_boundary.redirect": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "the host's refusal (start-up box, Saved Progress, Import Saved Progress, Steam edition)",
+     "source": "tools/game-app/package/fs-boundary.js",
+     "when": "the folder below its trusted folder, or the file, is a link or junction"
+    }
+   ],
+   "en": {
+    "engine_folder": "This game's engine folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "exchange_folder": "The folder for exported saved progress leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "game_folder": "This game's folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "guest_folder": "This game's guest folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "lock_file": "This game's save folder lock leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "lock_folder": "This game's lock folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "other": "This folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "player_files": "The app's player files leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "save_file": "A file in this game's save folder (\"{name}\") leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "save_folder": "This game's save folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "select": "place",
+    "steam_helper_folder": "The app's Steam helper folder leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "that_file": "That file leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "this_file": "This file leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "this_save": "This save leads somewhere else through a link, so the player does not use it. Nothing was read or changed there.",
+    "unfinished_copy": "This save's unfinished copy leads somewhere else through a link, so the player does not use it. Nothing was read or changed there."
+   },
+   "placeholders": {
+    "name": {
+     "fills": "the save's path below the save folder, as it is on disk",
+     "type": "path"
+    },
+    "place": {
+     "fills": "which folder or file (a fixed name the host passes: app_folder, save_folder, that_file, ...); any other name gives the general form",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_activity.could_not_do": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "a request failed in a way the app did not foresee"
+    }
+   ],
+   "en": "This app could not do this. Nothing was changed.",
+   "renderers": [
+    "android"
+   ],
+   "use": "interface"
+  },
+  "player.game_activity.export_write_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the chosen place could not be written"
+    }
+   ],
+   "en": "The chosen place could not be written.",
+   "renderers": [
+    "android"
+   ],
+   "use": "interface"
+  },
+  "player.game_activity.no_picker": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Export and Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the phone has no document picker"
+    }
+   ],
+   "en": "This phone has no way to choose a file here. Nothing was changed.",
+   "renderers": [
+    "android"
+   ],
+   "use": "interface"
+  },
+  "player.game_activity.store_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "a save could not be written"
+    }
+   ],
+   "en": "This app could not store it ({code}). The previous save is kept.",
+   "placeholders": {
+    "code": {
+     "fills": "the Java error's class name (IOException, ...), never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "android"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.game_and_region": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the game column and the entries that stay in Guest"
+    }
+   ],
+   "en": "{title} ({region})",
+   "placeholders": {
+    "region": {
+     "fills": "the game's region code (na, eu, jp, au, world), never translated",
+     "type": "key"
+    },
+    "title": {
+     "fills": "the game's title",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.game_stopped_title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title when the player reports that the game stopped"
+    }
+   ],
+   "en": "The game stopped",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.import_left_out": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "after the result: items of another game or region were not imported"
+    }
+   ],
+   "en": {
+    "one": "{count} item in the file belongs to another game or region and was left out.",
+    "other": "{count} items in the file belong to another game or region and were left out.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many items were left out (written as digits without grouping)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.notice_with_source": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "a package notice that names its source"
+    }
+   ],
+   "en": "{text} ({source})",
+   "placeholders": {
+    "source": {
+     "fills": "the notice's source address (package data, never translated)",
+     "type": "text"
+    },
+    "text": {
+     "fills": "the notice's text (package data)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.page_outside_game": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the page was opened without its host"
+    }
+   ],
+   "en": "This page runs only inside its game.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.prompt_choose": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: the move's questions",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the button prompt of the direction pad (no ; or = in it)"
+    }
+   ],
+   "en": "Choose",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.prompt_select": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: the move's questions",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the button prompt of the A button (no ; or = in it)"
+    }
+   ],
+   "en": "Select",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.slot_cart": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the slot name of the game's own cartridge save"
+    }
+   ],
+   "en": "Cartridge save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.slot_continue": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the slot name of the automatic save"
+    }
+   ],
+   "en": "The earlier automatic save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_app.slot_n": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the slot name of a save state slot"
+    }
+   ],
+   "en": "Slot {n}",
+   "placeholders": {
+    "n": {
+     "fills": "the slot's number, 1 to 4 (written as digits)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.about_page": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing or too long"
+    }
+   ],
+   "en": "The game package's about page is missing or too long.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.about_section": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's about page has an unreadable section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.android_needed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "A game package for Android needs its Android section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_android_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's Android application ID is not valid.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_app_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's Steam App ID is not a whole number.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_cart_layout": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's cartridge save layout is not a whole number from 0 to 65535.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_exe_name": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's Windows program name is not a plain name.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_family_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's save family ID is not a lowercase UUID.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_game_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's permanent game ID is not a lowercase UUID.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_ios_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's iPhone bundle ID is not valid.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_layouts": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's readable cartridge save layouts are not a short list of different whole numbers.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_modes": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's distribution modes are not ones this player knows.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_region": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's region is not one this player knows.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_revision": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's revision is not a whole number from 1.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_storage_key": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's storage key is not a plain lowercase name (letters, digits and dashes).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.bad_tv": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's TV system is not one this player knows.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.cloud_rule": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the Steam Auto-Cloud rule differs from the player's own"
+    }
+   ],
+   "en": "The game package's Steam Auto-Cloud rule is not the one this player saves into ({field}).",
+   "placeholders": {
+    "field": {
+     "fills": "the rule's field that differs (root, subdirectory, pattern or recursive), never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.content_digest": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file's content differs from the description"
+    }
+   ],
+   "en": "The game file's content does not match the content digest in its package.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.control_chars": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a text field of the package description holds control characters"
+    }
+   ],
+   "en": {
+    "about_heading": "The game package's about heading {n} holds control characters.",
+    "about_text": "The game package's about text {n} holds control characters.",
+    "file_path": "The game package's file path {n} holds control characters.",
+    "game_title": "The game package's game title holds control characters.",
+    "game_version": "The game package's game version holds control characters.",
+    "info_heading": "The game package's information heading {n} holds control characters.",
+    "info_page": "The game package's information page holds control characters.",
+    "info_text": "The game package's information text {n} holds control characters.",
+    "info_title": "The game package's information page title holds control characters.",
+    "license_coverage": "The game package's license coverage {n} holds control characters.",
+    "license_file": "The game package's license {n} holds control characters.",
+    "license_title": "The game package's license title {n} holds control characters.",
+    "notice_coverage": "The game package's notice {n} coverage holds control characters.",
+    "notice_source": "The game package's notice {n} source holds control characters.",
+    "notice_text": "The game package's notice {n} holds control characters.",
+    "rom_path": "The game package's game file path holds control characters.",
+    "select": "field",
+    "splash_line": "The game package's splash line {n} holds control characters.",
+    "splash_picture": "The game package's splash picture holds control characters.",
+    "windows_icon": "The game package's Windows icon holds control characters."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.description_not_json": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "package.json is not UTF-8 JSON"
+    }
+   ],
+   "en": "The game package's description is not valid JSON text.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.description_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "package.json is not a JSON object or not bytes"
+    }
+   ],
+   "en": "The game package's description is not readable.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.empty": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a text field of the package description is empty"
+    }
+   ],
+   "en": {
+    "about_heading": "The game package's about heading {n} is empty.",
+    "about_text": "The game package's about text {n} is empty.",
+    "file_path": "The game package's file path {n} is empty.",
+    "game_title": "The game package's game title is empty.",
+    "game_version": "The game package's game version is empty.",
+    "info_heading": "The game package's information heading {n} is empty.",
+    "info_page": "The game package's information page is empty.",
+    "info_text": "The game package's information text {n} is empty.",
+    "info_title": "The game package's information page title is empty.",
+    "license_coverage": "The game package's license coverage {n} is empty.",
+    "license_file": "The game package's license {n} is empty.",
+    "license_title": "The game package's license title {n} is empty.",
+    "notice_coverage": "The game package's notice {n} coverage is empty.",
+    "notice_source": "The game package's notice {n} source is empty.",
+    "notice_text": "The game package's notice {n} is empty.",
+    "rom_path": "The game package's game file path is empty.",
+    "select": "field",
+    "splash_line": "The game package's splash line {n} is empty.",
+    "splash_picture": "The game package's splash picture is empty.",
+    "windows_icon": "The game package's Windows icon is empty."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.family_is_game_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the two IDs are equal"
+    }
+   ],
+   "en": "The game package uses its game ID as its save family ID; they are different identities.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.file_entry_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file is not an object"
+    }
+   ],
+   "en": "The game package's file list has an entry that is not readable.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.file_list": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing or too long"
+    }
+   ],
+   "en": "The game package's file list is missing or too long.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.file_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file is over its size limit"
+    }
+   ],
+   "en": "The game package's \"{name}\" is larger than this player accepts.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.holds_link": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the package folder holds a link or a device"
+    }
+   ],
+   "en": "The game package holds a link or special file (\"{name}\"); it must hold plain files only.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.icon_not_ico": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the Windows icon's name does not end in .ico"
+    }
+   ],
+   "en": "The game package's Windows icon is not an .ico file.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.info_no_sections": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the CCS information page has no or too many sections"
+    }
+   ],
+   "en": "The game package's information page has no sections.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.info_not_json": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the CCS information page is not UTF-8 JSON"
+    }
+   ],
+   "en": "The game package's information page is not valid JSON text.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.info_schema": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the CCS information page's schema is not ccs-info-page/1"
+    }
+   ],
+   "en": "The game package's information page is in a format this player does not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.info_section": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a section of the CCS information page is not an object"
+    }
+   ],
+   "en": "The game package's information page has an unreadable section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.info_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the CCS information page is not a JSON object"
+    }
+   ],
+   "en": "The game package's information page is not readable.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.ios_needed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "A game package for iPhone needs its iPhone section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.license_entry": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package has an unreadable license entry.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.license_not_utf8": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a license text is not UTF-8"
+    }
+   ],
+   "en": "The game package's license \"{name}\" is not UTF-8 text.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.listed_twice": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a file is listed twice (any letter case)"
+    }
+   ],
+   "en": "The game package lists \"{name}\" twice.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.missing_text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a text field of the package description is missing or not text"
+    }
+   ],
+   "en": {
+    "about_heading": "The game package's about heading {n} is missing or is not text.",
+    "about_text": "The game package's about text {n} is missing or is not text.",
+    "file_path": "The game package's file path {n} is missing or is not text.",
+    "game_title": "The game package's game title is missing or is not text.",
+    "game_version": "The game package's game version is missing or is not text.",
+    "info_heading": "The game package's information heading {n} is missing or is not text.",
+    "info_page": "The game package's information page is missing or is not text.",
+    "info_text": "The game package's information text {n} is missing or is not text.",
+    "info_title": "The game package's information page title is missing or is not text.",
+    "license_coverage": "The game package's license coverage {n} is missing or is not text.",
+    "license_file": "The game package's license {n} is missing or is not text.",
+    "license_title": "The game package's license title {n} is missing or is not text.",
+    "notice_coverage": "The game package's notice {n} coverage is missing or is not text.",
+    "notice_source": "The game package's notice {n} source is missing or is not text.",
+    "notice_text": "The game package's notice {n} is missing or is not text.",
+    "rom_path": "The game package's game file path is missing or is not text.",
+    "select": "field",
+    "splash_line": "The game package's splash line {n} is missing or is not text.",
+    "splash_picture": "The game package's splash picture is missing or is not text.",
+    "windows_icon": "The game package's Windows icon is missing or is not text."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.names_unlisted": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a picture, page or license names a file the package does not list"
+    }
+   ],
+   "en": {
+    "info_page": "The game package's information page names a file it does not list.",
+    "license_file": "The game package's license {n} names a file it does not list.",
+    "select": "field",
+    "splash_picture": "The game package's splash picture names a file it does not list.",
+    "windows_icon": "The game package's Windows icon names a file it does not list."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_cloud_rule": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no Steam Auto-Cloud rule.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_distribution": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package does not say where it may be distributed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_game_section": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no game section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_licenses": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no license texts.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_package_section": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no package section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_platforms": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no platform section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_presentation": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no splash, about or information pages.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_program": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the header names no program ROM"
+    }
+   ],
+   "en": "The game file says it has no program.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_rom_section": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no game file section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_save_family": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no save family.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_sha": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file has no SHA-256"
+    }
+   ],
+   "en": "The game package's \"{name}\" has no SHA-256.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.no_splash": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "The game package has no splash screen.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.not_nes": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file has no iNES header"
+    }
+   ],
+   "en": "The game file is not an NES game file (it has no iNES header).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.not_plain_path": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a file path names a place outside the package or a special form"
+    }
+   ],
+   "en": {
+    "file_path": "The game package's file path {n} is not a plain path inside the package.",
+    "info_page": "The game package's information page is not a plain path inside the package.",
+    "license_file": "The game package's license {n} is not a plain path inside the package.",
+    "rom_path": "The game package's game file path is not a plain path inside the package.",
+    "select": "field",
+    "splash_picture": "The game package's splash picture is not a plain path inside the package.",
+    "windows_icon": "The game package's Windows icon is not a plain path inside the package."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.notice_entry": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package has an unreadable notice.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.notice_not_https": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a notice's source address is not https"
+    }
+   ],
+   "en": "The game package's notice {n} source is not an https address.",
+   "placeholders": {
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.notices_list": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's notices are not a short list.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.one_rom": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "no or several game files are listed"
+    }
+   ],
+   "en": "A game package holds exactly one game file.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.package_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the listed files are larger together than a package can be"
+    }
+   ],
+   "en": "The game package is larger than this player accepts.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.path_bad_name": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a step of a file path is not a plain name"
+    }
+   ],
+   "en": {
+    "file_path": "The game package's file path {n} has a name this player does not accept (\"{segment}\").",
+    "info_page": "The game package's information page has a name this player does not accept (\"{segment}\").",
+    "license_file": "The game package's license {n} has a name this player does not accept (\"{segment}\").",
+    "rom_path": "The game package's game file path has a name this player does not accept (\"{segment}\").",
+    "select": "field",
+    "splash_picture": "The game package's splash picture has a name this player does not accept (\"{segment}\").",
+    "windows_icon": "The game package's Windows icon has a name this player does not accept (\"{segment}\")."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    },
+    "segment": {
+     "fills": "the refused step of the path, as the package writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.path_too_deep": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a file path has more folders than the player accepts"
+    }
+   ],
+   "en": {
+    "file_path": "The game package's file path {n} is nested too deeply.",
+    "info_page": "The game package's information page is nested too deeply.",
+    "license_file": "The game package's license {n} is nested too deeply.",
+    "rom_path": "The game package's game file path is nested too deeply.",
+    "select": "field",
+    "splash_picture": "The game package's splash picture is nested too deeply.",
+    "windows_icon": "The game package's Windows icon is nested too deeply."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_differs": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the record names another game, family, region, TV system or layout"
+    }
+   ],
+   "en": "The game file's game record does not match its package ({differences}).",
+   "placeholders": {
+    "differences": {
+     "fills": "the fields that differ, each named by its record_* label, joined with a comma and a space",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_family": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field name in record_differs"
+    }
+   ],
+   "en": "save family",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_game_id": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field name in record_differs"
+    }
+   ],
+   "en": "game ID",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_layout": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field name in record_differs"
+    }
+   ],
+   "en": "cartridge save layout",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_missing": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the description says a record is there, and it is not"
+    }
+   ],
+   "en": "The package says its game file has a game record, but none was found at a 64-byte boundary of its program.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_region": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field name in record_differs"
+    }
+   ],
+   "en": "region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_tv": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field name in record_differs"
+    }
+   ],
+   "en": "TV system",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_unsaid": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the description says there is no record, and there is one"
+    }
+   ],
+   "en": "The game file has a game record, but its package says it has none.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.record_unusable": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file's CCSGAME record is damaged or of another version"
+    }
+   ],
+   "en": {
+    "check": "The game file has a game record this player cannot use: its check value does not match.",
+    "cut_off": "The game file has a game record this player cannot use: it is cut off at the end of the program.",
+    "flags": "The game file has a game record this player cannot use: it uses flags this player does not know.",
+    "ids": "The game file has a game record this player cannot use: its IDs are not valid UUIDs.",
+    "length": "The game file has a game record this player cannot use: its length is not 64.",
+    "region": "The game file has a game record this player cannot use: its region is not one this player knows.",
+    "reserved": "The game file has a game record this player cannot use: its reserved bytes are not zero.",
+    "select": "why",
+    "tv": "The game file has a game record this player cannot use: its TV system is not one this player knows.",
+    "version": "The game file has a game record this player cannot use: its version ({version}) is not one this player reads."
+   },
+   "placeholders": {
+    "version": {
+     "fills": "the record's version number (written as digits)",
+     "type": "number"
+    },
+    "why": {
+     "fills": "what is wrong with the record (cut_off, version, length, check, flags, reserved, region, tv, ids)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.reserved_storage_key": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the storage key is CON, PRN, AUX, NUL, COM1 ..."
+    }
+   ],
+   "en": "The game package's storage key \"{key}\" is a name Windows keeps for devices, so it cannot name this game's folder.",
+   "placeholders": {
+    "key": {
+     "fills": "the package's storage key, never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_digests": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's game file digests are not SHA-256 values.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_length": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's game file length is outside what this player accepts.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_listed_twice": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file section and the file list disagree"
+    }
+   ],
+   "en": "The game package lists its game file differently in two places.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_not_nes": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file's name does not end in .nes"
+    }
+   ],
+   "en": "The game package's game file is not an .nes file.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_record_unsaid": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package does not say whether its game file carries a game record.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.rom_short": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file is cut short"
+    }
+   ],
+   "en": "The game file is shorter than its own header says.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.schema_none": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "in unknown_schema when the description names no schema"
+    }
+   ],
+   "en": "none",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.size_form": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the NES 2.0 header uses its exponent size form"
+    }
+   ],
+   "en": "The game file uses a size form this player does not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.splash_lines": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's splash lines are not a short list.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.steam_needed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "A game package for Steam needs its Steam section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.steam_not_for_steam": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package has a Steam section but is not for Steam.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.too_long": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a text field of the package description is longer than the player accepts"
+    }
+   ],
+   "en": {
+    "about_heading": "The game package's about heading {n} is too long.",
+    "about_text": "The game package's about text {n} is too long.",
+    "file_path": "The game package's file path {n} is too long.",
+    "game_title": "The game package's game title is too long.",
+    "game_version": "The game package's game version is too long.",
+    "info_heading": "The game package's information heading {n} is too long.",
+    "info_page": "The game package's information page is too long.",
+    "info_text": "The game package's information text {n} is too long.",
+    "info_title": "The game package's information page title is too long.",
+    "license_coverage": "The game package's license coverage {n} is too long.",
+    "license_file": "The game package's license {n} is too long.",
+    "license_title": "The game package's license title {n} is too long.",
+    "notice_coverage": "The game package's notice {n} coverage is too long.",
+    "notice_source": "The game package's notice {n} source is too long.",
+    "notice_text": "The game package's notice {n} is too long.",
+    "rom_path": "The game package's game file path is too long.",
+    "select": "field",
+    "splash_line": "The game package's splash line {n} is too long.",
+    "splash_picture": "The game package's splash picture is too long.",
+    "windows_icon": "The game package's Windows icon is too long."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.two_records": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the game file holds two CCSGAME records"
+    }
+   ],
+   "en": "The game file has more than one game record.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.unknown_field": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the description has a field the player does not know"
+    }
+   ],
+   "en": "The game package has something this player does not know: \"{field}\".",
+   "placeholders": {
+    "field": {
+     "fills": "the field's place in the description (for example game.color), never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.unknown_kind": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file's kind is not one the player knows"
+    }
+   ],
+   "en": "The game package's \"{name}\" has a kind this player does not know.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.unknown_schema": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the description's schema is not ccs-game-package/1"
+    }
+   ],
+   "en": "This game package is in a format this player does not read ({schema}).",
+   "placeholders": {
+    "schema": {
+     "fills": "the description's own schema name (its first 40 characters), or schema_none",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.unlisted_file": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the package folder holds a file the description does not list"
+    }
+   ],
+   "en": "The game package holds a file it does not list (\"{name}\").",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.unused_folder": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "the package folder holds a folder no listed file is in"
+    }
+   ],
+   "en": "The game package holds a folder it does not use (\"{name}\").",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.windows_needed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a part of the description is missing"
+    }
+   ],
+   "en": "A game package for Windows needs its Windows section.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.windows_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a field of the description is not valid"
+    }
+   ],
+   "en": "The game package's Windows section is not readable.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.wrong_kind": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a picture, page or license names a file of another kind"
+    }
+   ],
+   "en": {
+    "info_page": "The game package's information page is not a data file.",
+    "license_file": "The game package's license {n} is not a text file.",
+    "select": "field",
+    "splash_picture": "The game package's splash picture is not an image file.",
+    "windows_icon": "The game package's Windows icon is not an icon file."
+   },
+   "placeholders": {
+    "field": {
+     "fills": "which part of the package description (a fixed name the checker passes: game_title, splash_line, ...)",
+     "type": "key"
+    },
+    "n": {
+     "fills": "the entry's position in its list, from 1 (written as digits without grouping)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.wrong_length": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file's length differs from the description"
+    }
+   ],
+   "en": "The game package's \"{name}\" is not the length it lists.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.wrong_sha": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file's bytes differ from the description"
+    }
+   ],
+   "en": "The game package's \"{name}\" does not match its SHA-256.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_package.wrong_type": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a listed file's name does not end in its kind's file type"
+    }
+   ],
+   "en": {
+    "data": "The game package's \"{name}\" does not have a data file's type.",
+    "font": "The game package's \"{name}\" does not have a font file's type.",
+    "icon": "The game package's \"{name}\" does not have a icon file's type.",
+    "image": "The game package's \"{name}\" does not have a image file's type.",
+    "rom": "The game package's \"{name}\" does not have a rom file's type.",
+    "select": "kind",
+    "text": "The game package's \"{name}\" does not have a text file's type."
+   },
+   "placeholders": {
+    "kind": {
+     "fills": "the file's kind as the package lists it: rom, image, icon, font, text or data",
+     "type": "key"
+    },
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.game_view_controller.export_not_prepared": {
+   "consumers": [
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "the export's file could not be made"
+    }
+   ],
+   "en": "The export could not be prepared. Nothing was changed.",
+   "renderers": [
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.game_view_controller.store_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "a request failed in a way the app did not foresee"
+    }
+   ],
+   "en": "This app could not store it. The previous save is kept.",
+   "renderers": [
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.cannot_start": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the box's title"
+    },
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title when the game cannot start"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the title when the game cannot start"
+    }
+   ],
+   "en": "This game cannot start",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.chosen_file_name": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the name of a chosen file that has none (before .zip)"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "the name of a chosen file that has none (before .zip)"
+    }
+   ],
+   "en": "Chosen file",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.engine_lacks": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the browser engine has no WebAssembly or audio the player needs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the browser engine has no WebAssembly or audio the player needs"
+    }
+   ],
+   "en": "This computer's browser engine lacks what the player needs.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.export_file_name": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the exported file's name in Documents\\Classic Cart Studio\\Saved Progress (before .zip)"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the downloaded file's name (before .zip)"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the name the phone's save dialog suggests (before .zip)"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "the name the phone's save dialog suggests (before .zip)"
+    }
+   ],
+   "en": "Saved progress {stamp}",
+   "placeholders": {
+    "stamp": {
+     "fills": "the date and time as YYYY-MM-DD HHMMSS (digits; never translated)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.export_no_place": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the save dialog was closed"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "the save dialog was closed"
+    }
+   ],
+   "en": "No place was chosen, so nothing was exported.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.import_added": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the result: saves were added"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the result: saves were added"
+    }
+   ],
+   "en": {
+    "one": "{count} save was added beside the ones here. The saves in use stay in use.",
+    "other": "{count} saves were added beside the ones here. The saves in use stay in use.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many saves were added (written as digits without grouping)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.import_not_chosen": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the file shown was replaced or already read"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/Exchange.java",
+     "when": "the file shown was replaced or already read"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "the file shown was replaced or already read"
+    }
+   ],
+   "en": "That file is not chosen any more. Nothing was imported.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.import_nothing_new": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the result: every save was already here"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the result: every save was already here"
+    }
+   ],
+   "en": "Every save in this file is already here, so nothing was added.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.import_read_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the chosen file could not be read"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "the chosen file could not be read"
+    }
+   ],
+   "en": "The chosen file could not be read. Nothing was imported.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.import_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the chosen file is larger than an export can be"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/Exchange.java",
+     "when": "the chosen file is larger than an export can be"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/GameActivity.java",
+     "when": "the chosen file is larger than an export can be"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "the chosen file is larger than an export can be"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/shells/ios/GameViewController.swift",
+     "when": "the chosen file is larger than an export can be"
+    }
+   ],
+   "en": "That file is larger than an export of saved progress can be. Nothing was imported.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.info_emulation": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the CCS information page",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "a line below the page's sections"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the CCS information page",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "a line below the page's sections"
+    }
+   ],
+   "en": "Emulation: FCEUmm, build {build}.",
+   "placeholders": {
+    "build": {
+     "fills": "the emulation core's build name as the player's engine record names it (never translated)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.info_engine": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the CCS information page",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "a line below the page's sections"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the CCS information page",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "a line below the page's sections"
+    }
+   ],
+   "en": "Game player engine: {engine}.",
+   "placeholders": {
+    "engine": {
+     "fills": "the first 16 hexadecimal digits of the engine's SHA-256",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.kept_save_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message (Saved Progress)",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the kept save the person chose could not be put back"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message (Saved Progress)",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the kept save the person chose could not be put back"
+    }
+   ],
+   "en": "{reason} The game starts with the save it used before.",
+   "placeholders": {
+    "reason": {
+     "fills": "the store's or the saves model's reason",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.license_notices": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title of the player's third-party notices"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the title of the player's third-party notices"
+    }
+   ],
+   "en": "What the player carries, and their licenses",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.license_player": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title of the player's license text"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the title of the player's license text"
+    }
+   ],
+   "en": "The game player: GNU General Public License, version 3 or later",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.no_save_folder": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "a save operation before a save folder was opened"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save operation before the game's save folder was opened"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save operation before the game's save folder was opened"
+    }
+   ],
+   "en": "No save folder is open.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.other_version_save": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "a save of another version of the game is chosen"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "a save of another version of the game is chosen"
+    }
+   ],
+   "en": "This save belongs to another version of this game, so this version cannot play from it. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.own_game_only": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "the page asked to open another game's saves"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "the page asked to open another game's saves"
+    }
+   ],
+   "en": "This app keeps the saves of its own game only.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.package_description_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "package.json is larger than a package description can be"
+    },
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "package.json is larger than a package description can be"
+    }
+   ],
+   "en": "The game package's description is too large.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.package_missing": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a file the package lists is not in its folder"
+    },
+    {
+     "product": "fixed-game apps (every host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/package/ccs-game-package.js",
+     "when": "a file the package lists is not in its folder"
+    }
+   ],
+   "en": "The game package is missing \"{name}\".",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.phone_folder_file": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a folder of the save folder is a file"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a folder of the save folder is a file"
+    }
+   ],
+   "en": "This game's save folder has a file where a folder belongs.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.phone_folder_holds_link": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a listing found a link"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a listing found a link"
+    }
+   ],
+   "en": "This game's save folder holds a link, so the app does not read it. Nothing was read or changed there.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.phone_folder_link": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a folder of the save folder is a link"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a folder of the save folder is a link"
+    }
+   ],
+   "en": "This game's save folder leads somewhere else through a link, so the app does not use it. Nothing was read or changed there.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.phone_save_link": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save is a link"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save is a link"
+    }
+   ],
+   "en": "This save leads somewhere else through a link, so the app does not use it.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.phone_save_not_plain": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save is a folder or a device"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save is a folder or a device"
+    }
+   ],
+   "en": "This save is not a plain file.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.progress_not_saved": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title when the player reports that saves could not be written"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the title when the player reports that saves could not be written"
+    }
+   ],
+   "en": "Your progress may not be saved",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_folder_full": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "the store would hold more than its limits"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the store would hold more than its limits"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "the store would hold more than its limits"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "the store would hold more than its limits"
+    }
+   ],
+   "en": "This game's save folder has no room for this save, so it was not written. The previous save is kept.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_folder_holds_too_much": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "the folder holds more files or bytes than a listing reads"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the folder holds more files or bytes than a listing reads"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "the folder holds more files or bytes than a listing reads"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "the folder holds more files or bytes than a listing reads"
+    }
+   ],
+   "en": "This game's save folder holds more than the player reads.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_folder_too_deep": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "folders below the save folder are nested deeper than the store reads"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "folders below the save folder are nested deeper than the store reads"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "folders below the save folder are nested deeper than the store reads"
+    }
+   ],
+   "en": "This game's save folder is nested too deeply.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_larger_than_reads": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save is larger than one read can be"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save is larger than one read can be"
+    }
+   ],
+   "en": "This save is larger than the player reads.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_missing": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a move of a save that is not there"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "a move of a save that is not there"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a move of a save that is not there"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a move of a save that is not there"
+    }
+   ],
+   "en": "This save is not there.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_name_exists": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a move onto a save that exists"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "a move onto a save that exists"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a move onto a save that exists"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a move onto a save that exists"
+    }
+   ],
+   "en": "A save with that name already exists.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_path_not_used": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a save path with a name the store does not use"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "a save path with a name the store does not use"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save path with a name the store does not use"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save path with a name the store does not use"
+    }
+   ],
+   "en": "This save path is not one the player uses.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_still_storing": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "a removal while a save is still being written"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "a removal while a save is still being written"
+    }
+   ],
+   "en": "A save is still being stored. Try again in a moment; nothing was removed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.save_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a save over the store's size for one write"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "a save over the store's size for one write"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/Bridge.java",
+     "when": "a save over the store's size for one write"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/Bridge.swift",
+     "when": "a save over the store's size for one write"
+    },
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "a save over the store's size for one write"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save over the store's size for one write"
+    }
+   ],
+   "en": "This save is larger than the player writes.",
+   "renderers": [
+    "android",
+    "ios",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.saved_progress": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the title when the chosen kept save could not be used"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the title when the chosen kept save could not be used"
+    }
+   ],
+   "en": "Saved Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.saves_in_use": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "another program holds this save folder"
+    },
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the page's own message",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "another tab or window of this game holds its saves"
+    }
+   ],
+   "en": "This game's saves are in use by another copy of it that is open now. Close that one first; nothing was read or changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.storage_name_not_used": {
+   "consumers": [
+    {
+     "product": "fixed-game Android app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/android/src/com/classiccartstudio/game/NativeStore.java",
+     "when": "the page asked to open another storage name"
+    },
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "the page asked to open another storage name"
+    }
+   ],
+   "en": "This game's storage name is not one the app uses.",
+   "renderers": [
+    "android",
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.use_progress_back": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the last choice (goes back)"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the last choice (goes back)"
+    }
+   ],
+   "en": "BACK",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.use_progress_fresh": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the second choice"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the second choice"
+    }
+   ],
+   "en": "START WITHOUT IT",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.use_progress_text": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "below its title"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "below its title"
+    }
+   ],
+   "en": "This version of {game} may not be able to use your existing progress. Your existing progress stays saved either way.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title from its package or file",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.use_progress_title": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "this version may not be able to use the existing cartridge progress"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "this version may not be able to use the existing cartridge progress"
+    }
+   ],
+   "en": "Use your existing progress?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.hosts_shared.use_progress_use": {
+   "consumers": [
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "the first choice"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the question before the game starts",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the first choice"
+    }
+   ],
+   "en": "USE MY PROGRESS",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.ios_native_store.write_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game iPhone app",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/shells/ios/NativeStore.swift",
+     "when": "a save could not be written"
+    }
+   ],
+   "en": "This save could not be written. The previous save is kept.",
+   "renderers": [
+    "ios"
+   ],
+   "use": "interface"
+  },
+  "player.main.export_incomplete": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "writing the export file failed (the partial file is removed)"
+    }
+   ],
+   "en": "The export could not be written completely.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.export_name_taken": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "100 export names of this second are taken"
+    }
+   ],
+   "en": "An export file name was not free.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.export_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Export Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the export is empty or over its size limit"
+    }
+   ],
+   "en": "This export is larger than the player writes.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.folders_not_prepared": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "this game's folders could not be made, without a reason of their own"
+    }
+   ],
+   "en": "Its folders could not be prepared.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.game_stopped": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "a Windows error box (its title is the game's title)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the page's process ended unexpectedly"
+    }
+   ],
+   "en": "The game stopped unexpectedly. Its last saved progress is kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.guest_beside_account_only": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the Guest folder was asked for without account play"
+    }
+   ],
+   "en": "The guest folder can be opened only beside an account's own folder.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.guest_folder_not_opened": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Steam edition: playing as Guest or moving Guest progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the Guest folder could not be held, without a reason of its own"
+    }
+   ],
+   "en": "Its guest folder could not be opened.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.guest_not_open": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "a Guest operation before the Guest folder was opened"
+    }
+   ],
+   "en": "The guest folder is not open.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.guest_store_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Steam edition: moving Guest progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "a Guest operation failed with a system error"
+    }
+   ],
+   "en": "This device could not read or write it ({code}).",
+   "placeholders": {
+    "code": {
+     "fills": "the system's error code (EACCES, ENOSPC, ...) or the word error when there is none; never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.import_file_gone": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the chosen file left the folder"
+    }
+   ],
+   "en": "That file is not in the folder any more. Nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.import_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the chosen file is missing or over the size limit"
+    }
+   ],
+   "en": "That file cannot be read. Nothing was imported.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.no_documents": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Export and Import Saved Progress",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "Windows names no Documents folder"
+    }
+   ],
+   "en": "This computer has no Documents folder for exported saved progress.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.package_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the package could not be read for another reason than a package refusal"
+    }
+   ],
+   "en": "The game package could not be read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.player_files_missing": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the app's page folder is missing"
+    }
+   ],
+   "en": "The app's player files are missing.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.refused_nothing_changed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the game package was refused"
+    }
+   ],
+   "en": "{reason}\n\nNothing was changed on this computer.",
+   "placeholders": {
+    "reason": {
+     "fills": "the package refusal (player.game_package.*, player.node_io.*) or package_unreadable",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.refused_nothing_read": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "this game's folders or its save folder could not be used"
+    }
+   ],
+   "en": "{reason}\n\nNothing was read or changed there.",
+   "placeholders": {
+    "reason": {
+     "fills": "player_files_missing, folders_not_prepared, save_folder_not_opened, the save store's reason, or the system's own error text",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.save_folder_not_opened": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends); Steam edition: the account's folder",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the save folder could not be held, without a reason of its own"
+    }
+   ],
+   "en": "Its save folder could not be opened.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.save_folder_open": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Steam edition: the account or Guest choice",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "a second save folder was asked for"
+    }
+   ],
+   "en": "A save folder is already open.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.start_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "anything the start did not foresee"
+    }
+   ],
+   "en": "It stopped while starting ({reason}).\n\nIts saves were not changed.",
+   "placeholders": {
+    "reason": {
+     "fills": "the error's own message (as the system wrote it), or unknown_reason",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.store_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "a save operation failed with a system error"
+    }
+   ],
+   "en": "This device could not save it ({code}).",
+   "placeholders": {
+    "code": {
+     "fills": "the system's error code (EACCES, ENOSPC, ...) or the word error when there is none; never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.unknown_reason": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "in start_failed when the error has no message of its own"
+    }
+   ],
+   "en": "unknown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.unsupported_edition": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the app's own build names an edition this host does not run"
+    }
+   ],
+   "en": "This copy of the player does not support this edition.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.wrong_edition": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the package's distribution modes do not include this edition"
+    }
+   ],
+   "en": "This game package is not made for this edition.\n\nNothing was changed on this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.main.wrong_order": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, then the app ends)",
+     "source": "tools/game-app/host/electron/main.js",
+     "when": "the app was ready before its own start ran (a broken build)"
+    }
+   ],
+   "en": "The player started in the wrong order.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.folder_linked": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the package folder is a link or junction"
+    }
+   ],
+   "en": "The game package's folder leads somewhere else through a link, so the player does not use it. Nothing was read there.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.folder_not_found": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the folder the package sits in is not there"
+    }
+   ],
+   "en": "The game package's folder could not be found.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.folder_not_usable": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the package folder is not a real folder"
+    }
+   ],
+   "en": "The game package's folder is not usable.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_changed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a listed file changed while it was read"
+    }
+   ],
+   "en": "The game package's \"{name}\" changed while it was being read, so it is not used.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_hard_link": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a listed file has more than one name (the app builder's strict check)"
+    }
+   ],
+   "en": "The game package's \"{name}\" is also present somewhere else (a hard link), so it is not used.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_not_plain": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a listed file is a link, a folder or a device"
+    }
+   ],
+   "en": "The game package's \"{name}\" is not a plain file.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_redirected": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a folder of a listed file is a link or a file"
+    }
+   ],
+   "en": "The game package's \"{name}\" leads somewhere else through a link or a file, so the player does not use it.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_too_large": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a listed file is larger than any package file can be"
+    }
+   ],
+   "en": "The game package's \"{name}\" is too large.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.item_unreadable": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "a listed file could not be opened"
+    }
+   ],
+   "en": "The game package's \"{name}\" could not be read.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.manifest_not_plain": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "package.json is a link, a folder or a device"
+    }
+   ],
+   "en": "The game package's package.json is not a plain file.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.no_manifest": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the package folder has no package.json"
+    }
+   ],
+   "en": "The game package has no package.json.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.not_found": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "there is no package folder"
+    }
+   ],
+   "en": "The game package could not be found.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.too_deep": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the package folder's folders are nested deeper than a package path can be"
+    }
+   ],
+   "en": "The game package is nested too deeply.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.node_io.too_many_files": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "start-up refusal (a Windows error box, after This game cannot start)",
+     "source": "tools/game-app/package/node-io.js",
+     "when": "the package folder holds far more entries than a package lists"
+    }
+   ],
+   "en": "The game package holds too many files.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.import_left_out": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "after the result: items of another game were not imported"
+    }
+   ],
+   "en": {
+    "one": "{count} item in the file belongs to another game and was left out.",
+    "other": "{count} items in the file belong to another game and were left out.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many items were left out (written as digits without grouping)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.info_game_file": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the CCS information page",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "a line below the page's sections"
+    }
+   ],
+   "en": "This game file: {version}.",
+   "placeholders": {
+    "version": {
+     "fills": "the game file's version label",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.notice_own_file": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the This game section"
+    }
+   ],
+   "en": "This game file is your own; its license is its author's.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.outside_app": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "the window's message",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the page was opened without the app's window"
+    }
+   ],
+   "en": "This page runs only inside Classic Cart Studio.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.runtime_notice": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the This app section"
+    }
+   ],
+   "en": "Classic Cart Studio for Windows shows this window with the Microsoft Edge WebView2 Runtime, a part of Windows from Microsoft.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.page_play_file.store_unreachable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "the window answered without a reason of its own"
+    }
+   ],
+   "en": "The saved games could not be reached.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.preload.runtime_notice": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Licenses & Source",
+     "source": "tools/game-app/host/electron/preload.js",
+     "when": "the This app section (Windows and Steam)"
+    }
+   ],
+   "en": "This app's browser engine (Electron, with Chromium) keeps its own licenses: the files LICENSE and LICENSES.chromium.html beside this program.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.bad_area": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a save area the host does not use (a broken build)"
+    }
+   ],
+   "en": "This save area is not one the player uses.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.bad_folder": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a save folder the lock does not know (a broken build)"
+    }
+   ],
+   "en": "This save folder is not one the player uses.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.folder_holds_link": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "a link below the save folder"
+    }
+   ],
+   "en": "This game's save folder holds a link (\"{name}\"), so the player does not read it. Nothing was read or changed there.",
+   "placeholders": {
+    "name": {
+     "fills": "a file or folder name as it is on disk, never translated",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.write_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "writing a save failed with a system error"
+    }
+   ],
+   "en": "This save could not be written ({code}). The previous save is kept.",
+   "placeholders": {
+    "code": {
+     "fills": "the system's error code (EACCES, ENOSPC, ...) or the word error when there is none; never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.write_incomplete": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "the system wrote a wrong number of bytes"
+    }
+   ],
+   "en": "This save could not be written completely.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.save_store.write_stalled": {
+   "consumers": [
+    {
+     "product": "fixed-game app for Windows and Steam (host)",
+     "screen": "Saved Progress and the game's saves (the player shows the host's reason)",
+     "source": "tools/game-app/host/electron/save-store.js",
+     "when": "the disk took no more bytes"
+    }
+   ],
+   "en": "This save could not be written completely (the disk took no more).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.app_could_not": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the phone app refused a request without a reason of its own"
+    }
+   ],
+   "en": "The app could not do this.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.no_answer": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the phone app did not answer within a minute"
+    }
+   ],
+   "en": "This app did not answer in time, so this was not done. Nothing is taken as saved.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.no_locks": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the browser has no Web Locks"
+    }
+   ],
+   "en": "This browser cannot keep this game to one window at a time, so the game does not start here. Nothing was read or changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.no_storage": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the phone app's bridge did not arrive"
+    }
+   ],
+   "en": "This app could not reach its own storage, so the game does not start. Nothing was read or changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.open_elsewhere": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "another window holds the game's storage open"
+    }
+   ],
+   "en": "This game is open in another window of this browser. Close it first.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.read_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the browser could not read a save"
+    }
+   ],
+   "en": "This save could not be read by this browser.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.runtime_notice_android": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "Licenses & Source, the This app section (Android)"
+    }
+   ],
+   "en": "This app shows the game in Android System WebView, which keeps its own licenses on the phone.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.runtime_notice_ios": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "Licenses & Source, the This app section (iPhone)"
+    }
+   ],
+   "en": "This app shows the game in the iPhone's own web view (WebKit), which keeps its own licenses on the phone.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.storage_not_allowed": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the browser refuses its storage (IndexedDB)"
+    }
+   ],
+   "en": "This browser does not allow saved games here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.storage_not_opened": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the browser's storage could not be opened"
+    }
+   ],
+   "en": "This browser's storage for saved games could not be opened.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.store_failed": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the browser refused a change"
+    }
+   ],
+   "en": "This save could not be stored by this browser ({code}). The previous save is kept.",
+   "placeholders": {
+    "code": {
+     "fills": "the browser's error name (QuotaExceededError, ...) or error / aborted when there is none; never translated",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.store_failed_plain": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "a change failed in a way the browser did not name"
+    }
+   ],
+   "en": "This save could not be stored by this browser. The previous save is kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "player.web_host.unreachable": {
+   "consumers": [
+    {
+     "product": "fixed-game web app and phone apps (host)",
+     "screen": "the player's reason (Saved Progress, the start, Import and Export Saved Progress)",
+     "source": "tools/game-app/host/web/web-host.js",
+     "when": "the request could not be sent to the phone app"
+    }
+   ],
+   "en": "This app could not be reached. Nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "hosts",
+ "schema": "ccs-messages-contract/1"
+}

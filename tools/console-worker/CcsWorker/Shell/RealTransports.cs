@@ -19,7 +19,7 @@ namespace CcsWorker.Shell
                 case "clovershell": return new ClovershellShell(new LibUsbBulkPipe());
                 case "ssh": return new SshShell(new SshNetSession(ConsoleAddress, 22));
             }
-            throw new OpException("bad-transport", "this worker connects to a console only through clovershell or SSH");
+            throw new OpException("bad-transport", global::CcsBackup.L10n.Msg.T("workbench.real_transports.this_worker_connects_to_a_console"));
         }
     }
 }

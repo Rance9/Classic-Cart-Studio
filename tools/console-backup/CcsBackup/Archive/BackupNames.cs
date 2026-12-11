@@ -52,7 +52,7 @@ namespace CcsBackup.Archive
 
         /// <summary>why a typed name cannot be used, in the window's words (null: it can; Clean may still change it, and the window shows the
         /// file name it becomes)</summary>
-        public static string Problem(string typed) => Clean(typed).Length == 0 ? "Type a name for the backup, or use the suggested one." : null;
+        public static string Problem(string typed) => Clean(typed).Length == 0 ? global::CcsBackup.L10n.Msg.T("workbench.backup_names.type_a_name_for_the_backup") : null;
 
         /// <summary>the cleaned name as the engine uses it in folder (null: the name was not usable, so the usual name is used)</summary>
         public static string Stem(string typed, bool simulated, string folder)

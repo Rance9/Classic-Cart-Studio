@@ -83,7 +83,7 @@ namespace CcsBackup.Driver
 
         public static DriverRecord From(Dictionary<string, object> d, string file)
         {
-            if (d.S("schema") != Schema) throw new FormatException("not a USB driver record (" + (d.S("schema") ?? "no schema") + ")");
+            if (d.S("schema") != Schema) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.driver_ledger.not_a_usb_driver_record", "schema", d.S("schema") ?? global::CcsBackup.L10n.Msg.T("workbench.driver_ledger.no_schema")));
             var r = new DriverRecord
             {
                 File = file, OperationId = d.S("operation_id"), Kind = d.S("kind"), Host = d.S("host"), Tool = d.S("tool"), ToolVersion = d.S("tool_version"), PcId = d.S("pc"),
@@ -95,7 +95,7 @@ namespace CcsBackup.Driver
                 CleanupPlan = CleanupPlan.From(d.O("cleanup_plan")), Cleanup = d.S("cleanup"), CleanupReported = ActionReport.From(d.O("cleanup_reported")),
                 CleanupBefore = DriverSnapshot.From(d.O("cleanup_before")), CleanupAfter = DriverSnapshot.From(d.O("cleanup_after")),
             };
-            if (r.OperationId == null || r.Kind == null) throw new FormatException("the record has no operation id or kind");
+            if (r.OperationId == null || r.Kind == null) throw new FormatException(global::CcsBackup.L10n.Msg.T("workbench.driver_ledger.record_has_no_operation_id_or"));
             if (Enum.TryParse(d.S("result") ?? "", out SetupResult sr)) r.Result = sr;
             if (Enum.TryParse(d.S("removal") ?? "", out RemovalResult rr)) r.Removal = rr;
             foreach (var o in (d.A("steps") ?? new List<object>()).OfType<Dictionary<string, object>>()) r.Steps.Add(DriverStep.From(o));
@@ -132,7 +132,7 @@ namespace CcsBackup.Driver
                 StartedUtc = Record.Now(), Elevation = elevation.ToString(), Plan = plan, Before = before,
                 File = Path.Combine(Folder, "usb-driver-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + id.Substring(0, 8) + ".json"),
             };
-            if (System.IO.File.Exists(r.File)) throw new IOException("a USB driver record with that name already exists; nothing was replaced");
+            if (System.IO.File.Exists(r.File)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.driver_ledger.usb_driver_record_with_that_name"));
             Save(r); return r;
         }
 

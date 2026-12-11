@@ -44,7 +44,7 @@ namespace CcsBackup.External
             return Json.Bytes(new JObj
             {
                 { "format", ExternalFormat.MapFormat }, { "schema", ExternalFormat.MapSchema }, { "backup_id", BackupId }, { "map", (long)Index },
-                { "about", "The records of the members before this map: where each lies in the file, its exact header, its checksums and the checksum of each 1,048,576-byte piece. The same bytes are kept again near the end of the file." },
+                { "about", global::CcsBackup.L10n.Msg.T("workbench.storage_map.records_of_the_members_before_this") },
                 { "zip", new JObj { { "dos_time", (long)DosTime }, { "dos_date", (long)DosDate }, { "zip64", true } } }, { "chunk_size", (long)ChunkSize },
                 { "members", Members.Select(m => (object)new JObj { { "path", m.Path }, { "header_offset", m.HeaderOffset }, { "data_offset", m.DataOffset }, { "method", (long)m.Method }, { "crc32", m.Crc.ToString("x8") },
                     { "size", m.Size }, { "compressed_size", m.CompressedSize }, { "sha256", m.Sha256 }, { "md5", m.Md5 }, { "local_header", m.LocalHeader }, { "chunks", m.Chunks } }).ToList() },
@@ -58,12 +58,12 @@ namespace CcsBackup.External
             problem = null;
             try
             {
-                if (content == null || content.Length == 0 || content.Length > Json.MaxText) { problem = "it is missing or too large"; return null; }
+                if (content == null || content.Length == 0 || content.Length > Json.MaxText) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_missing_or_too_large"); return null; }
                 var d = Json.Parse(new UTF8Encoding(false, true).GetString(content));
-                if (d.S("format") != ExternalFormat.MapFormat || d.S("schema") != ExternalFormat.MapSchema) { problem = "it is not a storage backup map this version reads"; return null; }
+                if (d.S("format") != ExternalFormat.MapFormat || d.S("schema") != ExternalFormat.MapSchema) { problem = global::CcsBackup.L10n.Msg.T("workbench.storage_map.it_is_not_a_storage_backup"); return null; }
                 var zip = d.O("zip");
                 var m = new StorageMap { BackupId = d.S("backup_id"), Index = (int)d.L("map"), Check = d.S("check_sha256"), ChunkSize = (int)d.L("chunk_size"), DosTime = (ushort)(zip?.L("dos_time") ?? 0), DosDate = (ushort)(zip?.L("dos_date") ?? 0) };
-                if (m.BackupId == null || m.Index < 1 || zip == null || !Hex.IsHex(m.Check, 64) || m.ChunkSize != ExternalFormat.ChunkSize) { problem = "a field is missing or not valid"; return null; }
+                if (m.BackupId == null || m.Index < 1 || zip == null || !Hex.IsHex(m.Check, 64) || m.ChunkSize != ExternalFormat.ChunkSize) { problem = global::CcsBackup.L10n.Msg.T("workbench.storage_map.field_is_missing_or_not_valid"); return null; }
                 long end = 0; var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var x in (d.A("members") ?? new List<object>()).OfType<Dictionary<string, object>>())
                 {
@@ -73,21 +73,21 @@ namespace CcsBackup.External
                         Sha256 = x.S("sha256"), Md5 = x.S("md5"), LocalHeader = x.S("local_header"), Chunks = x.A("chunks")?.Select(c => c as string).ToList(),
                     };
                     var crc = x.S("crc32");
-                    if (!ExternalFormat.Allowed(mm.Path) || mm.Path == ExternalFormat.ManifestName || ExternalFormat.IsMap(mm.Path) || !seen.Add(mm.Path)) { problem = "it lists a member name this format never records, or one twice"; return null; }
+                    if (!ExternalFormat.Allowed(mm.Path) || mm.Path == ExternalFormat.ManifestName || ExternalFormat.IsMap(mm.Path) || !seen.Add(mm.Path)) { problem = global::CcsBackup.L10n.Msg.T("workbench.storage_map.it_lists_a_member_name_this"); return null; }
                     if (!Hex.IsHex(crc, 8) || !Hex.IsHex(mm.Sha256, 64) || !Hex.IsHex(mm.Md5, 32) || mm.LocalHeader == null || mm.LocalHeader.Length % 2 != 0 || mm.LocalHeader.Length < 60 || mm.LocalHeader.Length > 2 * 400 || !Hex.IsHex(mm.LocalHeader, mm.LocalHeader.Length))
-                    { problem = "a member's checksums or header are not well formed (" + mm.Path + ")"; return null; }
+                    { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_checksums_or_header_are", "path", mm.Path); return null; }
                     mm.Crc = uint.Parse(crc, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                     if (mm.Method != 0 && mm.Method != 8 || mm.Size < 0 || mm.CompressedSize < 0 || mm.Size > ExternalFormat.MaxSize(mm.Path) || mm.Method == 0 && mm.Size != mm.CompressedSize
-                        || mm.HeaderOffset < end || mm.DataOffset != mm.HeaderOffset + mm.LocalHeader.Length / 2) { problem = "a member's place or size is impossible (" + mm.Path + ")"; return null; }
+                        || mm.HeaderOffset < end || mm.DataOffset != mm.HeaderOffset + mm.LocalHeader.Length / 2) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_place_or_size_is", "path", mm.Path); return null; }
                     end = mm.DataEnd;
-                    if (mm.Chunks == null || mm.Chunks.Count != RepairMap.ChunkCount(mm.CompressedSize) || mm.Chunks.Any(c => !Hex.IsHex(c, 64))) { problem = "a member's piece checksums are not well formed (" + mm.Path + ")"; return null; }
+                    if (mm.Chunks == null || mm.Chunks.Count != RepairMap.ChunkCount(mm.CompressedSize) || mm.Chunks.Any(c => !Hex.IsHex(c, 64))) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.member_s_piece_checksums_are_not", "path", mm.Path); return null; }
                     m.Members.Add(mm);
                 }
                 string check; using (var h = SHA256.Create()) check = Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(m.CanonicalText())));
-                if (check != m.Check) { problem = "its own check does not match (it is damaged)"; return null; }
+                if (check != m.Check) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.its_own_check_does_not_match"); return null; }
                 return m;
             }
-            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is OverflowException || ex is DecoderFallbackException) { problem = "it is not readable (" + ex.Message + ")"; return null; }
+            catch (Exception ex) when (ex is FormatException || ex is ArgumentException || ex is InvalidOperationException || ex is OverflowException || ex is DecoderFallbackException) { problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_is_not_readable", "error", ex.Message); return null; }
         }
     }
 
@@ -149,7 +149,7 @@ namespace CcsBackup.External
             var all = maps.Select(x => x.listing).ToList();
             foreach (var (listing, bytes) in maps.ToList()) { var c = WriteMap(ExternalFormat.MapName(listing.Index, true), bytes); c.Index = listing.Index; c.Members = listing.Members; all.Add(c); }
             var man = Json.Bytes(manifest(all));
-            if (man.Length > Json.MaxText) throw new IOException("the backup's manifest would be larger than this format allows");
+            if (man.Length > Json.MaxText) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.storage_map.backup_s_manifest_would_be_larger"));
             var (me, msha, _) = z.Add(ExternalFormat.ManifestName, true, s => s.Write(man, 0, man.Length), true);
             Expected[ExternalFormat.ManifestName] = msha; Entries.Add(me);
             z.Finish(); fs.Flush(true);

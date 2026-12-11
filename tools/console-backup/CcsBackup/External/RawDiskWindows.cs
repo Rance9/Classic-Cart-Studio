@@ -233,7 +233,7 @@ namespace CcsBackup.External
 
         public IRawDisk Open(DiskEntry d, bool write)
         {
-            if (d == null || !WindowsDiskQueries.IsDiskPath(d.Path)) throw new IOException("not a drive's device path");
+            if (d == null || !WindowsDiskQueries.IsDiskPath(d.Path)) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_windows.not_a_drive_s_device_path"));
             uint access = 0x80000000u | (write ? 0x40000000u : 0u);                         // GENERIC_READ (| GENERIC_WRITE)
             uint flags = 0x20000000u | (write ? 0x80000000u : 0u);                          // FILE_FLAG_NO_BUFFERING (| FILE_FLAG_WRITE_THROUGH)
             var h = N.CreateFileW(d.Path, access, 3, IntPtr.Zero, 3, flags, IntPtr.Zero);
@@ -286,7 +286,7 @@ namespace CcsBackup.External
                 Length = BitConverter.ToInt64(li, 0);
                 var id = WindowsDiskQueries.DescribeHandle(h, path); SectorBytes = id?.SectorBytes > 0 ? id.SectorBytes : 512;
                 buf = N.VirtualAlloc(IntPtr.Zero, (UIntPtr)BufferBytes, 0x3000, 0x04);   // page-aligned, as reading and writing without caching need
-                if (buf == IntPtr.Zero) { h.Dispose(); throw new OutOfMemoryException("no buffer for the drive"); }
+                if (buf == IntPtr.Zero) { h.Dispose(); throw new OutOfMemoryException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_windows.no_buffer_for_the_drive")); }
             }
             public DiskIdentity Identity() => WindowsDiskQueries.DescribeHandle(h, path);
             void Aligned(long offset, int count)
@@ -305,7 +305,7 @@ namespace CcsBackup.External
             {
                 Aligned(offset, count); Marshal.Copy(buffer, 0, buf, count);
                 if (!N.WriteFile(h, buf, count, out int put, IntPtr.Zero)) throw new Win32Exception(Marshal.GetLastWin32Error());
-                if (put != count) throw new IOException("the drive took " + put + " of " + count + " bytes");
+                if (put != count) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.raw_disk_windows.drive_took_of_bytes", "put", put.ToString(), "count", count.ToString()));
             }
             public void Flush() { if (!N.FlushFileBuffers(h)) throw new Win32Exception(Marshal.GetLastWin32Error()); }
             public void Refresh() { N.DeviceIoControl(h, N.IoctlDiskUpdateProperties, null, 0, null, 0, out _, IntPtr.Zero); }

@@ -69,16 +69,17 @@ namespace CcsBackup.Compose
 
     public sealed class Composition
     {
-        public const string Format = "classic-cart-studio-composition", Schema = "ccs-composition/1", Kind = "shared-plan", Extension = ".ccsplan", TypeName = "Shared Composition Plan";
-        public const string Label = "Shared Composition Plan: choices and public references only; no games, saves, firmware or console identity.";
+        public const string Format = "classic-cart-studio-composition", Schema = "ccs-composition/1", Kind = "shared-plan", Extension = ".ccsplan";
+        public static string TypeName => global::CcsBackup.L10n.Msg.T("workbench.composition.type_name");
+        public static string Label => global::CcsBackup.L10n.Msg.T("workbench.composition.shared_composition_plan_choices_and_public");
         public const bool CanAuthorizeWrites = false, IsRestorePoint = false;
         public const int MaxBytes = 1000000, MaxEnvironments = 8, MaxGames = 5000, MaxMods = 500, MaxInputs = 32;
         public static readonly string[] StartingPoints = { "like-my-other-console", "rebuild-from-backups", "fresh-ccs" };
         /// <summary>the add-ons a plan asks for: CCS Mod, CCS Nucleus, both, or none (each is added or removed on its own)</summary>
         public static readonly string[] InstallPolicies = { "ccs-mod", "ccs-nucleus", "ccs-mod+ccs-nucleus", "none" };
         /// <summary>a starting point's and the add-ons' names as the window shows them (the codes stay in the plan file)</summary>
-        public static string StartingPointName(string s) => s == "like-my-other-console" ? "Set Up Like My Other Console" : s == "rebuild-from-backups" ? "Rebuild from My Backups" : s == "fresh-ccs" ? "Start Fresh with Classic Cart Studio" : s;
-        public static string PolicyName(string s) => s == "ccs-mod" ? "CCS Mod (CCS HOME)" : s == "ccs-nucleus" ? "CCS Nucleus" : s == "ccs-mod+ccs-nucleus" ? "CCS Mod (CCS HOME) and CCS Nucleus" : s == "none" ? "No add-ons" : s;
+        public static string StartingPointName(string s) => s == "like-my-other-console" ? global::CcsBackup.L10n.Msg.T("workbench.composition.set_up_like_my_other_console") : s == "rebuild-from-backups" ? global::CcsBackup.L10n.Msg.T("workbench.composition.rebuild_from_my_backups") : s == "fresh-ccs" ? global::CcsBackup.L10n.Msg.T("workbench.composition.start_fresh_with_classic_cart_studio") : s;
+        public static string PolicyName(string s) => s == "ccs-mod" ? global::CcsBackup.L10n.Msg.T("workbench.composition.ccs_mod_ccs_home") : s == "ccs-nucleus" ? "CCS Nucleus" : s == "ccs-mod+ccs-nucleus" ? global::CcsBackup.L10n.Msg.T("workbench.composition.ccs_mod_ccs_home_and_ccs") : s == "none" ? global::CcsBackup.L10n.Msg.T("workbench.composition.no_add_ons") : s;
         public static readonly string[] EnvironmentKinds = { "nintendo-original", "ccs-home", "hakchi-ce" };
         public static readonly string[] InputRoles = { "console-system", "console-saves", "ccs-component", "hakchi-kernel" };
         public static readonly string[] CcsComponents = { "ccs-mod", "ccs-nucleus" };
@@ -101,26 +102,26 @@ namespace CcsBackup.Compose
         public string Title => (doc["plan"] as JObj)?["title"] as string;
         public string StartingPoint => doc["starting_point"] as string;
         public string InstallPolicy => doc["install_policy"] as string;
-        public byte[] ToBytes() { if (InspectOnly) throw new ComposeException("composition.inspect-only", "This plan was made by a newer version; export the original file instead."); Validate(); return Json.Bytes(doc); }
+        public byte[] ToBytes() { if (InspectOnly) throw new ComposeException("composition.inspect-only", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_made_by_a")); Validate(); return Json.Bytes(doc); }
         public string Sha256 => Sha.Of(Json.Bytes(doc));
 
         public static Composition Parse(byte[] json)
         {
-            var doc = StrictJson.ParseObject(json, new JsonLimits { MaxBytes = MaxBytes, MaxDepth = 16, MaxValues = 100000, MaxString = 4000 }, "The plan");
+            var doc = StrictJson.ParseObject(json, new JsonLimits { MaxBytes = MaxBytes, MaxDepth = 16, MaxValues = 100000, MaxString = 4000 }, "plan");
             var c = new Composition { doc = doc, OriginalFile = json };
             c.Validate(); return c;
         }
 
         public void RequireApplicable()
         {
-            if (!CanApply) throw new ComposeException("composition.not-applicable", "This plan cannot be used here: " + string.Join("; ", Unsupported) + ".");
+            if (!CanApply) throw new ComposeException("composition.not-applicable", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_cannot_be_used_here", "list", string.Join("; ", Unsupported)));
         }
 
         /// <summary>changes the plan's title (an example of an edit: a copy is changed and validated; everything else, optional data
         /// included, stays exactly as it was)</summary>
         public void SetTitle(string title)
         {
-            if (InspectOnly) throw new ComposeException("composition.inspect-only", "This plan was made by a newer version; it can be viewed, not changed.");
+            if (InspectOnly) throw new ComposeException("composition.inspect-only", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_made_by_a_newer_version"));
             var d = (JObj)StrictJson.Clone(doc); ((JObj)d["plan"])["title"] = title;
             var c = new Composition { doc = d }; c.Validate(); doc = d; CanApply = c.CanApply; Unsupported = c.Unsupported; OriginalFile = null;
         }
@@ -131,139 +132,139 @@ namespace CcsBackup.Compose
         {
             var l = new List<ChecklistItem>();
             void Add(string what, string status, string text) => l.Add(new ChecklistItem { What = what, Status = status, Text = text });
-            foreach (var u in Unsupported) Add("This plan", "unsupported", u);
+            foreach (var u in Unsupported) Add(global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan"), "unsupported", u);
             if (InspectOnly) return l;
             foreach (var i in Arr(doc, "inputs").OfType<JObj>())
             {
                 string role = i["role"] as string, version = i["version"] as string, sha = i["sha256"] as string, rf = i["ref"] as string;
-                if (role == "console-system") Add("Your console's original software", "supply-your-own", "Choose a verified backup of your own console; the sender's console software is never part of a plan.");
-                else if (role == "console-saves") Add("Your saves", "supply-your-own", "Your own saves are used; the sender's saves are never part of a plan.");
+                if (role == "console-system") Add(global::CcsBackup.L10n.Msg.T("workbench.composition.your_console_s_original_software"), "supply-your-own", global::CcsBackup.L10n.Msg.T("workbench.composition.choose_a_verified_backup_of_your"));
+                else if (role == "console-saves") Add(global::CcsBackup.L10n.Msg.T("workbench.composition.your_saves"), "supply-your-own", global::CcsBackup.L10n.Msg.T("workbench.composition.your_own_saves_are_used_the"));
                 else if (role == "ccs-component" || role == "hakchi-kernel")
                 {
                     var name = role == "ccs-component" ? rf : "hakchi-kernel"; var what = Display.Line(name, 40) + " " + Display.Line(version, 32);
-                    if (sha != null && !reg.IsPublicBuild(role, name, version, sha)) Add(what, "unknown-build", "This build's fingerprint is not one this program knows; it cannot be used until it is confirmed.");
-                    else Add(what, haveBuild(role, name, version) ? "ready" : "missing", haveBuild(role, name, version) ? "Included with this program." : "This version is not available here.");
+                    if (sha != null && !reg.IsPublicBuild(role, name, version, sha)) Add(what, "unknown-build", global::CcsBackup.L10n.Msg.T("workbench.composition.this_build_s_fingerprint_is_not"));
+                    else Add(what, haveBuild(role, name, version) ? "ready" : "missing", haveBuild(role, name, version) ? global::CcsBackup.L10n.Msg.T("workbench.composition.included_with_this_program") : global::CcsBackup.L10n.Msg.T("workbench.composition.this_version_is_not_available_here"));
                 }
             }
             foreach (var g in Arr(doc, "games").OfType<JObj>())
             {
                 var r = GameRef.Of(g["ref"] as JObj); var sha = g["content_sha256"] as string;
-                if (r.IsPlaceholder) { Add(r.DisplayName, "supply-your-own", "A game of the sender's own: choose one of your games for this place, or skip it."); continue; }
+                if (r.IsPlaceholder) { Add(r.DisplayName, "supply-your-own", global::CcsBackup.L10n.Msg.T("workbench.composition.game_of_the_sender_s_own")); continue; }
                 var title = reg.GameTitle(r.Catalog) ?? r.Title ?? r.Catalog;
-                if (sha != null && reg.GameTitle(r.Catalog) != null && !reg.IsPublicGameHash(r.Catalog, sha)) Add(Display.Line(title, 80), "mismatched", "The plan names a different version of this game than the catalog lists.");
-                else Add(Display.Line(title, 80), haveGame(r.Catalog) ? "ready" : "missing", haveGame(r.Catalog) ? "Your copy will be used." : "Add your own copy of this game, or skip it.");
+                if (sha != null && reg.GameTitle(r.Catalog) != null && !reg.IsPublicGameHash(r.Catalog, sha)) Add(Display.Line(title, 80), "mismatched", global::CcsBackup.L10n.Msg.T("workbench.composition.plan_names_a_different_version_of"));
+                else Add(Display.Line(title, 80), haveGame(r.Catalog) ? "ready" : "missing", haveGame(r.Catalog) ? global::CcsBackup.L10n.Msg.T("workbench.composition.your_copy_will_be_used") : global::CcsBackup.L10n.Msg.T("workbench.composition.add_your_own_copy_of_this"));
             }
             foreach (var m in Arr(doc, "mods").OfType<JObj>())
             {
-                if (m.Has("placeholder")) { Add("Mod " + Doc.Int(m["placeholder"]), "supply-your-own", "A mod of the sender's own: choose your own, or skip it."); continue; }
+                if (m.Has("placeholder")) { Add(global::CcsBackup.L10n.Msg.T("workbench.composition.mod", "int", (Doc.Int(m["placeholder"])).ToString()), "supply-your-own", global::CcsBackup.L10n.Msg.T("workbench.composition.mod_of_the_sender_s_own")); continue; }
                 string n = m["name"] as string, v = m["version"] as string, s = m["sha256"] as string, what = Display.Line(n, 64) + " " + Display.Line(v, 32);
-                if (!reg.IsPublicBuild("mod", n, v, s)) Add(what, "unknown-build", "This mod build is not one this program knows; it cannot be used until it is confirmed.");
-                else Add(what, haveBuild("mod", n, v) ? "ready" : "missing", haveBuild("mod", n, v) ? "Your copy matches." : "Add this exact mod build, or skip it.");
+                if (!reg.IsPublicBuild("mod", n, v, s)) Add(what, "unknown-build", global::CcsBackup.L10n.Msg.T("workbench.composition.this_mod_build_is_not_one"));
+                else Add(what, haveBuild("mod", n, v) ? "ready" : "missing", haveBuild("mod", n, v) ? global::CcsBackup.L10n.Msg.T("workbench.composition.your_copy_matches") : global::CcsBackup.L10n.Msg.T("workbench.composition.add_this_exact_mod_build_or"));
             }
             if (doc["home_design"] is JObj hd)
-                Add("HOME design \"" + Display.Line(hd["name"] as string, 60) + "\"", haveDesign(hd["id"] as string, hd["sha256"] as string) ? "ready" : "missing",
-                    haveDesign(hd["id"] as string, hd["sha256"] as string) ? "This exact design is here." : "Open the matching .ccshome design file (the plan names it; it does not carry it).");
+                Add(global::CcsBackup.L10n.Msg.T("workbench.composition.home_design", "string", Display.Line(hd["name"] as string, 60)), haveDesign(hd["id"] as string, hd["sha256"] as string) ? "ready" : "missing",
+                    haveDesign(hd["id"] as string, hd["sha256"] as string) ? global::CcsBackup.L10n.Msg.T("workbench.composition.this_exact_design_is_here") : global::CcsBackup.L10n.Msg.T("workbench.composition.open_the_matching_ccshome_design_file"));
             return l;
         }
 
         static List<object> Arr(JObj d, string k) => Doc.Arr(d[k]) ?? new List<object>();
-        static ComposeException Refuse(string code, string where, string why) => new ComposeException(code, "This plan was refused: " + where + " " + why + ".");
+        static ComposeException Refuse(string code, string where, string why) => new ComposeException(code, global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused", "where", where, "why", why));
 
         // ------------------------------------------------------------------ validation
         void Validate()
         {
             Unsupported = new List<string>(); InspectOnly = false;
-            if (doc["format"] as string != Format) throw Refuse("composition.format", "the file", "is not a Console Composer plan");
+            if (doc["format"] as string != Format) throw new ComposeException("composition.format", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not", "where", global::CcsBackup.L10n.Msg.T("workbench.composition.file")));
             var m = Regex.Match(doc["schema"] as string ?? "", "^ccs-composition/([0-9]{1,3})$");
-            if (!m.Success) throw Refuse("composition.format", "the file", "does not name a plan schema");
-            if (doc["kind"] as string != Kind) throw Refuse("composition.format", "the file", "is not a shared plan (a private plan or package is never shared)");
-            if (m.Groups[1].Value != "1") { Unsupported.Add("it was made with a newer plan format (" + Display.Line(doc["schema"] as string, 40) + ")"); InspectOnly = true; }
-            var req = doc.Has("requires") ? Doc.Arr(doc["requires"]) ?? throw Refuse("composition.type", "\"requires\"", "is not a list") : new List<object>();
-            if (req.Count > 16) throw Refuse("composition.bounds", "\"requires\"", "lists more than 16 capabilities");
+            if (!m.Success) throw new ComposeException("composition.format", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_does_not", "where", global::CcsBackup.L10n.Msg.T("workbench.composition.file")));
+            if (doc["kind"] as string != Kind) throw new ComposeException("composition.format", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_shared", "where", global::CcsBackup.L10n.Msg.T("workbench.composition.file")));
+            if (m.Groups[1].Value != "1") { Unsupported.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.it_was_made_with_a_newer", "string", Display.Line(doc["schema"] as string, 40))); InspectOnly = true; }
+            var req = doc.Has("requires") ? Doc.Arr(doc["requires"]) ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_list", "where", "\"requires\"")) : new List<object>();
+            if (req.Count > 16) throw new ComposeException("composition.bounds", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_lists_more", "where", "\"requires\""));
             foreach (var r in req)
             {
-                if (!(r is string s) || !Regex.IsMatch(s, "^[a-z][a-z0-9-]{0,39}(/[0-9]{1,3})?$")) throw Refuse("composition.type", "\"requires\"", "has an entry that is not a capability name");
-                if (!KnownCapabilities.Contains(s)) { Unsupported.Add("it needs a capability this version does not have (" + s + ")"); InspectOnly = true; }
+                if (!(r is string s) || !Regex.IsMatch(s, "^[a-z][a-z0-9-]{0,39}(/[0-9]{1,3})?$")) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_has_an", "where", "\"requires\""));
+                if (!KnownCapabilities.Contains(s)) { Unsupported.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.it_needs_a_capability_this_version", "value", s)); InspectOnly = true; }
             }
-            var plan = doc["plan"] as JObj ?? throw Refuse("composition.type", "\"plan\"", "is missing");
-            if (!NewId.Is(plan["id"] as string)) throw Refuse("composition.type", "the plan id", "is not 32 lowercase hex digits");
-            Text(plan["title"], "the plan title", 80, true);
+            var plan = doc["plan"] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", "\"plan\""));
+            if (!NewId.Is(plan["id"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_32_lowercase", "where", global::CcsBackup.L10n.Msg.T("workbench.composition.plan_id")));
+            Text(plan["title"], global::CcsBackup.L10n.Msg.T("workbench.composition.plan_title"), 80, true);
             CanApply = !InspectOnly;
             if (InspectOnly) { InspectScan(); return; }
 
             Keys(doc, "the plan", "format", "schema", "minor", "kind", "requires", "plan", "platform", "starting_point", "install_policy", "environments", "games", "mods", "home_design", "inputs");
             Int(doc, "minor", "the plan", 0, 999, false);
             Keys(plan, "plan", "id", "revision", "title"); Int(plan, "revision", "plan", 1, 1000000, true);
-            Enum(doc, "platform", "the plan", Platforms, true); Enum(doc, "starting_point", "the plan", StartingPoints, true); Enum(doc, "install_policy", "the plan", InstallPolicies, true);
+            Enum(doc, "platform", global::CcsBackup.L10n.Msg.T("workbench.composition.plan"), Platforms, true); Enum(doc, "starting_point", global::CcsBackup.L10n.Msg.T("workbench.composition.plan"), StartingPoints, true); Enum(doc, "install_policy", global::CcsBackup.L10n.Msg.T("workbench.composition.plan"), InstallPolicies, true);
             var envs = List(doc, "environments", MaxEnvironments, true); var envIds = new HashSet<string>(); int defaults = 0;
             for (int i = 0; i < envs.Count; i++)
             {
-                var w = "environments[" + i + "]"; var e = envs[i] as JObj ?? throw Refuse("composition.type", w, "is not an object");
+                var w = "environments[" + i + "]"; var e = envs[i] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", w));
                 Keys(e, w, "id", "kind", "default");
-                if (!(e["id"] is string id) || !EnvId.IsMatch(id)) throw Refuse("composition.type", w + ".id", "is not an environment id");
-                if (!envIds.Add(id)) throw Refuse("composition.duplicate", w, "uses an id another environment uses");
+                if (!(e["id"] is string id) || !EnvId.IsMatch(id)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_environment", "where", w + ".id"));
+                if (!envIds.Add(id)) throw new ComposeException("composition.duplicate", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_uses_an", "where", w));
                 Enum(e, "kind", w, EnvironmentKinds, true);
-                if (e.Has("default")) { if (!(e["default"] is bool b)) throw Refuse("composition.type", w + ".default", "is not true or false"); if (b) defaults++; }
+                if (e.Has("default")) { if (!(e["default"] is bool b)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_true_or", "where", w + ".default")); if (b) defaults++; }
             }
-            if (envs.Count == 0) throw Refuse("composition.type", "\"environments\"", "is empty");
-            if (defaults > 1) throw Refuse("composition.duplicate", "\"environments\"", "marks more than one environment as the default");
-            string Env(JObj o, string w) { if (!(o["environment"] is string s) || !envIds.Contains(s)) throw Refuse("composition.type", w + ".environment", "does not name one of the plan's environments"); return s; }
+            if (envs.Count == 0) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_empty", "where", "\"environments\""));
+            if (defaults > 1) throw new ComposeException("composition.duplicate", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_marks_more", "where", "\"environments\""));
+            string Env(JObj o, string w) { if (!(o["environment"] is string s) || !envIds.Contains(s)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_does_not_name_one", "where", w + ".environment")); return s; }
 
             var games = List(doc, "games", MaxGames, false); var gseen = new HashSet<string>();
             for (int i = 0; i < games.Count; i++)
             {
-                var w = "games[" + i + "]"; var g = games[i] as JObj ?? throw Refuse("composition.type", w, "is not an object");
+                var w = "games[" + i + "]"; var g = games[i] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", w));
                 Keys(g, w, "ref", "environment", "content_sha256", "save");
-                var r = g["ref"] as JObj ?? throw Refuse("composition.type", w + ".ref", "is missing");
+                var r = g["ref"] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", w + ".ref"));
                 string key;
-                if (r.Has("placeholder")) { Keys(r, w + ".ref", "placeholder"); key = "p" + Int(r, "placeholder", w + ".ref", 1, 99999, true); if (g.Has("content_sha256")) throw Refuse("composition.hash-place", w, "gives a fingerprint for a game of the sender's own (never shared)"); }
+                if (r.Has("placeholder")) { Keys(r, w + ".ref", "placeholder"); key = "p" + Int(r, "placeholder", w + ".ref", 1, 99999, true); if (g.Has("content_sha256")) throw new ComposeException("composition.hash-place", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_gives_a", "where", w)); }
                 else
                 {
                     Keys(r, w + ".ref", "catalog", "title");
-                    if (!(r["catalog"] is string c) || !GameRef.CatalogId.IsMatch(c)) throw Refuse(r["catalog"] is string pc && pc.StartsWith("p_") ? "composition.private-game" : "composition.type", w + ".ref.catalog", "is not a public catalog reference (a game of the sender's own is never named in a plan)");
+                    if (!(r["catalog"] is string c) || !GameRef.CatalogId.IsMatch(c)) throw new ComposeException(r["catalog"] is string pc && pc.StartsWith("p_") ? "composition.private-game" : "composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_public", "where", w + ".ref.catalog"));
                     key = c; Text(r["title"], w + ".ref.title", 120, false);
-                    if (g.Has("content_sha256") && !Sha.Is(g["content_sha256"] as string)) throw Refuse("composition.type", w + ".content_sha256", "is not a SHA-256 fingerprint");
+                    if (g.Has("content_sha256") && !Sha.Is(g["content_sha256"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_sha", "where", w + ".content_sha256"));
                 }
-                if (!gseen.Add(key + "@" + Env(g, w))) throw Refuse("composition.duplicate", w, "lists the same game twice in one environment");
+                if (!gseen.Add(key + "@" + Env(g, w))) throw new ComposeException("composition.duplicate", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_lists_the", "where", w));
                 Enum(g, "save", w, new[] { "bring-own", "none" }, false);
             }
             var mods = List(doc, "mods", MaxMods, false);
             for (int i = 0; i < mods.Count; i++)
             {
-                var w = "mods[" + i + "]"; var mo = mods[i] as JObj ?? throw Refuse("composition.type", w, "is not an object");
+                var w = "mods[" + i + "]"; var mo = mods[i] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", w));
                 Env(mo, w);
                 if (mo.Has("placeholder")) { Keys(mo, w, "placeholder", "environment"); Int(mo, "placeholder", w, 1, 99999, true); continue; }
                 Keys(mo, w, "name", "version", "sha256", "environment");
-                if (!(mo["name"] is string n) || !ModName.IsMatch(n)) throw Refuse("composition.type", w + ".name", "is not a mod name (a-z, 0-9, . _ -)");
-                if (!(mo["version"] is string v) || !Version.IsMatch(v)) throw Refuse("composition.type", w + ".version", "is not a version");
-                if (!Sha.Is(mo["sha256"] as string)) throw Refuse("composition.type", w + ".sha256", "is not the build's SHA-256 fingerprint");
+                if (!(mo["name"] is string n) || !ModName.IsMatch(n)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_mod", "where", w + ".name"));
+                if (!(mo["version"] is string v) || !Version.IsMatch(v)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_version", "where", w + ".version"));
+                if (!Sha.Is(mo["sha256"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_the_build", "where", w + ".sha256"));
             }
             if (doc.Has("home_design"))
             {
-                var hd = doc["home_design"] as JObj ?? throw Refuse("composition.type", "\"home_design\"", "is not an object");
+                var hd = doc["home_design"] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", "\"home_design\""));
                 Keys(hd, "home_design", "id", "revision", "sha256", "name");
-                if (!NewId.Is(hd["id"] as string)) throw Refuse("composition.type", "home_design.id", "is not a design id");
-                if (!Sha.Is(hd["sha256"] as string)) throw Refuse("composition.type", "home_design.sha256", "is not the design's SHA-256 fingerprint");
+                if (!NewId.Is(hd["id"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_design", "where", "home_design.id"));
+                if (!Sha.Is(hd["sha256"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_the_design", "where", "home_design.sha256"));
                 Int(hd, "revision", "home_design", 1, 1000000, true); Text(hd["name"], "home_design.name", 60, true);
             }
             var inputs = List(doc, "inputs", MaxInputs, false);
             for (int i = 0; i < inputs.Count; i++)
             {
-                var w = "inputs[" + i + "]"; var inp = inputs[i] as JObj ?? throw Refuse("composition.type", w, "is not an object");
+                var w = "inputs[" + i + "]"; var inp = inputs[i] as JObj ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", w));
                 Keys(inp, w, "role", "supply", "ref", "version", "sha256", "environment");
                 var role = Enum(inp, "role", w, InputRoles, true); var supply = Enum(inp, "supply", w, new[] { "recipient", "plan" }, true);
                 if (inp.Has("environment")) Env(inp, w);
                 if (role == "console-system" || role == "console-saves")
                 {
-                    if (supply != "recipient") throw Refuse("composition.hash-place", w, "says the plan supplies the console's own software or saves (only the receiver's own can be used)");
-                    if (inp.Has("sha256") || inp.Has("ref") || inp.Has("version")) throw Refuse("composition.hash-place", w, "carries a fingerprint or name of console-specific material (that stays in the sender's private package)");
+                    if (supply != "recipient") throw new ComposeException("composition.hash-place", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_says_the", "where", w));
+                    if (inp.Has("sha256") || inp.Has("ref") || inp.Has("version")) throw new ComposeException("composition.hash-place", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_carries_a", "where", w));
                 }
                 else if (role != null)
                 {
-                    if (supply != "plan") throw Refuse("composition.type", w + ".supply", "must be \"plan\" for a public build");
-                    if (!(inp["version"] is string v) || !Version.IsMatch(v)) throw Refuse("composition.type", w + ".version", "is missing or not a version");
-                    if (role == "ccs-component") Enum(inp, "ref", w, CcsComponents, true); else if (inp.Has("ref")) throw Refuse("composition.key", w, "has \"ref\", which this role does not use");
-                    if (inp.Has("sha256") && !Sha.Is(inp["sha256"] as string)) throw Refuse("composition.type", w + ".sha256", "is not a SHA-256 fingerprint");
+                    if (supply != "plan") throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_must_be", "where", w + ".supply"));
+                    if (!(inp["version"] is string v) || !Version.IsMatch(v)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing_or_not", "where", w + ".version"));
+                    if (role == "ccs-component") Enum(inp, "ref", w, CcsComponents, true); else if (inp.Has("ref")) throw new ComposeException("composition.key", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_has_ref", "where", w));
+                    if (inp.Has("sha256") && !Sha.Is(inp["sha256"] as string)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_sha", "where", w + ".sha256"));
                 }
             }
         }
@@ -272,37 +273,37 @@ namespace CcsBackup.Compose
         {
             foreach (var kv in o)
             {
-                if (kv.Key == "optional") { if (!(kv.Value is JObj)) throw Refuse("composition.type", where + ".optional", "is not an object"); Inert.Check(kv.Value, where + ".optional", "composition"); continue; }
-                if (!allowed.Contains(kv.Key)) throw Refuse("composition.key", where, "has \"" + Display.Line(kv.Key, 40) + "\", which is not part of a shared plan (plans have no links, commands, files or private details)");
+                if (kv.Key == "optional") { if (!(kv.Value is JObj)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_an_object", "where", where + ".optional")); Inert.Check(kv.Value, where + ".optional", "composition"); continue; }
+                if (!allowed.Contains(kv.Key)) throw new ComposeException("composition.key", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_has_which", "where", where, "key", Display.Line(kv.Key, 40)));
             }
         }
         static void Text(object v, string where, int max, bool required)
         {
-            if (v == null) { if (required) throw Refuse("composition.type", where, "is missing"); return; }
-            if (!(v is string s)) throw Refuse("composition.type", where, "is not text");
-            if (required && s.Trim().Length == 0) throw Refuse("composition.type", where, "is empty");
+            if (v == null) { if (required) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", where)); return; }
+            if (!(v is string s)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_text", "where", where));
+            if (required && s.Trim().Length == 0) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_empty", "where", where));
             var (c, w) = PlainText.Check(s, max);
-            if (c != null) throw Refuse("composition." + c.Substring(5), where, w);
+            if (c != null) throw new ComposeException("composition." + c.Substring(5), w.In("plan", "where", where));
         }
         static long Int(JObj o, string k, string where, long min, long max, bool required)
         {
-            if (!o.Has(k)) { if (required) throw Refuse("composition.type", where + "." + k, "is missing"); return long.MinValue; }
-            if (!(o[k] is long v)) throw Refuse("composition.type", where + "." + k, "is not a whole number");
-            if (v < min || v > max) throw Refuse("composition.bounds", where + "." + k, "is outside " + min + " to " + max);
+            if (!o.Has(k)) { if (required) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", where + "." + k)); return long.MinValue; }
+            if (!(o[k] is long v)) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_whole", "where", where + "." + k));
+            if (v < min || v > max) throw new ComposeException("composition.bounds", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_outside", "where", where + "." + k, "min", min.ToString(), "max", max.ToString()));
             return v;
         }
         string Enum(JObj o, string k, string where, string[] values, bool required)
         {
-            if (!o.Has(k)) { if (required) throw Refuse("composition.type", where + "." + k, "is missing"); return null; }
-            if (!(o[k] is string s) || !Regex.IsMatch(s, "^[a-z0-9][a-z0-9_-]{0,47}$")) throw Refuse("composition.type", where + "." + k, "is not a name");
-            if (!values.Contains(s)) { Unsupported.Add(where + "." + k + " is \"" + s + "\", which this version does not know"); CanApply = false; return null; }
+            if (!o.Has(k)) { if (required) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", where + "." + k)); return null; }
+            if (!(o[k] is string s) || !Regex.IsMatch(s, "^[a-z0-9][a-z0-9_-]{0,47}$")) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_name", "where", where + "." + k));
+            if (!values.Contains(s)) { Unsupported.Add(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.is_which_this_version_does_not", "where", where, "value", k, "value_2", s)); CanApply = false; return null; }
             return s;
         }
         static List<object> List(JObj d, string k, int max, bool required)
         {
-            if (!d.Has(k)) { if (required) throw Refuse("composition.type", "\"" + k + "\"", "is missing"); return new List<object>(); }
-            var a = Doc.Arr(d[k]) ?? throw Refuse("composition.type", "\"" + k + "\"", "is not a list");
-            if (a.Count > max) throw Refuse("composition.bounds", "\"" + k + "\"", "has more than " + max + " entries");
+            if (!d.Has(k)) { if (required) throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_missing", "where", "\"" + k + "\"")); return new List<object>(); }
+            var a = Doc.Arr(d[k]) ?? throw new ComposeException("composition.type", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_is_not_a_list", "where", "\"" + k + "\""));
+            if (a.Count > max) throw new ComposeException("composition.bounds", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_has_more", "where", "\"" + k + "\"", "max", max.ToString()));
             return a;
         }
 
@@ -316,12 +317,12 @@ namespace CcsBackup.Compose
                 {
                     case string s:
                         if (Sha.Is(s) || NewId.Is(s) || GameRef.CatalogId.IsMatch(s)) return;
-                        var (c, w) = PlainText.Check(s, 4000, true); if (c != null) throw Refuse("composition." + c.Substring(5), where, w); return;
-                    case JObj o: foreach (var kv in o) { if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9_-]{0,47}$")) throw Refuse("composition.key", where, "has a member name that is not allowed"); Walk(kv.Value, where + "." + kv.Key, depth + 1); } return;
+                        var (c, w) = PlainText.Check(s, 4000, true); if (c != null) throw new ComposeException("composition." + c.Substring(5), w.In("plan", "where", where)); return;
+                    case JObj o: foreach (var kv in o) { if (!Regex.IsMatch(kv.Key, "^[a-z][a-z0-9_-]{0,47}$")) throw new ComposeException("composition.key", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_was_refused_has_a", "where", where)); Walk(kv.Value, where + "." + kv.Key, depth + 1); } return;
                     case List<object> a: for (int i = 0; i < a.Count; i++) Walk(a[i], where + "[" + i + "]", depth + 1); return;
                 }
             }
-            Walk(doc, "the plan", 0);
+            Walk(doc, global::CcsBackup.L10n.Msg.T("workbench.composition.plan"), 0);
         }
 
         internal static Composition FromDocument(JObj d) { var c = new Composition { doc = d }; c.Validate(); return c; }
@@ -333,8 +334,8 @@ namespace CcsBackup.Compose
         public static SharePreview Prepare(CompositionDraft d, IPublicRegistry reg, PrivateValues known)
         {
             var p = new SharePreview(); var pv = new List<string>(known?.Values ?? new List<string>());
-            // "{n} screenshot(s)" reads "1 screenshot" or "2 screenshots"
-            void Removed(int n, string text) { if (n > 0) p.Removed.Add(text.Replace("{n}", n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)).Replace("(s)", n == 1 ? "" : "s")); }
+            // each text is a whole message; a counted one has a plural form for each count
+            void Removed(int n, string text) { if (n > 0) p.Removed.Add(text); }
             // the draft's own private parts are private values too
             pv.AddRange(new[] { d.SourceConsoleHwid, d.SourceConsoleTag, d.PrivateSourceManifest, Device.ConsoleIdentity.NormalizeHwid(d.SourceConsoleHwid) });
             bool PublicGame(DraftGame g) => g.PersonalId == null && g.CatalogId != null && reg.GameTitle(g.CatalogId) != null;
@@ -346,10 +347,10 @@ namespace CcsBackup.Compose
             pv = pv.Where(v => !string.IsNullOrWhiteSpace(v) && v.Trim().Length >= 4).Distinct().ToList();
 
             // the plan's name: the person's own text, shown to the receiver; refused (not silently changed) when it holds a private detail
-            var title = string.IsNullOrWhiteSpace(d.Title) ? "Untitled plan" : d.Title.Trim();
+            var title = string.IsNullOrWhiteSpace(d.Title) ? global::CcsBackup.L10n.Msg.T("workbench.composition.untitled_plan") : d.Title.Trim();
             var (tc, tw) = PlainText.Check(title, 80);
-            if (tc != null) p.Refusals.Add("Change the plan's name: it " + tw + ".");
-            foreach (var v in pv) if (title.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0) { p.Refusals.Add("Change the plan's name: it contains one of your private details (\"" + Display.Line(v, 40) + "\")."); break; }
+            if (tc != null) p.Refusals.Add(tw.In("plan_name"));
+            foreach (var v in pv) if (title.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0) { p.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.change_the_plan_s_name_it", "value", Display.Line(v, 40))); break; }
 
             var doc = new JObj
             {
@@ -406,17 +407,17 @@ namespace CcsBackup.Compose
             }
             if (inputs.Count > 0) doc["inputs"] = inputs;
 
-            Removed(string.IsNullOrWhiteSpace(d.Notes) ? 0 : 1, "Your notes");
-            Removed(d.SourceConsoleHwid != null || d.SourceConsoleTag != null ? 1 : 0, "This console's identity");
-            Removed(d.Screenshots.Count, "{n} screenshot(s)"); Removed(d.Attachments.Count, "{n} attachment(s)");
-            Removed(d.PrivateSourceManifest != null ? 1 : 0, "The private list of your source files");
-            Removed(own, "{n} of your own games that are not in the public catalog: the receiver sees \"Your game 1\" and so on, and chooses their own");
-            Removed(saveFp, "Fingerprints of {n} save(s)");
-            Removed(sysFp, "Fingerprints of your console's own software ({n})");
-            Removed(backups, "References to {n} of your backups");
-            Removed(locations, "{n} file location(s) on this computer");
-            Removed(privMods, "{n} mod(s) that are not public builds: the receiver supplies their own");
-            Removed(unconfirmed, "{n} build fingerprint(s) this program cannot confirm as public");
+            Removed(string.IsNullOrWhiteSpace(d.Notes) ? 0 : 1, global::CcsBackup.L10n.Msg.T("workbench.composition.your_notes"));
+            Removed(d.SourceConsoleHwid != null || d.SourceConsoleTag != null ? 1 : 0, global::CcsBackup.L10n.Msg.T("workbench.composition.this_console_s_identity"));
+            Removed(d.Screenshots.Count, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_screenshots", "n", d.Screenshots.Count)); Removed(d.Attachments.Count, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_attachments", "n", d.Attachments.Count));
+            Removed(d.PrivateSourceManifest != null ? 1 : 0, global::CcsBackup.L10n.Msg.T("workbench.composition.private_list_of_your_source_files"));
+            Removed(own, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_own_games", "n", own));
+            Removed(saveFp, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_save_fingerprints", "n", saveFp));
+            Removed(sysFp, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_system_fingerprints", "n", sysFp));
+            Removed(backups, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_backup_references", "n", backups));
+            Removed(locations, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_file_locations", "n", locations));
+            Removed(privMods, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_private_mods", "n", privMods));
+            Removed(unconfirmed, global::CcsBackup.L10n.Msg.T("workbench.composition.removed_unconfirmed_builds", "n", unconfirmed));
 
             Composition c;
             try { c = Composition.FromDocument(doc); }
@@ -425,15 +426,15 @@ namespace CcsBackup.Compose
             foreach (var v in pv)
             {
                 var needle = Json.Write(v).Trim().Trim('"').ToLowerInvariant();
-                if (text.Contains(needle) && !p.Refusals.Any(r => r.Contains("private details"))) p.Refusals.Add("A private detail was found in the plan (\"" + Display.Line(v, 40) + "\"); nothing was shared.");
+                if (text.Contains(needle) && !p.Refusals.Any(r => r.Contains("private details"))) p.Refusals.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.private_detail_was_found_in_the", "value", Display.Line(v, 40)));
             }
-            p.Included.Add("Plan \"" + Display.Line(title, 80) + "\": " + Composition.StartingPointName(d.StartingPoint) + ", " + Composition.PolicyName(d.InstallPolicy) + ", " + Units.Count(envs.Count, "software environment"));
+            p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.plan_software_environments", "title", Display.Line(title, 80), "starting_point_name", Composition.StartingPointName(d.StartingPoint), "policy_name", Composition.PolicyName(d.InstallPolicy), "count", envs.Count));
             int pubGames = games.OfType<JObj>().Count(g => (g["ref"] as JObj).Has("catalog"));
-            if (pubGames > 0) p.Included.Add(Units.Count(pubGames, "game") + " by public catalog reference (titles only; no game files)");
+            if (pubGames > 0) p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.games_by_public_catalog_reference_titles", "count", pubGames));
             int pubMods = mods.OfType<JObj>().Count(m => m.Has("name"));
-            if (pubMods > 0) p.Included.Add(pubMods + " public mod build(s) by name, version and fingerprint (no mod files)");
-            if (d.HomeDesign != null) p.Included.Add("The HOME design \"" + Display.Line(d.HomeDesign.Name, 60) + "\" by its id and fingerprint (the design file itself is shared separately)");
-            if (inputs.Count > 0) p.Included.Add(Units.Count(inputs.Count, "input") + ": what the receiver supplies themselves, and the CCS parts this plan uses");
+            if (pubMods > 0) p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.public_mod_build_s_by_name", "pub_mods", pubMods));
+            if (d.HomeDesign != null) p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.home_design_by_its_id_and", "name", Display.Line(d.HomeDesign.Name, 60)));
+            if (inputs.Count > 0) p.Included.Add(global::CcsBackup.L10n.Msg.T("workbench.composition.inputs_what_the_receiver_supplies_themselves", "count", inputs.Count));
             p.Shared = c; p.Json = bytes; p.CanShare = p.Refusals.Count == 0;
             return p;
         }
@@ -441,9 +442,9 @@ namespace CcsBackup.Compose
         /// <summary>writes a preview that passed (never a private package, a backup or anything else; see ShareGuard)</summary>
         public static void Write(SharePreview p, string path)
         {
-            if (p == null || !p.CanShare || p.Json == null) throw new ComposeException("share.refused", "This plan cannot be shared: " + string.Join(" ", p?.Refusals ?? new List<string>()));
+            if (p == null || !p.CanShare || p.Json == null) throw new ComposeException("share.refused", global::CcsBackup.L10n.Msg.T("workbench.composition.this_plan_cannot_be_shared", "list", string.Join(" ", p?.Refusals ?? new List<string>())));
             Composition.Parse(p.Json);
-            if (File.Exists(path)) throw new ComposeException("share.exists", "A file with that name already exists; choose another name.");
+            if (File.Exists(path)) throw new ComposeException("share.exists", global::CcsBackup.L10n.Msg.T("workbench.composition.file_with_that_name_already_exists"));
             var tmp = path + ".partial";
             File.WriteAllBytes(tmp, p.Json);
             try { ShareGuard.RequireShareable(tmp); File.Move(tmp, path); }

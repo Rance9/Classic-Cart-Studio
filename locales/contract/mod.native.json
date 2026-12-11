@@ -1,0 +1,207 @@
+{
+ "messages": {
+  "mod.mod.failed_journal": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "failed journal",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.failed_no_file_list": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "failed no file list",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.failed_the_copied_files_are_not_the": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "failed the copied files are not the package's",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.refused_add_or_remove": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "refused add-or-remove",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.refused_belongs_to_someone_else_var_lib": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "refused belongs-to-someone-else /var/lib/hakchi/rootfs/etc/ccs/mod/FILES",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.refused_keep_or_remove_data": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "refused keep-or-remove-data",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.refused_nothing_was_copied": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "refused nothing was copied",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  },
+  "mod.mod.refused_unknown_command": {
+   "consumers": [
+    {
+     "adapter": "tools/companion/ccs_l10n.py",
+     "product": "Classic Cart Studio (Background Helper) and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    },
+    {
+     "adapter": "tools/console-backup/CcsBackup/L10n/Messages.g.cs",
+     "product": "CCS Console Workbench and the console worker",
+     "screen": "the console write's result and its Technical details",
+     "source": "tools/console-nucleus/console/mod/bin/ccs-mod",
+     "when": "the console package's program refused or failed a command"
+    }
+   ],
+   "en": "refused unknown command",
+   "relayed": true,
+   "renderers": [
+    "wpf",
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "mod",
+ "part": "native",
+ "schema": "ccs-messages-contract/1"
+}

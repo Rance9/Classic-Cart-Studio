@@ -25,33 +25,33 @@ namespace CcsBackup.Ui
             var ret = e.O("retention"); var remove = new HashSet<string>((ret?.A("remove") ?? new List<object>()).OfType<string>(), StringComparer.Ordinal);
             var why = ret?.O("why") ?? new Dictionary<string, object>(); var cur = e.S("current"); var prior = e.S("prior"); long keep = e.L("keep", 1);
             var copies = (e.A("copies") ?? new List<object>()).OfType<Dictionary<string, object>>().Where(x => x.S("copy") != cur).ToList();
-            var c = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(c, "Earlier HOME versions");
-            c.Children.Add(T("Earlier HOME versions", Ty.Body, true, false, new Thickness(0, 0, 0, 4)));
-            c.Children.Add(T("This console keeps " + (keep == 0 ? "no earlier version" : keep == 1 ? "one earlier version" : keep.ToString(CultureInfo.InvariantCulture) + " earlier versions") + " when CCS HOME is updated, so you can go back to one. Your backups on this PC are kept separately.", Ty.Text, false, true));
+            var c = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(c, L10n.Msg.T("workbench.window_shared.earlier_home_versions"));
+            c.Children.Add(T(L10n.Msg.T("workbench.window_shared.earlier_home_versions"), Ty.Body, true, false, new Thickness(0, 0, 0, 4)));
+            c.Children.Add(T(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.console_keeps_no_earlier_version_when_ccs_home", "case", (keep == 0) ? (keep == 1) ? "no_earlier_one_earlier" : "no_earlier_earlier_versions" : (keep == 1) ? "one_earlier_one_earlier" : "one_earlier_earlier_versions", "keep", !(keep == 0) && !(keep == 1) ? (object)(keep.ToString(CultureInfo.InvariantCulture)) : ""), Ty.Text, false, true));
             void Group(string title, IEnumerable<string> rows)
             {
                 c.Children.Add(T(title, Ty.Text, true, false, new Thickness(0, 8, 0, 2)));
-                var list = rows.ToList(); if (list.Count == 0) list.Add("None");
+                var list = rows.ToList(); if (list.Count == 0) list.Add(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.none"));
                 foreach (var r in list) c.Children.Add(T("• " + r, Ty.Text));
             }
-            void Change() => c.Children.Add(LinkRow(("Change…", () => { settingsBack = back; settingsBackLabel = backLabel; try { Go("Settings"); } finally { settingsBack = null; settingsBackLabel = null; } })));
+            void Change() => c.Children.Add(LinkRow((L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.change"), () => { settingsBack = back; settingsBackLabel = backLabel; try { Go("Settings"); } finally { settingsBack = null; settingsBackLabel = null; } })));
             if (prior == null && copies.Count == 0)   // a first installation: nothing earlier to keep or remove
             {
-                c.Children.Add(T("This console has no CCS HOME yet, so there is no earlier version to keep or remove.", Ty.Text, false, true, new Thickness(0, 4, 0, 0)));
+                c.Children.Add(T(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.console_no_ccs_home_yet_no_earlier_version_keep"), Ty.Text, false, true, new Thickness(0, 4, 0, 0)));
                 Change(); return c;
             }
             var pc = copies.FirstOrDefault(x => x.S("copy") == prior);
-            Group("In use now", pc != null ? new[] { EarlierRow(pc) } : new[] { prior == null ? "No CCS HOME yet" : "A copy whose details are not known (" + prior + ")" });
-            Group("The update: sent first, beside the copy in use, and checked before the switch", new[] { "The new CCS HOME copy" + (newSize != null ? ", " + newSize : "") + "; in use after the switch (" + cur + ")" });
-            Group("Kept on the console as earlier versions after the update", copies.Where(x => !remove.Contains(x.S("copy"))).Select(x =>
+            Group(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.use_now"), pc != null ? new[] { EarlierRow(pc) } : new[] { prior == null ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.no_ccs_home_yet") : L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_whose_details_not_known", "prior", prior) });
+            Group(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.update_sent_first_beside_copy_use_checked_before"), new[] { L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.new_ccs_home_copy_use_after_switch", "new_size_case", (newSize != null) ? "value" : "empty", "new_size", (newSize != null) ? (object)(newSize) : "", "cur", cur) });
+            Group(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.kept_console_earlier_versions_after_update"), copies.Where(x => !remove.Contains(x.S("copy"))).Select(x =>
             {
                 var w = why.TryGetValue(x.S("copy"), out var o) ? o as string : null;
-                var head = x.S("copy") == prior ? "The copy in use now (" + (x.S("label") ?? "name not known") + ")" : EarlierRow(x);
-                return head + (w == null || w == "an earlier version kept" ? "" : " · Kept: " + w);
+                var head = x.S("copy") == prior ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_use_now", "label_case", (x.S("label") != null) ? "value" : "name_not", "label", (x.S("label") != null) ? (object)(x.S("label")) : "") : EarlierRow(x);
+                return w == null || w == L10n.Msg.T("workbench.storage_spec.earlier_version_kept") ? head : L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.kept_because", "row", head, "reason", w);
             }));
-            Group("Removed after the new copy is in use and read back", copies.Where(x => remove.Contains(x.S("copy"))).Select(x => x.S("copy") == prior ? "The copy in use now (" + (x.S("label") ?? "name not known") + "), after the switch" : EarlierRow(x)));
+            Group(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.removed_after_new_copy_use_read_back"), copies.Where(x => remove.Contains(x.S("copy"))).Select(x => x.S("copy") == prior ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_use_now_after_switch", "label_case", (x.S("label") != null) ? "value" : "name_not", "label", (x.S("label") != null) ? (object)(x.S("label")) : "") : EarlierRow(x)));
             Change();
-            c.Children.Add(T("A change applies when you review this again. Each version is checked against its record on the console again just before it is removed; a version that differs, or that an entry of Original Menu names, is kept.", Ty.Small, false, true));
+            c.Children.Add(T(L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.change_applies_when_review_again_each_version"), Ty.Small, false, true));
             if (remove.Count > 0) c.Children.Add(T(EarlierHome.RestoreText, Ty.Small, false, true));
             return c;
         }
@@ -60,10 +60,11 @@ namespace CcsBackup.Ui
         static string EarlierRow(Dictionary<string, object> x)
         {
             long b = x.L("bytes"), al = x.L("allocated_bytes"), g = x.L("games");
-            var name = (x.S("label") ?? "A copy whose name is not known") + (g >= 0 ? ", " + g.ToString(CultureInfo.InvariantCulture) + " game" + (g == 1 ? "" : "s") : "");
+            var name = g >= 0 ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_with_games", "name", x.S("label") ?? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_name_not_known"), "count", g.ToString(CultureInfo.InvariantCulture))
+                : x.S("label") ?? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.copy_name_not_known");
             var when = DateTime.TryParseExact(x.S("installed_utc") ?? "", "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t)
-                ? "installed " + t.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.InvariantCulture) : "date not known";
-            var size = b >= 0 ? Units.Gb(b) + (al >= 0 ? " (" + Units.Gb(al) + " on the storage)" : " (space on the storage not known)") : "size not known";
+                ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.installed", "to_local_time", t.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.InvariantCulture)) : L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.date_not_known");
+            var size = b >= 0 ? L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.storage", "al_case", (al >= 0) ? "storage" : "space_storage", "size", Units.Gb(b), "al", (al >= 0) ? (object)(Units.Gb(al)) : "") : L10n.Msg.T("workbench.ccs_backup_ui_earlier_home.size_not_known");
             return name + " · " + when + " · " + size;
         }
     }

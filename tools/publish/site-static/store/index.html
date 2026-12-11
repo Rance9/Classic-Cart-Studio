@@ -117,6 +117,9 @@ footer p{margin:4px 0}
 (function () {
   "use strict";
   var PLATFORM = { ebay: "eBay", amazon: "Amazon" };
+  // the page's own messages: one table (a language's copy of this page carries its own; tools/l10n/compose_python.py)
+  var MSG = {"compatibility": "Compatibility:", "sold_by": "Sold by {seller}", "sold_by_on": "Sold by {seller} on {platform}", "view_at": "View at {seller}", "view_on": "View on {platform}", "paid_link": "Paid link", "opens_in_tab": "Opens {host} in a new tab", "updated": "Updated {date}"};
+  function msg(k, v) { return MSG[k].replace(/\{([a-z]+)\}/g, function (x, n) { return v && v[n] !== undefined ? String(v[n]) : x; }); }
   var LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
   // ?data=<file>.json is honored only for local previews and tests; the public website always reads store.json
@@ -187,16 +190,16 @@ footer p{margin:4px 0}
     if (str(p.recommendation)) b.appendChild(el("span", "chip", str(p.recommendation)));
     b.appendChild(el("h3", null, str(p.name)));
     if (str(p.description)) b.appendChild(el("p", "desc", str(p.description)));
-    if (str(p.compatibility)) { var cp = el("p", "compat"); cp.appendChild(el("b", null, "Compatibility: ")); cp.appendChild(document.createTextNode(str(p.compatibility))); b.appendChild(cp); }
+    if (str(p.compatibility)) { var cp = el("p", "compat"); cp.appendChild(el("b", null, msg("compatibility") + " ")); cp.appendChild(document.createTextNode(str(p.compatibility))); b.appendChild(cp); }
     var sellerName = seller || PLATFORM[platform] || item.url.hostname;
-    b.appendChild(el("p", "seller", platform === "other" ? "Sold by " + sellerName : "Sold by " + sellerName + " on " + PLATFORM[platform]));
+    b.appendChild(el("p", "seller", platform === "other" ? msg("sold_by", { seller: sellerName }) : msg("sold_by_on", { seller: sellerName, platform: PLATFORM[platform] })));
     if (!affiliate && str(p.commission_note)) b.appendChild(el("p", "commission", str(p.commission_note)));
     var act = el("div", "actions"), a = el("a", "btn");
     a.href = item.url.href; a.target = "_blank"; a.rel = affiliate ? "noopener sponsored" : "noopener";
-    a.appendChild(document.createTextNode(platform === "other" ? "View at " + sellerName : "View on " + PLATFORM[platform])); a.appendChild(externalIcon());
+    a.appendChild(document.createTextNode(platform === "other" ? msg("view_at", { seller: sellerName }) : msg("view_on", { platform: PLATFORM[platform] }))); a.appendChild(externalIcon());
     act.appendChild(a);
-    if (affiliate) act.appendChild(el("span", "paid", "Paid link"));
-    act.appendChild(el("span", "host", "Opens " + item.url.hostname.replace(/^www\./i, "") + " in a new tab"));
+    if (affiliate) act.appendChild(el("span", "paid", msg("paid_link")));
+    act.appendChild(el("span", "host", msg("opens_in_tab", { host: item.url.hostname.replace(/^www\./i, "") })));
     b.appendChild(act);
     return c;
   }
@@ -212,7 +215,7 @@ footer p{margin:4px 0}
     var items = validProducts(data);
     if (!items.length) { show("closed"); return; }
     document.getElementById("intro").textContent = str(data.intro);
-    if (str(data.updated)) { var u = document.getElementById("updated"); u.textContent = "Updated " + str(data.updated); u.hidden = false; }
+    if (str(data.updated)) { var u = document.getElementById("updated"); u.textContent = msg("updated", { date: str(data.updated) }); u.hidden = false; }
     document.getElementById("disclosure").hidden = !items.some(function (it) { return it.p.affiliate === true; });
     var featured = items.filter(function (it) { return it.p.featured === true && it.p.category === "console"; });
     var fg = document.getElementById("featured-grid");

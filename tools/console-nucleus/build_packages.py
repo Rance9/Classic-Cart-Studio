@@ -10,7 +10,7 @@ Reproducible: every member has a fixed time (MTIME), owner 0:0 and mode, the mem
 ends and the gzip header carries no name or time; the same sources always give the same bytes. Each package carries ONLY Classic Cart
 Studio's own files, listed one by one below (no Nintendo file, no hakchi file, no other package's file): the scripts in console/, the
 menu pictures in console/assets/, for the chooser its own copy of the native HOME program (chooser mode), the player's menu fonts with
-their license files and the controller codes (CHOOSER_INPUTS, chooser_members), and two generated records:
+their license files (and its own fallback pages, when present) and the controller codes (CHOOSER_INPUTS, chooser_members), and two generated records:
   etc/ccs/<method>/VERSION   schema=ccs-method-package/1, the method, its package id (SHA-256 over the other members' names and
                              contents) and the hakchi files the scripts were checked against
   etc/ccs/<method>/FILES     "<sha256> <mode> <path>" for every file hakchi copies into its overlay (all but install, uninstall,
@@ -64,8 +64,10 @@ def source_bytes(rel: str) -> bytes:
     return b if rel.endswith(".png") else b.replace(b"\r\n", b"\n")
 
 # The chooser's own copy of what it draws with (it needs no CCS HOME package, so it works with or without CCS Mod). A caller may set
-# CHOOSER_INPUTS = {"program": <ccs-home-armv7>, "fonts": <folder>}; otherwise CCS_CHOOSER_PROGRAM / CCS_CHOOSER_FONTS, then the paths the
-# app itself uses (CCS_NATIVE_HOME_RUNTIME, CCS_PLAYER_FONTS). The controller codes are the CCS HOME package's own (one definition).
+# CHOOSER_INPUTS = {"program": <ccs-home-armv7>, "fonts": <folder>[, "pages": <folder>]}; otherwise CCS_CHOOSER_PROGRAM / CCS_CHOOSER_FONTS /
+# CCS_CHOOSER_PAGES, then the paths the app itself uses (CCS_NATIVE_HOME_RUNTIME, CCS_PLAYER_FONTS). The controller codes are the CCS HOME
+# package's own (one definition). Its fallback pages (Japanese; tools/companion/native_home/pages.py) are its own set, never CCS HOME's:
+# the pages folder named, else <fonts>/pages, when it has an index; carried at 1x as fonts/pages, which the chooser opens beside its fonts.
 CHOOSER_INPUTS: dict | None = None
 CHOOSER_DIR = "etc/ccs/nucleus/chooser"
 
@@ -77,6 +79,12 @@ def controller_map() -> bytes:
     from native_home.console_package import CONTROLLER_MAP
     return CONTROLLER_MAP.encode()
 
+def pages_module():
+    comp = os.path.normpath(os.path.join(HERE, "..", "companion"))
+    if os.path.isdir(comp) and comp not in sys.path: sys.path.insert(0, comp)
+    from native_home import pages
+    return pages
+
 def chooser_members() -> dict[str, tuple[bytes, int]]:
     ci = CHOOSER_INPUTS or {}
     prog = ci.get("program") or os.environ.get("CCS_CHOOSER_PROGRAM") or os.environ.get("CCS_NATIVE_HOME_RUNTIME")
@@ -85,10 +93,13 @@ def chooser_members() -> dict[str, tuple[bytes, int]]:
     if not fonts or not os.path.isdir(fonts): raise MissingInput("the chooser package needs the player's menu fonts: CHOOSER_INPUTS or CCS_CHOOSER_FONTS")
     m = {f"{CHOOSER_DIR}/bin/ccs-home-armv7": (open(prog, "rb").read(), 0o755),
          f"{CHOOSER_DIR}/config/controller-map.txt": (controller_map(), 0o644)}
-    for f in sorted(os.listdir(fonts)):   # the same selection the CCS HOME package makes: the 1x fonts and their license files
-        if f.endswith(".ccsf") and "-2x" not in f or f.startswith("OFL-"):
+    for f in sorted(os.listdir(fonts)):   # the same selection the CCS HOME package makes: the 1x fonts and their license and copyright files
+        if f.endswith(".ccsf") and "-2x" not in f or f.startswith(("OFL-", "COPYRIGHT-")):
             m[f"{CHOOSER_DIR}/fonts/{f}"] = (open(os.path.join(fonts, f), "rb").read(), 0o644)
     if not any(n.endswith(".ccsf") for n in m): raise MissingInput(f"no menu fonts in {fonts}")
+    pages = ci.get("pages") or os.environ.get("CCS_CHOOSER_PAGES") or os.path.join(fonts, "pages")
+    if os.path.isfile(os.path.join(pages, "pages.idx")):
+        for n, b in sorted(pages_module().set_files(pages).items()): m[f"{CHOOSER_DIR}/fonts/pages/{n}"] = (b, 0o644)
     return m
 
 def members(method: str) -> dict[str, tuple[bytes, int]]:

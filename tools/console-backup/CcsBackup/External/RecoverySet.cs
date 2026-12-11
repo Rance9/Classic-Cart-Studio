@@ -25,9 +25,9 @@ namespace CcsBackup.External
         public static RecoverySetResult Make(Settings s, string consoleBackup, string storageBackup, string purpose, Func<bool> cancelled = null)
         {
             var cv = Verifier.VerifyFile(consoleBackup, null, cancelled);
-            if (!cv.Ok) return new RecoverySetResult { Problem = "The console backup did not pass its check: " + cv.Problems[0] };
+            if (!cv.Ok) return new RecoverySetResult { Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.console_backup_did_not_pass_its", "problems", cv.Problems[0]) };
             var sv = StorageVerifier.Verify(storageBackup, null, cancelled);
-            if (!sv.Ok) return new RecoverySetResult { Problem = "The USB and SD backup did not pass its check: " + sv.Problems[0] };
+            if (!sv.Ok) return new RecoverySetResult { Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.usb_and_sd_backup_did_not", "problems", sv.Problems[0]) };
             return Make(s, consoleBackup, cv, storageBackup, sv, purpose);
         }
 
@@ -36,15 +36,15 @@ namespace CcsBackup.External
         public static RecoverySetResult Make(Settings s, string consoleBackup, Verification cv, string storageBackup, StorageVerification sv, string purpose)
         {
             var r = new RecoverySetResult();
-            if (cv == null || !cv.Ok) { r.Problem = "The console backup did not pass its check" + (cv == null ? "." : ": " + cv.Problems[0]); return r; }
-            if (sv == null || !sv.Ok) { r.Problem = "The USB and SD backup did not pass its check" + (sv == null ? "." : ": " + sv.Problems[0]); return r; }
-            if (!sv.ScopeComplete) { r.Problem = "The USB and SD backup does not hold everything that was selected, so it is not protection for that storage."; return r; }
+            if (cv == null || !cv.Ok) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.console_backup_did_not_pass_its_check", "form", (cv == null ? "yes" : "no"), "problems", !(cv == null) ? (object)(cv.Problems[0]) : null); return r; }
+            if (sv == null || !sv.Ok) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.usb_and_sd_backup_did_not_pass_its", "form", (sv == null ? "yes" : "no"), "problems", !(sv == null) ? (object)(sv.Problems[0]) : null); return r; }
+            if (!sv.ScopeComplete) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.usb_and_sd_backup_does_not"); return r; }
             var cm = cv.Manifest; var made = DateTime.Parse(cm.S("created_utc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal); var done = DateTime.Parse(cm.S("completed_utc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
             string W(DateTime t) => t.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm:ss tt", CultureInfo.GetCultureInfo("en-US"));
-            var parts = new List<string> { "the console's built-in storage (console " + cv.ConsoleTag + ") from " + W(made) + " to " + W(done) };
+            var parts = new List<string> { global::CcsBackup.L10n.Msg.T("workbench.recovery_set.console_s_built_in_storage_console", "console_tag", cv.ConsoleTag, "w", W(made), "w_2", W(done)) };
             foreach (var x in sv.SourceList)
                 parts.Add(x.S("label") + " from " + W(DateTime.Parse(x.S("started_utc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal)) + " to " + W(DateTime.Parse(x.S("finished_utc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal)));
-            r.ConsistencyText = "This recovery set was read one part after another, not at one moment: " + string.Join("; ", parts) + ". It is not one snapshot of everything at a single moment: a change to one part after it was read is not in this set.";
+            r.ConsistencyText = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.this_recovery_set_was_read_one", "list", string.Join("; ", parts));
             r.Id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
             try
             {
@@ -57,7 +57,7 @@ namespace CcsBackup.External
                 });
                 rec.State("complete"); r.RecordFile = rec.File; r.Ok = true;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { r.Problem = "The recovery set's record could not be written: " + ex.Message; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.recovery_set_s_record_could_not", "error", ex.Message); }
             return r;
         }
 
@@ -65,13 +65,13 @@ namespace CcsBackup.External
         public static RecoverySetResult Check(string recordFile, Func<bool> cancelled = null)
         {
             var r = new RecoverySetResult { RecordFile = recordFile }; var d = Record.Load(recordFile);
-            if (d?.S("set_schema") != Schema) { r.Problem = "This is not a recovery set's record."; return r; }
+            if (d?.S("set_schema") != Schema) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.this_is_not_a_recovery_set"); return r; }
             r.Id = d.S("id"); r.ConsistencyText = d.S("consistency");
             var c = d.O("console_backup"); var st = d.O("storage_backup");
             var cv = Verifier.VerifyFile(c?.S("file"), null, cancelled);
-            if (!cv.Ok || cv.ArchiveSha256 != c.S("sha256")) { r.Problem = "The set's console backup is missing, damaged or not the file it named."; return r; }
+            if (!cv.Ok || cv.ArchiveSha256 != c.S("sha256")) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.set_s_console_backup_is_missing"); return r; }
             var sv = StorageVerifier.Verify(st?.S("file"), null, cancelled);
-            if (!sv.Ok || sv.ArchiveSha256 != st.S("sha256")) { r.Problem = "The set's USB and SD backup is missing, damaged or not the file it named."; return r; }
+            if (!sv.Ok || sv.ArchiveSha256 != st.S("sha256")) { r.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_set.set_s_usb_and_sd_backup"); return r; }
             r.Ok = true; return r;
         }
     }

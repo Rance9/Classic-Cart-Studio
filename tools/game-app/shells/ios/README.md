@@ -19,6 +19,8 @@ iPhone runs it. The same contract is checked as Java for the Android shell (`../
    minimum iOS 15 (WKScriptMessageHandlerWithReply, the content-world API and the document picker for exporting and opening files).
 2. Add `GameViewController.swift`, `Bridge.swift` and `NativeStore.swift`; make the scene's window root view controller `GameViewController()`.
 3. Add the `www` folder (a blue folder reference, not a group).
+   Add `../l10n/ios-Localizable.strings` as the app's `Localizable.strings` (in `en.lproj`, English as the development language): the
+   shell's own words, written by `tools/l10n/generate.py` from the message contract; the code reads each by its key (`NSLocalizedString`).
 4. Info.plist: `UIRequiresFullScreen` = YES; all four orientations allowed; `UIStatusBarHidden` = YES. No `NSAppTransportSecurity` exception
    and no network entitlement: the app makes no network request. No file-sharing keys are needed: saved progress goes in and out through the
    system document picker, one file the person chooses.

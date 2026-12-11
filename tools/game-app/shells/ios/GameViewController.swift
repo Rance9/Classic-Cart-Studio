@@ -82,7 +82,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
                 default: answer = Bridge.ok(r.id, try self.store.handle(r))
                 }
             } catch let e as Bridge.Refused { answer = Bridge.refused(r.id, e.why, e.code) }
-            catch { answer = Bridge.refused(r.id, "This app could not store it. The previous save is kept.", "write") }
+            catch { answer = Bridge.refused(r.id, NSLocalizedString("player.game_view_controller.store_failed", comment: ""), "write") }
             DispatchQueue.main.async {
                 if r.op == "quit" { self.web.reload() }   // an iPhone app does not quit itself: the game starts again at its splash
                 replyHandler(answer, nil)
@@ -92,14 +92,14 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
 
     // the system document picker: the person chooses where an export goes, or which file to import
     private func pick(_ r: Bridge.Request, _ reply: @escaping (Any?, String?) -> Void) {
-        if picking != nil { reply(Bridge.refused(r.id, "Another file choice is still open. Finish it first.", "busy"), nil); return }
+        if picking != nil { reply(Bridge.refused(r.id, NSLocalizedString("player.phone.picker_busy", comment: ""), "busy"), nil); return }
         let p: UIDocumentPickerViewController; var temp: URL? = nil
         if r.op == "export" {
             let fmt = DateFormatter(); fmt.locale = Locale(identifier: "en_US_POSIX"); fmt.dateFormat = "yyyy-MM-dd HHmmss"
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
-                 let f = dir.appendingPathComponent("Saved progress \(fmt.string(from: Date())).zip"); try (r.bytes ?? Data()).write(to: f, options: [.withoutOverwriting]); temp = f }
-            catch { reply(Bridge.refused(r.id, "The export could not be prepared. Nothing was changed.", "write"), nil); return }
+                 let f = dir.appendingPathComponent(String(format: NSLocalizedString("player.hosts_shared.export_file_name", comment: ""), fmt.string(from: Date())) + ".zip"); try (r.bytes ?? Data()).write(to: f, options: [.withoutOverwriting]); temp = f }
+            catch { reply(Bridge.refused(r.id, NSLocalizedString("player.game_view_controller.export_not_prepared", comment: ""), "write"), nil); return }
             p = UIDocumentPickerViewController(forExporting: [temp!], asCopy: true)
         } else {
             p = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.zip], asCopy: true)
@@ -116,14 +116,14 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         queue.async {
             let answer: String
             if p.op == "export" {
-                answer = u == nil ? Bridge.refused(p.id, "No place was chosen, so nothing was exported.", "cancelled") : Bridge.ok(p.id, ["where": "the place you chose", "name": Exchange.cleanName(u!.lastPathComponent)])
+                answer = u == nil ? Bridge.refused(p.id, NSLocalizedString("player.hosts_shared.export_no_place", comment: ""), "cancelled") : Bridge.ok(p.id, ["where": "the place you chose", "name": Exchange.cleanName(u!.lastPathComponent)])
             } else if let u = u {
                 do {
                     let size = ((try FileManager.default.attributesOfItem(atPath: u.path))[.size] as? NSNumber)?.int64Value ?? 0
-                    if size > Bridge.exchangeMax { throw Bridge.Refused(why: "That file is larger than an export of saved progress can be. Nothing was imported.", code: "bounds") }
+                    if size > Bridge.exchangeMax { throw Bridge.Refused(why: NSLocalizedString("player.hosts_shared.import_too_large", comment: ""), code: "bounds") }
                     answer = Bridge.ok(p.id, try self.exchange.hold(u.lastPathComponent, try Data(contentsOf: u)))
                 } catch let e as Bridge.Refused { answer = Bridge.refused(p.id, e.why, e.code) }
-                catch { answer = Bridge.refused(p.id, "The chosen file could not be read. Nothing was imported.", "write") }
+                catch { answer = Bridge.refused(p.id, NSLocalizedString("player.hosts_shared.import_read_failed", comment: ""), "write") }
                 try? FileManager.default.removeItem(at: u)   // the picker's own copy (asCopy) is not kept
             } else { answer = Bridge.ok(p.id, Exchange.none()) }
             DispatchQueue.main.async { p.reply(answer, nil) }

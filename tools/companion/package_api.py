@@ -22,6 +22,7 @@ There is no package size limit; a package is refused (HTTP 507) only when the dr
 after a day."""
 from __future__ import annotations
 import base64, errno, json, os, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, zipfile
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import ccs_package as cp
 
 STAGE_TTL = 24 * 3600; SPACE_MARGIN = 64 * 1024 ** 2
@@ -61,12 +62,12 @@ def _check_space(folder: str, need: int, what: str):
     try: free = shutil.disk_usage(folder).free
     except OSError: return
     if need + SPACE_MARGIN > free:
-        raise NoSpace(f"There isn't enough free space on this computer to {what} (about {_gb(need + SPACE_MARGIN)} is needed, {_gb(free)} is free). Free up some space, then try again.")
+        raise NoSpace(T("studio.package_api.no_space", what=what, needed=_gb(need + SPACE_MARGIN), free=_gb(free)))   # what: open, save or make
 
 def describe(i: str, path: str, origin: str = "") -> dict:
     """the import preview: collection, counts, ROM files (verified), problems (never the bytes of a ROM file)"""
     try: st = os.stat(path); key = (st.st_size, st.st_mtime_ns)
-    except OSError: return {"ok": False, "id": i, "error": "That package is no longer open. Open the .ccs file again."}
+    except OSError: return {"ok": False, "id": i, "error": T("studio.package_api.package_no_longer_open_open_ccs")}
     hit = _DESC.get(path)
     if hit and hit[:2] == key: return dict(hit[2], origin=origin)
     try: info = cp.inspect(path, verify_roms=True)
@@ -85,8 +86,8 @@ def describe(i: str, path: str, origin: str = "") -> dict:
 
 def _read_raw_to(handler, path: str) -> int:
     n = int(handler.headers.get("Content-Length", "0") or 0)
-    if n <= 0: raise ValueError("The package is empty.")
-    _check_space(os.path.dirname(path), n, "open this package")
+    if n <= 0: raise ValueError(T("studio.package_api.package_empty"))
+    _check_space(os.path.dirname(path), n, "open")
     handler._body_read = True; left = n
     try:
         with open(path, "wb") as f:
@@ -96,7 +97,7 @@ def _read_raw_to(handler, path: str) -> int:
                     try: sys.stderr.write(f"package upload stalled after {n - left:,} of {n:,} bytes; the partial file was removed\n")
                     except Exception: pass
                     raise
-                if not chunk: raise ValueError("The package did not arrive completely. Try again.")
+                if not chunk: raise ValueError(T("studio.package_api.package_did_not_arrive_completely_try"))
                 f.write(chunk); left -= len(chunk)
     except BaseException:
         try: os.remove(path)
@@ -107,11 +108,11 @@ def _read_raw_to(handler, path: str) -> int:
 def _json_body(handler) -> dict:
     """The JSON request body (a collection with its artwork can be large; bounded like the package's own JSON files)."""
     n = int(handler.headers.get("Content-Length", "0") or 0)
-    if n > cp.MAX_JSON: raise ValueError(f"The request is larger than {cp.fmt_size(cp.MAX_JSON)}.")
+    if n > cp.MAX_JSON: raise ValueError(T("studio.package_api.request_larger_than", fmt_size=cp.fmt_size(cp.MAX_JSON)))
     handler._body_read = True; buf = bytearray(); left = n
     while left:
         b = getattr(handler, "_recv", handler.rfile.read)(min(1 << 20, left))
-        if not b: raise ValueError("The request did not arrive completely. Try again.")
+        if not b: raise ValueError(T("studio.package_api.request_did_not_arrive_completely_try"))
         buf.extend(b); left -= len(b)
     v = json.loads(bytes(buf).decode("utf-8") or "{}"); return v if isinstance(v, dict) else {}
 
@@ -154,18 +155,20 @@ def _rom_candidates(vid: str, ctx: dict | None = None) -> list[str]:
         if p and isinstance(p, str) and p not in seen and os.path.isfile(p) and not os.path.islink(p): seen.add(p); res.append(p)
     return res
 
-def _identity(p: str, cancel=lambda: False, progress=None) -> dict:
+def _identity(p: str, cancel=lambda: False, progress=None, fresh: bool = False) -> dict:
     """the content identity of one local game file. The file is opened and read through now on every call: the cache (its size and
     modification time, taken from the open file) only spares recomputing the hashes of a file that can still be read. It never vouches for
     a file that cannot be read now: opening or reading it raises OSError, which the caller reports as unreadable, and so does a file whose
-    length read now differs from its recorded size (it changed while being read)."""
+    length read now differs from its recorded size (it changed while being read). fresh: the hashes are computed from the bytes read now
+    even when the size and modification time are unchanged (a check that decides whether a game may go to a console: bytes changed in place
+    with the same size and time are never taken for the earlier file)."""
     with open(p, "rb") as f:
         st = os.fstat(f.fileno()); key = (st.st_size, st.st_mtime_ns)
         with _LOCK: hit = _IDENT.get(p)
-        known = hit[2] if hit and hit[:2] == key else None
+        known = hit[2] if hit and hit[:2] == key and not fresh else None
         h = None if known else cp.IdentityHasher(); n = 0
         while True:
-            if cancel(): raise cp.PackageError("Export canceled. No file was saved.")
+            if cancel(): raise cp.PackageError(T("studio.package_api.export_canceled_no_file_saved"))
             b = f.read(cp.CHUNK)
             if not b: break
             n += len(b)
@@ -173,7 +176,7 @@ def _identity(p: str, cancel=lambda: False, progress=None) -> dict:
             if progress: progress(len(b))
     if n != key[0]:
         with _LOCK: _IDENT.pop(p, None)
-        raise OSError(errno.EIO, "the file changed while it was being read", p)
+        raise OSError(errno.EIO, T("studio.package_api.file_changed_while_being_read"), p)
     if known: return known
     ident = h.finish()
     with _LOCK: _IDENT[p] = (key[0], key[1], ident)
@@ -185,7 +188,7 @@ def classify(vid: str, title: str, ctx: dict | None = None) -> tuple[str, dict, 
     if not cp.is_identity_id(vid): return "missing", {"version_id": vid, "title": title, "reason": "no_identity"}, None, None
     cands = _rom_candidates(vid, ctx); wrong = None; unread = None
     for p in cands:
-        try: ident = _identity(p, ctx.get("cancel") or (lambda: False), ctx.get("tick")) if ctx else _identity(p)
+        try: ident = _identity(p, ctx.get("cancel") or (lambda: False), ctx.get("tick"), fresh=bool(ctx.get("fresh"))) if ctx else _identity(p)
         except OSError as e: unread = unread or str(e)[:160]; continue
         if cp.id_matches(vid, ident["content_sha256"]): return "available", {"version_id": vid, "title": title, "size": ident["size"], "content_sha256": ident["content_sha256"]}, p, ident
         wrong = wrong or ident
@@ -221,7 +224,7 @@ def _games_titles(body: dict) -> dict:
     return t
 
 def _safe_file_name(name: str) -> str:
-    n = re.sub(r"\s+", " ", re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", str(name or ""))).strip().rstrip(". ")[:120] or "Collection"
+    n = re.sub(r"\s+", " ", re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", str(name or ""))).strip().rstrip(". ")[:120] or T("studio.package_api.collection")
     if re.match(r"^(con|prn|aux|nul|com\d|lpt\d)$", n, re.I): n = "Collection " + n
     return n if n.lower().endswith(".ccs") else n + ".ccs"
 
@@ -236,11 +239,11 @@ def chosen_save(body: dict, ext: str) -> str:
 
 def open_explorer(path: str):
     """File Explorer with the file selected (explorer.exe /select,"<path>"); Windows paths cannot contain a double quote."""
-    if '"' in path: raise ValueError("unsafe path")
+    if '"' in path: raise ValueError(T("studio.package_api.unsafe_path"))
     subprocess.Popen(f'explorer.exe /select,"{os.path.normpath(path)}"')
 
 def _copy_to(src: str, dest: str):
-    _check_space(os.path.dirname(dest) or ".", os.path.getsize(src), "save this package there")
+    _check_space(os.path.dirname(dest) or ".", os.path.getsize(src), "save")
     tmp = dest + ".part"
     try:
         with open(src, "rb") as f, open(tmp, "wb") as w: shutil.copyfileobj(f, w, 1 << 20)
@@ -278,13 +281,13 @@ def _run_job(j: dict, fn, *args):
     def go():
         part = None
         try: part = fn(j, *args)
-        except _Canceled: _end(j, "canceled", error="Canceled. No file was saved.")
+        except _Canceled: _end(j, "canceled", error=T("studio.package_api.canceled_no_file_saved"))
         except NoSpace as e: _end(j, "error", error=str(e))
         except cp.PackageError as e:
-            if j["cancel_requested"]: _end(j, "canceled", error="Canceled. No file was saved.")
+            if j["cancel_requested"]: _end(j, "canceled", error=T("studio.package_api.canceled_no_file_saved"))
             else: _end(j, "error", error=str(e))
-        except OSError as e: _end(j, "error", error=f"The package could not be saved ({e.strerror or e}). Check the folder and the free space, then try again.")
-        except Exception as e: _end(j, "error", error=f"The package was not created ({type(e).__name__}). Nothing was saved.")
+        except OSError as e: _end(j, "error", error=T("studio.package_api.package_could_not_saved_check_folder", error=e.strerror or e))
+        except Exception as e: _end(j, "error", error=T("studio.package_api.package_not_created_nothing_saved", error_type=type(e).__name__))
         finally:
             for p in (j.pop("_part", None), part):
                 if p and j["phase"] != "done":
@@ -306,9 +309,9 @@ def _export_job(j: dict, coll: dict, ids: list, titles: dict, art: dict, summary
         else: (missing if state == "missing" else mismatched).append(rec)
         j["games_done"] += 1
     if missing or mismatched:
-        return _end(j, "error", missing=missing, mismatched=mismatched, error=f"{len(missing) + len(mismatched)} of {len(ids)} games no longer have their exact game file on this computer. Nothing was saved.")
+        return _end(j, "error", missing=missing, mismatched=mismatched, error=T("studio.package_api.games_no_longer_have_their_exact", count=str(len(missing) + len(mismatched)), total_count=str(len(ids))))
     total = sum(x["size"] for x in idents.values())
-    _check_space(os.path.dirname(out) or ".", total + len(json.dumps(coll)) + sum(len(a) for a in art.values()), "make this package")
+    _check_space(os.path.dirname(out) or ".", total + len(json.dumps(coll)) + sum(len(a) for a in art.values()), "make")
     j.update(phase="write", games_done=0, bytes_done=0, bytes_total=total); st = {"base": None}
     def prog(done, _total):   # ROM bytes written: counting starts at the first ROM entry (collection.json, art and README are not ROM bytes)
         st["last"] = done
@@ -320,7 +323,7 @@ def _export_job(j: dict, coll: dict, ids: list, titles: dict, art: dict, summary
     j.update(phase="check", bytes_done=total)
     if cancel(): raise _Canceled()
     info = cp.inspect(part, verify_roms=False)   # every ROM was hashed as it was written; this confirms the archive reads back completely
-    if not info["ok"] or info["rom_count"] != len(ids): raise cp.PackageError("The finished package did not pass its check. Nothing was saved. Try again.")
+    if not info["ok"] or info["rom_count"] != len(ids): raise cp.PackageError(T("studio.package_api.finished_package_did_not_pass_check"))
     if cancel(): raise _Canceled()
     os.replace(part, out); j.pop("_part", None)
     if stage_id is None: SAVED[j["id"]] = out
@@ -329,7 +332,7 @@ def _export_job(j: dict, coll: dict, ids: list, titles: dict, art: dict, summary
 
 def _save_job(j: dict, src: str, dest: str, stage_id: str):
     part = j["_part"] = dest + ".part"; total = os.path.getsize(src)
-    _check_space(os.path.dirname(dest) or ".", total, "save this package there")
+    _check_space(os.path.dirname(dest) or ".", total, "save")
     j.update(phase="save", bytes_total=total)
     with open(src, "rb") as f, open(part, "wb") as w:
         while True:
@@ -381,7 +384,7 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
         except Exception as e: return handler._json(408 if getattr(handler, "_stalled", False) else 400, {"ok": False, "error": str(e)})
         return handler._json(200, _saves_plan(i, p, data_path))
     try: body = _json_body(handler)
-    except Exception as e: return handler._json(408 if getattr(handler, "_stalled", False) else 400, {"ok": False, "error": f"The request could not be read ({e})."})
+    except Exception as e: return handler._json(408 if getattr(handler, "_stalled", False) else 400, {"ok": False, "error": T("studio.package_api.request_could_not_read", error=e)})
     if path == "/api/studio/saves-export":   # Export Game Saves: the saved games only (no ROM file), to a ZIP file the person chooses
         import saves_transfer as st
         out = chosen_save(body, ".zip")   # the file chosen in the app's own Save dialog
@@ -390,41 +393,41 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
         return handler._json(200, st.export(data_path, out, shas, version))
     if path == "/api/studio/saves-plan":
         p = _path_for(d, str(body.get("id") or ""))
-        if not p: return handler._json(404, {"ok": False, "error": "That Game Saves file is no longer open. Choose it again."})
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.game_saves_file_no_longer_open")})
         return handler._json(200, _saves_plan(str(body.get("id")), p, data_path))
     if path == "/api/studio/saves-import":
         import saves_transfer as st
         p = _path_for(d, str(body.get("id") or ""))
-        if not p: return handler._json(404, {"ok": False, "error": "That Game Saves file is no longer open. Choose it again. Nothing was changed."})
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.game_saves_file_no_longer_open_2")})
         ch = body.get("choices"); ch = ch if isinstance(ch, dict) else {}
         return handler._json(200, st.apply(data_path, p, str(body.get("token") or ""), ch))
     if path == "/api/package/open":
         src = str(body.get("path") or "")
-        if not src.lower().endswith(".ccs") or not os.path.isfile(src): return handler._json(400, {"ok": False, "error": "That file is not a .ccs file on this computer."})
+        if not src.lower().endswith(".ccs") or not os.path.isfile(src): return handler._json(400, {"ok": False, "error": T("studio.package_api.file_not_ccs_file_computer")})
         _prune(d); i, p = _new_path(d)
-        try: _check_space(d, os.path.getsize(src), "open this package"); shutil.copyfile(src, p)
+        try: _check_space(d, os.path.getsize(src), "open"); shutil.copyfile(src, p)
         except NoSpace as e: return handler._json(507, {"ok": False, "error": str(e)})
         except OSError as e:
             try: os.remove(p)
             except OSError: pass
-            return handler._json(400, {"ok": False, "error": f"The file could not be read ({e.strerror or e})."})
+            return handler._json(400, {"ok": False, "error": T("studio.package_api.file_could_not_read", error=e.strerror or e)})
         r = describe(i, p); r["file_name"] = os.path.basename(src); return handler._json(200, r)
     if path == "/api/package/import-roms":
         p = _path_for(d, str(body.get("id") or ""))
-        if not p: return handler._json(404, {"ok": False, "error": "That package is no longer open. Open the .ccs file again."})
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.package_no_longer_open_open_ccs")})
         acc = body.get("accept"); acc = [str(x) for x in acc] if isinstance(acc, list) else None
         try: r = cp.import_roms(p, acc)
         except cp.PackageError as e:   # the files added before it stopped (if any) stay and are named; nothing else changed
             dt = getattr(e, "details", {}) or {}
             return handler._json(400, {"ok": False, "error": str(e), "imported": dt.get("imported") or [], "rejected": dt.get("rejected") or []})
-        except OSError as e: return handler._json(507, {"ok": False, "error": f"The game files could not be saved on this computer ({e.strerror or e}). Nothing was imported."})
+        except OSError as e: return handler._json(507, {"ok": False, "error": T("studio.package_api.game_files_could_not_saved_computer_2", error=e.strerror or e)})
         return handler._json(200, dict(r, ok=True))
     if path == "/api/package/keep-art":   # the package's artwork for its personal games, kept in personal/art (also when imported without ROM files)
         p = _path_for(d, str(body.get("id") or ""))
-        if not p: return handler._json(404, {"ok": False, "error": "That package is no longer open. Open the .ccs file again."})
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.package_no_longer_open_open_ccs")})
         try: info = cp.inspect(p, verify_roms=False)
         except cp.PackageError as e: return handler._json(400, {"ok": False, "error": str(e)})
-        if not info["ok"]: return handler._json(400, {"ok": False, "error": "The package is damaged, so its artwork was not used."})
+        if not info["ok"]: return handler._json(400, {"ok": False, "error": T("studio.package_api.package_damaged_so_artwork_not_used")})
         import personal as ps
         out = {}
         with zipfile.ZipFile(p) as z:
@@ -435,7 +438,7 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
                 if rel: out[gid] = rel
         return handler._json(200, {"ok": True, "art": out})
     if path == "/api/package/rom-check":   # which of the games have their EXACT ROM file on this computer (never a substitute)
-        out = {"available": [], "missing": [], "mismatched": [], "unreadable": []}; ctx = {}   # unreadable: a file is there but could not be read (never reported as missing)
+        out = {"available": [], "missing": [], "mismatched": [], "unreadable": []}; ctx = {"fresh": True}   # every file hashed from its bytes now; unreadable: a file is there but could not be read (never reported as missing)
         for g in body.get("games") or []:
             vid = str((g or {}).get("version_id") or "") if isinstance(g, dict) else ""; title = str((g or {}).get("title") or vid)[:120] if isinstance(g, dict) else ""
             if not GAME_RE.match(vid): out["missing"].append({"version_id": vid[:96], "title": title, "reason": "no_identity"}); continue
@@ -444,27 +447,27 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
     if path == "/api/package/inventory":   # (Codex v1p4 F2) the demo's full-game check: both game stores, by exact content
         cs = [c for c in (body.get("contents") or []) if isinstance(c, str) and re.fullmatch(r"[0-9a-f]{64}", c)][:64]
         try: return handler._json(200, {"ok": True, "items": full_inventory(cs)})
-        except (OSError, ValueError) as e: return handler._json(200, {"ok": False, "error": f"its list of games on this computer could not be read ({getattr(e, 'strerror', None) or e})"})
+        except (OSError, ValueError) as e: return handler._json(200, {"ok": False, "error": T("studio.package_api.list_games_computer_could_not_read", error=getattr(e, 'strerror', None) or e)})
     if path == "/api/package/job":
         st = job_status(str(body.get("job") or ""))
-        return handler._json(200, {"ok": True, "job": st}) if st else handler._json(404, {"ok": False, "error": "That export is no longer running."})
+        return handler._json(200, {"ok": True, "job": st}) if st else handler._json(404, {"ok": False, "error": T("studio.package_api.export_no_longer_running")})
     if path == "/api/package/cancel":   # honored at the job's next 1 MB checkpoint; the job then reports canceled and its partial file is gone
         j = JOBS.get(str(body.get("job") or ""))
-        if not j: return handler._json(404, {"ok": False, "error": "That export is no longer running."})
+        if not j: return handler._json(404, {"ok": False, "error": T("studio.package_api.export_no_longer_running")})
         if j["phase"] not in ("done", "error", "canceled"): j["cancel_requested"] = True
         return handler._json(200, {"ok": True, "job": job_status(j["id"])})
     if path == "/api/studio/backup":   # Back Up Everything: a Full Studio Backup (every collection, every listed game's ROM, settings, saved games)
         sd = body.get("studio"); games = body.get("games")
-        if not isinstance(sd, dict) or not isinstance(games, list): return handler._json(400, {"ok": False, "error": "There is nothing to back up."})
+        if not isinstance(sd, dict) or not isinstance(games, list): return handler._json(400, {"ok": False, "error": T("studio.package_api.there_nothing_back_up")})
         ids = list(dict.fromkeys(str(g.get("version_id")) for g in games if isinstance(g, dict) and g.get("version_id")))
         titles = {str(g.get("version_id")): str(g.get("title") or "")[:120] for g in games if isinstance(g, dict)}
         import studio_backup as sb
         try: fields, extra = sb.app_parts(data_path, ids)
-        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": f"The backup was not created, because {e}. Nothing was saved."})
-        summary = {"name": "Full Studio Backup", "collections": len(sd.get("collections") or []), **sb.summary_of(fields)}
+        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": T("studio.package_api.backup_not_created_because_nothing_saved", error=e)})
+        summary = {"name": T("studio.package_api.full_studio_backup"), "collections": len(sd.get("collections") or []), **sb.summary_of(fields)}
         personal = fields.pop("personal", {})   # the listed personal games' details from this computer's own games (their artwork: art/ entries)
         studio = {"schema": cp.STUDIO_SCHEMA, "games": ids, "titles": titles, "studio_data": sd, "personal": personal, "app": fields, "platform": "windows", "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        out = _dest(body, cfg, _safe_file_name(body.get("name") or "Classic Cart Studio Full Backup.ccs"))
+        out = _dest(body, cfg, _safe_file_name(body.get("name") or T("studio.package_api.classic_cart_studio_full_backup_ccs")))
         if not out: return handler._json(200, {"ok": False, "canceled": True})
         j = _new_job("export", os.path.basename(out))
         _run_job(j, _export_job, studio, ids, titles, {}, summary, version, out, None, cp.KIND_STUDIO, extra)
@@ -473,16 +476,16 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
         import studio_backup as sb
         ids = [str(x) for x in (body.get("ids") or []) if isinstance(x, str)]
         try: fields, extra = sb.app_parts(data_path, ids)
-        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": f"The saved games could not be read, because {e}."})
+        except sb.LibraryReadError as e: return handler._json(200, {"ok": False, "error": T("studio.package_api.saved_games_could_not_read_because", error=e)})
         return handler._json(200, {"ok": True, "summary": sb.summary_of(fields), "progress_bytes": sum(len(src) if isinstance(src, (bytes, bytearray)) else os.path.getsize(src) for n, k, src in extra if k == "progress"),
                                    "orphaned": [{"sha": x["sha"][:16], "title": x["title"]} for x in fields["progress"] if x.get("orphaned")][:50]})
     if path == "/api/studio/restore":   # a staged Full Studio Backup: its settings, saved games and custom content (the ROMs: import-roms)
         p = _path_for(d, str(body.get("id") or ""))
-        if not p: return handler._json(404, {"ok": False, "error": "That backup is no longer open. Open the .ccs file again."})
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.backup_no_longer_open_open_ccs")})
         try: info = cp.inspect(p, verify_roms=False)
         except cp.PackageError as e: return handler._json(400, {"ok": False, "error": str(e)})
-        if info["kind"] != cp.KIND_STUDIO: return handler._json(400, {"ok": False, "error": "This is a Collection Backup, not a Full Studio Backup."})
-        if not info["ok"]: return handler._json(400, {"ok": False, "error": "The backup is damaged, so nothing was restored: " + "; ".join(f"{x['path']} {x['problem']}" for x in info["problems"][:3])})
+        if info["kind"] != cp.KIND_STUDIO: return handler._json(400, {"ok": False, "error": T("studio.package_api.collection_backup_not_full_studio_backup")})
+        if not info["ok"]: return handler._json(400, {"ok": False, "error": T("studio.package_api.backup_damaged_so_nothing_restored_join", items="; ".join(f"{x['path']} {x['problem']}" for x in info["problems"][:3]))})
         import studio_backup as sb   # it asks the game player itself (holding its lock) and writes no saved progress unless no game window is open
         r = sb.restore(data_path, p, info, replace=bool(body.get("replace")), controllers=bool(body.get("controllers")), check_only=bool(body.get("check")))
         if not r.get("ok"): return handler._json(409, r)
@@ -494,12 +497,12 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
     if path == "/api/package/export":   # complete packages only; ROM files are always included (include_roms is accepted and ignored)
         coll = body.get("collection")
         if not isinstance(coll, dict):
-            if isinstance(body.get("backup"), dict): return handler._json(400, {"ok": False, "error": "Studio backups are saved as a backup file, not as a .ccs package."})
-            return handler._json(400, {"ok": False, "error": "There is nothing to export. Open a collection, then try again."})
+            if isinstance(body.get("backup"), dict): return handler._json(400, {"ok": False, "error": T("studio.package_api.studio_backups_saved_backup_file_not")})
+            return handler._json(400, {"ok": False, "error": T("studio.package_api.there_nothing_export_open_collection_then")})
         ids = cp._game_ids(coll)
-        if ids is None: return handler._json(400, {"ok": False, "error": "The collection has no game list, so it can't be packaged."})
+        if ids is None: return handler._json(400, {"ok": False, "error": T("studio.package_api.collection_has_no_game_list_so")})
         titles = {**cp._titles(coll, []), **_games_titles(body)}; art = _art(body)
-        name = _safe_file_name((coll.get("ccs_collection") or {}).get("name") or coll.get("name") or "Collection")
+        name = _safe_file_name((coll.get("ccs_collection") or {}).get("name") or coll.get("name") or T("studio.package_api.collection"))
         summary = body.get("summary") if isinstance(body.get("summary"), dict) else {}
         if body.get("job"):   # the window's backup with progress and cancel: it asks where to save first (nothing is only staged)
             out = _dest(body, cfg, _safe_file_name(body.get("name") or name)); sid = None
@@ -514,13 +517,13 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
             else: (missing if state == "missing" else mismatched).append(rec)
         if missing or mismatched:
             parts = []
-            if missing: parts.append(f"{len(missing)} game{'s' if len(missing) != 1 else ''} without a game file on this computer")
-            if mismatched: parts.append(f"{len(mismatched)} game{'s' if len(mismatched) != 1 else ''} whose game file is a different version")
+            if missing: parts.append(T("studio.package_api.games_without_file", count=str(len(missing))))
+            if mismatched: parts.append(T("studio.package_api.games_other_version", count=str(len(mismatched))))
             return handler._json(409, {"ok": False, "missing": missing, "mismatched": mismatched,
-                                       "error": "The package can't be made: " + " and ".join(parts) + ". Locate the exact files or remove those games, then try again. Nothing was saved."})
+                                       "error": T("studio.package_api.cannot_make", problems=parts[0] if len(parts) == 1 else T("studio.package_api.two_problems", first=parts[0], second=parts[1]))})
         _prune(d); i, p = _new_path(d)
         try:
-            _check_space(d, sum(x["size"] for x in idents.values()) + sum(len(a) for a in art.values()) + len(json.dumps(coll)), "make this package")
+            _check_space(d, sum(x["size"] for x in idents.values()) + sum(len(a) for a in art.values()) + len(json.dumps(coll)), "make")
             man = cp.write(p, collection=coll, roms=roms, art=art, summary=summary, app_version=version, identities=idents)
         except NoSpace as e: return handler._json(507, {"ok": False, "error": str(e)})
         except cp.PackageError as e:
@@ -529,29 +532,29 @@ def handle_post(handler, path: str, data_path, version: str, cfg: dict | None = 
                 return handler._json(409, {"ok": False, "error": str(e), "missing": [{"version_id": x, "title": titles.get(x) or x, "reason": "not_found"} for x in det.get("missing", [])] + [{"version_id": x, "title": titles.get(x) or x, "reason": "no_identity"} for x in det.get("unidentified", [])],
                                            "mismatched": [{"version_id": x, "title": titles.get(x) or x, "reason": "different_version"} for x in det.get("mismatched", [])]})
             return handler._json(400, {"ok": False, "error": str(e)})
-        except OSError as e: return handler._json(507, {"ok": False, "error": f"The package could not be saved on this computer ({e.strerror or e}). Check the free space, then try again."})
+        except OSError as e: return handler._json(507, {"ok": False, "error": T("studio.package_api.package_could_not_saved_computer_check", error=e.strerror or e)})
         return handler._json(200, {"ok": True, "id": i, "size": os.path.getsize(p), "games": man["summary"]["games"], "rom_bytes": man["summary"]["rom_bytes"], "name": name, "included": man["roms"]["included"]})
     if path == "/api/package/save":
         i = str(body.get("id") or ""); p = _path_for(d, i)
-        if not p: return handler._json(404, {"ok": False, "error": "That package is no longer ready. Make it again, then save it."})
-        dest = _dest(body, cfg, _safe_file_name(body.get("name") or "Collection"))
+        if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.package_no_longer_ready_make_again")})
+        dest = _dest(body, cfg, _safe_file_name(body.get("name") or T("studio.package_api.collection")))
         if not dest: return handler._json(200, {"ok": False, "canceled": True})
         if body.get("job"): j = _new_job("save", os.path.basename(dest)); _run_job(j, _save_job, p, dest, i); return handler._json(200, {"ok": True, "job": j["id"], "name": j["name"]})
         try: _copy_to(p, dest)
         except NoSpace as e: return handler._json(507, {"ok": False, "error": str(e)})
-        except OSError as e: return handler._json(500, {"ok": False, "error": f"The package could not be saved there ({e.strerror or e}). Choose another folder, then try again."})
+        except OSError as e: return handler._json(500, {"ok": False, "error": T("studio.package_api.package_could_not_saved_there_choose", error=e.strerror or e)})
         SAVED[i] = dest; return handler._json(200, {"ok": True, "name": os.path.basename(dest), "path": dest})
     if path == "/api/package/reveal":
         i = str(body.get("id") or ""); dest = SAVED.get(i) if ID_RE.match(i) else None
-        if not dest or not os.path.isfile(dest): return handler._json(404, {"ok": False, "error": "The saved file is no longer there. It may have been moved or deleted."})
+        if not dest or not os.path.isfile(dest): return handler._json(404, {"ok": False, "error": T("studio.package_api.saved_file_no_longer_there_may")})
         try: open_explorer(dest)
-        except (OSError, ValueError) as e: return handler._json(500, {"ok": False, "error": f"File Explorer could not be opened ({e})."})
+        except (OSError, ValueError) as e: return handler._json(500, {"ok": False, "error": T("studio.package_api.file_explorer_could_not_opened", error=e)})
         return handler._json(200, {"ok": True, "path": dest})
-    return handler._json(404, {"ok": False, "error": "unknown package endpoint"})
+    return handler._json(404, {"ok": False, "error": T("studio.package_api.unknown_package_endpoint")})
 
 def handle_get(handler, path: str, qs: str, data_path) -> None:
     d = stage_dir(data_path); q = dict(x.split("=", 1) for x in qs.split("&") if "=" in x)
     p = _path_for(d, q.get("id", ""))
-    if not p: return handler._json(404, {"ok": False, "error": "That package is no longer open. Open the .ccs file again."})
+    if not p: return handler._json(404, {"ok": False, "error": T("studio.package_api.package_no_longer_open_open_ccs")})
     if path == "/api/package/preview": return handler._json(200, describe(q["id"], p))
-    return handler._json(404, {"ok": False, "error": "unknown package endpoint"})
+    return handler._json(404, {"ok": False, "error": T("studio.package_api.unknown_package_endpoint")})

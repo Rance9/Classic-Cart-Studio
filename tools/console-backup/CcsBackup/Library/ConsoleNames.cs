@@ -47,7 +47,7 @@ namespace CcsBackup.Library
         /// <summary>a well-formed key: 64 lowercase hex characters</summary>
         public static bool IsKey(string k) => k != null && k.Length == 64 && k.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
 
-        static string ModelName(string model) => ConsoleModels.ById(model)?.ShortName ?? "Console";
+        static string ModelName(string model) => ConsoleModels.ById(model)?.ShortName ?? global::CcsBackup.L10n.Msg.T("workbench.console_names.console");
 
         public Entry Find(string key) => key == null ? null : entries.FirstOrDefault(e => e.Key == key);
 
@@ -92,11 +92,11 @@ namespace CcsBackup.Library
         /// <summary>why a (cleaned) name cannot be kept, or null</summary>
         public static string NameProblem(string clean)
         {
-            if (clean.Length > MaxName) return "A console's name can be at most " + MaxName + " characters long.";
+            if (clean.Length > MaxName) return global::CcsBackup.L10n.Msg.T("workbench.console_names.console_s_name_can_be_at", "max_name", MaxName.ToString());
             for (int i = 0; i < clean.Length; i++)
             {
-                if (char.IsHighSurrogate(clean[i]) && (i + 1 >= clean.Length || !char.IsLowSurrogate(clean[i + 1]))) return "The name has a character that cannot be kept.";
-                if (char.IsLowSurrogate(clean[i]) && (i == 0 || !char.IsHighSurrogate(clean[i - 1]))) return "The name has a character that cannot be kept.";
+                if (char.IsHighSurrogate(clean[i]) && (i + 1 >= clean.Length || !char.IsLowSurrogate(clean[i + 1]))) return global::CcsBackup.L10n.Msg.T("workbench.console_names.name_has_a_character_that_cannot");
+                if (char.IsLowSurrogate(clean[i]) && (i == 0 || !char.IsHighSurrogate(clean[i - 1]))) return global::CcsBackup.L10n.Msg.T("workbench.console_names.name_has_a_character_that_cannot");
             }
             return null;
         }

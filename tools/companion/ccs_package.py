@@ -26,6 +26,7 @@ where each file is identified by its own content hash: exact versions only, neve
 This module never uses the network."""
 from __future__ import annotations
 import hashlib, json, os, re, stat, time, zipfile, zlib
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 import startup_picture, platform_ids
 
 FORMAT = "classic-cart-studio-package"; SCHEMA = "ccs-package/2"; MANIFEST = "ccs-manifest.json"; KIND = "collection"
@@ -44,31 +45,8 @@ KIND_STUDIO = "studio"; STUDIO_SCHEMA = "ccs-studio-archive/1"; KINDS = (KIND, K
 PROG_RE = re.compile(r"^progress/[0-9a-f]{64}/(cart\.sav|slot[1-4]\.ccsstate|last-used\.json|continue\.ccsstate|game\.json|slot-names\.json|cart-set-aside-[0-9]{1,20}(-[0-9]{1,3})?\.sav)$")
 CUSTOM_RE = re.compile(r"^custom/[A-Za-z0-9_.-]{1,64}(/[A-Za-z0-9_.-]{1,96}){0,3}$")
 FIXED_STUDIO = {MANIFEST: "manifest", "studio.json": "studio", "README.txt": "readme"}
-README = """Classic Cart Studio collection package (.ccs)
-
-This file holds a complete game collection made with Classic Cart Studio: every game in it with its game file (exact versions),
-the collection's HOME settings and artwork.
-
-Open it with Classic Cart Studio for Windows (double-click the file once the app is installed), or on the website:
-https://classiccartstudio.com  ->  Restore a Backup
-
-Classic Cart Studio supplies only its Included Games, which their authors license or permit it to share; it does not supply or fetch
-original commercial NES games. The other game files in this backup are your own: you are responsible for having the rights to copy
-and use them. Creating a backup does not grant permission to redistribute copyrighted games.
-"""
-README_STUDIO = """Classic Cart Studio Full Studio Backup (.ccs)
-
-This file holds everything needed to rebuild a Classic Cart Studio: every collection with the game file of every listed game (exact
-versions), HOME settings, favorites and Game Settings, and from the Windows app also its saved games, Play on PC Settings,
-controller setups and custom artwork and text.
-
-Restore it with Classic Cart Studio (Restore a Backup, or double-click the file in the Windows app). Versions of
-Classic Cart Studio before this kind of backup existed say that it is not a collection package.
-
-Classic Cart Studio supplies only its Included Games, which their authors license or permit it to share; it does not supply or fetch
-original commercial NES games. The other game files in this backup are your own: you are responsible for having the rights to copy
-and use them. Creating a backup does not grant permission to redistribute copyrighted games.
-"""
+README = T("studio.package.classic_cart_studio_collection_package_ccs")
+README_STUDIO = T("studio.package.classic_cart_studio_full_studio_backup")
 
 class PackageError(ValueError):
     """A plain, user-facing reason. `details` carries structured lists (missing, mismatched, unidentified) for the API."""
@@ -124,7 +102,7 @@ def identify_file(path: str, cancel=lambda: False, progress=None) -> dict:
     h = IdentityHasher()
     with open(path, "rb") as f:
         while True:
-            if cancel(): raise PackageError("Export canceled. No file was saved.")
+            if cancel(): raise PackageError(T("studio.package.export_canceled_no_file_saved"))
             b = f.read(CHUNK)
             if not b: break
             h.update(b)
@@ -142,7 +120,7 @@ def safe_name(n: str, kind: str = KIND) -> bool:
 
 def _names(ids: list, titles: dict, n: int = 6) -> str:
     shown = [str(titles.get(i) or i)[:80] for i in ids[:n]]
-    return ", ".join(shown) + (f" and {len(ids) - n} more" if len(ids) > n else "")
+    return T("studio.package.names_and_more", names=", ".join(shown), count=str(len(ids) - n)) if len(ids) > n else ", ".join(shown)
 
 def _game_ids(collection) -> list:
     if isinstance(collection, dict) and collection.get("schema") == STUDIO_SCHEMA:   # a Full Studio Backup: every game any collection lists
@@ -172,9 +150,9 @@ def check_complete(collection: dict, roms: list, *, cancel=lambda: False, progre
     identities: optional {path: identify_file result} already computed (e.g. by the API's rom check); write() re-hashes every ROM while
     streaming it into the package and refuses the package if a file changed, so a stale cached identity can never produce a wrong package."""
     ids = _game_ids(collection)
-    if ids is None: raise PackageError("The collection has no game list, so it can't be packaged.")
+    if ids is None: raise PackageError(T("studio.package.collection_has_no_game_list_so"))
     bad = startup_picture.problems(collection, STUDIO_SCHEMA)   # a startup picture the backup names travels inside it, or nothing is written
-    if bad: raise PackageError(f'The startup picture of the collection "{bad[0][0]}" is not with the backup ({bad[0][1]}){f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""}, so no file was saved. Try again; if it happens again, open that collection\'s HOME Settings › Startup screen to choose the picture again or remove it.', startup=[{"collection": n, "why": w} for n, w in bad])
+    if bad: raise PackageError(T("studio.package.startup_picture_missing_more", collection=bad[0][0], reason=bad[0][1], count=str(len(bad) - 1)) if len(bad) > 1 else T("studio.package.startup_picture_missing", collection=bad[0][0], reason=bad[0][1]), startup=[{"collection": n, "why": w} for n, w in bad])
     titles = _titles(collection, roms); by = {}
     for r in roms or []:
         if isinstance(r, dict) and isinstance(r.get("version_id"), str): by.setdefault(r["version_id"], r)
@@ -190,9 +168,9 @@ def check_complete(collection: dict, roms: list, *, cancel=lambda: False, progre
             plan.append({"version_id": i, "title": str(by[i].get("title") or titles.get(i) or "")[:120], "path": p, "sha256": ident["sha256"], "size": ident["size"],
                          "content_sha256": ident["content_sha256"], "ext": ".nes" if ident.get("magic", ident["headered"]) else ".unh"})
     det = {"missing": missing, "mismatched": mismatched, "unidentified": unidentified}
-    if unidentified: raise PackageError(f"These games don't have a known game file, so they can't be packaged: {_names(unidentified, titles)}. Remove them from the selection or locate their files.", **det)
-    if missing: raise PackageError(f"The game files of these games aren't on this computer: {_names(missing, titles)}. Locate the files or remove the games, then try again.", **det)
-    if mismatched: raise PackageError(f"These game files are a different version than the game in the collection: {_names(mismatched, titles)}. Locate the exact version or remove the games, then try again.", **det)
+    if unidentified: raise PackageError(T("studio.package.these_games_don_t_have_known", names=_names(unidentified, titles)), **det)
+    if missing: raise PackageError(T("studio.package.game_files_these_games_aren_t", names=_names(missing, titles)), **det)
+    if mismatched: raise PackageError(T("studio.package.these_game_files_different_version_than", names=_names(mismatched, titles)), **det)
     return plan
 
 def write(out_path: str, *, collection: dict, roms: list | None = None, art: dict | None = None, summary: dict | None = None, app_version: str = "",
@@ -205,21 +183,21 @@ def write(out_path: str, *, collection: dict, roms: list | None = None, art: dic
     stage("check" | "write" | "roms") and rom_done(n, total) report what is happening for a progress display; cancel is checked every 1 MB.
     kind "studio": collection is the studio.json object (schema ccs-studio-archive/1, its games every listed id); extra: [(name, kind,
     a local file path or bytes)] for progress/ and custom/ entries, each hashed as written."""
-    if not isinstance(collection, dict): raise PackageError("There is nothing to export. Open a collection, then try again.")
+    if not isinstance(collection, dict): raise PackageError(T("studio.package.there_nothing_export_open_collection_then"))
     rom_total = sum(os.path.getsize(r["path"]) for r in roms or [] if isinstance(r, dict) and r.get("path") and os.path.isfile(r["path"]))
     body = json.dumps(collection, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     total = 2 * rom_total + len(body); done = [0]
     def tick(n): done[0] += n; progress(done[0], total)
     stage("check"); plan = check_complete(collection, roms, cancel=cancel, progress=tick, identities=identities)
-    if len(body) > MAX_JSON: raise PackageError(f"The collection is too large to package (its description is over {fmt_size(MAX_JSON)}).")
+    if len(body) > MAX_JSON: raise PackageError(T("studio.package.collection_too_large_package_description_over", size=fmt_size(MAX_JSON)))
     files, included = [], []; tmp = out_path + ".part"; now = time.localtime()[:6]; stage("write")
     try:
         with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
             main = "studio.json" if kind == KIND_STUDIO else "collection.json"
             z.writestr(_zi(main, now, zipfile.ZIP_DEFLATED), body); files.append({"path": main, "sha256": _sha(body), "size": len(body), "kind": "studio" if kind == KIND_STUDIO else "collection"}); tick(len(body))
             for name, fkind, src in extra or []:   # saved progress and custom content (Full Studio Backup): small files, read whole
-                if cancel(): raise PackageError("Export canceled. No file was saved.")
-                if not safe_name(name, kind) or name in FIXED_STUDIO: raise PackageError(f"An unexpected file name ({str(name)[:60]}) was not added. Nothing was saved.")
+                if cancel(): raise PackageError(T("studio.package.export_canceled_no_file_saved"))
+                if not safe_name(name, kind) or name in FIXED_STUDIO: raise PackageError(T("studio.package.unexpected_file_name_not_added_nothing", name=str(name)[:60]))
                 data = src if isinstance(src, (bytes, bytearray)) else open(src, "rb").read()
                 z.writestr(_zi(name, now, _bytes_method(data)), bytes(data)); files.append({"path": name, "sha256": _sha(data), "size": len(data), "kind": fkind})
             for name, data in sorted((art or {}).items()):
@@ -228,7 +206,7 @@ def write(out_path: str, *, collection: dict, roms: list | None = None, art: dic
                 z.writestr(_zi(n, now, zipfile.ZIP_STORED), bytes(data)); files.append({"path": n, "sha256": _sha(data), "size": len(data), "kind": "art"})
             stage("roms")
             for r in plan:
-                if cancel(): raise PackageError("Export canceled. No file was saved.")
+                if cancel(): raise PackageError(T("studio.package.export_canceled_no_file_saved"))
                 n = f"roms/{r['version_id']}{r['ext']}"
                 method, check = (zipfile.ZIP_STORED, False) if rom_compression == zipfile.ZIP_STORED else _rom_method(r["path"], r["size"], cancel)
                 start = z.fp.tell(); got = _write_rom(z, n, now, method, r, cancel, tick)
@@ -238,13 +216,13 @@ def write(out_path: str, *, collection: dict, roms: list | None = None, art: dic
                     # (progress already counted these bytes once; it never moves backward, so the second write is not counted again)
                     z.fp.seek(start); z.fp.truncate(); z.start_dir = start; z.filelist.pop(); z.NameToInfo.pop(n, None)
                     got = _write_rom(z, n, now, zipfile.ZIP_STORED, r, cancel, lambda k: None)
-                if got["sha256"] != r["sha256"] or got["size"] != r["size"]: raise PackageError(f"The game file of {r['title'] or r['version_id']} changed while the package was being made. Nothing was saved. Try again.")
+                if got["sha256"] != r["sha256"] or got["size"] != r["size"]: raise PackageError(T("studio.package.game_file_changed_while_package_being", title=r['title'] or r['version_id']))
                 rec = {"path": n, "sha256": r["sha256"], "size": r["size"], "kind": "rom", "version_id": r["version_id"], "title": r["title"], "content_sha256": r["content_sha256"]}
                 files.append(rec); included.append({k: rec[k] for k in ("version_id", "title", "path", "sha256", "size", "content_sha256")}); rom_done(len(included), len(plan))
             readme = (README_STUDIO if kind == KIND_STUDIO else README).encode("utf-8")
             z.writestr(_zi("README.txt", now, zipfile.ZIP_DEFLATED), readme); files.append({"path": "README.txt", "sha256": _sha(readme), "size": len(readme), "kind": "readme"})
             summ = dict(summary or {}); summ.update(games=len(plan), roms=len(included), rom_bytes=sum(r["size"] for r in included))
-            summ.setdefault("name", str((collection.get("ccs_collection") or {}).get("name") or collection.get("name") or ("Full Studio Backup" if kind == KIND_STUDIO else ""))[:200])
+            summ.setdefault("name", str((collection.get("ccs_collection") or {}).get("name") or collection.get("name") or (T("studio.package.full_studio_backup") if kind == KIND_STUDIO else ""))[:200])
             summ.setdefault("personal", sum(1 for r in plan if r["version_id"].startswith("p_")))
             man = {"format": FORMAT, "schema": SCHEMA, "kind": kind, "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                    "app": {"name": "Classic Cart Studio", "version": app_version}, "summary": summ, "files": files, "roms": {"included": included}}
@@ -260,7 +238,7 @@ def _write_rom(z: zipfile.ZipFile, name: str, now, method: int, r: dict, cancel,
     zi = _zi(name, now, method); zi.file_size = r["size"]; h = IdentityHasher()
     with open(r["path"], "rb") as f, z.open(zi, "w", force_zip64=r["size"] > 0x7FFFFFFF) as w:
         while True:
-            if cancel(): raise PackageError("Export canceled. No file was saved.")
+            if cancel(): raise PackageError(T("studio.package.export_canceled_no_file_saved"))
             b = f.read(CHUNK)
             if not b: break
             h.update(b); w.write(b); tick(len(b))
@@ -289,7 +267,7 @@ def _deflate_ok(path: str, cancel=lambda: False) -> bool:
     c = zlib.compressobj(6, zlib.DEFLATED, -15); size = out = 0
     with open(path, "rb") as f:
         while True:
-            if cancel(): raise PackageError("Export canceled. No file was saved.")
+            if cancel(): raise PackageError(T("studio.package.export_canceled_no_file_saved"))
             b = f.read(CHUNK)
             if not b: break
             size += len(b); out += len(c.compress(b))
@@ -318,17 +296,17 @@ def _stream(z: zipfile.ZipFile, info: zipfile.ZipInfo, sink, cancel=lambda: Fals
     n = 0
     with z.open(info) as f:
         while True:
-            if cancel(): raise PackageError("Canceled. Nothing was imported.")
+            if cancel(): raise PackageError(T("studio.package.canceled_nothing_imported"))
             b = f.read(min(CHUNK, info.file_size - n + 1))
             if not b: break
             n += len(b)
-            if n > info.file_size: raise PackageError(f"The package contains an entry with more data than it declares ({info.filename[:60]}).")
+            if n > info.file_size: raise PackageError(T("studio.package.package_contains_entry_more_data_than", filename=info.filename[:60]))
             sink(b)
-    if n != info.file_size: raise PackageError(f"The package contains an entry with less data than it declares ({info.filename[:60]}).")
+    if n != info.file_size: raise PackageError(T("studio.package.package_contains_entry_less_data_than", filename=info.filename[:60]))
     return n
 
 def _read_json_entry(z, info, what: str):
-    if info.file_size > MAX_JSON: raise PackageError(f"The package's {what} is larger than {fmt_size(MAX_JSON)}, so it can't be opened.")
+    if info.file_size > MAX_JSON: raise PackageError(T("studio.package.entry_too_large", what=what, size=fmt_size(MAX_JSON)))   # what: contents or collection
     buf = bytearray(); _stream(z, info, buf.extend); return bytes(buf)
 
 def _verify_rom(z, info, cancel=lambda: False) -> dict:
@@ -342,103 +320,103 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
     its id names) is returned in "problems" with ok False. verify_roms=False checks everything except reading the ROM bytes (the listing,
     completeness, entry presence and sizes are still checked); those ROMs have verified None."""
     try: size = os.path.getsize(path)
-    except OSError: raise PackageError("The file could not be read. Check that it still exists, then try again.")
+    except OSError: raise PackageError(T("studio.package.file_could_not_read_check_still"))
     try: z = zipfile.ZipFile(path)
-    except (zipfile.BadZipFile, OSError, ValueError, EOFError) as e: raise PackageError("This file is not a Classic Cart Studio package, or it is damaged.") from e
+    except (zipfile.BadZipFile, OSError, ValueError, EOFError) as e: raise PackageError(T("studio.package.file_not_classic_cart_studio_package")) from e
     with z:
         infos = z.infolist(); names = [i.filename for i in infos]
-        if len(set(names)) != len(names): raise PackageError("The package has duplicate entries.")
+        if len(set(names)) != len(names): raise PackageError(T("studio.package.package_has_duplicate_entries"))
         for i in infos:
-            if i.is_dir(): raise PackageError(f"The package contains an unexpected folder entry ({i.filename[:60]}).")
+            if i.is_dir(): raise PackageError(T("studio.package.package_contains_unexpected_folder_entry", filename=i.filename[:60]))
             mode = (i.external_attr >> 16) & 0xFFFF
-            if mode and stat.S_ISLNK(mode): raise PackageError(f"The package contains a link, which is not allowed ({i.filename[:60]}).")
-            if i.flag_bits & 0x1: raise PackageError("Encrypted packages are not supported.")
-            if i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED): raise PackageError("The package uses an unsupported compression method.")
-            if i.file_size and (i.compress_size == 0 or i.file_size / i.compress_size > MAX_RATIO): raise PackageError(f"The package contains an entry with a suspicious compression ratio ({i.filename[:60]}).")
-            if i.compress_type == zipfile.ZIP_STORED and i.compress_size != i.file_size: raise PackageError(f"The package contains an entry with less or more data than it declares ({i.filename[:60]}).")
+            if mode and stat.S_ISLNK(mode): raise PackageError(T("studio.package.package_contains_link_which_not_allowed", filename=i.filename[:60]))
+            if i.flag_bits & 0x1: raise PackageError(T("studio.package.encrypted_packages_not_supported"))
+            if i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED): raise PackageError(T("studio.package.package_uses_unsupported_compression_method"))
+            if i.file_size and (i.compress_size == 0 or i.file_size / i.compress_size > MAX_RATIO): raise PackageError(T("studio.package.package_contains_entry_suspicious_compression_ratio", filename=i.filename[:60]))
+            if i.compress_type == zipfile.ZIP_STORED and i.compress_size != i.file_size: raise PackageError(T("studio.package.package_contains_entry_less_more_data", filename=i.filename[:60]))
         by = {i.filename: i for i in infos}
-        if MANIFEST not in by: raise PackageError("This is not a Classic Cart Studio package.")
-        try: man = json.loads(_read_json_entry(z, by[MANIFEST], "contents list").decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as e: raise PackageError("The package contents list is damaged.") from e
-        except _DAMAGE as e: raise PackageError("The package contents list is damaged.") from e
-        if not isinstance(man, dict) or man.get("format") != FORMAT: raise PackageError("This is not a Classic Cart Studio package.")
+        if MANIFEST not in by: raise PackageError(T("studio.package.not_classic_cart_studio_package"))
+        try: man = json.loads(_read_json_entry(z, by[MANIFEST], "contents").decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as e: raise PackageError(T("studio.package.package_contents_list_damaged")) from e
+        except _DAMAGE as e: raise PackageError(T("studio.package.package_contents_list_damaged")) from e
+        if not isinstance(man, dict) or man.get("format") != FORMAT: raise PackageError(T("studio.package.not_classic_cart_studio_package"))
         sch = man.get("schema"); m = re.fullmatch(r"ccs-package/(\d{1,6})", sch) if isinstance(sch, str) else None
-        if not m: raise PackageError("The package contents list is damaged.")
-        if int(m.group(1)) == 1: raise PackageError("This .ccs file uses an older format that doesn't always include its game files, so it can't be opened. Ask for a new .ccs file.")
-        if int(m.group(1)) > 2: raise PackageError("This package was made by a newer version of Classic Cart Studio. Update the app to open it.")
-        if man.get("kind") == "backup": raise PackageError("This .ccs file is an old Studio backup, not a collection package, so it can't be opened.")
-        if man.get("kind") not in KINDS: raise PackageError("This .ccs file is not a collection package, so it can't be opened.")
+        if not m: raise PackageError(T("studio.package.package_contents_list_damaged"))
+        if int(m.group(1)) == 1: raise PackageError(T("studio.package.ccs_file_uses_older_format_doesn"))
+        if int(m.group(1)) > 2: raise PackageError(T("studio.package.package_made_newer_version_classic_cart"))
+        if man.get("kind") == "backup": raise PackageError(T("studio.package.ccs_file_old_studio_backup_not"))
+        if man.get("kind") not in KINDS: raise PackageError(T("studio.package.ccs_file_not_collection_package_so"))
         kind = man["kind"]; main_name = "studio.json" if kind == KIND_STUDIO else "collection.json"
         tgt = platform_ids.resolve_target(man, "ccs-package")   # a package for a game system this version does not support
         if not tgt["ok"]: raise PackageError(tgt["text"])
         for i in infos:
-            if not safe_name(i.filename, kind): raise PackageError(f"The package contains an unsafe or unexpected entry ({i.filename[:60]}).")
+            if not safe_name(i.filename, kind): raise PackageError(T("studio.package.package_contains_unsafe_unexpected_entry", filename=i.filename[:60]))
         listed = man.get("files"); rl = man.get("roms")
-        if not isinstance(listed, list) or not all(isinstance(f, dict) for f in listed): raise PackageError("The package contents list is damaged.")
-        if not isinstance(rl, dict) or not isinstance(rl.get("included"), list) or not all(isinstance(r, dict) for r in rl["included"]): raise PackageError("The package contents list is damaged.")
-        if rl.get("missing"): raise PackageError("This package leaves out some game files, so it can't be opened. Ask for a new .ccs file.")
+        if not isinstance(listed, list) or not all(isinstance(f, dict) for f in listed): raise PackageError(T("studio.package.package_contents_list_damaged"))
+        if not isinstance(rl, dict) or not isinstance(rl.get("included"), list) or not all(isinstance(r, dict) for r in rl["included"]): raise PackageError(T("studio.package.package_contents_list_damaged"))
+        if rl.get("missing"): raise PackageError(T("studio.package.package_leaves_out_some_game_files"))
         lp = [f.get("path") for f in listed]
-        if len(set(lp)) != len(lp): raise PackageError("The package contents list names a file twice.")
+        if len(set(lp)) != len(lp): raise PackageError(T("studio.package.package_contents_list_names_file_twice"))
         for f in listed:
             p, sha, sz = f.get("path"), f.get("sha256"), f.get("size")
-            if not isinstance(p, str) or not safe_name(p, kind) or p == MANIFEST: raise PackageError("The package contents list names an unsafe file.")
-            if not (isinstance(sha, str) and HEX64.match(sha)) or not isinstance(sz, int) or isinstance(sz, bool) or sz < 0: raise PackageError(f"The package contents list has an invalid checksum or size ({p[:60]}).")
+            if not isinstance(p, str) or not safe_name(p, kind) or p == MANIFEST: raise PackageError(T("studio.package.package_contents_list_names_unsafe_file"))
+            if not (isinstance(sha, str) and HEX64.match(sha)) or not isinstance(sz, int) or isinstance(sz, bool) or sz < 0: raise PackageError(T("studio.package.package_contents_list_has_invalid_checksum", path=p[:60]))
         extra = set(names) - set(lp) - {MANIFEST}
-        if extra: raise PackageError(f"The package contains files its contents list does not name ({sorted(extra)[0][:60]}).")
+        if extra: raise PackageError(T("studio.package.package_contains_files_contents_list_does", extra=sorted(extra)[0][:60]))
         for req in (main_name, "README.txt"):
-            if req not in lp: raise PackageError("The package contents list is incomplete (it does not name " + req + ").")
+            if req not in lp: raise PackageError(T("studio.package.package_contents_list_incomplete_does_not", req=req))
         # ---- the ROM listing: one per game, exact identity ----
         lmap = {f["path"]: f for f in listed}; inc_ids = []; rom_recs = []
         for r in rl["included"]:
             vid, p = r.get("version_id"), r.get("path"); mm = ROM_RE.match(p) if isinstance(p, str) else None
-            if not mm or mm.group(1) != vid: raise PackageError("The package contents list is damaged (a game file is listed under the wrong game).")
+            if not mm or mm.group(1) != vid: raise PackageError(T("studio.package.package_contents_list_damaged_game_file"))
             f = lmap.get(p)
-            if not f or f.get("sha256") != r.get("sha256") or f.get("size") != r.get("size") or (f.get("content_sha256") not in (None, r.get("content_sha256"))): raise PackageError("The package contents list is damaged (its list of game files and its list of files disagree).")
-            if not id_matches(vid, r.get("content_sha256")): raise PackageError(f"The package lists a game file that is not the version its game names ({str(r.get('title') or vid)[:60]}), so it can't be opened.")
+            if not f or f.get("sha256") != r.get("sha256") or f.get("size") != r.get("size") or (f.get("content_sha256") not in (None, r.get("content_sha256"))): raise PackageError(T("studio.package.package_contents_list_damaged_list_game"))
+            if not id_matches(vid, r.get("content_sha256")): raise PackageError(T("studio.package.package_lists_game_file_not_version", title=str(r.get('title') or vid)[:60]))
             inc_ids.append(vid); rom_recs.append(r)
-        if len(set(inc_ids)) != len(inc_ids): raise PackageError("The package contents list names a game file twice.")
+        if len(set(inc_ids)) != len(inc_ids): raise PackageError(T("studio.package.package_contents_list_names_game_file"))
         listed_roms = {f["path"] for f in listed if f["path"].startswith("roms/")}
-        if listed_roms != {r["path"] for r in rom_recs}: raise PackageError("The package contains game files that its game list does not account for.")
+        if listed_roms != {r["path"] for r in rom_recs}: raise PackageError(T("studio.package.package_contains_game_files_game_list"))
         # ---- integrity of every listed file ----
         problems, roms, main = [], [], None; total_rom = sum(r["size"] for r in rom_recs)
         for f in listed:
             p, sha, sz = f["path"], f["sha256"], f["size"]
-            if p not in by: problems.append({"path": p, "problem": "listed but missing from the package"}); continue
-            if by[p].file_size != sz: problems.append({"path": p, "problem": "size differs from the listed size"}); continue
+            if p not in by: problems.append({"path": p, "problem": T("studio.package.listed_but_missing_from_package")}); continue
+            if by[p].file_size != sz: problems.append({"path": p, "problem": T("studio.package.size_differs_from_listed_size")}); continue
             if p.startswith("roms/"): continue
             try:
                 if p == main_name:
                     data = _read_json_entry(z, by[p], "collection")
-                    if _sha(data) != sha: problems.append({"path": p, "problem": "checksum does not match (damaged or altered)"}); continue
+                    if _sha(data) != sha: problems.append({"path": p, "problem": T("studio.package.checksum_does_not_match_damaged_altered")}); continue
                     try: main = json.loads(data.decode("utf-8"))
-                    except (UnicodeDecodeError, json.JSONDecodeError): raise PackageError("The collection inside the package is not valid.")
+                    except (UnicodeDecodeError, json.JSONDecodeError): raise PackageError(T("studio.package.collection_inside_package_not_valid"))
                 else:
                     h = hashlib.sha256(); _stream(z, by[p], h.update, cancel)
-                    if h.hexdigest() != sha: problems.append({"path": p, "problem": "checksum does not match (damaged or altered)"})
-            except _DAMAGE: problems.append({"path": p, "problem": "damaged (could not be read)"})
+                    if h.hexdigest() != sha: problems.append({"path": p, "problem": T("studio.package.checksum_does_not_match_damaged_altered")})
+            except _DAMAGE: problems.append({"path": p, "problem": T("studio.package.damaged_could_not_read")})
         if main is None:
-            if problems: raise PackageError("The collection inside the package is damaged, so nothing can be imported.")
-            raise PackageError("The package holds no collection.")
-        if kind == KIND_STUDIO and (not isinstance(main, dict) or main.get("schema") != STUDIO_SCHEMA): raise PackageError("The backup's contents are not valid.")
+            if problems: raise PackageError(T("studio.package.collection_inside_package_damaged_so_nothing"))
+            raise PackageError(T("studio.package.package_holds_no_collection"))
+        if kind == KIND_STUDIO and (not isinstance(main, dict) or main.get("schema") != STUDIO_SCHEMA): raise PackageError(T("studio.package.backup_s_contents_not_valid"))
         if isinstance(main, dict):   # (anything else is refused below for having no game list)
             tgt = platform_ids.resolve_target(main, "collection", *[main.get(k) for k in ("selections", "games", "personal_library")])
             if not tgt["ok"]: raise PackageError(tgt["text"])
         ids = _game_ids(main)
-        if ids is None: raise PackageError("The collection inside the package has no game list.")
+        if ids is None: raise PackageError(T("studio.package.collection_inside_package_has_no_game"))
         unidentified = [i for i in ids if not is_identity_id(i)]
-        if unidentified: raise PackageError(f"The package includes games without a known game file ({', '.join(x[:40] for x in unidentified[:3])}), so it can't be opened.")
-        if set(ids) != set(inc_ids): raise PackageError("This package doesn't include a game file for every game in it, so it can't be opened. Ask for a new .ccs file.")
+        if unidentified: raise PackageError(T("studio.package.package_includes_games_without_known_game", items=', '.join(x[:40] for x in unidentified[:3])))
+        if set(ids) != set(inc_ids): raise PackageError(T("studio.package.package_doesn_t_include_game_file"))
         done = 0
         for r in rom_recs:
             rec = {k: r.get(k) for k in ("version_id", "title", "path", "sha256", "size", "content_sha256")}
             if r["path"] not in by or by[r["path"]].file_size != r["size"]: roms.append(dict(rec, verified=False)); continue
             if not verify_roms: roms.append(dict(rec, verified=None)); continue
             try: got = _verify_rom(z, by[r["path"]], cancel)
-            except _DAMAGE: problems.append({"path": r["path"], "problem": "damaged (could not be read)"}); roms.append(dict(rec, verified=False)); continue
+            except _DAMAGE: problems.append({"path": r["path"], "problem": T("studio.package.damaged_could_not_read")}); roms.append(dict(rec, verified=False)); continue
             done += r["size"]
             if progress: progress(done, total_rom)
-            if got["sha256"] != r["sha256"]: problems.append({"path": r["path"], "problem": "checksum does not match (damaged or altered)"}); roms.append(dict(rec, verified=False)); continue
-            if got["content_sha256"] != r["content_sha256"]: problems.append({"path": r["path"], "problem": "the game file is not the version its game names"}); roms.append(dict(rec, verified=False)); continue
+            if got["sha256"] != r["sha256"]: problems.append({"path": r["path"], "problem": T("studio.package.checksum_does_not_match_damaged_altered")}); roms.append(dict(rec, verified=False)); continue
+            if got["content_sha256"] != r["content_sha256"]: problems.append({"path": r["path"], "problem": T("studio.package.game_file_not_version_game_names")}); roms.append(dict(rec, verified=False)); continue
             roms.append(dict(rec, verified=True))
         order = {v: n for n, v in enumerate(ids)}; roms.sort(key=lambda r: order.get(r["version_id"], 0))
         return {"manifest": man, "kind": kind, "data": main, "roms": roms, "problems": problems, "size": size, "ok": not problems,
@@ -508,18 +486,18 @@ def import_roms(path: str, accept: list[str] | None = None, *, ingest=None, canc
     (studio_backup.restore), so a restore that stops later leaves them as they were. Each imported entry says its state (added, present,
     file_added: a missing managed copy put back, different: another file of that game is kept here)."""
     info = inspect(path, verify_roms=True, cancel=cancel)
-    if not info["ok"]: raise PackageError("Nothing was imported: the package failed its integrity check (" + "; ".join(f"{p['path']}: {p['problem']}" for p in info["problems"][:3]) + ").")
+    if not info["ok"]: raise PackageError(T("studio.package.nothing_imported_package_failed_integrity_check", items="; ".join(f"{p['path']}: {p['problem']}" for p in info["problems"][:3])))
     ps = None
     if ingest is None:   # the Studio's stores: each ROM is copied to a temporary file while it is checked (memory stays bounded)
         import personal as ps
     additive = info["kind"] == KIND_STUDIO; merge = merge and not additive
     want = set(accept) if accept is not None else None; imported, rejected = [], []
     total = sum(r["size"] for r in info["roms"] if want is None or r["version_id"] in want)
-    src, note = "package:" + os.path.basename(path), "from a Classic Cart Studio package"
+    src, note = "package:" + os.path.basename(path), T("studio.package.from_classic_cart_studio_package")
     meta = package_metadata(info["data"], info["manifest"]) if merge and ps is not None else {}; merged = []
     try: _import_each(path, info, want, ps, ingest, cancel, progress, merge, meta, src, note, imported, rejected, merged, total)
     except (PackageError, OSError) as e:   # stopped part way: the files already added stay (each is a complete, verified copy) and are named
-        msg = str(e) if isinstance(e, PackageError) else f"The game files could not be saved on this computer ({e.strerror or e})."
+        msg = str(e) if isinstance(e, PackageError) else T("studio.package.game_files_could_not_saved_computer", error=e.strerror or e)
         raise PackageError(msg, imported=imported, rejected=rejected, merged=merged) from e
     return {"imported": imported, "rejected": rejected, "merged": merged}
 
@@ -531,28 +509,28 @@ def _import_each(path, info, want, ps, ingest, cancel, progress, merge, meta, sr
             if want is not None and vid not in want: continue
             bad = lambda reason, vid=vid, r=r: rejected.append({"version_id": vid, "title": r.get("title", ""), "reason": reason})
             if ps is not None:
-                if cancel(): raise PackageError("Canceled. Nothing more was imported.")
+                if cancel(): raise PackageError(T("studio.package.canceled_nothing_more_imported"))
                 zi = z.getinfo(r["path"])
                 try: tmp, ident = ps.spool(lambda zi=zi: z.open(zi), zi.file_size, fname, cancel)
-                except ValueError as e:
-                    if "free space" in str(e) or str(e) == "Canceled.": raise PackageError(str(e) if "free space" in str(e) else "Canceled. Nothing more was imported.")
-                    bad(str(e)[:200]); continue
-                if ident["file_sha256"] != r["sha256"] or not id_matches(vid, ident["content_sha256"]): ps._rm(tmp); bad("The file is damaged or altered (checksum does not match)."); continue
+                except ps.NoSpace as e: raise PackageError(str(e))   # not enough free space ends the import; the message says so
+                except ps.SpoolCanceled: raise PackageError(T("studio.package.canceled_nothing_more_imported"))
+                except ValueError as e: bad(str(e)[:200]); continue
+                if ident["file_sha256"] != r["sha256"] or not id_matches(vid, ident["content_sha256"]): ps._rm(tmp); bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
                 try: res = ps.add_copy(tmp, ident, fname, src, note) if info["kind"] == KIND_STUDIO else ps.adopt(tmp, ident, fname, src, note, "package")
                 except ValueError as e: bad(str(e)[:200]); continue
             else:
                 buf = bytearray(); h = IdentityHasher()
                 def sink(b, buf=buf, h=h): buf.extend(b); h.update(b)
                 try: _stream(z, z.getinfo(r["path"]), sink, cancel)
-                except _DAMAGE: bad("The file is damaged (it could not be read)."); continue
+                except _DAMAGE: bad(T("studio.package.file_damaged_could_not_read")); continue
                 got = h.finish()
-                if got["sha256"] != r["sha256"] or not id_matches(vid, got["content_sha256"]): bad("The file is damaged or altered (checksum does not match)."); continue
+                if got["sha256"] != r["sha256"] or not id_matches(vid, got["content_sha256"]): bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
                 try: res = ingest(bytes(buf), fname, src, note, "package")
                 except ValueError as e: bad(str(e)[:200]); continue
             got_id = (res.get("known") or {}).get("version_id") or (res.get("entry") or {}).get("id") or ""
             exact = got_id.removeprefix("p_") == vid.removeprefix("p_") and got_id != ""
             (imported if exact else rejected).append({"version_id": vid, "stored_as": got_id, "title": r.get("title", ""), "exact": exact, **({"state": res["state"]} if res.get("state") else {}),
-                                                      "reason": "" if exact else "This file was stored under a different identity than the package says, so it was kept as its own game."})
+                                                      "reason": "" if exact else T("studio.package.file_stored_under_different_identity_than")})
             if exact and merge and ps is not None and PERSONAL_RE.match(got_id):   # the package's details and artwork for a personal game
                 try:
                     mr = ps.merge_metadata(got_id, meta.get(vid) or {}, art=art_entry(z, vid))

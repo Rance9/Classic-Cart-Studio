@@ -10,6 +10,7 @@ out silently: the build stops with the reason in words for the person.
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import json, os, re, subprocess, sys, tempfile
+from ccs_l10n import T   # the messages, from the one message source (locales/contract)
 
 RESULT_SCHEMA = "ccs-home-design-compile-result/1"; TIMEOUT = 600
 CATALOG = re.compile(r"^[0-9a-f]{16}$")
@@ -28,9 +29,10 @@ def compiler() -> str | None:
         if os.path.isfile(p): return p
     return None
 
-def _what(ref: dict) -> str:
+def _what(ref: dict) -> dict:
+    """which design a message names: its own name, or this collection's (the messages' select form)"""
     n = str((ref or {}).get("name") or "").strip()[:60]
-    return f'The HOME design "{n}"' if n else "This collection's HOME design"
+    return {"design": "named" if n else "other", "name": n}
 
 def compile_carried(embed: dict, games: list, out: str, placeholders: dict | None = None) -> dict:
     """compiles the carried design (home.design, with its bytes) for these HOME games (dicts with id, title) into out (a new folder).
@@ -39,9 +41,9 @@ def compile_carried(embed: dict, games: list, out: str, placeholders: dict | Non
     from design_embed import check
     ccshome, why = check(embed)
     what = _what(embed)
-    if why: raise CompileRefused(f"{what} cannot be used: {why}. Open the collection's HOME Settings and add the design again, or remove it.")
+    if why: raise CompileRefused(T("home.design_compile.cannot_use_add_again", reason=why, **what))
     exe = compiler()
-    if not exe: raise CompileRefused(f"{what} cannot be prepared here: the HOME Designer compiler that comes with Classic Cart Studio for Windows is not available. Use Classic Cart Studio for Windows, or remove the design from this collection's HOME Settings.")
+    if not exe: raise CompileRefused(T("home.design_compile.no_compiler", **what))
     if os.path.exists(out): raise ValueError(f"{out} exists; a compiled design is always written into a new folder")
     tmp = tempfile.mkdtemp(prefix="ccs-design-compile-")
     try:
@@ -58,18 +60,18 @@ def compile_carried(embed: dict, games: list, out: str, placeholders: dict | Non
             with open(mp, "w", encoding="utf-8") as f: json.dump({str(int(k)): str(v) for k, v in placeholders.items()}, f)
             args += ["--placeholders", mp]
         try: p = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except (OSError, subprocess.TimeoutExpired) as e: raise CompileRefused(f"{what} could not be prepared ({e.__class__.__name__}). Try again; your collection is unchanged.")
+        except (OSError, subprocess.TimeoutExpired) as e: raise CompileRefused(T("home.design_compile.not_prepared", error=e.__class__.__name__, **what))
         try: r = json.load(open(rp, encoding="utf-8"))
         except (OSError, ValueError): r = None
         if not isinstance(r, dict) or r.get("schema") != RESULT_SCHEMA:
-            raise CompileRefused(f"{what} could not be prepared: the compiler stopped without a result (status {p.returncode}). Try again; your collection is unchanged.")
+            raise CompileRefused(T("home.design_compile.no_result", status=str(p.returncode), **what))
         if p.returncode != 0 or not r.get("ok"):
-            err = str(r.get("error") or "it could not be compiled").strip().rstrip(".")
+            err = str(r.get("error") or T("home.design_compile.not_compiled")).strip().rstrip(".")
             if r.get("code") == "design.inspect-only":
-                raise CompileRefused(f"{what} cannot be used on the console: {err}. Update Classic Cart Studio for Windows to a version that knows it, or remove the design from this collection's HOME Settings; nothing was prepared.")
+                raise CompileRefused(T("home.design_compile.inspect_only", reason=err, **what))
             if r.get("code") == "design.not-applicable":
-                raise CompileRefused(f"{what} cannot be used on the console: {err}. Open it in HOME Designer (CCS Console Workbench, in Classic Cart Studio for Windows) to change it, or remove it from this collection's HOME Settings; nothing was prepared.")
-            raise CompileRefused(f"{what} cannot be used: {err}. Nothing was prepared.")
+                raise CompileRefused(T("home.design_compile.not_applicable", reason=err, **what))
+            raise CompileRefused(T("home.design_compile.cannot_use", reason=err, **what))
         return r
     finally:
         import shutil; shutil.rmtree(tmp, ignore_errors=True)

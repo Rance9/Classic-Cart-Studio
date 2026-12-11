@@ -14,13 +14,15 @@ from __future__ import annotations
 import html, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n   # the one message source (locales/contract): the page's words
+_T = l10n.T
 CATALOG = os.path.join(REPO, "tools", "community", "ccs-community-catalog.json")
 SECTIONS = ["menus", "utilities", "themes", "emulators"]
-TITLES = {"menus": "Menus", "utilities": "Utilities", "themes": "Themes", "emulators": "Emulators"}
-SCOPE = "Community add-ons are designed for Original Menu — Nintendo's own menu. Their features and settings may not work in CCS HOME or other menus. Each card explains where it applies."
-EMPTY_TITLE = "No community mods are listed yet"
-EMPTY_TEXT = "A mod appears here once its author agrees to have it listed and its exact version has been reviewed. None is listed yet, so there is nothing to show here."
-WINDOWS = "Installation happens in CCS Console Workbench on Windows, which downloads each mod's exact approved file from its author's release and backs up your console first. This page only shows what is listed."
+TITLES = {"menus": _T("site.community_showcase.section_menus"), "utilities": _T("site.community_showcase.section_utilities"), "themes": _T("site.community_showcase.section_themes"), "emulators": _T("site.community_showcase.section_emulators")}
+SCOPE = _T("site.community_showcase.scope")
+EMPTY_TITLE = _T("site.community_showcase.empty_title")
+EMPTY_TEXT = _T("site.community_showcase.empty_text")
+WINDOWS = _T("site.community_showcase.windows")
 
 class CatalogError(Exception): pass
 
@@ -50,6 +52,7 @@ def check(cat: dict) -> list[dict]:
 
 def render(cat: dict, public: str) -> str:
     entries = check(cat); esc = lambda s: html.escape(s or "", quote=True)
+    txt = lambda s: html.escape(s, quote=False).replace('"', "&quot;")   # the page's own words: escaped, an apostrophe kept as written
     back = "/preview/" if public == "prelaunch" else "/"
     body = []
     if not entries:
@@ -62,25 +65,25 @@ def render(cat: dict, public: str) -> str:
             body.append(f'<h2>{esc(TITLES[sec])}</h2><div class="grid">')
             for e in rows:
                 a, l = e["author"], e["license"]
-                links = [(a["project_url"], "Project page"), (a.get("support_url"), "Support"), (l["url"], "License"), (l["source_url"], "Source")]
-                links += [(s["url"], "Picture: " + s["caption"]) for s in e.get("screenshots") or []]
-                credits = a.get("credits") or []; alpha = ' <span class="alpha">Alpha</span>' if e.get("alpha") else ""
+                links = [(a["project_url"], _T("site.community_showcase.link_project")), (a.get("support_url"), _T("site.community_showcase.link_support")), (l["url"], _T("site.community_showcase.link_license")), (l["source_url"], _T("site.community_showcase.link_source"))]
+                links += [(s["url"], _T("site.community_showcase.link_picture", caption=s["caption"])) for s in e.get("screenshots") or []]
+                credits = a.get("credits") or []; alpha = ' <span class="alpha">' + esc(_T("site.community_showcase.alpha")) + '</span>' if e.get("alpha") else ""
                 body.append('<article class="card">'
                             f'<h3>{esc(e["name"])}{alpha}</h3>'
-                            f'<p class="meta">Version {esc(e["version"])} &middot; By {esc(a["name"])} &middot; {esc(l["name"])}</p>'
+                            '<p class="meta">' + esc(_T("site.community_showcase.meta_version", version=e["version"])) + " &middot; " + esc(_T("site.community_showcase.meta_by", author=a["name"])) + f' &middot; {esc(l["name"])}</p>'
                             f'<p>{esc(e["summary"])}</p><p class="applies">{esc(e["applies"])}</p>'
-                            + (f'<p class="meta">Also credited: {esc(", ".join(credits))}</p>' if credits else "")
-                            + "".join(f'<p class="warn">Its author says: {esc(w)}</p>' for w in e.get("warnings") or [])
+                            + ('<p class="meta">' + esc(_T("site.community_showcase.also_credited", names=", ".join(credits))) + '</p>' if credits else "")
+                            + "".join('<p class="warn">' + esc(_T("site.community_showcase.author_says", warning=w)) + '</p>' for w in e.get("warnings") or [])
                             + '<p class="links">' + " &middot; ".join(f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(t)}</a>' for u, t in links if u) + "</p></article>")
             body.append("</div>")
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Classic Cart Studio | Community Mods</title>
+<title>{txt(_T("site.community_showcase.page_title"))}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Community mods for the NES and SNES Classic, listed with their authors' permission. Installation happens in CCS Console Workbench on Windows.">
+<meta name="description" content="{txt(_T("site.community_showcase.page_description"))}">
 <link rel="icon" href="../favicon.ico">
 <style>
 html{{background:#131317;color:#e8e8ee;font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}}
@@ -98,11 +101,11 @@ a{{color:#ff5a63;font-weight:600}} .links{{margin-top:10px}}
 </head>
 <body>
 <main>
-<header><img src="../icon-192.png" width="48" height="48" alt="" style="image-rendering:pixelated"><h1>Community Mods</h1></header>
-<p>Mods other authors make for the NES Classic and SNES Classic, listed only with their authors' agreement, each at one exact version.</p>
+<header><img src="../icon-192.png" width="48" height="48" alt="" style="image-rendering:pixelated"><h1>{txt(_T("site.community_showcase.heading"))}</h1></header>
+<p>{txt(_T("site.community_showcase.intro"))}</p>
 <p class="note">{esc(WINDOWS)}</p>
 {chr(10).join(body)}
-<p style="margin-top:28px"><a href="{back}">Back to Classic Cart Studio</a> &middot; <a href="../app/">Classic Cart Studio for Windows</a></p>
+<p style="margin-top:28px"><a href="{back}">{txt(_T("site.community_showcase.back"))}</a> &middot; <a href="../app/">Classic Cart Studio for Windows</a></p>
 </main>
 </body>
 </html>

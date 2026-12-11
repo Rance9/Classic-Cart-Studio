@@ -16,6 +16,7 @@ arrives under pkg/, the Hakchi entries are written again naming the game files i
 copy is removed once no entry names it."""
 from __future__ import annotations
 import hashlib, json
+from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 
 GAMES_DIR = "/var/lib/ccs/games"
 RECORD = "ccs-owned-games/1"
@@ -25,7 +26,7 @@ def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 
 def size_text(n: int) -> str:
     """a byte count in plain decimal units (1 KB = 1,000 bytes)"""
-    if n < 1000: return f"{n:,} byte{'' if n == 1 else 's'}"
+    if n < 1000: return T("studio.games_only.bytes", count=n)
     for unit, d in (("KB", 1e3), ("MB", 1e6), ("GB", 1e9)):
         if n < d * 1000 or unit == "GB": return f"{n / d:.1f} {unit}"
     return f"{n:,} bytes"
@@ -67,9 +68,9 @@ def files_for(package_dir: str, package_files: dict, sp: dict, label: str) -> tu
     import os
     files, made = [], {}
     for rel in needed_roms(sp):
-        if rel not in package_files: raise ValueError(f"{rel} is not in the console package")
+        if rel not in package_files: raise ValueError(T("studio.games_only.not_console_package", file=rel))
         with open(os.path.join(package_dir, *rel.split("/")), "rb") as f: b = f.read()
-        if _sha(b) != package_files[rel]: raise ValueError(f"{rel} differs from the package's manifest")
+        if _sha(b) != package_files[rel]: raise ValueError(T("studio.games_only.differs_from_package_s_manifest", file=rel))
         files.append({"path": rel, "size": len(b), "sha256": package_files[rel], "mode": "0o644", "from": "package"})
     rels = [f["path"] for f in files]
     if rels:

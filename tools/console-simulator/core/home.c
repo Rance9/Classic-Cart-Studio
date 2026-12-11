@@ -27,6 +27,7 @@
  * Search, Favorites, Recently Played and Settings say they are not available yet.
  */
 #include "home_int.h"
+#include "l10n_table.h"   /* HOME's messages, from the one message source (locales/contract) */
 #include <stdarg.h>
 #include <errno.h>
 
@@ -51,15 +52,18 @@ const char *home_design_source(const home *h, const char **why) { if (why) *why 
 #define BYTES_CAP (8u << 20)
 #define DESC_STEP 112                       /* home-themes.js HM_DESC_STEP: four 28 px lines per scroll step */
 static const char *THEME_IDS[N_THEMES] = { "arcade-grid", "box-art-showcase", "featured-shelf", "adventure-map" };
-static const char *THEME_NAMES[N_THEMES] = { "Arcade Grid", "Box Art Showcase", "Featured Shelf", "Adventure Map" };
+static const char *THEME_NAME_KEY[N_THEMES] = { "home.home.theme_arcade_grid", "home.home.theme_box_art_showcase", "home.home.theme_featured_shelf", "home.home.theme_adventure_map" };
+static const char *theme_name(int t) { return ccs_l10n(THEME_NAME_KEY[t]); }
 static const theme_ops *THEME_OPS[N_THEMES] = { &THEME_ARCADE, &THEME_BOXART, &THEME_SHELF, &THEME_MAP };
-static const char *NODESC = "No description is available for this game.";
+#define NODESC ccs_l10n("home.home.no_description")
 /* home-state.js HOME_START_MENU (Sort Games applies to All Games); HOME_NAV for the Adventure Map destinations. F20: the selected
    game's Game Details and Play come first (their labels name that game, shortened to fit), Return to Games last */
 #define N_START 11
 static const char *START_ID[N_START] = { "details", "play", "theme", "sort", "favorites", "recent", "settings", "allgames", "browse", "search", "return" };
-static const char *START_LABEL[N_START] = { "Game Details", "Play", "Change Theme", "Sort Games", "Favorites", "Recently Played", "Settings", "All Games", "Browse", "Search", "Return to Games" };
-static const char *DEST_LABEL[6] = { "All Games", "Browse", "Search", "Favorites", "Recently Played", "Settings" };
+static const char *START_KEY[N_START] = { NULL, NULL, "home.home.menu_change_theme", "home.home.menu_sort_games", "home.native_shared.item_favorites", "home.native_shared.item_recently_played",
+                                          "home.native_shared.item_settings", "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.home.menu_return_to_games" };   /* the first two rows always name the game (start_labels) */
+static const char *start_label(int i) { return START_KEY[i] ? ccs_l10n(START_KEY[i]) : ""; }
+static const char *DEST_KEY[6] = { "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites", "home.native_shared.item_recently_played", "home.native_shared.item_settings" };
 
 /* ---------- small helpers ---------- */
 rect FULL = { 0, 0, 1 << 20, 1 << 20 };
@@ -106,7 +110,10 @@ size_t overview_clamp(const font *f, const char *s, int maxw, int lines, double 
 }
 
 int fit_font(const home *h, const int *fonts, int n, const char *s, int maxw, double sp) { for (int i = 0; i < n; i++) if (text_w(&h->f[fonts[i]], s, strlen(s), sp) <= maxw) return fonts[i]; return fonts[n - 1]; }
-void upper(const char *s, char *out, size_t n) { size_t i = 0; for (; s && s[i] && i < n - 1; i++) out[i] = (char)((s[i] >= 'a' && s[i] <= 'z') ? s[i] - 32 : s[i]); out[i] = 0; }
+void home_players(const char *players, char *out, size_t n) {   /* a select on the data's own value: "1" says player, anything else players */
+    char k[96]; snprintf(k, sizeof k, "home.native_shared.players#%s", strcmp(players, "1") ? "other" : "1"); const char *nm[1] = { "players" }, *vl[1] = { players };
+    ccs_l10n_fill(out, n, ccs_l10n(k), nm, vl, 1); }
+void upper(const char *s, char *out, size_t n) { if (n) ccs_l10n_upper(s ? s : "", out, n); }   /* the capitals the package's fonts carry (l10n.native_upper): accented and Cyrillic letters too, never a cut character */
 const image *sprite_scaled(home *h, const char *name, int w, int hh, int nearest, image *tmp) {
     const tsprite *s = tsp(h, name); memset(tmp, 0, sizeof *tmp); if (!s) return NULL; if (s->im.w == w && s->im.h == hh) return &s->im;
     if (nearest ? img_scale_nearest(&s->im, tmp, w, hh) : img_scale(&s->im, tmp, w, hh)) return NULL;
@@ -237,7 +244,7 @@ void region_move(const home *h, int ui, box4 *b) { int dx = h->roff[ui][0], dy =
 static const char *UI_NAME[UI_COUNT] = { "game list", "game details", "title", "collection status", "button hints" };
 int design_layout(const jval *pk, const hdesign *d, int off[UI_COUNT][2], char *why, size_t n) {
     memset(off, 0, sizeof(int) * 2 * UI_COUNT); if (!d || !d->nreg) return 0;
-    const jval *themes = json_get(pk, "themes"), *tj = themes ? json_get(themes, THEME_IDS[d->theme]) : NULL, *g = tj ? json_get(tj, "geometry") : NULL; const char *tn = THEME_NAMES[d->theme];
+    const jval *themes = json_get(pk, "themes"), *tj = themes ? json_get(themes, THEME_IDS[d->theme]) : NULL, *g = tj ? json_get(tj, "geometry") : NULL; const char *tn = theme_name(d->theme);
     box4 eff[UI_COUNT], fx[8]; int have[UI_COUNT]; const char *fn[8]; int nf = region_fixed(g, d->theme, fx, fn, 8);
     for (int u = 0; u < UI_COUNT; u++) {
         have[u] = !region_default(g, d->theme, u, &eff[u]); const dregion *r = &d->reg[u]; if (!r->set) continue;
@@ -381,7 +388,7 @@ static int load_browse(home *h, char *err, size_t errlen) {
         for (size_t i = 0; i < fs->n; i++) {
             const jval *o = fs->items[i]; hfolder *f = &h->fold[h->nfold]; if (o->t != J_OBJ) continue;
             f->id = jdup(o, "id"); f->name = jdup(o, "name"); f->art = jdup(o, "art"); if (f->art && !safe_rel(f->art)) { free(f->art); f->art = NULL; }
-            if (!f->name) f->name = sdup("Folder"); f->parent = gnum(o, "parent", -1); f->games = jints(json_get(o, "games"), &f->ng, (int)h->nall); h->nfold++;
+            if (!f->name) f->name = sdup(ccs_l10n("home.home.folder_default")); f->parent = gnum(o, "parent", -1); f->games = jints(json_get(o, "games"), &f->ng, (int)h->nall); h->nfold++;
         }
         for (int i = 0; i < h->nfold; i++) { hfolder *f = &h->fold[i]; if (f->parent < 0 || f->parent >= h->nfold || f->parent == i) f->parent = -1; else h->fold[f->parent].nchild++; }
     }
@@ -463,6 +470,11 @@ home *home_load3(const char *dir, const char *state_dir, const char *design_root
     for (int i = 0; i < F_COUNT; i++) { const jval *fo = fonts ? json_get(fonts, FONT_NAMES[i]) : NULL; const jval *f = fo ? json_get(fo, "file") : NULL; if (!f || f->t != J_STR || !safe_rel(f->s)) { snprintf(err, errlen, "pack font %s missing", FONT_NAMES[i]); goto fail; } pjoin(h, f->s, p, sizeof p); if (font_load(&h->f[i], p, err, errlen)) goto fail;
         const jval *f2 = ccs_scale == 2 ? json_get(fo, "file_2x") : NULL;
         if (f2 && f2->t == J_STR && safe_rel(f2->s)) { font *hf = calloc(1, sizeof *hf); char e2[200]; pjoin(h, f2->s, p, sizeof p); if (hf && !font_load(hf, p, e2, sizeof e2)) { h->f[i].hi = hf; h->hd_fonts++; } else free(hf); } }
+    /* shared fallback pages (pack.json "pages": their folder): what a role's atlas lacks (Japanese); only the index is read here */
+    const jval *pgd = json_get(h->pk, "pages");
+    if (pgd && pgd->t == J_STR && safe_rel(pgd->s)) { char e2[300], w2[400]; pjoin(h, pgd->s, p, sizeof p); h->pages = font_pages_open(p, 0, e2, sizeof e2);
+        if (h->pages) for (int i = 0; i < F_COUNT; i++) font_use_pages(&h->f[i], h->pages);
+        else { jesc(e2, w2, sizeof w2); emit_json(h, "{\"ev\":\"pages_refused\",\"why\":%s}", w2); } }   /* the HOME starts; what the pages hold draws as boxes */
     const jval *icons = json_get(h->pk, "icons");
     if (icons && icons->t == J_OBJ) for (size_t i = 0; i < icons->n && h->nicons < 24; i++) { const jval *f = icons->items[i]; if (f->t != J_STR || !safe_rel(f->s)) continue; ticon *ic = &h->icons[h->nicons]; snprintf(ic->key, sizeof ic->key, "%s", icons->keys[i]); pjoin(h, f->s, p, sizeof p); if (img_load(p, &ic->im, 1, err, errlen)) goto fail; h->nicons++; }
     const jval *ic2 = ccs_scale == 2 ? json_get(h->pk, "icons_2x") : NULL;   /* the computer: each icon drawn at twice the size */
@@ -515,10 +527,10 @@ void home_free(home *h) {
     for (int i = 0; i < h->ncat; i++) { free(h->cats[i].label); free(h->cats[i].kind); free(h->cats[i].games); }
     free(h->fold); free(h->cats); free(h->memo_folder); free(h->memo_cat); free(h->memo_browse); free(h->bi);
     for (int i = 0; i < N_THEMES; i++) img_free(&h->thumbs[i]); for (int i = 0; i < h->nicons; i++) img_free(&h->icons[i].im);
-    for (int i = 0; i < F_COUNT; i++) font_free(&h->f[i]); for (int i = 0; i < CACHE_N; i++) img_free(&h->cache[i].im); for (int i = 0; i < BYTES_N; i++) free(h->bytes[i].buf);
+    for (int i = 0; i < F_COUNT; i++) font_free(&h->f[i]); font_pages_close(h->pages); h->pages = NULL; for (int i = 0; i < CACHE_N; i++) img_free(&h->cache[i].im); for (int i = 0; i < BYTES_N; i++) free(h->bytes[i].buf);
     json_free(h->pk); free(h);
 }
-size_t home_bytes(const home *h) { return h->static_bytes + h->cache_bytes + h->bytes_total + (size_t)CCS_FB_W * CCS_FB_H * 3 + (h->d.open ? (size_t)CCS_FB_W * CCS_FB_H * 3 : 0); }
+size_t home_bytes(const home *h) { return h->static_bytes + font_pages_resident(h->pages) + h->cache_bytes + h->bytes_total + (size_t)CCS_FB_W * CCS_FB_H * 3 + (h->d.open ? (size_t)CCS_FB_W * CCS_FB_H * 3 : 0); }
 size_t home_games(const home *h) { return h->nall; }
 const char *home_focus_id(const home *h) { if (h->nav.sec == SEC_BROWSE) return h->nav.browse < h->nbi && h->bi[h->nav.browse].kind == BI_GAME ? h->all[h->bi[h->nav.browse].idx].id : ""; return h->n ? h->g[h->nav.sel].id : ""; }
 /* tooling: go to a section the way the controller would (tests); kind: all | browse [parent] | folder <i> | category <i> | back */
@@ -593,18 +605,22 @@ void launch_unavailable(home *h, int gi) {
         char why[400] = "";
         if (h->launch(h->launch_ctx, h->g[gi].id, h->g[gi].title, why, sizeof why)) { emit_json(h, "{\"ev\":\"launched\",\"id\":%s,\"title\":%s}", id, t); return; }
         emit_json(h, "{\"ev\":\"launch_refused\",\"id\":%s,\"title\":%s}", id, t);
-        notice(h, "THIS GAME CANNOT START", why[0] ? why : "This game cannot start on this computer."); return;
+        notice(h, ccs_l10n("home.home.cannot_start_title"), why[0] ? why : ccs_l10n("home.home.cannot_start_here")); return;
     }
     emit_json(h, "{\"ev\":\"launch_unavailable\",\"id\":%s,\"title\":%s,\"note\":\"native HOME prototype: launching is not connected; no game runs\"}", id, t);
-    snprintf(txt, sizeof txt, "%s would start now on the console. This native HOME prototype does not launch games yet; nothing was run.", h->g[gi].title);
-    notice(h, "LAUNCHING IS NOT AVAILABLE IN THIS PROTOTYPE", txt);
+    { const char *nm[1] = { "title" }, *vl[1] = { h->g[gi].title }; ccs_l10n_fill(txt, sizeof txt, ccs_l10n("home.notice.preview_launch"), nm, vl, 1); }   /* only a preview without a game player gets here */
+    notice(h, ccs_l10n("home.notice.preview_only_title"), txt);
 }
 void home_set_settings(home *h, home_settings_fn fn, void *ctx) { h->settings = fn; h->settings_ctx = ctx; }
 void home_set_game_settings(home *h, home_game_settings_fn fn, void *ctx) { h->game_settings = fn; h->game_settings_ctx = ctx; }
 void not_yet(home *h, const char *what) {   /* the PC player's own Settings take the place of this notice */
-    if (h->settings && !strcmp(what, "Settings")) { emit_json(h, "{\"ev\":\"settings_opened\"}"); h->settings(h->settings_ctx); return; }
-    if (h->music_avail && !strcmp(what, "Settings")) { emit_json(h, "{\"ev\":\"settings_opened\",\"own\":true}"); h->nav.overlay = OV_SETTINGS; h->nav.oindex = 0; return; }   /* the console's own Settings: HOME Music */
-    char txt[300]; snprintf(txt, sizeof txt, "%s is not part of this native HOME prototype yet.", what); emit_json(h, "{\"ev\":\"not_available\",\"what\":\"%s\"}", what); notice(h, "NOT YET AVAILABLE", txt); }
+    const char *settings = ccs_l10n("home.native_shared.item_settings");   /* the item as HOME names it (START menu, WHERE TO?, the themes) */
+    if (h->settings && !strcmp(what, settings)) { emit_json(h, "{\"ev\":\"settings_opened\"}"); h->settings(h->settings_ctx); return; }
+    if (h->music_avail && !strcmp(what, settings)) { emit_json(h, "{\"ev\":\"settings_opened\",\"own\":true}"); h->nav.overlay = OV_SETTINGS; h->nav.oindex = 0; return; }   /* the console's own Settings: HOME Music */
+    char txt[300]; emit_json(h, "{\"ev\":\"not_available\",\"what\":\"%s\"}", what);
+    const char *nm[1] = { "what" }, *vl[1] = { what };
+    if (!h->launch) { ccs_l10n_fill(txt, sizeof txt, ccs_l10n("home.notice.preview_opens"), nm, vl, 1); notice(h, ccs_l10n("home.notice.preview_only_title"), txt); return; }   /* a preview without a game player */
+    ccs_l10n_fill(txt, sizeof txt, ccs_l10n("home.notice.not_available"), nm, vl, 1); notice(h, ccs_l10n("home.notice.not_available_title"), txt); }   /* with the game player (the console) */
 
 /* ---------- state report ---------- */
 static int desc_max(const home *h) { return h->d.open ? (h->d.over + DESC_STEP - 1) / DESC_STEP : 0; }
@@ -696,12 +712,12 @@ int open_details(home *h, int gi) {
     y += n * lh; double mb = 6;
     if (g->version_label) {
         y += mb; const font *fb7 = &h->f[S->ver_bold], *fr = &h->f[S->ver_font]; int base = baseline_normal(fb7, y); char lab[300];
-        text_draw(fb, NULL, FULL, fb7, X, base + 1, "Version", 7, RGBA(0, 255), 0, 0); int xe = text_draw(fb, NULL, FULL, fb7, X, base, "Version", 7, RGBA(0xD6D4CE, 255), 0, 0);
+        const char *vl = ccs_l10n("home.home.details_version"); text_draw(fb, NULL, FULL, fb7, X, base + 1, vl, strlen(vl), RGBA(0, 255), 0, 0); int xe = text_draw(fb, NULL, FULL, fb7, X, base, vl, strlen(vl), RGBA(0xD6D4CE, 255), 0, 0);
         xe += text_w(fr, " ", 1, 0); text_fit(fr, g->version_label, X + W - xe, 0, lab, sizeof lab); T(fb, FULL, fr, xe, base + 1, lab, 0, 255, 0); int xr = T(fb, FULL, fr, xe, base, lab, 0xD6D4CE, 255, 0);
         drec(d, "version", X, base - fb7->ascent, xr, base + fb7->descent); y += lh_normal(fb7); mb = 8;
     }
     y += mb > 10 ? mb : 10;
-    { static const char *K[5] = { "Year", "Players", "Genre", "Publisher", "Developer" }, *IK[5] = { "year", "players", "genre", "publisher", "developer" }; const char *V[5] = { g->year, g->players, g->genre, g->publisher, g->developer };
+    { const char *K[5] = { ccs_l10n("home.home.details_year"), ccs_l10n("home.home.details_players"), ccs_l10n("home.home.details_genre"), ccs_l10n("home.home.details_publisher"), ccs_l10n("home.home.details_developer") }; static const char *IK[5] = { "year", "players", "genre", "publisher", "developer" }; const char *V[5] = { g->year, g->players, g->genre, g->publisher, g->developer };
       const font *fk = &h->f[S->meta_key], *fv = &h->f[S->meta_val]; double x = X, rowy = y, rowh = S->meta_rowh > 18 ? S->meta_rowh : 18; int any = 0;
       for (int i = 0; i < 5; i++) {
           if (!V[i]) continue; any = 1; char val[200]; int kw = text_w(fk, K[i], strlen(K[i]), 0) + (S->meta_key == S->meta_val ? 1 : 0);
@@ -715,18 +731,19 @@ int open_details(home *h, int gi) {
           T(fb, FULL, fv, tx, base + 1, val, 0, 255, 0); T(fb, FULL, fv, tx, base, val, 0xE6E4DE, 255, 0);
           drec(d, "meta", iround(x), iround(rowy), iround(x) + w, iround(rowy + rowh)); x += w + 18;
       }
-      if (!any) { int base = baseline_normal(fv, rowy); const char *t = "No further details are available for this game."; text_draw(fb, NULL, FULL, fv, X, base, t, strlen(t), RGBA(0xA9A7A2, 255), 0, 0.25); drec(d, "meta", X, iround(rowy), X + text_w(fv, t, strlen(t), 0) + 4, iround(rowy + rowh)); }
+      if (!any) { int base = baseline_normal(fv, rowy); const char *t = ccs_l10n("home.home.details_no_further"); text_draw(fb, NULL, FULL, fv, X, base, t, strlen(t), RGBA(0xA9A7A2, 255), 0, 0.25); drec(d, "meta", X, iround(rowy), X + text_w(fv, t, strlen(t), 0) + 4, iround(rowy + rowh)); }
       y = rowy + rowh + 18; }
     const font *fa = &h->f[S->act_font]; double acth = S->act_bw + 12 + lh_normal(fa) + 12 + S->act_bw; d->acts_y = iround(y); d->act_h = iround(acth); d->acts_top = y;
-    d->play_x = X; d->play_w = S->act_bw * 2 + 48 + text_w(fa, "\xE2\x96\xB6 Play Game", 13, 0); d->fav_x = X + d->play_w + 16; d->fav_w = S->act_bw * 2 + 48 + text_w(fa, "\xE2\x98\x86 Add Favorite", 16, 0);
-    d->gset_x = d->fav_x + d->fav_w + 16; d->gset_w = h->game_settings ? S->act_bw * 2 + 48 + text_w(fa, "Game Settings", 13, 0) : 0;
+    d->play_x = X; const char *lp = ccs_l10n("home.home.details_play_game"), *lf = ccs_l10n("home.home.details_add_favorite"), *lg = ccs_l10n("home.home.details_game_settings");
+    d->play_w = S->act_bw * 2 + 48 + text_w(fa, lp, strlen(lp), 0); d->fav_x = X + d->play_w + 16; d->fav_w = S->act_bw * 2 + 48 + text_w(fa, lf, strlen(lf), 0);
+    d->gset_x = d->fav_x + d->fav_w + 16; d->gset_w = h->game_settings ? S->act_bw * 2 + 48 + text_w(fa, lg, strlen(lg), 0) : 0;
     d->desc_x = X; d->desc_y = iround(y + acth + 18); d->desc_w = W; d->desc_h = bottom - d->desc_y; if (d->desc_h < 120) d->desc_h = 120;
     d->avail = d->desc_h - 2 * S->desc_bw - 28;
     int tw = W - 2 * S->desc_bw - 36 - 12; double ty = 0; const font *fd = &h->f[S->dh_font]; double hl = fd->px * S->dh_lh;
     if (d->kind == DK_TWO) {
         int first = 1;
-        if (d->official) { const char *lab = d->official_label ? d->official_label : "OFFICIAL DESCRIPTION"; add_line(d, S->dh_font, 0xBDBAB3, ty, hl, (char *)lab, strlen(lab), S->dh_spacing, 0, S->dh_bold); ty += hl + 4; ty = layout_paras(h, d, d->official, ty, tw); first = 0; }
-        if (d->overview) { if (!first) ty += 14; add_line(d, S->dh_font, 0xBDBAB3, ty, hl, (char *)"GAME OVERVIEW", 13, S->dh_spacing, 0, S->dh_bold); ty += hl + 4; ty = layout_paras(h, d, d->overview, ty, tw); }
+        if (d->official) { const char *lab = d->official_label ? d->official_label : ccs_l10n("home.home.details_official_description"); add_line(d, S->dh_font, 0xBDBAB3, ty, hl, (char *)lab, strlen(lab), S->dh_spacing, 0, S->dh_bold); ty += hl + 4; ty = layout_paras(h, d, d->official, ty, tw); first = 0; }
+        if (d->overview) { if (!first) ty += 14; const char *ov = ccs_l10n("home.home.details_game_overview"); add_line(d, S->dh_font, 0xBDBAB3, ty, hl, (char *)ov, strlen(ov), S->dh_spacing, 0, S->dh_bold); ty += hl + 4; ty = layout_paras(h, d, d->overview, ty, tw); }
     } else if (d->kind == DK_ONE) {
         char *w = d->single; int sp = 0; for (char *r = d->single; *r; r++) { int ws = *r == ' ' || *r == '\n' || *r == '\r' || *r == '\t'; if (ws) { if (!sp && w != d->single) *w++ = ' '; sp = 1; } else { *w++ = *r; sp = 0; } }
         while (w > d->single && w[-1] == ' ') w--; *w = 0; ty = layout_paras(h, d, d->single, ty, tw);
@@ -749,9 +766,9 @@ static void draw_button(framebuffer *fb, home *h, int x, int y, int w, int hh, c
 static void render_details(home *h, framebuffer *fb) {
     details *d = &h->d; const dstyle *S = h->ops->details; memcpy(fb->rgb, d->base.rgb, (size_t)fb->w * fb->h * 3);
     for (size_t i = 0; i < d->nrecs; i++) LR(h, d->recs[i].name, d->recs[i].b.x0, d->recs[i].b.y0, d->recs[i].b.x1, d->recs[i].b.y1);
-    draw_button(fb, h, d->play_x, d->acts_y, d->play_w, d->act_h, "\xE2\x96\xB6 Play Game", h->nav.dfocus == DF_PLAY); LR(h, "button-play", d->play_x, d->acts_y, d->play_x + d->play_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_PLAY, d->play_x, d->acts_y, d->play_x + d->play_w, d->acts_y + d->act_h);
-    draw_button(fb, h, d->fav_x, d->acts_y, d->fav_w, d->act_h, "\xE2\x98\x86 Add Favorite", h->nav.dfocus == DF_FAV); LR(h, "button-fav", d->fav_x, d->acts_y, d->fav_x + d->fav_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_FAV, d->fav_x, d->acts_y, d->fav_x + d->fav_w, d->acts_y + d->act_h);
-    if (h->game_settings) { draw_button(fb, h, d->gset_x, d->acts_y, d->gset_w, d->act_h, "Game Settings", h->nav.dfocus == DF_GSET); LR(h, "button-gset", d->gset_x, d->acts_y, d->gset_x + d->gset_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_GSET, d->gset_x, d->acts_y, d->gset_x + d->gset_w, d->acts_y + d->act_h); }
+    draw_button(fb, h, d->play_x, d->acts_y, d->play_w, d->act_h, ccs_l10n("home.home.details_play_game"), h->nav.dfocus == DF_PLAY); LR(h, "button-play", d->play_x, d->acts_y, d->play_x + d->play_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_PLAY, d->play_x, d->acts_y, d->play_x + d->play_w, d->acts_y + d->act_h);
+    draw_button(fb, h, d->fav_x, d->acts_y, d->fav_w, d->act_h, ccs_l10n("home.home.details_add_favorite"), h->nav.dfocus == DF_FAV); LR(h, "button-fav", d->fav_x, d->acts_y, d->fav_x + d->fav_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_FAV, d->fav_x, d->acts_y, d->fav_x + d->fav_w, d->acts_y + d->act_h);
+    if (h->game_settings) { draw_button(fb, h, d->gset_x, d->acts_y, d->gset_w, d->act_h, ccs_l10n("home.home.details_game_settings"), h->nav.dfocus == DF_GSET); LR(h, "button-gset", d->gset_x, d->acts_y, d->gset_x + d->gset_w, d->acts_y + d->act_h); LT(h, HT_DBUTTON, DF_GSET, d->gset_x, d->acts_y, d->gset_x + d->gset_w, d->acts_y + d->act_h); }
     if (d->kind == DK_NONE) {
         box4 n = d->note; const font *fn = &h->f[S->note_font];
         gfx_rrect(fb, FULL, n.x0, n.y0, n.x1 - n.x0, n.y1 - n.y0, S->desc_radius > 6 ? 6 : S->desc_radius, RGBA(S->desc_bg, S->desc_bg_a)); gfx_rrect_ring(fb, FULL, n.x0, n.y0, n.x1 - n.x0, n.y1 - n.y0, S->desc_radius > 6 ? 6 : S->desc_radius, 1, RGBA(S->desc_border, S->desc_border_a));
@@ -776,22 +793,22 @@ static void render_details(home *h, framebuffer *fb) {
 typedef struct { const char *key, *label; } litem;
 static int legend_list(home *h, litem *it) {
     int n = 0;
-    #define L(k, t) do { it[n].key = k; it[n].label = t; n++; } while (0)
-    if (h->nav.overlay != OV_NONE) { L("dpad", "Move"); L("A", "Choose"); L("B", "Close"); return n; }
+    #define L(k, t) do { it[n].key = k; it[n].label = ccs_l10n("home.home.legend_" t); n++; } while (0)
+    if (h->nav.overlay != OV_NONE) { L("dpad", "move"); L("A", "choose"); L("B", "close"); return n; }
     if (h->nav.screen == SCR_DETAILS) {
-        if (h->nav.dfocus == DF_DESC) { L("dpad", "Scroll"); L("B", "Back"); } else { L("dpad", "Move"); L("A", h->nav.dfocus == DF_PLAY ? "Play Game" : h->nav.dfocus == DF_GSET ? "Game Settings" : "Add Favorite"); L("B", "Back"); }
-        L("START", "Menu"); return n;
+        if (h->nav.dfocus == DF_DESC) { L("dpad", "scroll"); L("B", "back"); } else { L("dpad", "move"); if (h->nav.dfocus == DF_PLAY) L("A", "play_game"); else if (h->nav.dfocus == DF_GSET) L("A", "game_settings"); else L("A", "add_favorite"); L("B", "back"); }
+        L("START", "menu"); return n;
     }
     if (h->nav.zone == Z_BROWSE) {   /* hmLegendItems: a game tile inside a folder launches; folders and categories open */
         const bitem *bt = h->nav.browse < h->nbi ? &h->bi[h->nav.browse] : NULL;
-        if (bt && bt->kind == BI_GAME) { L("A", "Launch"); L("SELECT", "Details"); L("B", "Back"); L("START", "Menu"); } else { L("dpad", "Move"); L("A", "Open"); L("B", "Back"); L("START", "Menu"); }
+        if (bt && bt->kind == BI_GAME) { L("A", "launch"); L("SELECT", "details"); L("B", "back"); L("START", "menu"); } else { L("dpad", "move"); L("A", "open"); L("B", "back"); L("START", "menu"); }
         return n;
     }
-    if (h->nav.zone == Z_MAP) { L("dpad", "Travel"); L("A", "Enter"); L("SELECT", "Destinations"); L("START", "Menu"); return n; }
-    if (h->nav.zone == Z_NAV) { L("dpad", "Move"); L("A", "Open"); L("B", "Back to games"); L("START", "Menu"); return n; }
-    if (h->theme == TH_MAP) L("dpad", "Navigate");
-    L("A", "Launch"); L("SELECT", "Details"); L("START", "Menu");   /* B has nothing to go back to at the top level */
-    if (h->nav.sec != SEC_ALL) L("B", "Back");                      /* a folder's or a category's games: B returns to Browse */
+    if (h->nav.zone == Z_MAP) { L("dpad", "travel"); L("A", "enter"); L("SELECT", "destinations"); L("START", "menu"); return n; }
+    if (h->nav.zone == Z_NAV) { L("dpad", "move"); L("A", "open"); L("B", "back_to_games"); L("START", "menu"); return n; }
+    if (h->theme == TH_MAP) L("dpad", "navigate");
+    L("A", "launch"); L("SELECT", "details"); L("START", "menu");   /* B has nothing to go back to at the top level */
+    if (h->nav.sec != SEC_ALL) L("B", "back");                      /* a folder's or a category's games: B returns to Browse */
     #undef L
     return n;
 }
@@ -816,7 +833,7 @@ static int legend_item(framebuffer *fb, home *h, int x, int cy, const char *key,
     else if (style == 1) { f = &h->f[F_S400_14]; col = 0xF2F0EA; }
     else if (style == 2) { f = &h->f[F_SILK10]; col = 0xF1EFE9; sp2 = .5; }
     else { f = &h->f[F_PX9]; col = 0xF3E7D3; sp2 = .3; }
-    if (style >= 2) { size_t i = 0; for (; label[i] && i < sizeof up - 1; i++) up[i] = (char)((label[i] >= 'a' && label[i] <= 'z') ? label[i] - 32 : label[i]); up[i] = 0; lab = up; }
+    if (style >= 2) { upper(label, up, sizeof up); lab = up; }
     int xe = draw ? T(fb, FULL, f, x, baseline_center(f, cy - 25, 50), lab, col, 255, sp2) : x + text_w(f, lab, strlen(lab), sp2);
     if (draw) { LR(h, "legend", x0, cy - 15, xe, cy + 17);   /* the mouse: a hint does what its button does */
         int bt = !strcmp(key, "A") ? B_A : !strcmp(key, "B") ? B_B : !strcmp(key, "SELECT") ? B_SELECT : !strcmp(key, "START") ? B_START : -1; if (bt >= 0) LT(h, HT_LEGEND, bt, x0, cy - 15, xe, cy + 17); }
@@ -876,7 +893,7 @@ int home_landmark_active(const home *h, int k) {
 const char *home_section_title(const home *h) {
     if (h->nav.sec == SEC_FOLDER && h->nav.sec_id >= 0 && h->nav.sec_id < h->nfold) return h->fold[h->nav.sec_id].name;
     if (h->nav.sec == SEC_CAT && h->nav.sec_id >= 0 && h->nav.sec_id < h->ncat) return h->cats[h->nav.sec_id].label;
-    return h->nav.sec == SEC_BROWSE ? "Browse" : "All Games";
+    return ccs_l10n(h->nav.sec == SEC_BROWSE ? "home.native_shared.item_browse" : "home.native_shared.item_all_games");
 }
 int home_section_zone(const home *h) { return h->nav.sec == SEC_BROWSE ? Z_BROWSE : Z_GAMES; }
 static void view_set(home *h, const int *ids, int n) {   /* the current listing: All Games (ids NULL) or shallow copies of the chosen games */
@@ -972,6 +989,8 @@ static void tile_caption(home *h, framebuffer *fb, rect clip, const bstyle *S, i
     double l1 = lh_normal(fn), l2 = lh_normal(fs), content = l1 + 2 + l2, top = y + pad_top + (hh - pad_top - 6 - content) / 2.0;
     T(fb, clip, fn, x + 10, baseline_normal(fn, top), a, 0xFFFFFF, 255, 0); T(fb, clip, fs, x + 10, baseline_normal(fs, top + l1 + 2), b2, S->sm_rgb, 255, 0);
 }
+static void tile_count(char *out, size_t n, const char *key, int count) {   /* "{count} game(s)", the count as digits without grouping */
+    char c[16]; snprintf(c, sizeof c, "%d", count); const char *nm[1] = { "count" }, *vl[1] = { c }; ccs_l10n_fill(out, n, ccs_l10n_count(key, "en", count), nm, vl, 1); }
 static void render_browse(home *h, framebuffer *fb) {
     const bstyle *S = &BSTYLE[h->theme]; box4 B = S->box; int W = B.x1 - B.x0, H = B.y1 - B.y0, parent = h->nav.sec_id;
     { int ba = S->bg_a; uint32_t bg = design_panel(h, S->bg, &ba); if (ba) gfx_rrect(fb, FULL, B.x0, B.y0, W, H, S->radius, RGBA(bg, ba)); }
@@ -980,11 +999,12 @@ static void render_browse(home *h, framebuffer *fb) {
     if (S->inset) gfx_rrect_ring(fb, FULL, B.x0 + S->bw, B.y0 + S->bw, W - 2 * S->bw, H - 2 * S->bw, S->radius > S->bw ? S->radius - S->bw : 0, S->inset, RGBA(S->inset_rgb, 255));
     LR(h, "browse-panel", B.x0, B.y0, B.x1, B.y1);
     int cx = B.x0 + S->bw + 20, cw = W - 2 * S->bw - 40; double y = B.y0 + S->bw + 16;
-    const font *f3 = &h->f[S->h3_font]; T(fb, FULL, f3, cx, baseline_normal(f3, y), "BROWSE", S->h3_rgb, 255, S->h3_sp); LRtext(h, "browse-h3", f3, cx, baseline_normal(f3, y), "BROWSE", 6, S->h3_sp); y += lh_normal(f3) + 10;
+    const font *f3 = &h->f[S->h3_font]; const char *bh = ccs_l10n("home.home.browse_heading"); T(fb, FULL, f3, cx, baseline_normal(f3, y), bh, S->h3_rgb, 255, S->h3_sp); LRtext(h, "browse-h3", f3, cx, baseline_normal(f3, y), bh, strlen(bh), S->h3_sp); y += lh_normal(f3) + 10;
     int crumb = parent >= 0;
     if (crumb) {   /* Browse > the folder path */
-        char path[600] = "Browse"; int chain[12], nc = 0; for (int f = parent; f >= 0 && nc < 12; f = h->fold[f].parent) chain[nc++] = f;
-        for (int i = nc - 1; i >= 0; i--) { size_t k = strlen(path); snprintf(path + k, sizeof path - k, " \xE2\x80\xBA %s", h->fold[chain[i]].name); }
+        char path[600]; int chain[12], nc = 0; for (int f = parent; f >= 0 && nc < 12; f = h->fold[f].parent) chain[nc++] = f;
+        ccs_l10n_copy(path, sizeof path, ccs_l10n("home.native_shared.item_browse"));
+        for (int i = nc - 1; i >= 0; i--) { char prev[600]; const char *nm[2] = { "path", "folder" }, *vl[2] = { prev, h->fold[chain[i]].name }; snprintf(prev, sizeof prev, "%s", path); ccs_l10n_fill(path, sizeof path, ccs_l10n("home.home.browse_crumb_step"), nm, vl, 2); }
         const font *fc = &h->f[F_S400_14]; char fit[600]; text_fit(fc, path, cw, 0, fit, sizeof fit); y -= 4; T(fb, FULL, fc, cx, baseline_normal(fc, y), fit, 0xCFCDC7, 255, 0); LRtext(h, "browse-crumb", fc, cx, baseline_normal(fc, y), fit, strlen(fit), 0); y += lh_normal(fc) + 10;
     }
     int inner = H - 70 - (crumb ? 26 : 0), top = iround(y); rect clip = { cx - 12, top, cx + cw + 12, top + inner };   /* overflow hidden (the focus glow may spill sideways) */
@@ -995,7 +1015,7 @@ static void render_browse(home *h, framebuffer *fb) {
     int vis = inner / PITCH; if (vis < 1) vis = 1;
     int shift = n ? TILE_Y(h->nav.browse) - (vis - 1) * PITCH : 0; if (shift < 0) shift = 0;   /* hmBrowse: the focused row stays inside the panel */
     if (!n) {   /* .tile.msg spanning the row */
-        const char *msg = parent >= 0 ? "This folder is empty. Add games using Classic Cart Studio for Windows." : "No folders yet. Create folders in Classic Cart Studio for Windows; automatic categories appear once installed games carry metadata.";
+        const char *msg = ccs_l10n(parent >= 0 ? "home.home.folder_empty" : "home.home.browse_no_folders");
         gfx_rrect(fb, clip, cx, top, cw, TH, S->tile_radius, RGBA(S->tile_bg, S->tile_bg_a)); gfx_rrect_ring(fb, clip, cx, top, cw, TH, S->tile_radius, 2, RGBA(S->tile_border, S->tile_border_a));
         const font *fn = &h->f[S->nm_font == F_PX11 ? F_PX11 : F_S400_15]; span ln[6]; size_t k = text_wrap(fn, msg, cw - 24, 0, ln, 6); double lh = lh_normal(fn), t0 = top + (TH - k * lh) / 2;
         for (size_t i = 0; i < k; i++) { int lw = text_w(fn, msg + ln[i].start, ln[i].len, 0); text_draw(fb, NULL, clip, fn, cx + (cw - lw) / 2.0, baseline_normal(fn, t0 + i * lh), msg + ln[i].start, ln[i].len, RGBA(0xFFFFFF, 255), 0, 0); }
@@ -1003,7 +1023,7 @@ static void render_browse(home *h, framebuffer *fb) {
     }
     if (h->bi_folders + h->bi_games < n) {   /* .tiles-h */
         int hy = top + (rows_fg ? rows_fg * PITCH : 0) + 12 - shift; const font *fp = &h->f[F_PX9];
-        T(fb, clip, fp, cx, baseline_in(fp, hy, 10), "AUTOMATIC CATEGORIES", 0xBDBBB5, 255, .5); if (hy >= top && hy < top + inner) LR(h, "browse-tiles-h", cx, hy, cx + cw, hy + 30);
+        T(fb, clip, fp, cx, baseline_in(fp, hy, 10), ccs_l10n("home.home.browse_automatic_categories"), 0xBDBBB5, 255, .5); if (hy >= top && hy < top + inner) LR(h, "browse-tiles-h", cx, hy, cx + cw, hy + 30);
     }
     for (int i = 0; i < n; i++) {
         int x = iround(TILE_X(i)), ty = top + TILE_Y(i) - shift, w = iround(TILE_X(i) + tw) - x, foc = h->nav.zone == Z_BROWSE && i == h->nav.browse;
@@ -1025,9 +1045,12 @@ static void render_browse(home *h, framebuffer *fb) {
             }
             gfx_fill(fb, inner_clip, x + 2, capy, w - 4, TH - 4 - 72, RGBA(S->tcap, S->tcap_a)); gfx_fill(fb, inner_clip, x + 2, capy, w - 4, 1, RGBA(0xFFFFFF, 20));
         } else gfx_fill(fb, inner_clip, x + 2, ty + 2, w - 4, TH - 4, RGBA(cat && h->theme == TH_ARCADE ? 0x0C1130 : S->tcap, cat ? 255 : S->tcap_a));
-        if (it->kind == BI_FOLDER) { const hfolder *fo = &h->fold[it->idx]; name = fo->name; if (fo->nchild) snprintf(sub, sizeof sub, "%d game%s \xC2\xB7 %d folder%s", fo->ng, fo->ng == 1 ? "" : "s", fo->nchild, fo->nchild == 1 ? "" : "s"); else snprintf(sub, sizeof sub, "%d game%s", fo->ng, fo->ng == 1 ? "" : "s"); }
-        else if (it->kind == BI_GAME) { const hgame *g = &h->all[it->idx]; name = g->title; snprintf(sub, sizeof sub, "%s%s%s", g->year ? g->year : "", g->year && g->genre ? " \xC2\xB7 " : "", g->genre ? g->genre : ""); if (!sub[0]) snprintf(sub, sizeof sub, " "); }
-        else { const hcat *c = &h->cats[it->idx]; name = c->label; snprintf(sub, sizeof sub, "%s \xC2\xB7 %d game%s", c->kind ? c->kind : "", c->ng, c->ng == 1 ? "" : "s"); }
+        if (it->kind == BI_FOLDER) { const hfolder *fo = &h->fold[it->idx]; name = fo->name; char gs[80]; tile_count(gs, sizeof gs, "home.home.tile_games", fo->ng);
+            if (fo->nchild) { char fs[80]; tile_count(fs, sizeof fs, "home.home.tile_folders", fo->nchild); const char *nm[2] = { "games", "folders" }, *vl[2] = { gs, fs }; ccs_l10n_fill(sub, sizeof sub, ccs_l10n("home.home.tile_games_folders"), nm, vl, 2); } else snprintf(sub, sizeof sub, "%s", gs); }
+        else if (it->kind == BI_GAME) { const hgame *g = &h->all[it->idx]; name = g->title;
+            if (g->year && g->genre) { const char *nm[2] = { "year", "genre" }, *vl[2] = { g->year, g->genre }; ccs_l10n_fill(sub, sizeof sub, ccs_l10n("home.home.tile_year_genre"), nm, vl, 2); }
+            else snprintf(sub, sizeof sub, "%s", g->year ? g->year : g->genre ? g->genre : ""); if (!sub[0]) snprintf(sub, sizeof sub, " "); }
+        else { const hcat *c = &h->cats[it->idx]; name = c->label; char gs[80]; tile_count(gs, sizeof gs, "home.home.tile_games", c->ng); const char *nm[2] = { "kind", "games" }, *vl[2] = { c->kind ? c->kind : "", gs }; ccs_l10n_fill(sub, sizeof sub, ccs_l10n("home.home.tile_category"), nm, vl, 2); }
         if (cat) tile_caption(h, fb, inner_clip, S, x, ty + 2, w, TH - 4, 12, name, sub); else tile_caption(h, fb, inner_clip, S, x, capy, w, TH - 2 - 72 - 2, 6, name, sub);
         gfx_rrect_ring(fb, clip, x, ty, w, TH, S->tile_radius, 2, foc ? RGBA(S->focus == RED_DEF ? RED : S->focus, 255) : RGBA(S->tile_border, S->tile_border_a));
         LRI(h, foc ? "browse-tile-focus" : "browse-tile", i, x, ty < top ? top : ty, x + w, ty + TH > top + inner ? top + inner : ty + TH); LT(h, HT_TILE, i, x, ty < top ? top : ty, x + w, ty + TH > top + inner ? top + inner : ty + TH);
@@ -1043,7 +1066,7 @@ static void render_empty(home *h, framebuffer *fb) {
     else if (h->theme == TH_BOXART) region_move(h, UI_GAMES, &b);   /* in the games area, wherever a design put it */
     else if (h->theme == TH_SHELF) { const jval *hero = json_get(g, "hero"); box4 x; if (hero && !gbox(hero, "inner", &x)) b = x; }
     else if (h->theme == TH_MAP) { const jval *p = json_get(g, "panel"); box4 x; if (p && !gbox(p, "frame", &x)) b = x; region_move(h, UI_DETAILS, &b); }
-    const char *msg = h->nav.sec == SEC_CAT ? "No installed games match this category." : "This folder is empty. Add games using Classic Cart Studio for Windows.";
+    const char *msg = ccs_l10n(h->nav.sec == SEC_CAT ? "home.home.category_empty" : "home.home.folder_empty");
     int W = b.x1 - b.x0, H = b.y1 - b.y0; gfx_rrect(fb, FULL, b.x0, b.y0, W, H, 8, RGBA(0x08080C, 219)); gfx_rrect_ring(fb, FULL, b.x0, b.y0, W, H, 8, 2, RGBA(RED, 255));
     const font *f = &h->f[F_S400_20]; span ln[8]; size_t n = text_wrap(f, msg, W - 48, 0, ln, 8); double lh = 30, t0 = b.y0 + (H - n * lh) / 2;
     for (size_t i = 0; i < n; i++) { int lw = text_w(f, msg + ln[i].start, ln[i].len, 0); double x = b.x0 + (W - lw) / 2.0; int base = baseline_in(f, t0 + i * lh, lh);
@@ -1062,7 +1085,7 @@ static void render_notice(home *h, framebuffer *fb) {
     double yy = y + 2 + 14; T(fb, FULL, ft, x + 22, baseline_normal(ft, yy), nti, design_text(h, 0xFFB3B7), 255, 1); yy += lh_normal(ft) + 10;
     gfx_fill(fb, FULL, x + 2, iround(yy), W - 4, 1, RGBA(0xFFFFFF, 36)); yy += 1 + 8 + 6;
     for (size_t i = 0; i < n; i++) text_draw(fb, NULL, FULL, fx, x + 22, baseline_in(fx, yy + i * lh, lh), nt + ln[i].start, ln[i].len, RGBA(design_text(h, 0xE2E0DA), 255), 0, 0);
-    yy += n * lh + 14; T(fb, FULL, fh, x + 22, baseline_normal(fh, yy), "Press any button to return.", design_text(h, 0xCFCDC7), 255, 0);
+    yy += n * lh + 14; T(fb, FULL, fh, x + 22, baseline_normal(fh, yy), ccs_l10n("home.home.notice_return"), design_text(h, 0xCFCDC7), 255, 0);
     LR(h, "notice", x, y, x + W, y + H);
 }
 /* .menu (home.css): min-width 360, padding 14 0, h3 Press Start 11 px #ffb3b7 with a rule, items 20 px with 11/22 px padding;
@@ -1113,7 +1136,7 @@ static void render_menu(home *h, framebuffer *fb, const char *title, const char 
 /* the theme picker (hmOverlay 'theme'): four 200 px cards with the theme's thumbnail and name; the current one is marked */
 static void render_theme_picker(home *h, framebuffer *fb) {
     gfx_fill(fb, FULL, 0, 0, CCS_FB_W, CCS_FB_H, RGBA(0, 140));
-    const font *fh = &h->f[F_PX11], *fn = &h->f[F_S400_14], *fc = &h->f[F_S400_11]; const char *title = "CHANGE THEME \xC2\xB7 A applies at once";
+    const font *fh = &h->f[F_PX11], *fn = &h->f[F_S400_14], *fc = &h->f[F_S400_11]; const char *title = ccs_l10n("home.home.theme_picker_title");
     int cw = 200, gap = 18, th = 113, ch = 6 + th + 6 + iround(lh_normal(fn)) + iround(lh_normal(fc)) + 4 + 6, W = 22 + 4 * cw + 3 * gap + 22, H = 14 + iround(lh_normal(fh)) + 10 + 1 + 10 + ch + 14 + 14;
     int x = (CCS_FB_W - W) / 2, y = (CCS_FB_H - H) / 2; LT(h, HT_PANEL, 0, x, y, x + W, y + H);
     { int pa = 255; uint32_t pc = design_panel(h, 0x111115, &pa); gfx_shadow(fb, FULL, x, y + 20, W, H, 30, RGBA(0, 204)); gfx_rrect(fb, FULL, x, y, W, H, 10, RGBA(pc, pa)); gfx_rrect_ring(fb, FULL, x, y, W, H, 10, 2, RGBA(RED, 255)); }
@@ -1123,9 +1146,9 @@ static void render_theme_picker(home *h, framebuffer *fb) {
         if (foc) gfx_shadow(fb, FULL, cx, yy, cw, ch, 11, RGBA(RED, 153));
         gfx_rrect(fb, FULL, cx, yy, cw, ch, 8, RGBA(0x1A1A20, 255)); gfx_rrect_ring(fb, FULL, cx, yy, cw, ch, 8, 3, foc ? RGBA(RED, 255) : RGBA(0x1A1A20, 255));
         if (h->thumbs[t].px) { image sc; if (!img_scale(&h->thumbs[t], &sc, cw - 12, th)) { gfx_rrect_image(fb, FULL, &sc, cx + 6, yy + 6, 4); img_free(&sc); } }
-        const char *nm = THEME_NAMES[t]; int nw = text_w(fn, nm, strlen(nm), 0), ny = yy + 6 + th + 6;
+        const char *nm = theme_name(t); int nw = text_w(fn, nm, strlen(nm), 0), ny = yy + 6 + th + 6;
         T(fb, FULL, fn, cx + (cw - nw) / 2.0, baseline_normal(fn, ny), nm, foc ? 0xFFFFFF : 0xE4E2DC, 255, 0);
-        if (cur) { const char *c = "current"; int w = text_w(fc, c, 7, 0); T(fb, FULL, fc, cx + (cw - w) / 2.0, baseline_normal(fc, ny + lh_normal(fn) + 4), c, 0xFFB3B7, 255, 0); }
+        if (cur) { const char *c = ccs_l10n("home.home.theme_current"); int w = text_w(fc, c, strlen(c), 0); T(fb, FULL, fc, cx + (cw - w) / 2.0, baseline_normal(fc, ny + lh_normal(fn) + 4), c, 0xFFB3B7, 255, 0); }
         LR(h, foc ? "theme-focus" : "theme-card", cx, yy, cx + cw, yy + ch); LT(h, HT_THEME, t, cx, yy, cx + cw, yy + ch);
     }
     LR(h, "theme-picker", x, y, x + W, y + H);
@@ -1134,14 +1157,14 @@ static int start_count(void) { return N_START; }
 /* the START menu's labels: "Game Details: <title>" and "Play: <title>" for the game selected when it opened, the title cut with an ellipsis at
    28 characters and to the menu's widest line (its focused, bold face), never wider; no game selected: they say so */
 static void start_labels(home *h, const char **lab, char b[2][200]) {
-    for (int i = 0; i < N_START; i++) lab[i] = START_LABEL[i];
+    for (int i = 0; i < N_START; i++) lab[i] = start_label(i);
     int rpg = h->ops->menu_rpg; const font *fb2 = rpg ? &h->f[F_PX13] : &h->f[F_S700_20]; int maxw = 560 - 44 - (rpg ? 30 : 0);
-    for (int k = 0; k < 2; k++) { const char *pre = k ? "Play: " : "Game Details: ";
-        if (h->nav.mgame < 0 || (size_t)h->nav.mgame >= h->n) { snprintf(b[k], sizeof b[k], "%s(No Game Selected)", pre); lab[k] = b[k]; continue; }
+    for (int k = 0; k < 2; k++) {
+        if (h->nav.mgame < 0 || (size_t)h->nav.mgame >= h->n) { ccs_l10n_copy(b[k], sizeof b[k], ccs_l10n(k ? "home.home.menu_play_none" : "home.home.menu_details_none")); lab[k] = b[k]; continue; }
         const char *t = h->g[h->nav.mgame].title; char cut[160]; size_t n = 0, chars = 0;
         while (t[n] && chars < 28 && n < sizeof cut - 4) { n++; while (t[n] && ((unsigned char)t[n] & 0xC0) == 0x80) n++; chars++; }   /* whole UTF-8 characters */
         memcpy(cut, t, n); cut[n] = 0; if (t[n]) { while (n && cut[n - 1] == ' ') cut[--n] = 0; snprintf(cut + n, sizeof cut - n, "\xE2\x80\xA6"); }
-        char full[220]; snprintf(full, sizeof full, "%s%s", pre, cut); text_fit(fb2, full, maxw, 0, b[k], sizeof b[k]); lab[k] = b[k]; } }
+        char full[220]; const char *nm[1] = { "title" }, *vl[1] = { cut }; ccs_l10n_fill(full, sizeof full, ccs_l10n(k ? "home.home.menu_play_game" : "home.home.menu_details_game"), nm, vl, 1); text_fit(fb2, full, maxw, 0, b[k], sizeof b[k]); lab[k] = b[k]; } }
 static void open_start_menu(home *h) {   /* START: the menu, and which game its first two rows are about */
     navstate *N = &h->nav; N->overlay = OV_START; N->oindex = 0; N->mgame = -1; N->foot_on = 0;
     if (N->screen == SCR_DETAILS && h->d.open) N->mgame = h->d.game;
@@ -1182,7 +1205,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
         else if (b == B_A) { const char *id = START_ID[N->oindex];
             if (!strcmp(id, "details") || !strcmp(id, "play")) {   /* F20: the game the menu named, checked again (never a stale or different game) */
                 int gi = N->mgame; N->overlay = OV_NONE;
-                if (gi < 0 || (size_t)gi >= h->n || strcmp(h->g[gi].id, h->mgame_id)) notice(h, "NO GAME SELECTED", "Highlight a game on the HOME first, then open the menu again.");
+                if (gi < 0 || (size_t)gi >= h->n || strcmp(h->g[gi].id, h->mgame_id)) notice(h, ccs_l10n("home.home.no_game_title"), ccs_l10n("home.home.no_game_text"));
                 else if (!strcmp(id, "play")) launch_unavailable(h, gi);   /* the game's own start choices follow (Load Last Used Save, Load a Save Slot, Start New Game) */
                 else if (!(N->screen == SCR_DETAILS && h->d.open && h->d.game == gi)) { int dz = N->sec == SEC_BROWSE ? Z_BROWSE : Z_GAMES;
                     if (!open_details(h, gi)) { N->screen = SCR_DETAILS; N->dfocus = DF_PLAY; N->dbutton = DF_PLAY; N->dscroll = 0; N->dzone = dz; } } }
@@ -1190,7 +1213,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
             else if (!strcmp(id, "theme")) { N->overlay = OV_THEME; N->oindex = h->theme; }
             else if (!strcmp(id, "allgames")) { N->overlay = OV_NONE; home_go_all(h); }
             else if (!strcmp(id, "browse")) { N->overlay = OV_NONE; home_go_browse(h, -1); }
-            else { N->overlay = OV_NONE; not_yet(h, START_LABEL[N->oindex]); } }   /* Settings, Sort Games, ...: as before */
+            else { N->overlay = OV_NONE; not_yet(h, start_label(N->oindex)); } }   /* Settings, Sort Games, ...: as before */
         home_emit_state(h); return;
     }
     if (N->overlay == OV_SETTINGS) {   /* HOME Music On / Off, Back */
@@ -1209,7 +1232,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
         if (b == B_B || b == B_SELECT) N->overlay = OV_NONE;
         else if (b == B_START) open_start_menu(h);
         else if (b == B_UP) { if (N->oindex > 0) N->oindex--; } else if (b == B_DOWN) { if (N->oindex < 5) N->oindex++; }
-        else if (b == B_A) { N->overlay = OV_NONE; if (N->oindex == 0) { home_go_all(h); N->landmark = 0; } else if (N->oindex == 1) { home_go_browse(h, -1); N->landmark = 1; } else not_yet(h, DEST_LABEL[N->oindex]); }
+        else if (b == B_A) { N->overlay = OV_NONE; if (N->oindex == 0) { home_go_all(h); N->landmark = 0; } else if (N->oindex == 1) { home_go_browse(h, -1); N->landmark = 1; } else not_yet(h, ccs_l10n(DEST_KEY[N->oindex])); }
         home_emit_state(h); return;
     }
     if (N->foot_on) {   /* F13: the bottom hints have the focus: Left/Right choose, A does it once, Up or B returns; START and SELECT stay shortcuts */
@@ -1230,7 +1253,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
         else if (b == B_RIGHT) { if (*f == DF_PLAY) *f = DF_FAV; else if (*f == DF_FAV && h->game_settings) *f = DF_GSET; }
         else if (b == B_DOWN) { if (*f == DF_DESC) { if (N->dscroll < max) N->dscroll++; } else if (max > 0) { N->dbutton = *f; *f = DF_DESC; } }
         else if (b == B_UP) { if (*f == DF_DESC) { if (N->dscroll > 0) N->dscroll--; else *f = N->dbutton; } }
-        else if (b == B_A) { if (*f == DF_PLAY) launch_unavailable(h, h->d.game); else if (*f == DF_FAV) not_yet(h, "Favorites");
+        else if (b == B_A) { if (*f == DF_PLAY) launch_unavailable(h, h->d.game); else if (*f == DF_FAV) not_yet(h, ccs_l10n("home.native_shared.item_favorites"));
             else if (*f == DF_GSET && h->game_settings) { const char *id = h->d.game >= 0 && (size_t)h->d.game < h->n ? h->g[h->d.game].id : ""; char e[160]; jesc(id, e, sizeof e); emit_json(h, "{\"ev\":\"game_settings_opened\",\"id\":%s}", e); h->game_settings(h->game_settings_ctx, id); } }
         home_emit_state(h); return;
     }
@@ -1252,7 +1275,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
 /* SELECT on a game: Game Details (shared by the themes) */
 int home_open_details_sel(home *h) {
     if (!h->n) return -1;
-    if (open_details(h, h->nav.sel)) { not_yet(h, "Details for this game"); return -1; }
+    if (open_details(h, h->nav.sel)) { not_yet(h, ccs_l10n("home.home.details_for_this_game")); return -1; }
     h->nav.screen = SCR_DETAILS; h->nav.dfocus = DF_PLAY; h->nav.dbutton = DF_PLAY; h->nav.dscroll = 0; h->nav.dzone = Z_GAMES; return 0;
 }
 void home_open_mapdest(home *h) { h->nav.overlay = OV_MAPDEST; h->nav.oindex = 0; }
@@ -1260,10 +1283,10 @@ void home_open_mapdest(home *h) { h->nav.overlay = OV_MAPDEST; h->nav.oindex = 0
 /* ---------- render ---------- */
 static void render_overlays(home *h, framebuffer *fb) {
     if (ccs_overlay_begin && (h->nav.overlay != OV_NONE || h->nav.notice)) ccs_overlay_begin();
-    if (h->nav.overlay == OV_START) { const char *lab[N_START]; char b[2][200]; start_labels(h, lab, b); render_menu(h, fb, "MENU", lab, start_count(), h->nav.oindex); }
+    if (h->nav.overlay == OV_START) { const char *lab[N_START]; char b[2][200]; start_labels(h, lab, b); render_menu(h, fb, ccs_l10n("home.home.menu_title"), lab, start_count(), h->nav.oindex); }
     else if (h->nav.overlay == OV_THEME) render_theme_picker(h, fb);
-    else if (h->nav.overlay == OV_MAPDEST) render_menu(h, fb, "WHERE TO?", DEST_LABEL, 6, h->nav.oindex);
-    else if (h->nav.overlay == OV_SETTINGS) { const char *it[2] = { h->music_on ? "HOME Music: On" : "HOME Music: Off", "Back" }; render_menu(h, fb, "SETTINGS", it, 2, h->nav.oindex); }
+    else if (h->nav.overlay == OV_MAPDEST) { const char *dl[6]; for (int i = 0; i < 6; i++) dl[i] = ccs_l10n(DEST_KEY[i]); render_menu(h, fb, ccs_l10n("home.home.where_to_title"), dl, 6, h->nav.oindex); }
+    else if (h->nav.overlay == OV_SETTINGS) { const char *it[2] = { ccs_l10n(h->music_on ? "home.home.settings_music_on" : "home.home.settings_music_off"), ccs_l10n("home.home.settings_back") }; render_menu(h, fb, ccs_l10n("home.home.settings_title"), it, 2, h->nav.oindex); }
     if (h->nav.notice) render_notice(h, fb);
 }
 static void render_frame(home *h, framebuffer *fb, uint64_t now) {

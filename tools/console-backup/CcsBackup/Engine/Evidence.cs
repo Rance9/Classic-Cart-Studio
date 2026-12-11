@@ -65,7 +65,7 @@ namespace CcsBackup.Engine
                 foreach (var p in paths.Where(x => x != null).Distinct(StringComparer.OrdinalIgnoreCase))
                 {
                     try { h.open.Add(new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.None)); }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { h.Problem = System.IO.Path.GetFileName(p) + ": " + (ex is FileNotFoundException || ex is DirectoryNotFoundException ? "missing" : "cannot be opened for checking (" + ex.Message.TrimEnd('.') + ")"); break; }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { h.Problem = global::CcsBackup.L10n.Msg.T("workbench.evidence.cannot_be_opened_for_checking", "file_not_found_exception", (ex is FileNotFoundException || ex is DirectoryNotFoundException ? "yes" : "no"), "file", System.IO.Path.GetFileName(p), "message", !(ex is FileNotFoundException || ex is DirectoryNotFoundException) ? (object)(ex.Message.TrimEnd('.')) : null); break; }
                 }
                 return h;
             }
@@ -80,15 +80,15 @@ namespace CcsBackup.Engine
         {
             verification = null;
             var name = b?.Role ?? "backup";
-            if (b == null || string.IsNullOrEmpty(b.Path) || !Hex.IsHex(b.Sha256, 64)) return "The plan does not name its " + name + " completely.";
-            if (!File.Exists(b.Path)) return "The " + name + " is missing (" + b.Path + ").";
+            if (b == null || string.IsNullOrEmpty(b.Path) || !Hex.IsHex(b.Sha256, 64)) return global::CcsBackup.L10n.Msg.T("workbench.evidence.plan_does_not_name_its_completely", "name", name);
+            if (!File.Exists(b.Path)) return global::CcsBackup.L10n.Msg.T("workbench.evidence.is_missing", "name", name, "path", b.Path);
             var v = Verifier.VerifyFile(b.Path, null, cancelled); verification = v;
-            if (!v.Ok) return "The " + name + " no longer passes its check (" + v.Problems[0] + ").";
-            if (v.ArchiveSha256 != b.Sha256 || v.Bytes != b.Bytes) return "The " + name + " changed after the review.";
-            if (v.Manifest?.S("completed_utc") != b.CompletedUtc || BoundArchive.CoverageOf(v) != b.Coverage || v.RestoreReady != b.RestoreReady) return "The " + name + " does not match what the review saw.";
-            if (!ConsoleIdentity.SameConsole(v.Hwid, hwid) || ConsoleIdentity.NormalizeHwid(v.Hwid) != b.Hwid) return "The " + name + " belongs to a different console.";
-            if (v.Simulated != simulated || b.Simulated != simulated) return "A simulated console's backup and a real console are never mixed.";
-            if (b.Session != null && b.Session != session) return "The " + name + " was made in an earlier connection to the console; it does not show the console's state in this one.";
+            if (!v.Ok) return global::CcsBackup.L10n.Msg.T("workbench.evidence.no_longer_passes_its_check", "name", name, "problems", v.Problems[0]);
+            if (v.ArchiveSha256 != b.Sha256 || v.Bytes != b.Bytes) return global::CcsBackup.L10n.Msg.T("workbench.evidence.changed_after_the_review", "name", name);
+            if (v.Manifest?.S("completed_utc") != b.CompletedUtc || BoundArchive.CoverageOf(v) != b.Coverage || v.RestoreReady != b.RestoreReady) return global::CcsBackup.L10n.Msg.T("workbench.evidence.does_not_match_what_the_review", "name", name);
+            if (!ConsoleIdentity.SameConsole(v.Hwid, hwid) || ConsoleIdentity.NormalizeHwid(v.Hwid) != b.Hwid) return global::CcsBackup.L10n.Msg.T("workbench.evidence.belongs_to_a_different_console", "name", name);
+            if (v.Simulated != simulated || b.Simulated != simulated) return global::CcsBackup.L10n.Msg.T("workbench.engine_shared.simulated_console_s_backup_and_a");
+            if (b.Session != null && b.Session != session) return global::CcsBackup.L10n.Msg.T("workbench.evidence.was_made_in_an_earlier_connection", "name", name);
             return null;
         }
     }

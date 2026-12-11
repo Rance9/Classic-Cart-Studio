@@ -1,0 +1,201 @@
+{
+ "messages": {
+  "nucleus.chooser.back": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser's settings panel",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "the entry that returns to the choices"
+    }
+   ],
+   "en": "Back",
+   "max_utf8_bytes": 79,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.cannot_start": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "a choice that cannot start, when its file gives no reason"
+    }
+   ],
+   "en": "It cannot start now.",
+   "max_utf8_bytes": 199,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.countdown": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "the automatic choice counts down"
+    }
+   ],
+   "en": {
+    "one": "{label} starts in {seconds} second. Press any button to stay here.",
+    "other": "{label} starts in {seconds} seconds. Press any button to stay here.",
+    "plural": "seconds"
+   },
+   "max_utf8_bytes": 199,
+   "placeholders": {
+    "label": {
+     "fills": "the automatic choice's name",
+     "max_utf8_bytes": 63,
+     "type": "text"
+    },
+    "seconds": {
+     "fills": "seconds left (0 to 99)",
+     "max_utf8_bytes": 2,
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.hint_boot": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser at start-up",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "control hint at the bottom"
+    }
+   ],
+   "en": "D-pad: choose  ·  A: start",
+   "max_utf8_bytes": 95,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.hint_menu": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser opened from a menu",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "control hint at the bottom"
+    }
+   ],
+   "en": "D-pad: choose  ·  A: start  ·  B: back",
+   "max_utf8_bytes": 95,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.hint_settings": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser's settings panel",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "control hint at the bottom"
+    }
+   ],
+   "en": "D-pad: choose  ·  A: select  ·  B: back",
+   "max_utf8_bytes": 95,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.not_available": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "a choice that cannot start, in the list"
+    }
+   ],
+   "en": "{label} (Not Available)",
+   "max_utf8_bytes": 95,
+   "placeholders": {
+    "label": {
+     "fills": "the choice's own name (from the choices file)",
+     "max_utf8_bytes": 63,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.refused": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "the chosen entry cannot start"
+    }
+   ],
+   "en": "{label} cannot start now. {reason}",
+   "max_utf8_bytes": 299,
+   "placeholders": {
+    "label": {
+     "fills": "the choice's name",
+     "max_utf8_bytes": 63,
+     "type": "text"
+    },
+    "reason": {
+     "fills": "the choice's reason (from the choices file)",
+     "max_utf8_bytes": 199,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.settings": {
+   "consumers": [
+    {
+     "product": "startup chooser",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "the settings entry, when the choices file names none"
+    }
+   ],
+   "en": "Settings",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "nucleus.chooser.title": {
+   "consumers": [
+    {
+     "product": "startup chooser (NES Classic and SNES Classic)",
+     "screen": "the chooser",
+     "source": "tools/console-simulator/core/chooser.c",
+     "when": "title when the choices file names none"
+    }
+   ],
+   "en": "Choose a System",
+   "max_utf8_bytes": 63,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "nucleus",
+ "schema": "ccs-messages-contract/1"
+}

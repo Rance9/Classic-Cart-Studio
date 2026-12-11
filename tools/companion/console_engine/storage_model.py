@@ -10,6 +10,11 @@ and the peak while new and old copies are both present. An unknown size or an un
 unconfirmed. Part of Classic Cart Studio: GNU GPL v3 or later."""
 from __future__ import annotations
 import copy, hashlib, json, os
+try: from ccs_l10n import T, reason   # this program's messages (generated from the message contract by tools/l10n/generate.py)
+except ImportError:   # loaded by its path alone (the page builder reads SPEC): the message table in the Background Helper's folder, by its path too
+    import importlib.util as _iu
+    _ms = _iu.spec_from_file_location("ccs_l10n", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ccs_l10n.py")); _mm = _iu.module_from_spec(_ms); _ms.loader.exec_module(_mm)
+    T, reason = _mm.T, _mm.reason
 
 SPEC_TEXT = r'''{
   "schema": "ccs-storage-spec/1",
@@ -102,7 +107,7 @@ SPEC_TEXT = r'''{
 '''
 SPEC_SCHEMA = "ccs-storage-spec/1"; ACCOUNT_SCHEMA = "ccs-storage-account/1"
 SPEC = json.loads(SPEC_TEXT)
-if SPEC.get("schema") != SPEC_SCHEMA: raise RuntimeError("the storage specification is not " + SPEC_SCHEMA)
+if SPEC.get("schema") != SPEC_SCHEMA: raise RuntimeError(T("studio.storage_model.storage_specification_not", spec_schema=SPEC_SCHEMA))
 
 
 def spec_sha256() -> str: return hashlib.sha256(SPEC_TEXT.encode("utf-8")).hexdigest()
@@ -138,12 +143,12 @@ def account(inp: dict, spec: dict = SPEC) -> dict:
     st = inp.get("storage"); unknown = []
     if st is None:
         if ref: available, asrc = ref["available_bytes"], "reference"
-        else: available, asrc = None, "unknown"; unknown.append("the space available on this console")
+        else: available, asrc = None, "unknown"; unknown.append(T("studio.storage_model.space_available_console"))
     else:
         asrc = st.get("source") if st.get("source") in ("measured", "simulated") else "measured"
         if _int(st.get("available_bytes")): available = st["available_bytes"]
         elif _int(st.get("free_bytes")) and _int(st.get("reserved_bytes")): available = max(0, st["free_bytes"] - st["reserved_bytes"])
-        else: available = None; unknown.append("the space available on this console")
+        else: available = None; unknown.append(T("studio.storage_model.space_available_console"))
     if st is not None and _int(st.get("block_bytes")) and st["block_bytes"] > 0: block, bsrc = st["block_bytes"], "measured"
     elif ref: block, bsrc = ref["block_bytes"], "reference"
     else: block, bsrc = pol["default_block_bytes"], "default"
@@ -176,12 +181,12 @@ def account(inp: dict, spec: dict = SPEC) -> dict:
             if k in gone: continue
             gone.add(k)
         if _int(r.get("allocated_bytes")): removed += r["allocated_bytes"]
-        else: unknown.append(r.get("label") or "a copy to remove")
+        else: unknown.append(r.get("label") or T("studio.storage_model.copy_remove"))
     run -= removed
     logical = sum(r["logical_bytes"] for r in rows); allocated = sum(r["allocated_bytes"] for r in rows)
     nothing = allocated == 0 and not any(r["kind"] == "unknown" for r in rows)
     saves = pol["saves_allowance_bytes"].get(prof) if prof in pol["saves_allowance_bytes"] else None
-    if saves is None and not nothing: unknown.append("room for saves and suspend points")
+    if saves is None and not nothing: unknown.append(T("studio.storage_model.room_saves_suspend_points"))
     margin = 0 if nothing else pol["margin_fixed_bytes"] + allocated * pol["margin_fraction_ppm"] // 1000000
     extra = 0 if nothing else (saves or 0) + margin
     steady = run + extra; peak_total = max(peak, run) + extra
@@ -191,7 +196,7 @@ def account(inp: dict, spec: dict = SPEC) -> dict:
     elif unknown: status = "unconfirmed"
     elif available - peak_total < margin: status = "near"
     else: status = "fits"
-    return {"schema": ACCOUNT_SCHEMA, "profile": prof, "reference": {"date": ref["date"], "what": ref["what"]} if ref and asrc == "reference" else None,
+    return {"schema": ACCOUNT_SCHEMA, "profile": prof, "reference": {"date": ref["date"], "what": reason(ref["what"])} if ref and asrc == "reference" else None,
             "available_bytes": available, "available_source": asrc, "block_bytes": block, "block_source": bsrc, "rows": rows,
             "logical_bytes": logical, "allocated_bytes": allocated, "freed_bytes": sum(r["freed_bytes"] for r in rows), "removed_bytes": removed,
             "saves_allowance_bytes": 0 if nothing else saves, "margin_bytes": margin, "steady_bytes": steady, "peak_bytes": peak_total,
@@ -226,25 +231,25 @@ def collection_items(inp: dict, spec: dict = SPEC) -> list:
     entries; default: when CCS Mod is not selected), hakchi_present"""
     mod = inp.get("mod", True); native = inp.get("native_entries", not mod); es = spec["estimates"]
     added = [g for g in inp.get("games") or [] if g.get("install")]
-    items = [{"category": "game-files", "label": "Game files", "files": [{"bytes": g.get("bytes") if _int(g.get("bytes")) and g["bytes"] > 0 else None} for g in added]}]
+    items = [{"category": "game-files", "label": T("studio.storage_model.game_files"), "files": [{"bytes": g.get("bytes") if _int(g.get("bytes")) and g["bytes"] > 0 else None} for g in added]}]
     if native and added:   # native_covers: "standard" (what this version writes) unless a test or a comparison asks for the held "palette" covers
         nv = inp.get("native_covers") or "standard"
-        items.append({"category": "native-entries", "label": "Original Menu entries", "estimated": True, "what": es[NATIVE_COVER_ESTIMATES[nv]]["what"],
+        items.append({"category": "native-entries", "label": T("studio.storage_model.original_menu_entries"), "estimated": True, "what": reason(es[NATIVE_COVER_ESTIMATES[nv]]["what"]),
                       "files": [{"bytes": b} for _ in added for b in native_entry_files(spec, nv)]})
     if mod:
         h = inp.get("home") or {}
         if _int(h.get("measured")) and h["measured"] > 0:
             al = h["allocated"] if _int(h.get("allocated")) and h["allocated"] >= h["measured"] else None
-            items.append({"category": "home", "label": "CCS HOME", "estimate": {"logical_bytes": h["measured"], "allocated_bytes": al if al is not None else h["measured"]},
-                          "what": "measured: the package prepared on this computer" + ("" if al is not None else " (its files' rounding to blocks is not known)")})
+            items.append({"category": "home", "label": T("studio.storage_model.ccs_home"), "estimate": {"logical_bytes": h["measured"], "allocated_bytes": al if al is not None else h["measured"]},
+                          "what": T("studio.storage_model.measured_package") if al is not None else T("studio.storage_model.measured_package_no_blocks")})
         else:
-            items.append({"category": "home", "label": "CCS HOME", "estimate": home_estimate(h.get("games") or 0, spec, h.get("music") is not False),
-                          "what": es["home"]["what"] + ("" if h.get("music") is not False else " Include HOME music is left out: the song is not counted.")})
-        items.append({"category": "player", "label": "Game player, startup pictures and notices", "estimate": _est(es["mod_envelope"]), "what": es["mod_envelope"]["what"]})
+            items.append({"category": "home", "label": T("studio.storage_model.ccs_home"), "estimate": home_estimate(h.get("games") or 0, spec, h.get("music") is not False),
+                          "what": reason(es["home"]["what"]) + ("" if h.get("music") is not False else " " + T("studio.storage_model.home_music_left_out"))})
+        items.append({"category": "player", "label": T("studio.storage_model.game_player_startup_pictures_notices"), "estimate": _est(es["mod_envelope"]), "what": reason(es["mod_envelope"]["what"])})
     else:
-        items.append({"category": "notices", "label": "License notices", "estimate": _est(es["notices"]), "what": es["notices"]["what"]})
+        items.append({"category": "notices", "label": T("studio.storage_model.license_notices"), "estimate": _est(es["notices"]), "what": reason(es["notices"]["what"])})
     if not inp.get("hakchi_present"):
-        items.append({"category": "hakchi", "label": "Hakchi (needed once per console)", "estimate": _est(es["hakchi_base"]), "what": es["hakchi_base"]["what"]})
+        items.append({"category": "hakchi", "label": T("studio.storage_model.hakchi_needed_once_per_console"), "estimate": _est(es["hakchi_base"]), "what": reason(es["hakchi_base"]["what"])})
     return items
 
 
@@ -266,11 +271,11 @@ def estimate(inp: dict, spec: dict = SPEC, extra_items: list | None = None) -> d
     copy = {"logical_bytes": sum((by.get(k) or {}).get("logical_bytes", 0) for k in part), "allocated_bytes": sum((by.get(k) or {}).get("allocated_bytes", 0) for k in part)}
     keep = earlier_keep(inp.get("earlier"), spec) if mod else 0
     if keep:
-        items.append({"category": "earlier-home", "label": f"Earlier CCS HOME versions kept ({keep})", "estimate": {k: v * keep for k, v in copy.items()},
-                      "what": spec["policies"]["earlier_home_versions_what"]})
-    items.append({"category": "next-update", "label": "Room to send the next update beside the one in use", "estimate": dict(copy),
-                  "what": "the new copy is sent and checked before the switch; the oldest copy goes only afterwards"})
-    acc["removed_after"] = [{"label": "the oldest copy, removed after the switch", "allocated_bytes": copy["allocated_bytes"]}]
+        items.append({"category": "earlier-home", "label": T("studio.storage_model.earlier_ccs_home_versions_kept", keep=keep), "estimate": {k: v * keep for k, v in copy.items()},
+                      "what": reason(spec["policies"]["earlier_home_versions_what"])})
+    items.append({"category": "next-update", "label": T("studio.storage_model.room_send_next_update_beside_one"), "estimate": dict(copy),
+                  "what": T("studio.storage_model.new_copy_sent_checked_before_switch")})
+    acc["removed_after"] = [{"label": T("studio.storage_model.oldest_copy_removed_after_switch"), "allocated_bytes": copy["allocated_bytes"]}]
     a = account(acc, spec)
     by = {r["category"]: r for r in a["rows"]}
     added = [g for g in inp.get("games") or [] if g.get("install")]
@@ -314,10 +319,10 @@ def retention(inp: dict, spec: dict = SPEC) -> dict:
     keep = earlier_keep(inp.get("keep"), spec); cur = inp.get("current"); prior = inp.get("prior")
     copies = {c["copy"]: c for c in inp.get("copies") or [] if isinstance(c, dict) and isinstance(c.get("copy"), str)}
     why = {}; order = []
-    if cur in copies: why[cur] = "in use"
+    if cur in copies: why[cur] = T("studio.storage_model.use")
     if inp.get("unfinished"):
         for k in copies:
-            why.setdefault(k, "an installation did not finish")
+            why.setdefault(k, T("studio.storage_model.installation_did_not_finish"))
         return {"keep": keep, "kept": sorted(copies), "remove": [], "why": dict(sorted(why.items()))}
     seen = set(); c = prior
     while isinstance(c, str) and c in copies and c not in seen and c != cur:   # the chain of earlier versions, most recent first
@@ -326,11 +331,11 @@ def retention(inp: dict, spec: dict = SPEC) -> dict:
     eligible = []
     for k in order:
         x = copies[k]
-        if not x.get("owned"): why[k] = "not recorded as this program's"
-        elif not x.get("unchanged"): why[k] = "changed since it was installed"
-        elif x.get("referenced"): why[k] = "something on the console still names it"
+        if not x.get("owned"): why[k] = T("studio.storage_model.not_recorded_program_s")
+        elif not x.get("unchanged"): why[k] = T("studio.storage_model.changed_since_installed")
+        elif x.get("referenced"): why[k] = T("studio.install.something_console_still_names")   # the same message ccs_install compares (NAMED_YES)
         else: eligible.append(k)
     kept_eligible = eligible[:keep]
-    for k in kept_eligible: why[k] = "an earlier version kept"
+    for k in kept_eligible: why[k] = T("studio.storage_model.earlier_version_kept")
     remove = eligible[keep:]
     return {"keep": keep, "kept": sorted(k for k in copies if k not in remove), "remove": remove, "why": dict(sorted(why.items()))}

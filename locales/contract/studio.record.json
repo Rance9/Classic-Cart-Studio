@@ -1,0 +1,1055 @@
+{
+ "messages": {
+  "studio.record.evidence_documentation": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Evidence row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "the compatibility icon's tooltip (Game Library list and cards, Games in This Collection, Game Details)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "the evidence line under the notes"
+    }
+   ],
+   "en": "documentation and community reports",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.evidence_file_header": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Evidence row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "the compatibility icon's tooltip (Game Library list and cards, Games in This Collection, Game Details)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "the evidence line under the notes"
+    }
+   ],
+   "en": "rule-based from the file header",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_conflict": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "recHeader: a recorded header conflict, its differences shown one by one"
+    }
+   ],
+   "en": "CONFLICT: {details}",
+   "placeholders": {
+    "details": {
+     "fills": "the record's differences, each shown by its own message (header_conflict_*) and joined with '; '",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_conflict_mapper": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "mapper {mapper} vs Mesen {mesen_mapper}",
+   "placeholders": {
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    },
+    "mesen_mapper": {
+     "fills": "the mapper number the Mesen/NES2.0 database gives (digits)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_conflict_mirroring": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "mirroring {mirroring} vs Mesen {mesen_mirroring} (hard-wired board)",
+   "placeholders": {
+    "mesen_mirroring": {
+     "fills": "the Mesen/NES2.0 database's mirroring letter: H or V, as recorded",
+     "type": "key"
+    },
+    "mirroring": {
+     "fills": "the record's mirroring letter: H (horizontal) or V (vertical), as recorded",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_conflict_sizes": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "sizes {prg}/{chr} vs Mesen {mesen_prg}/{mesen_chr}",
+   "placeholders": {
+    "chr": {
+     "fills": "a value from the game record, kept exactly as recorded (never translated)",
+     "type": "key"
+    },
+    "mesen_chr": {
+     "fills": "a value from the game record, kept exactly as recorded (never translated)",
+     "type": "key"
+    },
+    "mesen_prg": {
+     "fills": "a value from the game record, kept exactly as recorded (never translated)",
+     "type": "key"
+    },
+    "prg": {
+     "fills": "a value from the game record, kept exactly as recorded (never translated)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_cross_validated": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "cross-validated (NesCartDB == Mesen/NES2.0 DB)",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_evidence_available": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "evidence-based header available",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_from_file": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "header read from the file itself",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_none": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "a record whose header has no evidence (and the row's own value when the record states none), in the person's language (recText)"
+    }
+   ],
+   "en": "none",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_single_mesen": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "single source (Mesen/NES2.0 DB; no NesCartDB entry)",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_single_mesen_unusable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "single source (NesCartDB; Mesen unusable: {reason})",
+   "placeholders": {
+    "reason": {
+     "fills": "why the Mesen entry could not be used, as the record states it (kept as written)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.header_single_nescartdb": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "single source (NesCartDB; no Mesen entry)",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_arcade_board": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "arcade board ({system}), not a home cartridge",
+   "placeholders": {
+    "system": {
+     "fills": "the arcade system the cartridge database names (VsSystem, PlayChoice ...), kept as recorded",
+     "type": "product"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_behavior_undocumented": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "kachikachi behavior undocumented",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_fceumm_supports": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "FCEUmm supports most of these mappers",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_four_screen": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "four-screen mirroring: kachikachi unsupported",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_header_mapper_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "header/mapper not established",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mapper30_kachikachi": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "Mapper 30 (UNROM 512): Nintendo's built-in NES emulator (kachikachi) does not support it",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mapper30_player": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "Classic Cart Studio's own player plays it",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mapper_auto_patch": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "mapper {mapper} ({publisher}): hakchi auto-patches to mapper {target} on import (changelog {version})",
+   "placeholders": {
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    },
+    "publisher": {
+     "fills": "the board's maker, a name (Camerica), never translated",
+     "type": "product"
+    },
+    "target": {
+     "fills": "the mapper number hakchi writes instead (digits)",
+     "type": "key"
+    },
+    "version": {
+     "fills": "the hakchi version that added it (2.08), as written",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mapper_rarely_exercised": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "mapper {mapper} is on hakchi's kachikachi list",
+   "placeholders": {
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "relayed_en": "mapper {mapper} is on hakchi's kachikachi list but rarely exercised",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mapper_unsupported": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "mapper {mapper} not supported by kachikachi",
+   "placeholders": {
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mmc3_factory": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "the factory {game} uses {board}, so kachikachi handles that variant, but other variants may differ",
+   "placeholders": {
+    "board": {
+     "fills": "the cartridge board's name, never translated",
+     "type": "product"
+    },
+    "game": {
+     "fills": "the factory game's original title, never translated",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mmc3_variant": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "board {board} (MMC3 variant, iNES {mapper})",
+   "placeholders": {
+    "board": {
+     "fills": "the cartridge board's name from the database (TKSROM, TLSROM ...), never translated",
+     "type": "product"
+    },
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_mmc5": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "MMC5: kachikachi support is '{quote}' (community) — RetroArch",
+   "placeholders": {
+    "quote": {
+     "fills": "a community quotation, kept exactly as written (never translated)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_unlicensed_board": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "unlicensed board",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_unlicensed_hardware": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "unlicensed cartridge hardware",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.note_verify_on_console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "verify on console",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.status_cartridge_db": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence (after its dash) row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "{source}-derived {format} header; identity by cartridge DB only",
+   "placeholders": {
+    "format": {
+     "fills": "the header format: iNES or NES 2.0 (a name, never translated)",
+     "type": "product"
+    },
+    "source": {
+     "fills": "the database the header comes from: NesCartDB or Mesen/NES2.0 DB (a name, never translated)",
+     "type": "product"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.status_headerless_personal": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence (after its dash) row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "headerless file without header evidence: cannot be prepared",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.status_no_header_evidence": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence (after its dash) row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "no header evidence: cannot be prepared",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.status_verified_no_intro": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Hardware tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Header evidence (after its dash) row shows a game record's recorded explanation in the person's language (recText)"
+    }
+   ],
+   "en": "{source}-derived {format} header; identity verified by No-Intro CRC",
+   "placeholders": {
+    "format": {
+     "fills": "the header format: iNES or NES 2.0 (a name, never translated)",
+     "type": "product"
+    },
+    "source": {
+     "fills": "the database the header comes from: NesCartDB or Mesen/NES2.0 DB (a name, never translated)",
+     "type": "product"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_auto_patch_faq": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "hakchi auto-patch (FAQ)",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_crashes_level_2": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "crashes on level 2 on kachikachi",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_faq_not_working": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "FAQ: '{quote}' on kachikachi (auto-patch listed but unreliable) — RetroArch recommended",
+   "placeholders": {
+    "quote": {
+     "fills": "a quotation from the hakchi FAQ, kept exactly as written (never translated)",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_incompatible_faq": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "kachikachi incompatible (FAQ) — RetroArch",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_ips_patch": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "hakchi applies an automatic IPS patch on import (FAQ, since {version})",
+   "placeholders": {
+    "version": {
+     "fills": "the hakchi version, as written (2.09)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_mmc1_write_bug": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "MMC1 consecutive-write bug on kachikachi",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_retroarch_optional": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "RetroArch/FCEUmm optional",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_sound_glitches": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "community: minor sound glitches on kachikachi",
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_sound_glitches_where": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "community: minor sound glitches on kachikachi ({where})",
+   "placeholders": {
+    "where": {
+     "fills": "where the glitch is heard, as the community report says it (floor-touch SFX, buster; intro bells), kept as written",
+     "type": "text"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.record.title_uses_mmc6": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details, Compatibility tab",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the Known limitations row shows a game record's recorded explanation in the person's language (recText)"
+    },
+    {
+     "adapter": "tools/rom-pipeline/studio/page-messages.js",
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (On the NES Classic: Notes) and the compatibility icon's tooltip (Game Library list and cards, Games in This Collection)",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "a game record's compatibility note, note by note (recNotes)"
+    }
+   ],
+   "en": "uses MMC6 (reported as mapper {mapper})",
+   "placeholders": {
+    "mapper": {
+     "fills": "an iNES mapper number from the game record (digits, never regrouped)",
+     "type": "key"
+    }
+   },
+   "relayed": true,
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "record",
+ "schema": "ccs-messages-contract/1"
+}

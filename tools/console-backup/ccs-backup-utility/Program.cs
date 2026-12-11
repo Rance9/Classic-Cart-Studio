@@ -111,7 +111,7 @@ namespace CcsBackup.Utility
                 var sf = Arg(args, "--settings"); var rf = Arg(args, "--report");
                 if (sf == null || rf == null || !File.Exists(sf)) return 2;
                 var problems = CcsBackup.Library.ScheduledCheck.RunCheck(CcsBackup.Library.Settings.Load(sf), rf);
-                if (problems.Count > 0) MessageBox.Show("A scheduled check of your NES Classic console backups found a problem:\n\n" + string.Join("\n", problems.Take(8)) + (problems.Count > 8 ? "\n…" : "") + "\n\nThe report is in " + rf + ". Open CCS Console Workbench (Backup Repair) to check and repair.", Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                if (problems.Count > 0) MessageBox.Show(global::CcsBackup.L10n.Msg.T("workbench.program.scheduled_check_of_your_nes_classic", "problems", (problems.Count > 8 ? "yes" : "no"), "list", string.Join("\n", problems.Take(8)), "value", rf), Name, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return problems.Count > 0 ? 1 : 0;
             }
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };

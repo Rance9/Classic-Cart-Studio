@@ -30,7 +30,7 @@ namespace CcsBackup.Engine
             if (!l.held)
             {
                 mx.Dispose();
-                try { var d = Json.Parse(File.ReadAllText(InfoPath)); busy = d.S("owner") + " (" + d.S("operation") + ", started " + d.S("started_utc") + ")"; } catch { busy = "another program"; }
+                try { var d = Json.Parse(File.ReadAllText(InfoPath)); busy = d.S("owner") + " (" + d.S("operation") + ", started " + d.S("started_utc") + ")"; } catch { busy = global::CcsBackup.L10n.Msg.T("workbench.console_lock.another_program"); }
                 return null;
             }
             if (WriteInfo) try { Library.Durable.WriteAtomic(InfoPath, Json.Write(new JObj { { "owner", owner }, { "operation", operation }, { "pid", Process.GetCurrentProcess().Id }, { "started_utc", Library.Record.Now() } })); } catch { }

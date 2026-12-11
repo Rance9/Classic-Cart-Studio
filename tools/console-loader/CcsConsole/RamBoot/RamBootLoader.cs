@@ -36,7 +36,7 @@ namespace CcsConsole.RamBoot
     {
         public bool Transferred, BootCommandSent; public string Error; public RamBootStage FailedAt; public string Device;
         public TimeSpan Elapsed;
-        public const string NotProof = "The image is in the console's RAM and the boot command was sent. This does not prove the console booted: only the TV shows that.";
+        public static string NotProof => global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.image_is_in_the_console_s");
     }
 
     public static class FelDiscovery
@@ -61,25 +61,25 @@ namespace CcsConsole.RamBoot
             var res = new RamBootResult(); var t0 = DateTime.UtcNow; var stage = RamBootStage.Discover;
             try
             {
-                Report(stage, "looking for the console in FEL mode (USB 1F3A:EFE8)");
+                Report(stage, global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.looking_for_the_console_in_fel"));
                 var fel = FelDiscovery.FindFel(devices);
-                if (fel.Count == 0) return Fail(res, stage, "no console in FEL mode was found (USB 1F3A:EFE8 with its driver)", t0);
-                if (fel.Count > 1) return Fail(res, stage, "more than one device in FEL mode is connected; connect only the NES Classic", t0);
+                if (fel.Count == 0) return Fail(res, stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.no_console_in_fel_mode_was"), t0);
+                if (fel.Count > 1) return Fail(res, stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.more_than_one_device_in_fel"), t0);
                 res.Device = fel[0].ToString();
-                stage = RamBootStage.Open; Report(stage, "opening " + res.Device);
+                stage = RamBootStage.Open; Report(stage, global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.opening", "res", res.Device));
                 using (var usb = transport())
                 using (var f = new Fel(usb) { Fes1Bin = image.Fes1, UBootBin = image.UbootSd, DramInitSleepMs = DramInitSleepMs })
                 {
                     if (!f.Open(out var why)) return Fail(res, stage, why, t0);
-                    if (f.UbootCommandOffset < 0) return Fail(res, stage, "u-boot has no bootcmd variable", t0);
-                    stage = RamBootStage.DramInit; Report(stage, "initializing the console's memory (fes1)");
+                    if (f.UbootCommandOffset < 0) return Fail(res, stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.u_boot_has_no_bootcmd_variable"), t0);
+                    stage = RamBootStage.DramInit; Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.initializing_the_console_s_memory_fes1"));
                     f.InitDram(true);
-                    Report(stage, f.DramWasResident ? "memory was already initialized" : "memory initialized");
+                    Report(stage, f.DramWasResident ? global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.memory_was_already_initialized") : global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.memory_initialized"));
                     stage = RamBootStage.Transfer; long total = image.Image.Length, done = 0;
-                    Report(stage, "transferring the image to RAM at 0x47400000", 0, total);
+                    Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.transferring_the_image_to_ram_at"), 0, total);
                     f.WriteMemory(Fel.transfer_base_m, image.Image, (a, c) => { done = Math.Min(total, done + Fel.MaxBulkSize); Report(RamBootStage.Transfer, null, done, total); });
                     res.Transferred = true;
-                    stage = RamBootStage.BootCommand; Report(stage, "starting the image (" + RamImage.BootCommand + ")");
+                    stage = RamBootStage.BootCommand; Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.starting_the_image", "boot_command", RamImage.BootCommand));
                     f.RunUbootCmd(RamImage.BootCommand);
                     res.BootCommandSent = true;
                 }

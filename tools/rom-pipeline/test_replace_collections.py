@@ -32,7 +32,10 @@ def src(n):
     with open(os.path.join(S, n), encoding="utf-8") as f: return f.read()
 c, s, d = src("collections.js"), src("studio.js"), src("desktop.js")
 def cut(t, a, b): i = t.index(a); return t[i:t.index(b, i)]
-JS = "\n".join([c[:c.index("// ---- start (idempotent)")],
+def block(t):   # a script's messages (the block tools/l10n/generate.py writes between its markers): the code cut from it reads them
+    a, b = t.find("/* ccs-l10n:begin */"), t.find("/* ccs-l10n:end */"); return t[a:b] if 0 <= a < b else ""
+JS = "\n".join([block(d),
+                c[:c.index("// ---- start (idempotent)")],
                 next(l for l in c.split("\n") if l.startswith("function csSaveActiveNow")),
                 cut(c, "function csLoadWorking", "function csSwitch"),
                 cut(s, "function rrInColls", "async function replaceRebuilt"),
@@ -40,7 +43,7 @@ JS = "\n".join([c[:c.index("// ---- start (idempotent)")],
                 "function csMigrateStore(){ return false; }",   # (the stores here are already this version's)
                 cut(c, "if(typeof desktopApplyState==='function'){", "// the store's active collection is authoritative")])
 HARNESS = r"""
-const JS=process.argv[1]; const vm=require('vm');
+const JS=require('fs').readFileSync(0,'utf8'); const vm=require('vm');   // the page's code comes on stdin (with its messages it is too long for a command line)
 const OLD='p_1111111111111111', NEW='p_2222222222222222', X1='p_3333333333333333', X2='p_4444444444444444';
 const K={store:'studio-collections-v2', sel:'nes-classic-selection-v1', dec:'nes-classic-decisions-v1', coll:'studio-collection-v1', fav:'nes-classic-favorites-v1', home:'studio-home-v1'};
 const disk=new Map();   // the browser's storage: it outlives every page
@@ -150,7 +153,7 @@ const fin=async p=>{ try{ return await p.R(`rrFinish('${OLD}','${NEW}')`); }catc
 """
 node = shutil.which("node")
 if not node: print("SKIPPED: node is not installed (not a pass)"); sys.exit(2)
-r = subprocess.run([node, "-e", HARNESS, JS], capture_output=True, text=True, encoding="utf-8", timeout=120)
+r = subprocess.run([node, "-e", HARNESS], input=JS, capture_output=True, text=True, encoding="utf-8", timeout=120)
 out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr[-800:]}
 ok("harness_ran", "error" not in out, out.get("error"))
 if "error" not in out:
