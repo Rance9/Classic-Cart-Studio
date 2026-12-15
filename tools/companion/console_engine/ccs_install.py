@@ -60,7 +60,7 @@ import base64, hashlib, json, os, re, secrets, shutil, time
 from ccs_l10n import T, reason   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import gate, hakchi_publish as HP, games_only as GO, storage_model as SM
 
-PLAN_SCHEMA = "ccs-home-install-plan/5"
+PLAN_SCHEMA = "ccs-home-install-plan/6"
 ROOT_DIR = "/var/lib/ccs"; PKG_DIR = ROOT_DIR + "/pkg"; DATA_DIR = ROOT_DIR + "/data"; INST_DIR = ROOT_DIR + "/install"; POINTER = PKG_DIR + "/current"
 BIN_DIR = ROOT_DIR + "/bin"   # p3a1's launcher place: never written now (a file there is someone else's and is kept)
 # the add-ons, by their tools/console-nucleus/build_packages.py name, in the order they are installed (CCS Nucleus before its chooser)
@@ -70,7 +70,7 @@ ADDON_LABELS = {"mod": "CCS Mod", "nucleus": "CCS Nucleus", "nucleus-chooser": T
 ADDON_PROGRAMS = {"mod": "/bin/ccs-mod", "nucleus": "/bin/ccs-nucleus", "nucleus-chooser": "/etc/ccs/nucleus/chooser/bin/ccs-home-armv7"}
 ADDON_RECORDS = ("owned", "nucleus")   # what the add-on packages' own scripts keep in /var/lib/ccs (read, never written here)
 OWNED_DIR = ROOT_DIR + "/owned"   # the console programs' own journals (lib.sh OWNED): their files are theirs; a removal takes the folder once it is empty
-KNOWN_ROOT = ("pkg", "data", "install", "integration", "games") + ADDON_RECORDS   # the folders of /var/lib/ccs this program knows (anything else: kept, reported)
+KNOWN_ROOT = ("pkg", "data", "install", "integration", "games", "auto-shutdown") + ADDON_RECORDS   # what of /var/lib/ccs this program knows (anything else: kept, reported)
 GAMES_DIR = GO.GAMES_DIR   # without CCS Mod: the game files the Hakchi entries need, one copy per attempt (games_only.py); never a HOME
 COLLECTIONS_RECORD = "ccs-owned-collections/1"   # install/collections-<sha16>.json: the Hakchi-games console program's files this program put there
 # the add-on choice (the CCS Console Workbench's AddonChoice, CcsBackup/Engine/MethodEngine.cs): CCS Mod or not; CCS Nucleus none, direct
@@ -84,12 +84,97 @@ NUCLEUS_RANK = {"none": 0, "direct": 1, "chooser": 2}
 START_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")   # another registry option as what opens first (CCS Nucleus checks it is listed)
 # Studio's own default: CCS Mod (CCS HOME's tile) is added; CCS Nucleus only when it is asked for
 STUDIO_CHOICE = {"mod": True, "nucleus": "none", "start": "native", "auto": "menu", "countdown": COUNTDOWN, "at_start": True}
-MADE_MARK = "# stand-in: folders this install made: "   # (FakeConsole only: its note in hakchi's list for a CCS package)
+MADE_MARK = "# stand-in: folders this install made: "
+MENU_FILE = ".fake-menu.json"   # (FakeConsole only: its menu's state, in the console's memory: kept beside the stand-in's folder, never in it)   # (FakeConsole only: its note in hakchi's list for a CCS package)
 HOME_LAYOUT = "mod"   # the one CCS HOME package layout (native_home/console_package.py LAYOUTS): CCS Mod provides CCS HOME
 PC_DIR = "native-covers"   # a console package's files for this computer only (native_home/console_package.py PC_DIR): never sent
 PC_DIRS = (PC_DIR, "hakchi-copies")   # and its Hakchi-ready copies too large for one message (hakchi_publish.COPY_DIR): sent only as a Hakchi entry's game file
 REGISTRY = ROOT_DIR + "/nucleus/registry"   # CCS Nucleus's sealed registry (ccs-boot-registry/1): read here, changed only by its own command
 REGISTRY_SCHEMA = "ccs-boot-registry/1"
+# the console's own Auto-Shutdown: its menu manager (clover-mcp) switches the console off after a time without controller input, the time
+# read when it starts its menu from the profile's shutdown.txt (decimal seconds, 0 never; no file: the model's default). The NES Classic's
+# Settings screen has it (On writes 3600, Off 0; with no file it is On); the Super NES Classic's has none and its default is 0 (it stays on).
+# Changed only by a reviewed choice, only while the menu is paused (the NES menu writes the setting back from what it read whenever its
+# Settings screen opens), then read back. This program's note of a choice made here (AUTO_SHUTDOWN_RECORD: "on" or "off") marks that the
+# setting was chosen once: Studio's default proposes Off only on a console without it and keeps the console's own setting after that (an
+# On the person chose, here or on the console, is never reset)
+AUTO_SHUTDOWN_FILE = "/var/lib/clover/profiles/0/shutdown.txt"; AUTO_SHUTDOWN_RECORD = ROOT_DIR + "/auto-shutdown"
+AUTO_SHUTDOWN_ON = 3600   # the NES Classic menu's own On (its AUTOSHUTDOWN_SECONDS)
+AUTO_SHUTDOWN_MODELS = {"nes-classic-edition": {"setting": True, "default": 3600}, "snes-classic-edition": {"setting": False, "default": 0}}
+AUTO_SHUTDOWN_CHOICES = ("default", "off", "on")
+AUTO_SHUTDOWN_VALUE_RE = re.compile(r"^(0|[1-9][0-9]{0,5})\Z")   # a value written: the digits alone
+AUTO_SHUTDOWN_TEXT_RE = re.compile(r"^(0|[1-9][0-9]{0,5})\n?\Z")   # the setting's file as read: the digits, with or without one line end
+# the NES Classic menu's own saved settings (its uisave: one JSON object) and their check file: 16 uppercase hexadecimal digits, the
+# CRC-64 of the JSON's bytes (polynomial 0x1B reflected, start 0, no final XOR; found to match the menu's own saves on both models). Its
+# Settings screen shows Auto-Shutdown On the first time it opens on an NES (the save's autoShutdown_initialized not true) and then writes
+# that back: an Off set here would be undone by merely opening Settings. When this program leaves the setting Off it also sets that one
+# flag in the menu's own save (nothing else in it changes; never a save created), with the check file made again, only while the menu is
+# paused, only over exactly what the review read, then both read back. A save that is absent, larger than MENU_SAVE_MAX or does not check
+# out is never written: the review says that Off may not last there
+MENU_SAVE = "/var/lib/clover/profiles/0/home-menu/save/system-save.json"; MENU_SAVE_HASH = MENU_SAVE + ".hash"
+MENU_SAVE_FLAG = "autoShutdown_initialized"; MENU_SAVE_MAX = 65536
+_CRC64 = []
+for _i in range(256):
+    _h = _i
+    for _ in range(8): _h = (_h >> 1) ^ (0xD800000000000000 if _h & 1 else 0)
+    _CRC64.append(_h)
+def menu_save_crc(b: bytes) -> str:
+    """the menu's check of its save: CRC-64 (polynomial 0x1B reflected, start 0, no final XOR) as 16 uppercase hexadecimal digits"""
+    h = 0
+    for x in b: h = _CRC64[(h ^ x) & 0xFF] ^ (h >> 8)
+    return "%016X" % h
+def _menu_json(js: bytes) -> dict | None:
+    """the save's one JSON object, read at least as strictly as the Workbench reads it (CcsBackup Compose/StrictJson.cs): UTF-8 without a
+    byte order mark, no member named twice in one object (also when the names differ only in case), no NaN or Infinity; None otherwise"""
+    def pairs(ps):
+        seen = set()
+        for k, _ in ps:
+            if k.upper() in seen: raise ValueError("a member named twice")
+            seen.add(k.upper())
+        return dict(ps)
+    def const(c): raise ValueError(c)
+    try: d = json.loads(js.decode("utf-8"), object_pairs_hook=pairs, parse_constant=const)
+    except (ValueError, UnicodeDecodeError, RecursionError): return None
+    return d if isinstance(d, dict) and d else None
+def _menu_flag_unset(d: dict) -> bool:
+    """the menu's own test of its first-Settings flag (Lua: only nil and false are false; a missing member or null is treated the same)"""
+    v = d.get(MENU_SAVE_FLAG); return v is None or v is False
+def menu_save_state(js: bytes | None, hs: bytes | None, old: bytes | None = None) -> dict:
+    """the menu's own save as read (reads nothing itself): {"state": "set" (its first-Settings flag is set: Settings shows the file's
+    setting), "unset" (Settings would show On the first time it opens), "absent" (no save), "interrupted" (this program's own change of
+    the flag stopped between its two moves: the save is exactly menu_save_edit of the earlier save this program keeps by a second name
+    (old), and the check value is still exactly that earlier save's; finishing it writes only the check value of the save as it is) or
+    "unverified" (anything else: never written), "json_sha256", "hash_sha256", "old_sha256" (with "interrupted"), "editable": with
+    "unset", whether the flag can be set exactly (menu_save_edit)}"""
+    out = {"state": "unverified", "json_sha256": _sha(js) if js is not None else None, "hash_sha256": _sha(hs) if hs is not None else None}
+    if js is None and hs is None: out["state"] = "absent"; return out
+    if js and hs is not None and old and len(old) <= MENU_SAVE_MAX and hs != menu_save_crc(js).encode() and hs == menu_save_crc(old).encode() \
+       and (menu_save_edit(old) or (None,))[0] == js:
+        out.update(state="interrupted", old_sha256=_sha(old)); return out
+    if js is None or hs is None or not js or len(js) > MENU_SAVE_MAX or hs != menu_save_crc(js).encode(): return out
+    d = _menu_json(js)
+    if d is None: return out
+    out["state"] = "unset" if _menu_flag_unset(d) else "set"
+    if out["state"] == "unset": out["editable"] = menu_save_edit(js) is not None
+    return out
+def menu_save_edit(js: bytes) -> tuple[bytes, bytes] | None:
+    """the menu's save with its first-Settings flag set and nothing else changed (the JSON's own bytes kept: the flag added at the end, or a
+    false or null one made true in place), and its new check file; None when that cannot be done exactly"""
+    d = _menu_json(js) if js and len(js) <= MENU_SAVE_MAX else None
+    if d is None or not _menu_flag_unset(d): return None
+    t = js.decode("utf-8"); key = json.dumps(MENU_SAVE_FLAG)
+    if MENU_SAVE_FLAG in d:
+        hits = [m for m in re.finditer(re.escape(key) + r"\s*:\s*(false|null)", t)]
+        if len(hits) != 1: return None
+        new = t[:hits[0].start(1)] + "true" + t[hits[0].end(1):]
+    else:
+        end = len(t.rstrip())
+        if end == 0 or t[end - 1] != "}": return None
+        new = t[:end - 1] + "," + key + ":true}" + t[end:]
+    nd = _menu_json(new.encode("utf-8"))
+    if nd is None or nd.get(MENU_SAVE_FLAG) is not True or {k: v for k, v in nd.items() if k != MENU_SAVE_FLAG} != {k: v for k, v in d.items() if k != MENU_SAVE_FLAG} \
+       or list(nd) != list(dict.fromkeys(list(d) + [MENU_SAVE_FLAG])): return None
+    b = new.encode("utf-8"); return b, menu_save_crc(b).encode()
 REMOVES_TEXT = T("studio.install.console_already_has_add_ons_choice")
 HOME_NEEDS_MOD = T("studio.install.ccs_home_opens_at_power_only")
 NOTHING_TEXT = (T("studio.install.nothing_from_collection_would_go_console"))
@@ -465,8 +550,9 @@ def check_device(ident: dict | None, step: str = "device") -> dict:
     hwid = str(i.get("hwid") or "")
     if not HWID_RE.match(hwid): raise Refused(step, T("studio.install.console_s_identity_could_not_read"))
     if i.get("kernel") != SUPPORTED["kernel"]:
-        if "madmonkey" in str(i.get("kernel") or ""): raise Refused(step, hakchi_required(i))   # another Hakchi build's kernel
-        raise Refused(step, T("studio.install.console_runs_kernel_hakchi_must_installed", kernel=repr(i.get('kernel'))))
+        if not isinstance(i.get("kernel"), str) or not i["kernel"].strip(): raise Refused(step, T("studio.install.console_s_identity_could_not_read"))   # not read: nothing is concluded from it
+        if "madmonkey" in i["kernel"]: raise Refused(step, hakchi_required(i))   # another Hakchi build's kernel
+        raise Refused(step, T("studio.install.console_runs_kernel_hakchi_must_installed", kernel=repr(i.get('kernel'))), prepare=True)   # read: preparation is what it needs
     if i.get("hakchi") != SUPPORTED["hakchi"]: raise Refused(step, hakchi_required(i))
     import platform_ids
     board, region = str(i.get("board") or ""), str(i.get("region") or "")
@@ -654,18 +740,22 @@ def game_changes(now: dict, plan: dict) -> dict:
     return {"source": now.get("source"), "rows": rows, "count": count,
             "builtin_shown": sum(1 for r in rows if r.get("kind") == "builtin" and r["state"] != "removed")}
 
-def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool | None = None, earlier: int | None = None, lineage: dict | None = None) -> dict:
+def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool | None = None, earlier: int | None = None, lineage: dict | None = None,
+               auto_shutdown: str | None = None) -> dict:
     """the immutable plan for one console package (CCS HOME's layout, "mod") and one add-on choice: the files the console gets with their
     SHA-256 and modes (validated), the add-ons the console should have afterwards (addon_choice: what is not given is Studio's default) with
     each one's pinned package, CCS Nucleus's start for that choice, the room it needs and the identity its saves will carry; named by the
     SHA-256 of its own content. hakchi_games: also add the collection's games to Original Menu as ordinary Hakchi games (hakchi_plan; None:
-    Studio's default, on when CCS Mod is not chosen). delivery: "home" with CCS Mod (the whole package becomes CCS HOME's copy under pkg/),
+    Studio's default, on when CCS Mod is not chosen). auto_shutdown: the console's own Auto-Shutdown (AUTO_SHUTDOWN_CHOICES; None: Studio's
+    default, which the review works out from the console: auto_shutdown_review). delivery: "home" with CCS Mod (the whole package becomes CCS HOME's copy under pkg/),
     "games" without it (games_only.py: only the game files the Hakchi entries need, and their notices, under games/; nothing of CCS HOME).
     Without CCS Mod and without Hakchi games nothing of the collection would reach the console: refused, as is a collection none of whose
     games can be a Hakchi game. A choice that cannot be made raises Refused (its reason in plain words); a package that cannot be used,
     PlanError"""
     ch = addon_choice(choice)
     if hakchi_games is not None and not isinstance(hakchi_games, bool): raise Refused("addons", T("studio.install.choose_whether_collection_s_games_added"))
+    asd = "default" if auto_shutdown is None else auto_shutdown
+    if asd not in AUTO_SHUTDOWN_CHOICES: raise Refused("auto-shutdown", T("studio.install.auto_shutdown_choose"))
     publish = (not ch["mod"]) if hakchi_games is None else hakchi_games
     if not ch["mod"] and not publish: raise Refused("addons", NOTHING_TEXT)
     man_b = _read(os.path.join(package_dir, "MANIFEST.json")); man = json.loads(man_b)
@@ -737,7 +827,7 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
             "paths": ({"root": ROOT_DIR, "package": f"{PKG_DIR}/{version}.<attempt>", "pointer": POINTER, "data": DATA_DIR, "records": INST_DIR, "nucleus_settings": REGISTRY} if home else
                       {"root": ROOT_DIR, "games": f"{GO.GAMES_DIR}/{version}.<attempt>", "records": INST_DIR, "nucleus_settings": REGISTRY}),
             "files": out, "package_files": pfiles, "bytes": total,
-            "addons": ch, "addons_text": T("studio.install.afterwards_console_has", addons=addons_case(ch)), "start_line": line, "start_text": start_text(ch),
+            "addons": ch, "auto_shutdown": asd, "addons_text": T("studio.install.afterwards_console_has", addons=addons_case(ch)), "start_line": line, "start_text": start_text(ch),
             "notes": ([] if home else [games_note]) + hk.get("review", {}).get("notes", []),
             "hakchi": hk, "hakchi_text": (hk["review"]["text"] + " " + hakchi_where_text(hk, go)) if hk["publish"] else T("studio.install.collection_s_games_not_added_original"),
             "games_only": None if home else {"files": len(go["files"]), "bytes": go["bytes"], "game_files": len([f for f in go["files"] if f["path"].startswith("roms/")]), "rom_bytes": go["rom_bytes"]},
@@ -747,7 +837,8 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
                       T("studio.install.where_games_copy", copy=f"{GO.GAMES_DIR}/{version}.<attempt>", pointer=POINTER))
                      + "; " + T("studio.install.where_addons", overlay=OVERLAY, owned=f"{ROOT_DIR}/owned", uninstall=f"{HMOD_DIR}/uninstall-<name>")
                      + ("; " + T("studio.install.where_start", line=line) if line else "")
-                     + ("; " + T("studio.install.where_hakchi_games", program=f"{hk['program_dir']}/ccs-collections", journal=HP.JOURNAL, index=HP.INDEX_PATH) if hk["publish"] else ""),
+                     + ("; " + T("studio.install.where_hakchi_games", program=f"{hk['program_dir']}/ccs-collections", journal=HP.JOURNAL, index=HP.INDEX_PATH) if hk["publish"] else "")
+                     + "; " + T("studio.install.where_auto_shutdown", file=AUTO_SHUTDOWN_FILE, record=AUTO_SHUTDOWN_RECORD, save=MENU_SAVE),
             "requires": {"kernel": HAKCHI_KERNEL, "note": T("studio.install.hakchi_s_kernel_must_already_installed")},
             "never_written": [T("studio.install.usr_stock_games_system"), T("studio.install.var_saves_stock_saves"),
                               T("studio.install.never_etc_hakchi", entries="yes" if hk["publish"] else "other", module=LEGACY_NAME),
@@ -757,7 +848,8 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
                               T("studio.install.hakchi_s_game_storage_console_menu"),
                               T("studio.install.anything_under_not_program_s_records", root_dir=ROOT_DIR)]
                              + ([] if home else [T("studio.install.ccs_home_s_copies_their_pointer", pointer=POINTER, data_dir=DATA_DIR)]),
-            "steps": ["preflight", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else []) + ["retire", "tidy", "finish"]}
+            "steps": ["preflight", "quiet", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else [])
+                     + ["retire", "tidy", "finish", "auto-shutdown", "menu"]}
     if home: plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
     room = space_account(plan, list(pk), bool(hk["publish"]), False, None)   # the room it needs on a console that has none of it yet
     plan["needs_free_bytes"] = room["peak_bytes"]
@@ -828,7 +920,8 @@ class FakeConsole:
     def __init__(self, root: str, faults: dict | None = None, durable: bool = False):
         self.root = os.path.abspath(root); self.faults = dict(faults or {}); self.writes: list[str] = []; self.written_bytes = 0; self.nchanges = 0
         self.info = json.loads(_read(os.path.join(self.root, "console.json"))); self.lpath = os.path.join(self.root, ".fake-links.json")
-        self.syncs: list[int] = []; self.nreads = 0; self.durable = durable; self._snap = self._snapshot() if durable else None
+        self.syncs: list[int] = []; self.nreads = 0; self.durable = durable; self._snap = self._snapshot() if durable else None; self.menu_log: list[str] = []
+        self.fence = None; self.late: list[dict] = []   # this session's operation word (request_begin); what a held request wrote once let go (held_release)
     # links
     def _links(self) -> dict: return json.loads(_read(self.lpath)) if os.path.isfile(self.lpath) else {}
     def _save_links(self, m: dict):
@@ -962,10 +1055,232 @@ class FakeConsole:
             else:
                 os.makedirs(os.path.dirname(q), exist_ok=True)
                 with open(q, "wb") as f: f.write(b)
+        m = self.info.get("menu", "running")   # the console starts again: its menu as at power-on, nothing in its memory kept
+        self._menu_save({"manager": m in ("running", "game"), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0})
+    # the console's menu and its own Auto-Shutdown (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set). The
+    # stand-in's menu is as console.json's "menu" says ("running", the default; "game": a game or another program on the TV; "none": neither
+    # runs, as with CCS HOME opened at power-on), kept in MENU_FILE; pausing and starting it are not changes of the storage (the faults do not
+    # count them). Its Auto-Shutdown counts the stand-in's changes while the menu manager runs with the setting on: {"idle_off_after": n}
+    # switches the stand-in off at the n-th such change (a shortened idle interval; from then on every change fails as a lost connection).
+    # {"menu_stuck": True}: the menu does not stop; {"menu_no_start": True}: it does not start again; {"menu_state_lost": True}: the first
+    # menu_state after a pause loses its answer (the pause holds); {"menu_resume_lost": "before" or "after"}: the first menu_resume loses
+    # its answer before it acts (the menu stays paused, the mark stays) or after (the menu runs again)
+    def _menu(self) -> dict:
+        q = self.root + MENU_FILE
+        if os.path.isfile(q): return {"by": None, **json.loads(_read(q))}
+        m = self.info.get("menu", "running")
+        return {"manager": m in ("running", "game"), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0}
+    def _menu_save(self, m: dict):
+        with open(self.root + MENU_FILE, "w", encoding="utf-8") as f: json.dump(m, f)
+    @staticmethod
+    def _coded(code: str, text: str) -> OSError:
+        e = OSError(f"{code}: {text}"); e.code = code; return e
+    def _asd_seconds(self) -> int:
+        q = os.path.join(self.root, *AUTO_SHUTDOWN_FILE.lstrip("/").split("/"))
+        try: v = _read(q).decode("ascii")
+        except (OSError, UnicodeDecodeError): v = None
+        if v is not None and AUTO_SHUTDOWN_TEXT_RE.match(v): return int(v)
+        return 0 if self.info.get("stock") == "snes" else AUTO_SHUTDOWN_ON
+    def _lost_once(self, key: str):
+        if self.faults.get(key) and key not in self.faults.get("_used", ()): self.faults.setdefault("_used", []).append(key); return self.faults[key]
+        return None
+    # One request at a time, as the worker's guard keeps it on the console itself: a request that pauses or starts the menu, or writes
+    # Auto-Shutdown, does nothing while an earlier one still runs ("request-outstanding": a pause whose stop has not ended, a write held
+    # at one of its steps), or when it names another operation's word ("request-superseded"). request_begin takes this session a new
+    # word, only while none runs; from then on no request of an earlier operation acts. Tests only: {"asd_hold": "first", "second" or
+    # "after"}: the write's answer is lost while its command still runs, held after its checks and staging before the save is moved,
+    # between the two moves, or after the setting and the save before the note; held_release lets it go on to its end (kill: it is ended
+    # where it stands), stop_end ends a stop that still runs (as hakchi's uistop ends it, or killed); {"request_begin_lost": n}: this
+    # session's request_begin loses its answer after its n-th (the console cannot be asked any more)
+    def _stop_tick(self, m: dict):
+        if m.get("stopping", 0) > 0:   # a pause request's stop still running (menu_stop_running): it ends after that many reads
+            m["stopping"] -= 1
+            if m["stopping"] == 0: m.update(manager=False, menu=False, token=m.pop("stopping_token", None)); self.menu_log.append("pause")
+            self._menu_save(m)
+    def _guard(self, m: dict, word: str | None, begin: bool = False):
+        if m["off"]: raise ConnectionError("connection-lost: the stand-in is switched off")
+        self._stop_tick(m)
+        if m.get("stopping", 0) != 0 or m.get("held"): raise self._coded("request-outstanding", "an earlier request to the console has not ended")
+        if begin: m["fence"] = word; self._menu_save(m)
+        elif word is None or m.get("fence") != word: raise self._coded("request-superseded", "another operation began on this console")
+    def request_begin(self) -> dict:
+        """as the worker's request-begin: an operation begins, only while no earlier request still runs on the console; its word is the
+        one every later request of this session names"""
+        self.fence = None; w = secrets.token_hex(8); self.nbegins = getattr(self, "nbegins", 0) + 1
+        lost = self.faults.get("request_begin_lost")
+        if lost is not None and self.nbegins > int(lost): raise ConnectionError("connection-lost: the answer to request-begin was lost")
+        self._guard(self._menu(), w, True); self.fence = w; return {"begun": True}
+    def _word(self) -> str:
+        if self.fence is None: self.request_begin()
+        return self.fence
+    def _hold(self, at: str, record: str):
+        if self.faults.get("asd_hold") != at or "asd_hold" in self.faults.get("_used", ()): return
+        self.faults.setdefault("_used", []).append("asd_hold")
+        m = self._menu(); m["held"] = {"at": at, "record": record}; self._menu_save(m)
+        raise ConnectionError(f"connection-lost: the answer was lost while the command still runs (held {at})")
+    def held_release(self, kill: bool = False) -> dict | None:
+        """tests only: the held write goes on to its end, whatever the console's state is by then (kill: it is ended where it stands and
+        writes nothing more). What it wrote, and whether the menu ran then, is added to self.late"""
+        m = self._menu(); h = m.pop("held", None); self._menu_save(m)
+        if not h or kill: return h
+        j, hh = self.p(MENU_SAVE), self.p(MENU_SAVE_HASH); wrote = []
+        if h["at"] == "first": os.replace(j + ".ccs-new", j); wrote.append(MENU_SAVE)
+        if h["at"] in ("first", "second"):
+            os.replace(hh + ".ccs-new", hh); wrote.append(MENU_SAVE_HASH)
+            if os.path.isfile(j + ".ccs-old"): os.remove(j + ".ccs-old")
+        if h.get("record") in ("on", "off"):
+            with open(self.p(AUTO_SHUTDOWN_RECORD), "wb") as f: f.write((h["record"] + "\n").encode())
+            wrote.append(AUTO_SHUTDOWN_RECORD)
+        self.late.append({"at": h["at"], "wrote": wrote, "manager": m["manager"], "menu": m["menu"], "mark": m["mark"]}); return h
+    def stop_end(self, finish: bool = True, gone: bool = True):
+        """tests only: a pause request's stop that still runs ends now: finished (the menu and its manager gone, its token in the mark), or
+        killed (no token; gone: what it had ended by then)"""
+        m = self._menu()
+        if m.get("stopping", 0) == 0: return
+        m["stopping"] = 0; tk = m.pop("stopping_token", None)
+        if finish or gone: m.update(manager=False, menu=False)
+        if finish: m["token"] = tk; self.menu_log.append("pause")
+        self._menu_save(m)
+    def menu_state(self) -> dict:
+        m = self._menu()
+        if m["off"]: raise ConnectionError("connection-lost: the stand-in is switched off")
+        if m["mark"] and not m["manager"] and self._lost_once("menu_state_lost"): raise ConnectionError("connection-lost: the answer to menu-state was lost")
+        self._stop_tick(m)
+        return {"manager": m["manager"], "menu": m["menu"], "paused_here": m["mark"], "paused_by": m["by"] if m["mark"] else None, "paused_token": m.get("token") if m["mark"] else None}
+    def menu_pause(self, owner: str | None = None, token: str | None = None) -> dict:
+        """as the worker's menu-pause: the mark names owner, and carries token once the menu and its manager are both gone. Tests only:
+        faults "menu_pause_lost" (the stop ends, then the answer is lost), "menu_stop_running" (the answer is lost while the stop still
+        runs: True, it never ends; a number, it ends after that many reads of the menu's state)"""
+        if owner is not None and MENU_OWNER_RE.match(owner) is None or token is not None and MENU_TOKEN_RE.match(token) is None: raise ValueError("bad-args")
+        w = self._word(); m = self._menu(); self._guard(m, w)
+        if not m["manager"] and not m["menu"]: return {"paused": False, "already": True}
+        if m["manager"] and not m["menu"]: raise self._coded("menu-not-shown", "a game or another program is on the TV")
+        m["mark"] = True; m["by"] = owner; m["token"] = None
+        if self.faults.get("menu_stuck"): self._menu_save(m); raise self._coded("menu-not-paused", "the menu did not stop")
+        run = self.faults.get("menu_stop_running")
+        if run: m.update(stopping=-1 if run is True else int(run), stopping_token=token); self._menu_save(m); raise ConnectionError("connection-lost: the pause request's answer was lost while its stop ran")
+        m.update(manager=False, menu=False, token=token); self._menu_save(m); self.menu_log.append("pause")
+        if self._lost_once("menu_pause_lost"): raise ConnectionError("connection-lost: the answer to menu-pause was lost after the menu stopped")
+        return {"paused": True, "already": False}
+    def menu_resume(self, owner: str | None = None) -> dict:
+        if owner is not None and MENU_OWNER_RE.match(owner) is None: raise ValueError("bad-args")
+        w = self._word(); m = self._menu(); self._guard(m, w)
+        if m["manager"]: m["mark"] = False; m["by"] = None; m["token"] = None; self._menu_save(m); return {"started": False, "already": True}
+        if not m["mark"]: raise self._coded("not-paused-here", "this program did not pause the menu")
+        if m["by"] != owner: raise self._coded("not-ours", "another operation paused the menu")
+        lost = self._lost_once("menu_resume_lost")
+        if lost == "before": raise ConnectionError("connection-lost: the menu's restart request was lost")
+        if self.faults.get("menu_no_start"): return {"started": False, "already": False}
+        m.update(manager=True, menu=True, mark=False, by=None, token=None, idle=0); self._menu_save(m); self.menu_log.append("resume")
+        if lost == "after": raise ConnectionError("connection-lost: the answer to menu-resume was lost")
+        return {"started": True, "already": False}
+    def auto_shutdown(self) -> dict:
+        def small(path):
+            st = self.stat(path)
+            if st["type"] != "file": return {"state": st["type"] if st["type"] in ("none", "link") else "other"}
+            b = _read(self.p(path))
+            if len(b) > 16: return {"state": "large"}
+            try: txt = b.decode("ascii") if all(0x20 <= x < 0x7f or x in (9, 10, 13) for x in b) else None
+            except UnicodeDecodeError: txt = None
+            return {"state": "file", "sha256": _sha(b), "text": txt}
+        folder = "dir" if all(self.stat(d)["type"] == "dir" for d in ("/var/lib/clover", "/var/lib/clover/profiles", "/var/lib/clover/profiles/0")) else "other"
+        out = {"folder": folder, "file": "unknown", "record": "unknown"}
+        for key, path in (("file", AUTO_SHUTDOWN_FILE), ("record", AUTO_SHUTDOWN_RECORD)):
+            if key == "file" and folder != "dir": continue
+            x = small(path); out[key] = x["state"]
+            if x["state"] == "file": out[key + "_sha256"], out[key + "_text"] = x["sha256"], x["text"]
+        return out
+    def menu_save(self) -> dict:
+        """as the worker's auto-shutdown with "menu" (read only)"""
+        out = {"folder": "dir"}
+        for d in ("/var/lib/clover", "/var/lib/clover/profiles", "/var/lib/clover/profiles/0", MENU_SAVE.rsplit("/", 2)[0], MENU_SAVE.rsplit("/", 1)[0]):
+            t = self.stat(d)["type"]
+            if t != "dir": out["folder"] = "none" if t == "none" else "other"; return out
+        for key, path, mx in (("json", MENU_SAVE, MENU_SAVE_MAX), ("hash", MENU_SAVE_HASH, 64), ("old", MENU_SAVE + ".ccs-old", MENU_SAVE_MAX)):
+            t = self.stat(path)["type"]
+            if t != "file": out[key] = t if t in ("none", "link") else "other"; continue
+            b = _read(self.p(path))
+            if len(b) > mx: out[key] = "large"; continue
+            out[key] = "file"; out[key + "_b64"] = base64.b64encode(b).decode("ascii")
+        return out
+    def auto_shutdown_set(self, value: str, expect: str, record: str, record_expect: str = "keep", menu: dict | None = None) -> dict:
+        """as the worker's auto-shutdown-set: each part a change of its own (the faults count them), in the worker's order (the setting, the
+        menu's save with its check value, the record). The save and its check value: exactly as read, the new save beside the earlier check
+        value (this change stopped between its two moves: only the check value is moved in place) or both as this change makes them (left
+        as they are). Tests only: faults "asd_menu" "first" (stopped before the save is moved), "second" (between the two moves),
+        "restore" (the second move and putting the earlier save back both fail: "menu-save-open", both new files kept; so does finishing
+        it) or "finish" (the check value's move fails while finishing), each "asd_menu_times" calls (default 1)"""
+        ok = (value == "keep" or AUTO_SHUTDOWN_VALUE_RE.match(str(value))) and (expect == "absent" or re.match(r"^[0-9a-f]{64}$", str(expect))) \
+             and record in ("keep", "on", "off") and (record_expect == "keep" if record == "keep" else record_expect in ("none", "on", "off"))
+        if menu is not None:
+            try: save = base64.b64decode(menu["json_b64"], validate=True)
+            except (KeyError, TypeError, ValueError): save = None
+            ok = ok and save is not None and 0 < len(save) <= MENU_SAVE_MAX and all(re.match(r"^[0-9a-f]{64}$", str(menu.get(k))) for k in ("json_sha256", "hash_sha256")) \
+                 and re.match(r"^[0-9A-F]{16}$", str(menu.get("hash")))
+        if not ok or (value == "keep" and record == "keep" and menu is None): raise ValueError("bad-args")
+        w = self._word(); m = self._menu(); self._guard(m, w)
+        if m["manager"] or m["menu"]: raise self._coded("menu-running", "the console's menu runs")
+        for d in ("/var/lib/clover", "/var/lib/clover/profiles", "/var/lib/clover/profiles/0", ROOT_DIR) + ((MENU_SAVE.rsplit("/", 2)[0], MENU_SAVE.rsplit("/", 1)[0]) if menu else ()):
+            if self.stat(d)["type"] != "dir": raise self._coded("not-a-file", f"{d} is not a folder")
+        for q in (AUTO_SHUTDOWN_FILE, AUTO_SHUTDOWN_RECORD) + ((MENU_SAVE, MENU_SAVE_HASH) if menu else ()):
+            if self.stat(q)["type"] not in ("none", "file"): raise self._coded("not-a-file", f"{q} is not a plain file")
+        if (self.stat(AUTO_SHUTDOWN_FILE)["type"] != "none") if expect == "absent" else (self.sha256(AUTO_SHUTDOWN_FILE) != expect): raise self._coded("setting-changed", "the setting changed")
+        if record != "keep" and self.sha256(AUTO_SHUTDOWN_RECORD) != (None if record_expect == "none" else _sha((record_expect + "\n").encode())): raise self._coded("setting-changed", "the record changed")
+        mw = None
+        if menu:
+            if any(self.stat(MENU_SAVE + x)["type"] not in ("none", "file") for x in (".ccs-new", ".ccs-old", ".hash.ccs-new")): raise self._coded("not-a-file", "a staged copy of the menu's save is not a plain file")
+            jh, nj, nh = (self.sha256(MENU_SAVE), self.sha256(MENU_SAVE_HASH)), _sha(save), _sha(menu["hash"].encode())
+            mw = {(menu["json_sha256"], menu["hash_sha256"]): "before", (nj, menu["hash_sha256"]): "half", (nj, nh): "done"}.get(jh)
+            if mw is None: raise self._coded("setting-changed", "the menu's save changed")
+        def write(path, b):
+            if self.faults.get("corrupt") == self.nchanges and b: b = bytes([b[0] ^ 0x01]) + b[1:]
+            with open(self.p(path), "wb") as f: f.write(b)
+            self.writes.append(path)
+        if value != "keep": self._change(_What("setting Auto-Shutdown", "write", AUTO_SHUTDOWN_FILE), lambda: write(AUTO_SHUTDOWN_FILE, str(value).encode()))
+        if mw in ("before", "half"): self._change(_What("the menu's save", "write", MENU_SAVE), lambda: self._menu_pair(mw, save, menu["hash"].encode(), write, record))
+        elif mw == "done" and os.path.isfile(self.p(MENU_SAVE + ".ccs-old")): os.remove(self.p(MENU_SAVE + ".ccs-old"))
+        self._hold("after", record)
+        if record != "keep": self._change(_What("the note of the Auto-Shutdown choice", "write", AUTO_SHUTDOWN_RECORD), lambda: write(AUTO_SHUTDOWN_RECORD, (record + "\n").encode()))
+        a, k, j, h = (self.sha256(q) for q in (AUTO_SHUTDOWN_FILE, AUTO_SHUTDOWN_RECORD, MENU_SAVE, MENU_SAVE_HASH))
+        match = (a == (_sha(str(value).encode()) if value != "keep" else (None if expect == "absent" else expect))) and (record == "keep" or k == _sha((record + "\n").encode())) \
+                and (not menu or (j == _sha(save) and h == _sha(menu["hash"].encode())))
+        return {"value": str(value), "record": record, "sha256": a, "record_sha256": k, "menu_json_sha256": j, "menu_hash_sha256": h, "match": match}
+    def _menu_pair(self, mw: str, save: bytes, check: bytes, write, record: str = "keep"):
+        """the save and its check value moved in place as the worker does: staged beside them (the earlier save kept by a second name), the
+        save moved, then the check value; or, the save already moved (half), the check value alone"""
+        j, h = MENU_SAVE, MENU_SAVE_HASH; jn, hn, jo = j + ".ccs-new", h + ".ccs-new", j + ".ccs-old"
+        f = self.faults.get("asd_menu"); n = self.faults.get("asd_menu_times", 1)
+        if f and self.faults.get("_asd_menu_used", 0) < n: self.faults["_asd_menu_used"] = self.faults.get("_asd_menu_used", 0) + 1
+        else: f = None
+        if mw == "half":
+            write(hn, check); self._hold("second", record)
+            if f in ("finish", "restore"): os.remove(self.p(hn)); raise self._coded("menu-save-open", "the menu's check value could not be moved in place")
+            os.replace(self.p(hn), self.p(h))
+            if os.path.isfile(self.p(jo)): os.remove(self.p(jo))
+            return
+        for q in (jn, hn, jo):
+            if os.path.isfile(self.p(q)): os.remove(self.p(q))
+        write(jn, save); write(hn, check); shutil.copyfile(self.p(j), self.p(jo)); self._hold("first", record)
+        if f == "first": raise ConnectionError("connection-lost: stopped before the menu's save was moved")
+        os.replace(self.p(jn), self.p(j)); self._hold("second", record)
+        if f == "second": raise ConnectionError("connection-lost: stopped between the menu's save and its check value")
+        if f == "restore": raise self._coded("menu-save-open", "the check value could not be moved, nor the earlier save put back")
+        os.replace(self.p(hn), self.p(h)); os.remove(self.p(jo))
+    def _idle(self, n: int):
+        """the console's own idle timer, one tick per change while the menu manager runs with Auto-Shutdown on (no controller is used here)"""
+        m = self._menu()
+        if m["off"]: raise ConnectionError(f"connection-lost: the stand-in is switched off (change {n})")
+        if not m["manager"] or self._asd_seconds() == 0: return
+        m["idle"] += 1
+        lim = self.faults.get("idle_off_after")
+        if lim and m["idle"] >= lim: m.update(off=True, manager=False, menu=False); self._menu_save(m); raise ConnectionError(f"connection-lost: the stand-in switched itself off (its Auto-Shutdown) before change {n}")
+        self._menu_save(m)
+
     # changing (each is one console-changing call; the faults count them)
     def _change(self, what: str, act):
         """what: the change's label (_What: its action and target choose the words of its faults; a plain label is named as written)"""
         self.nchanges += 1; n = self.nchanges
+        self._idle(n)
         action, target = getattr(what, "action", "other"), getattr(what, "target", str(what))
         if self.faults.get("before") == n: raise ConnectionError(T("studio.install.stand_in_lost_before", action=action, target=target, change=str(n)))
         r = act()
@@ -1491,13 +1806,228 @@ def _addon_current(c, a: str) -> bool:
     return mf is not None and mf.get("package") == ap["package_id"] and all((mf.get("files") or {}).get(p) == s for p, s in ap["files"].items())
 
 # ---------------------------------------------------------------- the installer
+# ---------------------------------------------------------------- the console's Auto-Shutdown and its menu during a change
+def _menu_save_read(c, raw: bool = False):
+    """the menu's own save and its check file as the console holds them, with the earlier save this program keeps by a second name while
+    it changes the flag (reads only: the console's menu_save; menu_save_state): every folder on the way a real folder, each a plain file or
+    nothing at all; anything else is "unverified", never written. A lost connection is raised. raw: (state, the save's bytes, the check
+    value's bytes, whether both were read as plain files or absent)"""
+    def done(js, hs, old=None, ok=True):
+        st = menu_save_state(js, hs, old); return (st, js, hs, ok) if raw else st
+    read = getattr(c, "menu_save", None)
+    if read is None: return done(b"", None, ok=False)
+    try: r = read() or {}
+    except ConnectionError: raise
+    except (OSError, ValueError, AttributeError): return done(b"", None, ok=False)
+    if r.get("folder") == "none": return done(None, None)
+    if r.get("folder") != "dir" or any(r.get(k) not in ("none", "file") for k in ("json", "hash")): return done(b"", None, ok=False)
+    try: js, hs, old = (base64.b64decode(r[k + "_b64"], validate=True) if r.get(k) == "file" else None for k in ("json", "hash", "old"))
+    except (KeyError, TypeError, ValueError): return done(b"", None, ok=False)
+    if len(js or b"") > MENU_SAVE_MAX or len(hs or b"") > 64: return done(b"", None, ok=False)
+    return done(js, hs, old)
+
+def _asd_token(d: dict) -> str:
+    """a digest of what the review read and what it does (the console's file and its SHA-256, this program's note, the menu's own save):
+    the review's state binds the confirmation to it and the change compares it again before anything is written"""
+    keys = ("setting", "now", "seconds", "source", "file", "expect", "record", "menu_save", "choice", "want", "change", "value", "record_want", "flag")
+    return hashlib.sha256(json.dumps({k: d.get(k) for k in keys}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+def auto_shutdown_state(c, model: str) -> dict:
+    """the console's Auto-Shutdown as it is now (reads only): {"setting": the model has it on its Settings screen, "now": "on", "off", "none"
+    (a model without the setting: it stays on) or "unknown", "seconds", "source": "file" or "default" (no file: the model's own), "file":
+    what is at its place (none, file, link, other, large or unknown), "expect": what a change must find there ("absent" or the file's
+    SHA-256; None: no change can be made), "record": this program's note of a choice ("on", "off", None: none yet, "unknown"), "menu_save":
+    the menu's own save (menu_save_state; a model with the setting only), "token": a digest of all of it}. A lost connection is raised;
+    anything else that cannot be read is "unknown", never a guess"""
+    m = AUTO_SHUTDOWN_MODELS.get(model) or {"setting": False, "default": None}
+    out = {"setting": m["setting"], "now": "unknown", "seconds": None, "source": None, "file": "unknown", "expect": None, "record": "unknown", "menu_save": None}
+    read = getattr(c, "auto_shutdown", None)
+    if read is None: out["token"] = _asd_token(out); return out
+    try: r = read()
+    except ConnectionError: raise
+    except (OSError, ValueError) as e: out["why"] = str(e); out["token"] = _asd_token(out); return out
+    f = r.get("file") if r.get("folder") == "dir" else "unknown"; out["file"] = f
+    if f == "none" and m["default"] is not None: out.update(seconds=m["default"], source="default", expect="absent")
+    elif f == "file" and isinstance(r.get("file_text"), str) and AUTO_SHUTDOWN_TEXT_RE.match(r["file_text"]):
+        out.update(seconds=int(r["file_text"]), source="file", expect=r.get("file_sha256"))
+    if out["seconds"] is not None: out["now"] = ("on" if out["seconds"] > 0 else "off") if m["setting"] else ("on" if out["seconds"] > 0 else "none")
+    rec = r.get("record")
+    out["record"] = None if rec == "none" else (r["record_text"].strip() if rec == "file" and r.get("record_text") in ("on\n", "off\n") else "unknown")
+    if m["setting"]: out["menu_save"] = _menu_save_read(c)
+    out["token"] = _asd_token(out)
+    return out
+
+def auto_shutdown_words(state: str, seconds) -> str:
+    """the setting in plain words (the review's and the result's)"""
+    if state == "on" and seconds and seconds != AUTO_SHUTDOWN_ON: return T("studio.install.auto_shutdown_now", now="on_time", minutes=str(max(1, round(seconds / 60))))
+    return T("studio.install.auto_shutdown_now", now=state if state in ("on", "off", "none") else "unknown")
+
+def auto_shutdown_review(st: dict, choice: str) -> dict:
+    """what the plan's Auto-Shutdown choice (AUTO_SHUTDOWN_CHOICES; default: Studio's own, Off the first time this program sets up the
+    console or when the console's file has gone since Off was chosen here, then the console's own setting kept) does on this console:
+    {"want": "on", "off" or None (left as it is), "value": the seconds written when the setting itself changes (None: it stays; no time is
+    ever made up, a time of the console's own is kept), "record_want": this program's note written when it does not already say the
+    choice in force ("on" or "off"; None: it stays), "flag": the menu's own first-Settings flag set (Off is left in force and Settings has
+    not been opened there), "lasting": False when Off is left in force but the menu's own save cannot take the flag, "change": "value"
+    (the setting changes), "record" (only the note or the flag) or None, "text": the review's words, "token": the digest the change
+    compares again}. Refused when the choice cannot be made"""
+    if choice not in AUTO_SHUTDOWN_CHOICES: raise Refused("auto-shutdown", T("studio.install.auto_shutdown_choose"))
+    out = {"want": None, "change": None, "value": None, "record_want": None, "flag": False, "lasting": True, "text": "", "now": st["now"], "seconds": st["seconds"], "record": st["record"],
+           "setting": st["setting"], "expect": st["expect"], "source": st.get("source"), "file": st.get("file"), "menu_save": st.get("menu_save"), "choice": choice,
+           "state_token": st.get("token"), "now_text": auto_shutdown_words(st["now"], st["seconds"])}
+    if not st["setting"] or st["now"] == "unknown":
+        if choice != "default": raise Refused("auto-shutdown", T("studio.install.auto_shutdown_cannot_change", why="none" if not st["setting"] else "unknown"))
+        out["want_text"] = out["now_text"]; out["token"] = _asd_token(out); return out
+    # the default: Off the first time this program sets up the console, and Off again when Off was chosen here and the console's file has
+    # gone since (hakchi's network scripts and its download helper delete it, which brings back the model's own one-hour default; the
+    # console's own Settings screen writes the file, never deletes it); otherwise the console's own setting is kept
+    want = ("off" if st["record"] is None or (st["record"] == "off" and st["source"] == "default") else st["now"]) if choice == "default" else choice
+    native = want != st["now"]
+    # this program's note of the person's choice: written the first time, and by an explicit choice whenever it says otherwise (also when
+    # the console already has that setting, so a later default keeps it); the default never rewrites a note that is there; a note that
+    # cannot be read is left as it is
+    record = st["record"] != "unknown" and st["record"] != want and (choice != "default" or st["record"] is None)
+    msd = st.get("menu_save") or {}; ms = msd.get("state")
+    # the flag set when Off is left in force and Settings has not been opened there; an earlier change of this program's own that stopped
+    # between its two moves (the save already with the flag, its check value still the earlier save's) is finished whatever the choice
+    flag = (want == "off" and ms == "unset" and msd.get("editable") is True) or ms == "interrupted"
+    if native and (st["expect"] is None or st["record"] == "unknown"): raise Refused("auto-shutdown", T("studio.install.auto_shutdown_cannot_change", why="unknown"))
+    value = st["seconds"] if not native else (0 if want == "off" else AUTO_SHUTDOWN_ON)
+    change = "value" if native else ("record" if record or flag else None)
+    out.update(want=want, change=change, value=str(value) if native else None, record_want=want if record else None, flag=flag,
+               lasting=not (want == "off" and (ms in ("absent", "unverified") or (ms == "unset" and not flag))), want_text=auto_shutdown_words(want, value))
+    if change: out["text"] = T("studio.install.review_auto_shutdown", how=("" if native else "keep_") + want + ("_time" if want == "on" and value != AUTO_SHUTDOWN_ON else ""),
+                               minutes=str(max(1, round(int(value) / 60))))
+    if ms == "interrupted": out["text"] += " " + T("studio.install.auto_shutdown_finish_interrupted")
+    if not out["lasting"]: out["lasting_text"] = T("studio.install.auto_shutdown_may_not_last")
+    out["token"] = _asd_token(out)
+    return out
+
+MENU_OWNER_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")   # this program's mark that it paused the menu names the operation that did (studio-ATTEMPT)
+MENU_TOKEN_RE = re.compile(r"^[0-9a-f]{16}$")   # one pause request's own token: its mark carries it once that request's stop has finished
+MENU_PAUSE_WAIT, MENU_PAUSE_POLL = 8.0, 0.5   # seconds a pause whose answer did not come is awaited at most (the worker's own wait is 5 s after hakchi's uistop)
+
+def request_ended(c, wait: float | None = None) -> bool:
+    """whether every earlier request of this program that pauses or starts the console's menu, or writes its Auto-Shutdown, has ended:
+    established by the console itself, never by this computer's record of what it sent. A new operation's word is taken there only
+    while no such request runs (request_begin: the console holds each request's lock until the request and everything it started have
+    ended), and from then on a request of an earlier operation does nothing, whenever it starts. While one still runs it is asked again,
+    for at most wait seconds (MENU_PAUSE_WAIT). False: one still runs, or the console cannot be asked"""
+    begin = getattr(c, "request_begin", None)
+    if begin is None: return False
+    end = time.monotonic() + (MENU_PAUSE_WAIT if wait is None else wait)
+    while True:
+        try: begin(); return True
+        except (ConnectionError, OSError, ValueError) as e:
+            if getattr(e, "code", None) != "request-outstanding" or time.monotonic() >= end: return False
+        time.sleep(MENU_PAUSE_POLL)
+
+def menu_quiet(c, owner: str | None = None, device: str | None = None) -> dict:
+    """the console's menu paused before the first change, so that its Auto-Shutdown cannot switch the console off in the middle of it
+    (whatever the setting is; USB traffic is not controller input), by hakchi's own uistop, and checked gone: {"paused": this call paused
+    it, "already": it was not running (CCS HOME opened at power-on, or paused before)}. owner: the operation, kept in this program's mark
+    in the console's memory (only that operation, or one that finds it finished, starts the menu again); the request's own token is added
+    to the mark once its stop has finished. Refused with the reason before anything is written when it cannot be established: a game or
+    another program on the TV is never ended; a menu this call paused, or began to pause, is started again before the refusal
+    (menu_restart: what is not confirmed is said). A pause whose answer did not come is settled from what the console reads then
+    (_pause_unknown; device: the console it must be)"""
+    pause = getattr(c, "menu_pause", None)
+    if pause is None: raise Refused("quiet", T("studio.install.quiet_failed", why="unknown"))
+    token = secrets.token_hex(8)
+    try: r = pause(owner, token)
+    except (ConnectionError, OSError, ValueError) as e:
+        code = getattr(e, "code", None)
+        if code == "request-outstanding": raise Refused("quiet", T("studio.install.request_outstanding")) from None   # an earlier request still runs: this one did nothing
+        if code == "menu-not-shown": raise Refused("quiet", T("studio.install.quiet_failed", why="game")) from None
+        if code == "menu-not-paused": rs = menu_restart(c, True, owner); raise Refused("quiet", _quiet_text("running", rs), menu=rs) from None
+        rs = _pause_unknown(c, owner, token, device)
+        raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", **({"menu": rs} if rs else {})) from None
+    try: st = c.menu_state()
+    except (ConnectionError, OSError, ValueError) as e:
+        # the pause was answered and the check that it holds was not: a menu this call paused is started again, nothing was written
+        rs = menu_restart(c, True, owner) if r.get("paused") else None
+        raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", **({"menu": rs} if rs else {})) from None
+    if st.get("manager") or st.get("menu"):
+        rs = menu_restart(c, True, owner) if r.get("paused") else None
+        raise Refused("quiet", _quiet_text("running", rs), **({"menu": rs} if rs else {}))
+    return {"paused": r.get("paused") is True, "already": r.get("already") is True}
+
+def _quiet_text(why: str, rs: dict | None) -> str:
+    """the refusal's words, with what became of a menu this call started again when that is not confirmed"""
+    t = T("studio.install.quiet_failed", why=why)
+    return t + (" " + rs["text"] if rs and rs.get("text") else "")
+
+def _pause_unknown(c, owner: str | None, token: str, device: str | None) -> dict | None:
+    """a pause request whose answer did not come: first the console's identity when it is known (another console: nothing is done
+    there), then whether the request has ended, which only the console can tell (request_ended: its stop may still be running, and a
+    restart now could be undone by it; awaited a little). Not established, or a console that cannot be read, is said: the menu may stay
+    paused (the mark stays; an operation that finds this one finished, and no request of it running, starts the menu again:
+    menu_finish). Ended: what it left is undone at once when this program's mark names owner, whether the stop finished (the mark
+    carries token) or was ended before it did (menu_restart: the refusal says what became of it). A mark of another operation, or none,
+    is left as it is: nothing of this request's is there to undo, and it can no longer start. None: nothing of this request's to undo"""
+    pending = lambda why: {"restarted": False, "why": why, "pending": True, "paused_by": owner, "text": T("studio.install.menu_pause_unknown")}
+    try:
+        if device and str((c.identity(fresh=True) or {}).get("hwid") or "") != device: return pending("another console answers")
+    except (ConnectionError, OSError, ValueError, AttributeError) as e: return pending(str(e) or type(e).__name__)
+    if not request_ended(c): return pending("its stop is not known to have ended")
+    try: st = c.menu_state() or {}
+    except (ConnectionError, OSError, ValueError, AttributeError) as e: return pending(str(e) or type(e).__name__)
+    if not st.get("paused_here") or st.get("paused_by") != owner: return None
+    return {**menu_restart(c, True, owner), "after": "answer-lost", "stop": "finished" if st.get("paused_token") == token else "ended"}
+
+def menu_restart(c, paused_now: bool, owner: str | None = None) -> dict:
+    """the console's menu started again after the work, only when this program paused it (paused_now, or this program's mark in the
+    console's memory naming owner): {"restarted", "why"}. A mark that names another operation is left alone ("not-ours"). Never raises:
+    what is not known is said"""
+    try:
+        if not paused_now:
+            st = c.menu_state() or {}
+            if not st.get("paused_here"): return {"restarted": False, "why": "not-paused-here"}
+            if owner and st.get("paused_by") not in (None, owner): return {"restarted": False, "why": "not-ours", "paused_by": st.get("paused_by")}
+        r = c.menu_resume(owner) if owner else c.menu_resume()
+    except (ConnectionError, OSError, ValueError, AttributeError, TypeError) as e: return {"restarted": False, "why": str(e) or type(e).__name__, "text": T("studio.install.menu_not_restarted")}
+    return {"restarted": r.get("started") is True, "already": r.get("already") is True, **({} if r.get("started") else {"text": T("studio.install.menu_not_restarted")})}
+
+def menu_finish(c, journals: str | None, device: str | None) -> dict | None:
+    """a menu an earlier operation of this program paused and did not start again (its restart was lost), started now when that operation
+    is known to be finished: its own journal on this computer, for this console, ends as finished and no attempt of this program is open on
+    the console (the caller's preflight refuses otherwise), and the console itself establishes that no request of it still runs or can
+    start (request_ended: its pause may have lost its answer while the stop ran; the journal alone does not tell). None: nothing of this
+    program's waits (no mark, or the menu already runs). Another program's mark, or an operation not known here, is left alone and said"""
+    try: st = c.menu_state() or {}
+    except (ConnectionError, OSError, ValueError, AttributeError): return None
+    if not st.get("paused_here") or st.get("manager") or st.get("menu"): return None
+    by = st.get("paused_by")
+    m = re.match(r"^studio-([0-9a-f]{8})$", str(by or ""))
+    done = None
+    if m and journals and os.path.isdir(journals):
+        try: es = Installer.entries(os.path.join(journals, f"home-{m.group(1)}.jsonl"))
+        except JournalCorrupt: es = []
+        ends = [e for e in es if e.get("op") == "end"]
+        devs = {e.get("device") for e in es if e.get("op") == "begin"} | {((e.get("identity") or {}).get("hwid")) for e in es if e.get("op") == "preflight"}
+        done = bool(es) and bool(ends) and ends[-1].get("result") in MENU_FINISHED and (not device or device in devs)
+    if not done: return {"restarted": False, "why": "not-ours", "paused_by": by, "text": T("studio.install.menu_not_restarted")}
+    if not request_ended(c): return {"restarted": False, "why": "request-outstanding", "paused_by": by, "text": T("studio.install.request_outstanding")}
+    return {**menu_restart(c, False, by), "finished_for": by}
+
+MENU_FINISHED = ("installed", "no-change", "rolled-back", "nothing-changed", "refused", "uninstalled", "incomplete")   # an attempt that ended so has no write left to do
+
+def _menu_text(r: dict) -> dict:
+    """the result with what became of the console's menu in plain words (menu_text), when there is something to say: left paused, or not
+    started again"""
+    m = r.get("menu")
+    if m == "paused": r["menu_text"] = T("studio.install.menu_save_open" if r.get("menu_save_open") else "studio.install.menu_left_paused")
+    elif isinstance(m, dict) and m.get("text"): r["menu_text"] = m["text"]
+    return r
+
 class Installer:
     """one installation attempt of one plan on one console. journal: a new file (created exclusively; an existing journal belongs to an
     earlier attempt and is never reused) or an existing folder (a new home-<attempt>.jsonl is made in it). device: the hardware id this
     operation is bound to (the console that was checked and confirmed): compared with the console answering now at the preflight and again
     before each commit point (the switch, each add-on, CCS Nucleus's start, the tidy). policy: "stop" (the app's physical operations and every real console: a
     failure stops all writes; recovery is its own approved operation, G3) or "rollback" (a disposable stand-in in a rehearsal: undone at once)"""
-    def __init__(self, console, plan: dict, package_dir: str, journal: str, emit=None, cancel=None, attempt: str | None = None, device: str | None = None, policy: str | None = None):
+    def __init__(self, console, plan: dict, package_dir: str, journal: str, emit=None, cancel=None, attempt: str | None = None, device: str | None = None, policy: str | None = None,
+                 reviewed: str | None = None):
         if getattr(console, "simulated", False) is not True: gate.require("inspect", "use a real console")   # and run() needs the install tier
         if policy not in (None, "stop", "rollback"): raise ValueError("policy: stop or rollback")
         if policy == "rollback" and getattr(console, "simulated", False) is not True: raise ValueError("only a disposable stand-in is rolled back by itself")
@@ -1508,8 +2038,13 @@ class Installer:
         self.journal = os.path.join(journal, f"home-{self.attempt}.jsonl") if os.path.isdir(journal) else journal
         self.auto_rollback = (policy == "rollback") if policy else console.simulated is True
         self.device = device
+        # reviewed: the review's Auto-Shutdown digest (auto_shutdown_review's token) the person confirmed; the change compares the console's
+        # state with it before anything is written (required on a real console: an unreviewed setting is never written)
+        self.reviewed = reviewed if isinstance(reviewed, str) and re.match(r"^[0-9a-f]{64}$", reviewed) else None
+        self.wrote = False   # set by the first change (_do): before it, an operation that stops starts the menu it paused again
     def _name(self, attempt: str):
         """this attempt's copy, its folder and the record that makes it this program's"""
+        self.owner = f"studio-{attempt}"   # this program's mark in the console's memory while this attempt holds the menu paused
         self.copy = f"{self.v}.{attempt}"; self.target = f"{self.where}/{self.copy}"
         self.copy_record = f"{INST_DIR}/{'games' if self.games else 'v'}-{self.copy}.json"
     def _data(self, f: dict) -> bytes:
@@ -1638,12 +2173,14 @@ class Installer:
         unknown += [f"{ROOT_DIR}/{x}" for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
         older = [v for v in recs["games"] if v != same] if self.games else [v for v in recs["versions"] if v != cur]
         gch = game_changes(console_games(c, recs, cur, hs), self.plan)   # the review's games: added, replaced, removed, unchanged (reads only)
+        asd = auto_shutdown_review(auto_shutdown_state(c, dev["model"]), self.plan.get("auto_shutdown", "default"))   # the console's own Auto-Shutdown (Refused: a choice it cannot take)
         def _case(names): return "_".join({"mod": "mod", "nucleus": "nucleus", "nucleus-chooser": "chooser"}[a] for a in names)
         words = ([T("studio.install.review_adds", addons=_case([a for a in add if now["packages"].get(a) is None]))] if any(now["packages"].get(a) is None for a in add) else []) \
               + ([T("studio.install.review_updates", addons=_case([a for a in add if now["packages"].get(a) is not None]))] if any(now["packages"].get(a) is not None for a in add) else []) \
               + ([T("studio.install.review_start_setting", change="update" if start["now"] else "other", setting=start["text"])] if start and start["change"] else [])
         words += [self.plan["hakchi_text"]] if hk_action == "publish" else [T("studio.install.review_removes_hakchi_games")] if hk_action == "unpublish" else []
         if self.games and same and hk_action == "none" and not words: words = [T("studio.install.review_games_already_there")]
+        words += [asd["text"]] if asd["change"] else []
         # the review's earlier versions: whether an entry of the console's menus names each one now (this collection's own entries, which
         # this installation rewrites or removes, left out); the clean-up reads the entries again after they are written, and once more
         # just before each copy goes
@@ -1654,7 +2191,8 @@ class Installer:
             earlier = earlier_review(c, recs, after, None if same else cur, self.plan.get("earlier_home_versions"), rn["named"]) | {"named_why": rn["why"]}
         return {"identity": i, "device": dev, "free_bytes": free, "needs_bytes": need, "in_use": cur, "pointer_sha256": psha, "delivery": "games" if self.games else "home",
                 "hakchi": {"action": hk_action, "publish": hkp["publish"], "program": hs["program"], "index_sha256": hs["index_sha256"], "generation": hs["generation"], "journal": hs["journal"]},
-                "already": bool(same and not add and legacy == "absent" and not (start and start["change"]) and hk_action == "none"), "same_copy": bool(same),
+                "already": bool(same and not add and legacy == "absent" and not (start and start["change"]) and hk_action == "none" and not asd["change"]), "same_copy": bool(same),
+                "auto_shutdown": asd,
                 "games_copy": same if self.games else None, "home_kept": cur if self.games else None,
                 "addons": want, "addons_now": have, "addons_now_text": now["text"], "packages_now": now["packages"], "start_now": now["start"].get("line"),
                 "start_now_name": now["start"].get("default_label"), "start_now_kind": now["start"].get("default_kind"),
@@ -1675,22 +2213,64 @@ class Installer:
         except Refused as e:
             self.log(op="end", result="refused", at=e.step, why=e.why)
             return {"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False, **e.detail}
+        # the console's Auto-Shutdown, its file, this program's note and the menu's own save as the person reviewed them: anything else now
+        # is refused before anything is written (the review is made again; never the new state written in its place)
+        tok = (pf.get("auto_shutdown") or {}).get("token")
+        if (self.reviewed or getattr(self.c, "simulated", False) is not True) and tok != self.reviewed:
+            why = T("studio.install.auto_shutdown_review_changed"); self.log(op="end", result="refused", at="auto-shutdown", why=why, reviewed=self.reviewed, now=tok)
+            return {"ok": False, "result": "refused", "at": "auto-shutdown", "why": why, "attempt": self.attempt, "changed": False, "review_again": True}
+        # an earlier request to this console whose answer did not come (a pause whose stop still runs, a write of the menu's save) must
+        # have ended before anything is paused, written or started again: the console itself tells (request_ended), and this operation's
+        # word is the only one it acts on from here
+        if not request_ended(self.c):
+            why = T("studio.install.request_outstanding"); self.log(op="end", result="refused", at="request", why=why)
+            return {"ok": False, "result": "refused", "at": "request", "why": why, "attempt": self.attempt, "changed": False}
         if pf["already"]:
-            self.log(op="end", result="no-change"); return {"ok": True, "result": "no-change", "attempt": self.attempt, "written_bytes": 0, "preflight": pf, "changed": False}
+            self.log(op="end", result="no-change")
+            out = {"ok": True, "result": "no-change", "attempt": self.attempt, "written_bytes": 0, "preflight": pf, "changed": False}
+            m = menu_finish(self.c, os.path.dirname(self.journal), self.device)   # a menu an earlier, finished attempt left paused: started now
+            if m is not None: self.log(op="menu-resume", **m); out["menu"] = m
+            return _menu_text(out)
+        # the console's menu paused (so that its Auto-Shutdown cannot switch it off in the middle) and checked, before the first change
+        try: self._quiet()
+        except Refused as e:
+            self.log(op="end", result="refused", at=e.step, why=e.why, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {}))
+            return _menu_text({"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {})})
         try:
             self._install(pf)
         except (Refused, InstallStopped, Cancelled, ConnectionError, OSError, PermissionError, ValueError) as e:
             step = getattr(e, "step", None) or ("cancelled" if isinstance(e, Cancelled) else "transfer"); why = getattr(e, "why", None) or str(e) or type(e).__name__
             self.log(op="stopped", at=step, why=why)
-            if not self.auto_rollback:
+            if not self.wrote and not self.auto_rollback:   # stopped before the first change: nothing to recover, the menu this attempt paused starts again
+                self.log(op="end", result="nothing-changed", at=step)
+                return _menu_text({"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "refused" if isinstance(e, Refused) else "stopped", "at": step, "why": why, "attempt": self.attempt,
+                                   "rolled_back": None, "changed": False, "switched": "no", "menu": self._menu_back()})
+            if not self.auto_rollback:   # the menu stays paused: an interrupted change is never left to the console's own timer
                 self.log(op="end", result="stopped-needs-recovery")
-                return {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": None, "changed": bool(self.undo),
-                        "switched": self._switch_state(),
-                        "next": T("studio.install.no_further_writes_collect_diagnostics_recovering")}
+                return _menu_text({"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": None, "changed": bool(self.undo),
+                        "switched": self._switch_state(), "menu": "paused",
+                        "next": T("studio.install.no_further_writes_collect_diagnostics_recovering")})
             rb = self._rollback(self.undo, self.prior)
             self.log(op="end", result="rolled-back" if rb["ok"] else "rollback-incomplete", rolled_back=rb)
-            return {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": rb}
-        return self.done
+            out = {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": rb}
+            out["menu"] = self._menu_back() if rb["ok"] else "paused"
+            return _menu_text(out)
+        if self.done["result"] in ("installed", "incomplete"): self.done["menu"] = self._menu_back()   # every write done and the attempt closed
+        else: self.done["menu"] = "paused"   # the clean-up stopped: the menu stays paused until the attempt is recovered
+        return _menu_text(self.done)
+
+    def _quiet(self):
+        """the console's menu paused before the first change (menu_quiet), with its intent and result in the journal"""
+        self.log(op="menu-pause", state="intent", owner=self.owner); self.quiet = menu_quiet(self.c, self.owner, self.device); self.log(op="menu-pause", state="done", **self.quiet)
+
+    def _menu_back(self) -> dict:
+        """the console's menu started again once every write is done, only when this program paused it (now, or an earlier attempt that
+        stopped): what is not confirmed is said, never retried here"""
+        r = menu_restart(self.c, bool(getattr(self, "quiet", None) and self.quiet.get("paused")), self.owner)
+        if r.get("why") == "not-ours":   # the menu was paused already by an earlier operation whose own restart was lost: started now when it is known finished
+            m = menu_finish(self.c, os.path.dirname(self.journal), self.device)
+            if m is not None: r = m
+        self.log(op="menu-resume", **r); return r
 
     def _switch_state(self) -> str:
         """whether the console now starts this attempt's copy: "no" (the switch never began), "yes" (it was done), "unknown" (it began and its
@@ -1701,6 +2281,7 @@ class Installer:
     def _do(self, op: str, act, undo: dict | None = None, **info):
         """one console change: its intent (and how to undo it) in the journal and the undo list first, then the change, then its result"""
         if undo is not None: self.undo.append(undo)
+        self.wrote = True
         self.log(op=op, state="intent", **info, **({"undo": undo} if undo else {}))
         r = act()   # a put answers with the SHA-256 of what the console now holds there: recorded, so an undo knows this attempt's own bytes
         self.log(op=op, state="done", **({"written_sha256": r} if op == "put" and isinstance(r, str) and len(r) == 64 else {})); return r
@@ -1812,10 +2393,14 @@ class Installer:
         # 7b. this collection's Hakchi games (or their removal), by this program's console program; a failure here leaves the earlier copies
         # (an entry may still name one) and the earlier console program in place, and says so
         hk = self._hakchi(pf, vcopy) if (pf.get("hakchi") or {}).get("action", "none") != "none" else {"action": "none", "ok": True}
-        stopped = None
+        stopped = None; asd = None; self.asd_open = None
         try:
             self._tidy(pf, hk, vcopy, tidy)
-            self._finish(rec_b)   # 9. the attempt is finished: its record goes last, after the tidy is persistent
+            # 9. the console's own Auto-Shutdown as reviewed (only while its menu is paused), read back, before the attempt's record closes:
+            #    a change of the menu's own save left apart stops here with the record open (recovering the attempt finishes it); the
+            #    collection's own result stays as it is (a setting that could not be set is its own warning, said with what it reads now)
+            asd = self._auto_shutdown(pf)
+            self._finish(rec_b)   # 10. the attempt is finished: its record goes last, after the tidy and the setting are persistent
         except CleanupStopped as e: stopped = e
         except (Refused, InstallStopped, ConnectionError, OSError, ValueError) as e:   # a read during the clean-up: nothing more is written either
             stopped = CleanupStopped(T("studio.install.reading_console_during_clean_up"), getattr(e, "why", None) or str(e) or type(e).__name__)
@@ -1828,7 +2413,9 @@ class Installer:
                      "start_text": plan["start_text"], "written_bytes": getattr(c, "written_bytes", None), "preflight": pf,
                      "tidy": tidy, "kept_changed_or_unknown": kept + pf["kept_unknown"], "record_closed": stopped is None, "changed": True, "device": pf["device"]["hwid"],
                      "hakchi": hk, "warnings": [] if hk["ok"] else [hk["text"]], "verified": True}
+        if asd is not None or self.asd_open: self.done["auto_shutdown"] = asd or self.asd_open
         if stopped:
+            if self.asd_open: self.done["menu_save_open"] = True
             self.log(op="cleanup-stopped", at=stopped.at, why=stopped.why, uncertain=stopped.uncertain, partial=stopped.partial, tidy=tidy)
             self.log(op="end", result="cleanup-stopped"); self._progress("done", ok=False)
             self.done.update(cleanup={"stopped": True, "at": stopped.at, "why": stopped.why, "uncertain": stopped.uncertain, "partial": stopped.partial},
@@ -1837,8 +2424,135 @@ class Installer:
                                  + (" " + T("studio.install.cleanup_partial", count=stopped.partial['removed_files'], copy=stopped.partial['copy']) if stopped.partial else ""),
                              next=T("studio.install.no_further_writes_were_made_attempt"))
             return
+        if not asd["ok"]: self.done.update(warnings=self.done["warnings"] + [asd["text"]], auto_shutdown_next=T("studio.install.auto_shutdown_install_again"))
         self.log(op="end", result="installed"); self._progress("done", ok=result == "installed")
         if result == "incomplete": self.done.update(why=hk["text"], next=T("studio.install.install_collection_again_finish_adding_games"))
+
+    def _auto_shutdown(self, pf: dict) -> dict:
+        """the console's own Auto-Shutdown as the review showed it (auto_shutdown_review): only the parts that change there (the setting, this
+        program's note of the choice, the menu's own first-Settings flag), only over exactly what the review read, only while the menu is
+        paused (the worker refuses otherwise), then read back. Never undone, never retried here: a failure is reported in plain words with
+        what the console reads"""
+        a = pf.get("auto_shutdown") or {}; out = {"ok": True, "change": a.get("change"), "want": a.get("want"), "now": a.get("now")}
+        if not a.get("change"): return out
+        try: return self._auto_shutdown_set(pf, a, out)
+        except Refused as e: return {**out, "ok": False, "why": e.why, "text": T("studio.install.auto_shutdown_not_set", why="device", now=auto_shutdown_words("unknown", None))}
+        except (ConnectionError, OSError, ValueError) as e:
+            self.log(op="auto-shutdown", state="failed", why=str(e))
+            return {**out, "ok": False, "why": str(e), "text": T("studio.install.auto_shutdown_not_set", why="failed", now=auto_shutdown_words("unknown", None))}
+
+    @staticmethod
+    def _asd_parts(a: dict, st: dict, after: dict) -> dict:
+        """each part of the reviewed change as the console reads it now: the setting, the note, the menu's flag (True: as the review chose)"""
+        val = a.get("value"); rw = a.get("record_want")
+        return {"setting": (after.get("seconds") == int(val) and after.get("source") == "file") if val is not None else (after.get("expect") == st.get("expect") and after.get("seconds") == st.get("seconds")),
+                "record": after.get("record") == (rw if rw else st.get("record")),
+                "flag": ((after.get("menu_save") or {}).get("state") == "set") if a.get("flag") else ((after.get("menu_save") or {}).get("state") == (st.get("menu_save") or {}).get("state"))}
+
+    def _auto_shutdown_set(self, pf: dict, a: dict, out: dict) -> dict:
+        model = pf["device"]["model"]
+        same_console(self.c, self.device, "auto-shutdown")
+        st = auto_shutdown_state(self.c, model)
+        if st.get("token") != a.get("state_token") or st["expect"] is None:   # anything but exactly what the review read: nothing is written
+            return {**out, "ok": False, "text": T("studio.install.auto_shutdown_not_set", why="changed", now=auto_shutdown_words(st["now"], st["seconds"]))}
+        menu = mi = None
+        if a.get("flag"):   # the menu's own save with its first-Settings flag set, made here from the bytes the console holds now (the review's);
+            # an earlier change of this program's that stopped between its two moves: only the check value of the save as it is
+            ms, js, hs, _ = _menu_save_read(self.c, raw=True)
+            ed = menu_save_edit(js) if ms["state"] == "unset" else (js, menu_save_crc(js).encode()) if ms["state"] == "interrupted" else None
+            if ms != st.get("menu_save") or ed is None:
+                return {**out, "ok": False, "text": T("studio.install.auto_shutdown_not_set", why="changed", now=auto_shutdown_words(st["now"], st["seconds"]))}
+            menu = {"json_sha256": ms["json_sha256"], "hash_sha256": ms["hash_sha256"], "json_b64": base64.b64encode(ed[0]).decode("ascii"), "hash": ed[1].decode("ascii")}
+            mi = {"old": ms["json_sha256"], "old_check": ms["hash_sha256"], "new": _sha(ed[0]), "new_check": _sha(ed[1])}
+        rexp = "none" if st["record"] is None else st["record"]
+        self.log(op="auto-shutdown", state="intent", value=a.get("value"), record=a.get("record_want"), flag=bool(menu), want=a["want"], expect=st["expect"], prior=st["seconds"],
+                 prior_source=st["source"], prior_record=st["record"], menu_save=st.get("menu_save"), **({"menu_pair": mi} if mi else {}))
+        try: r = self.c.auto_shutdown_set(a.get("value") or "keep", st["expect"], a.get("record_want") or "keep", rexp if a.get("record_want") else "keep", menu)
+        except (ConnectionError, OSError, ValueError) as e:
+            self.log(op="auto-shutdown", state="failed", why=str(e))
+            # a request that failed or lost its answer may still be running on the console, or may not have started: the console itself
+            # establishes that it has ended and can no longer write (request_ended) before anything is settled from what it reads now
+            ended = request_ended(self.c); self.log(op="auto-shutdown", state="request", ended=ended)
+            if mi: self._asd_settle(mi, model, e, out, a, st, ended)   # the menu's save and its check value never left apart: the attempt stays open until recovered
+            elif not ended:   # the setting or the note may still be written: the attempt's record stays open and the menu paused
+                self.asd_open = {**out, "ok": False, "why": str(e), "text": T("studio.install.auto_shutdown_not_set", why="failed", now=auto_shutdown_words("unknown", None))}
+                raise CleanupStopped(T("studio.install.setting_auto_shutdown"), str(e) or type(e).__name__, [AUTO_SHUTDOWN_FILE, AUTO_SHUTDOWN_RECORD])
+            try: after = auto_shutdown_state(self.c, model)
+            except (ConnectionError, OSError): after = {"now": "unknown", "seconds": None}
+            # the call failed after a write (the answer was lost, or one part failed): what the console reads now decides, never the failed call alone
+            parts = self._asd_parts(a, st, after)
+            if all(parts.values()):
+                self.log(op="auto-shutdown", state="done", ok=True, read_back=after.get("seconds"), record=after.get("record"), parts=parts, after_error=True)
+                return {**out, "ok": True, "now": after["now"], "text": a["text"], "parts": parts}
+            why = "partial" if parts["setting"] and a.get("value") is not None else "failed"   # the setting itself took effect, the note or the flag did not
+            return {**out, "ok": False, "why": str(e), "parts": parts, "text": T("studio.install.auto_shutdown_not_set", why=why, now=auto_shutdown_words(after.get("now", "unknown"), after.get("seconds")))}
+        after = auto_shutdown_state(self.c, model); parts = self._asd_parts(a, st, after)
+        ok = bool(r.get("match")) and all(parts.values())
+        if mi and not ok: self._asd_settle(mi, model, OSError(T("studio.install.auto_shutdown_not_set", why="readback", now=auto_shutdown_words(after["now"], after["seconds"]))), out, a, st, True)
+        self.log(op="auto-shutdown", state="done", ok=ok, read_back=after["seconds"], record=after["record"], menu_save=(after.get("menu_save") or {}).get("state"), parts=parts)
+        if not ok: return {**out, "ok": False, "parts": parts, "text": T("studio.install.auto_shutdown_not_set", why="readback", now=auto_shutdown_words(after["now"], after["seconds"]))}
+        return {**out, "ok": True, "now": after["now"], "text": a["text"], "parts": parts}
+
+    def _asd_pair(self, mi: dict) -> str:
+        """the menu's save and its check value now, against one change of the flag (mi: "old", "old_check", "new", "new_check", the SHA-256
+        of each): "done" (as the change makes them), "half" (its new save beside the earlier check value: stopped between its two moves),
+        "before" (as the change read them), "other" (anything else: not this change's to finish) or "unknown" (cannot be read)"""
+        try: _, js, hs, ok = _menu_save_read(self.c, raw=True)
+        except ConnectionError: return "unknown"
+        if not ok: return "unknown"
+        p = (_sha(js) if js is not None else None, _sha(hs) if hs is not None else None)
+        return "done" if p == (mi["new"], mi["new_check"]) else "half" if p == (mi["new"], mi["old_check"]) else "before" if p == (mi["old"], mi["old_check"]) else "other"
+
+    def _asd_finish(self, mi: dict, model: str) -> str:
+        """a change of the flag that stopped between its two moves, finished: the same change made again over exactly that pair, so that
+        only its own check value of the save as the console holds it (exactly the change's new save) is moved in place; read back
+        (_asd_pair). Nothing is written when the pair is anything else. "running": the finishing request failed or lost its answer and is
+        not known to have ended (request_ended): it may still write"""
+        try: _, js, hs, ok = _menu_save_read(self.c, raw=True)
+        except ConnectionError: return "unknown"
+        if not ok or js is None or hs is None or _sha(js) != mi["new"] or _sha(hs) != mi["old_check"] or _sha(menu_save_crc(js).encode()) != mi["new_check"]: return self._asd_pair(mi)
+        try: ex = auto_shutdown_state(self.c, model)["expect"]
+        except (ConnectionError, OSError, ValueError): ex = None
+        if ex is None: return "half"
+        menu = {"json_sha256": mi["old"], "hash_sha256": mi["old_check"], "json_b64": base64.b64encode(js).decode("ascii"), "hash": menu_save_crc(js)}
+        self.log(op="auto-shutdown", state="finish-intent", menu_pair=mi)
+        try: self.c.auto_shutdown_set("keep", ex, "keep", "keep", menu)
+        except (ConnectionError, OSError, ValueError) as e:
+            ended = request_ended(self.c); self.log(op="auto-shutdown", state="finish-failed", why=str(e), ended=ended)
+            if not ended: return "running"
+        p = self._asd_pair(mi); self.log(op="auto-shutdown", state="finish-done", pair=p); return p
+
+    def _asd_settle(self, mi: dict, model: str, e: Exception, out: dict, a: dict, st: dict, ended: bool):
+        """after a change of the flag failed or lost its answer: the menu's save and its check value as the console holds them now. Left
+        apart (or not readable), whether the change ended there ("menu-save-open": it kept both new files) or was ended between its two
+        moves, or with its request not known to have ended (ended False: whatever the pair reads now, it may still be written), it is
+        never written again from here: raises CleanupStopped, the attempt's record stays open, the menu stays paused, and recovering the
+        attempt finishes it (the result says what the console reads of the rest of the choice: a, the review; st, the state it was made
+        over). A request that ended with the pair as the change read it, or as another change made it, left nothing open"""
+        p = self._asd_pair(mi)
+        lost = isinstance(e, ConnectionError)
+        self.log(op="auto-shutdown", state="menu-pair", pair=p, answer_lost=lost, ended=ended)
+        if p == "half" or p == "unknown" or not ended:
+            try: after = auto_shutdown_state(self.c, model)
+            except (ConnectionError, OSError, ValueError): after = {"now": "unknown", "seconds": None}
+            parts = self._asd_parts(a, st, after); why = "partial" if parts["setting"] and a.get("value") is not None else "failed"
+            self.asd_open = {**out, "ok": False, "why": str(e), "menu_pair": p, "parts": parts,
+                             "text": T("studio.install.auto_shutdown_not_set", why=why, now=auto_shutdown_words(after.get("now", "unknown"), after.get("seconds")))}
+            raise CleanupStopped(T("studio.install.finishing_menu_save_change"), str(e) or type(e).__name__, [MENU_SAVE, MENU_SAVE_HASH])
+
+    def _asd_recover(self, es: list, model: str) -> dict | None:
+        """recovering an attempt: its last change of the menu's own flag (its journal's intent, with both pairs), settled before its record
+        is closed: finished when the console holds exactly the new save beside the earlier check value, else left as it is (as the change
+        read it: it did not happen; as the change makes them: done; anything else: not this attempt's to change). One read settles it,
+        because the recovery began only once the console established that the attempt's own request had ended and can no longer write
+        (_resume: request_ended). None: the attempt changed no flag. {"ok": False} when the pair is still apart or cannot be read, or the
+        request that finishes it is not known to have ended (the record stays open)"""
+        mi = next((x.get("menu_pair") for x in reversed(es) if x.get("op") == "auto-shutdown" and x.get("state") == "intent" and isinstance(x.get("menu_pair"), dict)), None)
+        if not mi or not all(re.match(r"^[0-9a-f]{64}$", str(mi.get(k))) for k in ("old", "old_check", "new", "new_check")): return None
+        p = self._asd_pair(mi)
+        if p == "half": p = self._asd_finish(mi, model)
+        self.log(op="auto-shutdown", state="recovered", pair=p)
+        return {"ok": p in ("done", "before", "other"), "pair": p}
 
     def _tidy(self, pf: dict, hk: dict, vcopy: str, tidy: list):
         """after the installation is verified: what this program owns of the earlier state, each removal only of exactly what its record
@@ -2181,15 +2895,30 @@ class Installer:
     def resume(self) -> dict:
         """recover an interrupted attempt from ITS journal: only on the console that attempt was on (read now, compared with the journal, the
         console's attempt record and the confirmed console) and only for its plan; a finished attempt is never undone. On a real console a
-        recovery is its own confirmed operation (G3), in a session opened for the install tier"""
+        recovery is its own confirmed operation (G3), in a session opened for the install tier. The console's menu is paused before the
+        first change (left paused by the attempt that stopped, or paused now) and started again once the recovery ends cleanly"""
         if getattr(self.c, "simulated", False) is not True: gate.require("install", "recover an attempt on a real console")
+        self.quiet = None; r = self._resume()
+        if self.quiet is not None: r["menu"] = self._menu_back() if r.get("ok") else "paused"
+        return _menu_text(r)
+
+    def _resume(self) -> dict:
         try: es = self.entries(self.journal)
         except JournalCorrupt as e: return {"ok": False, "result": "unknown", "why": T("studio.install.nothing_changed_collect_diagnostics", error=e)}
         if not es: return {"ok": True, "result": "nothing to resume", "why": T("studio.install.no_journal")}
         begin = es[0]; attempt = begin.get("attempt"); ends = [e for e in es if e.get("op") == "end"]
         if begin.get("op") != "begin" or not re.match(r"^[0-9a-f]{8}$", str(attempt)): return {"ok": False, "result": "unknown", "why": T("studio.install.journal_does_not_begin_attempt_nothing")}
         if begin.get("plan") != self.plan["hash"]: return {"ok": False, "result": "refused", "why": T("studio.install.journal_belongs_another_plan")}
-        if ends and ends[-1].get("result") not in ("stopped-needs-recovery", "installed-record-open", "cleanup-stopped", "rollback-incomplete"): return {"ok": True, "result": "nothing to resume", "why": T("studio.install.attempt_ended", result=ends[-1].get('result'))}
+        if ends and ends[-1].get("result") not in ("stopped-needs-recovery", "installed-record-open", "cleanup-stopped", "rollback-incomplete"):
+            out = {"ok": True, "result": "nothing to resume", "why": T("studio.install.attempt_ended", result=ends[-1].get('result'))}
+            if ends[-1].get("result") in MENU_FINISHED:   # its work is finished: a menu it paused and could not start again is started now
+                try: dev = check_device(self.c.identity(fresh=True))
+                except Refused: dev = None
+                jh = ((next((e for e in es if e.get("op") == "preflight"), None) or {}).get("identity") or {}).get("hwid")
+                if dev and (not self.device or dev["hwid"] == self.device) and (not jh or dev["hwid"] == jh) and not read_records(self.c)["attempts"]:
+                    m = menu_finish(self.c, os.path.dirname(self.journal), dev["hwid"])   # (only once no request of it still runs: request_ended)
+                    if m is not None: self.log(op="menu-resume", how="after the attempt ended", **m); out["menu"] = m
+            return out
         try: dev = check_device(self.c.identity(fresh=True))
         except Refused as e: return {"ok": False, "result": "refused", "why": e.why}
         pf = next((e for e in es if e.get("op") == "preflight"), None); jh = ((pf or {}).get("identity") or {}).get("hwid")
@@ -2197,6 +2926,11 @@ class Installer:
         if jh and dev["hwid"] != jh: return {"ok": False, "result": "refused", "why": T("studio.install.console_answering_now_not_one_attempt")}
         self.device = dev["hwid"]
         self.attempt = attempt; self._name(attempt)
+        # the attempt's own last request (its pause, its write of the menu's save) may have lost its answer while it still ran: nothing
+        # is read to settle it, written, closed or started again until the console establishes that it has ended (request_ended)
+        if not request_ended(self.c): return {"ok": False, "result": "refused", "at": "request", "why": T("studio.install.request_outstanding"), "changed": False}
+        try: self._quiet()
+        except Refused as e: return {"ok": False, "result": "refused", "why": e.why, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {})}
         if COPY_RE.match(str(begin.get("copy") or "")): self.copy = begin["copy"]; self.target = f"{self.where}/{self.copy}"; self.copy_record = f"{INST_DIR}/{'games' if self.games else 'v'}-{self.copy}.json"
         path = f"{INST_DIR}/attempt-{attempt}.json"; b = self.c.read(path, 1_000_000)
         rec = None
@@ -2223,9 +2957,16 @@ class Installer:
         if not jh or rec.get("attempt") != attempt or rec.get("plan") != self.plan["hash"] or (rec.get("device") or {}).get("hwid") != dev["hwid"]:
             return {"ok": False, "result": "refused", "why": T("studio.install.console_s_attempt_record_another_attempt")}
         if any(e.get("op") == "installed" for e in es):   # the switch was verified: finish instead of undoing
+            # its change of the menu's own save settled first (finished when it stopped between its two moves): never left apart once closed
+            ms = self._asd_recover(es, dev["model"])
+            if ms is not None and not ms["ok"]:
+                return {"ok": False, "result": "cleanup-stopped", "menu_save_open": True, "auto_shutdown": ms,
+                        "why": T("studio.install.cleanup_stopped", delivery="games" if self.games else "other", step=T("studio.install.finishing_menu_save_change"),
+                                 reason=T("studio.install.menu_save_left_apart", pair=ms["pair"]))}
             try: self.log(op="finish", state="intent", path=path); self.c.remove(path, _sha(b)); self._sync(why="the closed attempt")
             except (ConnectionError, OSError, InstallStopped) as e: return {"ok": False, "result": "unknown", "why": str(e)}
-            self.log(op="end", result="installed", how="finished after an interruption"); return {"ok": True, "result": "installed", "why": T("studio.install.installation_had_been_verified_record_closed")}
+            self.log(op="end", result="installed", how="finished after an interruption")
+            return {"ok": True, "result": "installed", "why": T("studio.install.installation_had_been_verified_record_closed"), **({"auto_shutdown": ms} if ms else {})}
         pr = rec.get("prior") or {}; prior = {"pointer": pr.get("pointer"), "addons": pr.get("addons") or {}, "start": pr.get("start")}
         undo = [e["undo"] for e in es if e.get("state") == "intent" and e.get("undo")]
         rb = self._rollback(undo, prior); self.log(op="end", result="rolled-back" if rb["ok"] else "rollback-incomplete", rolled_back=rb, how="after an interruption")
@@ -2238,7 +2979,7 @@ def inspect_console(c, device: str | None = None) -> dict:
     saves folder and the room left. A refusal is reported, never a guess"""
     if getattr(c, "simulated", False) is not True: gate.require("inspect", "read a real console")
     try: dev = check_device(c.identity(fresh=True), "inspect")
-    except Refused as e: return {"ok": False, "why": e.why, "identity": {k: v for k, v in c.identity().items() if k != "hwid"}}
+    except Refused as e: return {"ok": False, "why": e.why, "prepare": e.detail.get("prepare") is True, "identity": {k: v for k, v in c.identity().items() if k != "hwid"}}
     if device and dev["hwid"] != device: return {"ok": False, "why": T("studio.install.not_console_checked_before_check_again")}
     recs = read_records(c); pst = c.stat(POINTER); pb = c.read(POINTER, 64) if pst["type"] == "file" else None
     pv = pb.decode("ascii", "replace").strip() if pb is not None else None
@@ -2250,7 +2991,11 @@ def inspect_console(c, device: str | None = None) -> dict:
     data = {"present": c.stat(DATA_DIR)["type"] == "dir"}
     try: ad, ad_why = console_addons(c), None
     except Refused as e: ad, ad_why = None, e.why
-    return {"ok": True, "device": dev, "in_use": copy, "pointer": "this program's" if in_use else ("absent" if pst["type"] == "none" else "not this program's"), "module": module, "packages": ms,
+    try: ast = auto_shutdown_state(c, dev["model"]); asd = auto_shutdown_review(ast, "default") | {"file": ast["file"], "source": ast["source"]}   # what Studio's default would do
+    except Refused: asd = None
+    try: menu = c.menu_state() if hasattr(c, "menu_state") else None
+    except (OSError, ValueError): menu = None
+    return {"ok": True, "device": dev, "auto_shutdown": asd, "menu": menu, "in_use": copy, "pointer": "this program's" if in_use else ("absent" if pst["type"] == "none" else "not this program's"), "module": module, "packages": ms,
             "addons": (ad or {}).get("choice"), "addons_text": (ad or {}).get("text"), "addons_problem": ad_why, "start": ((ad or {}).get("start") or {}).get("line"),
             "earlier_module": legacy_state(c, recs), "attempts": sorted(recs["attempts"]), "copies": sorted(recs["versions"]), "games_copies": sorted(recs["games"]), "record_problems": recs["problems"][:10],
             "data": data, "free_bytes": c.free_bytes(ROOT_DIR), "hakchi_games": _hakchi_summary(c, recs)}
@@ -2293,7 +3038,8 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     if hkp["publish"] and (hkp["review"]["games"] or published): hk_ok = bool(hs["program"] and hs["index"] is not None and (hs["index"].get("producer") or {}).get("projection") == projection_id(hkp["projection"], ref))
     else: hk_ok = not published
     ok = not bad and addons_ok and st == plan["start_line"] and hk_ok
-    return {"ok": True, "verified": ok, "copy": pv, "delivery": "games" if games else "home", "mismatches": bad[:20], "module": "current" if addons_ok else "not as planned", "addons": plan["addons"], "start": st,
+    ast = auto_shutdown_state(c, dev["model"])   # the console's own Auto-Shutdown as it reads now (reported; the plan's default depends on the console)
+    return {"ok": True, "verified": ok, "auto_shutdown": {k: ast[k] for k in ("now", "seconds", "source", "record")} | {"text": auto_shutdown_words(ast["now"], ast["seconds"])}, "copy": pv, "delivery": "games" if games else "home", "mismatches": bad[:20], "module": "current" if addons_ok else "not as planned", "addons": plan["addons"], "start": st,
             "start_as_planned": st == plan["start_line"], "hakchi_as_planned": hk_ok, "attempts": sorted(recs["attempts"]), "device": dev["hwid"]}
 
 def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict:
@@ -2396,6 +3142,12 @@ def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict
         actions += [{"op": "remove", "path": q, "sha256": c.sha256(q)} for q in sorted(dfiles)]
         actions += [{"op": "rmdir-if-empty", "path": q} for q in sorted(ddirs, key=lambda d: (-d.count("/"), d)) + [DATA_DIR]]
         remove.append(T("studio.install.file_s_console_s_saves_slots", data_dir=DATA_DIR, dfiles_count=str(len(dfiles))))
+    # this program's note of the Auto-Shutdown choice (the console's own setting stays as it is: removing Classic Cart Studio never turns it on)
+    ast = c.stat(AUTO_SHUTDOWN_RECORD)["type"]
+    if ast == "file":
+        rb = c.read(AUTO_SHUTDOWN_RECORD, 64)
+        if rb is not None: actions.append({"op": "remove", "path": AUTO_SHUTDOWN_RECORD, "sha256": _sha(rb)}); remove.append(T("studio.install.auto_shutdown_record_goes", path=AUTO_SHUTDOWN_RECORD))
+    elif ast != "none": keep.append(T("studio.install.not_program_s_3", root_dir=ROOT_DIR, item="auto-shutdown"))
     # this program's folders when empty, and the console programs' journal folder once their own removal has left it empty: nothing of Classic
     # Cart Studio's own stays behind (a folder that holds anything, or is a link, stays)
     actions += [{"op": "rmdir-if-empty", "path": d} for d in (PKG_DIR, GAMES_DIR, INST_DIR, HP.STAGE_ROOT, HP.INTEGRATION, OWNED_DIR, ROOT_DIR)]
@@ -2421,6 +3173,14 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
         if s is None: raise InstallStopped("sync", T("studio.install.console_session_cannot_make_writes_persistent_2"))
         log(op="sync", drop_caches=drop); s(drop_caches=drop)
     log(op="begin", device=plan["device"], keep_data=keep_data, actions=len(plan["actions"]))
+    if not request_ended(c):   # an earlier request to this console has not ended (the console itself tells): nothing is paused or removed
+        why = T("studio.install.request_outstanding"); log(op="end", result="refused", why=why)
+        return {"ok": False, "result": "refused", "why": why, "changed": False}
+    try: quiet = menu_quiet(c, None, device)   # the console's menu paused (its Auto-Shutdown cannot switch it off in the middle), before the first change
+    except Refused as e:
+        m = e.detail.get("menu"); log(op="end", result="refused", why=e.why, **({"menu": m} if m else {}))
+        return _menu_text({"ok": False, "result": "refused", "why": e.why, "changed": False, **({"menu": m} if m else {})})
+    log(op="menu-pause", **quiet)
     removed, kept, problems = [], [], []
     for a in plan["actions"]:
         op, path = a["op"], a.get("path")
@@ -2464,11 +3224,13 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
     complete = not problems and not kept and checks.get("module_removed") is True and checks.get("pointer") is True and checks.get("planned_removals_left") == 0
     data = "kept" if keep_data else ("removed" if c.stat(DATA_DIR)["type"] == "none" else "partly kept")
     log(op="end", result="uninstalled" if complete else "incomplete", problems=problems[:10], kept=kept[:50])
-    return {"ok": complete, "result": "uninstalled" if complete else "incomplete", "removed": removed, "kept_changed": kept, "kept_unknown": sorted(x for x in plan["keep"] if "not this program's" in x or "not followed" in x),
+    menu = menu_restart(c, quiet["paused"]) if not problems else "paused"   # a removal that stopped leaves the menu paused until it is finished
+    log(op="menu-resume", menu=menu)
+    return _menu_text({"ok": complete, "menu": menu, "result": "uninstalled" if complete else "incomplete", "removed": removed, "kept_changed": kept, "kept_unknown": sorted(x for x in plan["keep"] if "not this program's" in x or "not followed" in x),
             "problems": problems, "data": data, "module": "removed" if plan["module"] else "absent", "verified": checks, "changed": bool(removed),
             "addons_removed": plan["addons_removed"], "addons_kept": plan["addons_kept"],
             "after_restart": (_after_text(plan["addons_kept"], bool(plan["copies"]) or ADDONS["mod"] in plan["addons_removed"] or plan["pointer"]["owned"]) if checks.get("module_removed") else
-                              T("studio.install.not_everything_removed_console_may_still"))}
+                              T("studio.install.not_everything_removed_console_may_still"))})
 
 def _after_text(kept: list[str], home: bool = True) -> str:
     """what the console does after a complete removal, in plain words (home: there was CCS HOME to remove, not only Hakchi games)"""
@@ -2617,6 +3379,13 @@ STORAGE_SAMPLE = {
     "flat": {"var/lib/hakchi/games/CLV-H-AAAAA/CLV-H-AAAAA.desktop": b"[Desktop Entry]\nName=A game Hakchi added\n"},
     "none": {}}
 
+def menu_save_sample(unset: bool = False) -> bytes:
+    """a made-up save of the NES Classic menu's own kind for the stand-in (the shape of its uisave: one JSON object on one line), with its
+    first-Settings flag set or not; no console's own save"""
+    d = {"info": {"version": 1}, "current_game_code": "CLV-P-NAAAE", "sortrule": 0, "recently_count": 0, "setting": {"display": 0}}
+    if not unset: d = {**dict(list(d.items())[:2]), MENU_SAVE_FLAG: True, **dict(list(d.items())[2:])}
+    return json.dumps(d, separators=(",", ":")).encode()
+
 def make_stand_in(root: str, profile: str, durable: bool = False) -> FakeConsole:
     """a fresh disposable stand-in (a stock game and save, the stock start script, another hakchi module, an unknown folder), with the
     profile's add-ons installed by hakchi's pack_install and CCS Nucleus's start set by its own command (no record of this program's: they
@@ -2631,6 +3400,15 @@ def make_stand_in(root: str, profile: str, durable: bool = False) -> FakeConsole
         q = os.path.join(root, *rel.split("/")); os.makedirs(os.path.dirname(q), exist_ok=True)
         with open(q, "wb") as f: f.write(b)
     os.makedirs(os.path.join(root, "var/lib/hakchi/rootfs/etc/init.d"), exist_ok=True)   # hakchi's own overlay carries its start scripts' folder
+    os.makedirs(os.path.join(root, "var/lib/clover/profiles/0"), exist_ok=True)   # the console's profile, with its Auto-Shutdown setting (an NES whose Settings were opened: On)
+    asd = info.get("auto_shutdown", "3600" if info.get("stock", "nes") == "nes" else None)
+    if asd is not None:
+        with open(os.path.join(root, *AUTO_SHUTDOWN_FILE.lstrip("/").split("/")), "wb") as f: f.write(asd.encode())
+    ms = info.get("menu_save", "set" if info.get("stock", "nes") == "nes" else "absent")   # the menu's own save: "set" (Settings opened before), "unset", "absent" or "bad"
+    if ms != "absent":
+        js = menu_save_sample(ms != "set"); q = os.path.join(root, *MENU_SAVE.lstrip("/").split("/")); os.makedirs(os.path.dirname(q), exist_ok=True)
+        with open(q, "wb") as f: f.write(js)
+        with open(q + ".hash", "wb") as f: f.write(b"0" * 16 if ms == "bad" else menu_save_crc(js).encode())
     for a in (info.get("addons") or "").split("+"):
         if a: ap = addon_package(a); FakeConsole(root).pack_install(ap["name"], ap["hmod"])
     if info.get("start"): FakeConsole(root).nucleus_start(*info["start"].split(" "))

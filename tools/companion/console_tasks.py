@@ -131,6 +131,10 @@ def finish(tid: str, ev: dict | None, plan: dict | None = None):
             if isinstance(res.get("rolled_back"), dict): t["outcome"]["rolled_back"] = {"ok": res["rolled_back"].get("ok")}
             if isinstance(res.get("cleanup"), dict): t["outcome"]["cleanup"] = {k: res["cleanup"].get(k) for k in ("stopped", "at", "why", "uncertain")}
             if isinstance(res.get("hakchi"), dict): t["outcome"]["hakchi"] = {k: res["hakchi"].get(k) for k in ("action", "ok", "published", "text", "why")}
+            # the console's own Auto-Shutdown (what the review chose and what the console read back) and its menu, paused for the work
+            if isinstance(res.get("auto_shutdown"), dict): t["outcome"]["auto_shutdown"] = {k: res["auto_shutdown"].get(k) for k in ("ok", "change", "want", "now", "text")}
+            if res.get("menu") is not None: t["outcome"]["menu"] = res["menu"] if isinstance(res["menu"], str) else {k: res["menu"].get(k) for k in ("restarted", "already")}
+            if res.get("menu_text"): t["outcome"]["menu_text"] = res["menu_text"]
             gc = res.get("game_changes") or (res.get("preflight") or {}).get("game_changes")
             if gc: t["review"] = {"source": gc.get("source"), "count": gc.get("count"), "rows": [{k: r.get(k) for k in ("id", "title", "kind", "state", "change", "why", "from", "to")} for r in gc.get("rows") or []]}
             _stage_games(t, res, plan)
@@ -165,6 +169,8 @@ def text(t: dict) -> str:
     if t.get("plan"): L.append(T(K + "line_plan", sha=str(t['plan']['sha256'])[:16], delivery=t['plan']['delivery'], files=t['plan']['files'], bytes=str(t['plan']['bytes'])))
     o = t.get("outcome") or {}
     L.append(T(K + "line_outcome", result=str(o.get("result") or o.get("error") or T(K + "running"))) + ("" if o.get("verified") is None else " · " + T(K + "verified_yes" if o.get("verified") else K + "verified_no")) + (f" · {o.get('why')}" if o.get("why") else ""))
+    for x in ((o.get("auto_shutdown") or {}).get("text"), o.get("menu_text")):
+        if x: L.append("  " + x)
     for g in t.get("games") or []:
         if g.get("kind") == "builtin": L.append("  " + T(K + "line_builtin", title=g['title'])); continue
         if g.get("not_sent"): L.append("  " + T(K + "line_not_sent", title=g['title'], reason=g['not_sent'])); continue

@@ -73,7 +73,7 @@ def main() -> int:
             ok("fresh: the collection view, with Play on each game", s["mode"] == "collection" and s["rows"] == len(inc) and s["play"] == len(inc), (s["mode"], s["rows"], s["play"]))
             ok("fresh: no dialog, tour or welcome in the way", not s["dialog"] and not s["welcome"], (s["dialog"], s["welcome"]))
             ok("fresh: the starter is remembered as done", (s["starter"] or {}).get("state") == "done", s["starter"])
-            ok("fresh: Add Game Files and Restore a Backup are visible", ed.js("['addBtn','restoreBtn','tvBtn'].every(i=>{ const b=$(i); return b&&b.offsetParent!==null; })") is True)
+            ok("fresh: Add Games and Restore a Backup are visible", ed.js("['addBtn','restoreBtn','tvBtn'].every(i=>{ const b=$(i); return b&&b.offsetParent!==null; })") is True)
             shot(ed, "fresh-1440.png")
             # every launch: the catalog is a lookup, never where the Studio starts
             ed.js("cvCatalog(true); 1"); time.sleep(0.5); cat = st(ed)

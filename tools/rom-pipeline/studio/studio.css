@@ -825,6 +825,13 @@ details.csmore[open]>summary{border-color:var(--acc)}
 .csmenu .mi{min-height:44px;font-size:13.5px}.csmenu .mi .mic{width:28px;height:28px;font-size:15px}
 .csmenu .sep{height:1px;background:var(--sfl);margin:4px 2px}
 .lochoice{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+/* Add Games: the two places games come from, each one press */
+.addsrc{display:flex;flex-direction:column;gap:8px;margin:2px 0 8px}
+.addsrc .as{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:44px;box-sizing:border-box;text-align:left;font:inherit;color:var(--ink);padding:12px 14px;border:1px solid var(--sfl);border-radius:12px;background:rgba(255,255,255,.035);cursor:pointer;transition:border-color .12s,background .12s}
+.addsrc .as:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
+.addsrc .as:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.addsrc .as b{font-size:14px;font-weight:700}
+.addsrc .as .asn{font-size:12.5px;line-height:1.4;color:var(--muted)}
 .lochoice .lc{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--sfl);border-radius:12px;background:rgba(255,255,255,.035);cursor:pointer;transition:border-color .12s,background .12s}
 .lochoice .lc:hover{border-color:rgba(255,255,255,.3)}
 .lochoice .lc:has(input:checked){border-color:#da6879;background:#3b2731}
@@ -1058,9 +1065,12 @@ img.px{image-rendering:pixelated}
 .collbtn .clo{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-weight:500;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .collbtn .clo::before{content:"›";color:var(--muted)}
 .collbtn .clo[hidden]{display:none}
-/* the counts and the connection: the right end of the alphabet line */
+/* the collection's counts open the alphabet line at its left, at every width and in the stacked toolbar; the connection stays at its right end */
+.row.sub>.stats{font-size:12px;padding:0;flex:none;margin-right:auto;text-align:left}
 .row.sub .subinfo{display:flex;align-items:center;gap:10px;flex:none;margin-left:auto}
-.row.sub .subinfo .stats{font-size:12px;padding:0}
+/* a phone shows this line only with active filters: the counts take its first line, at the left, and the filters the line below, so
+   neither runs off the screen (the connection is not on this line on a phone) */
+@media (max-width:640px){#subRow{flex-wrap:wrap!important;row-gap:4px}#subRow>.stats{flex:0 0 100%;white-space:normal}#subRow .subinfo{display:none}}
 /* the lineup bar carries the lineup's own actions */
 #loBand .lob-main #homeBtn,#loBand .lob-main #hkBtn{height:32px;padding:0 12px;font-size:13px}
 
@@ -1247,7 +1257,7 @@ p.mempty{margin:6px 12px;color:var(--muted)}
 @media (max-width:640px){.actions #restoreBtn .bl,.actions #hkBtn #hkLabel{display:none}.actions #addBtn .bl{display:inline}}
 #addBtn .bls{display:none}
 @media (max-width:640px){#toolbar .row.bar #restoreBtn{flex:0 0 auto;width:44px!important;padding:0;justify-content:center}#toolbar .row.bar #addBtn{flex:0 0 auto;width:auto!important}}   /* the phone's first row: the stacked rows' full-width buttons made Restore a Backup stretch (up to 210 px) and squeezed the collection menu to a sliver without its name; Restore keeps its icon's 44 px, Add Game Files its own width, the collection menu the rest */
-@media (max-width:480px){.actions #addBtn .bl{display:none}.actions #addBtn .bls{display:inline}}   /* a narrow phone: Add Game Files shows Add (the bottom bar's word for it; its name stays Add Game Files), so the collection's name has room */
+@media (max-width:480px){.actions #addBtn .bl{display:none}.actions #addBtn .bls{display:inline}}   /* a narrow phone: Add Games shows Add (the bottom bar's word for it; its name stays Add Games), so the collection's name has room */
 @media (max-width:360px){.actions #addBtn .bls{display:none}}   /* the narrowest phones: its + alone, as Restore a Backup shows its icon alone */
 #catBtn .cbs{display:none}
 @media (max-width:640px){#catBtn .cbl{display:none}#catBtn .cbs{display:inline}#catBtn{flex:0 0 auto;white-space:nowrap;width:auto!important}}   /* its short label at its own width: the stacked row's full-width buttons ran it past the screen's edge

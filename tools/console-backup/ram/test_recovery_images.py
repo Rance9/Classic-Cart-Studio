@@ -26,7 +26,7 @@
       rescue of both stages and Developer Mode's system part through its own mapping; the save and stock game folders unchanged.
 QEMU is not the console: this shows what the image's own scripts and tools do with this text, not the console's hardware."""
 from __future__ import annotations
-import argparse, base64, hashlib, io, json, lzma, os, re, subprocess, sys, tarfile, tempfile
+import argparse, base64, hashlib, io, json, lzma, os, re, subprocess, sys, tarfile, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import build_images as B   # noqa: E402
 
@@ -97,6 +97,8 @@ HOME_ARCHIVE = [None]; EXPORT = [None]   # --home-archive DIR (the engine's own 
 HMOD = None   # the pinned hakchi.hmod's members {name: (kind, bytes)} (--hakchi-release)
 
 def head_of(c: str) -> str: return c[:c.index('case "$1" in')]
+# the one thing a review writes: its own word, in the console's memory, never on its storage
+FENCE_SET = '''{ printf '%s\\n' "$2" > "$RF.new" && mv -f "$RF.new" "$RF"; }'''
 
 def prep_static(by: dict):
     p = by["ccs/bin/ccsprep"]["data"].decode(); c = code(p)
@@ -114,7 +116,9 @@ def prep_static(by: dict):
                "npkg": 'X="$ST/nucleus-pkg"; rm -rf "$X"; mkdir -p "$X" && ( cd "$X" && tar -xzf "$CCS/prep/methods/ccs-nucleus.hmod" )',
                # CCS HOME's package: the received archive in RAM, and the attempt's own staging folder (replaced when an earlier try of the
                # same attempt left it), each removed by one helper
-               "hram": 'hram(){ rm -rf "$ST/home"; }', "hstage": 'hstage(){ rm -rf "$HC/staging/$copy"; }'}
+               "hram": 'hram(){ rm -rf "$ST/home"; }', "hstage": 'hstage(){ rm -rf "$HC/staging/$copy"; }',
+               # the console's own Auto-Shutdown file (clover-mcp's setting, named after it) and Classic Cart Studio's note of the choice
+               "ashut-files": 'AF="$D/clover/profiles/0/shutdown.txt"; AR="$D/ccs/auto-shutdown"'}
     audited = c
     for k, v in allowed.items(): audited = audited.replace(v, "", 1)
     hits = [x for x in FORBIDDEN_PREP if re.search(x, audited, re.M)]
@@ -132,7 +136,7 @@ def prep_static(by: dict):
     body = c[c.index('case "$1" in'):]
     steps = {}
     for m in re.finditer(r"^  ([\w|-]+)\)\n(.*?);;\n(?=  [\w|-]+\)\n|  \*\)|  # ---- |esac)", body, re.M | re.S): steps[m.group(1)] = m.group(2)
-    check(list(steps) == ["files", "uboot", "slot68", "kernel", "ret-stage", "ret-kernel", "ret-uboot", "ret-files", "ret-table", "mstate", "method", "unlist", "nstart", "nmadd|nmdrop", "rput", "rimport", "rdrop", "hput", "huse", "hdrop"], f"ccs-prepare: exactly the four preparation steps in hakchi's order, then the staging of this console's bootloader and the four return steps in mod_uninstall's order, then the four CCS Mod / CCS Nucleus steps, the two for a community menu's choice, the three for an owner's system image and the three for CCS HOME's package ({', '.join(steps)})")
+    check(list(steps) == ["files", "uboot", "slot68", "kernel", "ret-stage", "ret-kernel", "ret-uboot", "ret-files", "ret-table", "mstate", "method", "unlist", "ashut", "nstart", "nmadd|nmdrop", "rput", "rimport", "rdrop", "hput", "huse", "hdrop"], f"ccs-prepare: exactly the four preparation steps in hakchi's order, then the staging of this console's bootloader and the four return steps in mod_uninstall's order, then the CCS Mod / CCS Nucleus steps with the console's own Auto-Shutdown among them, the two for a community menu's choice, the three for an owner's system image and the three for CCS HOME's package ({', '.join(steps)})")
     hp, hu = steps.get("hput", ""), steps.get("huse", "")
     check(hp.count("dmount rw") == 1 and hu.count("dmount rw") == 1 and 'head -c "$size" > "$A/in.tar"' in hp and hp.find('[ "$n" = "$size" ] && [ "$got" = "$want" ] ||') < hp.find("dmount rw") and hp.find("$((total + 8000000))") < hp.find('echo "began hput"')
           and hp.find("ramfree") < hp.find('head -c "$size"') and 'mv "$S/pkg" "$P/$copy"' in hp and hp.count("hstage") == 1 and hp.find('echo "began hput"') < hp.find("hstage;") and "hcheck \"$P/$copy\" \"$A/sums\"" in hp and "dmount ro,noload || { hram; r hput" in hp
@@ -145,14 +149,39 @@ def prep_static(by: dict):
           and rd.find('[ "$out" = kept ] && {') < rd.find('echo "began rdrop"'),
           "ccs-prepare: an owner's system image goes only to CCS Nucleus's own folders (never hakchi's firmware folder): received straight to the data storage under a new name and kept only when its size, SHA-256 and SquashFS magic match and it fits beside 8,000,000 bytes; imported and removed only by this image's own pinned CCS Nucleus program, and removed only when it is Nucleus's own unchanged file")
     ms, mt, ul = steps.get("mstate", ""), steps.get("method", ""), steps.get("unlist", "")
-    check("dmount ro,noload" in ms and "dmount rw" not in ms and not re.search(r"\bcp\b|\bmv\b|\brm\b|>", ms.replace("2>/dev/null", "")) and all(x.count("dmount rw") == 1 for x in (mt, ul)) and "dmount rw" not in head_of(c)
-          and all(k in ("method", "unlist", "nstart", "nmadd|nmdrop", "rput", "rimport", "rdrop", "hput", "huse", "hdrop") for k, v in steps.items() if "dmount rw" in v),
-          "ccs-prepare: mstate only reads (the data storage mounted read-only without journal replay); only method, unlist, nstart, nmadd and nmdrop, rput, rimport, rdrop, hput, huse and hdrop mount it read-write, once each")
+    check("dmount ro,noload" in ms and "dmount rw" not in ms and ms.count(FENCE_SET) == 1 and not re.search(r"\bcp\b|\bmv\b|\brm\b|>", ms.replace(FENCE_SET, "").replace("2>/dev/null", "")) and all(x.count("dmount rw") == 1 for x in (mt, ul)) and "dmount rw" not in head_of(c)
+          and all(k in ("method", "unlist", "ashut", "nstart", "nmadd|nmdrop", "rput", "rimport", "rdrop", "hput", "huse", "hdrop") for k, v in steps.items() if "dmount rw" in v),
+          "ccs-prepare: mstate only reads (the data storage mounted read-only without journal replay); only method, unlist, ashut, nstart, nmadd and nmdrop, rput, rimport, rdrop, hput, huse and hdrop mount it read-write, once each")
     nm = steps.get("nmadd|nmdrop", "")
     check(nm.count("dmount rw") == 1 and "npkg ||" in nm and 'sh "$X/bin/ccs-nucleus" menu-add "$id" "$pkg" "$prog" "$label"' in nm and 'sh "$X/bin/ccs-nucleus" menu-drop "$id" "$pkg"' in nm
           and nm.find("why=$(tfree) || { dumount; r ") < nm.find("dmount rw") and nm.find('nok || { dumount; r ') < nm.find("dmount rw") and nm.find('r "$step" "refused another kind of choice has this id"') < nm.find("dmount rw")
           and nm.find('r nmadd "ok already $id"') < nm.find("dmount rw") and "/hakchi/transfer" not in nm and "transfer" not in nm and 'back=$(mline "$id")' in nm and "dmount ro,noload || r \"$step\" \"failed readback mount\"" in nm,
           "ccs-prepare: nmadd and nmdrop change only a community menu's choice in CCS Nucleus's list, with this image's own pinned CCS Nucleus program; they refuse before the read-write mount when hakchi or CCS Nucleus's list is absent, a link is on the way, the console's CCS Nucleus is an earlier version or another kind of choice has the id; the same choice already there is not written again; read back")
+    gd = head_of(c)
+    check('RL="$ST/request.lock"; RF="$ST/request.fence"' in gd and gd.count('exec 9>>"$RL"') == 1 and "9>&-" not in c and "9<&-" not in c and gd.count("flock -n 9 2>/dev/null; rg=$?") == 1
+          and 0 <= gd.find('exec 9>>"$RL"') < gd.find("flock -n 9 2>/dev/null; rg=$?") < gd.find('if [ "$rg" = 1 ] && ( exec 8<"$ST" && flock -s -n 8 ) 2>/dev/null; then r "$1" "refused request-outstanding"; fi')
+              < gd.find('if ( exec 8>>"$RL" && flock -n 8 ) 2>/dev/null; then r "$1" "refused request-guard"; fi')
+          and "/fd/" not in c and re.search(r"flock[^\n;|&)]* -[a-z]*u", c) is None and ":/bin:" in c[c.find("export PATH="):].split("\n")[0]
+          and '[ "$rw" = "$2" ] || r "$1" "refused request-superseded"' in gd
+          and 0 <= ms.find('r mstate "refused request"') < ms.find("rlease mstate") < ms.find('mv -f "$RF.new" "$RF"') < ms.find("dmount ro,noload") and ms.count("rlease") == 1
+          and 0 <= steps.get("ashut", "").find('r ashut "refused request"') < steps.get("ashut", "").find('rlease ashut; rfence ashut "$rw"') < steps.get("ashut", "").find('head -c "$n"') < steps.get("ashut", "").find("dmount")
+          and steps.get("ashut", "").count("rlease") == 1 and steps.get("ashut", "").count("rfence") == 1,
+          "ccs-prepare: one request at a time: mstate and ashut each open the lock in RAM as descriptor 9 (never closed) and take the kernel's exclusive lock on that opening, once and never given up; refused there they end at once (an earlier request has not ended), but only where the lock program is shown to work, and a lock that does not keep a second opening out establishes nothing; no list of processes decides it; mstate then sets its review's word, ashut does nothing unless it names the word in force; both before anything is received, mounted or read")
+    asd = steps.get("ashut", "")
+    check(asd.count("dmount rw") == 1 and all(asd.find(x) < asd.find("dmount rw") for x in ('r ashut "refused request"', 'r ashut "ok already', 'r ashut "refused the setting is not what the review read', 'r ashut "refused the note of the choice cannot be read"'))
+          and asd.find('[ "$(anow)" = "$now" ] && [ "$(arec)" = "$rec" ]') > asd.find("dmount rw") and asd.find('[ "$(anow)" = "$now" ]') < asd.find('echo "began ashut"')
+          and 'mv -f "$AF.ccs-new" "$AF"' in asd and 'mv -f "$AR.ccs-new" "$AR"' in asd and "clover" not in asd and "mkdir -p \"$D/ccs\"" in asd and asd.count("mkdir") == 1
+          and asd.find('r ashut "refused the menu\'s save is not what the review read') < asd.find("dmount rw") and asd.find('[ "$(msave)" = "$ms" ]') > asd.find("dmount rw")
+          and asd.find('mv -f "$MJ.ccs-new" "$MJ"') < asd.find('mv -f "$MH.ccs-new" "$MH"') and 'mv -f "$MJ.ccs-old" "$MJ"' in asd and 'ln "$MJ" "$MJ.ccs-old"' in asd
+          and asd.find('mv -f "$AF.ccs-new" "$AF"') < asd.find('mv -f "$MJ.ccs-new" "$MJ"') < asd.find('mv -f "$AR.ccs-new" "$AR"')
+          and "dmount ro,noload || r ashut \"failed readback mount\"" in asd and 'AF="$D/clover/profiles/0/shutdown.txt"; AR="$D/ccs/auto-shutdown"' in c
+          and 'MJ="$D/clover/profiles/0/home-menu/save/system-save.json"; MH="$MJ.hash"' in c,
+          "ccs-prepare: ashut decides with the data storage read-only (the request's words, every part already so, the setting, the note and the menu's save exactly what the review read) before it mounts it read-write once, reads them again then, writes only the console's own Auto-Shutdown file, the menu's own save with its check file (back to back, the earlier save put back when the second move fails) and Classic Cart Studio's note of the choice, in that order (each through a new name and a rename; the profile's folders are never made) and reads back read-only")
+    hb = asd[asd.find('elif [ "$c" = half ]'):asd.find('if [ "$b" = before ]')]
+    check(asd.find('if [ "$1" = "file $nj $oh" ]; then echo half; elif [ "$1" = "file $oj $oh" ]; then echo before;') > 0 and hb and "mv -f" in hb and hb.count("mv -f") == 1 and 'mv -f "$MH.ccs-new" "$MH"' in hb
+          and "$MJ.ccs-new" not in hb and 'rm -f "$MJ.ccs-old"' in hb and asd.count('r ashut "failed write menu save open') == 2 and asd.find('rm -f "$MJ.ccs-new" "$MH.ccs-new" "$MJ.ccs-old"') < asd.find('ln "$MJ" "$MJ.ccs-old"')
+          and 'echo "ashut_menu_old=$o' in c and 'MO="$MJ.ccs-old"' in c,
+          "ccs-prepare: ashut tells a run of the same change stopped between the menu save's two moves (the new save beside the earlier check file) before the save the review read, and finishes it by moving only its check file in place; when the earlier save cannot be put back it says the save is open instead of reporting it put back; leftovers of its own names go before it stages again; mstate reports the earlier save it keeps by a second name")
     hd = steps.get("hdrop", "")
     check(hd.count("dmount rw") == 1 and hd.find("hnamed") < hd.find("dmount rw") and hd.find('hcheck "$P/$copy" "$T"') < hd.find("dmount rw") and hd.find('[ "$cur" = "$keep" ]') < hd.find("dmount rw")
           and hd.find("hother") < hd.find("dmount rw") and "pkg/current" not in hd and "> \"$P/current" not in hd and "mv " not in hd and "/hakchi/" not in hd and 'rm -f "$f"' in hd and hd.rfind("dmount ro,noload || r hdrop") > hd.find('echo "began hdrop"'),
@@ -184,7 +213,7 @@ def prep_static(by: dict):
           and 'mountpoint -q "$mountpoint/var/lib" || { umount_base; r files "failed mount"; }' in steps.get("files", "") and 'mountpoint -q "$mountpoint/var/lib" || { umount_base; r ret-files "failed mount"; }' in steps.get("ret-files", ""),
           "ccs-prepare: only the files and ret-files steps mount the data storage, and each stops when that mount did not happen")
     check(burns == {"files": [], "uboot": ['flashBoot1 "$HMOD/boot/uboot.bin" && r uboot "ok $(readBoot1 '], "slot68": ['flashBoot2 "$temppath/boot.img" 68 '],
-                    "kernel": ['flashBoot2 "$temppath/boot.img" '], "ret-stage": [], "ret-kernel": ['flashBoot2 "$temppath/boot.img" '], "ret-uboot": [], "ret-files": [], "ret-table": [], "mstate": [], "method": [], "unlist": [], "nstart": [], "nmadd|nmdrop": [], "rput": [], "rimport": [], "rdrop": [], "hput": [], "huse": [], "hdrop": []},
+                    "kernel": ['flashBoot2 "$temppath/boot.img" '], "ret-stage": [], "ret-kernel": ['flashBoot2 "$temppath/boot.img" '], "ret-uboot": [], "ret-files": [], "ret-table": [], "mstate": [], "method": [], "unlist": [], "ashut": [], "nstart": [], "nmadd|nmdrop": [], "rput": [], "rimport": [], "rdrop": [], "hput": [], "huse": [], "hdrop": []},
           f"ccs-prepare: one burn per step: hakchi's u-boot, the original kernel to slot 68, hakchi's kernel to its place; on the way back the original kernel to its place ({burns})")
     check(steps.get("slot68", "").find("isOriginalBoot2 ||") < steps.get("slot68", "").find("flashBoot2") and steps.get("kernel", "").lstrip().startswith("haveBackup2 ||"),
           "ccs-prepare: the spare slot receives only the original kernel, and hakchi's kernel is refused while the original is not in the spare slot")
@@ -373,6 +402,9 @@ SETUP_SH = r'''set -e
 R=$(mktemp -d /tmp/ccsri-@V@-XXXXXX)
 mkdir -p "$R/root" "$R/wrap" "$R/stubs" "$R/fake" "$R/dev/mapper" "$R/proc" "$R/sys/devices/virtual/android_usb/android0" "$R/sys/devices/sunxi_usb" "$R/tmp" "$R/newroot/etc/clover"
 tar -xf '@TAR@' -C "$R/root"
+# the emulator takes the image's root as its system folder: its empty /proc would hide every process
+# from a program that lists /proc, which a console never does
+[ ! -e "$R/root/proc" ] || rmdir "$R/root/proc"
 for a in $('@QEMU@' -L "$R/root" "$R/root/bin/busybox" --list); do
   printf '#!/bin/sh\nexec %s -L "%s/root" "%s/root/bin/busybox" %s "$@"\n' '@QEMU@' "$R" "$R" "$a" > "$R/wrap/$a"; chmod 755 "$R/wrap/$a"
 done
@@ -612,6 +644,295 @@ def method_runs(R: str, step, A: str):
     check("result method refused hakchi is not installed on the data storage" in r.stdout and sh_out(R, f"test -e '{T}' && echo THERE").strip() == "", f"ccs-prepare: without hakchi's files on the data storage nothing is placed ({last(r)})")
     sh_out(R, "mv '@R@/preinit.aside' '@R@/newroot/var/lib/hakchi/rootfs/etc/preinit'")
     sh_out(R, f"rm -rf '{T}'")
+    # ---- the console's own Auto-Shutdown (clover-mcp's profiles/0/shutdown.txt), the NES Classic menu's own save (its first-Settings flag)
+    # and Classic Cart Studio's note of the person's choice
+    PF = "@R@/newroot/var/lib/clover/profiles/0"; AF = PF + "/shutdown.txt"; AR = "@R@/newroot/var/lib/ccs/auto-shutdown"
+    MS = PF + "/home-menu/save"; MJ = MS + "/system-save.json"; MH = MJ + ".hash"
+    sh = lambda b: hashlib.sha256(b).hexdigest()
+    W = "00000000000000a1"   # the word of the review these requests belong to (mstate W, below)
+    def ash(v, k, x, xr="none", menu=None, word=W):
+        """the step's request: the setting (v: seconds or keep), the note (k: on, off or keep) over the setting the review read (x) and the
+        note it read (xr); menu: (the save the review read, its check file, the new save, its check value, a file in R holding the new save);
+        word: the word of the review it belongs to"""
+        xr = "keep" if k == "keep" else xr
+        if menu is None: return f"ashut {v} {k} {x} {xr} - - - - 0 {word}"
+        oj, oh, new, chk, fn = menu
+        return f"ashut {v} {k} {x} {xr} {oj} {oh} {sh(new)} {chk} {len(new)} {word} < '{R}/{fn}'"
+    def asd_state():
+        r, w, _ = step("mstate"); out = r.stdout
+        a = next((l[len("ashut="):] for l in out.splitlines() if l.startswith("ashut=")), "(none)"); k = next((l[len("ashut_record="):] for l in out.splitlines() if l.startswith("ashut_record=")), "(none)")
+        return a, k, w
+    def menu_line():
+        r, _, _ = step("mstate"); return next((l[len("ashut_menu="):] for l in r.stdout.splitlines() if l.startswith("ashut_menu=")), "(none)")
+    # one request at a time, of the review in force: mstate WORD sets the review's word in RAM (nothing on the storage); a request naming
+    # another word, or none, does nothing
+    ST = "@R@/tmp/ccsbr"
+    r0, w0, t0 = step("mstate 00000000000000A1"); r1, w1, t1 = step("mstate a1 extra"); r2, w2, t2 = step("mstate " + W)
+    fence = sh_out(R, f"cat '{ST}/request.fence'; ls '{ST}' | grep -c '^request\\.'")
+    check("result mstate refused request" in r0.stdout and "result mstate refused request" in r1.stdout and "result mstate ok" in r2.stdout and "ashut=" in r2.stdout and not (w0 or w1 or w2 or t0 or t1 or t2) and fence.split() == [W, "2"],
+          f"ccs-prepare: mstate takes one word of 16 lower-case hexadecimal digits at most; it becomes the review's word in RAM (the lock and the word, nothing else, nothing on the storage) ({last(r0)}; {last(r1)}; {last(r2)}; {fence.split()})")
+    sh_out(R, "mv '@R@/newroot/var/lib/clover' '@R@/clover-aside'")   # the stand-in's save stays where it was, set aside
+    a, k, w = asd_state(); r, w2, t = step(ash(0, "off", "absent"), A)
+    check(a == "unknown" and k == "none" and not w and "result ashut refused the setting is not what the review read (unknown)" in r.stdout and not w2 and not t
+          and sh_out(R, "test -e '@R@/newroot/var/lib/clover' && echo THERE").strip() == "",
+          f"ccs-prepare: with no profile folder of the console's menu, the setting cannot be read (mstate: unknown) and ashut refuses before anything; the profile's folders are never made ({a}; {k}; {last(r)})")
+    sh_out(R, "mv '@R@/clover-aside' '@R@/newroot/var/lib/clover'")
+    z = sh(b"x"); bad = [step(x + " " + W, A) for x in ("ashut 0 maybe absent none - - - - 0", "ashut 01 off absent none - - - - 0", "ashut 1000000 off absent none - - - - 0", "ashut 0 off absent",
+                                              "ashut 0 off absent none - - - - 0 extra", "ashut -1 off absent none - - - - 0", "ashut 0 off ABC none - - - - 0", "ashut keep keep absent keep - - - - 0",
+                                              "ashut 0 off absent keep - - - - 0", "ashut 0 keep absent none - - - - 0", "ashut 0 off absent none - - - - 5",
+                                              f"ashut keep off absent none {z} {z} {z} 0123456789abcdef 10", f"ashut keep off absent none {z} {z} {z} 0123456789ABCDEF 0",
+                                              f"ashut keep off absent none {z} - {z} 0123456789ABCDEF 10", f"ashut keep off absent none {z} {z} {z} 0123456789ABCDEF 65537")]
+    bad += [step(x, A) for x in ("ashut 0 off absent none - - - - 0", "ashut 0 off absent none - - - - 0 00000000000000A1", "ashut 0 off absent none - - - - 0 a1", "ashut 0 off absent none - - - - 0 00000000000000a1x")]
+    check(all("result ashut refused request" in x[0].stdout and not x[1] for x in bad),
+          f"ccs-prepare: ashut takes only decimal seconds (0 or up to six digits, no leading zero) or keep, on, off or keep, absent or a SHA-256, the note read only with a note written, a review's word of 16 lower-case hexadecimal digits, and the menu's save as three SHA-256s, a check value of 16 capital hexadecimal digits and 1 to 65536 bytes (or all \"-\" and 0); at least one part changes ({[last(x[0]) for x in bad]})")
+    a, k, w = asd_state(); ml = menu_line()
+    check(a == "absent" and k == "none" and ml == "absent" and not w, f"ccs-prepare: mstate: the profile folder without the file is the model's own default (absent); no note yet; no menu save ({a}; {k}; {ml})")
+    r, w, t = step(ash(0, "off", sh(b"3600")), A)
+    check("result ashut refused the setting is not what the review read (absent)" in r.stdout and not w and not t, f"ccs-prepare: ashut refuses when the setting is not what the review read ({last(r)})")
+    r, w, t = step(ash(0, "off", "absent"))
+    check("failed mount" in last(r) and any("nandc" in x for x in t) and sh_out(R, f"test -e '{AF}' && echo THERE").strip() == "", f"ccs-prepare: without write permission ashut writes nothing ({last(r)})")
+    r, w, t = step(ash(0, "off", "absent"), A); a, k, _ = asd_state()
+    got = sh_out(R, f"od -An -c '{AF}' | tr -d ' \\n'; echo; cat '{AR}'; stat -c %a '{AF}' '{AR}'; ls -a '{PF}' '@R@/newroot/var/lib/ccs' | grep -c ccs-new; cat '@R@/mounted'").split()
+    check("result ashut ok 0 off keep" in r.stdout and "began ashut" in r.stdout and w == ["WRITE mount nandc rw"] and not t and a == f"file 0 {sh(b'0')}" and k == "off"
+          and got == ["0", "off", "644", "644", "0", R + "/newroot"],
+          f"ccs-prepare: ashut 0 off writes the console's own setting (exactly \"0\", never) and the note \"off\", each through a new name and a rename, reads both back and unmounts ({last(r)}; {w}; {got})")
+    r, w, t = step(ash(0, "off", sh(b"0")), A)
+    check("result ashut ok already 0 off keep" in r.stdout and "began ashut" not in r.stdout and not w, f"ccs-prepare: the same setting and note already there are not written again ({last(r)})")
+    r, w, t = step(ash(3600, "on", sh(b"0"), "off"), A); a, k, _ = asd_state()
+    check("result ashut ok 3600 on keep" in r.stdout and w == ["WRITE mount nandc rw"] and a == f"file 3600 {sh(b'3600')}" and k == "on" and sh_out(R, f"cat '{AF}'") == "3600",
+          f"ccs-prepare: a person who keeps Auto-Shutdown on: 3600 seconds (the model's own time) and the note on ({last(r)}; {a}; {k})")
+    sh_out(R, f"printf '1800\\n' > '{AF}'"); a, k, _ = asd_state()
+    r1, w1, _ = step(ash(0, "off", sh(b"3600"), "on"), A); r2, w2, _ = step(ash(0, "off", sh(b"1800" + bytes([10])), "on"), A); a2, k2, _ = asd_state()
+    check(a == f"file 1800 {sh(b'1800' + bytes([10]))}" and "refused the setting is not what the review read (file 1800" in r1.stdout and not w1 and "result ashut ok 0 off keep" in r2.stdout and a2 == f"file 0 {sh(b'0')}" and k2 == "off",
+          f"ccs-prepare: a time the console's menu set (with a line end) is read as it is and changed only over exactly that file ({a}; {last(r1)}; {last(r2)})")
+    # a note alone (the setting kept exactly as it is, a time of the console's own included): an explicit choice the console already has
+    sh_out(R, f"printf '1800\\n' > '{AF}'; rm -f '{AR}'")
+    r, w, t = step(ash("keep", "on", sh(b"1800" + bytes([10])), "none"), A); a, k, _ = asd_state()
+    check("result ashut ok keep on keep" in r.stdout and w == ["WRITE mount nandc rw"] and a == f"file 1800 {sh(b'1800' + bytes([10]))}" and k == "on",
+          f"ccs-prepare: a note alone keeps the console's own setting exactly as it is (its own time, its own line end) and writes only the note ({last(r)}; {a}; {k})")
+    r, w, t = step(ash("keep", "off", sh(b"1800" + bytes([10])), "off"), A)
+    check("result ashut refused the note is not what the review read (on)" in r.stdout and not w, f"ccs-prepare: a note is written only over exactly the note the review read ({last(r)})")
+    r, w, t = step(ash("keep", "on", sh(b"3600"), "on"), A)
+    check("result ashut refused the setting is not what the review read (file 1800" in r.stdout and not w, f"ccs-prepare: a note alone still needs the setting exactly as the review read it ({last(r)})")
+    sh_out(R, f"printf 'maybe\\n' > '{AR}'"); a, k, _ = asd_state(); r, w, t = step(ash(3600, "on", sh(b"1800" + bytes([10])), "off"), A)
+    check(k == "unknown" and "result ashut refused the note of the choice cannot be read" in r.stdout and not w and sh_out(R, f"cat '{AF}'") == "1800\n",
+          f"ccs-prepare: a note that is not exactly on or off is unknown and never overwritten ({k}; {last(r)})")
+    sh_out(R, f"printf '0' > '{AF}'; printf 'off\\n' > '{AR}'")
+    odd = []
+    for setup, undo in ((f"printf 'abc' > '{AF}'", f"printf '0' > '{AF}'"), (f"printf '000000000' > '{AF}'", f"printf '0' > '{AF}'"),
+                        (f"rm -f '{AF}' && mkdir '{AF}'", f"rmdir '{AF}' && printf '0' > '{AF}'"), (f"rm -f '{AF}' && printf '0' > '@R@/elsewhere-asd' && ln -s '@R@/elsewhere-asd' '{AF}'", f"rm -f '{AF}' '@R@/elsewhere-asd' && printf '0' > '{AF}'"),
+                        (f"mv '{PF}' '@R@/p0-aside' && ln -s '@R@/p0-aside' '{PF}'", f"rm -f '{PF}' && mv '@R@/p0-aside' '{PF}'")):
+        sh_out(R, setup); a, k, _ = asd_state(); r, w, t = step(ash(3600, "on", sh(b"0"), "off"), A); odd.append((a, last(r), bool(w))); sh_out(R, undo)
+    check(all(x[0] == "unknown" and "refused the setting is not what the review read (unknown)" in x[1] and not x[2] for x in odd) and sh_out(R, f"cat '{AF}'") == "0",
+          f"ccs-prepare: anything but a plain file of decimal seconds (other text, more than eight bytes, a folder, a link, a profile folder that is a link) reads as unknown and is never written ({odd})")
+    # the menu's own save: its first-Settings flag set with the setting left Off (the NES Classic's Settings screen would otherwise put On back
+    # the first time it opens); a synthetic save of the same form (one JSON object, no line end) and its CRC-64 check file
+    def crc(b):
+        h = 0
+        for x in b:
+            h ^= x
+            for _ in range(8): h = (h >> 1) ^ (0xD800000000000000 if h & 1 else 0)
+        return "%016X" % h
+    old = b'{"info":{"version":1},"current_game_code":"CLV-P-NAAAE","sortrule":0,"recently_count":0,"setting":{"display":0}}'
+    new = old[:-1] + b',"autoShutdown_initialized":true}'
+    def put(name, b):
+        f = os.path.join(WORKDIR[0], name); open(f, "wb").write(b); sh_out(R, f"cp '{wpath(f)}' '@R@/{name}'")
+    put("ms-new.json", new); put("ms-other.json", new.replace(b"NAAAE", b"NAAAF")); put("ms-short.json", new[:-1])
+    sh_out(R, f"mkdir -p '{MS}' && printf '%s' '{old.decode()}' > '{MJ}' && printf '{crc(old)}' > '{MH}'")
+    ml = menu_line(); s0 = sh(b"0")
+    check(ml == f"file {sh(old)} {sh(crc(old).encode())} {base64.b64encode(old).decode()}" and crc(new) != crc(old),
+          f"ccs-prepare: mstate reports the menu's save (its SHA-256, its check file's and the save itself, base64) read only ({ml[:160]})")
+    M = (sh(old), sh(crc(old).encode()), new, crc(new), "ms-new.json")
+    rx = [step(ash("keep", "keep", s0, menu=(M[0], M[1], new, crc(new), fn)), A) for fn in ("ms-other.json", "ms-short.json")]
+    check(all("result ashut refused received-mismatch" in r.stdout and not w and not t for r, w, t in rx) and sh_out(R, f"cat '{MJ}'") == old.decode(),
+          f"ccs-prepare: a save whose bytes are not the reviewed ones (other bytes of the same size, or fewer) is refused before anything ({[last(x[0]) for x in rx]})")
+    r, w, t = step(ash("keep", "keep", s0, menu=(sh(b"x"), M[1], new, crc(new), "ms-new.json")), A)
+    check("result ashut refused the menu's save is not what the review read" in r.stdout and not w and sh_out(R, f"cat '{MJ}'") == old.decode(), f"ccs-prepare: the menu's save is written only over exactly the save the review read ({last(r)})")
+    r, w, t = step(ash(0, "off", s0, "off", menu=M), A)
+    check("result ashut ok already 0 off keep" not in r.stdout and "result ashut ok 0 off set" in r.stdout and w == ["WRITE mount nandc rw"] and not t,
+          f"ccs-prepare: a part an interrupted run already wrote (the setting and the note) is not written again, the save still is ({last(r)}; {w})")
+    got = sh_out(R, f"cat '{MJ}'; echo; cat '{MH}'; echo; stat -c %a '{MJ}' '{MH}'; ls -a '{MS}' | grep -c 'ccs-'; cat '{AF}'; echo; cat '{AR}'").split("\n")
+    check(got[:6] == [new.decode(), crc(new), "644", "644", "0", "0"] and got[6] == "off" and menu_line().startswith(f"file {sh(new)} {sh(crc(new).encode())} "),
+          f"ccs-prepare: the menu's save takes the flag and nothing else (the reviewed bytes) with its new check value, both through a new name and a rename, nothing left beside them; the setting and the note unchanged ({got})")
+    r, w, t = step(ash(0, "off", s0, "off", menu=M), A)
+    check("result ashut ok already 0 off set" in r.stdout and "began ashut" not in r.stdout and not w, f"ccs-prepare: every part already so is not written again ({last(r)})")
+    sh_out(R, f"printf '%s' '{old.decode()}' > '{MJ}' && printf '{crc(old)}' > '{MH}'")
+    r, w, t = step(ash("keep", "keep", s0, menu=M), A)
+    check("result ashut ok keep keep set" in r.stdout and w == ["WRITE mount nandc rw"] and sh_out(R, f"cat '{MJ}'") == new.decode() and sh_out(R, f"cat '{AF}'; cat '{AR}'") == "0off\n",
+          f"ccs-prepare: the flag alone (the setting already Off, the note already off): only the menu's save is written ({last(r)})")
+    oddm = []
+    for setup, undo in ((f"rm -f '{MH}'", f"printf '{crc(new)}' > '{MH}'"), (f"mv '{MJ}' '@R@/ms-aside' && ln -s '@R@/ms-aside' '{MJ}'", f"rm -f '{MJ}' && mv '@R@/ms-aside' '{MJ}'"),
+                        (f"mv '{MS}' '@R@/ms-dir-aside' && ln -s '@R@/ms-dir-aside' '{MS}'", f"rm -f '{MS}' && mv '@R@/ms-dir-aside' '{MS}'"),
+                        (f"head -c 70000 /dev/zero > '@R@/big' && cp '{MJ}' '@R@/ms-keep' && cat '@R@/big' >> '{MJ}'", f"mv '@R@/ms-keep' '{MJ}' && rm -f '@R@/big'")):
+        sh_out(R, setup); ml = menu_line(); r, w, t = step(ash("keep", "keep", s0, menu=M), A); oddm.append((ml, last(r), bool(w))); sh_out(R, undo)
+    check(all(x[0] == "unknown" and "refused the menu's save is not what the review read (unknown)" in x[1] and not x[2] for x in oddm) and sh_out(R, f"cat '{MJ}'") == new.decode(),
+          f"ccs-prepare: a menu save without its check file, a link at the save or on the way, or a save larger than 65536 bytes reads as unknown and is never written ({oddm})")
+    # a change of the menu's save stopped at either of its two moves, an earlier save that cannot be put back, and a finish that fails: an mv
+    # stand-in first on PATH that stops the step's own process (kill -9, no cleanup) or fails at one move. Software interruption only: the
+    # mounted list is reset as a new session would find it
+    put("mv-stub", ("#!/bin/sh\nm=$(cat '@R@/mvmode' 2>/dev/null)\ncase \"$m:$*\" in\n"
+                    "  first:*'system-save.json.ccs-new '*|second:*'.hash.ccs-new '*) kill -9 $PPID; exit 1 ;;\n"
+                    "  restore:*'.hash.ccs-new '*|restore:*'.json.ccs-old '*|finish:*'.hash.ccs-new '*) exit 1 ;;\n"
+                    "esac\nexec '@R@/wrap/mv' \"$@\"\n").replace("@R@", R).encode())
+    sh_out(R, "cp '@R@/mv-stub' '@R@/stubs/mv' && chmod 755 '@R@/stubs/mv'")
+    def mvmode(m): sh_out(R, f"printf '{m}' > '@R@/mvmode'" if m else "rm -f '@R@/mvmode'")
+    def pair(): return sh_out(R, f"cat '{MJ}'; echo; cat '{MH}'; echo; ls -a '{MS}' | grep 'ccs-' | sort | tr '\\n' ' '; echo").split("\n")[:3]
+    def old_line():
+        r, _, _ = step("mstate"); return next((l[len("ashut_menu_old="):] for l in r.stdout.splitlines() if l.startswith("ashut_menu_old=")), "(none)")
+    def fresh(): sh_out(R, f"rm -f '{MS}'/*.ccs-*; printf '%s' '{old.decode()}' > '{MJ}' && printf '{crc(old)}' > '{MH}'; printf '%s\\n' '@R@/newroot' > '@R@/mounted'")
+    HALF = [new.decode(), crc(old), "system-save.json.ccs-old system-save.json.hash.ccs-new "]; WHOLE = [new.decode(), crc(new), ""]
+    F = (sh(new), sh(crc(old).encode()), new, crc(new), "ms-new.json")   # a later review's request over the save as it is
+    fresh(); mvmode("first"); r1, _, _ = step(ash("keep", "keep", s0, menu=M), A); mvmode(None); sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'"); p1 = pair(); ml1 = menu_line()
+    r2, w2, t2 = step(ash("keep", "keep", s0, menu=M), A)
+    check("rc=137" in r1.stdout and "result ashut" not in r1.stdout and p1 == [old.decode(), crc(old), "system-save.json.ccs-new system-save.json.ccs-old system-save.json.hash.ccs-new "] and ml1.startswith(f"file {sh(old)} {sh(crc(old).encode())} ")
+          and "result ashut ok keep keep set" in r2.stdout and w2 == ["WRITE mount nandc rw"] and not t2 and pair() == WHOLE,
+          f"ccs-prepare: the step stopped before the save's first move: the save and its check file as the review read them, only this program's staged names beside them; the same change, again, removes those and writes the pair whole ({p1}; {last(r2)})")
+    fresh(); mvmode("second"); r1, _, _ = step(ash("keep", "keep", s0, menu=M), A); mvmode(None); sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'"); p1 = pair(); ml1 = menu_line(); ol1 = old_line()
+    r2, w2, _ = step(ash("keep", "keep", s0, menu=M), A); p2 = pair()
+    fresh(); mvmode("second"); step(ash("keep", "keep", s0, menu=M), A); mvmode(None); sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'")
+    r3, w3, _ = step(ash("keep", "keep", s0, menu=F), A); p3 = pair(); ml3 = menu_line()
+    check("rc=137" in r1.stdout and "result ashut" not in r1.stdout and p1 == HALF and ml1.startswith(f"file {sh(new)} {sh(crc(old).encode())} ") and ol1 == f"file {sh(old)} {base64.b64encode(old).decode()}"
+          and "result ashut ok keep keep set" in r2.stdout and w2 == ["WRITE mount nandc rw"] and p2 == WHOLE and "result ashut ok keep keep set" in r3.stdout and p3 == WHOLE and ml3.startswith(f"file {sh(new)} {sh(crc(new).encode())} "),
+          f"ccs-prepare: the step stopped between the save's two moves: the new save beside the earlier check file, the earlier save kept by its second name (mstate reports both); the same request, or a later review's request over the save as it is, moves only the check file in place and nothing is left beside the pair ({p1}; {ol1[:90]}; {last(r2)}; {last(r3)})")
+    fresh(); mvmode("restore"); r1, _, _ = step(ash("keep", "keep", s0, menu=M), A); p1 = pair()
+    mvmode("finish"); r2, _, _ = step(ash("keep", "keep", s0, menu=M), A); p2 = pair(); mvmode(None)
+    r4, _, _ = step(ash("keep", "keep", s0, menu=(sh(old), sh(crc(old).encode()), new.replace(b"NAAAE", b"NAAAF"), crc(new.replace(b"NAAAE", b"NAAAF")), "ms-other.json")), A); p4 = pair()
+    r3, _, _ = step(ash("keep", "keep", s0, menu=M), A)
+    check("result ashut failed write menu save open (the new save is beside the earlier check file; the same change finishes it)" in r1.stdout and "rc=17" in r1.stdout and p1 == HALF and sh_out(R, "cat '@R@/mounted'").split() == [R + "/newroot"]
+          and "result ashut failed write menu save open" in r2.stdout and p2 == [new.decode(), crc(old), "system-save.json.ccs-old "]
+          and "result ashut refused the menu's save is not what the review read" in r4.stdout and p4 == p2
+          and "result ashut ok keep keep set" in r3.stdout and pair() == WHOLE,
+          f"ccs-prepare: the check file cannot be moved and the earlier save cannot be put back: the step says the save is open (never \"put back\") and unmounts; finishing it fails too: said again, the pair and the kept earlier save as they were; another change's request is refused over it; the same change finishes it ({last(r1)}; {last(r2)}; {last(r4)}; {last(r3)}; {p1}; {p2})")
+    sh_out(R, "rm -f '@R@/stubs/mv' '@R@/mvmode'")
+    # ---- one request at a time. An mv stand-in holds the step itself at one of its moves, after everything it checks: before the save's
+    # move (hold1), between the save's and the check file's (hold2), or after both, at the note's (hold3). The step stays as it is, still
+    # running, until the hold is taken away. Software only, on this stand-in: no console, no power loss. The held move runs in a session of
+    # its own: this host ends what is left of a session whose first process ended, which a console does not
+    put("mv-hold", ("#!/bin/sh\nm=$(cat '@R@/mvmode' 2>/dev/null)\ncase \"$m:$*\" in\n"
+                    "  hold1:*'system-save.json.ccs-new '*|hold2:*'.hash.ccs-new '*|hold3:*'/auto-shutdown.ccs-new '*)\n"
+                    "    exec /usr/bin/setsid /bin/sh -c 'echo \"$0 $$\" > \"$1/held\"; while [ -e \"$1/hold\" ]; do \"$1/wrap/usleep\" 100000; done; shift; exec \"$@\"' \"$PPID\" '@R@' '@R@/wrap/mv' \"$@\" ;;\n"
+                    "esac\nexec '@R@/wrap/mv' \"$@\"\n").replace("@R@", R).encode())
+    sh_out(R, "cp '@R@/mv-hold' '@R@/stubs/mv' && chmod 755 '@R@/stubs/mv'")
+    W2, W3 = "00000000000000b2", "00000000000000c3"
+    def lines(r): return [l for l in r.stdout.splitlines() if l.startswith("result ") or l.startswith("rc=")]
+    def note(): return sh_out(R, f"cat '{AR}'").strip()
+    def launch(req):
+        """one request started, not awaited; returns the running step"""
+        q = f"sh '{R}/root/ccs/bin/ccsprep' {req}; echo rc=$?".replace("'", "'\\''")
+        script = f"cd '{R}' && env -i HOME=/ {A} PATH='{R}/stubs:{R}/wrap' '{QEMU}' -L '{R}/root' '{R}/root/bin/busybox' sh -c '{q}'"
+        return subprocess.Popen(["wsl", "-e", "bash", "-c", script] if os.name == "nt" else ["bash", "-c", script], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+    def start_held(mode, req):
+        """a new review (its word W), then its request started and held at the stand-in's move; returns the running step"""
+        fresh(); sh_out(R, f"printf 'off\\n' > '{AR}'; rm -f '@R@/held'; : > '@R@/hold'"); step("mstate " + W); mvmode(mode)
+        p = launch(req); end = time.monotonic() + 600
+        while time.monotonic() < end and p.poll() is None and sh_out(R, "test -s '@R@/held' && echo Y").strip() != "Y": time.sleep(0.05)
+        mvmode(None); return p
+    def held_pids(): return sh_out(R, "cat '@R@/held'").split()
+    def let_go(p):
+        sh_out(R, "rm -f '@R@/hold'"); out, _ = p.communicate(timeout=300); return [l for l in out.splitlines() if l.startswith("result ") or l.startswith("rc=")]
+    def gone(pid):
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            if sh_out(R, f"kill -0 {pid} 2>/dev/null && echo Y").strip() != "Y": return True
+            time.sleep(0.05)
+        return False
+    def unheld():
+        """nothing of an ended request is left running: the lock is free, asked of the kernel with the image's own flock on an opening of
+        this test's own, let go at once (the stand-in's wait between two looks at the hold ends on its own)"""
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            if sh_out(R, f"( exec 8>>'{ST}/request.lock' && '@R@/wrap/flock' -n 8 ) 2>/dev/null && echo FREE").strip() == "FREE": return True
+            time.sleep(0.05)
+        return False
+    REQ = {"hold1": lambda w=W: ash("keep", "on", s0, "off", menu=M, word=w), "hold2": lambda w=W: ash("keep", "on", s0, "off", menu=M, word=w), "hold3": lambda w=W: ash("keep", "on", s0, "off", menu=M, word=w)}
+    STAGED = [old.decode(), crc(old), "system-save.json.ccs-new system-save.json.ccs-old system-save.json.hash.ccs-new "]
+    AT = {"hold1": (STAGED, "off"), "hold2": (HALF, "off"), "hold3": (WHOLE, "off")}
+    for mode in ("hold1", "hold2", "hold3"):
+        p = start_held(mode, REQ[mode]()); at = (pair(), note()); pids = held_pids()
+        check(p.poll() is None and len(pids) == 2 and at == AT[mode] and sh_out(R, f"cat '{ST}/request.fence'").strip() == W,
+              f"ccs-prepare: {mode}: the step itself is held at that move, after all it checks, still running ({at[0][2]}{at[1]})")
+        # while it still runs: no review is read (and none begins: the word in force stays), and no request does anything, whatever word it names
+        r1, w1, t1 = step("mstate"); r2, w2, t2 = step("mstate " + W2); r3, w3, t3 = step(REQ[mode](), A); r4, w4, t4 = step(REQ[mode](W2), A)
+        check(all(lines(x) == [f"result {v} refused request-outstanding", "rc=17"] for x, v in ((r1, "mstate"), (r2, "mstate"), (r3, "ashut"), (r4, "ashut"))) and not (w1 or w2 or w3 or w4 or t1 or t2 or t3 or t4)
+              and "ashut" not in r1.stdout.replace("result ashut", "") and "hakchi=" not in r1.stdout + r2.stdout and (pair(), note()) == at and sh_out(R, f"cat '{ST}/request.fence'").strip() == W and p.poll() is None,
+              f"ccs-prepare: {mode}: while that request still runs, mstate reads and reports nothing and takes no new word, and an Auto-Shutdown request (the same, or one naming another word) does nothing; everything as it was held ({lines(r1)}; {lines(r2)}; {lines(r3)}; {lines(r4)})")
+        # let go: it writes what it still had to write and ends; only then a review reads, whole; a request of the earlier review does nothing
+        res = let_go(p); after = (pair(), note()); r5, w5, t5 = step("mstate " + W2); r6, w6, t6 = step(REQ[mode](), A); r7, w7, t7 = step(REQ[mode](W2), A)
+        check(res == ["result ashut ok keep on set", "rc=0"] and after == (WHOLE, "on") and "result mstate ok" in r5.stdout and f"ashut_menu=file {sh(new)} {sh(crc(new).encode())} " in r5.stdout and "ashut_record=on" in r5.stdout and not w5
+              and lines(r6) == ["result ashut refused request-superseded", "rc=17"] and not w6 and lines(r7) == ["result ashut ok already keep on set", "rc=0"] and not w7 and not (t5 or t6 or t7) and (pair(), note()) == after,
+              f"ccs-prepare: {mode}, let go: the held step finishes its own change and ends; then mstate answers, with the pair whole; a request still naming the earlier review's word does nothing, the new review's finds every part already so ({res}; {lines(r5)}; {lines(r6)}; {lines(r7)})")
+    # ended where it was held (the step's own process and what it started, kill -9, no cleanup): nothing more is written, and nothing is
+    # left that keeps later requests out; the mounted list is reset as a new session would find it
+    for mode in ("hold1", "hold2"):
+        p = start_held(mode, REQ[mode]()); at = (pair(), note()); sp, cp = held_pids()
+        sh_out(R, f"kill -9 {sp} {cp}"); ended = gone(sp) and gone(cp); sh_out(R, "rm -f '@R@/hold'"); out, _ = p.communicate(timeout=300); ended = ended and unheld()
+        sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'"); r1, w1, t1 = step("mstate " + W2); mid = (pair(), note()); r2, w2, t2 = step(REQ[mode](), A); r3, w3, t3 = step(REQ[mode](W2), A)
+        check(ended and "rc=137" in out and "result ashut" not in out and mid == at and "result mstate ok" in r1.stdout and not w1 and lines(r2) == ["result ashut refused request-superseded", "rc=17"] and not w2
+              and lines(r3) == ["result ashut ok keep on set", "rc=0"] and w3 == ["WRITE mount nandc rw"] and (pair(), note()) == (WHOLE, "on") and not (t1 or t2 or t3),
+              f"ccs-prepare: {mode}, ended there: nothing more is written and no lock is left; a new review reads the console exactly as it was left, the earlier review's request does nothing, and the new review's own request finishes the change ({lines(r1)}; {lines(r2)}; {lines(r3)}; {mid[0][2]})")
+    # only the step's own process ended; the move it started still runs (the lock stays held by it): still no review, until that has ended too
+    p = start_held("hold2", REQ["hold2"]()); at = (pair(), note()); sp, cp = held_pids()
+    sh_out(R, f"kill -9 {sp}"); e1 = gone(sp); r1, w1, t1 = step("mstate " + W2); still = sh_out(R, f"kill -0 {cp} 2>/dev/null && echo Y").strip() == "Y"; mid = (pair(), note())
+    sh_out(R, "rm -f '@R@/hold'"); out, _ = p.communicate(timeout=300); e2 = gone(cp) and unheld(); late = (pair(), note())
+    sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'"); r2, w2, t2 = step("mstate " + W2); r3, w3, t3 = step(REQ["hold2"](W2), A)
+    check(e1 and still and lines(r1) == ["result mstate refused request-outstanding", "rc=17"] and not w1 and mid == at and e2 and "rc=137" in out
+          and late == ([new.decode(), crc(new), "system-save.json.ccs-old "], "off") and "result mstate ok" in r2.stdout and f"ashut_menu=file {sh(new)} {sh(crc(new).encode())} " in r2.stdout
+          and lines(r3) == ["result ashut ok keep on set", "rc=0"] and (pair(), note()) == ([new.decode(), crc(new), "system-save.json.ccs-old "], "on") and not (t1 or t2 or t3),
+          f"ccs-prepare: the step's own process ended while the move it had started still runs: the lock stays held, and no review is read until that move has ended too (it moves the check file, late); then the review reads what is there ({lines(r1)}; {late[0][2]}; {lines(r2)}; {lines(r3)})")
+    # ---- the step's own process ends while a later request is being decided, and a move it started only then still runs. Two more
+    # stand-ins. mv: the save's move waits (hold) and so does the check file's (hold2), each in a process of its own that tells the step's
+    # and its own number. flock: the image's own, except that while fhold is there a request's own "flock -n 9" waits before the kernel is
+    # asked: that request is then inside rlease, and nothing about the lock is decided yet
+    applets = sh_out(R, "'@R@/wrap/busybox' --list | grep -cx flock; grep -cF 'busybox --list | busybox xargs -n1 busybox ln -ns \"busybox\"' '@R@/root/init'").split()
+    check(applets == ["1", "1"], f"ccs-prepare: the image's own BusyBox has the flock program, and the image's /init links every one of its programs into /bin, which the steps' PATH names ({applets})")
+    put("mv-handoff", ("#!/bin/sh\ncase \"$*\" in\n  *'system-save.json.ccs-new '*) n=;;\n  *'.hash.ccs-new '*) n=2;;\n  *) exec '@R@/wrap/mv' \"$@\";;\nesac\n"
+                       "exec /usr/bin/setsid /bin/sh -c 'echo \"$0 $$\" > \"$1/held$2\"; exec >/dev/null 2>&1 </dev/null; while [ -e \"$1/hold$2\" ]; do \"$1/wrap/usleep\" 100000; done; shift 2; exec \"$@\"' \"$PPID\" '@R@' \"$n\" '@R@/wrap/mv' \"$@\"\n").replace("@R@", R).encode())
+    put("flock-wait", ("#!/bin/sh\nif [ \"$*\" = '-n 9' ] && [ -e '@R@/fhold' ]; then echo \"$PPID\" > '@R@/fheld'; while [ -e '@R@/fhold' ]; do '@R@/wrap/usleep' 100000; done; fi\n"
+                       "exec '@R@/wrap/flock' \"$@\"\n").replace("@R@", R).encode())
+    sh_out(R, "cp '@R@/mv-handoff' '@R@/stubs/mv' && cp '@R@/flock-wait' '@R@/stubs/flock' && chmod 755 '@R@/stubs/mv' '@R@/stubs/flock'")
+    def at_file(name):
+        end = time.monotonic() + 600
+        while time.monotonic() < end:
+            v = sh_out(R, f"cat '@R@/{name}' 2>/dev/null").split()
+            if v: return v
+            time.sleep(0.05)
+        return []
+    def alive(pid): return sh_out(R, f"kill -0 {pid} 2>/dev/null && echo Y").strip() == "Y"
+    LATE = [new.decode(), crc(new), "system-save.json.ccs-old "]
+    for child in ("go", "end"):
+        fresh(); sh_out(R, f"printf 'off\\n' > '{AR}'; rm -f '@R@/held' '@R@/held2' '@R@/fheld' '@R@/fhold'; : > '@R@/hold'; : > '@R@/hold2'"); step("mstate " + W)
+        pa = launch(REQ["hold1"]()); first = at_file("held"); at1 = (pair(), note())                                # the earlier request, held before the save's move
+        sh_out(R, ": > '@R@/fhold'"); pb = launch("mstate " + W2); deciding = at_file("fheld")                     # the later request is being decided
+        sh_out(R, "rm -f '@R@/hold'"); second = at_file("held2")                                                    # only now the earlier step starts its next move
+        ok0 = len(first) == 2 and len(second) == 2 and len(deciding) == 1 and second[0] == first[0] and second[1] != first[1] and deciding[0] != first[0] and at1 == (STAGED, "off")
+        if ok0: sh_out(R, f"kill -9 {second[0]}")                                                                    # and its own process ends: that move alone is left
+        e1 = ok0 and gone(second[0]); outa, _ = pa.communicate(timeout=300); still1 = ok0 and alive(second[1]); mid = (pair(), note())
+        sh_out(R, "rm -f '@R@/fhold'"); outb, _ = pb.communicate(timeout=300); rb = [l for l in outb.splitlines() if l.startswith("result ") or l.startswith("rc=")]
+        r1, w1, t1 = step("mstate " + W2); r2, w2, t2 = step(REQ["hold2"](), A); r3, w3, t3 = step(REQ["hold2"](W2), A); still2 = ok0 and alive(second[1]); same = (pair(), note()) == mid and sh_out(R, f"cat '{ST}/request.fence'").strip() == W
+        check(ok0 and e1 and "rc=137" in outa and "result ashut" not in outa and still1 and mid == (HALF, "off") and rb == ["result mstate refused request-outstanding", "rc=17"] and "hakchi=" not in outb and "ashut" not in outb.replace("result ashut", "")
+              and all(lines(x) == [f"result {v} refused request-outstanding", "rc=17"] for x, v in ((r1, "mstate"), (r2, "ashut"), (r3, "ashut"))) and not (w1 or w2 or w3 or t1 or t2 or t3) and still2 and same,
+              f"ccs-prepare: a later review was being decided when the earlier step started its next move and its own process ended ({child}): the later review reads and reports nothing and takes no word, and no request does anything while that move still runs; everything as it was left ({first} {second} {deciding}; {rb}; {lines(r1)}; {lines(r2)}; {lines(r3)}; {mid[0][2]})")
+        if ok0: sh_out(R, "rm -f '@R@/hold2'" if child == "go" else f"kill -9 {second[1]}; rm -f '@R@/hold2'")
+        e2 = ok0 and gone(second[1]) and unheld(); late = (pair(), note())
+        sh_out(R, "printf '%s\\n' '@R@/newroot' > '@R@/mounted'"); r4, w4, t4 = step("mstate " + W2); r5, w5, t5 = step(REQ["hold2"](), A); r6, w6, t6 = step(REQ["hold2"](W2), A)
+        check(e2 and late == ((LATE if child == "go" else HALF), "off") and "result mstate ok" in r4.stdout and not w4 and lines(r5) == ["result ashut refused request-superseded", "rc=17"] and not w5
+              and lines(r6) == ["result ashut ok keep on set", "rc=0"] and (pair(), note()) == ((LATE if child == "go" else WHOLE), "on") and not (t4 or t5 or t6),
+              f"ccs-prepare: that move {'made and ended' if child == 'go' else 'ended before it was made'}: the lock is free at once, a new review reads what is there, a request naming the earlier review's word does nothing, and the new review's own request finishes the change ({late[0][2]}; {lines(r4)}; {lines(r5)}; {lines(r6)})")
+    # what cannot be established is refused, and nothing is read or written: a lock program that fails where nothing is in its way, one that
+    # keeps nothing out, and none at all
+    fresh(); sh_out(R, f"printf 'off\\n' > '{AR}'; rm -f '@R@/stubs/mv' '@R@/hold' '@R@/hold2' '@R@/held' '@R@/held2' '@R@/fheld' '@R@/fhold'; cp '@R@/flock-wait' '@R@/stubs/flock'"); step("mstate " + W); at = (pair(), note())
+    for prog, name in (("#!/bin/sh\nexit 1\n", "a lock program that always fails"), ("#!/bin/sh\nexit 0\n", "a lock program that keeps nothing out"), ("#!/bin/sh\nexec '@R@/none' \"$@\"\n", "no lock program")):
+        put("flock-odd", prog.replace("@R@", R).encode()); sh_out(R, "cp '@R@/flock-odd' '@R@/stubs/flock' && chmod 755 '@R@/stubs/flock'")
+        r1, w1, t1 = step("mstate " + W2); r2, w2, t2 = step(REQ["hold2"](), A)
+        check(lines(r1) == ["result mstate refused request-guard", "rc=17"] and lines(r2) == ["result ashut refused request-guard", "rc=17"] and "hakchi=" not in r1.stdout and not (w1 or w2 or t1 or t2)
+              and (pair(), note()) == at and sh_out(R, f"cat '{ST}/request.fence'").strip() == W, f"ccs-prepare: {name}: no review is read, no word taken and no request does anything ({lines(r1)}; {lines(r2)})")
+    sh_out(R, "rm -f '@R@/stubs/flock'"); r1, w1, t1 = step("mstate " + W)
+    check("result mstate ok" in r1.stdout and not w1, f"ccs-prepare: with the image's own lock program again, the review reads ({last(r1)})")
+    sh_out(R, f"rm -f '@R@/stubs/mv' '@R@/mvmode' '@R@/hold' '@R@/held'; printf 'off\\n' > '{AR}'"); fresh(); step("mstate " + W)
+    sh_out(R, f"rm -rf '{PF}/home-menu'"); ml = menu_line()
+    check(ml == "absent", f"ccs-prepare: no menu folder: the save is absent (the step never makes one) ({ml})")
+    sh_out(R, f"rm -f '{AF}' '{AR}'; rmdir '@R@/newroot/var/lib/ccs'")
+    check(sh_out(R, "cd '@R@/fake' && sha256sum -c save.sum >/dev/null && echo SAVE").strip() == "SAVE", "ccs-prepare: the console's save in the same profile folder unchanged by ashut")
     # ---- what opens at power-on: CCS Nucleus's start setting, set by this image's own CCS Nucleus program (before hakchi installs it)
     reg = "@R@/newroot/var/lib/ccs/nucleus/registry"
     r, w, t = step("nstart Other never off default 10", A)

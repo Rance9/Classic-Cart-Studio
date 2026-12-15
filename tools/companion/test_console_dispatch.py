@@ -54,6 +54,13 @@ class Base(unittest.TestCase):
         self.admitted = []   # the backup prerequisite answered by the test (its real validation: tools/console-backup CcsBackup.Tests, test_backup_admission.py)
         def admit(hwid, op, subject): self.admitted.append((hwid, op, subject)); return {"ok": True, "ticket": "0" * 32}
         self.d = console_home.Dispatcher(allowed=lambda t: True, confirmations=CC.Confirmations(allowed=lambda t: True, clock=self.clock), clock=self.clock, spawn=spawn, admit=admit)
+        # an installation is confirmed with the Auto-Shutdown review the person saw, and the installation names it again (as the page sends
+        # them): an installation sent with a confirmation made here carries the review it was made with, unless the test names one itself
+        self.reviewed = {}; post = self.d.post
+        def post_as_the_page(op, body):
+            if op in CC.REVIEWED and "reviewed" not in body and body.get("confirmation") in self.reviewed: body = {**body, "reviewed": self.reviewed[body["confirmation"]]}
+            return post(op, body)
+        self.d.post = post_as_the_page
     def tearDown(self): shutil.rmtree(self.t, ignore_errors=True)
     def wait(self, rid, timeout=120):
         end = time.time() + timeout
@@ -67,8 +74,16 @@ class Base(unittest.TestCase):
         self.assertEqual(p["result"]["event"], "result", (op, p["result"])); return p["result"]["result"], p
     def plan(self):
         code, r = self.d.post("plan", {}); self.assertEqual(code, 200, r); return r["result"]["hash"]
+    def review(self, h):
+        """the plan's review on the checked console (Review Changes): the digest of its Auto-Shutdown review. A check that was refused has no
+        review the page would let anyone confirm; the test confirms one anyway with a review that names nothing, to show that the change
+        itself refuses before anything is written"""
+        res, _ = self.run_op("check", plan_hash=h); return (res.get("auto_shutdown") or {}).get("token") or "0" * 64
     def confirm(self, op, **subject):
-        code, r = self.d.post("confirm", {"operation": op, **subject}); self.assertEqual(code, 200, r); self.assertIn("Once, within 5 minutes", r["covers"]); return r["confirmation"]
+        if op in CC.REVIEWED and "reviewed" not in subject: subject["reviewed"] = self.review(subject["plan_hash"])
+        code, r = self.d.post("confirm", {"operation": op, **subject}); self.assertEqual(code, 200, r); self.assertIn("Once, within 5 minutes", r["covers"])
+        if op in CC.REVIEWED: self.reviewed[r["confirmation"]] = subject["reviewed"]
+        return r["confirmation"]
 
 class Flow(Base):
     def test_01_check_confirm_install_verify_export_review_and_remove(self):

@@ -55140,6 +55140,201 @@
     "wpf"
    ],
    "use": "interface"
+  },
+  "workbench.methods.auto_shutdown_heading": {
+   "en": "Auto-Shutdown",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the startup page's Auto-Shutdown card: its heading; the review's row name"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.methods.auto_shutdown_off": {
+   "en": "Off (recommended): the console stays on until you switch it off",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the startup page's Auto-Shutdown card: the Off choice"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.methods.auto_shutdown_on": {
+   "en": {
+    "hour": "On: the console switches itself off after an hour without controller input",
+    "minutes": "On: the console switches itself off after {minutes} minutes without controller input",
+    "select": "time"
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the startup page's Auto-Shutdown card: the On choice"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ],
+   "placeholders": {
+    "time": {
+     "fills": "hour (the console's own On, or a new one), minutes (the console keeps another time of its own)",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the console's own time in minutes (minutes only)",
+     "type": "text"
+    }
+   }
+  },
+  "workbench.methods.auto_shutdown_current": {
+   "en": "Now on this console: {now}",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the startup page's Auto-Shutdown card: the setting now"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ],
+   "placeholders": {
+    "now": {
+     "fills": "the setting in plain words, as the console check gives it",
+     "type": "text"
+    }
+   }
+  },
+  "workbench.methods.auto_shutdown_what": {
+   "en": "This is the console's own setting, the same one as in its Settings screen, not a setting of this computer.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the startup page's Auto-Shutdown card: whose setting it is"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.methods.auto_shutdown_row": {
+   "en": "Afterwards: {after}. Now: {now}.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the add-on and preparation reviews: the Auto-Shutdown row when it changes"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ],
+   "placeholders": {
+    "after": {
+     "fills": "the setting afterwards in plain words",
+     "type": "text"
+    },
+    "now": {
+     "fills": "the setting now in plain words",
+     "type": "text"
+    }
+   }
+  },
+  "workbench.methods.auto_shutdown_set_title": {
+   "en": "Auto-Shutdown set",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the add-ons' result: only the console's Auto-Shutdown changed (title)"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.methods.auto_shutdown_set_text": {
+   "en": "The console's Auto-Shutdown setting was written once and read back. It applies when the console starts normally.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "add-ons, startup and system images",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs",
+     "when": "the add-ons' result: only the console's Auto-Shutdown changed"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.auto_shutdown": {
+   "en": "Auto-Shutdown",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "the preparation review: the Auto-Shutdown row's name"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.auto_shutdown_set_title": {
+   "en": "Auto-Shutdown set",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "the preparation's result: only the console's Auto-Shutdown changed (title)"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.auto_shutdown_set_text": {
+   "en": "The console's Auto-Shutdown setting was written once and read back. It applies when the console starts normally.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "the preparation's result: only the console's Auto-Shutdown changed"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
   }
  }
 }

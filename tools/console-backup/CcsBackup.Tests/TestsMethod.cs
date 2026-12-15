@@ -341,9 +341,9 @@ namespace CcsBackup.Tests
                 var bad = MethodState.Parse(State("start=maybe\n"), 0);
                 Check(!old.Ok && (old.Problem ?? "").Contains("incomplete") && !bad.Ok && bad.Problem != null,
                       "an answer without CCS Nucleus's start line (an earlier preparation image's policy and modstart lines) or with a start line in another form is refused, never read as a choice (" + old.Problem + "; " + bad.Problem + ")");
-                Check(Methods.Steps.SequenceEqual(new[] { "method", "nstart", "unlist" }) && Methods.Waiting(Methods.Chooser) == "hmod/ccs-nucleus-chooser.hmod" && Methods.Waiting(Methods.Nucleus) == "ccs-nucleus.hmod" && Methods.Waiting(Methods.Mod) == "ccs-mod.hmod"
+                Check(Methods.Steps.SequenceEqual(new[] { "method", "nstart", "unlist", "ashut" }) && Methods.Waiting(Methods.Chooser) == "hmod/ccs-nucleus-chooser.hmod" && Methods.Waiting(Methods.Nucleus) == "ccs-nucleus.hmod" && Methods.Waiting(Methods.Mod) == "ccs-mod.hmod"
                       && Methods.ListSha256(new[] { Methods.Chooser, Methods.Nucleus }) == Sha(Encoding.ASCII.GetBytes("ccs-nucleus-chooser ccs-nucleus\n")) && !Methods.IsPackage("mod") && !Methods.IsPackage("nucleus"),
-                      "the add-on steps are method, nstart and unlist (CCS Mod's former start step is not one); the chooser waits in the transfer folder's hmod/ subfolder; the removal list is the package names in order on one line");
+                      "the add-on steps are method, nstart, unlist and ashut (the console's own Auto-Shutdown; CCS Mod's former start step is not one); the chooser waits in the transfer folder's hmod/ subfolder; the removal list is the package names in order on one line");
                 Check(MethodEngine.StepLabel("nstart").Contains("power-on") && MethodEngine.StepLabel("method:" + Methods.Chooser).StartsWith("CCS Nucleus's chooser") && Preparation.StepLabel("nstart") == MethodEngine.StepLabel("nstart"),
                       "the review names the steps in words: " + MethodEngine.StepLabel("nstart") + "; " + MethodEngine.StepLabel("method:" + Methods.Chooser));
             });

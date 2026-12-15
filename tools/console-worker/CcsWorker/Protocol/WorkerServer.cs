@@ -23,16 +23,22 @@ namespace CcsWorker.Protocol
         public const int ProtocolVersion = 1;
         public const int MaxLine = 1000000;
         public static readonly string[] Commands = { "capabilities", "connect", "admit", "identify", "df", "stat", "list", "sha256", "read", "put", "mkdir", "rmdir", "rename", "remove", "pointer",
-            "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "sync", "cancel", "disconnect", "shutdown" };
+            "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "menu-state", "menu-pause", "menu-resume", "auto-shutdown", "auto-shutdown-set", "request-begin",
+            "sync", "cancel", "disconnect", "shutdown" };
         // additions inside protocol 1 (a client checks for them in capabilities): read with offset/length in pieces, sync (with the page
         // cache dropped for a readback from storage), pointer with the state it expects to replace, nucleus-start (CCS Nucleus's own start command: what opens at power-on),
         // collections (the console program that adds a collection to the console's menu as ordinary Hakchi games), menu-refs (read only:
-        // the menu entries that name one of this program's copies, before an earlier copy is removed)
-        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs" };
+        // the menu entries that name one of this program's copies, before an earlier copy is removed), menu-pause (the console's menu paused before a
+        // change and started again after it; menu-state reads it) and auto-shutdown (the console's own Auto-Shutdown setting: read, and written only
+        // while the menu is paused; with "menu": true, read only, the menu's own save and its check value) and request-guard (request-begin:
+        // an operation begins only while no earlier request still runs on the console; menu-pause, menu-resume and auto-shutdown-set name
+        // its word, "fence", and do nothing while an earlier request runs or once a later operation began)
+        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard" };
         // the commands that change the console: each asks the write tier, whatever the session was opened for ("write-tier" above), so an
         // inspect session never writes. sync is not one: it writes no file (it makes earlier writes persistent and, for a read-back, may
         // drop the clean page cache), and the verification after an installation, a read, asks for it
-        public static readonly string[] WriteCommands = { "put", "mkdir", "rmdir", "rename", "remove", "pointer", "module-install", "module-uninstall", "nucleus-start", "collections" };
+        public static readonly string[] WriteCommands = { "put", "mkdir", "rmdir", "rename", "remove", "pointer", "module-install", "module-uninstall", "nucleus-start", "collections",
+            "menu-pause", "menu-resume", "auto-shutdown-set", "request-begin" };
         public static readonly string[] Upstream = { "hakchi:25bfcfd04b8ed12f7d513dc87c2a0f7096d38ebc", "sshnet:32181aeb4ce69e8f07e5e1d585fd592a44017bc1", "libusbdotnet:2.2.29" };
 
         sealed class Line { public Dictionary<string, object> Req; public object Id; public string Error, Text; public bool Eof; }
@@ -215,6 +221,12 @@ namespace CcsWorker.Protocol
                     case "module-files": r = ops.ModuleFiles(Str(a, "name")); break;
                     case "collections": r = ops.Collections(Str(a, "command"), Str(a, "stage")); break;
                     case "menu-refs": r = ops.MenuRefs(a.TryGetValue("names", out var mn) && mn is object[] marr ? marr.ToList() : (mn as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
+                    case "menu-state": r = ops.MenuState(); break;
+                    case "menu-pause": r = ops.MenuPause(Str(a, "owner"), Str(a, "token"), Str(a, "fence")); break;
+                    case "menu-resume": r = ops.MenuResume(Str(a, "owner"), Str(a, "fence")); break;
+                    case "request-begin": r = ops.RequestBegin(Str(a, "fence")); break;
+                    case "auto-shutdown": r = a.TryGetValue("menu", out var asm) && asm is bool asmb && asmb ? ops.MenuSaveRead() : ops.AutoShutdownRead(); break;
+                    case "auto-shutdown-set": r = ops.AutoShutdownSet(Str(a, "value"), Str(a, "expect"), Str(a, "record"), Str(a, "record_expect") ?? "keep", a.TryGetValue("menu", out var mo) ? mo as Dictionary<string, object> : null, Str(a, "fence")); break;
                     case "nucleus-start": r = ops.NucleusStart(Str(a, "default"), Str(a, "chooser"), Str(a, "home"), Str(a, "selection") ?? "default", Str(a, "timeout") ?? "10"); break;
                     default: throw new OpException("bad-command", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command"));
                 }

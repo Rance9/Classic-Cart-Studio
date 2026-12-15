@@ -27,6 +27,9 @@
 // pack_install installs it over the earlier one at the next start. Each package's install accepts only its own unchanged files, removes the
 // files the new version no longer carries while unchanged, and keeps a valid registry: what opens at power-on, the last-used and countdown
 // settings, the owner's system images and community menus in CCS Nucleus's list, games and saves stay as they are.
+// The console's own Auto-Shutdown (AutoShutdownSetting) is chosen on the same pages and goes into the same review: written by its own
+// step (ccsprep ashut) only when the review shows a change, then read back. The preparation image runs without the console's menu, so
+// nothing can switch the console off or write the setting back while it is written.
 using CcsBackup.Archive;
 using CcsBackup.Device;
 using CcsBackup.Library;
@@ -44,7 +47,7 @@ namespace CcsBackup.Engine
     public static class Methods
     {
         public const string Mod = "ccs-mod", Nucleus = "ccs-nucleus", Chooser = "ccs-nucleus-chooser";
-        public static readonly string[] Steps = { "method", "nstart", "unlist" };
+        public static readonly string[] Steps = { "method", "nstart", "unlist", "ashut" };
         public static readonly string[] Packages = { Mod, Nucleus, Chooser };
         public static bool IsPackage(string n) => Array.IndexOf(Packages, n) >= 0;
         public static string Label(string package) => package == Mod ? "CCS Mod" : package == Nucleus ? "CCS Nucleus" : package == Chooser ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.ccs_nucleus_s_chooser") : "none";
@@ -79,6 +82,10 @@ namespace CcsBackup.Engine
         public string StartName;
         /// <summary>bring the add-ons that stay, installed in an earlier version, to this build's packages (named in the review)</summary>
         public bool Update;
+        /// <summary>the console's own Auto-Shutdown (AutoShutdownSetting.Choices): "default" (Off the first time Classic Cart Studio sets up
+        /// the console, or when its file has gone since Off was chosen here; otherwise the console's own setting kept), "off", "on" or "keep"
+        /// (left as it is)</summary>
+        public string AutoShutdown = "default";
         public const int Countdown = 10;
         public static readonly string[] NucleusProfiles = { "none", "direct", "chooser" };
         static readonly Regex IdRe = new Regex("^[a-z0-9][a-z0-9-]{0,30}$");
@@ -109,12 +116,13 @@ namespace CcsBackup.Engine
         {
             Mod = j.B("mod"), Nucleus = j.S("nucleus") ?? "none", Start = j.S("start") ?? "native", Auto = j.S("auto") ?? "menu",
             Seconds = (int)Math.Max(-1, Math.Min(100, j.L("countdown", Countdown))), AtStart = !j.ContainsKey("at_start") || j.B("at_start"),
-            StartName = j.S("start_name"), Update = j.B("update"),
+            StartName = j.S("start_name"), Update = j.B("update"), AutoShutdown = j.ContainsKey("auto_shutdown") ? j.S("auto_shutdown") : "default",
         };
         /// <summary>null, or why this choice cannot be made</summary>
         public string Problem()
         {
             if (Array.IndexOf(NucleusProfiles, Nucleus) < 0) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_whether_ccs_nucleus_is_added");
+            if (Array.IndexOf(AutoShutdownSetting.Choices, AutoShutdown) < 0) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_choose");
             if (Start == null || !IdRe.IsMatch(Start)) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_what_opens_when_the_console");
             if (Auto != "menu" && Auto != "last" && Auto != "wait") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_what_the_startup_chooser_starts");
             if (Seconds < 0 || Seconds > 99 || Seconds == 0 && Auto == "menu") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.choose_how_long_the_startup_chooser");
@@ -150,7 +158,7 @@ namespace CcsBackup.Engine
                 return global::CcsBackup.L10n.Msg.T("workbench.method_engine.when_the_console_is_turned_on_the_startup", "form", (Timeout == 0 ? "yes" + "_" + (Auto == "last" ? "yes" : "no") : "no" + "_" + (Auto == "last" ? "yes" : "no")), "name", !(Timeout == 0) && !(Auto == "last") || !(Timeout == 0) && (Auto == "last") || (Timeout == 0) && (Auto == "last") ? (object)(name) : null, "seconds_text", !(Timeout == 0) && !(Auto == "last") || !(Timeout == 0) && (Auto == "last") ? (object)(SecondsText(Seconds)) : null);
             }
         }
-        public JObj ToJson() => new JObj { { "mod", Mod }, { "nucleus", Nucleus }, { "start", Start }, { "auto", Auto }, { "countdown", Seconds }, { "at_start", AtStart }, { "start_name", StartName }, { "update", Update } };
+        public JObj ToJson() => new JObj { { "mod", Mod }, { "nucleus", Nucleus }, { "start", Start }, { "auto", Auto }, { "countdown", Seconds }, { "at_start", AtStart }, { "start_name", StartName }, { "update", Update }, { "auto_shutdown", AutoShutdown } };
         /// <summary>the add-on packages this choice keeps on the console</summary>
         public bool Keeps(string package) => package == Methods.Mod ? Mod : package == Methods.Nucleus ? Nucleus != "none" : package == Methods.Chooser && Nucleus == "chooser";
         /// <summary>the same add-ons and, with CCS Nucleus, exactly the same start setting</summary>
@@ -202,27 +210,53 @@ namespace CcsBackup.Engine
         /// <summary>CCS Nucleus's: whether its installed program can read a community menu's choice ("current")</summary>
         public string NucleusProgram => AddonVersion(Methods.Nucleus);
         public List<string> Packages = new List<string>(); public SortedDictionary<string, string> Waiting = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>the console's own Auto-Shutdown setting (ccsprep mstate ashut): "absent" (no file: the model's own), "file SECONDS SHA-256"
+        /// or "unknown"; and Classic Cart Studio's note of a choice made in it (ashut_record: none, on, off or unknown). Null: not reported</summary>
+        public string Ashut, AshutRecord;
+        public static readonly Regex AshutRe = new Regex("^(absent|unknown|file (0|[1-9][0-9]{0,5}) [0-9a-f]{64})$");
+        /// <summary>the NES Classic menu's own save and its check file (ccsprep mstate ashut_menu): "absent", "unknown" or "file JSONSHA HASHSHA"
+        /// (with the save's bytes in AshutMenuBytes). Null: not reported</summary>
+        public string AshutMenu; public byte[] AshutMenuBytes;
+        static readonly Regex AshutMenuRe = new Regex("^(absent|unknown|file ([0-9a-f]{64}) ([0-9a-f]{64})(?: ([A-Za-z0-9+/]*={0,2}))?)$");
+        /// <summary>the earlier save kept by a second name while ccsprep ashut moves the save and its check file (ccsprep mstate ashut_menu_old):
+        /// "none", "unknown" or "file SHA" (with its bytes in AshutMenuOldBytes). Null: not reported</summary>
+        public string AshutMenuOld; public byte[] AshutMenuOldBytes;
+        static readonly Regex AshutMenuOldRe = new Regex("^(none|unknown|file ([0-9a-f]{64}) ([A-Za-z0-9+/]*={0,2}))$");
+        /// <summary>the menu's save as MenuSave.State sees it ("set", "unset", "absent", "interrupted" (MenuSave.Interrupted) or "unverified";
+        /// null: not reported)</summary>
+        public string AshutMenuState => AshutMenu == null ? null : AshutMenu == "absent" ? "absent" : AshutMenu == "unknown" || AshutMenuBytes == null ? "unverified"
+            : MenuSave.Interrupted(AshutMenuBytes, AshutMenu.Split(' ')[2], AshutMenuOldBytes) ? "interrupted" : MenuSave.State(AshutMenuBytes, AshutMenu.Split(' ')[2]);
         public bool Installed(string package) => Packages.Contains(package);
-        public string Canonical() => "hakchi=" + Hakchi + "\n" + string.Join("", Packages.OrderBy(x => x, StringComparer.Ordinal).Select(p => "package=" + p + "\n")) + "start=" + Start + "\n"
+        /// <summary>the state as one text (its digest binds a plan to it); withAutoShutdown false: without the Auto-Shutdown lines (to tell
+        /// which part changed)</summary>
+        public string Canonical(bool withAutoShutdown = true) => (withAutoShutdown ? (Ashut != null ? "ashut=" + Ashut + "\n" : "") + (AshutRecord != null ? "ashut_record=" + AshutRecord + "\n" : "") + (AshutMenu != null ? "ashut_menu=" + AshutMenu + "\n" : "") + (AshutMenuOld != null ? "ashut_menu_old=" + AshutMenuOld + "\n" : "") : "") + "hakchi=" + Hakchi + "\n" + string.Join("", Packages.OrderBy(x => x, StringComparer.Ordinal).Select(p => "package=" + p + "\n")) + "start=" + Start + "\n"
             + string.Join("", Waiting.Select(w => "waiting=" + w.Key + " " + w.Value + "\n")) + (TransferLink ? "transfer=link\n" : "")
             + (StartLabel64 != null ? "start_label=" + StartLabel64 + "\n" : "") + "registry=" + Registry + "\n" + string.Join("", Options.Select(o => "option=" + o.Key + " " + o.Value.kind + " " + o.Value.sha256 + " " + o.Value.bytes.ToString(CultureInfo.InvariantCulture) + "\n"))
             + string.Join("", Menus.Select(m => "menu=" + m.Key + " " + m.Value.package + " " + m.Value.program + " " + m.Value.label64 + "\n")) + string.Join("", AddonVersions.Select(a => "addon=" + a.Key + " " + a.Value + "\n"))
             + (HomeLink ? "home=link\n" : "home_pointer=" + HomePointer + "\n" + string.Join("", HomeCopies.Select(c => "home_copy=" + c.Key + " " + c.Value.manifest + " " + (c.Value.dir ? "dir" : "nodir") + "\n"))
                + string.Join("", HomeInfo.Select(c => "home_copy_info=" + c.Key + " " + (c.Value.previous ?? "-") + " " + c.Value.state + " " + c.Value.bytes + " " + c.Value.kb + " " + (c.Value.label ?? "-") + " " + c.Value.games + " " + (c.Value.installed ?? "-") + " " + c.Value.named + "\n"))
                + string.Join("", HomeAttempts.Select(a => "home_attempt=" + a.Key + " " + a.Value + "\n")) + "home_identity=" + (HomeIdentity == null ? "absent" : Convert.ToBase64String(HomeIdentity)) + "\n");
-        public string Digest() { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(Canonical()))); }
+        public string Digest(bool withAutoShutdown = true) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(Canonical(withAutoShutdown)))); }
         public JObj ToJson() => new JObj { { "hakchi", Hakchi }, { "packages", Packages.ToList() }, { "addons", Ok ? AddonChoice.FromState(this).ToJson() : null }, { "start", Start },
             { "waiting", Waiting.Select(w => (object)new JObj { { "name", w.Key }, { "sha256", w.Value } }).ToList() },
             { "free_bytes", Free }, { "registry", Registry }, { "options", Options.Select(o => (object)new JObj { { "id", o.Key }, { "kind", o.Value.kind }, { "sha256", o.Value.sha256 }, { "bytes", o.Value.bytes } }).ToList() },
             { "menus", Menus.Select(x => (object)new JObj { { "id", x.Key }, { "package", x.Value.package }, { "program", x.Value.program }, { "label", CommunityMenus.Label64Text(x.Value.label64) } }).ToList() }, { "addon_versions", AddonVersions.Select(a => (object)new JObj { { "name", a.Key }, { "state", a.Value } }).ToList() },
             { "home", new JObj { { "in_use", HomeLink ? "link" : HomePointer }, { "copies", HomeCopies.Select(c => (object)new JObj { { "copy", c.Key }, { "manifest_sha256", c.Value.manifest }, { "folder", c.Value.dir } }).ToList() },
                 { "unfinished", HomeAttempts.Select(a => (object)new JObj { { "attempt", a.Key }, { "copy", a.Value } }).ToList() }, { "saves_identity", HomeIdentity != null }, { "ram_free_bytes", Ram } } },
-            { "digest", Digest() } };
+            { "auto_shutdown", new JObj { { "file", Ashut }, { "record", AshutRecord }, { "menu_save", AshutMenu }, { "menu_save_old", AshutMenuOld }, { "menu_save_state", AshutMenuState } } }, { "digest", Digest() } };
         static readonly Regex Name = new Regex("^(hmod/)?[A-Za-z0-9._+-]{1,120}$");
+        /// <summary>the console did not read its state because an earlier request to it has not ended there (Problem says so)</summary>
+        public bool Outstanding;
         public static MethodState Parse(string text, int code)
         {
             var m = new MethodState(); var lines = (text ?? "").Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-            if (code != 0 || lines.LastOrDefault() != "result mstate ok") { m.Problem = lines.LastOrDefault(l => l.StartsWith("result mstate ")) ?? global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_did_not_report_its_hakchi", "code", code.ToString()); return m; }
+            if (code != 0 || lines.LastOrDefault() != "result mstate ok")
+            {
+                var res = lines.LastOrDefault(l => l.StartsWith("result mstate "));
+                // an earlier request still runs on the console (ccsprep rlease): nothing was read, and nothing may be decided from an earlier read
+                m.Outstanding = res == "result mstate refused request-outstanding";
+                m.Problem = m.Outstanding ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.request_outstanding") : res ?? global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_did_not_report_its_hakchi", "code", code.ToString()); return m;
+            }
             foreach (var l in lines)
             {
                 var i = l.IndexOf('='); if (i <= 0) continue; var k = l.Substring(0, i); var v = l.Substring(i + 1);
@@ -265,9 +299,239 @@ namespace CcsBackup.Engine
                 else if (k == "home_attempt") { var s = v.Split(' '); if (s.Length != 2 || !Hex.IsHex(s[0], 8) || !(HomePackage.CopyRe.IsMatch(s[1]) || s[1] == "-")) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_home_installation_record"); return m; } m.HomeAttempts[s[0]] = s[1]; }
                 else if (k == "home_identity") { if (v == "absent") m.HomeIdentity = null; else try { m.HomeIdentity = Convert.FromBase64String(v); } catch (FormatException) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unreadable_saves_identity"); return m; } }
                 else if (k == "ram") { if (!long.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out m.Ram)) m.Ram = -1; }
+                else if (k == "ashut") { if (!AshutRe.IsMatch(v)) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_auto_shutdown"); return m; } m.Ashut = v; }
+                else if (k == "ashut_record") { if (v != "none" && v != "on" && v != "off" && v != "unknown") { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_auto_shutdown"); return m; } m.AshutRecord = v; }
+                else if (k == "ashut_menu")
+                {   // the save itself comes as base64 and must be the bytes its SHA-256 names
+                    var mm = AshutMenuRe.Match(v); byte[] mb = null;
+                    if (mm.Success && mm.Groups[2].Success)
+                    {
+                        try { mb = Convert.FromBase64String(mm.Groups[4].Success ? mm.Groups[4].Value : ""); } catch (FormatException) { mb = null; }
+                        if (mb == null || mb.Length > MenuSave.Max || MenuSave.Sha(mb) != mm.Groups[2].Value) mm = Match.Empty;
+                    }
+                    if (!mm.Success) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_auto_shutdown"); return m; }
+                    m.AshutMenu = mm.Groups[2].Success ? "file " + mm.Groups[2].Value + " " + mm.Groups[3].Value : v; m.AshutMenuBytes = mb;
+                }
+                else if (k == "ashut_menu_old")
+                {   // the same: its bytes must be the ones its SHA-256 names
+                    var mo = AshutMenuOldRe.Match(v); byte[] ob = null;
+                    if (mo.Success && mo.Groups[2].Success)
+                    {
+                        try { ob = Convert.FromBase64String(mo.Groups[3].Value); } catch (FormatException) { ob = null; }
+                        if (ob == null || ob.Length > MenuSave.Max || MenuSave.Sha(ob) != mo.Groups[2].Value) mo = Match.Empty;
+                    }
+                    if (!mo.Success) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.unexpected_auto_shutdown"); return m; }
+                    m.AshutMenuOld = mo.Groups[2].Success ? "file " + mo.Groups[2].Value : v; m.AshutMenuOldBytes = ob;
+                }
             }
             if (m.Hakchi == null || m.Start == null || m.Registry == null || m.HomePointer == null && !m.HomeLink) { m.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_s_answer_was_incomplete"); return m; }
             m.Ok = true; return m;
+        }
+    }
+
+    /// <summary>The console's own Auto-Shutdown, with the same rules as Classic Cart Studio's console engine (tools/companion/console_engine
+    /// ccs_install.py auto_shutdown_state and auto_shutdown_review). The console's menu manager switches the console off after a time without
+    /// controller input; it reads the time when it starts its menu, from the profile's shutdown.txt (decimal seconds, 0: never; no file: the
+    /// model's own). The NES Classic's Settings screen has it (On is 3600, Off 0; without the file it is On). The Super NES Classic has no such
+    /// setting (it stays on) and is left as it is. Classic Cart Studio's note of a choice made in it (/var/lib/ccs/auto-shutdown: "on" or
+    /// "off") marks that the setting was chosen once: the default proposes Off only on a console without the note, and keeps the console's own
+    /// setting after that (an On chosen here or on the console is never reset). No time is ever made up: an On kept keeps its own seconds.</summary>
+    public static class AutoShutdownSetting
+    {
+        public const string FilePath = "/var/lib/clover/profiles/0/shutdown.txt", RecordPath = "/var/lib/ccs/auto-shutdown";
+        /// <summary>the NES Classic menu's own On (seconds)</summary>
+        public const int On = 3600;
+        /// <summary>"keep": left exactly as it is, nothing written (a removal or an update asks nothing about it)</summary>
+        public static readonly string[] Choices = { "default", "off", "on", "keep" };
+        static readonly Regex FileRe = new Regex("^file (0|[1-9][0-9]{0,5}) ([0-9a-f]{64})$");
+        /// <summary>the model shows Auto-Shutdown on its own Settings screen</summary>
+        public static bool HasSetting(string model) => model == StorageSpec.NesModel;
+        static int? ModelDefault(string model) => model == StorageSpec.NesModel ? On : model == StorageSpec.SnesModel ? 0 : (int?)null;
+        /// <summary>the SHA-256 of the setting's file holding exactly these seconds (as ccsprep ashut writes it: the digits, no line end)</summary>
+        public static string ValueSha(string value) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.ASCII.GetBytes(value))); }
+        public static string Minutes(long seconds) => Math.Max(1, (int)Math.Round(seconds / 60.0)).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>what a choice does on this console. now: "on", "off", "none" (a model without the setting) or "unknown"; want: "on", "off" or
+        /// null (left as it is); change: "value" (the setting changes), "record" (the setting stays; only the note of the choice and/or the
+        /// menu's first-Settings flag are written) or null; value: the seconds written (null: the setting stays exactly as it is, a time of the
+        /// console's own included); expect: what the write must find there ("absent" or the file's SHA-256; null: no change can be made);
+        /// record: the note (null: none yet); recordWant: the note written (null: it already says the choice in force, or cannot be read);
+        /// flag: the menu's own first-Settings flag set (Off left in force where Settings has not been opened); lasting: false when Off is
+        /// left in force but the menu's own save cannot take the flag; refusal: why the choice cannot be made</summary>
+        public sealed class Review
+        {
+            public bool Setting, Flag, Lasting = true; public string Now = "unknown", Want, Change, Value, Expect, Record = "unknown", RecordWant, NowText, WantText, Text = "", LastingText, Refusal; public int? Seconds;
+            /// <summary>the menu's own save as the review read it (MenuSave.State), its SHA-256 and its check file's, and with the flag the new
+            /// save and its check value</summary>
+            public string Menu, MenuJsonSha, MenuHashSha, NewCheck; public byte[] NewJson;
+            public JObj ToJson() => new JObj { { "setting", Setting }, { "now", Now }, { "seconds", Seconds.HasValue ? (object)(long)Seconds.Value : null }, { "want", Want }, { "change", Change }, { "value", Value },
+                { "expect", Expect }, { "record", Record }, { "record_want", RecordWant }, { "flag", Flag }, { "menu_save", Menu }, { "lasting", Lasting }, { "lasting_text", LastingText },
+                { "now_text", NowText }, { "want_text", WantText }, { "text", Text } };
+            /// <summary>the part a plan's digest binds</summary>
+            public string DigestLine => "auto-shutdown/2 " + (Change ?? "-") + " " + (Value ?? "-") + " " + (Want ?? "-") + " " + (Expect ?? "-") + " " + (Record ?? "none") + " " + (RecordWant ?? "-")
+                + " " + (Flag ? "flag" : "-") + " " + (Menu ?? "-") + " " + (MenuJsonSha ?? "-") + " " + (MenuHashSha ?? "-") + " " + (NewJson == null ? "-" : MenuSave.Sha(NewJson)) + " " + (NewCheck ?? "-");
+            /// <summary>the step's arguments (ccsprep ashut VALUE NOTE EXPECT NOTEEXPECT JSONSHA HASHSHA NEWJSONSHA NEWCHECK SIZE)</summary>
+            public string[] StepArgs => new[] { Value ?? "keep", RecordWant ?? "keep", Expect, RecordWant == null ? "keep" : Record ?? "none",
+                Flag ? MenuJsonSha : "-", Flag ? MenuHashSha : "-", Flag ? MenuSave.Sha(NewJson) : "-", Flag ? NewCheck : "-", Flag ? NewJson.Length.ToString(CultureInfo.InvariantCulture) : "0" };
+            /// <summary>the step's input: the new save with the flag (null: none)</summary>
+            public byte[] StepInput => Flag ? NewJson : null;
+            /// <summary>the step's answer words after "ok" (VALUE NOTE FLAG)</summary>
+            public string AnswerWords => (Value ?? "keep") + " " + (RecordWant ?? "keep") + " " + (Flag ? "set" : "keep");
+        }
+
+        /// <summary>the setting in plain words (the pages', the review's and the result's)</summary>
+        public static string Words(string now, int? seconds) => now == "on" && seconds.HasValue && seconds.Value > 0 && seconds.Value != On
+            ? global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_now", "now", "on_time", "minutes", Minutes(seconds.Value))
+            : global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_now", "now", now == "on" || now == "off" || now == "none" ? now : "unknown");
+
+        /// <summary>the pages' report: the default's review, whether each explicit choice changes anything on the console (its setting, the
+        /// note of the choice or the menu's own save), and the words for Off when it may not last</summary>
+        public static JObj ForPages(MethodState st, string model)
+        {
+            var on = Of(st, model, "on"); var off = Of(st, model, "off");
+            return Of(st, model, "default").ToJson().Set("changes_with", new JObj { { "on", on.Refusal == null && on.Change != null }, { "off", off.Refusal == null && off.Change != null } })
+                .Set("off_lasting_text", off.Refusal == null && !off.Lasting ? off.LastingText : null);
+        }
+
+        /// <summary>the console's setting as ccsprep mstate read it (st null or not read: unknown), and what the choice does there</summary>
+        public static Review Of(MethodState st, string model, string choice)
+        {
+            var r = new Review { Setting = HasSetting(model) }; var def = ModelDefault(model);
+            if (st != null && st.Ok && st.Ashut != null)
+            {
+                var m = FileRe.Match(st.Ashut);
+                if (st.Ashut == "absent" && def != null) { r.Seconds = def; r.Expect = "absent"; }
+                else if (m.Success) { r.Seconds = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); r.Expect = m.Groups[2].Value; }
+                if (r.Seconds.HasValue) r.Now = r.Seconds.Value > 0 ? "on" : r.Setting ? "off" : "none";
+                r.Record = st.AshutRecord == "none" ? null : st.AshutRecord == "on" || st.AshutRecord == "off" ? st.AshutRecord : "unknown";
+                if (r.Setting) r.Menu = st.AshutMenuState;
+            }
+            r.NowText = Words(r.Now, r.Seconds);
+            if (Array.IndexOf(Choices, choice) < 0) { r.Refusal = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_choose"); return r; }
+            // an earlier change of the menu's flag that stopped between its two moves is finished whatever the choice, keep included (only its
+            // check file of the save as it is: MenuSave.Interrupted), when the setting itself can be read
+            if (choice == "keep" && !(r.Setting && r.Now != "unknown" && r.Menu == "interrupted")) { r.WantText = r.NowText; return r; }
+            if (!r.Setting || r.Now == "unknown")
+            {
+                if (choice != "default") r.Refusal = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_cannot_change", "why", r.Setting ? "unknown" : "none");
+                r.WantText = r.NowText; return r;
+            }
+            // the default: Off the first time Classic Cart Studio sets up the console, and Off again when Off was chosen here and the console's
+            // file has gone since (hakchi's network scripts and its download helper delete it, which brings back the model's own one-hour
+            // default; the console's own Settings screen writes the file, never deletes it); otherwise the console's own setting is kept
+            var want = choice == "keep" ? r.Now : choice == "default" ? (r.Record == null || (r.Record == "off" && r.Expect == "absent") ? "off" : r.Now) : choice;
+            bool native = want != r.Now;
+            // this program's note of the person's choice: written the first time, and by an explicit choice whenever it says otherwise (also
+            // when the console already has that setting, so a later default keeps it); the default never rewrites a note that is there; a note
+            // that cannot be read is left as it is
+            bool record = choice != "keep" && r.Record != "unknown" && r.Record != want && (choice != "default" || r.Record == null);
+            bool flag = want == "off" && r.Menu == "unset" || r.Menu == "interrupted";
+            if (native && (r.Expect == null || r.Record == "unknown")) { r.Refusal = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_cannot_change", "why", "unknown"); return r; }
+            if (flag && r.Menu == "interrupted")
+            {   // the save stays exactly as it is; its own check value is the one written
+                r.NewJson = st.AshutMenuBytes; r.NewCheck = MenuSave.Crc(st.AshutMenuBytes); var ms = st.AshutMenu.Split(' '); r.MenuJsonSha = ms[1]; r.MenuHashSha = ms[2];
+            }
+            else if (flag)
+            {
+                var ed = MenuSave.Edit(st.AshutMenuBytes);
+                if (ed == null) flag = false;   // a save this program cannot change exactly is never written (the review says Off may not last)
+                else { r.NewJson = ed.Value.json; r.NewCheck = ed.Value.check; var ms = st.AshutMenu.Split(' '); r.MenuJsonSha = ms[1]; r.MenuHashSha = ms[2]; }
+            }
+            int value = native ? (want == "off" ? 0 : On) : r.Seconds.Value;
+            r.Want = want; r.Flag = flag; r.RecordWant = record ? want : null; r.Value = native ? value.ToString(CultureInfo.InvariantCulture) : null;
+            r.Change = native ? "value" : record || flag ? "record" : null; r.WantText = Words(want, value);
+            r.Lasting = !(want == "off" && (r.Menu == "absent" || r.Menu == "unverified" || r.Menu == "unset" && !flag));
+            if (!r.Lasting) r.LastingText = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_may_not_last");
+            if (r.Change != null && choice != "keep") r.Text = global::CcsBackup.L10n.Msg.T("workbench.method_engine.review_auto_shutdown", "how", (native ? "" : "keep_") + want + (want == "on" && value != On ? "_time" : ""), "minutes", want == "on" && value != On ? Minutes(value) : null);
+            if (r.Change != null && r.Menu == "interrupted") r.Text = (r.Text + " " + global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_finish_interrupted")).Trim();
+            return r;
+        }
+
+        /// <summary>the step's expected answer: "ok VALUE NOTE FLAG" or "ok already VALUE NOTE FLAG"</summary>
+        public static bool Answer(WriteResult r, Review a) => r.Ok && a != null && (r.Line == "result ashut ok " + a.AnswerWords || r.Line == "result ashut ok already " + a.AnswerWords);
+        /// <summary>a failed step that may have left the menu's save between its two moves: it said so, or its answer did not come. Never run
+        /// again by itself: the next change's review finds that save and finishes it</summary>
+        public static bool MaybeOpen(WriteResult r, Review a) => a != null && a.Flag && (r == null || r.Line == null || (r.Line ?? "").StartsWith("result ashut failed write menu save open", StringComparison.Ordinal));
+        /// <summary>the console's state read again shows each part as the review chose it: the setting (or the same file when it stays), the note
+        /// when it was written, the menu's save with the flag when it was set</summary>
+        public static bool ReadsBack(MethodState after, Review a)
+        {
+            if (after == null || !after.Ok || a == null || a.Change == null) return false;
+            var setting = a.Value != null ? after.Ashut == "file " + a.Value + " " + ValueSha(a.Value) : a.Expect == "absent" ? after.Ashut == "absent" : after.Ashut != null && after.Ashut.StartsWith("file ", StringComparison.Ordinal) && after.Ashut.EndsWith(" " + a.Expect, StringComparison.Ordinal);
+            return setting && (a.RecordWant == null || after.AshutRecord == a.RecordWant)
+                && (!a.Flag || after.AshutMenu == "file " + MenuSave.Sha(a.NewJson) + " " + MenuSave.Sha(Encoding.ASCII.GetBytes(a.NewCheck)) && after.AshutMenuState == "set");
+        }
+        /// <summary>what a change record keeps of it</summary>
+        public static JObj RecordOf(Review a, MethodState after) => a == null ? null : new JObj { { "change", a.Change }, { "want", a.Want }, { "value", a.Value }, { "record_want", a.RecordWant }, { "flag", a.Flag },
+            { "before", a.Now }, { "before_seconds", a.Seconds.HasValue ? (object)(long)a.Seconds.Value : null }, { "file_now", after?.Ashut }, { "record_now", after?.AshutRecord }, { "menu_save_now", after?.AshutMenu } };
+    }
+
+    /// <summary>The NES Classic menu's own saved settings (its uisave: home-menu/save/system-save.json in profiles/0, one JSON object) and their
+    /// check file (16 capital hexadecimal digits: the CRC-64 of the JSON's bytes, polynomial 0x1B reflected, start 0, no final XOR; found to
+    /// match the menu's own saves on both models), with the same rules as Classic Cart Studio's console engine (ccs_install.py menu_save_state
+    /// and menu_save_edit). Its Settings screen shows Auto-Shutdown On the first time it opens on an NES Classic (the save's
+    /// autoShutdown_initialized not true) and then writes that back: an Off left by this program would be undone by merely opening Settings.
+    /// With Off this program sets that one flag (nothing else in the save changes; a save is never created). A save that is absent, larger
+    /// than Max, does not check out or cannot be read exactly is never written</summary>
+    public static class MenuSave
+    {
+        public const string Flag = "autoShutdown_initialized"; public const int Max = 65536;
+        public const string Path = "/var/lib/clover/profiles/0/home-menu/save/system-save.json";
+        static readonly ulong[] Table = MakeTable();
+        static ulong[] MakeTable()
+        {
+            var t = new ulong[256];
+            for (int i = 0; i < 256; i++) { ulong h = (ulong)i; for (int j = 0; j < 8; j++) h = (h >> 1) ^ ((h & 1) != 0 ? 0xD800000000000000UL : 0UL); t[i] = h; }
+            return t;
+        }
+        /// <summary>the menu's check of its save: 16 capital hexadecimal digits</summary>
+        public static string Crc(byte[] b) { ulong h = 0; foreach (var x in b) h = Table[(h ^ x) & 0xFF] ^ (h >> 8); return h.ToString("X16", CultureInfo.InvariantCulture); }
+        public static string Sha(byte[] b) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)); }
+        static readonly Compose.JsonLimits Limits = new Compose.JsonLimits { MaxBytes = Max, MaxDepth = 64 };
+        static JObj Read(byte[] js) { if (js == null || js.Length == 0 || js.Length > Max) return null; try { return Compose.StrictJson.Parse(js, Limits, "save") as JObj; } catch (Compose.ComposeException) { return null; } }
+        static bool Unset(JObj d) { var v = d[Flag]; return v == null || v is bool b && !b; }
+        /// <summary>the save as read: "set" (its first-Settings flag is set: Settings shows the file's setting), "unset" (Settings would show On the
+        /// first time it opens) or "unverified" (anything else: never written); hashSha: its check file's SHA-256</summary>
+        public static string State(byte[] js, string hashSha)
+        {
+            var d = Read(js);
+            if (d == null || !d.Any() || hashSha != Sha(Encoding.ASCII.GetBytes(Crc(js)))) return "unverified";
+            return Unset(d) ? "unset" : "set";
+        }
+        /// <summary>a change of the flag by this program that stopped between its two moves: the save is exactly Edit of the earlier save this
+        /// program keeps by a second name (old), and the check file (hashSha: its SHA-256) is still exactly that earlier save's, not the save's
+        /// own. Finishing it writes only the check value of the save as it is (ccsprep ashut, Classic Cart Studio's worker the same)</summary>
+        public static bool Interrupted(byte[] js, string hashSha, byte[] old)
+        {
+            if (js == null || old == null || old.Length == 0 || old.Length > Max || hashSha == Sha(Encoding.ASCII.GetBytes(Crc(js))) || hashSha != Sha(Encoding.ASCII.GetBytes(Crc(old)))) return false;
+            var ed = Edit(old); return ed != null && ed.Value.json.SequenceEqual(js);
+        }
+        /// <summary>the save with its first-Settings flag set and nothing else changed (the JSON's own bytes kept: the flag added at the end, or a
+        /// false or null one made true in place) and its new check value; null when that cannot be done exactly</summary>
+        public static (byte[] json, string check)? Edit(byte[] js)
+        {
+            var d = Read(js); if (d == null || !d.Any() || !Unset(d)) return null;
+            string text; try { text = new UTF8Encoding(false, true).GetString(js); } catch (ArgumentException) { return null; }
+            const string key = "\"" + Flag + "\"";
+            string nt;
+            if (d.Has(Flag))
+            {
+                var hits = Regex.Matches(text, Regex.Escape(key) + "\\s*:\\s*(false|null)");
+                if (hits.Count != 1) return null;
+                var g = hits[0].Groups[1]; nt = text.Substring(0, g.Index) + "true" + text.Substring(g.Index + g.Length);
+            }
+            else
+            {
+                int end = text.TrimEnd().Length;
+                if (end == 0 || text[end - 1] != '}') return null;
+                nt = text.Substring(0, end - 1) + "," + key + ":true}" + text.Substring(end);
+            }
+            var nb = new UTF8Encoding(false).GetBytes(nt);
+            var nd = Read(nb); if (nd == null) return null;
+            // exactly the same members with the same values in the same order, the flag true (added last when it was not there)
+            var want = (JObj)Compose.StrictJson.Clone(d); want[Flag] = true;
+            if (!Compose.StrictJson.Same(nd, want)) return null;
+            return (nb, Crc(nb));
         }
     }
 
@@ -285,8 +549,10 @@ namespace CcsBackup.Engine
         public HomeArchive Home; public string HomePrior;
         /// <summary>earlier CCS HOME versions after the switch: the copies the setting keeps and the ones removed (hdrop:COPY steps)</summary>
         public EarlierPlan Earlier;
+        /// <summary>the console's own Auto-Shutdown as the review read it and what the choice does there (its step "ashut" only with a change)</summary>
+        public AutoShutdownSetting.Review AutoShutdown;
         public string ProtectivePath => ProtectiveArchive?.Path;
-        /// <summary>the steps in order: "method:PACKAGE", "nstart", "unlist", then CCS HOME's (hput, huse)</summary>
+        /// <summary>the steps in order: "method:PACKAGE", "nstart", "unlist", then CCS HOME's (hput, huse, hdrop:COPY), then "ashut"</summary>
         public List<string> Steps = new List<string>(), Notes = new List<string>();
         public JObj ToJson() => new JObj
         {
@@ -294,13 +560,15 @@ namespace CcsBackup.Engine
             { "add", Add.Select(p => (object)new JObj { { "name", p }, { "sha256", Methods.Sha256(p) } }).ToList() },
             { "update", Updated.Select(p => (object)new JObj { { "name", p }, { "label", Methods.Label(p) }, { "sha256", Methods.Sha256(p) } }).ToList() },
             { "removal_list", Remove.Count == 0 ? null : new JObj { { "names", string.Join(" ", Remove) }, { "sha256", ListSha256 } } }, { "start", StartLine },
-            { "home", Home == null ? null : Home.ToJson().Set("replaces", HomePrior) }, { "earlier_home", Earlier?.ToJson() },
+            { "home", Home == null ? null : Home.ToJson().Set("replaces", HomePrior) }, { "earlier_home", Earlier?.ToJson() }, { "auto_shutdown", AutoShutdown?.ToJson() },
             { "console_state", Before?.ToJson() }, { "protective_backup", ProtectivePath }, { "evidence", new List<object> { ProtectiveArchive?.ToJson() } },
             { "digest", Digest }, { "nonce", Nonce }, { "expires_utc", ExpiresUtc.ToString("o", CultureInfo.InvariantCulture) },
         };
     }
 
-    public sealed class MethodOutcome { public string State, Problem, RecordFile; public List<string> Done = new List<string>(); public MethodPlan Plan; public bool Ok => State == "scheduled"; }
+    /// <summary>State: "scheduled" (hakchi makes the change at the next normal start), "setting-set" (only the console's Auto-Shutdown was
+    /// written and read back), stopped, refused</summary>
+    public sealed class MethodOutcome { public string State, Problem, RecordFile; public List<string> Done = new List<string>(); public MethodPlan Plan; public bool Ok => State == "scheduled" || State == "setting-set"; }
 
     public static class MethodEngine
     {
@@ -310,6 +578,7 @@ namespace CcsBackup.Engine
         {
             if (s.StartsWith("method:", StringComparison.Ordinal)) return global::CcsBackup.L10n.Msg.T("workbench.method_engine.s_package_placed_for_hakchi_to", "label", Methods.Label(s.Substring(7)));
             if (s == "nstart") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.what_opens_at_power_on_set");
+            if (s == "ashut") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_step");
             if (s == "unlist") return global::CcsBackup.L10n.Msg.T("workbench.method_engine.removal_list_placed_for_hakchi", "form", (p == null ? "yes" : "no"), "list", !(p == null) ? (object)(string.Join(", ", p.Remove.Select(Methods.Label))) : null);
             return HomePackage.StepLabel(s);
         }
@@ -372,6 +641,8 @@ namespace CcsBackup.Engine
                 { "own_images", st == null ? 0 : st.Options.Values.Count(x => x.kind == "owner-root") },
                 { "community_menus", st == null ? 0 : st.Options.Values.Count(x => x.kind == "community") },
                 { "earlier", (st == null ? new List<string>() : Methods.Earlier(st)).Select(x => (object)new JObj { { "name", x }, { "label", Methods.Label(x) } }).ToList() },
+                // the console's own Auto-Shutdown and what the default does there (the pages start from its "want"), and what each choice does
+                { "auto_shutdown", AutoShutdownSetting.ForPages(st, id?.Model?.Id) },
             };
         }
 
@@ -395,9 +666,12 @@ namespace CcsBackup.Engine
                     return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.opens_first_only_from_the_startup", "start_menu_name", target.StartMenuName)));
             }
             var earlier = Methods.Earlier(st).Where(target.Keeps).ToList();
-            if (cur.SameAs(target) && (target.StartLine == null || st.Start == target.StartLine) && !(target.Update && earlier.Count > 0))
+            // the console's own Auto-Shutdown: a choice it cannot take is refused before anything; a change alone is a change to review
+            var asd = AutoShutdownSetting.Of(st, id.Model?.Id, target.AutoShutdown);
+            if (asd.Refusal != null) return (null, Refuse(asd.Refusal));
+            if (cur.SameAs(target) && (target.StartLine == null || st.Start == target.StartLine) && !(target.Update && earlier.Count > 0) && asd.Change == null)
                 return (null, Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.this_console_already_has_exactly_these", "form", (earlier.Count > 0 ? "yes" + "_" + (earlier.Count == 1 ? "yes" : "no") + "_" + (earlier.Count == 1 ? "yes" : "no") : "no"), "list", (earlier.Count > 0) ? (object)(string.Join(" and ", earlier.Select(Methods.Label))) : null)));
-            var p = new MethodPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Before = st, Current = cur, Target = target };
+            var p = new MethodPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId, Before = st, Current = cur, Target = target, AutoShutdown = asd };
             // the add-ons to place, in the order hakchi installs them (CCS Nucleus before its chooser)
             if (target.Mod && !cur.Mod) p.Add.Add(Methods.Mod);
             if (target.Nucleus != "none" && cur.Nucleus == "none") p.Add.Add(Methods.Nucleus);
@@ -438,7 +712,7 @@ namespace CcsBackup.Engine
                 p.Add.Count == 0 ? null : global::CcsBackup.L10n.Msg.T("workbench.method_engine.add_hakchi_installs_them_at_the", "list", string.Join(" and ", p.Add.Select(Methods.Label)), "count", p.Add.Count),
                 p.Updated.Count == 0 ? null : UpdateText(p.Updated),
                 p.Remove.Count == 0 ? null : global::CcsBackup.L10n.Msg.T("workbench.method_engine.remove_hakchi_runs_each_one_s", "list", string.Join(" and ", p.Remove.Select(Methods.Label)), "count", p.Remove.Count),
-                target.StartText }.Where(x => x != null));
+                target.StartText, asd.Change == null ? null : asd.Text }.Where(x => x != null));
             ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
             var prot = CaptureEngine.Run(con, ctx);
             if (!prot.Ok || prot.Verification == null || !prot.Verification.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backup_of_the_console_as_it", "problem", prot.Problem ?? prot.State); return (null, o); }
@@ -450,8 +724,14 @@ namespace CcsBackup.Engine
                 foreach (var c in p.Earlier.Remove) p.Steps.Add("hdrop:" + c);
                 p.Notes.Add(EarlierNote(p.Earlier));
             }
-            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.only_files_on_the_console_s", "form", (p.StartLine != null ? "yes" : "no") + "_" + (p.Home != null ? "yes" : "no")));
-            p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.nothing_else_changes_until_the_console"));
+            // the console's own Auto-Shutdown last: its own small write, which never holds up the add-ons' files before it
+            if (asd.Change != null) { p.Steps.Add("ashut"); p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_where", "file", AutoShutdownSetting.FilePath, "record", AutoShutdownSetting.RecordPath, "flag", asd.Flag ? "yes" : "no", "save", MenuSave.Path)); }
+            if (asd.LastingText != null) p.Notes.Add(asd.LastingText);
+            if (p.Steps.Any(x => x != "ashut"))
+            {   // the add-ons' own notes (a change of the console's Auto-Shutdown alone waits for nothing: the menu reads it when it starts)
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.only_files_on_the_console_s", "form", (p.StartLine != null ? "yes" : "no") + "_" + (p.Home != null ? "yes" : "no")));
+                p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.nothing_else_changes_until_the_console"));
+            }
             p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.games_saves_settings_other_packages_and"));
             p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.backup_just_made_is_checked_again"));
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow;
@@ -465,7 +745,7 @@ namespace CcsBackup.Engine
         static string DigestOf(MethodPlan p)
         {
             using (var h = SHA256.Create())
-                return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes("ccs-addon-plan/2\n" + ConsoleIdentity.NormalizeHwid(p.Hwid) + "\n" + p.Session + "\n" + Json.Write(p.Target.ToJson())
+                return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes("ccs-addon-plan/3\n" + ConsoleIdentity.NormalizeHwid(p.Hwid) + "\n" + p.Session + "\n" + Json.Write(p.Target.ToJson()) + "\n" + (p.AutoShutdown?.DigestLine ?? "-") + "\n"
                     + string.Join(",", p.Add.Select(a => a + " " + Methods.Sha256(a))) + "\n" + string.Join(",", p.Updated.Select(a => a + " " + Methods.Sha256(a))) + "\n" + string.Join(" ", p.Remove) + " " + p.ListSha256 + "\n" + p.StartLine + "\n" + p.Before?.Digest() + "\n"
                     + p.ProtectiveArchive?.DigestLine() + "\n" + string.Join(",", p.Steps) + "\n" + (p.Home?.DigestLine() ?? "-") + " " + (p.HomePrior ?? "-") + "\n" + p.Nonce + "\n" + p.ExpiresUtc.Ticks)));
         }
@@ -489,6 +769,7 @@ namespace CcsBackup.Engine
                 var why = Evidence.Recheck(plan.ProtectiveArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
                 if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_review_the_change", "why", why));
                 var now = con.PrepState();
+                if (now.Ok && now.Digest() != plan.Before.Digest() && now.Digest(false) == plan.Before.Digest(false)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_changed_since_review"));
                 if (!now.Ok || now.Digest() != plan.Before.Digest()) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.console_s_hakchi_packages_ccs_nucleus", "form", (now.Ok ? "yes" : "no"), "problem", !(now.Ok) ? (object)(now.Problem) : null));
                 Record rec;
                 try { rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "method", new JObj { { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated } }); }
@@ -509,6 +790,7 @@ namespace CcsBackup.Engine
                         if (s.StartsWith("method:", StringComparison.Ordinal)) { var pk = s.Substring(7); r = con.PrepStep("method", auth, new[] { pk, Methods.Sha256(pk) }); ok = Answer(r, "method", Methods.Sha256(pk)); }
                         else if (s == "nstart") { r = con.PrepStep("nstart", auth, plan.StartLine.Split(' ')); ok = StartAnswer(r, plan.StartLine); }
                         else if (s == "unlist") { r = con.PrepStep("unlist", auth, plan.Remove.ToArray()); ok = Answer(r, "unlist", plan.ListSha256); }
+                        else if (s == "ashut") { r = con.PrepStep("ashut", auth, plan.AutoShutdown.StepArgs, plan.AutoShutdown.StepInput); ok = AutoShutdownSetting.Answer(r, plan.AutoShutdown); }
                         else { r = HomeSteps.Run(con, auth, s, plan.Home, plan.HomePrior); ok = HomeSteps.Answer(r, s, plan.Home); }
                     }
                     catch (GateClosedException ex) { rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
@@ -518,6 +800,7 @@ namespace CcsBackup.Engine
                     {
                         auth.Revoke(s + ": " + (r.Problem ?? r.Line)); rec.State("stopped", r.Problem ?? r.Line); con.Card("stopped"); o.State = "stopped";
                         o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.changing_the_add_ons_stopped_at", "done", (o.Done.Count == 0 ? "yes" : "no"), "step_label", StepLabel(s, plan), "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem ?? r.Line), "list", !(o.Done.Count == 0) ? (object)(string.Join("; ", o.Done.Select(x => StepLabel(x, plan)))) : null);
+                        if (s == "ashut" && AutoShutdownSetting.MaybeOpen(r, plan.AutoShutdown)) o.Problem += " " + global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_menu_save_next");
                         return o;
                     }
                     o.Done.Add(s);
@@ -529,9 +812,13 @@ namespace CcsBackup.Engine
                 if (plan.StartLine != null && after.Start != plan.StartLine) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_nucleus_s_start_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.every_step_reported_success_but_ccs", "start", after.Start); return o; }
                 if (plan.Home != null && !HomeSteps.InUse(after, plan.Home)) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_home_s_package_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.every_step_reported_success_but_the"); return o; }
                 if (plan.Earlier != null && plan.Earlier.Remove.Any(c => after.HomeCopies.ContainsKey(c))) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.earlier_ccs_home_copy_still_reads")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.every_step_reported_success_but_an"); return o; }
+                if (plan.AutoShutdown?.Change != null && !AutoShutdownSetting.ReadsBack(after, plan.AutoShutdown)) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_does_not_read_back")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_not_read_back"); return o; }
+                // only the console's Auto-Shutdown changed: it is written now (the console's menu reads it when it starts), nothing waits for hakchi
+                var st = plan.Steps.All(x => x == "ashut") ? "setting-set" : "scheduled";
                 rec.Set("after", new JObj { { "console_state", after.ToJson() }, { "applies", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal") }, { "target", plan.Target.ToJson() },
-                    { "earlier_home_removed", plan.Earlier == null ? null : plan.Earlier.Remove.Cast<object>().ToList() }, { "earlier_home_restore", plan.Earlier == null || plan.Earlier.Remove.Count == 0 ? null : EarlierHome.RestoreText } });
-                rec.State("scheduled"); con.Card("done"); o.State = "scheduled"; return o;
+                    { "earlier_home_removed", plan.Earlier == null ? null : plan.Earlier.Remove.Cast<object>().ToList() }, { "earlier_home_restore", plan.Earlier == null || plan.Earlier.Remove.Count == 0 ? null : EarlierHome.RestoreText },
+                    { "auto_shutdown", plan.AutoShutdown?.Change == null ? null : AutoShutdownSetting.RecordOf(plan.AutoShutdown, after) } });
+                rec.State(st); con.Card("done"); o.State = st; return o;
             }
         }
     }

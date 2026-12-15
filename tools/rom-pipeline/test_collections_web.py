@@ -129,7 +129,7 @@ def main():
                 # the screen's own width (a phone's browser widens innerWidth to a page that is too wide, so that never shows it)
                 ok(f"no_horizontal_scroll_{w}", ed.js("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"), ed.js("[document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
                 if w < 500: c = ed.js(COLL_JS); ok(f"phone_collection_menu_{w}", coll_ok(w, c), c)
-                if w >= 1100:   # every button of the toolbar's first line on one row: Open HOME, the collection, Add Game Files, Restore a Backup, Install on Console, Studio;
+                if w >= 1100:   # every button of the toolbar's first line on one row: Open HOME, the collection, Add Games, Restore a Backup, Install on Console, Studio;
                                 # with this collection's name and with another (the button's words change its width: a line measured a fraction too narrow wrapped)
                     was = ed.js("$('collName').textContent")
                     for nm in (was, "Family Favorites"):

@@ -3,9 +3,9 @@
   "name": "toolbar",
   "size": [
    1400,
-   81
+   78
   ],
-  "bytes": 23334
+  "bytes": 21602
  },
  {
   "name": "tools-row",
@@ -200,6 +200,14 @@
   "bytes": 160185
  },
  {
+  "name": "install-auto-shutdown",
+  "size": [
+   1132,
+   503
+  ],
+  "bytes": 90965
+ },
+ {
   "name": "install-rehearse",
   "size": [
    1132,
@@ -229,7 +237,7 @@
    560,
    1212
   ],
-  "bytes": 175297
+  "bytes": 109450
  },
  {
   "name": "rance9-avatar",

@@ -71,6 +71,139 @@ namespace CcsWorker.Tests
                 T.Eq(58304L * 1024, (long)ops.Df("/var/lib")["free_bytes"], "one-line df");
             });
 
+            T.Add("ops", "the console's menu and its Auto-Shutdown: bad arguments refused before any command; the answers read exactly; each refusal named", () =>
+            {
+                var s = new ScriptedShell(); var o = new ConsoleOps(s, null);
+                foreach (var v in new[] { null, "", "0\n", "01", "1234567", "-1", "1 2", "0;reboot", "3600'" })
+                    T.Eq("bad-args", T.Code(() => o.AutoShutdownSet(v, "absent", "off", "none"), "value " + v), "value " + v);
+                foreach (var e in new[] { null, "", "ABSENT", new string('a', 63), new string('A', 64), "absent\n" }) T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", e, "off", "none"), "expect " + e), "expect " + e);
+                foreach (var k in new[] { null, "", "On", "maybe", "off\n" }) T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", "absent", k, "none"), "record " + k), "record " + k);
+                foreach (var (k, ke) in new[] { ("off", "keep"), ("off", "maybe"), ("off", null), ("keep", "none"), ("keep", "off") }) T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", "absent", k, ke), "record " + k + " over " + ke), "the note written only over the note read: " + k + " over " + ke);
+                T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("keep", "absent", "keep"), "nothing"), "a change that changes nothing");
+                var mOk = new Dictionary<string, object> { ["json_sha256"] = H1, ["hash_sha256"] = H2, ["hash"] = "0123456789ABCDEF", ["json_b64"] = Convert.ToBase64String(Encoding.ASCII.GetBytes("{\"a\":1}")) };
+                foreach (var (key, val) in new[] { ("json_sha256", (object)"x"), ("hash_sha256", null), ("hash", "0123456789abcdef"), ("hash", "0123456789ABCDE"), ("json_b64", "%%%"), ("json_b64", ""), ("json_b64", Convert.ToBase64String(new byte[65537])) })
+                { var m = new Dictionary<string, object>(mOk) { [key] = val }; T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("keep", "absent", "keep", "keep", m), "menu " + key), "the menu's save in another form: " + key); }
+                foreach (var ow in new[] { "", "Studio-1", "-x", "a b", "a'b", new string('a', 41) })
+                { T.Eq("bad-args", T.Code(() => o.MenuPause(ow), "owner " + ow), "a pause naming " + ow); T.Eq("bad-args", T.Code(() => o.MenuResume(ow), "owner " + ow), "a restart naming " + ow); }
+                foreach (var tk in new[] { "", "0123456789ABCDEF", "0123456789abcde", "0123456789abcdef0", "0123456789abcdeg", "0123456789abcde'" })
+                    T.Eq("bad-args", T.Code(() => o.MenuPause("studio-0123abcd", tk), "token " + tk), "a pause token in another form: " + tk);
+                T.Eq(0, s.Commands.Count, "nothing ran for bad arguments");
+                s.Answer = (c, i) => R(0, "free\nstop\nmenu 1 1\n"); var st = o.MenuState();
+                T.True((bool)st["manager"] && (bool)st["menu"] && !(bool)st["paused_here"] && (int)st["manager_count"] == 1, "menu state: both run, not paused here");
+                T.True(s.Commands[0].Contains("'/proc'/[0-9]*/comm") && s.Commands[0].Contains("clover-mcp) m=$((m+1));;") && s.Commands[0].Contains("ReedPlayer-Clov*) u=$((u+1));;"), "the menu found by its programs' names in /proc");
+                foreach (var bad in new[] { "menu 1 1\n", "free\nmenu 1 1\n", "free\nstop\nmenu x 1\n", "free\nstop\nmenu 1 1 1\n", "maybe\nstop\nmenu 0 0\n", "free\nstop\nmenu -1 0\n", "free\nhalt\nmenu 0 0\n", "held\nmenu 0 0\nstop\n" })
+                { s.Answer = (c, i) => R(0, bad); T.Eq("shell-error", T.Code(() => o.MenuState(), "state " + bad), "an answer in another form: " + bad.Replace("\n", "|")); }
+                s.Answer = (c, i) => R(0, "paused now\n"); var pz = o.MenuPause(); T.True((bool)pz["paused"] && !(bool)pz["already"], "paused now");
+                var pc = s.Commands.Last(); T.True(pc.Contains("hakchi uistop") && pc.IndexOf("printf '%s' '' > \"$p\"", StringComparison.Ordinal) < pc.IndexOf("hakchi uistop", StringComparison.Ordinal) && pc.Contains("'/tmp/ccs/menu-paused'"), "the mark written before hakchi's uistop");
+                s.Answer = (c, i) => R(0, "paused now\n"); o.MenuPause("studio-0123abcd");
+                T.True(s.Commands.Last().Contains("printf '%s' 'studio-0123abcd' > \"$p\"") && !s.Commands.Last().Contains(">> \"$p\""), "the mark names the operation that paused the menu; no token asked, none added");
+                s.Answer = (c, i) => R(0, "paused now\n"); o.MenuPause("studio-0123abcd", "0123456789abcdef"); pc = s.Commands.Last();
+                int ui = pc.IndexOf("hakchi uistop", StringComparison.Ordinal), ta = pc.IndexOf("printf '\\n%s\\n' '0123456789abcdef' >> \"$p\"", StringComparison.Ordinal), pn = pc.IndexOf("echo 'paused now'", StringComparison.Ordinal);
+                T.True(ui > 0 && ta > ui && pn > ta && pc.IndexOf("exit 5", StringComparison.Ordinal) > pn, "the request's token added to the mark only once the menu and its manager are both gone, before its answer");
+                s.Answer = (c, i) => R(0, "held studio-0123abcd\nstop\nmenu 0 0\n"); var sb = o.MenuState();
+                T.True((bool)sb["paused_here"] && (string)sb["paused_by"] == "studio-0123abcd" && sb["paused_token"] == null, "menu state: paused here, by that operation; no finished stop's token");
+                T.True(s.Commands.Last().Contains("{ read -r o; read -r s; } < \"$p\""), "the mark's name and token: its first two lines");
+                s.Answer = (c, i) => R(0, "held studio-0123abcd\nstop 0123456789abcdef\nmenu 0 0\n"); sb = o.MenuState(); T.Eq("0123456789abcdef", sb["paused_token"] as string, "the token of the request whose stop finished");
+                foreach (var odd in new[] { "held studio-0123abcd\nstop 0123456789ABCDEF\nmenu 0 0\n", "held studio-0123abcd\nstop 0123\nmenu 0 0\n", "free\nstop 0123456789abcdef\nmenu 1 1\n" })
+                { s.Answer = (c, i) => R(0, odd); T.True(o.MenuState()["paused_token"] == null, "a token in another form, or none held: none (" + odd.Replace("\n", "|") + ")"); }
+                s.Answer = (c, i) => R(0, "held\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && sb["paused_by"] == null, "a mark without a name");
+                s.Answer = (c, i) => R(0, "held Not;Ours\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && (string)sb["paused_by"] == "unknown", "a mark in another form is unknown, never a name");
+                s.Answer = (c, i) => R(3); T.Eq("menu-not-shown", T.Code(() => o.MenuPause(), "game"), "a game on the TV");
+                s.Answer = (c, i) => R(5, "menu 1 0\n"); T.Eq("menu-not-paused", T.Code(() => o.MenuPause(), "slow"), "not paused in time");
+                s.Answer = (c, i) => R(6); T.Eq("write-failed", T.Code(() => o.MenuPause(), "mark"), "the mark not written");
+                s.Answer = (c, i) => R(0, "paused sometime\n"); T.Eq("shell-error", T.Code(() => o.MenuPause(), "odd"), "another answer");
+                s.Answer = (c, i) => R(9); T.Eq("not-paused-here", T.Code(() => o.MenuResume(), "not ours"), "not paused here");
+                s.Answer = (c, i) => R(10); T.Eq("not-ours", T.Code(() => o.MenuResume("studio-0123abcd"), "another"), "paused by another operation: never started here");
+                s.Answer = (c, i) => R(0, "running now\n"); o.MenuResume("studio-0123abcd");
+                T.True(s.Commands.Last().Contains("[ \"$o\" = 'studio-0123abcd' ] || exit 10"), "started only when the mark names this operation");
+                s.Answer = (c, i) => R(4); T.Eq("not-a-file", T.Code(() => o.MenuResume(), "flag"), "the restart request's place");
+                s.Answer = (c, i) => R(0, "not started\n"); var rs = o.MenuResume(); T.True(!(bool)rs["started"] && !(bool)rs["already"], "not started in time");
+                T.True(s.Commands.Last().Contains("'/var/startmcp.flag'"), "hakchi's own restart request");
+                s.Answer = (c, i) => R(0, "folder dir\nf file " + H1 + " 060\nk file " + H2 + " 157146146012\nend\n"); var rd = o.AutoShutdownRead();
+                T.True((string)rd["folder"] == "dir" && (string)rd["file"] == "file" && (string)rd["file_sha256"] == H1 && (string)rd["file_text"] == "0" && (string)rd["record_text"] == "off\n", "the setting and the note read with their bytes");
+                s.Answer = (c, i) => R(0, "folder other\nk none\nend\n"); rd = o.AutoShutdownRead(); T.True((string)rd["file"] == "unknown" && (string)rd["record"] == "none", "no profile folder: unknown");
+                foreach (var bad in new[] { "folder dir\nf file " + H1 + " 30\nk none\nend\n", "folder dir\nf file " + H1 + " 400\nk none\nend\n", "folder dir\nf file " + H1 + " 060 061\nk none\nend\n", "folder dir\nf none\nk none\n", "f none\nk none\nend\n", "folder dir\nf maybe\nk none\nend\n" })
+                { s.Answer = (c, i) => R(0, bad); T.Eq("shell-error", T.Code(() => o.AutoShutdownRead(), "read " + bad), "an answer in another form: " + bad.Replace("\n", "|")); }
+                // the menu's own save read through the worker (Studio's review cannot read it as a plain file): its folders first, then each file's bytes
+                string saveJ = "{\"a\":1}", saveH = "0123456789ABCDEF";
+                Func<string, Tuple<int, string, string>> menuAnswer(string folder, int oldCode, int jsonCode) => c =>
+                    c.Contains("for q in") ? R(0, folder + "\n") : c.Contains(".ccs-old'") ? R(oldCode, oldCode == 0 ? saveJ : "") : c.Contains(".json.hash'") ? R(0, saveH) : R(jsonCode, jsonCode == 0 ? saveJ : "");
+                int m0 = s.Commands.Count; var ma = menuAnswer("dir", 3, 0); s.Answer = (c, i) => ma(c); var mr = o.MenuSaveRead();
+                T.True((string)mr["folder"] == "dir" && (string)mr["json"] == "file" && (string)mr["json_b64"] == Convert.ToBase64String(Encoding.ASCII.GetBytes(saveJ)) && (string)mr["hash"] == "file"
+                       && (string)mr["hash_b64"] == Convert.ToBase64String(Encoding.ASCII.GetBytes(saveH)) && (string)mr["old"] == "none" && !mr.ContainsKey("old_b64"), "the save, its check value and no earlier save, with their bytes");
+                T.True(s.Commands.Count == m0 + 4 && s.Commands[m0].Contains("'/var/lib/clover/profiles/0/home-menu/save'") && s.Commands.Skip(m0).All(c => !c.Contains(" > ") && !c.Contains("rm ") && !c.Contains("mv ")), "read only: four commands, nothing written");
+                ma = menuAnswer("dir", 0, 0); mr = o.MenuSaveRead(); T.Eq("file", mr["old"] as string, "this program's earlier save, kept by its second name, read too");
+                foreach (var (code, want) in new[] { (5, "link"), (6, "other"), (4, "large") }) { ma = menuAnswer("dir", 3, code); T.Eq(want, o.MenuSaveRead()["json"] as string, "the save as " + want); }
+                ma = menuAnswer("none", 3, 0); m0 = s.Commands.Count; mr = o.MenuSaveRead(); T.True((string)mr["folder"] == "none" && !mr.ContainsKey("json") && s.Commands.Count == m0 + 1, "a missing folder on the way: nothing else read");
+                ma = menuAnswer("other", 3, 0); T.Eq("other", o.MenuSaveRead()["folder"] as string, "a folder on the way that is not a real folder");
+                ma = menuAnswer("maybe", 3, 0); T.Eq("shell-error", T.Code(() => o.MenuSaveRead(), "folder answer"), "an answer in another form");
+                ma = menuAnswer("dir", 3, 9); T.Eq("shell-error", T.Code(() => o.MenuSaveRead(), "file answer"), "a file answer in another form");
+                int n0 = s.Commands.Count;
+                s.Answer = (c, i) => R(0, "written " + ConsoleOps.Sha(Encoding.ASCII.GetBytes("0")) + " " + ConsoleOps.Sha(Encoding.ASCII.GetBytes("off\n")) + " - -\n"); var w = o.AutoShutdownSet("0", "absent", "off", "none");
+                var wc = s.Commands[n0];
+                T.True((bool)w["match"] && wc.Contains("printf '%s' '0' > \"$t\"") && wc.Contains("echo 'off' > \"$s\"") && wc.Contains("if [ -e \"$f\" ] || [ -L \"$f\" ]; then exit 8; fi;")
+                       && wc.Contains("if [ -e \"$k\" ] || [ -L \"$k\" ]; then exit 11; fi;") && !wc.Contains("exit 12")
+                       && wc.IndexOf("exit 3", StringComparison.Ordinal) < wc.IndexOf("printf", StringComparison.Ordinal), "written beside and moved over, only where absent was read (the note too), never while the menu runs");
+                s.Answer = (c, i) => R(0, "written " + H1 + " " + H2 + " - -\n"); T.Eq(false, (bool)o.AutoShutdownSet("3600", H1, "on", "off")["match"], "a readback with other bytes: not a match");
+                T.True(s.Commands.Last().Contains("if [ \"$1\" != '" + H1 + "' ]; then exit 8; fi;") && s.Commands.Last().Contains("if [ \"$1\" != '" + ConsoleOps.Sha(Encoding.ASCII.GetBytes("off\n")) + "' ]; then exit 11; fi;"), "only over the file and the note read");
+                // a note alone (the setting kept as it is): nothing written to the setting, which must still be what was read
+                s.Answer = (c, i) => R(0, "written " + H1 + " " + ConsoleOps.Sha(Encoding.ASCII.GetBytes("on\n")) + " - -\n"); w = o.AutoShutdownSet("keep", H1, "on", "off");
+                T.True((bool)w["match"] && !s.Commands.Last().Contains("> \"$t\"") && s.Commands.Last().Contains("exit 8"), "the note alone; the setting kept exactly as read");
+                // the menu's save with its flag: sent on input, checked by its SHA-256 before it is moved, the earlier save kept by a second name until both moves are done
+                var newSave = Encoding.ASCII.GetBytes("{\"a\":1}"); var ms = new Dictionary<string, object>(mOk);
+                s.Answer = (c, i) => R(0, "written " + H1 + " - " + ConsoleOps.Sha(newSave) + " " + ConsoleOps.Sha(Encoding.ASCII.GetBytes("0123456789ABCDEF")) + "\n"); w = o.AutoShutdownSet("keep", H1, "keep", "keep", ms);
+                var mc = s.Commands.Last();
+                T.True((bool)w["match"] && mc.Contains("elif [ \"$js\" = '" + H1 + "' ] && [ \"$hs\" = '" + H2 + "' ]; then mw=before;") && mc.Contains("else exit 12; fi;") && mc.Contains("cat > \"$jn\"")
+                       && mc.Contains("[ \"$1\" = '" + ConsoleOps.Sha(newSave) + "' ]") && mc.Contains("ln \"$j\" \"$jo\"") && mc.Contains("mv -f \"$jo\" \"$j\"") && s.Inputs.Last() != null && s.Inputs.Last().SequenceEqual(newSave),
+                       "the menu's save: only over the save and check value read, the new bytes checked before the move, the earlier save put back when the check value cannot follow");
+                // the pair left between its two moves by this change (the new save beside the earlier check value): only the check value this change
+                // makes is moved in place; a pair already as this change makes it is left as it is; any other pair is never written
+                var chk = ConsoleOps.Sha(Encoding.ASCII.GetBytes("0123456789ABCDEF"));
+                T.True(mc.Contains("if [ \"$js\" = '" + ConsoleOps.Sha(newSave) + "' ] && [ \"$hs\" = '" + H2 + "' ]; then mw=half; elif") && mc.Contains("elif [ \"$js\" = '" + ConsoleOps.Sha(newSave) + "' ] && [ \"$hs\" = '" + chk + "' ]; then mw=done;"),
+                       "half, before and done told apart by both SHA-256s, half first (a pair whose save is already the new one is only finished)");
+                int hb = mc.IndexOf("elif [ $mw = half ]", StringComparison.Ordinal), hd = mc.IndexOf("else cat > /dev/null; rm -f \"$jo\"; fi;", StringComparison.Ordinal);
+                var half = hb > 0 && hd > hb ? mc.Substring(hb, hd - hb) : "";
+                T.True(half.Contains("mv -f \"$hn\" \"$h\" || { rm -f \"$hn\"; exit 14; }") && !half.Contains("\"$j\"") && half.Contains("rm -f \"$jo\""), "finishing moves only the check value, then lets the earlier save's second name go");
+                T.True(mc.Contains("if mv -f \"$jo\" \"$j\"; then rm -f \"$hn\"; exit 13; fi; exit 14;"), "the earlier save put back when the check value cannot follow; when that fails too, said (both new files kept)");
+                foreach (var (code, want) in new[] { (3, "menu-running"), (4, "not-a-file"), (8, "setting-changed"), (11, "setting-changed"), (12, "setting-changed"), (6, "write-failed"), (7, "write-failed"), (13, "write-failed"), (14, "menu-save-open") })
+                { s.Answer = (c, i) => R(code); T.Eq(want, T.Code(() => o.AutoShutdownSet("0", H1, "off", "on", code >= 12 ? ms : null), "code " + code), "exit " + code); }
+            });
+
+            T.Add("ops", "one request at a time: the lock and the operation's word are checked on the console before a request pauses, starts or writes anything", () =>
+            {
+                var s = new ScriptedShell(); var o = new ConsoleOps(s, null); const string W = "0123456789abcdef";
+                foreach (var bad in new[] { null, "", "0123456789ABCDEF", "0123456789abcde", "0123456789abcdef0", "0123456789abcde'" })
+                {
+                    T.Eq("bad-args", T.Code(() => o.RequestBegin(bad), "begin " + bad), "an operation's word in another form: " + bad);
+                    T.Eq("bad-args", T.Code(() => o.MenuPause("studio-0123abcd", null, bad), "pause " + bad), "a pause naming it"); T.Eq("bad-args", T.Code(() => o.MenuResume("studio-0123abcd", bad), "resume " + bad), "a restart naming it");
+                    T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", "absent", "off", "none", null, bad), "set " + bad), "a write naming it");
+                }
+                T.Eq(0, s.Commands.Count, "nothing ran for bad arguments");
+                // the lock: opened by the request's own shell, which takes the kernel's exclusive lock on that opening in one step and keeps
+                // it (everything it starts has the opening too); refused there, an earlier request has not ended, but only where the lock
+                // program is shown to work; and a lock that does not keep a second opening out establishes nothing
+                const string Lock = "rl='/tmp/ccs/request.lock'; rf='/tmp/ccs/request.fence'; mkdir -p \"${rl%/*}\" 2>/dev/null; ";
+                const string Held = "true >> \"$rl\" 2>/dev/null || exit 22; exec 9>>\"$rl\"; flock -n 9 2>/dev/null; rg=$?; if [ $rg -ne 0 ]; then if [ $rg -eq 1 ] && ( exec 8<\"${rl%/*}\" && flock -s -n 8 ) 2>/dev/null; then exit 20; fi; exit 22; fi; if ( exec 8>>\"$rl\" && flock -n 8 ) 2>/dev/null; then exit 22; fi; ";
+                const string Named = "rw=''; { read -r rw < \"$rf\"; } 2>/dev/null; [ \"$rw\" = '" + W + "' ] || exit 21; ";
+                s.Answer = (c, i) => R(0, "begun\n"); T.True((bool)o.RequestBegin(W)["begun"], "begun"); var bc = s.Commands.Last();
+                T.True(bc.StartsWith(Lock) && bc.Contains(Held) && bc.EndsWith("printf '%s\\n' '" + W + "' > \"$rf.new\" && mv -f \"$rf.new\" \"$rf\" || exit 22; echo begun"), "begin: the lock taken, then the word set in one move: " + bc);
+                T.True(bc.IndexOf(Held, StringComparison.Ordinal) < bc.IndexOf("printf", StringComparison.Ordinal) && bc.Contains("[ -L \"$rl\" ] || [ -L \"$rf\" ]"), "never through a link, the word only under the lock");
+                foreach (var (code, want) in new[] { (20, "request-outstanding"), (22, "request-guard"), (1, "request-guard") }) { s.Answer = (c, i) => R(code); T.Eq(want, T.Code(() => o.RequestBegin(W), "begin " + code), "begin exit " + code); }
+                s.Answer = (c, i) => R(0, "something else\n"); T.Eq("request-guard", T.Code(() => o.RequestBegin(W), "begin odd"), "another answer: not begun");
+                var ms = new Dictionary<string, object> { ["json_sha256"] = H1, ["hash_sha256"] = H2, ["json_b64"] = Convert.ToBase64String(Encoding.ASCII.GetBytes("{}")), ["hash"] = "0123456789ABCDEF" };
+                var calls = new (string name, Action call, string first)[] {
+                    ("pause", () => o.MenuPause("studio-0123abcd", "0123456789abcdef", W), "hakchi uistop"), ("resume", () => o.MenuResume("studio-0123abcd", W), "touch \"$f\""),
+                    ("set", () => o.AutoShutdownSet("0", H1, "off", "on", ms, W), "sha256sum") };
+                foreach (var (name, call, first) in calls)
+                {
+                    foreach (var (code, want) in new[] { (20, "request-outstanding"), (21, "request-superseded"), (22, "request-guard") }) { s.Answer = (c, i) => R(code); T.Eq(want, T.Code(call, name + " " + code), name + " exit " + code); }
+                    var c0 = s.Commands.Last(); int g = c0.IndexOf(Held + Named, StringComparison.Ordinal), scan = c0.IndexOf("'/proc'/[0-9]*/comm", StringComparison.Ordinal), act = c0.IndexOf(first, StringComparison.Ordinal);
+                    T.True(c0.StartsWith(Lock) && g > 0 && scan > g && act > scan, name + ": the lock and the word come before the menu is read and before its first step: " + c0);
+                    T.True(Regex.Matches(c0, "exec 9>").Count == 1 && !c0.Contains("9>&-") && !c0.Contains("9<&-") && Regex.Matches(c0, "flock -n 9").Count == 1 && !Regex.IsMatch(c0, "flock[^;|&)]* -[a-z]*u") && !c0.Contains("/fd/"),
+                           name + ": the lock is opened and taken once, never let go before the request ends, and no list of processes decides it");
+                }
+            });
+
             T.Add("ops", "menu-refs: the copies' names checked before any command; the walk's answer read line by line; anything not told apart is not complete", () =>
             {
                 var s = new ScriptedShell(); var o = new ConsoleOps(s, null);
