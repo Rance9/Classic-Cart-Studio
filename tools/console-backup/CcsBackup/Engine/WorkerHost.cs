@@ -12,7 +12,7 @@
 //             {"cmd":"restore-confirm","digest":…,"nonce":…}   {"cmd":"cancel"}   {"cmd":"finish"} (restart the console)   {"cmd":"quit"}
 //             {"cmd":"prepare-plan","mod":true|false,"nucleus":"none"|"direct"|"chooser","start":"native"|"ccs-home",…} then "prepare-confirm";
 //             with "choose":true instead of the add-ons, the worker first reports the console's own ({"event":"addon-state",…}: what it has and
-//             starts now) and waits for {"cmd":"prepare-target"|"method-target","mod":…,"nucleus":…,"start":…,"auto":…,"countdown":…,"at_start":…,"update":…} (the add-on pages)
+//             starts now) and waits for {"cmd":"prepare-target"|"method-target","mod":…,"nucleus":…,"start":…,"auto":…,"countdown":…,"at_start":…,"update":…,"auto_shutdown":…} (the add-on pages)
 //             {"cmd":"return-plan",…} then "return-confirm"
 //             (CCS Console Workbench: the same functions in the standalone and in Classic Cart Studio, from the same engine and console programs)
 //             {"cmd":"method-plan","mod":…,"nucleus":…,"start":…} then {"cmd":"method-confirm","digest":…,"nonce":…}: the add-ons the console
@@ -305,7 +305,7 @@ namespace CcsBackup.Engine
                 // confirmation does not use it up)
                 var o = Preparation.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx,
                     () => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId)));
-                Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "ui_gone", uiGone } });
+                Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "auto_shutdown", o.Done.Contains("ashut") ? plan.AutoShutdown?.Text : null }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
             }
 
@@ -329,7 +329,7 @@ namespace CcsBackup.Engine
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "method-confirm" || c.S("cmd") == "quit") break; } }
                 if (c == null || c.S("cmd") != "method-confirm") { Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") }, { "protective", plan.ProtectivePath } }); AfterOperation(con); return 0; }
                 var o = MethodEngine.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx);
-                Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectivePath }, { "applies", o.Ok ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal_start") : null }, { "ui_gone", uiGone } });
+                Send(new JObj { { "event", "result" }, { "operation", "method" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "protective", plan.ProtectivePath }, { "applies", o.Ok ? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.at_the_console_s_next_normal_start") : null }, { "auto_shutdown", o.Done.Contains("ashut") ? plan.AutoShutdown?.Text : null }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
             }
 

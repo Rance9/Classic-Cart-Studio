@@ -32,6 +32,9 @@ HARNESS = r"""
 const JS=require('fs').readFileSync(0,'utf8'); const vm=require('vm');   // the page's code comes on stdin (with its messages it is too long for a command line)
 const A='p_1111111111111111', B='p_2222222222222222', C='0123456789abcdef';
 const idle=async(n)=>{ for(let i=0;i<(n||20);i++){ await new Promise(r=>setImmediate(r)); await new Promise(r=>setTimeout(r,0)); } };
+// a step that waits for the app's service polls it on a real clock (svcWait: every 200 ms), which a number of turns does not measure: on a
+// system with fine timers 20 turns end long before one poll. Waits until f() holds, at most ms milliseconds of real time.
+const until=async(f,ms)=>{ const end=Date.now()+ms; while(!f()&&Date.now()<end) await new Promise(r=>setTimeout(r,10)); await idle(); };
 function page(o){
  const T={romChecks:[], browserAsked:0, said:'', backend:{gone:[]}, renders:0};
  const CO={REQ_PROTOCOL:1, desktop:!!o.desktop, hosted:true, ok:false, state:'unknown', base:'http://127.0.0.1:1', info:null};   // (connect.js sets REQ_PROTOCOL at load)
@@ -70,7 +73,8 @@ function page(o){
  // the connection is lost and a check runs meanwhile; then it comes back
  p.T.backend.gone=[]; p.CO.ok=false; p.run('rdyChanged(true)'); await idle();
  out.dropped={missing:p.run('rdyProblems().missing.length'), browserAsked:p.T.browserAsked};
- const n0=p.T.romChecks.length; await p.run('companionStatusOnce()'); await idle();
+ const n0=p.T.romChecks.length; await p.run('companionStatusOnce()');
+ await until(()=>p.T.romChecks.length>n0&&p.run("[...sel].every(id=>rdyS().st.get(id)==='ready')"), 5000);   // (the waiting check continues at its next poll)
  out.dropped.after={more:p.T.romChecks.length-n0, states:p.run("[...sel].map(id=>rdyS().st.get(id))")};
  // the website: this browser's own game store, as before (empty here: every game missing)
  const w=page({desktop:false}); w.CO.ok=false;

@@ -6,7 +6,7 @@ identity (hakchi's kernel, a hardware id) is given here, as console.json gives i
 Skipped (never passed) when the test host, WSL or qemu-arm is not there.
   python tools/companion/test_worker_console.py [test host exe]"""
 from __future__ import annotations
-import hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+import base64, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 import console_test_guard   # noqa: E402,F401  (first: the controlled console boundary, k3e)
 from console_engine import ccs_install as CI, gate   # noqa: E402
@@ -189,6 +189,81 @@ class T(unittest.TestCase):
         finally:
             with open(cp_, "wb") as f: f.write(good)
         self.assertEqual({os.path.relpath(os.path.join(r, f), pk): sha(open(os.path.join(r, f), "rb").read()) for r, _, fs in os.walk(pk) for f in fs}, keep, "the package is never changed")
+    def test_08_the_console_s_own_auto_shutdown_through_the_worker(self):
+        """the worker's menu-pause and auto-shutdown on the console's own BusyBox: on a console this program has not set up before (its
+        profile folder without the setting's file: the menu's own On) the review's default is Off, written once over exactly what was read
+        and read back, beside another file of that folder left alone; the next installation proposes nothing about it"""
+        keep = os.path.join(self.t, "profile-other.txt")
+        with open(keep, "wb") as f: f.write(b"another program's file\n")
+        js0 = CI.menu_save_sample(True); save = self.files("asd", js0, CI.menu_save_crc(js0).encode())   # the menu's own save, its Settings screen never opened
+        c = self.host(seed=[("/var/lib/clover/profiles/0/other.txt", keep)] + save); self.seed(c)
+        st = CI.auto_shutdown_state(c, "nes-classic-edition")
+        self.assertEqual((st["now"], st["seconds"], st["source"], st["record"], st["expect"]), ("on", 3600, "default", None, "absent"), "no file: the menu's own On; no note yet")
+        self.assertEqual((st["menu_save"]["state"], st["menu_save"]["editable"]), ("unset", True), "the menu's save read through the worker's own read of it")
+        j = os.path.join(self.t, "journals-asd"); os.makedirs(j, exist_ok=True)
+        r = CI.Installer(c, self.plan_a, self.pa, j).run(); self.assertTrue(r["ok"], r)
+        self.assertEqual((r["preflight"]["auto_shutdown"]["want"], r["preflight"]["auto_shutdown"]["change"], r["preflight"]["auto_shutdown"]["flag"]), ("off", "value", True), "the review proposed Off, with the menu's flag")
+        self.assertTrue(r["auto_shutdown"]["ok"], r["auto_shutdown"])
+        m = c.menu_save(); js1 = CI.menu_save_edit(js0)[0]
+        self.assertEqual((m["folder"], base64.b64decode(m["json_b64"]), base64.b64decode(m["hash_b64"]), m["old"]), ("dir", js1, CI.menu_save_crc(js1).encode(), "none"), "only the flag added, its check value with it, nothing staged left")
+        a = c.auto_shutdown()
+        self.assertEqual((a["folder"], a["file"], a["file_text"], a["file_sha256"], a["record_text"]), ("dir", "file", "0", sha(b"0"), "off\n"), "the digits alone, and the note, read back through the worker")
+        st = CI.auto_shutdown_state(c, "nes-classic-edition"); self.assertEqual((st["now"], st["seconds"], st["source"], st["record"]), ("off", 0, "file", "off"))
+        self.assertFalse(c.menu_state()["paused_here"], "nothing ran on the TV, so nothing was paused here and nothing is left to start")
+        j2 = os.path.join(self.t, "journals-asd2"); os.makedirs(j2, exist_ok=True)
+        u = CI.Installer(c, CI.build_plan(self.pb, earlier=0), self.pb, j2).run(); self.assertTrue(u["ok"], u)
+        self.assertIsNone(u["preflight"]["auto_shutdown"]["change"], "the choice noted: nothing proposed again")
+        self.assertEqual(c.auto_shutdown()["file_text"], "0")
+        c.close()
+    def files(self, tag, js, hs, old=None):   # the menu's save, its check value (and this program's earlier save by its second name) to seed
+        d = os.path.join(self.t, "menu-" + tag); os.makedirs(d, exist_ok=True); out = []
+        for name, b in (("system-save.json", js), ("system-save.json.hash", hs), ("system-save.json.ccs-old", old)):
+            if b is None: continue
+            q = os.path.join(d, name)
+            with open(q, "wb") as f: f.write(b)
+            out.append((CI.MENU_SAVE.rsplit("/", 1)[0] + "/" + name, q))
+        return out
+    def test_09_a_menu_save_change_left_between_its_moves_is_finished_through_the_worker(self):
+        """this program's change of the menu's flag that stopped between its two moves (the new save beside the earlier check value, the earlier
+        save kept by its second name): read through the worker as this program's, finished by the next installation with only the check value
+        of the save as it is; another pair is never written"""
+        js0 = CI.menu_save_sample(True); js1 = CI.menu_save_edit(js0)[0]
+        c = self.host(seed=self.files("half", js1, CI.menu_save_crc(js0).encode(), js0)); self.seed(c)
+        st = CI.auto_shutdown_state(c, "nes-classic-edition"); self.assertEqual(st["menu_save"]["state"], "interrupted")
+        j = os.path.join(self.t, "journals-half"); os.makedirs(j, exist_ok=True)
+        r = CI.Installer(c, self.plan_a, self.pa, j).run(); self.assertTrue(r["ok"], r); self.assertTrue(r["preflight"]["auto_shutdown"]["flag"], r["preflight"]["auto_shutdown"])
+        m = c.menu_save()
+        self.assertEqual((base64.b64decode(m["json_b64"]), base64.b64decode(m["hash_b64"]), m["old"]), (js1, CI.menu_save_crc(js1).encode(), "none"), "the check value of the save as it was; the earlier save's second name gone")
+        c.close()
+        other = js0.replace(b"{", b'{"other":1,', 1)   # the earlier save by its second name is not the one this change was made from: not this program's to finish
+        c = self.host(seed=self.files("other", js1, CI.menu_save_crc(js0).encode(), other)); self.seed(c)
+        self.assertEqual(CI.auto_shutdown_state(c, "nes-classic-edition")["menu_save"]["state"], "unverified")
+        j = os.path.join(self.t, "journals-other"); os.makedirs(j, exist_ok=True)
+        r = CI.Installer(c, self.plan_a, self.pa, j).run(); self.assertTrue(r["ok"], r); self.assertFalse(r["preflight"]["auto_shutdown"]["flag"])
+        m = c.menu_save(); self.assertEqual((base64.b64decode(m["json_b64"]), base64.b64decode(m["hash_b64"]), base64.b64decode(m["old_b64"])), (js1, CI.menu_save_crc(js0).encode(), other), "never written")
+        c.close()
+    def test_10_one_request_at_a_time_through_the_worker(self):
+        """the worker's request-begin on the console's own BusyBox: an operation begins only with a word of its own, a request naming an
+        earlier operation's word pauses, starts and writes nothing (the worker's request-superseded, as its own code), and the operation
+        in force goes on"""
+        js0 = CI.menu_save_sample(True)
+        c = self.host(seed=self.files("guard", js0, CI.menu_save_crc(js0).encode())); self.seed(c)
+        self.assertIn("request-guard", c.call("capabilities").get("features", []))
+        self.assertTrue(CI.request_ended(c), "no request runs: an operation begins"); w1 = c.fence
+        self.assertTrue(CI.request_ended(c)); w2 = c.fence
+        self.assertTrue(w1 and w2 and w1 != w2 and len(w2) == 16, (w1, w2))
+        before = c.menu_save(); asd = c.auto_shutdown()
+        c.fence = w1   # a request of the operation that began first, arriving now
+        for name, call in (("menu-pause", lambda: c.menu_pause("attempt-0000000000000001", "0" * 16)), ("menu-resume", lambda: c.menu_resume("attempt-0000000000000001")),
+                           ("auto-shutdown-set", lambda: c.auto_shutdown_set("0", "absent", "off", "none"))):
+            with self.assertRaises(Exception) as cm: call()
+            self.assertEqual(getattr(cm.exception, "code", None), "request-superseded", f"{name}: {cm.exception}")
+        self.assertEqual((c.menu_save(), c.auto_shutdown(), c.menu_state()["paused_here"]), (before, asd, False), "nothing paused, started or written")
+        c.fence = w2
+        j = os.path.join(self.t, "journals-guard"); os.makedirs(j, exist_ok=True)
+        r = CI.Installer(c, self.plan_a, self.pa, j).run(); self.assertTrue(r["ok"], r); self.assertTrue(r["auto_shutdown"]["ok"], r["auto_shutdown"])
+        self.assertNotIn(c.fence, (w1, w2), "the installation began an operation of its own")
+        c.close()
     def test_04_the_shipped_path_is_blocked_by_the_test_boundary(self):   # (both tiers open in this version: a test never reaches the shipped worker)
         refused = gate.GateClosed if not gate.allowed("install") else console_test_guard.RealConsoleBlocked
         with self.assertRaises(refused): open_worker_console("ssh")

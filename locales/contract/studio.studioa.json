@@ -4795,7 +4795,7 @@
      "when": "step 2"
     }
    ],
-   "en": "<b>Add your games.</b> <b>Add Game Files</b> adds the game files you own to the open collection; the <b>Game Catalog</b> helps you look a game up first. Keep as many collections as you like, and back each one up as a complete .ccs file with its games.",
+   "en": "<b>Add your games.</b> <b>Add Games</b> adds the free Included Games or game files you own to the open collection; the <b>Game Catalog</b> helps you look a game up first. Keep as many collections as you like, and back each one up as a complete .ccs file with its games.",
    "markup": [
     "b"
    ],
@@ -6818,7 +6818,7 @@
      "product": "Classic Cart Studio (website and Windows app)",
      "screen": "phone action bar (bottom of a narrow screen)",
      "source": "tools/rom-pipeline/build_html.py",
-     "when": "label of the Add button (Add Game Files)"
+     "when": "label of the Add button (Add Games)"
     }
    ],
    "en": "Add",
@@ -7788,7 +7788,7 @@
      "product": "Classic Cart Studio (website and Windows app)",
      "screen": "Studio toolbar",
      "source": "tools/rom-pipeline/build_html.py",
-     "when": "label and accessible name of the Add Game Files button"
+     "when": "label and accessible name of the Add Games button"
     },
     {
      "product": "Classic Cart Studio (website and Windows app)",
@@ -7797,7 +7797,7 @@
      "when": "accessible name of its Add button"
     }
    ],
-   "en": "Add Game Files",
+   "en": "Add Games",
    "renderers": [
     "web"
    ],
@@ -7809,7 +7809,7 @@
      "product": "Classic Cart Studio (website and Windows app)",
      "screen": "Studio toolbar",
      "source": "tools/rom-pipeline/build_html.py",
-     "when": "the Add Game Files button's short label on a narrow toolbar"
+     "when": "the Add Games button's short label on a narrow toolbar"
     }
    ],
    "en": "Add",
@@ -7824,10 +7824,10 @@
      "product": "Classic Cart Studio (website and Windows app)",
      "screen": "Studio toolbar",
      "source": "tools/rom-pipeline/build_html.py",
-     "when": "tooltip of the Add Game Files button"
+     "when": "tooltip of the Add Games button"
     }
    ],
-   "en": "Add your own game files (.nes, .unh or ZIP) to this collection",
+   "en": "Add Included Games or your own game files to this collection.",
    "renderers": [
     "web"
    ],
@@ -15413,6 +15413,66 @@
    ],
    "use": "interface"
   },
+  "studio.collview.add_source.cancel": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog (the toolbar's Add Games button, the phone bar's Add button and the empty collection's Add Game Files…)",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "button that closes the dialog without adding anything"
+    }
+   ],
+   "en": "Cancel",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.collview.add_source.files_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog (the toolbar's Add Games button, the phone bar's Add button and the empty collection's Add Game Files…)",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "note under the Add Game Files… choice"
+    }
+   ],
+   "en": "Add your own game files (.nes, .unh or ZIP) to this collection",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.collview.add_source.included_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog (the toolbar's Add Games button, the phone bar's Add button and the empty collection's Add Game Files…)",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "note under the Included Games… choice"
+    }
+   ],
+   "en": "Free homebrew games included with their authors' permission. Classic Cart Studio gets and checks each one for you: there is no file to find.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.collview.add_source.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog (the toolbar's Add Games button, the phone bar's Add button and the empty collection's Add Game Files…)",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "dialog title (the open collection's name is the subtitle)"
+    }
+   ],
+   "en": "Add Games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.collview.add_title.added": {
    "consumers": [
     {
@@ -16869,6 +16929,12 @@
      "screen": "collection view (the panel above the games)",
      "source": "tools/rom-pipeline/studio/collview.js",
      "when": "button that adds game files (no collection open, or an empty collection)"
+    },
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "the choice that opens the file chooser for the person's own game files"
     }
    ],
    "en": "Add Game Files…",
@@ -20867,6 +20933,12 @@
      "screen": "right-click menu of the empty part of the collection list",
      "source": "tools/rom-pipeline/studio/context-menu.js",
      "when": "menu row"
+    },
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog",
+     "source": "tools/rom-pipeline/studio/collview.js",
+     "when": "the choice that shows the Included Games, each added to the open collection"
     }
    ],
    "en": "Included Games…",

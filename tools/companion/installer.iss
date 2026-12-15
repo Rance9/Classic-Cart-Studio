@@ -1,5 +1,5 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-;   ISCC.exe /DAppVersion=0.14.0 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;   ISCC.exe /DAppVersion=0.14.1 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
 ;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
 ; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
 ; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
@@ -90,6 +90,21 @@
 ; missing one stops the build.
 #define L10nFile AddBackslash(SourcePath) + "installer-l10n.iss"
 #define Msg(str Name) Local[0] = ReadIni(L10nFile, "CustomMessages", "english." + Name, ""), Local[0] == "" ? Error("installer-l10n.iss has no message " + Name) : Local[0]
+; this release's channel, "preview" or "production": the repository's CHANNEL file, the one the app is built with (App.Channel), unless the
+; build passes /DChannel. The window's title names it as the app's title does (SetupCaption in the code); anything else stops the build.
+#ifndef Channel
+  #define ChannelFile AddBackslash(SourcePath) + "..\..\CHANNEL"
+  #if !FileExists(ChannelFile)
+    #error the repository's CHANNEL file is missing
+  #endif
+  #define ChannelHandle FileOpen(ChannelFile)
+  #define Channel Trim(FileRead(ChannelHandle))
+  #expr FileClose(ChannelHandle)
+#endif
+; (ISPP's == ignores case; Pos does not: exactly "preview" or "production", as the app reads it)
+#if !(Channel == "preview" && Pos("preview", Channel) == 1) && !(Channel == "production" && Pos("production", Channel) == 1)
+  #error CHANNEL must be preview or production
+#endif
 
 [Setup]
 #ifdef CCS_SIGN
@@ -168,7 +183,9 @@ VersionInfoProductName={#AppName}
 
 [Messages]
 ; every page in plain words (no technical terms anywhere in the installer)
-SetupWindowTitle={#Msg("setup_installer_window_title")}
+; the window's title is set in the code before the wizard shows (SetupCaption: the app's own title form, with its dash and the channel);
+; this is only the program's name
+SetupWindowTitle=%1
 WelcomeLabel1={#Msg("setup_installer_welcome_title")}
 WelcomeLabel2={#Msg("setup_installer_welcome_text")}
 ClickNext={#Msg("setup_installer_welcome_click_next")}
@@ -1259,9 +1276,22 @@ begin
   end;
 end;
 
+// the window's title, in the app's own form: "Classic Cart Studio — v<version>", with " (Preview)" after the version in a preview release. The
+// version is this Setup's AppVersion and the channel the repository's CHANNEL file (both from the build), the same the app is built with;
+// every edition and every page (and a Setup started again after a restart) shows the same title
+function SetupCaption(): String;
+begin
+#if Channel == "preview"
+  Result := FmtMessage(CustomMessage('studio_app_classic_cart_studio_v'), [FmtMessage(CustomMessage('studio_app_version_preview'), ['{#AppVersion}'])]);
+#else
+  Result := FmtMessage(CustomMessage('studio_app_classic_cart_studio_v'), ['{#AppVersion}']);
+#endif
+end;
+
 procedure InitializeWizard;
 var Intro, Note, Binding: TNewStaticText; Top: Integer;
 begin
+  WizardForm.Caption := SetupCaption();
   CheckGap := ScaleX(CHECK_GAP); ShowWordmark; LabelIndent := CheckLabelIndent;
   RoomyChecks(WizardForm.TasksList); RoomyChecks(WizardForm.RunList);   // Setup's own lists: the Shortcuts page and Start Classic Cart Studio now
   TermsFiles[0] := 'ccs-terms.txt'; TermsFiles[1] := 'ccs-license.txt'; TermsFiles[2] := 'ccs-notices.txt';

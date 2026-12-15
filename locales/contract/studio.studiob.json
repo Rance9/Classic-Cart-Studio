@@ -3904,6 +3904,21 @@
    ],
    "use": "interface"
   },
+  "studio.included.add_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Included Games opened from Add Games",
+     "source": "tools/rom-pipeline/studio/included.js",
+     "when": "note"
+    }
+   ],
+   "en": "Homebrew games Classic Cart Studio includes with their authors' permission, free to play. Play starts a game right away; the Add button puts it in your open collection, or in a new one when none is open. Classic Cart Studio gets each game for you and checks it first: there is no file to find or import.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.included.add_to_collection": {
    "consumers": [
     {
@@ -4130,6 +4145,21 @@
     }
    ],
    "en": "the app could not keep the included games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.included.back": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Included Games opened from Add Games",
+     "source": "tools/rom-pipeline/studio/included.js",
+     "when": "button that returns to Add Games"
+    }
+   ],
+   "en": "Back",
    "renderers": [
     "web"
    ],
@@ -9610,6 +9640,126 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.auto_shutdown_current": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the Auto-Shutdown card: what the console has now"
+    }
+   ],
+   "en": "Now on this console: {now}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "now": {
+     "fills": "the setting in plain words, as the console check gives it",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.auto_shutdown_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the Auto-Shutdown card's heading on the Startup screen, and the row name in the review"
+    }
+   ],
+   "en": "Auto-Shutdown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.auto_shutdown_off": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the Auto-Shutdown card: the Off choice"
+    }
+   ],
+   "en": "Off (recommended): the console stays on until you switch it off",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.auto_shutdown_on": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the Auto-Shutdown card: the On choice"
+    }
+   ],
+   "en": {
+    "hour": "On: the console switches itself off after an hour without controller input",
+    "minutes": "On: the console switches itself off after {minutes} minutes without controller input",
+    "select": "time"
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "time": {
+     "fills": "hour (the console's own On, or a new one), minutes (the console keeps another time of its own)",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the console's own time in minutes (minutes only)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.auto_shutdown_row": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review's Auto-Shutdown row when it changes"
+    }
+   ],
+   "en": "Afterwards: {after}. Now: {now}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "after": {
+     "fills": "the setting afterwards in plain words",
+     "type": "text"
+    },
+    "now": {
+     "fills": "the setting now in plain words",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.auto_shutdown_what": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Add-ons and Startup (what opens first)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the Auto-Shutdown card: what the setting is"
+    }
+   ],
+   "en": "This is the console’s own setting, the same one as in its Settings screen, not a setting of this computer.",
    "renderers": [
     "web"
    ],
@@ -17110,6 +17260,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_not_read": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "message heading: the console could not be read (the reason below it: the run's own plain answer)"
+    }
+   ],
+   "en": "The console could not be read",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_con_prepare": {
    "consumers": [
     {
@@ -17666,6 +17831,21 @@
     }
    ],
    "en": "The console keeps a record of this attempt. Recovery in Console Tools reviews it and undoes it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the console read again before the confirmation shows another Auto-Shutdown state than the one reviewed"
+    }
+   ],
+   "en": "The console's Auto-Shutdown is not what this review showed. Here is the review again; check it before you install.",
    "renderers": [
     "web"
    ],

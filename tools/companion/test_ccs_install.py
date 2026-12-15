@@ -4,7 +4,7 @@ reached only through the console transport worker, which the test boundary block
 the console and still fail), and require the stand-in to be byte for byte as it was, or the result to say exactly what is not.
   python tools/companion/test_ccs_install.py"""
 from __future__ import annotations
-import atexit, base64, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+import atexit, base64, hashlib, json, os, shutil, subprocess, sys, tempfile, time, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import console_test_guard   # noqa: E402,F401  (first: the controlled console boundary, k3e)
 from console_engine import ccs_install as CI, gate   # noqa: E402
@@ -129,7 +129,10 @@ class Install(Base):
         self.assertTrue(rd(os.path.join(self.root, "var/lib/hakchi/hmod/uninstall-ccs-mod")).startswith(b"# CCS Mod for Hakchi: removal"), "hakchi keeps the package's own removal ahead of its generated list")
         ch = changes(before, tree(self.root))
         self.assertTrue(all(k.startswith(("var/lib/ccs/pkg/" + copy, "var/lib/ccs/pkg/current", "var/lib/ccs/install", "var/lib/ccs/data", "var/lib/hakchi/rootfs/bin/ccs-mod", "var/lib/hakchi/rootfs/etc/ccs", "var/lib/hakchi/hmod/uninstall-ccs-mod"))
-                            or k in ("var/lib/hakchi/rootfs/bin/", "var/lib/hakchi/rootfs/etc/") for k in ch), ch)
+                            or k in ("var/lib/hakchi/rootfs/bin/", "var/lib/hakchi/rootfs/etc/", "var/lib/clover/profiles/0/shutdown.txt", "var/lib/ccs/auto-shutdown") for k in ch), ch)
+        # the first setup by this program turns the console's own Auto-Shutdown off (the stand-in starts with its default, On), with the note
+        self.assertEqual(rd(os.path.join(self.root, "var/lib/clover/profiles/0/shutdown.txt")), b"0"); self.assertEqual(rd(os.path.join(self.root, "var/lib/ccs/auto-shutdown")), b"off\n")
+        self.assertTrue(r["auto_shutdown"]["ok"], r); self.assertEqual(r["menu"]["restarted"], True, r)
         self.assertEqual(CI.stock_digest(self.root), {rel: sha(b) for rel, b in CI.STOCK_SAMPLE.items()}, "stock games, saves, the stock script, hakchi's other module and the unknown folder unchanged")
         recs = CI.read_records(c); self.assertEqual(list(recs["versions"]), [copy]); self.assertEqual(recs["attempts"], {}, "the attempt record is closed"); self.assertEqual(len(recs["modules"]), 1)
         self.assertTrue(r["record_closed"]); self.assertIn("/var/lib/ccs/pkg/someone-elses", r["kept_changed_or_unknown"])
@@ -635,6 +638,569 @@ class GameReview(Base):
         self.assertEqual(c.sha256(f"{cp}/roms/{sha(r4[16:])}.nes"), sha(r4)); self.assertEqual(c.sha256(f"{cp}/roms/{sha(r2h[16:])}.nes"), sha(r2h), "the header change itself was delivered")
         again = CI.Installer(self.con(), pb, b, self.jnew()).preflight()
         self.assertTrue(again["already"]); self.assertEqual(again["game_changes"]["count"]["unchanged"], 5, "afterwards every game is as sent")
+
+class AsdHelpers:
+    """the stand-in's Auto-Shutdown setting, this program's note and the menu's own save, read and set as files"""
+    F = "var/lib/clover/profiles/0/shutdown.txt"; R = "var/lib/ccs/auto-shutdown"; M = CI.MENU_SAVE.lstrip("/")
+    def f(self, root=None): q = os.path.join(root or self.root, self.F); return rd(q) if os.path.isfile(q) else None
+    def r(self, root=None): q = os.path.join(root or self.root, self.R); return rd(q) if os.path.isfile(q) else None
+    def menu(self, root=None): s = self.con(root).menu_state(); s.pop("paused_token", None); return s   # the pause request's own token: its own tests read it
+    def count(self, plan=None):   # on a copy of the stand-in, a whole install's changes up to the Auto-Shutdown step's last one (the attempt's record is closed after it), and that step's own
+        c = self.con(self.fork(f"count-{self.n}")); self.n += 1; i = CI.Installer(c, plan or self.plan, self.pkg, self.jnew())
+        a = i.preflight()["auto_shutdown"]; at, step = {}, i._auto_shutdown
+        def counted(pf): at["start"] = c.nchanges; r = step(pf); at["end"] = c.nchanges; return r
+        i._auto_shutdown = counted; self.assertTrue(i.run()["ok"])
+        k = (a["value"] is not None) + bool(a["flag"]) + (a["record_want"] is not None); self.assertEqual(at["end"] - at["start"], k)
+        return at["end"], k
+    def save(self, root=None):   # the menu's own save and its check file as they are (None: no save)
+        q = os.path.join(root or self.root, self.M); return (rd(q), rd(q + ".hash")) if os.path.isfile(q) else None
+    def set_save(self, root, state):   # "set" (its Settings screen was opened before), "unset", "bad" (a check value that does not match) or "absent"
+        q = os.path.join(root, self.M)
+        for x in (q, q + ".hash"):
+            if os.path.exists(x): os.remove(x)
+        if state == "absent": return
+        js = CI.menu_save_sample(state != "set"); os.makedirs(os.path.dirname(q), exist_ok=True); wr(q, js); wr(q + ".hash", b"0" * 16 if state == "bad" else CI.menu_save_crc(js).encode())
+    def settings_opened(self, root=None):
+        """a scripted MODEL, not the console: the NES Classic menu's first opening of its Settings screen as its own program reads (its
+        compiled Lua read, never run): when its save's autoShutdown_initialized is not set (absent, false or null; 0 counts as set), the
+        flag is set and Auto-Shutdown shows On, which the screen keeps (the one-hour time); otherwise the file's setting is shown as it is"""
+        root = root or self.root; s = self.save(root); d = json.loads(s[0]) if s else {}
+        if d.get(CI.MENU_SAVE_FLAG) is None or d.get(CI.MENU_SAVE_FLAG) is False:
+            d[CI.MENU_SAVE_FLAG] = True; js = json.dumps(d, separators=(",", ":")).encode(); q = os.path.join(root, self.M)
+            os.makedirs(os.path.dirname(q), exist_ok=True); wr(q, js); wr(q + ".hash", CI.menu_save_crc(js).encode()); wr(os.path.join(root, self.F), b"3600")
+
+class AutoShutdown(AsdHelpers, Base):
+    """the console's own Auto-Shutdown (default Off) and the protection of the work from its idle timer, on the stand-in: its menu, its idle
+    timer (one tick per change while the menu runs with Auto-Shutdown on) and its setting file"""
+
+    def test_90_the_first_setup_turns_it_off_and_the_consoles_own_later_choice_stays(self):
+        pf = self.inst().preflight(); a = pf["auto_shutdown"]
+        self.assertEqual((a["now"], a["want"], a["change"], a["value"], a["record"]), ("on", "off", "value", "0", None), a)
+        self.assertIn("Turns Auto-Shutdown off", a["text"]); self.assertIn("Turns Auto-Shutdown off", pf["changes_text"])
+        r = self.inst().run(); self.assertTrue(r["ok"], r); self.assertEqual(self.f(), b"0"); self.assertEqual(self.r(), b"off\n")
+        self.assertEqual(r["menu"]["restarted"], True); self.assertEqual(self.menu(), {"manager": True, "menu": True, "paused_here": False, "paused_by": None})
+        # the person turns it on again on the console: every later update keeps their setting (only the first setup proposes Off)
+        wr(os.path.join(self.root, self.F), b"3600"); other = make_package(os.path.join(self.t, "pkg-b"), "b"); pb = CI.build_plan(other)
+        a = CI.Installer(self.con(), pb, other, self.jnew()).preflight()["auto_shutdown"]; self.assertEqual((a["now"], a["want"], a["change"]), ("on", "on", None), a)
+        r = CI.Installer(self.con(), pb, other, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual(self.f(), b"3600"); self.assertEqual(self.r(), b"off\n", "the note is written once")
+        self.assertIsNone(r["auto_shutdown"]["change"])
+        # hakchi's network scripts or its download helper delete the file (the console is back at its own one-hour default): the choice of
+        # Off made here is proposed again; the console's own Settings screen never deletes it
+        os.remove(os.path.join(self.root, self.F)); self.off_again(pb, other)
+
+    def off_again(self, pb, other):
+        a = CI.Installer(self.con(), pb, other, self.jnew()).preflight()["auto_shutdown"]
+        self.assertEqual((a["now"], a["want"], a["change"], a["value"], a["record"]), ("on", "off", "value", "0", "off"), a)
+        self.assertIn("Turns Auto-Shutdown off", a["text"])
+        r = CI.Installer(self.con(), pb, other, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual((self.f(), self.r()), (b"0", b"off\n"))
+        self.assertEqual(r["auto_shutdown"]["change"], "value")
+
+    def test_91_an_explicit_choice_is_written_and_a_consoles_own_time_is_never_replaced_by_a_made_up_one(self):
+        wr(os.path.join(self.root, self.F), b"1800"); on = CI.build_plan(self.pkg, auto_shutdown="on")
+        a = CI.Installer(self.con(), on, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+        self.assertEqual((a["want"], a["change"], a["value"], a["record_want"]), ("on", "record", None, "on"), a); self.assertIn("30 minutes", a["text"])
+        r = CI.Installer(self.con(), on, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual(self.f(), b"1800", "kept On with the console's own time"); self.assertEqual(self.r(), b"on\n")
+        root = self.fork("off-then-on"); wr(os.path.join(root, self.F), b"0"); os.remove(os.path.join(root, self.R))
+        r = CI.Installer(self.con(root), on, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual(self.f(root), b"3600", "On from Off is the console's own hour"); self.assertEqual(self.r(root), b"on\n")
+        r = CI.Installer(self.con(), CI.build_plan(self.pkg, auto_shutdown="off"), self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual(self.f(), b"0"); self.assertEqual(self.r(), b"off\n")
+        with self.assertRaises(CI.Refused): CI.build_plan(self.pkg, auto_shutdown="sometimes")
+
+    def test_92_a_super_nes_classic_has_no_setting_and_nothing_is_made_up_for_it(self):
+        root = os.path.join(self.t, "snes"); CI.make_stand_in(root, "snes-ready"); before = tree(root)
+        a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+        self.assertEqual((a["setting"], a["now"], a["change"]), (False, "none", None), a); self.assertIn("has no Auto-Shutdown", a["now_text"])
+        r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+        self.assertIsNone(self.f(root)); self.assertIsNone(self.r(root)); self.assertNotIn(self.F, changes(before, tree(root)))
+        root2 = os.path.join(self.t, "snes2"); CI.make_stand_in(root2, "snes-ready"); before = tree(root2)
+        r = CI.Installer(self.con(root2), CI.build_plan(self.pkg, auto_shutdown="off"), self.pkg, self.jnew()).run()
+        self.assertEqual(r["result"], "refused", r); self.assertIn("no Auto-Shutdown setting to change", r["why"]); self.assertEqual(changes(before, tree(root2)), [])
+
+    def test_93_a_setting_that_cannot_be_read_is_left_as_it_is_and_never_changed_on_request(self):
+        for name, setup in (("text", lambda root: wr(os.path.join(root, self.F), b"soon")), ("large", lambda root: wr(os.path.join(root, self.F), b"1" * 40)),
+                            ("link", lambda root: (os.remove(os.path.join(root, self.F)), CI.FakeConsole(root).link(CI.AUTO_SHUTDOWN_FILE, "/var/saves/x"))),
+                            ("note", lambda root: wr(os.path.join(root, self.R), b"maybe\n"))):
+            with self.subTest(name):
+                root = self.fork("u-" + name); setup(root); before = tree(root)
+                a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+                if name == "note": self.assertEqual(a["record"], "unknown")
+                else: self.assertEqual((a["now"], a["change"]), ("unknown", None), a)
+                r = CI.Installer(self.con(root), CI.build_plan(self.pkg, auto_shutdown="off"), self.pkg, self.jnew()).run()
+                self.assertEqual(r["result"], "refused", r); self.assertIn("could not be read", r["why"]); self.assertEqual(changes(before, tree(root)), [])
+                if name != "note":
+                    r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+                    self.assertNotIn(self.F, changes(before, tree(root)), "left as it is"); self.assertIsNone(self.r(root))
+
+    def test_94_another_console_answering_before_the_setting_gets_no_change(self):
+        n, k = self.count(); root = self.fork("swap"); r = CI.Installer(self.con(root, swap_after=n - k), self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual(self.f(root), b"3600", "the setting is never written on a console that was not reviewed"); self.assertIsNone(self.r(root))
+        self.assertFalse((r.get("auto_shutdown") or {}).get("ok", False), r)
+
+    def test_95_an_interrupted_setting_write_is_reported_from_what_the_console_reads(self):
+        n, k = self.count(); self.assertEqual(k, 2, "the setting, then the note")
+        root = self.fork("lost-before"); r = CI.Installer(self.con(root, before=n - k + 1), self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual(r["result"], "installed", r); self.assertFalse(r["auto_shutdown"]["ok"]); self.assertIn("could not be set", r["auto_shutdown"]["text"])
+        self.assertIn(r["auto_shutdown"]["text"], r["warnings"]); self.assertIn("install again to set Auto-Shutdown", r["auto_shutdown_next"]); self.assertEqual(self.f(root), b"3600")
+        self.assertEqual(self.menu(root)["menu"], True, "the menu is started again: everything else finished")
+        r2 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r2["ok"], r2); self.assertEqual(self.f(root), b"0", "installing again sets it")
+        # the setting written and the note lost: said as partly set (never as not set), and the next installation writes only the note
+        root = self.fork("lost-note"); r = CI.Installer(self.con(root, before=n), self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual(r["result"], "installed", r); self.assertFalse(r["auto_shutdown"]["ok"]); self.assertIn("not all of the choice could be saved", r["auto_shutdown"]["text"])
+        self.assertEqual((self.f(root), self.r(root), r["auto_shutdown"]["parts"]), (b"0", None, {"setting": True, "record": False, "flag": True}))
+        a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+        self.assertEqual((a["want"], a["change"], a["value"], a["record_want"]), ("off", "record", None, "off"), a)
+        r2 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r2["ok"], r2); self.assertEqual((self.f(root), self.r(root)), (b"0", b"off\n"))
+        root = self.fork("lost-after"); r = CI.Installer(self.con(root, after=n), self.plan, self.pkg, self.jnew()).run()
+        self.assertTrue(r["auto_shutdown"]["ok"], r); self.assertEqual(self.f(root), b"0"); self.assertEqual(self.r(root), b"off\n")
+        root = self.fork("flipped"); r = CI.Installer(self.con(root, corrupt=n), self.plan, self.pkg, self.jnew()).run()
+        self.assertFalse(r["auto_shutdown"]["ok"], r); self.assertIn("did not read back", r["auto_shutdown"]["text"])
+        root = self.fork("changed"); i = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()); pf = i.preflight(); wr(os.path.join(root, self.F), b"1200")
+        r = i._auto_shutdown(pf); self.assertFalse(r["ok"]); self.assertIn("changed on the console after the review", r["text"]); self.assertEqual(self.f(root), b"1200")
+
+    def test_96_the_idle_timer_cannot_switch_the_console_off_in_the_middle_of_a_protected_install(self):
+        root = self.fork("idle-raw"); c = self.con(root, idle_off_after=2)   # unprotected: the stand-in's own timer ends the second change
+        c.put("/var/lib/ccs/idle-a", b"x")
+        with self.assertRaises(ConnectionError) as e: c.put("/var/lib/ccs/idle-b", b"x")
+        self.assertIn("switched itself off", str(e.exception))
+        root = self.fork("idle-protected"); c = self.con(root, idle_off_after=2); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertTrue(r["ok"], r); self.assertGreater(c.nchanges, 2); self.assertEqual(c.menu_log, ["pause", "resume"])
+        root = self.fork("idle-kept-on"); c = self.con(root, idle_off_after=2)   # the person keeps On: still protected, and still On afterwards
+        r = CI.Installer(c, CI.build_plan(self.pkg, auto_shutdown="on"), self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+        self.assertEqual(self.f(root), b"3600"); self.assertEqual(self.r(root), b"on\n"); self.assertEqual(c.menu_log, ["pause", "resume"])
+
+    def test_97_without_protection_nothing_is_written(self):
+        for name, faults, info, words in (("stuck", {"menu_stuck": True}, None, "did not pause"), ("game", {}, "game", "A game or another program is open")):
+            with self.subTest(name):
+                root = self.fork("q-" + name)
+                if info: wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": info}))
+                before = tree(root); c = self.con(root, **faults); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+                self.assertEqual(r["result"], "refused", r); self.assertIn(words, r["why"]); self.assertEqual(c.nchanges, 0); self.assertEqual(changes(before, tree(root)), [])
+                self.assertFalse(self.menu(root)["paused_here"], "a menu this program began to pause is started again, a game is never ended")
+        root = self.fork("q-home"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "none"}))
+        c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()   # CCS HOME opened at power-on: no menu, no timer, nothing to pause
+        self.assertTrue(r["ok"], r); self.assertEqual(c.menu_log, [], "a menu that was not running is never started"); self.assertEqual(self.menu(root)["menu"], False)
+
+    def test_98_a_stopped_attempt_leaves_the_menu_paused_until_its_recovery_ends(self):
+        j = self.jnew(); i = CI.Installer(self.con(after=7), self.plan, self.pkg, j); i.auto_rollback = False
+        r = i.run(); self.assertEqual(r["result"], "stopped", r); self.assertEqual(r["menu"], "paused"); self.assertIn("stays paused", r["menu_text"])
+        self.assertEqual(self.menu(), {"manager": False, "menu": False, "paused_here": True, "paused_by": "studio-" + i.attempt})
+        r = CI.Installer(self.con(), self.plan, self.pkg, j).resume(); self.assertEqual(r["result"], "rolled-back", r); self.assertEqual(r["menu"]["restarted"], True)
+        self.assertEqual(self.menu(), {"manager": True, "menu": True, "paused_here": False, "paused_by": None}); self.assertEqual(self.f(), b"3600", "a rolled-back install changes no setting")
+
+    def test_99_uninstall_removes_the_note_and_keeps_the_consoles_setting(self):
+        self.assertTrue(self.inst().run()["ok"]); p = CI.uninstall_plan(self.con()); self.assertTrue(any("note of your Auto-Shutdown choice" in x for x in p["remove"]), p["remove"])
+        c = self.con(); r = CI.uninstall(c); self.assertTrue(r["ok"], r); self.assertIsNone(self.r()); self.assertEqual(self.f(), b"0", "the console's own setting stays as it is")
+        self.assertEqual(r["menu"]["restarted"], True); self.assertEqual(c.menu_log, ["pause", "resume"])
+
+    def test_9a_a_menu_that_does_not_start_again_is_said(self):
+        r = self.inst(menu_no_start=True).run(); self.assertTrue(r["ok"], r); self.assertEqual(r["menu_text"], CI.T("studio.install.menu_not_restarted"))
+
+
+class AutoShutdownReview(AsdHelpers, Base):
+    """the Auto-Shutdown review bound through confirmation and the change, an explicit choice remembered when the console already has
+    it, the menu's own first-Settings flag set with Off, and the console's menu this program paused always started again on the safe paths"""
+    def test_a0_the_confirmed_review_is_compared_before_anything_is_written(self):
+        pf = self.inst().preflight(); tok = pf["auto_shutdown"]["token"]; self.assertRegex(tok, r"^[0-9a-f]{64}$")
+        self.assertEqual(self.inst().preflight()["auto_shutdown"]["token"], tok, "the same console state gives the same review")
+        for name, change in (("setting", lambda root: wr(os.path.join(root, self.F), b"1200")), ("note", lambda root: wr(os.path.join(root, self.R), b"on\n")),
+                             ("menu save", lambda root: self.set_save(root, "unset"))):
+            with self.subTest(name):
+                root = self.fork("rv-" + name.replace(" ", "-")); change(root); before = tree(root)
+                self.assertNotEqual(CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]["token"], tok, "the review changes with it")
+                r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew(), reviewed=tok).run()
+                self.assertEqual((r["result"], r["at"], r.get("review_again"), r["changed"]), ("refused", "auto-shutdown", True, False), r)
+                self.assertIn("not what the review showed", r["why"]); self.assertEqual(changes(before, tree(root)), [], "nothing written, not even the games")
+                self.assertEqual(self.menu(root)["paused_here"], False, "the menu was never paused")
+        r = CI.Installer(self.con(), self.plan, self.pkg, self.jnew(), reviewed=tok).run(); self.assertTrue(r["ok"], r); self.assertEqual((self.f(), self.r()), (b"0", b"off\n"))
+
+    def test_a1_a_real_console_is_never_changed_without_the_review_it_was_confirmed_with(self):
+        c = self.con(); c.simulated = False; before = tree(self.root)   # the stand-in answering as a real console would: no review, no change
+        r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual((r["result"], r["at"], r["changed"]), ("refused", "auto-shutdown", False), r); self.assertEqual(changes(before, tree(self.root)), [])
+
+    def test_a2_an_explicit_choice_the_console_already_has_is_remembered_both_ways(self):
+        self.assertTrue(self.inst().run()["ok"]); self.assertEqual((self.f(), self.r()), (b"0", b"off\n"))
+        wr(os.path.join(self.root, self.F), b"3600")   # On set on the console's own Settings screen; the note still says Off
+        on = CI.build_plan(self.pkg, auto_shutdown="on"); i = CI.Installer(self.con(), on, self.pkg, self.jnew())
+        a = i.preflight()["auto_shutdown"]; self.assertEqual((a["want"], a["change"], a["value"], a["record_want"], a["flag"]), ("on", "record", None, "on", False), a)
+        self.assertIn("Keeps Auto-Shutdown on", a["text"])
+        c = i.c; r = i.run(); self.assertTrue(r["ok"], r); self.assertEqual((self.f(), self.r()), (b"3600", b"on\n"))
+        self.assertNotIn(CI.AUTO_SHUTDOWN_FILE, c.writes, "the console's own setting is never written again when it already is as chosen")
+        os.remove(os.path.join(self.root, self.F))   # hakchi's scripts delete the file: the remembered On is kept, never turned Off
+        a = self.inst().preflight()["auto_shutdown"]; self.assertEqual((a["want"], a["change"]), ("on", None), a)
+        # the reverse: Off chosen where the console is already Off and the note says On; only the note changes, and a deleted file is Off again
+        wr(os.path.join(self.root, self.F), b"0"); off = CI.build_plan(self.pkg, auto_shutdown="off"); i = CI.Installer(self.con(), off, self.pkg, self.jnew())
+        a = i.preflight()["auto_shutdown"]; self.assertEqual((a["want"], a["change"], a["value"], a["record_want"]), ("off", "record", None, "off"), a)
+        c = i.c; r = i.run(); self.assertTrue(r["ok"], r); self.assertEqual((self.f(), self.r()), (b"0", b"off\n")); self.assertNotIn(CI.AUTO_SHUTDOWN_FILE, c.writes)
+        os.remove(os.path.join(self.root, self.F)); a = self.inst().preflight()["auto_shutdown"]; self.assertEqual((a["want"], a["change"], a["value"]), ("off", "value", "0"), a)
+        # the default never rewrites a note that is there: On set on the console after Off was noted is kept as it is
+        wr(os.path.join(self.root, self.F), b"1800"); a = self.inst().preflight()["auto_shutdown"]; self.assertEqual((a["want"], a["change"]), ("on", None), a)
+
+    def test_a3_a_partly_written_choice_is_said_and_finished_by_the_next_review(self):
+        self.set_save(self.root, "unset"); n, k = self.count(); self.assertEqual(k, 3, "the setting, the menu's save, then the note")
+        for name, fault, more, after, parts in (("menu", n - 1, {}, (b"0", None, "unset"), {"setting": True, "record": False, "flag": False}),
+                                                ("menu-unknown", n - 1, {"request_begin_lost": 1}, (b"0", None, "unset"), {"setting": True, "record": False, "flag": False}),
+                                                ("note", n, {}, (b"0", None, "set"), {"setting": True, "record": False, "flag": True})):
+            with self.subTest(name):
+                root = self.fork("part-" + name); j = self.jnew(); r = CI.Installer(self.con(root, before=fault, **more), self.plan, self.pkg, j).run()
+                # a lost answer while the menu's save was being changed. The console establishes that the request has ended and cannot
+                # write any more: the pair is as it was (nothing of it happened), nothing is left open. A console that cannot be asked:
+                # the attempt stays open (its command's end is not known) until its recovery establishes that, reads the pair and closes it
+                self.assertEqual(r["result"], "cleanup-stopped" if name == "menu-unknown" else "installed", r); self.assertFalse(r["auto_shutdown"]["ok"]); self.assertIn("not all of the choice could be saved", r["auto_shutdown"]["text"])
+                self.assertEqual((self.f(root), self.r(root), CI.menu_save_state(*self.save(root))["state"]), after); self.assertEqual(r["auto_shutdown"]["parts"], parts)
+                if name == "menu-unknown":
+                    self.assertEqual((r["menu"], self.record_open(root)), ("paused", True), r)
+                    r1 = CI.Installer(self.con(root), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual((r1["result"], r1["auto_shutdown"]["pair"]), ("installed", "before"), r1)
+                else: self.assertEqual((r["menu"]["restarted"], self.record_open(root)), (True, False), r)
+                a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+                self.assertEqual((a["want"], a["value"], a["record_want"], a["flag"]), ("off", None, "off", name != "note"), a)
+                r2 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r2["ok"], r2)
+                self.assertEqual((self.f(root), self.r(root), CI.menu_save_state(*self.save(root))["state"]), (b"0", b"off\n", "set"))
+
+    def test_a4_off_sets_the_menus_first_settings_flag_so_opening_settings_keeps_off(self):
+        self.set_save(self.root, "unset"); js0, h0 = self.save()
+        ctl = self.fork("model-control"); self.settings_opened(ctl)   # the model on an untouched console: its first opening shows On
+        self.assertEqual(self.f(ctl), b"3600")
+        a = self.inst().preflight()["auto_shutdown"]
+        self.assertEqual((a["want"], a["change"], a["value"], a["flag"], a["lasting"]), ("off", "value", "0", True, True), a); self.assertNotIn("lasting_text", a)
+        r = self.inst().run(); self.assertTrue(r["ok"], r); js, h = self.save()
+        d0, d = json.loads(js0), json.loads(js)
+        self.assertEqual((d[CI.MENU_SAVE_FLAG], {k: v for k, v in d.items() if k != CI.MENU_SAVE_FLAG}, list(d)[:-1]), (True, d0, list(d0)), "only the flag is added")
+        self.assertEqual(js, js0[:-1] + b',"autoShutdown_initialized":true}'); self.assertEqual(h, CI.menu_save_crc(js).encode()); self.assertNotEqual(h, h0)
+        self.assertEqual((self.f(), self.r()), (b"0", b"off\n"))
+        self.settings_opened(); self.assertEqual(self.f(), b"0", "the model's first opening of Settings now shows the file's Off and keeps it")
+        a = self.inst().preflight()["auto_shutdown"]; self.assertEqual(a["change"], None, a)
+        # later intentional choices: On, then Off again; the menu's save is left as it is
+        for want, val in (("on", b"3600"), ("off", b"0")):
+            r = CI.Installer(self.con(), CI.build_plan(self.pkg, auto_shutdown=want), self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+            self.assertEqual((self.f(), self.r(), self.save()), (val, (want + "\n").encode(), (js, h)))
+        # Off already and noted, the save unset again (replaced since): the flag alone
+        self.set_save(self.root, "unset"); i = CI.Installer(self.con(), self.plan, self.pkg, self.jnew()); a = i.preflight()["auto_shutdown"]
+        self.assertEqual((a["change"], a["value"], a["record_want"], a["flag"]), ("record", None, None, True), a)
+        c = i.c; r = i.run(); self.assertTrue(r["ok"], r); self.assertEqual(self.save(), (js, h)); self.assertEqual([w for w in c.writes if w in (CI.AUTO_SHUTDOWN_FILE, CI.AUTO_SHUTDOWN_RECORD)], [])
+
+    def test_a5_a_save_that_cannot_take_the_flag_is_never_written_and_the_review_says_off_may_not_last(self):
+        for state in ("absent", "bad"):
+            with self.subTest(state):
+                root = self.fork("ms-" + state); self.set_save(root, state); s0 = self.save(root)
+                a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+                self.assertEqual((a["want"], a["flag"], a["lasting"]), ("off", False, False), a); self.assertIn("may turn it back on the first time", a["lasting_text"])
+                r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+                self.assertEqual((self.f(root), self.save(root)), (b"0", s0), "Off set; the save never made or written")
+                self.settings_opened(root); self.assertEqual(self.f(root), b"3600", "the model: the first opening of Settings puts On back, as the review said it may")
+
+    def test_a6_a_confirmed_pause_whose_check_is_lost_starts_the_menu_again(self):
+        before = tree(self.root); c = self.con(menu_state_lost=True); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual((r["result"], r["changed"]), ("refused", False), r); self.assertEqual(changes(before, tree(self.root)), [])
+        self.assertEqual(self.menu(), {"manager": True, "menu": True, "paused_here": False, "paused_by": None}, "the menu this attempt paused is started again")
+        self.assertEqual(c.menu_log, ["pause", "resume"])
+
+    def test_a7_a_finished_attempt_whose_menu_restart_was_lost_is_finished_by_the_next_operation_or_its_recovery(self):
+        for how in ("again", "recovery", "changes"):
+            with self.subTest(how):
+                root = self.fork("lost-restart-" + how); jd = os.path.join(self.t, "jd-" + how); os.makedirs(jd); c = self.con(root, menu_resume_lost="before")   # the app's own journals folder
+                i = CI.Installer(c, self.plan, self.pkg, jd); r = i.run(); self.assertTrue(r["ok"], r); self.assertEqual(r["menu"]["restarted"], False); self.assertTrue(r["menu_text"])
+                self.assertEqual(self.menu(root), {"manager": False, "menu": False, "paused_here": True, "paused_by": "studio-" + i.attempt})
+                if how == "again":
+                    r2 = CI.Installer(self.con(root), self.plan, self.pkg, jd).run(); self.assertEqual(r2["result"], "no-change", r2)
+                elif how == "changes":   # the next installation has changes of its own: the menu it found paused is started again once its writes are done
+                    other = make_package(os.path.join(self.t, "pkg-lost-b"), "b"); pb = CI.build_plan(other)
+                    r2 = CI.Installer(self.con(root), pb, other, jd).run(); self.assertTrue(r2["ok"], r2); self.assertEqual(r2["result"], "installed", r2)
+                else:
+                    r2 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=r["preflight"]["identity"]["hwid"]).resume(); self.assertEqual(r2["result"], "nothing to resume", r2)
+                self.assertEqual(r2["menu"]["restarted"], True, r2); self.assertEqual(r2["menu"]["finished_for"], "studio-" + i.attempt)
+                self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None})
+
+    def test_a8_a_menu_paused_by_an_unfinished_or_unknown_operation_is_left_paused(self):
+        # an attempt stopped in the middle (its journal open): the next operation is refused and the menu stays paused
+        j = self.jnew(); i = CI.Installer(self.con(after=7), self.plan, self.pkg, j); i.auto_rollback = False; self.assertEqual(i.run()["result"], "stopped")
+        held = self.menu(); self.assertTrue(held["paused_here"])
+        r = CI.Installer(self.con(), self.plan, self.pkg, os.path.join(os.path.dirname(j), "next.jsonl")).run(); self.assertFalse(r["ok"], r)
+        self.assertEqual(self.menu(), held, "an unfinished change keeps the menu paused")
+        # a mark that names an operation unknown here, or one for another console: left alone and said
+        for name, by, jfile in (("unknown", "studio-0badc0de", None), ("other-console", None, "other")):
+            with self.subTest(name):
+                root = os.path.join(self.t, "mark-" + name); CI.make_stand_in(root, "hakchi-ready"); jd = os.path.join(self.t, "jd-" + name); os.makedirs(jd)
+                if jfile:   # a finished attempt on another console, whose mark this console somehow shows
+                    other = os.path.join(self.t, "other-" + name); CI.make_stand_in(other, "hakchi-ready")
+                    oi = CI.Installer(CI.FakeConsole(other, {"menu_resume_lost": "before"}), self.plan, self.pkg, jd); self.assertTrue(oi.run()["ok"]); by = "studio-" + oi.attempt
+                c = CI.FakeConsole(root); m = c._menu(); m.update(manager=False, menu=False, mark=True, by=by); c._menu_save(m)
+                info = json.loads(rd(os.path.join(root, "console.json"))); info["hwid"] = "sim-THISONE"; wr(os.path.join(root, "console.json"), json.dumps(info))
+                m2 = CI.menu_finish(CI.FakeConsole(root), jd, "sim-THISONE")
+                self.assertEqual((m2["restarted"], m2["why"], m2["paused_by"]), (False, "not-ours", by), m2)
+                self.assertEqual(CI.FakeConsole(root).menu_state()["paused_here"], True, "left paused")
+
+    def test_a9_a_pause_whose_own_answer_is_lost_after_its_stop_ended_starts_the_menu_again(self):
+        # unlike a6 (the pause answered, the check after it lost): the pause request's own answer is lost once its stop has ended
+        before = tree(self.root); c = self.con(menu_pause_lost=True); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual((r["result"], r["changed"]), ("refused", False), r); self.assertEqual(changes(before, tree(self.root)), [])
+        self.assertEqual((r["menu"]["restarted"], r["menu"]["after"]), (True, "answer-lost"), r)
+        self.assertEqual(self.menu(), {"manager": True, "menu": True, "paused_here": False, "paused_by": None}, "the menu this request paused is started again")
+        self.assertEqual(c.menu_log, ["pause", "resume"])
+
+    def test_b0_a_pause_whose_stop_may_still_run_is_never_started_again_blindly(self):
+        wait = CI.MENU_PAUSE_WAIT; CI.MENU_PAUSE_WAIT = 1.2
+        try:
+            # its stop still running when the wait ends: nothing is started again (that stop could undo a restart), and the refusal says the
+            # menu may stay paused; the mark stays this operation's
+            root = self.fork("stop-running"); before = tree(root); c = self.con(root, menu_stop_running=True); jd = os.path.join(self.t, "jd-stop-running"); os.makedirs(jd)
+            i = CI.Installer(c, self.plan, self.pkg, jd); r = i.run()
+            self.assertEqual((r["result"], r["changed"]), ("refused", False), r); self.assertEqual(changes(before, tree(root)), [])
+            self.assertEqual((r["menu"]["restarted"], r["menu"]["pending"], r["menu"]["paused_by"]), (False, True, "studio-" + i.attempt), r)
+            self.assertIn(CI.T("studio.install.menu_pause_unknown"), r["why"]); self.assertEqual(c.menu_log, [], "never started again")
+            st = c.menu_state(); self.assertEqual((st["paused_here"], st["paused_by"], st["paused_token"]), (True, "studio-" + i.attempt, None))
+            # that stop ends later (the menu and its manager gone, the mark still without this request's token): the next change on this
+            # console starts the menu again once it is finished, as the refusal says
+            q = root + CI.MENU_FILE
+            with open(q, encoding="utf-8") as f: m = json.load(f)
+            m.update(manager=False, menu=False, stopping=0); m.pop("stopping_token", None)
+            with open(q, "w", encoding="utf-8") as f: json.dump(m, f)
+            r2 = CI.Installer(self.con(root), self.plan, self.pkg, jd).run(); self.assertTrue(r2["ok"], r2)
+            self.assertEqual((r2["menu"]["restarted"], r2["menu"]["finished_for"]), (True, "studio-" + i.attempt), r2)
+            self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None})
+            # its stop ends while it is awaited: its own token is then on the mark, and the menu is started again
+            root = self.fork("stop-ends"); c = self.con(root, menu_stop_running=2); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+            self.assertEqual(r["result"], "refused", r); self.assertEqual((r["menu"]["restarted"], r["menu"]["after"]), (True, "answer-lost"), r)
+            self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None}); self.assertEqual(c.menu_log, ["pause", "resume"])
+        finally: CI.MENU_PAUSE_WAIT = wait
+
+    def test_b1_a_lost_pause_answer_never_restarts_another_operations_pause_or_another_console(self):
+        dev = CI.FakeConsole(self.root).identity(fresh=True)["hwid"]; tok = "0123456789abcdef"
+        for name, mark, device, faults, want in (
+                ("another operation's pause", {"by": "studio-0badc0de", "token": "fedcba9876543210"}, dev, {}, None),
+                ("this request's stop still runs", {"by": "studio-12345678", "token": None, "stopping": -1}, dev, {}, "pending"),
+                ("this request's stop was ended before it finished", {"by": "studio-12345678", "token": None}, dev, {}, "ended"),
+                ("the console cannot be asked whether it ended", {"by": "studio-12345678", "token": tok}, dev, {"request_begin_lost": 0}, "pending"),
+                ("another console answers", {"by": "studio-12345678", "token": tok}, "sim-ANOTHER", {}, "pending"),
+                ("the menu cannot be read", {"by": "studio-12345678", "token": tok}, dev, {"menu_state_lost": True}, "pending"),
+                ("this request's own finished stop", {"by": "studio-12345678", "token": tok}, dev, {}, "restarted")):
+            with self.subTest(name):
+                root = self.fork("pu-" + name.replace(" ", "-").replace("'", "")); c = CI.FakeConsole(root, faults); m = c._menu(); m.update(manager=False, menu=False, mark=True, **mark); c._menu_save(m)
+                wait = CI.MENU_PAUSE_WAIT; CI.MENU_PAUSE_WAIT = 0.6
+                try: rs = CI._pause_unknown(c, "studio-12345678", tok, device)
+                finally: CI.MENU_PAUSE_WAIT = wait
+                st = CI.FakeConsole(root).menu_state()
+                if want is None: self.assertIsNone(rs); self.assertEqual((st["paused_by"], st["menu"]), ("studio-0badc0de", False), "another operation's pause is left as it is")
+                elif want == "pending": self.assertEqual((rs["restarted"], rs["pending"]), (False, True), rs); self.assertEqual((st["paused_here"], st["menu"]), (True, False), "left paused")
+                else: self.assertEqual((rs["restarted"], rs["after"], rs["stop"]), (True, "answer-lost", "finished" if want == "restarted" else "ended"), rs); self.assertEqual((st["paused_here"], st["menu"]), (False, True))
+
+    def staged(self, root=None):   # this program's staged copies of the menu's save left beside it
+        q = os.path.join(root or self.root, self.M); return [x for x in (".ccs-new", ".ccs-old", ".hash.ccs-new") if os.path.exists(q + x)]
+    def pair(self, root=None):   # the menu's save and its check value as their state reads (with the earlier save this program keeps)
+        q = os.path.join(root or self.root, self.M); js, hs = self.save(root); old = rd(q + ".ccs-old") if os.path.isfile(q + ".ccs-old") else None
+        return CI.menu_save_state(js, hs, old)["state"]
+    def record_open(self, root=None): return bool(CI.read_records(self.con(root))["attempts"])
+
+    def test_b2_a_menu_save_change_stopped_at_either_move_is_finished_and_never_left_apart(self):
+        self.set_save(self.root, "unset"); n, k = self.count(); self.assertEqual(k, 3); js0, h0 = self.save()
+        # the control: as a whole the change leaves the save, its check value and nothing staged beside them
+        root = self.fork("ms-whole"); r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+        self.assertEqual((self.pair(root), self.staged(root), self.record_open(root)), ("set", [], False))
+        # its answer lost after both moves: the pair the change makes is read and kept; nothing stops
+        root = self.fork("ms-after"); r = CI.Installer(self.con(root, after=n - 1), self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual(r["result"], "installed", r); self.assertEqual((self.pair(root), self.record_open(root)), ("set", False))
+        # the process is ended before the first move, and the console establishes that it has ended: the pair is as it was, nothing of the
+        # change is left and nothing stays open (the same request, its end not established, keeps the attempt open: the next cases)
+        root = self.fork("ms-ended-first"); r = CI.Installer(self.con(root, asd_menu="first"), self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual((r["result"], r["menu"]["restarted"], r["auto_shutdown"]["ok"]), ("installed", True, False), r); self.assertEqual((self.pair(root), self.record_open(root)), ("unset", False))
+        r3 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r3["ok"], r3); self.assertEqual((self.f(root), self.r(root), self.pair(root), self.staged(root)), (b"0", b"off\n", "set", []))
+        for name, fault, state in (("first", {"asd_menu": "first", "request_begin_lost": 1}, "unset"), ("second", {"asd_menu": "second"}, "interrupted")):
+            with self.subTest(name):
+                # the process stops before the first move with its end not established, or between the two (nothing can be finished from
+                # here): the attempt stays open and the menu paused, with the words that say so; recovering it settles the pair, then closes it
+                root = self.fork("ms-" + name); j = self.jnew(); i = CI.Installer(self.con(root, **fault), self.plan, self.pkg, j); r = i.run()
+                self.assertEqual((r["result"], r["menu"], r["menu_save_open"]), ("cleanup-stopped", "paused", True), r)
+                self.assertEqual(r["menu_text"], CI.T("studio.install.menu_save_open")); self.assertEqual(r["auto_shutdown"]["menu_pair"], {"first": "before", "second": "half"}[name], r)
+                self.assertEqual((self.pair(root), self.record_open(root)), (state, True)); self.assertEqual(self.menu(root)["paused_by"], "studio-" + i.attempt)
+                r2 = CI.Installer(self.con(root), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual(r2["result"], "installed", r2)
+                self.assertEqual((r2["auto_shutdown"]["pair"], self.record_open(root), r2["menu"]["restarted"]), ({"first": "before", "second": "done"}[name], False, True), r2)
+                self.assertEqual(self.pair(root), {"first": "unset", "second": "set"}[name])
+                if name == "second": self.assertEqual(self.staged(root), [], "the earlier save kept by its second name goes once the change is whole")
+                r3 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r3["ok"], r3)   # the next review finishes the rest of the choice
+                self.assertEqual((self.f(root), self.r(root), self.pair(root), self.staged(root)), (b"0", b"off\n", "set", []))
+
+    def test_b3_a_failed_restoration_is_kept_open_for_its_recovery_and_never_written_again_at_once(self):
+        self.set_save(self.root, "unset")
+        # the check value's move and putting the earlier save back both fail (the worker ends there and says so): nothing is written again
+        # from here; the attempt stays open and the menu paused, and recovering it finishes the save
+        root = self.fork("rs-once"); j = self.jnew(); c = self.con(root, asd_menu="restore"); r = CI.Installer(c, self.plan, self.pkg, j).run()
+        self.assertEqual((r["result"], r["menu"], r["auto_shutdown"]["menu_pair"], r["menu_text"]), ("cleanup-stopped", "paused", "half", CI.T("studio.install.menu_save_open")), r)
+        self.assertEqual((self.pair(root), self.record_open(root)), ("interrupted", True)); self.assertEqual(c.writes.count(CI.MENU_SAVE_HASH + ".ccs-new"), 1, "written once, never again at once")
+        r2 = CI.Installer(self.con(root), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual(r2["result"], "installed", r2)
+        self.assertEqual((self.pair(root), self.staged(root), self.record_open(root), r2["menu"]["restarted"]), ("set", [], False, True))
+        # finishing it fails in its first recovery: the attempt stays open and the menu paused again; then it is finished
+        root = self.fork("rs-kept"); j = self.jnew(); r = CI.Installer(self.con(root, asd_menu="restore"), self.plan, self.pkg, j).run()
+        self.assertEqual((r["result"], r["menu"], r["auto_shutdown"]["menu_pair"]), ("cleanup-stopped", "paused", "half"), r); self.assertEqual(self.pair(root), "interrupted")
+        c = self.con(root, asd_menu="finish"); r2 = CI.Installer(c, self.plan, self.pkg, j, device=r["device"]).resume()
+        self.assertEqual((r2["result"], r2["menu"], r2["auto_shutdown"]["pair"]), ("cleanup-stopped", "paused", "half"), r2); self.assertEqual(r2["menu_text"], CI.T("studio.install.menu_save_open"))
+        self.assertIn(CI.T("studio.install.menu_save_left_apart", pair="half"), r2["why"]); self.assertTrue(self.record_open(root))
+        r3 = CI.Installer(self.con(root), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual(r3["result"], "installed", r3)
+        self.assertEqual((self.pair(root), self.staged(root), self.record_open(root), r3["menu"]["restarted"]), ("set", [], False, True))
+
+    def test_b4_a_pair_this_change_did_not_leave_is_never_written_and_another_console_is_refused(self):
+        self.set_save(self.root, "unset"); j = self.jnew(); r = CI.Installer(self.con(asd_menu="second"), self.plan, self.pkg, j).run(); self.assertEqual(r["result"], "cleanup-stopped", r)
+        # another console answers the recovery: refused, nothing written
+        other = self.fork("rc-other"); info = json.loads(rd(os.path.join(other, "console.json"))); info["hwid"] = "sim-ANOTHER"; wr(os.path.join(other, "console.json"), json.dumps(info))
+        before = tree(other); r2 = CI.Installer(self.con(other), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual(r2["result"], "refused", r2); self.assertEqual(changes(before, tree(other)), [])
+        # the save changed since (not this change's pair any more): left exactly as it is, and the attempt closed
+        root = self.fork("rc-changed"); q = os.path.join(root, self.M); js = rd(q).replace(b'"autoShutdown_initialized":true', b'"autoShutdown_initialized":true,"later":1')
+        wr(q, js); wr(q + ".hash", CI.menu_save_crc(js).encode()); s1 = self.save(root)
+        r3 = CI.Installer(self.con(root), self.plan, self.pkg, j, device=r["device"]).resume(); self.assertEqual((r3["result"], r3["auto_shutdown"]["pair"]), ("installed", "other"), r3)
+        self.assertEqual(self.save(root), s1, "a later change of the save is never written over"); self.assertFalse(self.record_open(root))
+
+    def test_b5_a_review_finds_this_programs_interrupted_pair_and_finishes_only_that(self):
+        self.set_save(self.root, "unset"); q = os.path.join(self.root, self.M); js0, h0 = self.save(); js1, h1 = CI.menu_save_edit(js0)
+        def leave(root, old):   # this program's change of the flag stopped between its two moves (an earlier version closed its attempt anyway)
+            qq = os.path.join(root, self.M); wr(qq, js1); wr(qq + ".hash", h0)
+            if old is not None: wr(qq + ".ccs-old", old)
+        root = self.fork("rv-ours"); leave(root, js0); self.assertEqual(self.pair(root), "interrupted")
+        a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+        self.assertEqual((a["flag"], a["lasting"]), (True, True), a); self.assertIn(CI.T("studio.install.auto_shutdown_finish_interrupted"), a["text"])
+        r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+        self.assertEqual(self.save(root), (js1, h1)); self.assertEqual(self.staged(root), [])
+        # the earlier save kept by its second name missing, or not the one this change was made from: not proven this program's; never written
+        for name, old in (("no earlier save", None), ("another earlier save", js0.replace(b"{", b'{"other":1,', 1))):
+            with self.subTest(name):
+                root = self.fork("rv-" + name.replace(" ", "-")); leave(root, old); s = self.save(root); self.assertEqual(self.pair(root), "unverified")
+                a = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).preflight()["auto_shutdown"]; self.assertFalse(a["flag"], a)
+                r = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r); self.assertEqual(self.save(root), s, "never written")
+
+class OutstandingRequests(AsdHelpers, Base):
+    """a request to the console whose answer did not come (a pause whose stop still runs, a write of the menu's save held at one of its
+    steps) stays outstanding until the console itself tells that it has ended: nothing is paused, written, settled, closed or started
+    again before that, by the same attempt, the next installation, a recovery, a removal or a repeated review; once it has ended
+    (finished, or ended where it stood) the next operation works"""
+    def setUp(self):
+        super().setUp(); self.wait = CI.MENU_PAUSE_WAIT; CI.MENU_PAUSE_WAIT = 0.6
+        self.other = make_package(os.path.join(self.t, "pkg-next"), "b"); self.pb = CI.build_plan(self.other)
+    def tearDown(self): CI.MENU_PAUSE_WAIT = self.wait; super().tearDown()
+    def raw(self, root):
+        with open(root + CI.MENU_FILE, encoding="utf-8") as f: return json.load(f)
+    def staged(self, root=None):
+        q = os.path.join(root or self.root, self.M); return [x for x in (".ccs-new", ".ccs-old", ".hash.ccs-new") if os.path.exists(q + x)]
+    def pair(self, root=None):
+        q = os.path.join(root or self.root, self.M); js, hs = self.save(root); old = rd(q + ".ccs-old") if os.path.isfile(q + ".ccs-old") else None
+        return CI.menu_save_state(js, hs, old)["state"]
+    def record_open(self, root=None): return bool(CI.read_records(self.con(root))["attempts"])
+    def refused_everywhere(self, root, jd, i, device, open_attempt):
+        """every way in, while the request of attempt i is outstanding: refused before anything is read to settle it, written or started
+        (open_attempt: its record is open on the console, so another installation is refused for that first, as always)"""
+        before = tree(root); held = self.raw(root); out = {}; attempt = i.attempt
+        r = CI.Installer(self.con(root), self.pb, self.other, jd).run(); out["install"] = r
+        if open_attempt: self.assertEqual((r["result"], r["at"], r["changed"]), ("refused", "preflight", False), r)
+        else:
+            self.assertEqual((r["result"], r["at"], r["changed"], r["why"]), ("refused", "request", False, CI.T("studio.install.request_outstanding")), r)
+            tok = CI.Installer(self.con(root), self.pb, self.other, jd).preflight()["auto_shutdown"]["token"]   # a repeated review reads; its confirmed installation is refused all the same
+            r = CI.Installer(self.con(root), self.pb, self.other, jd, reviewed=tok).run(); self.assertEqual((r["result"], r["at"], r["changed"]), ("refused", "request", False), r)
+        out["recover"] = CI.Installer(self.con(root), i.plan, i.pkg, i.journal, device=device).resume()
+        r = CI.uninstall(self.con(root), device=device); out["uninstall"] = r; self.assertEqual((r["result"], r["changed"]), ("refused", False), r)
+        if not open_attempt: self.assertEqual(r["why"], CI.T("studio.install.request_outstanding"), r)
+        for call in (lambda c: c.menu_resume("studio-" + attempt), lambda c: c.menu_pause("studio-0badc0de", "0123456789abcdef"), lambda c: c.auto_shutdown_set("keep", "absent", "on", "none")):
+            with self.assertRaises(OSError) as e: call(self.con(root))
+            self.assertEqual(e.exception.code, "request-outstanding")
+        self.assertEqual(changes(before, tree(root)), [], "nothing written while it is outstanding"); now = self.raw(root)
+        self.assertEqual({k: now.get(k) for k in ("manager", "menu", "mark", "by", "token", "stopping", "held")}, {k: held.get(k) for k in ("manager", "menu", "mark", "by", "token", "stopping", "held")}, "the menu is as the request left it")
+        return out
+
+    def test_c0_the_console_tells_whether_a_request_still_runs_and_acts_only_for_the_operation_that_began_last(self):
+        a = self.con(); self.assertEqual(a.request_begin(), {"begun": True}); b = self.con(); b.request_begin()
+        with self.assertRaises(OSError) as e: a.menu_pause("studio-12345678", "0123456789abcdef")
+        self.assertEqual(e.exception.code, "request-superseded"); self.assertEqual(self.menu()["manager"], True, "a request of an operation that was given up does nothing")
+        self.assertEqual(b.menu_pause("studio-12345678", "0123456789abcdef"), {"paused": True, "already": False}); self.assertEqual(b.menu_resume("studio-12345678")["started"], True)
+        c = self.con(menu_stop_running=True)
+        with self.assertRaises(ConnectionError): c.menu_pause("studio-12345678", "0123456789abcdef")
+        for x in (c, self.con()):
+            with self.assertRaises(OSError) as e: x.request_begin()
+            self.assertEqual(e.exception.code, "request-outstanding"); self.assertFalse(CI.request_ended(x, 0))
+        c.stop_end(finish=False); self.assertTrue(CI.request_ended(self.con(), 0), "ended where it stood: nothing of it runs any more")
+
+    def test_c1_nothing_bypasses_a_pause_whose_stop_still_runs_and_its_end_lets_the_next_operation_work(self):
+        self.assertTrue(self.inst().run()["ok"])   # this plan is installed: installing it again changes nothing (the path that only starts a menu left paused)
+        for end in ("finished", "ended where it stood"):
+            for nxt in ("install", "same", "recover"):
+                with self.subTest(end=end, next=nxt):
+                    root = self.fork(f"stop-{end[:5]}-{nxt}"); jd = os.path.join(self.t, f"jd-{end[:5]}-{nxt}"); os.makedirs(jd)
+                    c = self.con(root, menu_stop_running=True); i = CI.Installer(c, self.pb, self.other, jd); r = i.run(); dev = c.identity()["hwid"]
+                    self.assertEqual((r["result"], r["changed"], r["menu"]["pending"]), ("refused", False, True), r); self.assertIn(CI.T("studio.install.menu_pause_unknown"), r["why"])
+                    # the stop has ended the menu and its manager, and still runs (hakchi's uistop ends what is on the TV last): no token yet
+                    m = self.raw(root); m.update(manager=False, menu=False); c._menu_save(m); self.assertEqual((m["stopping"], m["token"]), (-1, None))
+                    out = self.refused_everywhere(root, jd, i, dev, False)
+                    self.assertEqual(out["recover"]["result"], "nothing to resume", out["recover"]); self.assertEqual((out["recover"]["menu"]["restarted"], out["recover"]["menu"]["why"]), (False, "request-outstanding"))
+                    r = CI.Installer(self.con(root), self.plan, self.pkg, jd).run(); self.assertEqual((r["result"], r["at"]), ("refused", "request"), "the installation that would change nothing starts no menu either")
+                    self.assertEqual(self.menu(root), {"manager": False, "menu": False, "paused_here": True, "paused_by": "studio-" + i.attempt}, "never started while its stop runs")
+                    c.stop_end(finish=end == "finished"); self.assertEqual(self.con(root).menu_state()["paused_token"] is not None, end == "finished")
+                    if nxt == "install": r2 = CI.Installer(self.con(root), self.pb, self.other, jd).run(); self.assertEqual((r2["ok"], r2["result"]), (True, "installed"), r2)
+                    elif nxt == "same": r2 = CI.Installer(self.con(root), self.plan, self.pkg, jd).run(); self.assertEqual(r2["result"], "no-change", r2)
+                    else: r2 = CI.Installer(self.con(root), self.pb, self.other, i.journal, device=dev).resume(); self.assertEqual(r2["result"], "nothing to resume", r2)
+                    self.assertEqual((r2["menu"]["restarted"], r2["menu"]["finished_for"]), (True, "studio-" + i.attempt), r2)
+                    self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None}, "once it has ended, the next operation starts the menu")
+
+    def test_c2_another_programs_pause_and_another_console_stay_as_they_are(self):
+        root = self.fork("ctl"); jd = os.path.join(self.t, "jd-ctl"); os.makedirs(jd); c = self.con(root, menu_stop_running=True); i = CI.Installer(c, self.pb, self.other, jd); r = i.run()
+        self.assertEqual(r["result"], "refused", r); dev = c.identity()["hwid"]; c.stop_end(finish=False)
+        # another console answers the recovery of that attempt: refused before anything is asked of it (no operation begins there)
+        other = self.fork("ctl-other"); info = json.loads(rd(os.path.join(other, "console.json"))); info["hwid"] = "sim-ANOTHER"; wr(os.path.join(other, "console.json"), json.dumps(info))
+        m = self.raw(root); m.pop("fence", None); CI.FakeConsole(other)._menu_save(m); before = tree(other)
+        r2 = CI.Installer(self.con(other), self.pb, self.other, i.journal, device=dev).resume(); self.assertNotEqual(r2.get("menu", {}).get("restarted"), True, r2)
+        r3 = CI.Installer(self.con(other), self.pb, self.other, jd, device=dev).run(); self.assertEqual(r3["result"], "refused", r3)
+        self.assertEqual(changes(before, tree(other)), []); self.assertEqual(self.raw(other), m, "the other console's menu and its mark are as they were; no operation began there")
+        # the mark names an operation this computer does not know (another program's, or another computer's): the next installation works and leaves that pause alone
+        root2 = self.fork("ctl-unknown"); m2 = self.raw(root); m2.update(by="studio-0badc0de"); CI.FakeConsole(root2)._menu_save(m2)
+        r4 = CI.Installer(self.con(root2), self.pb, self.other, jd).run(); self.assertTrue(r4["ok"], r4); self.assertEqual((r4["menu"]["restarted"], r4["menu"]["why"]), (False, "not-ours"), r4)
+        self.assertEqual(self.menu(root2), {"manager": False, "menu": False, "paused_here": True, "paused_by": "studio-0badc0de"})
+
+    def test_c3_a_write_of_the_menus_save_that_still_runs_is_never_settled_closed_or_followed_by_a_restart(self):
+        self.set_save(self.root, "unset"); js0, h0 = self.save()
+        for at, kill, left, pair_after in (("first", False, "unset", "done"), ("second", False, "interrupted", "done"), ("after", False, "set", "done"),
+                                           ("first", True, "unset", "before"), ("second", True, "interrupted", "done"), ("after", True, "set", "done")):
+            with self.subTest(at=at, kill=kill):
+                root = self.fork(f"held-{at}-{kill}"); jd = os.path.join(self.t, f"jd-held-{at}-{kill}"); os.makedirs(jd)
+                c = self.con(root, asd_hold=at); i = CI.Installer(c, self.plan, self.pkg, jd); r = i.run(); dev = c.identity()["hwid"]
+                # the answer is lost while the command still runs: whatever the pair reads at that moment, the attempt stays open and the menu paused
+                self.assertEqual((r["result"], r["menu"], r["record_closed"]), ("cleanup-stopped", "paused", False), r); self.assertEqual(r["menu_text"], CI.T("studio.install.menu_save_open"))
+                self.assertEqual((self.pair(root), self.record_open(root), self.raw(root)["held"]["at"]), (left, True, at))
+                self.assertEqual(self.menu(root), {"manager": False, "menu": False, "paused_here": True, "paused_by": "studio-" + i.attempt})
+                out = self.refused_everywhere(root, jd, i, dev, True)
+                self.assertEqual((out["recover"]["result"], out["recover"]["at"], out["recover"]["why"]), ("refused", "request", CI.T("studio.install.request_outstanding")), out["recover"])
+                self.assertNotIn("menu", out["recover"]); self.assertEqual((self.pair(root), self.record_open(root)), (left, True), "the recovery settled and closed nothing")
+                # the command goes on to its end (or is ended where it stands): only now, with the menu still paused and the record still open
+                c.held_release(kill=kill)
+                if not kill: self.assertEqual([(x["at"], x["manager"], x["menu"], x["mark"]) for x in c.late], [(at, False, False, True)], "its late write found the menu paused and nothing claimed finished")
+                self.assertTrue(self.record_open(root))
+                r2 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=dev).resume()
+                self.assertEqual((r2["result"], r2["auto_shutdown"]["pair"], r2["menu"]["restarted"]), ("installed", pair_after, True), r2)
+                self.assertEqual((self.record_open(root), self.pair(root)), (False, "unset" if pair_after == "before" else "set"))
+                self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None})
+                tail = tree(root); time.sleep(0.05); self.assertIsNone(c.held_release()); self.assertEqual(changes(tail, tree(root)), [], "nothing of the earlier request is left to write")
+                r3 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r3["ok"], r3)   # the next review finishes the rest of the choice
+                self.assertEqual((self.f(root), self.r(root), self.pair(root), self.staged(root)), (b"0", b"off\n", "set", []))
+
+    def test_c4_a_setting_write_without_the_menus_save_that_still_runs_keeps_the_record_open_too(self):
+        root = self.fork("held-note"); jd = os.path.join(self.t, "jd-held-note"); os.makedirs(jd); c = self.con(root, asd_hold="after"); i = CI.Installer(c, self.plan, self.pkg, jd)
+        self.assertFalse(i.preflight()["auto_shutdown"]["flag"]); r = i.run(); dev = c.identity()["hwid"]
+        self.assertEqual((r["result"], r["menu"], r["record_closed"], r["cleanup"]["at"]), ("cleanup-stopped", "paused", False, CI.T("studio.install.setting_auto_shutdown")), r)
+        self.assertEqual((self.f(root), self.r(root), self.record_open(root)), (b"0", None, True))
+        out = self.refused_everywhere(root, jd, i, dev, True); self.assertEqual((out["recover"]["result"], out["recover"]["at"]), ("refused", "request"), out["recover"])
+        c.held_release(); self.assertEqual([(x["manager"], x["mark"], x["wrote"]) for x in c.late], [(False, True, [CI.AUTO_SHUTDOWN_RECORD])]); self.assertEqual(self.r(root), b"off\n")
+        r2 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=dev).resume(); self.assertEqual((r2["result"], r2["menu"]["restarted"], self.record_open(root)), ("installed", True, False), r2)
+
+    def test_c5_finishing_an_interrupted_pair_in_a_recovery_waits_for_its_own_request_as_well(self):
+        self.set_save(self.root, "unset"); root = self.fork("fin-held"); jd = os.path.join(self.t, "jd-fin-held"); os.makedirs(jd)
+        i = CI.Installer(self.con(root, asd_menu="second"), self.plan, self.pkg, jd); r = i.run(); self.assertEqual((r["result"], self.pair(root)), ("cleanup-stopped", "interrupted"), r)
+        c = self.con(root, asd_hold="second"); r2 = CI.Installer(c, self.plan, self.pkg, i.journal, device=r["device"]).resume()
+        self.assertEqual((r2["result"], r2["menu"], r2["auto_shutdown"]["pair"]), ("cleanup-stopped", "paused", "running"), r2); self.assertIn(CI.T("studio.install.menu_save_left_apart", pair="running"), r2["why"])
+        self.assertEqual((self.pair(root), self.record_open(root)), ("interrupted", True))
+        out = self.refused_everywhere(root, jd, i, r["device"], True); self.assertEqual((out["recover"]["result"], out["recover"]["at"]), ("refused", "request"), out["recover"])
+        c.held_release(); self.assertEqual([(x["manager"], x["mark"]) for x in c.late], [(False, True)]); self.assertEqual(self.pair(root), "set")
+        r3 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=r["device"]).resume()
+        self.assertEqual((r3["result"], r3["auto_shutdown"]["pair"], r3["menu"]["restarted"], self.record_open(root), self.staged(root)), ("installed", "done", True, False, []), r3)
+
+    def test_c6_a_save_changed_by_something_else_meanwhile_is_left_exactly_as_it_is(self):
+        self.set_save(self.root, "unset"); root = self.fork("held-changed"); jd = os.path.join(self.t, "jd-held-changed"); os.makedirs(jd)
+        c = self.con(root, asd_hold="first"); i = CI.Installer(c, self.plan, self.pkg, jd); r = i.run(); self.assertEqual(r["result"], "cleanup-stopped", r)
+        c.held_release(kill=True); q = os.path.join(root, self.M); js = rd(q).replace(b"{", b'{"later":1,', 1); wr(q, js); wr(q + ".hash", CI.menu_save_crc(js).encode()); s1 = self.save(root)
+        r2 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=r["device"]).resume(); self.assertEqual((r2["result"], r2["auto_shutdown"]["pair"]), ("installed", "other"), r2)
+        self.assertEqual(self.save(root), s1, "a later change of the save is never written over"); self.assertFalse(self.record_open(root))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

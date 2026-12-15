@@ -35,17 +35,38 @@
 # p7080_hmods first runs packs_uninstall on the names in $installpath/transfer/uninstall, then pack_install on every *.hmod there, then
 # removes the folder and restarts. These steps only place files there (the PC's Preparation and MethodEngine, their own boundaries); the
 # data storage is mounted only inside them, read-only without journal replay to read, read-write to write, and always unmounted again:
-#   mstate           read-only: hakchi's version, the hakchi packages installed (its uninstall lists), CCS Nucleus's start setting
+#   mstate [WORD]    read-only: hakchi's version, the hakchi packages installed (its uninstall lists), CCS Nucleus's start setting
 #                    (its registry: default, chooser, generation; each community menu's choice: menu=ID PACKAGE PROGRAM LABEL64), each
 #                    add-on installed against this image's own package (addon=NAME none|current|earlier: its package record, and for CCS
 #                    Nucleus its program, are this image's or another version's; hakchi's own install of this image's package over an
-#                    earlier one updates it) and what already waits in the transfer folder (name and SHA-256)
+#                    earlier one updates it) and what already waits in the transfer folder (name and SHA-256). It answers only when no
+#                    earlier request still runs (rlease below), and WORD (16 hexadecimal digits) becomes the word of the review that
+#                    begins with it
 #   method NAME SHA  this image's own copy of NAME.hmod (ccs-mod, ccs-nucleus or ccs-nucleus-chooser, refused unless its SHA-256 is
 #                    SHA) written to the transfer folder through a new name and a rename, then read back from the storage (read-only)
 #   unlist NAME...   a removal list naming one or more of those packages, in the order given (the chooser before CCS Nucleus), written
 #                    the same way: hakchi runs each package's own uninstall
 #   Both refuse when hakchi's files are not on the data storage, when a link is on the way, or when something else already waits under
 #   that name; the same bytes already there are "ok already" (an interrupted operation is finished, never written twice).
+#   ashut VALUE NOTE EXPECT NOTEEXPECT JSONSHA HASHSHA NEWJSONSHA NEWCHECK SIZE WORD   the console's own Auto-Shutdown (clover-mcp's own
+#                    file in profiles/0 on the data storage, AF below: decimal seconds without controller input before the console switches
+#                    itself off, 0 never; Classic Cart Studio's installer writes the same file), each part only when the review changes it:
+#                    the setting set to VALUE ("keep": left as it is), the NES Classic menu's own save with its first-Settings flag set
+#                    (MJ below: exactly SIZE bytes from the PC with the SHA-256 NEWJSONSHA, and its check file NEWCHECK, over exactly the
+#                    save and check file the review read, JSONSHA and HASHSHA; "-" and SIZE 0: left as it is; the save and its check file
+#                    are moved back to back, and when the second move fails the earlier save is put back; when that fails too, or a run
+#                    stopped between the two moves, the new save is left beside the earlier check file, and the same change finishes it by
+#                    moving only its check file in place) and Classic Cart Studio's note of
+#                    the person's choice (AR below: NOTE, on or off, over exactly NOTEEXPECT: none or the same word; "keep": left as it is).
+#                    Only when the setting is still exactly what the review read (EXPECT: "absent" or the file's SHA-256, also when it is
+#                    kept), every folder on the way a real folder (none is ever made but Classic Cart Studio's own) and nothing at those
+#                    places but a plain file; each written through a new name and a rename, in that order, then all read back (read-only).
+#                    Every part already so is "ok already"; a part already written by an interrupted run is not written again. mstate
+#                    reports them (ashut=absent|unknown|file SECONDS SHA, ashut_record=none|on|off|unknown, ashut_menu=absent|unknown|file
+#                    JSONSHA HASHSHA BASE64, with a save also ashut_menu_old=none|unknown|file SHA BASE64: the earlier save kept by a second
+#                    name until both moves are done). This image runs without the console's menu, so its idle timer is not running and its
+#                    save is not being written. One request at a time: it does nothing while an earlier request still runs, and nothing
+#                    unless WORD is the word of the review in force (rlease, rfence below)
 #   nstart DEFAULT CHOOSER HOME SELECTION TIMEOUT   what opens at power-on: this image's own pinned CCS Nucleus program runs
 #                    "ccs-nucleus start" on the data storage (DEFAULT native|ccs-home, or another option its registry lists, kept
 #                    as the owner set it; CHOOSER always|never, HOME on|off: CCS HOME
@@ -130,6 +151,30 @@ flashBoot(){
 installBoot2(){ echo "ccsprep: installBoot2 is replaced by the slot68 and kernel steps" >&2; return 1; }
 
 r(){ echo "result $1 $2"; [ "$2" = ok ] || [ "${2#ok}" != "$2" ] && exit 0; exit 17; }
+# One request at a time (mstate, ashut). A request opens the lock (RL, in RAM) as its descriptor 9 and takes the kernel's own exclusive
+# lock on that opening (flock), which it never gives up and never closes. The kernel grants that lock to one opening at a time, in one
+# step, and keeps it for as long as any process still has the opening: the request's shell and everything it starts, also what starts
+# later or outlives the shell. So while anything of an earlier request can still act, this one reads and writes nothing ("refused
+# request-outstanding"), and the lock is free at the moment the last such process has ended or was ended. That is decided here, on the
+# console, by its kernel, when the request runs: never from the PC's record of what it sent, a list of processes or a wait. What cannot
+# be established is refused ("refused request-guard"): no lock program, one that fails where nothing can be in its way (a shared lock
+# on the folder), or a lock that does not keep a second opening out.
+# mstate WORD sets the word of the review that begins (RF), and ashut names the word of the review it belongs to: a request of an
+# earlier review does nothing ("refused request-superseded"), whenever it starts. RAM only: a restart clears both and ends every request.
+RL="$ST/request.lock"; RF="$ST/request.fence"
+rword(){ echo "$1" | grep -qxE '[0-9a-f]{16}'; }
+rlease(){ local rg
+  mkdir -p "$ST" 2>/dev/null
+  if [ -L "$ST" ] || [ ! -d "$ST" ] || [ -L "$RL" ] || [ -L "$RF" ] || { [ -e "$RL" ] && [ ! -f "$RL" ]; } || { [ -e "$RF" ] && [ ! -f "$RF" ]; }; then r "$1" "refused request-guard"; fi
+  true >> "$RL" 2>/dev/null || r "$1" "refused request-guard"
+  exec 9>>"$RL"
+  flock -n 9 2>/dev/null; rg=$?
+  if [ "$rg" != 0 ]; then
+    if [ "$rg" = 1 ] && ( exec 8<"$ST" && flock -s -n 8 ) 2>/dev/null; then r "$1" "refused request-outstanding"; fi
+    r "$1" "refused request-guard"
+  fi
+  if ( exec 8>>"$RL" && flock -n 8 ) 2>/dev/null; then r "$1" "refused request-guard"; fi; }
+rfence(){ local rw=; { read -r rw < "$RF"; } 2>/dev/null; [ "$rw" = "$2" ] || r "$1" "refused request-superseded"; }
 # the data storage for the method steps (as ccsfiles mounts it): read-only without journal replay, or read-write; always unmounted again
 D="$NEWROOT/var/lib"
 dmount(){ mountpoint -q "$D" && return 1; mkdir -p "$D"; mount -o "$1,noatime" "$DEV/nandc" "$D"; }
@@ -152,6 +197,43 @@ aver(){ local n="$1" m="${1#ccs-}" have
   [ -n "$have" ] && [ "$have" = "$(asum "$n" "./etc/ccs/$m/VERSION")" ] || { echo earlier; return; }
   if [ "$n" = ccs-nucleus ]; then have=$(hsum "$D/hakchi/rootfs/bin/ccs-nucleus"); [ "$have" = "$(asum "$n" ./bin/ccs-nucleus)" ] || { echo earlier; return; }; fi
   echo current; }
+# the console's own Auto-Shutdown and Classic Cart Studio's note of the person's choice (ashut, mstate): the setting "absent" (no file: the
+# model's own default), "file SECONDS SHA" (a plain file holding exactly the decimal seconds, with or without one line end) or "unknown" (a
+# link on the way, a folder that is not there, anything else); the note "none", "on", "off" (exactly that word and a line end) or "unknown"
+AF="$D/clover/profiles/0/shutdown.txt"; AR="$D/ccs/auto-shutdown"
+anow(){ local v s x
+  for x in clover clover/profiles clover/profiles/0; do [ -d "$D/$x" ] && [ ! -L "$D/$x" ] || { echo unknown; return; }; done
+  [ -e "$AF" ] || [ -L "$AF" ] || { echo absent; return; }
+  [ -f "$AF" ] && [ ! -L "$AF" ] && [ "$(wc -c < "$AF" | tr -d " ")" -le 8 ] || { echo unknown; return; }
+  v=$(head -n 1 "$AF"); s=$(hsum "$AF")
+  echo "$v" | grep -qxE '0|[1-9][0-9]{0,5}' && { [ "$s" = "$(printf '%s' "$v" | sha256sum | cut -d' ' -f1)" ] || [ "$s" = "$(echo "$v" | sha256sum | cut -d' ' -f1)" ]; } \
+    && echo "file $v $s" || echo unknown; }
+arec(){ local s
+  [ ! -L "$D/ccs" ] && { [ ! -e "$D/ccs" ] || [ -d "$D/ccs" ]; } || { echo unknown; return; }
+  [ -e "$AR" ] || [ -L "$AR" ] || { echo none; return; }
+  s=$(hsum "$AR") && [ -n "$s" ] || { echo unknown; return; }
+  if [ "$s" = "$(echo on | sha256sum | cut -d' ' -f1)" ]; then echo on; elif [ "$s" = "$(echo off | sha256sum | cut -d' ' -f1)" ]; then echo off; else echo unknown; fi; }
+# the NES Classic menu's own save and its check file (ashut, mstate; the PC checks the save itself): "absent" (neither there, or a folder on
+# the way not there), "file JSONSHA HASHSHA" (both plain files, the save at most 65536 bytes) or "unknown" (a link, one without the other,
+# anything else)
+MJ="$D/clover/profiles/0/home-menu/save/system-save.json"; MH="$MJ.hash"
+msave(){ local x
+  for x in clover clover/profiles clover/profiles/0; do [ -d "$D/$x" ] && [ ! -L "$D/$x" ] || { echo unknown; return; }; done
+  for x in clover/profiles/0/home-menu clover/profiles/0/home-menu/save; do
+    [ -L "$D/$x" ] && { echo unknown; return; }
+    [ -e "$D/$x" ] || { echo absent; return; }
+    [ -d "$D/$x" ] || { echo unknown; return; }
+  done
+  if [ ! -e "$MJ" ] && [ ! -L "$MJ" ] && [ ! -e "$MH" ] && [ ! -L "$MH" ]; then echo absent; return; fi
+  [ -f "$MJ" ] && [ ! -L "$MJ" ] && [ -f "$MH" ] && [ ! -L "$MH" ] && [ "$(wc -c < "$MJ" | tr -d ' ')" -le 65536 ] || { echo unknown; return; }
+  echo "file $(hsum "$MJ") $(hsum "$MH")"; }
+# the earlier save kept by a second name while ashut moves the save and its check file (ashut, mstate): "none", "file SHA" (a plain file
+# at most 65536 bytes) or "unknown". The PC recognizes from it, by the bytes alone, a change of the flag that stopped between its two moves
+MO="$MJ.ccs-old"
+mold(){
+  [ -e "$MO" ] || [ -L "$MO" ] || { echo none; return; }
+  [ -f "$MO" ] && [ ! -L "$MO" ] && [ "$(wc -c < "$MO" | tr -d ' ')" -le 65536 ] || { echo unknown; return; }
+  echo "file $(hsum "$MO")"; }
 # CCS Nucleus can read a community menu's choice at the next start: its installed program is this image's, or this image's package waits in
 # the transfer folder (hakchi installs it, over an earlier one, before CCS Nucleus starts anything)
 nok(){ local t="$D/hakchi/transfer/ccs-nucleus.hmod"
@@ -192,7 +274,7 @@ vsums(){ awk -v re='^  "[A-Za-z0-9_][A-Za-z0-9._/-]*": "[0-9a-f]+",?$' 'index($0
 hcheck(){ [ -s "$2" ] && [ -d "$1" ] && [ ! -L "$1" ] || return 1
   ( cd "$1" && sha256sum -c -s "$2" ) || return 1
   [ "$(cd "$1" && find . -type f | wc -l | tr -d ' ')" = "$(wc -l < "$2" | tr -d ' ')" ] && [ -z "$(cd "$1" && find . ! -type f ! -type d)" ]; }
-# hexact DIR RECORD: hcheck against the record's own list, read through a pipe (mstate writes nothing, not even a file in RAM)
+# hexact DIR RECORD: hcheck against the record's own list, read through a pipe (mstate writes nothing but its review's word in RAM)
 hexact(){ local n; [ -d "$1" ] && [ ! -L "$1" ] && [ -f "$2" ] || return 1
   n=$(vsums "$2" 2>/dev/null | wc -l | tr -d ' '); [ "$n" -gt 0 ] || return 1
   ( cd "$1" && vsums "$2" | sed 's#  #  ./#' | sha256sum -c -s ) || return 1
@@ -329,6 +411,9 @@ case "$1" in
     r ret-table "ok" ;;
   # ---- CCS Mod and CCS Nucleus through hakchi's transfer folder (see the head of this file)
   mstate)
+    [ $# -eq 1 ] || { [ $# -eq 2 ] && rword "$2"; } || r mstate "refused request"
+    rlease mstate
+    if [ $# -eq 2 ]; then { printf '%s\n' "$2" > "$RF.new" && mv -f "$RF.new" "$RF"; } || r mstate "refused request-guard"; fi
     dmount ro,noload || r mstate "failed mount"
     v=$(sed -n "s/^hakchiVersion='\([^']*\)'.*/\1/p" "$D/hakchi/rootfs/etc/preinit.d/b0000_defines" 2>/dev/null | head -n 1)
     echo "hakchi=${v:-none}"
@@ -349,6 +434,10 @@ case "$1" in
     # with a valid registry, the name of what opens first (its default option's label), so the PC shows the owner's own setting as it is
     case "$w" in none|invalid) ;; *) w=${w%% *}; rootid "$w" && echo "start_label=$(sed -n "s/^opt\.$w\.label=//p" "$f" | head -n 1 | tr -d '\n' | base64 | tr -d '\n')" ;; esac
     for n in ccs-mod ccs-nucleus ccs-nucleus-chooser; do echo "addon=$n $(aver "$n")"; done
+    echo "ashut=$(anow)"; echo "ashut_record=$(arec)"
+    m=$(msave); case "$m" in "file "*) echo "ashut_menu=$m $(base64 < "$MJ" | tr -d '\n')"
+      o=$(mold); case "$o" in "file "*) echo "ashut_menu_old=$o $(base64 < "$MO" | tr -d '\n')" ;; *) echo "ashut_menu_old=$o" ;; esac ;;
+      *) echo "ashut_menu=$m" ;; esac
     if [ -L "$D/hakchi/transfer" ]; then echo "transfer=link"
     elif [ -d "$D/hakchi/transfer" ]; then
       for f in "$D"/hakchi/transfer/* "$D"/hakchi/transfer/.[!.]* "$D"/hakchi/transfer/hmod/* "$D"/hakchi/transfer/hmod/.[!.]*; do
@@ -425,6 +514,73 @@ case "$1" in
     back=$(sha256sum < "$t" | cut -d' ' -f1); dumount
     [ "$back" = "$want" ] || r unlist "failed readback $back"
     r unlist "ok $want" ;;
+  ashut)
+    [ $# -eq 11 ] || r ashut "refused request"
+    v=$2; k=$3; x=$4; xr=$5; oj=$6; oh=$7; nj=$8; nh=$9; shift 9; n=$1; rw=$2
+    { [ "$v" = keep ] || echo "$v" | grep -qxE '0|[1-9][0-9]{0,5}'; } && { [ "$k" = keep ] || [ "$k" = on ] || [ "$k" = off ]; } \
+      && { [ "$x" = absent ] || echo "$x" | grep -qxE '[0-9a-f]{64}'; } \
+      && { if [ "$k" = keep ]; then [ "$xr" = keep ]; else [ "$xr" = none ] || [ "$xr" = on ] || [ "$xr" = off ]; fi; } \
+      && { if [ "$oj" = - ]; then [ "$oh" = - ] && [ "$nj" = - ] && [ "$nh" = - ] && [ "$n" = 0 ]; else echo "$oj $oh $nj" | grep -qxE '[0-9a-f]{64} [0-9a-f]{64} [0-9a-f]{64}' \
+           && echo "$nh" | grep -qxE '[0-9A-F]{16}' && echo "$n" | grep -qxE '[1-9][0-9]{0,4}' && [ "$n" -le 65536 ]; fi; } \
+      && ! { [ "$v" = keep ] && [ "$k" = keep ] && [ "$oj" = - ]; } && rword "$rw" || r ashut "refused request"
+    # alone, and of the review in force, from here until it ends (before anything is received, read or written)
+    rlease ashut; rfence ashut "$rw"
+    # the new save, exactly as the PC sends it, kept in RAM until it is written
+    stage="$ST/ashut-save.json"; rm -f "$stage"
+    if [ "$oj" != - ]; then
+      head -c "$n" > "$stage"
+      [ "$(wc -c < "$stage" | tr -d ' ')" = "$n" ] && [ "$(sha256sum < "$stage" | cut -d' ' -f1)" = "$nj" ] || { rm -f "$stage"; r ashut "refused received-mismatch"; }
+    fi
+    want="file $v $(printf '%s' "$v" | sha256sum | cut -d' ' -f1)"; nhs=$(printf '%s' "$nh" | sha256sum | cut -d' ' -f1); f=keep; [ "$oj" = - ] || f=set
+    # each part: done (as the review chose it, or left as it is), before (exactly what the review read) or other
+    ast(){ [ "$v" != keep ] && [ "$1" = "$want" ] && { echo done; return; }
+      case "$1" in absent) [ "$x" = absent ] ;; "file "*) [ "${1##* }" = "$x" ] ;; *) false ;; esac || { echo other; return; }
+      if [ "$v" = keep ]; then echo done; else echo before; fi; }
+    rst(){ { [ "$k" = keep ] || [ "$1" = "$k" ]; } && { echo done; return; }; if [ "$1" = "$xr" ]; then echo before; else echo other; fi; }
+    # the menu's save: done, half (the new save beside the earlier check file: a run of this change stopped between its two moves), before
+    # or other
+    mst(){ { [ "$oj" = - ] || [ "$1" = "file $nj $nhs" ]; } && { echo done; return; }
+      if [ "$1" = "file $nj $oh" ]; then echo half; elif [ "$1" = "file $oj $oh" ]; then echo before; else echo other; fi; }
+    dmount ro,noload || { rm -f "$stage"; r ashut "failed mount"; }
+    now=$(anow); rec=$(arec); ms=$(msave); dumount
+    a=$(ast "$now"); b=$(rst "$rec"); c=$(mst "$ms")
+    [ "$a" = done ] && [ "$b" = done ] && [ "$c" = done ] && { rm -f "$stage"; r ashut "ok already $v $k $f"; }
+    [ "$a" != other ] || { rm -f "$stage"; r ashut "refused the setting is not what the review read ($now)"; }
+    [ "$b" != other ] || { rm -f "$stage"; [ "$rec" = unknown ] && r ashut "refused the note of the choice cannot be read"; r ashut "refused the note is not what the review read ($rec)"; }
+    [ "$c" != other ] || { rm -f "$stage"; r ashut "refused the menu's save is not what the review read ($ms)"; }
+    dmount rw || { rm -f "$stage"; r ashut "failed mount"; }
+    bad=; for q in "$AF.ccs-new" "$AR.ccs-new" "$MJ.ccs-new" "$MH.ccs-new" "$MJ.ccs-old"; do if [ -L "$q" ] || { [ -e "$q" ] && [ ! -f "$q" ]; }; then bad=1; fi; done
+    [ -z "$bad" ] && [ "$(anow)" = "$now" ] && [ "$(arec)" = "$rec" ] && [ "$(msave)" = "$ms" ] || { dumount; rm -f "$stage"; r ashut "refused the setting changed (nothing was written)"; }
+    echo "began ashut"
+    if [ "$a" = before ]; then
+      { printf '%s' "$v" > "$AF.ccs-new" && chmod 644 "$AF.ccs-new" && sync && mv -f "$AF.ccs-new" "$AF" && sync; } || { rm -f "$AF.ccs-new"; dumount; rm -f "$stage"; r ashut "failed write setting (not written again)"; }
+    fi
+    if [ "$c" = before ]; then
+      rm -f "$MJ.ccs-new" "$MH.ccs-new" "$MJ.ccs-old"
+      { cat "$stage" > "$MJ.ccs-new" && chmod 644 "$MJ.ccs-new" && printf '%s' "$nh" > "$MH.ccs-new" && chmod 644 "$MH.ccs-new" && ln "$MJ" "$MJ.ccs-old" && sync; } \
+        || { rm -f "$MJ.ccs-new" "$MH.ccs-new" "$MJ.ccs-old"; dumount; rm -f "$stage"; r ashut "failed write menu save (not written again)"; }
+      if mv -f "$MJ.ccs-new" "$MJ"; then
+        mv -f "$MH.ccs-new" "$MH" || {
+          if mv -f "$MJ.ccs-old" "$MJ"; then rm -f "$MH.ccs-new"; sync; dumount; rm -f "$stage"; r ashut "failed write menu save (the earlier save was put back)"; fi
+          sync; dumount; rm -f "$stage"; r ashut "failed write menu save open (the new save is beside the earlier check file; the same change finishes it)"; }
+      else rm -f "$MJ.ccs-new" "$MH.ccs-new" "$MJ.ccs-old"; dumount; rm -f "$stage"; r ashut "failed write menu save (not written again)"; fi
+      rm -f "$MJ.ccs-old"; sync
+    elif [ "$c" = half ]; then
+      # a run of this change that stopped between its two moves: only its own check file of the save as it is now is moved in place
+      rm -f "$MH.ccs-new"
+      { printf '%s' "$nh" > "$MH.ccs-new" && chmod 644 "$MH.ccs-new" && sync && mv -f "$MH.ccs-new" "$MH"; } \
+        || { rm -f "$MH.ccs-new"; sync; dumount; rm -f "$stage"; r ashut "failed write menu save open (the new save is beside the earlier check file; the same change finishes it)"; }
+      rm -f "$MJ.ccs-old"; sync
+    fi
+    if [ "$b" = before ]; then
+      { mkdir -p "$D/ccs" && echo "$k" > "$AR.ccs-new" && chmod 644 "$AR.ccs-new" && sync && mv -f "$AR.ccs-new" "$AR" && sync; } || { rm -f "$AR.ccs-new"; dumount; rm -f "$stage"; r ashut "failed write note (not written again)"; }
+    fi
+    rm -f "$stage"
+    dumount || r ashut "failed unmount"
+    dmount ro,noload || r ashut "failed readback mount"
+    back=$(anow); brec=$(arec); bms=$(msave); dumount
+    [ "$(ast "$back")" = done ] && [ "$(rst "$brec")" = done ] && [ "$(mst "$bms")" = done ] || r ashut "failed readback $back $brec"
+    r ashut "ok $v $k $f" ;;
   nstart)
     d=$2; c=$3; h=$4; s=$5; t=$6
     [ $# -eq 6 ] && rootid "$d" && echo "$c $h $s $t" | grep -qE '^(always|never) (on|off) (default|last) [0-9]{1,2}$' || r nstart "refused request"

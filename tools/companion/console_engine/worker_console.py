@@ -10,7 +10,7 @@ each changing command ("write-tier"); every change also needs the backup admissi
 serves the same protocol with the console's own BusyBox running in a disposable folder: a stand-in, constructed with simulated=True by the
 tests, never by the application. Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
-import base64, hashlib, json, os, subprocess, threading
+import base64, hashlib, json, os, secrets, subprocess, threading
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import gate
 
@@ -21,9 +21,14 @@ HOOK_OVERLAY = "/var/lib/hakchi/rootfs"   # hakchi's overlay: the install method
 class WorkerError(OSError):
     def __init__(self, code: str, text: str): self.code = code; super().__init__(f"{code}: {text}")
 
+class ConsoleLinkLost(ConnectionError):
+    """the worker answered that its connection to the console is gone or did not answer in time (code: connection-lost, timeout or
+    not-connected)"""
+    def __init__(self, code: str, text: str): self.code = code; super().__init__(f"{code}: {text}")
+
 def _raise(code: str, text: str):
     if code == "cancelled": raise ConnectionError(T("studio.worker_console.canceled_transfer_stopped_before_file_complete"))   # (US wording; the worker's own text is not shown)
-    if code in ("connection-lost", "timeout", "not-connected"): raise ConnectionError(f"{code}: {text}")
+    if code in ("connection-lost", "timeout", "not-connected"): raise ConsoleLinkLost(code, text)
     if code == "exists": raise FileExistsError(text)
     if code == "physical-disabled": raise gate.GateClosed("install", text)
     if code == "path-refused": raise PermissionError(text)
@@ -36,6 +41,22 @@ class ReadOnlySession(gate.GateClosed):
     """a change asked of a console session opened to inspect: refused here, whatever the gate says (the worker answers physical-disabled too)"""
     def __init__(self, what: str): self.tier = "install"; PermissionError.__init__(self, T("studio.worker_console.console_session_opened_inspect_never_changes", what=what))
 
+STDERR_KEEP = 4000   # the last bytes of the worker's own error output kept for this computer's records (never shown as the reason)
+
+class WorkerEnded(ConnectionError):
+    """the transport worker stopped answering: its output ended. exit_code (None while it was still running) and stderr (the end of
+    its own error output) say why, for this computer's records; answered: whether it had answered anything in this session"""
+    def __init__(self, text: str, exit_code=None, stderr: str = "", answered: bool = False):
+        super().__init__(text); self.exit_code, self.stderr, self.answered = exit_code, stderr, answered
+    def diagnostics(self) -> dict: return {"exit_code": self.exit_code, "stderr": self.stderr}
+
+class WorkerNotStarted(WorkerEnded):
+    """the transport worker did not start, or stopped before its first answer: no console was asked anything in this session (a
+    problem on this computer, never a finding about the console)"""
+
+class WorkerMissing(WorkerNotStarted, FileNotFoundError):
+    """the transport worker is not part of this program (a source run, or an incomplete installation): nothing was started"""
+
 class WorkerConsole:
     """one worker process, one console session; every call is one request and its one answer (progress events are passed to on_progress)"""
     kind = "worker"
@@ -43,15 +64,34 @@ class WorkerConsole:
         self.p, self.simulated, self.kind = proc, simulated, kind; self.n = 0; self.lock = threading.Lock(); self.on_progress = on_progress
         self.tier = tier   # what the session was opened for: "inspect" (reads only) or "install" (a stand-in from the tests is always simulated)
         self.package_root = os.path.abspath(package_root) if package_root else None   # the folder the worker was given (--package)
-        self.writes: list[str] = []; self.written_bytes = 0; self._ident = None
+        self.writes: list[str] = []; self.written_bytes = 0; self._ident = None; self.answered = False
+        self.fence = None   # this session's operation word on the console (request_begin)
+        self._err = bytearray(); self._err_reader = None
+        if getattr(proc, "stderr", None) is not None:   # its error output is read all the time (a full pipe would stop it), the end kept
+            self._err_reader = threading.Thread(target=self._read_stderr, daemon=True, name="console-worker-stderr"); self._err_reader.start()
+    def _read_stderr(self):
+        try:
+            for chunk in iter(lambda: self.p.stderr.read1(4096) if hasattr(self.p.stderr, "read1") else self.p.stderr.read(4096), b""):
+                self._err += chunk; del self._err[:-STDERR_KEEP]
+        except (OSError, ValueError): pass
+    def stderr_text(self) -> str:
+        if self._err_reader is not None: self._err_reader.join(2)   # whatever it wrote before it stopped
+        return bytes(self._err).decode("utf-8", "replace").strip()
+    def _ended(self) -> WorkerEnded:
+        """the worker's output ended: how it stopped (its exit code, the end of its error output), as an exception"""
+        try: code = self.p.wait(5)
+        except subprocess.TimeoutExpired: code = None
+        cls = WorkerEnded if self.answered else WorkerNotStarted
+        return cls(T("studio.worker_console.console_worker_ended"), exit_code=code, stderr=self.stderr_text(), answered=self.answered)
     def call(self, cmd: str, args: dict | None = None, raw: bool = False) -> dict:
         with self.lock:
             self.n += 1; rid = f"r{self.n}"
-            self.p.stdin.write((json.dumps({"v": PROTOCOL, "id": rid, "cmd": cmd, "args": args or {}}) + "\n").encode()); self.p.stdin.flush()
+            try: self.p.stdin.write((json.dumps({"v": PROTOCOL, "id": rid, "cmd": cmd, "args": args or {}}) + "\n").encode()); self.p.stdin.flush()
+            except OSError: raise self._ended() from None   # it has already stopped: said with how it stopped
             while True:
                 line = self.p.stdout.readline()
-                if not line: raise ConnectionError(T("studio.worker_console.console_worker_ended"))
-                ev = json.loads(line)
+                if not line: raise self._ended()
+                ev = json.loads(line); self.answered = True
                 if ev.get("id") != rid: continue
                 if ev.get("event") == "progress":
                     if self.on_progress: self.on_progress(ev)
@@ -62,11 +102,15 @@ class WorkerConsole:
     def close(self):
         try: self.call("shutdown")
         except Exception: pass
-        for s in (self.p.stdin, self.p.stdout, self.p.stderr):
+        for s in (self.p.stdin, self.p.stdout) + (() if self._err_reader is not None else (self.p.stderr,)):   # (the reader closes its own)
             try: s and s.close()
             except OSError: pass
         try: self.p.wait(15)
         except subprocess.TimeoutExpired: self.p.kill(); self.p.wait(10)
+        if self._err_reader is not None:
+            self._err_reader.join(5)
+            try: self.p.stderr.close()
+            except OSError: pass
     # reading
     def identity(self, fresh: bool = False) -> dict:
         """the console's identity as hakchi's own identification reads it (the worker's identify); fresh: read again now, not the session's
@@ -160,6 +204,54 @@ class WorkerConsole:
         return str(r.get("output") or "")
     def overlay_sha256(self, path: str) -> str | None: return self.sha256(HOOK_OVERLAY + path)
     def overlay_read(self, path: str) -> bytes | None: return self.read(HOOK_OVERLAY + path, 65536)
+    # the console's menu and its own Auto-Shutdown setting (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set)
+    def menu_state(self) -> dict:
+        """read only: {"manager": the menu manager (clover-mcp, which keeps Auto-Shutdown's timer) runs, "menu": its menu runs, "paused_here":
+        this program's mark that it paused the menu is in the console's memory, "paused_by": the operation the mark names (None: none),
+        "paused_token": the pause request's token the mark carries (written once that request's stop finished; None: none)}"""
+        r = self.call("menu-state"); by = r.get("paused_by"); tk = r.get("paused_token")
+        return {"manager": r.get("manager") is True, "menu": r.get("menu") is True, "paused_here": r.get("paused_here") is True, "paused_by": by if isinstance(by, str) else None,
+                "paused_token": tk if isinstance(tk, str) else None}
+    def request_begin(self) -> dict:
+        """an operation begins on the console (the worker's request-begin): only while no earlier request of this program that pauses or
+        starts the menu, or writes Auto-Shutdown, still runs there (the worker's request-outstanding otherwise: the console itself tells,
+        by the lock each such request holds until it and everything it started have ended). Its new word is the one the console acts on
+        from then on: a request of an earlier operation does nothing, whenever it starts (request-superseded)"""
+        self._write("request-begin"); self.fence = None; w = secrets.token_hex(8)
+        r = self.call("request-begin", {"fence": w}); self.fence = w
+        return dict(r)
+    def _word(self) -> str:
+        if self.fence is None: self.request_begin()
+        return self.fence
+    def menu_pause(self, owner: str | None = None, token: str | None = None) -> dict:
+        """the console's menu paused by hakchi's own uistop and checked gone, this program's mark naming owner (the operation) and, once
+        both are gone, carrying token (this request's own): {"paused": this call paused it, "already": neither ran}. A menu manager running
+        without its menu (a game on the TV) is refused (the worker's menu-not-shown), nothing ended. Nothing is done while an earlier
+        request still runs (request-outstanding)"""
+        self._write("menu-pause"); r = self.call("menu-pause", {"fence": self._word(), **({"owner": owner} if owner else {}), **({"token": token} if token else {})})
+        if r.get("paused"): self.writes.append("menu:pause")
+        return {"paused": r.get("paused") is True, "already": r.get("already") is True}
+    def menu_resume(self, owner: str | None = None) -> dict:
+        """the console's menu started again by hakchi's own restart request, only when this program's mark names owner (the worker's
+        not-paused-here or not-ours otherwise): {"started": it runs now, "already": it already ran}"""
+        self._write("menu-resume"); r = self.call("menu-resume", {"fence": self._word(), **({"owner": owner} if owner else {})}); self.writes.append("menu:resume")
+        return {"started": r.get("started") is True, "already": r.get("already") is True}
+    def auto_shutdown(self) -> dict:
+        """read only: the console's Auto-Shutdown setting and this program's record of the choice made in it (the worker's auto-shutdown)"""
+        return dict(self.call("auto-shutdown"))
+    def menu_save(self) -> dict:
+        """read only: the console's menu's own save, its check value and this program's second name of an earlier save (the worker's
+        auto-shutdown with "menu"): {"folder": "dir", "none" or "other", "json", "hash", "old": none, link, other, large or file, with
+        "json_b64", "hash_b64", "old_b64" for a file}"""
+        return dict(self.call("auto-shutdown", {"menu": True}))
+    def auto_shutdown_set(self, value: str, expect: str, record: str, record_expect: str = "keep", menu: dict | None = None) -> dict:
+        """the console's Auto-Shutdown as reviewed, only while the menu is paused and only over what was read (expect: "absent" or the
+        setting's SHA-256, always checked): the setting (seconds, "0" never; "keep"), the menu's own save with its first-Settings flag set
+        (menu: {"json_sha256", "hash_sha256"} read, {"json_b64", "hash"} written; None: kept) and this program's record ("on" or "off" over
+        record_expect "none", "on" or "off"; "keep"); all read back"""
+        self._write("auto-shutdown-set")
+        r = self.call("auto-shutdown-set", {"fence": self._word(), "value": value, "expect": expect, "record": record, "record_expect": record_expect, **({"menu": menu} if menu else {})}); self.writes.append("auto-shutdown")
+        return dict(r)
 
 def worker_exe() -> str | None:
     """the transport worker installed with the app (console-worker inside the bundle, covered by its file list), never a path from a client"""
@@ -175,9 +267,11 @@ def open_worker_console(kind: str, package_dir: str | None = None, tier: str = "
     if kind not in ("ssh", "clovershell"): raise ValueError(f"unknown console transport {kind!r}")
     gate.require(tier, f"open a {kind} console")
     exe = worker_exe()
-    if not exe: raise FileNotFoundError(T("studio.worker_console.console_worker_not_installed_app"))
-    p = subprocess.Popen([exe] + (["--package", package_dir] if package_dir else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # a helper without a window: it speaks only through its pipes
+    if not exe: raise WorkerMissing(T("studio.worker_console.console_worker_not_installed_app"))
+    try:
+        p = subprocess.Popen([exe] + (["--package", package_dir] if package_dir else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # a helper without a window: it speaks only through its pipes
+    except OSError as e: raise WorkerNotStarted(T("studio.worker_console.console_worker_ended"), stderr=f"{type(e).__name__}: {e}") from e   # (Windows refused to start it)
     c = WorkerConsole(p, simulated=False, kind=kind, package_root=package_dir, tier=tier)
     try:
         if tier == "inspect" and "write-tier" not in (c.call("capabilities").get("features") or []):   # before connect: a worker that cannot keep a session read-only is not used

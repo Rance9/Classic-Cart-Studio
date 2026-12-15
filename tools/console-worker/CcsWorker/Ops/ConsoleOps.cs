@@ -519,6 +519,290 @@ namespace CcsWorker.Ops
             return new Dictionary<string, object> { ["output"] = output, ["result"] = line };
         }
 
+        // ---------------------------------------------------------------- the console's menu and its Auto-Shutdown setting
+        // The console's menu manager (clover-mcp) keeps Auto-Shutdown's idle timer and switches the console off when it runs out; the menu
+        // (ReedPlayer-Clover; /proc keeps the first 15 characters of a program's name) writes the setting back whenever its Settings screen
+        // opens. Before a change that an interruption could harm, both are paused with hakchi's own uistop (the quiet state hakchi's own
+        // menu switch, chmenu, uses) and checked gone; afterwards hakchi's own restart request (/var/startmcp.flag, which its remote-exec
+        // turns into uistart) starts the menu again. The setting is written only while neither runs. Stock BusyBox applets and hakchi only.
+        const string ScanMenu = "m=0; u=0; for c in '/proc'/[0-9]*/comm; do n=''; { read -r n < \"$c\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp) m=$((m+1));; ReedPlayer-Clov*) u=$((u+1));; esac; done; ";
+        public const int MenuWaitTenths = 50, MenuStartTenths = 150;
+
+        static Dictionary<string, object> MenuCounts(string line)
+        {
+            var t = (line ?? "").Split(' ');
+            if (t.Length != 3 || t[0] != "menu" || !int.TryParse(t[1], out var m) || !int.TryParse(t[2], out var u) || m < 0 || u < 0) return null;
+            return new Dictionary<string, object> { ["manager"] = m > 0, ["menu"] = u > 0, ["manager_count"] = m, ["menu_count"] = u };
+        }
+        static string LastLine(Run r) => r.Text.Replace("\r", "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0);
+
+        /// <summary>this program's mark names the operation that paused the menu (studio-ATTEMPT): only that operation, or one that knows it
+        /// finished, starts the menu again; a mark without a name is an operation that gave none</summary>
+        public static readonly Regex MenuOwner = new Regex("^[a-z0-9][a-z0-9-]{0,39}\\z");
+        static string Owner(string owner)
+        {
+            if (owner != null && !MenuOwner.IsMatch(owner)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+            return owner ?? "";
+        }
+
+        /// <summary>one pause request's own token: the mark carries it on its second line once that request's stop has finished</summary>
+        public static readonly Regex MenuToken = new Regex("^[0-9a-f]{16}\\z");
+
+        // One request at a time. A request whose answer did not come may still be running on the console (hakchi's uistop ends the menu
+        // manager first and kills what is on the TV last; the Auto-Shutdown write moves the menu's save and its check value one after the
+        // other), or may not have started yet. So each request that pauses or starts the menu, or writes the console's Auto-Shutdown, first
+        // opens ConsolePath.RequestLock as its descriptor 9 and takes the kernel's own exclusive lock on that opening (flock), which it
+        // never gives up and never closes. The kernel grants that lock to one opening at a time, in one step, and keeps it for as long as
+        // any process still has the opening: the request's shell and everything it starts, also what starts later or outlives the shell.
+        // So while anything of an earlier request can still act, this one does nothing (exit 20), and the lock is free at the moment the
+        // last such process has ended or was ended. The console's kernel tells, in the same command that would act: never this computer's
+        // record of what it sent, a list of processes or a wait. Then the operation's word (ConsolePath.RequestFence, set by RequestBegin
+        // under the same lock): a request that names another word belongs to an operation that was given up, and does nothing (exit 21),
+        // whenever it starts. What cannot be established is refused (exit 22): no lock program, one that fails where nothing can be in its
+        // way (a shared lock on the folder), or a lock that does not keep a second opening out. The console's memory only: a restart
+        // clears both, and ends every request.
+        public const int RequestBusy = 20, RequestSuperseded = 21, RequestUnknown = 22;
+        static string Fence(string fence)
+        {
+            if (fence == null || !MenuToken.IsMatch(fence)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+            return fence;
+        }
+        static string Guard(string fence, bool begin)
+        {
+            return "rl=" + Q(ConsolePath.RequestLock) + "; rf=" + Q(ConsolePath.RequestFence) + "; mkdir -p \"${rl%/*}\" 2>/dev/null; " +
+                   "if [ -L \"${rl%/*}\" ] || [ ! -d \"${rl%/*}\" ] || [ -L \"$rl\" ] || [ -L \"$rf\" ] || { [ -e \"$rl\" ] && [ ! -f \"$rl\" ]; } || { [ -e \"$rf\" ] && [ ! -f \"$rf\" ]; }; then exit " + RequestUnknown + "; fi; " +
+                   "true >> \"$rl\" 2>/dev/null || exit " + RequestUnknown + "; exec 9>>\"$rl\"; flock -n 9 2>/dev/null; rg=$?; " +
+                   "if [ $rg -ne 0 ]; then if [ $rg -eq 1 ] && ( exec 8<\"${rl%/*}\" && flock -s -n 8 ) 2>/dev/null; then exit " + RequestBusy + "; fi; exit " + RequestUnknown + "; fi; " +
+                   "if ( exec 8>>\"$rl\" && flock -n 8 ) 2>/dev/null; then exit " + RequestUnknown + "; fi; " +
+                   (begin ? "printf '%s\\n' '" + fence + "' > \"$rf.new\" && mv -f \"$rf.new\" \"$rf\" || exit " + RequestUnknown + "; "
+                          : "rw=''; { read -r rw < \"$rf\"; } 2>/dev/null; [ \"$rw\" = '" + fence + "' ] || exit " + RequestSuperseded + "; ");
+        }
+        static void Guarded(Run r)
+        {
+            if (r.Code == RequestBusy) throw new OpException("request-outstanding", global::CcsBackup.L10n.Msg.T("workbench.console_ops.request_outstanding"));
+            if (r.Code == RequestSuperseded) throw new OpException("request-superseded", global::CcsBackup.L10n.Msg.T("workbench.console_ops.request_superseded"));
+            if (r.Code == RequestUnknown) throw new OpException("request-guard", global::CcsBackup.L10n.Msg.T("workbench.console_ops.request_guard"));
+        }
+
+        /// <summary>an operation begins: only while no earlier request of this program still runs on the console (refused otherwise:
+        /// request-outstanding), its word becomes the one every later request must name. Every request of an earlier operation, also one
+        /// that has not started yet, does nothing from then on</summary>
+        public Dictionary<string, object> RequestBegin(string fence)
+        {
+            Fence(fence); CheckCancel();
+            var r = Exec(Guard(fence, true) + "echo begun", null, 4096);
+            Guarded(r);
+            if (r.Code != 0 || LastLine(r) != "begun") throw new OpException("request-guard", global::CcsBackup.L10n.Msg.T("workbench.console_ops.request_guard"));
+            return new Dictionary<string, object> { ["begun"] = true };
+        }
+
+        /// <summary>read only: whether the console's menu manager and its menu run now, whether this program's mark is in the console's memory
+        /// (paused_here), which operation it names (paused_by: null when it names none, "unknown" when it is not a name this program writes)
+        /// and the token of the pause request whose stop finished (paused_token: null when it carries none)</summary>
+        public Dictionary<string, object> MenuState()
+        {
+            var r = Exec(ScanMenu + "p=" + Q(ConsolePath.MenuPausedMark) + "; if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then o=''; s=''; { read -r o; read -r s; } < \"$p\" 2>/dev/null; echo \"held $o\"; echo \"stop $s\"; else echo free; echo stop; fi; echo \"menu $m $u\"", null, 4096);
+            var lines = r.Text.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var held = lines.Count == 3 && (lines[0] == "held" || lines[0].StartsWith("held ", StringComparison.Ordinal));
+            var d = r.Code == 0 && lines.Count == 3 && (held || lines[0] == "free") && (lines[1] == "stop" || lines[1].StartsWith("stop ", StringComparison.Ordinal)) ? MenuCounts(lines[2]) : null;
+            if (d == null) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
+            d["paused_here"] = held;
+            var by = held && lines[0].Length > 5 ? lines[0].Substring(5).Trim() : "";
+            d["paused_by"] = !held || by.Length == 0 ? null : MenuOwner.IsMatch(by) ? by : "unknown";
+            var tk = held && lines[1].Length > 5 ? lines[1].Substring(5).Trim() : "";
+            d["paused_token"] = MenuToken.IsMatch(tk) ? tk : null;
+            return d;
+        }
+
+        /// <summary>the console's menu paused before a change: nothing when neither runs ("already"; a mark already there stays as it is);
+        /// refused when the menu manager runs without its menu (a game or another program is on the TV: never ended here); otherwise this
+        /// program's mark, naming owner, written in the console's memory (paused_here in MenuState: MenuResume starts only a menu this operation
+        /// paused, also one that did not stop in time), then hakchi's uistop and both checked gone; token (this request's own) is then added to
+        /// the mark, so that a request whose answer did not come is known to have finished its stop (MenuState paused_token). One request
+        /// at a time, of the operation that began with fence (Guard): nothing is done while an earlier request still runs</summary>
+        public Dictionary<string, object> MenuPause(string owner, string token, string fence)
+        {
+            var o = Owner(owner); Fence(fence);
+            if (token != null && !MenuToken.IsMatch(token)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+            CheckCancel();
+            var r = Exec(Guard(fence, false) + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ]; then echo 'paused already'; exit 0; fi; if [ $m -gt 0 ] && [ $u -eq 0 ]; then exit 3; fi; " +
+                         "p=" + Q(ConsolePath.MenuPausedMark) + "; mkdir -p \"${p%/*}\" && [ ! -L \"${p%/*}\" ] && [ ! -L \"$p\" ] && printf '%s' '" + o + "' > \"$p\" || exit 6; " +
+                         "hakchi uistop >/dev/null 2>&1; i=0; while [ $i -lt " + MenuWaitTenths + " ]; do " + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ]; then " + (token != null ? "printf '\\n%s\\n' '" + token + "' >> \"$p\"; " : "") + "echo 'paused now'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo \"menu $m $u\"; exit 5", null, 4096);
+            Guarded(r);
+            if (r.Code == 3) throw new OpException("menu-not-shown", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_not_on_the_tv"));
+            if (r.Code == 5) throw new OpException("menu-not-paused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_did_not_pause"));
+            if (r.Code == 6) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_paused_mark_not_written"));
+            var l = LastLine(r);
+            if (r.Code != 0 || l != "paused already" && l != "paused now") throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
+            return new Dictionary<string, object> { ["paused"] = l == "paused now", ["already"] = l == "paused already" };
+        }
+
+        /// <summary>the console's menu started again by hakchi's own restart request, then awaited (at most MenuStartTenths tenths of a second),
+        /// only when this program's mark names owner (ConsolePath.MenuPausedMark; refused otherwise: another program's screen, CCS HOME opened
+        /// at power-on or a menu another operation paused is never started here); nothing when the menu manager already runs. started false:
+        /// it did not appear in that time (the request stays for hakchi, and so does the mark). One request at a time, of the operation
+        /// that began with fence (Guard): the menu is never started while an earlier request (a pause whose stop has not ended, a write of
+        /// the menu's save) still runs</summary>
+        public Dictionary<string, object> MenuResume(string owner, string fence)
+        {
+            var o = Owner(owner); Fence(fence);
+            var r = Exec(Guard(fence, false) + ScanMenu + "p=" + Q(ConsolePath.MenuPausedMark) + "; if [ $m -gt 0 ]; then rm -f \"$p\"; echo 'running already'; exit 0; fi; if [ ! -f \"$p\" ] || [ -L \"$p\" ]; then exit 9; fi; " +
+                         "o=''; { read -r o < \"$p\"; } 2>/dev/null; [ \"$o\" = '" + o + "' ] || exit 10; " +
+                         "f=" + Q(ConsolePath.MenuRestartFlag) + "; if [ -L \"$f\" ] || { [ -e \"$f\" ] && [ ! -f \"$f\" ]; }; then exit 4; fi; touch \"$f\" || exit 6; " +
+                         "i=0; while [ $i -lt " + MenuStartTenths + " ]; do " + ScanMenu + "if [ $m -gt 0 ]; then rm -f \"$p\"; echo 'running now'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo 'not started'", null, 4096);
+            Guarded(r);
+            if (r.Code == 9) throw new OpException("not-paused-here", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_not_paused_here"));
+            if (r.Code == 10) throw new OpException("not-ours", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_paused_by_another"));
+            if (r.Code == 4) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_restart_request_is_not_a_file"));
+            if (r.Code == 6) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_restart_request_not_written"));
+            var l = LastLine(r);
+            if (r.Code != 0 || l != "running already" && l != "running now" && l != "not started") throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
+            return new Dictionary<string, object> { ["started"] = l != "not started", ["already"] = l == "running already" };
+        }
+
+        // a small file's state: "none", "link", "other" (a folder or a device), "large" (more than 16 bytes) or "file SHA-256 OCTAL" (its bytes as
+        // three octal digits each: the console's stock BusyBox 1.24.1 od has only the traditional options, so od -b, its offsets left out)
+        static string SmallFile(string var) => "if [ -L \"$" + var + "\" ]; then echo '" + var + " link'; elif [ -f \"$" + var + "\" ]; then n=$(wc -c < \"$" + var + "\" | tr -d ' '); if [ \"$n\" -le 16 ]; then set -- $(sha256sum \"$" + var + "\"); " +
+            "echo \"" + var + " file $1 $(od -b \"$" + var + "\" | while read -r o b; do printf '%s' \"$b\"; done | tr -d ' ')\"; else echo '" + var + " large'; fi; elif [ -e \"$" + var + "\" ]; then echo '" + var + " other'; else echo '" + var + " none'; fi; ";
+        static readonly Regex OctalBytes = new Regex("^([0-3][0-7]{2}){0,16}\\z");
+        static void SmallInto(Dictionary<string, object> d, string key, string[] t)
+        {
+            d[key] = t[1];
+            if (t[1] != "file") return;
+            if (t.Length < 3 || t.Length > 4 || !Hex64(t[2]) || !OctalBytes.IsMatch(t.Length > 3 ? t[3] : "")) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            var h = t.Length > 3 ? t[3] : ""; var b = new byte[h.Length / 3];
+            for (int i = 0; i < b.Length; i++) b[i] = Convert.ToByte(h.Substring(i * 3, 3), 8);
+            d[key + "_sha256"] = t[2];
+            d[key + "_text"] = b.All(x => x >= 0x20 && x < 0x7f || x == '\n' || x == '\r' || x == '\t') ? Encoding.ASCII.GetString(b) : null;
+        }
+
+        /// <summary>read only: the console's Auto-Shutdown setting (ConsolePath.AutoShutdownFile) and this program's record of the choice made in it.
+        /// folder: "dir" when every folder on the way is a real folder, else "other" (then the file is "unknown"); file and record: none, link,
+        /// other, large or file (then its SHA-256 and its text when it is plain text)</summary>
+        public Dictionary<string, object> AutoShutdownRead()
+        {
+            var r = Exec("for q in " + string.Join(" ", ConsolePath.AutoShutdownFolders.Select(Q)) + "; do if [ -L \"$q\" ] || [ ! -d \"$q\" ]; then echo 'folder other'; folder=other; break; fi; done; [ -n \"$folder\" ] || echo 'folder dir'; " +
+                         "f=" + Q(ConsolePath.AutoShutdownFile) + "; k=" + Q(ConsolePath.AutoShutdownRecord) + "; if [ -z \"$folder\" ]; then " + SmallFile("f") + "fi; " + SmallFile("k") + "echo end", null, 4096);
+            var lines = r.Text.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            if (r.Code != 0 || lines.Count < 3 || lines.Last() != "end") throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            var d = new Dictionary<string, object> { ["file"] = "unknown", ["record"] = "unknown" };
+            foreach (var l in lines.Take(lines.Count - 1))
+            {
+                var t = l.Split(' ');
+                if (t[0] == "folder" && t.Length == 2 && (t[1] == "dir" || t[1] == "other")) d["folder"] = t[1];
+                else if ((t[0] == "f" || t[0] == "k") && t.Length >= 2 && new[] { "none", "link", "other", "large", "file" }.Contains(t[1])) SmallInto(d, t[0] == "f" ? "file" : "record", t);
+                else throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            }
+            if (!d.ContainsKey("folder")) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            return d;
+        }
+
+        /// <summary>read only: the console's menu's own save, its check value and this program's second name of an earlier save kept while the
+        /// save is changed (ConsolePath.MenuSave, MenuSaveHash, MenuSave + ".ccs-old"), exactly as the console holds them. folder: "dir" when
+        /// every folder on the way is a real folder, "none" when one is missing, else "other" (then nothing else is read); json, hash and old:
+        /// none, link, other, large or file (then its bytes, json_b64, hash_b64, old_b64)</summary>
+        public Dictionary<string, object> MenuSaveRead()
+        {
+            var all = ConsolePath.AutoShutdownFolders.Concat(ConsolePath.MenuSaveFolders);
+            var f = Exec("for q in " + string.Join(" ", all.Select(Q)) + "; do if [ -L \"$q\" ]; then echo other; exit 0; elif [ ! -e \"$q\" ]; then echo none; exit 0; elif [ ! -d \"$q\" ]; then echo other; exit 0; fi; done; echo dir", null, 4096);
+            var folder = f.Text.Replace("\r", "").Trim();
+            if (f.Code != 0 || !new[] { "dir", "none", "other" }.Contains(folder)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            var d = new Dictionary<string, object> { ["folder"] = folder };
+            if (folder != "dir") return d;
+            foreach (var (key, path, max) in new[] { ("json", ConsolePath.MenuSave, ConsolePath.MenuSaveMax), ("hash", ConsolePath.MenuSaveHash, 64), ("old", ConsolePath.MenuSave + ".ccs-old", ConsolePath.MenuSaveMax) })
+            {
+                var r = Exec("p=" + Q(path) + "; if [ -L \"$p\" ]; then exit 5; elif [ -f \"$p\" ]; then n=$(wc -c < \"$p\"); if [ \"$n\" -gt " + max + " ]; then exit 4; fi; cat \"$p\"; elif [ -e \"$p\" ]; then exit 6; else exit 3; fi", null, max + 1);
+                if (r.Code == 3) d[key] = "none";
+                else if (r.Code == 5) d[key] = "link";
+                else if (r.Code == 6) d[key] = "other";
+                else if (r.Code == 4 || r.Overflow) d[key] = "large";
+                else if (r.Code == 0) { d[key] = "file"; d[key + "_b64"] = Convert.ToBase64String(r.Out); }
+                else throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_could_not_be_read"));
+            }
+            return d;
+        }
+
+        public static readonly Regex AutoShutdownValue = new Regex("^(0|[1-9][0-9]{0,5})\\z");
+        static readonly Regex MenuSaveCheck = new Regex("^[0-9A-F]{16}\\z");
+        static string Sh(string path) => "if [ -f \"" + path + "\" ]; then set -- $(sha256sum \"" + path + "\"); printf '%s' \"$1\"; else printf -; fi";
+        /// <summary>the console's Auto-Shutdown as reviewed, each part only when the review changes it: the setting (value: seconds, 0 = never;
+        /// "keep": left as it is), the menu's own save with its first-Settings flag set (menu: the new save's bytes (json_b64) and check value
+        /// (hash), over exactly the save and check value the review read (json_sha256, hash_sha256); null: left as it is) and this program's
+        /// record of the choice (record "on" or "off" over exactly record_expect: "none" or the same word; "keep": left as it is). Only while
+        /// neither the menu manager nor its menu runs (the menu writes its save and the setting back from what it read at its start), only
+        /// when the setting is still exactly what was read (expect: "absent" or the file's SHA-256, also when it is kept), every folder on the
+        /// way a real folder and nothing at those places but a plain file. Each is written beside its place and moved over it, in this order:
+        /// the setting, the save and its check value (moved back to back; when the second move fails, the earlier save is put back, kept by a
+        /// second name of the same file until then), the record; then synced and all of them read back. The save and its check value may be
+        /// left between the two moves (the new save beside the earlier check value) by a stop between them, or when putting the earlier save
+        /// back fails too ("menu-save-open": both new files kept); the same menu change made again over exactly that pair finishes it (only
+        /// the check value this change makes is moved in place), and a pair already as this change makes it is left as it is. One request
+        /// at a time, of the operation that began with fence (Guard): nothing is read or written while an earlier request still runs, and a
+        /// request of an operation that was given up writes nothing, whenever it starts</summary>
+        public Dictionary<string, object> AutoShutdownSet(string value, string expect, string record, string recordExpect, Dictionary<string, object> menu, string fence)
+        {
+            Fence(fence);
+            if (value == null || value != "keep" && !AutoShutdownValue.IsMatch(value) || expect == null || expect != "absent" && !Hex64(expect)
+                || record != "keep" && record != "on" && record != "off" || (record == "keep" ? recordExpect != "keep" : recordExpect != "none" && recordExpect != "on" && recordExpect != "off"))
+                throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_arguments"));
+            byte[] save = null; string saveSha = null, oldJson = null, oldHash = null, check = null;
+            if (menu != null)
+            {
+                oldJson = menu.TryGetValue("json_sha256", out var a1) ? a1 as string : null; oldHash = menu.TryGetValue("hash_sha256", out var a2) ? a2 as string : null;
+                check = menu.TryGetValue("hash", out var a3) ? a3 as string : null; var b64 = menu.TryGetValue("json_b64", out var a4) ? a4 as string : null;
+                try { save = b64 == null ? null : Convert.FromBase64String(b64); } catch (FormatException) { save = null; }
+                if (!Hex64(oldJson) || !Hex64(oldHash) || check == null || !MenuSaveCheck.IsMatch(check) || save == null || save.Length == 0 || save.Length > ConsolePath.MenuSaveMax)
+                    throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_arguments"));
+                saveSha = Sha(save);
+            }
+            if (value == "keep" && record == "keep" && menu == null) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_arguments"));
+            CheckCancel();
+            var folders = ConsolePath.AutoShutdownFolders.Concat(new[] { ConsolePath.RootOf(ConsolePath.AutoShutdownRecord) }).Concat(menu != null ? ConsolePath.MenuSaveFolders : new string[0]);
+            var sb = new StringBuilder();
+            sb.Append(Guard(fence, false)).Append(ScanMenu).Append("if [ $m -gt 0 ] || [ $u -gt 0 ]; then exit 3; fi; ");
+            sb.Append("for q in ").Append(string.Join(" ", folders.Select(Q))).Append("; do if [ -L \"$q\" ] || [ ! -d \"$q\" ]; then exit 4; fi; done; ");
+            sb.Append("f=").Append(Q(ConsolePath.AutoShutdownFile)).Append("; t=").Append(Q(ConsolePath.Parent(ConsolePath.AutoShutdownFile) + "/.ccs-shutdown.txt.new"))
+              .Append("; k=").Append(Q(ConsolePath.AutoShutdownRecord)).Append("; s=").Append(Q(ConsolePath.Parent(ConsolePath.AutoShutdownRecord) + "/.auto-shutdown.new"))
+              .Append("; j=").Append(Q(ConsolePath.MenuSave)).Append("; h=").Append(Q(ConsolePath.MenuSaveHash))
+              .Append("; jn=").Append(Q(ConsolePath.MenuSave + ".ccs-new")).Append("; hn=").Append(Q(ConsolePath.MenuSaveHash + ".ccs-new")).Append("; jo=").Append(Q(ConsolePath.MenuSave + ".ccs-old")).Append("; ");
+            sb.Append("for q in \"$f\" \"$t\" \"$k\" \"$s\"").Append(menu != null ? " \"$j\" \"$h\" \"$jn\" \"$hn\" \"$jo\"" : "").Append("; do if [ -L \"$q\" ] || { [ -e \"$q\" ] && [ ! -f \"$q\" ]; }; then exit 4; fi; done; ");
+            // what the review read, still there: the setting (always), the record when it is written, the save and its check value when they are
+            sb.Append(expect == "absent" ? "if [ -e \"$f\" ] || [ -L \"$f\" ]; then exit 8; fi; " : "if [ ! -f \"$f\" ]; then exit 8; fi; set -- $(sha256sum \"$f\"); if [ \"$1\" != '" + expect + "' ]; then exit 8; fi; ");
+            if (record != "keep")
+                sb.Append(recordExpect == "none" ? "if [ -e \"$k\" ] || [ -L \"$k\" ]; then exit 11; fi; "
+                    : "if [ ! -f \"$k\" ]; then exit 11; fi; set -- $(sha256sum \"$k\"); if [ \"$1\" != '" + Sha(Encoding.ASCII.GetBytes(recordExpect + "\n")) + "' ]; then exit 11; fi; ");
+            // the save and its check value: the new save beside the earlier check value (half: this change, stopped between its two moves; told
+            // first, so that finishing such a pair, whose save is already the new one, never stages it again), exactly as read (before) or both
+            // as this change makes them (done); anything else is not this change's and is never written
+            if (menu != null)
+                sb.Append("if [ ! -f \"$j\" ] || [ ! -f \"$h\" ]; then exit 12; fi; set -- $(sha256sum \"$j\"); js=$1; set -- $(sha256sum \"$h\"); hs=$1; ")
+                  .Append("if [ \"$js\" = '" + saveSha + "' ] && [ \"$hs\" = '" + oldHash + "' ]; then mw=half; elif [ \"$js\" = '" + oldJson + "' ] && [ \"$hs\" = '" + oldHash + "' ]; then mw=before; ")
+                  .Append("elif [ \"$js\" = '" + saveSha + "' ] && [ \"$hs\" = '" + Sha(Encoding.ASCII.GetBytes(check)) + "' ]; then mw=done; else exit 12; fi; ");
+            if (value != "keep") sb.Append("printf '%s' '" + value + "' > \"$t\" && chmod 644 \"$t\" && mv -f \"$t\" \"$f\" || { rm -f \"$t\"; exit 6; }; ");
+            if (menu != null)
+                sb.Append("if [ $mw = before ]; then rm -f \"$jn\" \"$hn\" \"$jo\"; cat > \"$jn\" && chmod 644 \"$jn\" && set -- $(sha256sum \"$jn\") && [ \"$1\" = '" + saveSha + "' ] && printf '%s' '" + check + "' > \"$hn\" && chmod 644 \"$hn\" && ln \"$j\" \"$jo\" || { rm -f \"$jn\" \"$hn\" \"$jo\"; exit 13; }; ")
+                  .Append("if mv -f \"$jn\" \"$j\"; then if ! mv -f \"$hn\" \"$h\"; then if mv -f \"$jo\" \"$j\"; then rm -f \"$hn\"; exit 13; fi; exit 14; fi; else rm -f \"$jn\" \"$hn\" \"$jo\"; exit 13; fi; rm -f \"$jo\"; ")
+                  .Append("elif [ $mw = half ]; then cat > /dev/null; rm -f \"$hn\"; printf '%s' '" + check + "' > \"$hn\" && chmod 644 \"$hn\" && mv -f \"$hn\" \"$h\" || { rm -f \"$hn\"; exit 14; }; rm -f \"$jo\"; ")
+                  .Append("else cat > /dev/null; rm -f \"$jo\"; fi; ");
+            if (record != "keep") sb.Append("echo '" + record + "' > \"$s\" && chmod 644 \"$s\" && mv -f \"$s\" \"$k\" || { rm -f \"$s\"; exit 7; }; ");
+            sb.Append("sync; echo \"written $(" + Sh("$f") + ") $(" + Sh("$k") + ") $(" + Sh("$j") + ") $(" + Sh("$h") + ")\"");
+            var r = Exec(sb.ToString(), save == null ? null : new MemoryStream(save), 4096);
+            Guarded(r);
+            if (r.Code == 3) throw new OpException("menu-running", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_menu_running"));
+            if (r.Code == 4) throw new OpException("not-a-file", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_not_plain"));
+            if (r.Code == 8 || r.Code == 11 || r.Code == 12) throw new OpException("setting-changed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_changed"));
+            if (r.Code == 6 || r.Code == 7 || r.Code == 13) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_not_written", "what", r.Code == 6 ? "setting" : r.Code == 7 ? "record" : "menu"));
+            if (r.Code == 14) throw new OpException("menu-save-open", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_menu_save_open"));
+            var t = (LastLine(r) ?? "").Split(' ');
+            bool Got(string x) => x == "-" || Hex64(x);
+            if (r.Code != 0 || t.Length != 5 || t[0] != "written" || !t.Skip(1).All(Got)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.auto_shutdown_not_written", "what", "unknown"));
+            var match = (value == "keep" ? t[1] == (expect == "absent" ? "-" : expect) : t[1] == Sha(Encoding.ASCII.GetBytes(value)))
+                     && (record == "keep" || t[2] == Sha(Encoding.ASCII.GetBytes(record + "\n")))
+                     && (menu == null || t[3] == saveSha && t[4] == Sha(Encoding.ASCII.GetBytes(check)));
+            string N(string x) => x == "-" ? null : x;
+            return new Dictionary<string, object> { ["value"] = value, ["record"] = record, ["sha256"] = N(t[1]), ["record_sha256"] = N(t[2]), ["menu_json_sha256"] = N(t[3]), ["menu_hash_sha256"] = N(t[4]), ["match"] = match };
+        }
+
         Tuple<bool, string> UninstallList(string name)
         {
             var r = Exec("u=" + Q(ConsolePath.UninstallDir + "/uninstall-" + name) + "; if [ -L \"$u\" ]; then echo link; exit 3; elif [ -f \"$u\" ]; then echo present; cat \"$u\"; else echo absent; fi", null, 65536);

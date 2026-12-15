@@ -2,7 +2,7 @@
 /api/console/home/*: the page names an operation and, where it applies, a plan by its hash, a reviewed removal by its hash, an attempt by its
 id, a simulated profile, a rehearsal and, for a new plan, the add-ons the console should have afterwards (mod: true or false; nucleus:
 "none", "direct" or "chooser"; start: "native" or "ccs-home"; auto: "menu", "last" or "wait"; hakchi_games: true or false, the collection's
-games also added to Original Menu as ordinary Hakchi games; what is not given is Studio's default: CCS Mod added, CCS Nucleus only when asked
+games also added to Original Menu as ordinary Hakchi games; auto_shutdown: "default", "off" or "on", the console's own setting; what is not given is Studio's default: CCS Mod added, CCS Nucleus only when asked
 for, Hakchi games when CCS Mod is not; without CCS Mod only the game files those Hakchi games need go to the console, never CCS HOME, and a
 choice with neither CCS Mod nor Hakchi games is refused in plain words); nothing else reaches a worker. A check (the preflight against a simulated console, or check
 against the checked console) reads that console's add-ons and CCS Nucleus's start and answers with what the reviewed plan adds or changes,
@@ -48,7 +48,7 @@ CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_buil
 BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_console_operation_still_running_wait")}
 STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
-CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice) and its Hakchi games
+CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games and the console's Auto-Shutdown
 
 def _hex(v, n: int) -> str: s = re.sub(r"[^0-9a-f]", "", str(v or ""))[:n]; return s if len(s) == n else ""
 
@@ -84,7 +84,8 @@ class Dispatcher:
                         "label": (T("studio.console_home.console_label", model=dev.get('model_name'), system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8]) if dev.get('model_name')
                                   else T("studio.console_home.console_label_unnamed", system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8])),
                         "identity": {k: dev.get(k) for k in ("system", "kernel", "hakchi", "model", "model_name", "board", "region")},
-                        "state": {k: r.get(k) for k in ("pointer", "module", "addons", "addons_text", "addons_problem", "start", "attempts", "copies", "games_copies", "in_use", "free_bytes")}}
+                        "state": {k: r.get(k) for k in ("pointer", "module", "addons", "addons_text", "addons_problem", "start", "attempts", "copies", "games_copies", "in_use", "free_bytes",
+                                                        "auto_shutdown", "menu")}}
     def _finished(self, epoch: int, op: str, ev: dict | None, stopped: bool = True):
         """a run's completion (console_runs calls it after the worker has stopped, without its own lock held). A change was already counted
         when it was admitted, so a write's completion has nothing to add; only an inspection's answer is used, and only if nothing was
@@ -134,6 +135,11 @@ class Dispatcher:
         if op == "recover": return _hex(body.get("attempt"), 8)
         return ""
 
+    @staticmethod
+    def _reviewed(op: str, body: dict) -> str | None:
+        """an installation's Auto-Shutdown review as the page showed it (its token): confirmed with the plan, compared again by the change"""
+        return _hex(body.get("reviewed"), 64) or None if op in cc.REVIEWED else None
+
     def _confirm(self, body: dict) -> tuple[int, dict]:
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}   # first, whatever was sent
         op = str(body.get("operation") or "")
@@ -144,7 +150,8 @@ class Dispatcher:
             if not s or s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_change")}
             subject = self._subject(op, body)
             if not subject: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
-            try: c = self.conf.mint(op, subject, s["device"])
+            reviewed = self._reviewed(op, body)
+            try: c = self.conf.mint(op, subject, s["device"], reviewed)
             except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             except cc.ConfirmationRefused as e: return 400, {"ok": False, "code": e.code, "error": str(e)}
             label = s["label"]
@@ -183,11 +190,11 @@ class Dispatcher:
             if op in ("uninstall-review", "uninstall"): args["keep_data"] = body.get("keep_data") is not False
             if op in WRITE:
                 subject = self._subject(op, body)
-                try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"])
+                try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"], self._reviewed(op, body))
                 except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
                 except cc.ConfirmationRefused as e: return 403, {"ok": False, "code": e.code, "error": str(e)}
                 if s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_again_before_next_change")}
-                if op in ("install", "update"): args["operation"] = op
+                if op in ("install", "update"): args["operation"] = op; args["reviewed"] = self._reviewed(op, body)
                 if op == "uninstall": args["review"] = subject
                 if op == "recover": args["attempt"] = subject
                 args["admission"] = {"ticket": ticket, "operation": backup_admission.operation_for(op, body), "subject": subject}
