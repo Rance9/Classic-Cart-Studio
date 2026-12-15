@@ -289,6 +289,353 @@ namespace CcsWorker.Tests
                 T.Eq("absent", ((Dictionary<string, object>)r["roots"])["/media/hakchi"] as string, "no USB drive's folder");
             });
 
+            T.Add("fidelity", "the console's menu and its Auto-Shutdown setting: read, paused, written once over what was read, resumed only when paused here", () =>
+            {
+                var o = Ops(); string Sha(string t) => ConsoleOps.Sha(Encoding.ASCII.GetBytes(t));
+                Raw("rm -rf '$SIM/proc' '$SIM/var/lib/clover' '$SIM/var/lib/ccs/auto-shutdown' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag'; echo clean");
+                o.RequestBegin(Requests.Word);   // this test's operation (the requests below name its word)
+                var st = o.MenuState();
+                T.True(!(bool)st["manager"] && !(bool)st["menu"] && !(bool)st["paused_here"], "nothing runs (no processes in the folder's proc/): neither the menu manager nor its menu");
+                var rd = o.AutoShutdownRead();
+                T.Eq("other", rd["folder"] as string, "no profile folder: its folder is not a real folder"); T.Eq("unknown", rd["file"] as string, "the setting unknown"); T.Eq("none", rd["record"] as string, "no note");
+                T.Eq("not-a-file", T.Code(() => o.AutoShutdownSet("0", "absent", "off", "none"), "no folder"), "written only where every folder on the way is a real folder");
+                Raw("mkdir -p '$SIM/var/lib/clover/profiles/0' '$SIM/var/lib/ccs'; echo made");
+                rd = o.AutoShutdownRead();
+                T.Eq("dir", rd["folder"] as string, "the profile folder"); T.Eq("none", rd["file"] as string, "the file absent (the menu's own On)");
+                foreach (var bad in new[] { "0\n", "01", "1234567", "-1", "0 1", "x" })
+                    T.Eq("bad-args", T.Code(() => o.AutoShutdownSet(bad, "absent", "off", "none"), "value " + bad), "a value outside its form is refused before the console is asked");
+                T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", "ABSENT", "off", "none"), "expect"), "an expectation outside its form");
+                T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("0", "absent", "maybe", "none"), "record"), "a note outside its form");
+                T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("0", Sha("3600"), "off", "none"), "expect a file that is absent"), "a file expected that is not there: refused");
+                T.Eq("absent", Raw("[ -e '$SIM/var/lib/clover/profiles/0/shutdown.txt' ] && echo present || echo absent"), "nothing written");
+                T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("0", "absent", "off", "on"), "a note expected that is not there"), "the note expected otherwise than it is: refused");
+                T.Eq("absent", Raw("[ -e '$SIM/var/lib/clover/profiles/0/shutdown.txt' ] && echo present || echo absent"), "nothing written for it either");
+                var w = o.AutoShutdownSet("0", "absent", "off", "none");
+                T.True((bool)w["match"] && (string)w["sha256"] == Sha("0") && (string)w["record_sha256"] == Sha("off\n"), "written once and read back: the digits without a line end, the note with one");
+                T.Eq("1 0", Raw("wc -c < '$SIM/var/lib/clover/profiles/0/shutdown.txt' | tr -d ' '; cat '$SIM/var/lib/clover/profiles/0/shutdown.txt'").Replace("\n", " ").Replace("\r", ""), "the file holds exactly 0 (one byte, no line end)");
+                rd = o.AutoShutdownRead();
+                T.True((string)rd["file"] == "file" && (string)rd["file_sha256"] == Sha("0") && (string)rd["file_text"] == "0" && (string)rd["record_text"] == "off\n", "read back: the setting and the note");
+                T.Eq("", Raw("ls -A '$SIM/var/lib/clover/profiles/0' | grep -v '^shutdown.txt$'; ls -A '$SIM/var/lib/ccs' | grep -v '^auto-shutdown$'"), "nothing else left beside them");
+                T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("3600", "absent", "on", "off"), "absent expected"), "the file there while absent was expected: refused");
+                T.Eq("0", Raw("cat '$SIM/var/lib/clover/profiles/0/shutdown.txt'"), "unchanged");
+                // the menu running: its state read, any write refused; a pause that does not end it within its time is reported, its mark kept
+                Raw("mkdir -p '$SIM/proc/101' '$SIM/proc/102' && echo clover-mcp > '$SIM/proc/101/comm' && echo ReedPlayer-Clov > '$SIM/proc/102/comm' && echo running");
+                st = o.MenuState(); T.True((bool)st["manager"] && (bool)st["menu"] && !(bool)st["paused_here"], "the menu manager and its menu run");
+                T.Eq("menu-running", T.Code(() => o.AutoShutdownSet("3600", Sha("0"), "on", "off"), "menu running"), "never written while the menu runs");
+                T.Eq("0", Raw("cat '$SIM/var/lib/clover/profiles/0/shutdown.txt'"), "unchanged while the menu runs");
+                T.Eq("menu-not-paused", T.Code(() => o.MenuPause(), "does not stop"), "a menu that does not stop in time: reported");
+                st = o.MenuState(); T.True((bool)st["paused_here"], "this program's mark kept, so a later resume may start it");
+                var rs = o.MenuResume(); T.True((bool)rs["already"] && (bool)rs["started"], "resumed while the manager still runs: running already");
+                T.Eq("absent", Raw("[ -e '$SIM/tmp/ccs/menu-paused' ] && echo present || echo absent"), "the mark removed");
+                // a game on the TV (the manager without its menu): never paused here
+                Raw("rm -rf '$SIM/proc/102' && echo game");
+                T.Eq("menu-not-shown", T.Code(() => o.MenuPause(), "game"), "the menu manager without its menu: refused, nothing ended");
+                T.Eq("absent", Raw("[ -e '$SIM/tmp/ccs/menu-paused' ] && echo present || echo absent"), "no mark written");
+                // paused: nothing runs; written; then the menu started again only through hakchi's own restart request
+                Raw("rm -rf '$SIM/proc' && echo stopped");
+                var pz = o.MenuPause(); T.True((bool)pz["already"] && !(bool)pz["paused"], "nothing runs: paused already, no mark");
+                T.Eq("not-paused-here", T.Code(() => o.MenuResume(), "not ours"), "a menu this program did not pause is never started (another program's screen or CCS HOME at power-on)");
+                T.Eq("absent", Raw("[ -e '$SIM/var/startmcp.flag' ] && echo present || echo absent"), "no restart request");
+                T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("3600", Sha("0"), "on", "on"), "note otherwise"), "the note not what the review read: refused");
+                var w2 = o.AutoShutdownSet("3600", Sha("0"), "on", "off");
+                T.True((bool)w2["match"], "with nothing running: written over exactly what was read, and read back");
+                Raw("mkdir -p '$SIM/tmp/ccs' && touch '$SIM/tmp/ccs/menu-paused' && mkdir '$SIM/var/startmcp.flag' && echo odd");
+                T.Eq("not-a-file", T.Code(() => o.MenuResume(), "flag folder"), "a folder where hakchi's restart request goes: refused");
+                Raw("rmdir '$SIM/var/startmcp.flag' && echo ok");
+                rs = o.MenuResume();
+                T.True(!(bool)rs["started"] && !(bool)rs["already"], "paused here: hakchi's restart request written, the menu awaited (it does not start in this folder)");
+                T.Eq("present present", Raw("[ -f '$SIM/var/startmcp.flag' ] && echo present; [ -f '$SIM/tmp/ccs/menu-paused' ] && echo present").Replace("\n", " ").Replace("\r", ""), "the request stays for hakchi, and so does the mark");
+                // the mark names the operation that paused the menu: only that operation starts it again
+                Raw("rm -rf '$SIM/var/startmcp.flag' '$SIM/tmp/ccs' && mkdir -p '$SIM/proc/101' '$SIM/proc/102' && echo clover-mcp > '$SIM/proc/101/comm' && echo ReedPlayer-Clov > '$SIM/proc/102/comm' && echo running");
+                o.RequestBegin(Requests.Word);
+                T.Eq("bad-args", T.Code(() => o.MenuPause("Studio 1"), "bad owner"), "an owner outside its form: refused before the console is asked");
+                T.Eq("absent", Raw("[ -e '$SIM/tmp/ccs/menu-paused' ] && echo present || echo absent"), "no mark for it");
+                T.Eq("menu-not-paused", T.Code(() => o.MenuPause("studio-a1"), "named, does not stop"), "named pause that does not stop in time: reported");
+                st = o.MenuState(); T.True((bool)st["paused_here"] && (string)st["paused_by"] == "studio-a1", "the mark names the operation");
+                T.Eq("studio-a1", Raw("cat '$SIM/tmp/ccs/menu-paused'"), "exactly the name, nothing else");
+                Raw("rm -rf '$SIM/proc' && echo stopped");
+                T.Eq("not-ours", T.Code(() => o.MenuResume("studio-a2"), "another"), "another operation never starts a menu this one paused");
+                T.Eq("not-ours", T.Code(() => o.MenuResume(), "unnamed"), "nor does a resume that names none");
+                T.Eq("absent", Raw("[ -e '$SIM/var/startmcp.flag' ] && echo present || echo absent"), "no restart request for them");
+                rs = o.MenuResume("studio-a1");
+                T.True(!(bool)rs["started"] && !(bool)rs["already"], "the operation that paused it: hakchi's restart request written");
+                T.Eq("present", Raw("[ -f '$SIM/var/startmcp.flag' ] && echo present"), "the request there");
+                Raw("rm -f '$SIM/var/startmcp.flag' && printf 'Odd Name!' > '$SIM/tmp/ccs/menu-paused' && echo odd");
+                T.Eq("unknown", o.MenuState()["paused_by"] as string, "a mark this program does not write: unknown");
+                Raw("rm -rf '$SIM/tmp/ccs' && echo cleaned"); o.RequestBegin(Requests.Word);
+                // the menu's own save, with its check value: swapped as one pair over exactly what was read, nothing left beside them
+                var save0 = Encoding.ASCII.GetBytes("{\"setting\":{\"display\":0}}"); var save1 = Encoding.ASCII.GetBytes("{\"setting\":{\"display\":0},\"autoShutdown_initialized\":true}");
+                Raw("mkdir -p '$SIM/var/lib/clover/profiles/0/home-menu/save' && printf '%s' '{\"setting\":{\"display\":0}}' > '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json' && printf '0123456789ABCDEF' > '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json.hash' && echo saved");
+                var setting = Raw("cat '$SIM/var/lib/clover/profiles/0/shutdown.txt'");
+                var menu = A("json_b64", Convert.ToBase64String(save1), "hash", "FEDCBA9876543210", "json_sha256", ConsoleOps.Sha(save0), "hash_sha256", Sha("0123456789ABCDEF"));
+                var wrong = A("json_b64", Convert.ToBase64String(save1), "hash", "FEDCBA9876543210", "json_sha256", ConsoleOps.Sha(save1), "hash_sha256", Sha("0123456789ABCDEF"));
+                T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", wrong), "save otherwise"), "the save not what the review read: refused");
+                T.Eq("bad-args", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", A("json_b64", "", "hash", "x", "json_sha256", ConsoleOps.Sha(save0), "hash_sha256", Sha("0123456789ABCDEF"))), "save form"), "a save or check value outside its form: refused");
+                T.Eq("{\"setting\":{\"display\":0}} 0123456789ABCDEF", Raw("cat '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json'; echo; cat '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json.hash'").Replace("\r", "").Replace("\n", " "), "unchanged");
+                var wm = o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu);
+                T.True((bool)wm["match"] && (string)wm["menu_json_sha256"] == ConsoleOps.Sha(save1) && (string)wm["menu_hash_sha256"] == Sha("FEDCBA9876543210") && (string)wm["sha256"] == Sha(setting), "the save and its check value written and read back; the setting kept as it was");
+                T.Eq(Encoding.ASCII.GetString(save1) + " FEDCBA9876543210", Raw("cat '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json'; echo; cat '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json.hash'").Replace("\r", "").Replace("\n", " "), "exactly the new bytes");
+                T.Eq("system-save.json system-save.json.hash", Raw("ls -A '$SIM/var/lib/clover/profiles/0/home-menu/save'").Replace("\r", "").Replace("\n", " "), "nothing left beside them (no new or earlier copy)");
+                // read back by the worker's own read of the menu's save (Studio's review reads it so); the same change over the pair it made: left as it is
+                var sr = o.MenuSaveRead();
+                T.True((string)sr["folder"] == "dir" && (string)sr["json_b64"] == Convert.ToBase64String(save1) && (string)sr["hash_b64"] == Convert.ToBase64String(Encoding.ASCII.GetBytes("FEDCBA9876543210")) && (string)sr["old"] == "none", "read back through the worker's read of the menu's save");
+                T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu)["match"], "the same change over the pair it made: left as it is and read back");
+                // the shell stopped before the first move or between the two, and the check value's move and putting the earlier save back failing:
+                // a stand-in mv in the shell's own place stops the shell (its parent killed: no answer, no further step) or fails exactly there;
+                // the console's own mv does everything else. A model of a stopped process, not of a power failure
+                const string SD = "$SIM/var/lib/clover/profiles/0/home-menu/save";
+                string s0 = Encoding.ASCII.GetString(save0), s1 = Encoding.ASCII.GetString(save1);
+                string Pair() => Raw("cat '" + SD + "/system-save.json'; echo; cat '" + SD + "/system-save.json.hash'; echo; ls -A '" + SD + "' | tr '\\n' ' '").Replace("\r", "").Replace("\n", "|");
+                void Put(string json, string check) => Raw("cd '" + SD + "' && rm -f system-save.json.ccs-new system-save.json.hash.ccs-new system-save.json.ccs-old && printf '%s' '" + json + "' > system-save.json && printf '%s' '" + check + "' > system-save.json.hash && echo put");
+                void Mode(string m) => Raw(m.Length == 0 ? "rm -f '$SIM/.mvmode'" : "printf '%s' '" + m + "' > '$SIM/.mvmode'");
+                Raw(string.Join("\n", "mv '$SIM/.bin/mv' '$SIM/.bin/mv.console' && cat > '$SIM/.bin/mv' <<'X'", "#!/bin/sh", "m=$(cat '$SIM/.mvmode' 2>/dev/null); s=; t=", "for a in \"$@\"; do s=$t; t=$a; done",
+                                     "case \"$m:$s,$t\" in", "first:*.json.ccs-new,*/system-save.json|second:*.hash.ccs-new,*/system-save.json.hash) kill -9 $PPID; exit 1;;",
+                                     "restore:*.hash.ccs-new,*/system-save.json.hash|restore:*.json.ccs-old,*/system-save.json|hashonly:*.hash.ccs-new,*/system-save.json.hash) exit 1;;", "esac",
+                                     "exec '$SIM/.bin/mv.console' \"$@\"", "X", "chmod 755 '$SIM/.bin/mv' && echo stubbed"));
+                try
+                {
+                    string Staged(params string[] x) => string.Join(" ", new[] { "system-save.json", "system-save.json.hash" }.Concat(x).OrderBy(n => n, StringComparer.Ordinal));
+                    Put(s0, "0123456789ABCDEF"); Mode("first");
+                    T.Eq("shell-error", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "stopped before the first move"), "stopped before its first move: no answer of its own");
+                    T.Eq(s0 + "|0123456789ABCDEF|" + Staged("system-save.json.ccs-new", "system-save.json.ccs-old", "system-save.json.hash.ccs-new"), Pair(), "the save and its check value as they were; the new files staged beside them");
+                    Mode(""); T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu)["match"], "the same change again: made whole");
+                    T.Eq(s1 + "|FEDCBA9876543210|" + Staged(), Pair(), "made whole, nothing staged left");
+                    Put(s0, "0123456789ABCDEF"); Mode("second");
+                    T.Eq("shell-error", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "stopped between the moves"), "stopped between its two moves: no answer of its own");
+                    T.Eq(s1 + "|0123456789ABCDEF|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new"), Pair(), "the new save beside the earlier check value; the earlier save kept by its second name");
+                    var rr = o.MenuSaveRead(); T.True((string)rr["old"] == "file" && (string)rr["old_b64"] == Convert.ToBase64String(save0), "the earlier save read by its second name");
+                    Mode(""); T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu)["match"], "the same change again finishes it");
+                    T.Eq(s1 + "|FEDCBA9876543210|" + Staged(), Pair(), "finished: the check value moved in place, the earlier save's second name gone");
+                    Put(s0, "0123456789ABCDEF"); Mode("restore");
+                    T.Eq("menu-save-open", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "restore fails"), "the check value cannot follow and the earlier save cannot be put back: said");
+                    T.Eq(s1 + "|0123456789ABCDEF|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new"), Pair(), "the new save beside the earlier check value, both new files kept");
+                    T.Eq("menu-save-open", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "finish fails"), "finishing it fails too: said again");
+                    T.Eq(s1 + "|0123456789ABCDEF|" + Staged("system-save.json.ccs-old"), Pair(), "nothing else changed; the check value it staged removed");
+                    Mode(""); T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu)["match"], "then finished");
+                    T.Eq(s1 + "|FEDCBA9876543210|" + Staged(), Pair(), "finished, nothing staged left");
+                    // a later change that finishes such a pair from what its review read (its save already the new one, its check value the
+                    // earlier one): only the check value is moved; stopped there too, the pair and the earlier save's second name stay as they were
+                    Put(s0, "0123456789ABCDEF"); Mode("second"); T.Eq("shell-error", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "stopped again"), "stopped between its two moves");
+                    var fin = A("json_b64", Convert.ToBase64String(save1), "hash", "FEDCBA9876543210", "json_sha256", ConsoleOps.Sha(save1), "hash_sha256", Sha("0123456789ABCDEF"));
+                    T.Eq("shell-error", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", fin), "finish stopped"), "finishing it stopped as well");
+                    T.Eq(s1 + "|0123456789ABCDEF|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new"), Pair(), "still this change's pair; the earlier save still kept by its second name");
+                    Mode(""); T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", fin)["match"], "then finished");
+                    T.Eq(s1 + "|FEDCBA9876543210|" + Staged(), Pair(), "only the check value moved in place, nothing staged left");
+                    Put(s0, "0123456789ABCDEF"); Mode("hashonly");
+                    T.Eq("write-failed", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "hash fails"), "the check value cannot follow: the earlier save put back");
+                    T.Eq(s0 + "|0123456789ABCDEF|" + Staged(), Pair(), "exactly as before the change, nothing staged left");
+                    Mode(""); Put(s1, "1111111111111111");
+                    T.Eq("setting-changed", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu), "other pair"), "the new save beside a check value of neither: not this change's pair");
+                    T.Eq(s1 + "|1111111111111111|" + Staged(), Pair(), "never written");
+                    Put(s1, "FEDCBA9876543210");
+                }
+                finally { Raw("rm -f '$SIM/.mvmode'; mv -f '$SIM/.bin/mv.console' '$SIM/.bin/mv' && echo restored"); }
+                // the check value's place taken by a folder: refused before anything is written
+                Raw("rm -f '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json.hash' && mkdir '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json.hash' && echo folder");
+                var menu2 = A("json_b64", Convert.ToBase64String(save0), "hash", "0123456789ABCDEF", "json_sha256", ConsoleOps.Sha(save1), "hash_sha256", Sha("FEDCBA9876543210"));
+                T.Eq("not-a-file", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu2), "hash folder"), "a folder at the check value's place: refused");
+                T.Eq(Encoding.ASCII.GetString(save1), Raw("cat '$SIM/var/lib/clover/profiles/0/home-menu/save/system-save.json'"), "the save unchanged");
+                Raw("rm -rf '$SIM/var/lib/clover/profiles/0/home-menu' && echo cleaned");
+                // the setting's place taken by a link: never written through
+                Raw("rm -f '$SIM/var/lib/clover/profiles/0/shutdown.txt' && printf '" + Sentinel.TrimEnd('\n') + "' > '$SIM/owner-file' && ln -s '$SIM/owner-file' '$SIM/var/lib/clover/profiles/0/shutdown.txt' && echo linked");
+                T.Eq("link", o.AutoShutdownRead()["file"] as string, "a link read as a link");
+                T.Eq("not-a-file", T.Code(() => o.AutoShutdownSet("0", "absent", "off", "none"), "link"), "a link at the setting's place: refused");
+                T.Eq(Sentinel.TrimEnd('\n'), Raw("cat '$SIM/owner-file'"), "the link's target unchanged");
+                Raw("rm -rf '$SIM/var/lib/clover' '$SIM/owner-file' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag' '$SIM/var/lib/ccs/auto-shutdown' && echo cleaned");
+            });
+
+            T.Add("fidelity", "one request at a time: a request that still runs keeps every later one out until it has ended, and a given-up operation's request does nothing", () =>
+            {
+                var o = Ops(); var o2 = Ops(); string Sha(string t) => ConsoleOps.Sha(Encoding.ASCII.GetBytes(t));
+                const string W1 = "1111111111111111", W2 = "2222222222222222", W3 = "3333333333333333", W4 = "4444444444444444";
+                const string SD = "$SIM/var/lib/clover/profiles/0/home-menu/save", LK = "$SIM/tmp/ccs/request.lock", FN = "$SIM/tmp/ccs/request.fence";
+                Raw("rm -rf '$SIM/proc' '$SIM/var/lib/clover' '$SIM/var/lib/ccs/auto-shutdown' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag' '$SIM/.held' '$SIM/.hold' '$SIM/.mvmode' '$SIM/.uihold'; mkdir -p '" + SD + "' '$SIM/var/lib/ccs' && printf 0 > '$SIM/var/lib/clover/profiles/0/shutdown.txt' && echo clean");
+                string setting = "0", s0 = "{\"setting\":{\"display\":0}}", s1 = "{\"setting\":{\"display\":0},\"autoShutdown_initialized\":true}", c0 = "0123456789ABCDEF", c1 = "FEDCBA9876543210";
+                var menu = A("json_b64", Convert.ToBase64String(Encoding.ASCII.GetBytes(s1)), "hash", c1, "json_sha256", Sha(s0), "hash_sha256", Sha(c0));
+                string Pair() => Raw("cat '" + SD + "/system-save.json'; echo; cat '" + SD + "/system-save.json.hash'; echo; ls -A '" + SD + "' | tr '\\n' ' '").Replace("\r", "").Replace("\n", "|");
+                string Staged(params string[] x) => string.Join(" ", new[] { "system-save.json", "system-save.json.hash" }.Concat(x).OrderBy(n => n, StringComparer.Ordinal));
+                void Put(string json, string check) => Raw("cd '" + SD + "' && rm -f system-save.json.ccs-new system-save.json.hash.ccs-new system-save.json.ccs-old && printf '%s' '" + json + "' > system-save.json && printf '%s' '" + check + "' > system-save.json.hash && echo put");
+                string Flag() => Raw("[ -e '$SIM/var/startmcp.flag' ] && echo present || echo absent");
+                Exception bgErr = null; Dictionary<string, object> bgRes = null;
+                System.Threading.Thread Start(Func<Dictionary<string, object>> f) { bgErr = null; bgRes = null; var t = new System.Threading.Thread(() => { try { bgRes = f(); } catch (Exception e) { bgErr = e; } }); t.Start(); return t; }
+                string[] Held() { for (int i = 0; i < 150; i++) { var h = Raw("cat '$SIM/.held' 2>/dev/null"); if (h.Length > 0) return h.Split(' '); System.Threading.Thread.Sleep(200); } throw new Exception("the request did not reach the place it is held at"); }
+                void Hold(string mode) => Raw("rm -f '$SIM/.held'; : > '$SIM/.hold'; printf '%s' '" + mode + "' > '$SIM/.mvmode'; echo held");
+                void Begin(string word) { for (int i = 0; ; i++) { try { o.RequestBegin(word); return; } catch (OpException e) when (e.Code == "request-outstanding" && i < 50) { System.Threading.Thread.Sleep(200); } } }   // (a process that was just ended is gone a moment later)
+                void Outstanding(string what, string word)
+                {
+                    var before = Pair() + "|" + Flag() + "|" + Raw("cat '$SIM/tmp/ccs/menu-paused' 2>/dev/null | tr '\\n' ' '");
+                    T.Eq("request-outstanding", T.Code(() => o.RequestBegin(W4), what + ": begin"), what + ": no later operation begins while it runs");
+                    T.Eq("request-outstanding", T.Code(() => o.MenuResume("studio-a1", word), what + ": resume"), what + ": the menu is never started while it runs");
+                    T.Eq("request-outstanding", T.Code(() => o.MenuPause("studio-a2", "fedcba9876543210", word), what + ": pause"), what + ": a later pause is not answered while it runs");
+                    T.Eq("request-outstanding", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, word), what + ": set"), what + ": a later write does nothing while it runs");
+                    T.Eq("dir", o.MenuSaveRead()["folder"] as string, what + ": reading stays possible"); o.MenuState();
+                    T.Eq(before, Pair() + "|" + Flag() + "|" + Raw("cat '$SIM/tmp/ccs/menu-paused' 2>/dev/null | tr '\\n' ' '"), what + ": none of them changed anything");
+                    T.Eq(word, Raw("cat '" + FN + "'"), what + ": the operation's word is as it was");
+                }
+                // no operation began: a request does nothing; then the word of the operation that began last is the only one acted on
+                T.Eq("request-superseded", T.Code(() => o.MenuPause("studio-a1", null, W1), "no word"), "no operation began on this console: a request does nothing");
+                T.True((bool)o.RequestBegin(W1)["begun"], "begun"); T.Eq(W1, Raw("cat '" + FN + "'"), "its word, in the console's memory");
+                T.True((bool)o.MenuPause("studio-a1", null, W1)["already"], "its own request is answered (nothing runs: paused already)");
+                o.RequestBegin(W2); T.Eq("request-superseded", T.Code(() => o.MenuPause("studio-a1", null, W1), "given up"), "a request of the operation that was given up does nothing");
+                T.Eq("request-superseded", T.Code(() => o.AutoShutdownSet("3600", Sha(setting), "on", "none", null, W1), "given up: set"), "nor does its write"); T.Eq("0", Raw("cat '$SIM/var/lib/clover/profiles/0/shutdown.txt'"), "nothing written");
+                // what cannot be established is refused: the lock's place taken by a link
+                Raw("rm -f '" + LK + "' && printf '" + Sentinel.TrimEnd('\n') + "' > '$SIM/owner-file' && ln -s '$SIM/owner-file' '" + LK + "' && echo linked");
+                T.Eq("request-guard", T.Code(() => o.RequestBegin(W3), "lock link"), "a link at the lock's place: refused"); T.Eq("request-guard", T.Code(() => o.MenuResume("studio-a1", W2), "lock link: resume"), "and every request with it");
+                T.Eq(Sentinel.TrimEnd('\n'), Raw("cat '$SIM/owner-file'"), "the link's target unchanged"); Raw("rm -f '" + LK + "' '$SIM/owner-file' && echo unlinked");
+                // a stand-in mv and sync in the shell's own place hold the write where it is told to wait (after its checks and staging before
+                // the save is moved, between the two moves, after both before its last step); the console's own mv and sync do the rest. A
+                // stand-in for hakchi's uistop ends the stand-in menu's processes and is held before it ends. Each writes the shell's and its
+                // own process number, so the shell alone can be ended (as a transport ends a command) while what it started goes on (held, it
+                // moves into a session of its own: WSL ends what is left of a session whose first process ended, which a console does not)
+                var stubbed = Raw(string.Join("\n", "for a in sync hakchi mv; do mv \"$SIM/.bin/$a\" \"$SIM/.bin/$a.console\" || exit 9; done", "cat > '$SIM/.bin/mv' <<'X'", "#!/bin/sh", "m=$(cat '$SIM/.mvmode' 2>/dev/null); s=; t=", "for a in \"$@\"; do s=$t; t=$a; done",
+                                     "case \"$m:$s,$t\" in", "hold1:*.json.ccs-new,*/system-save.json|hold2:*.hash.ccs-new,*/system-save.json.hash)",
+                                     "  exec /usr/bin/setsid /bin/sh -c 'echo \"$0 $$\" > \"$1/.held\"; exec >/dev/null 2>&1 </dev/null; while [ -e \"$1/.hold\" ]; do \"$1/.bin/usleep\" 100000; done; shift; exec \"$@\"' \"$PPID\" '$SIM' '$SIM/.bin/mv.console' \"$@\";;",
+                                     "esac", "exec '$SIM/.bin/mv.console' \"$@\"", "X",
+                                     "cat > '$SIM/.bin/sync' <<'X'", "#!/bin/sh", "if [ \"$(cat '$SIM/.mvmode' 2>/dev/null)\" = hold3 ]; then echo \"$PPID $$\" > '$SIM/.held'; while [ -e '$SIM/.hold' ]; do '$SIM/.bin/usleep' 100000; done; fi",
+                                     "exec '$SIM/.bin/sync.console' \"$@\"", "X",
+                                     "cat > '$SIM/.bin/hakchi' <<'X'", "#!/bin/sh", "if [ \"$1\" = uistop ] && [ -e '$SIM/.uihold' ]; then '$SIM/.bin/rm' -rf '$SIM/proc/101' '$SIM/proc/102'",
+                                     "  exec /usr/bin/setsid /bin/sh -c 'echo \"$0 $$\" > \"$1/.held\"; exec >/dev/null 2>&1 </dev/null; while [ -e \"$1/.hold\" ]; do \"$1/.bin/usleep\" 100000; done; exit 0' \"$PPID\" '$SIM'; fi",
+                                     "exec '$SIM/.bin/hakchi.console' \"$@\"", "X",
+                                     "chmod 755 '$SIM/.bin/mv' '$SIM/.bin/sync' '$SIM/.bin/hakchi' && echo stubbed")); T.True(stubbed.EndsWith("stubbed"), "the stand-ins are in place, the console's own programs beside them: " + stubbed);
+                try
+                {
+                    // 1. the write of the menu's save, held at each place and then let go: nothing gets past it, and it ends whole
+                    foreach (var (mode, at) in new[] { ("hold1", s0 + "|" + c0 + "|" + Staged("system-save.json.ccs-new", "system-save.json.ccs-old", "system-save.json.hash.ccs-new")),
+                                                       ("hold2", s1 + "|" + c0 + "|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new")), ("hold3", s1 + "|" + c1 + "|" + Staged()) })
+                    {
+                        Put(s0, c0); Begin(W1); Hold(mode);
+                        var t = Start(() => o2.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1)); Held();
+                        T.Eq(at, Pair(), mode + ": held exactly there");
+                        Outstanding(mode, W1);
+                        Raw("rm -f '$SIM/.hold' && echo go"); t.Join();
+                        T.True(bgErr == null && bgRes != null && (bool)bgRes["match"], mode + ": let go, it ends whole and answers: " + bgErr);
+                        T.Eq(s1 + "|" + c1 + "|" + Staged(), Pair(), mode + ": the pair whole, nothing staged left");
+                        Begin(W2); T.Eq("request-superseded", T.Code(() => o.MenuResume("studio-a1", W1), mode + ": earlier word"), mode + ": once it has ended the next operation begins, and the earlier one's requests do nothing");
+                    }
+                    // 2. its shell ended while what it started still runs (the answer never comes): still outstanding until that has ended too.
+                    //    Let go, that last step still happens (exactly its one move); ended as well, nothing more is written. Either way the
+                    //    next operation begins only then, finds exactly this change's pair or the pair as it was, and makes it whole
+                    foreach (var (mode, child, left) in new[] { ("hold1", "go", s1 + "|" + c0 + "|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new")), ("hold2", "go", s1 + "|" + c1 + "|" + Staged("system-save.json.ccs-old")),
+                                                                ("hold1", "end", s0 + "|" + c0 + "|" + Staged("system-save.json.ccs-new", "system-save.json.ccs-old", "system-save.json.hash.ccs-new")),
+                                                                ("hold2", "end", s1 + "|" + c0 + "|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new")) })
+                    {
+                        var what = mode + ", shell ended, its step " + (child == "go" ? "let go" : "ended too");
+                        Put(s0, c0); Begin(W1); Hold(mode);
+                        var t = Start(() => o2.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1)); var ids = Held(); var at = Pair();
+                        Raw("kill -9 " + ids[0] + "; echo ended"); t.Join(); T.True(bgErr is OpException oe && oe.Code == "shell-error", what + ": no answer of its own: " + bgErr);
+                        Outstanding(what, W1);
+                        T.Eq(at, Pair(), what + ": as it was held");
+                        Raw(child == "go" ? "rm -f '$SIM/.hold' && echo go" : "kill -9 " + ids[1] + "; rm -f '$SIM/.hold'; echo ended"); Begin(W2);
+                        T.Eq(left, Pair(), what + ": what it left");
+                        T.True((bool)o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W2)["match"], what + ": the same change again, by the operation that began after it ended");
+                        T.Eq(s1 + "|" + c1 + "|" + Staged(), Pair(), what + ": made whole, nothing staged left");
+                    }
+                    Raw("rm -f '$SIM/.mvmode' && echo plain");
+                    // 3. the pause: hakchi's uistop has ended the menu and its manager and still runs. A later pause is not answered "already",
+                    //    nothing is written and the menu is never started, until that stop has ended; then its token is on the mark
+                    void Running() => Raw("mkdir -p '$SIM/proc/101' '$SIM/proc/102' && echo clover-mcp > '$SIM/proc/101/comm' && echo ReedPlayer-Clov > '$SIM/proc/102/comm' && rm -f '$SIM/tmp/ccs/menu-paused' '$SIM/var/startmcp.flag' '$SIM/.held' && : > '$SIM/.hold' && : > '$SIM/.uihold' && echo running");
+                    Running(); Begin(W1); var tp = Start(() => o2.MenuPause("studio-a1", "0123456789abcdef", W1)); Held();
+                    var st = o.MenuState(); T.True(!(bool)st["manager"] && !(bool)st["menu"] && (bool)st["paused_here"] && (string)st["paused_by"] == "studio-a1" && st["paused_token"] == null, "the stop has ended both and still runs: the mark without its token");
+                    Outstanding("the stop still runs", W1);
+                    Raw("rm -f '$SIM/.hold' && echo go"); tp.Join(); T.True(bgErr == null && (bool)bgRes["paused"], "let go, the pause ends and answers: " + bgErr);
+                    T.Eq("0123456789abcdef", o.MenuState()["paused_token"] as string, "its token on the mark");
+                    Begin(W2); var rs = o.MenuResume("studio-a1", W2); T.Eq("present", Flag(), "once it has ended, the next operation's restart is written for hakchi"); T.True(!(bool)rs["already"], "asked to start");
+                    // 4. that stop's shell ended (no answer, no token), then the stop itself: the next operation begins and starts the menu
+                    Running(); Begin(W1); tp = Start(() => o2.MenuPause("studio-a1", "0123456789abcdef", W1)); var pid = Held();
+                    Raw("kill -9 " + pid[0] + "; echo ended"); tp.Join(); T.True(bgErr is OpException pe && pe.Code == "shell-error", "the pause's shell ended: no answer of its own: " + bgErr);
+                    Outstanding("the pause's shell ended, its stop still runs", W1);
+                    Raw("kill -9 " + pid[1] + "; echo ended"); Begin(W2);
+                    st = o.MenuState(); T.True(!(bool)st["manager"] && (bool)st["paused_here"] && (string)st["paused_by"] == "studio-a1" && st["paused_token"] == null, "ended before it finished: the mark stays, without a token");
+                    T.Eq("not-ours", T.Code(() => o.MenuResume("studio-a2", W2), "another"), "another operation's pause is still never started");
+                    rs = o.MenuResume("studio-a1", W2); T.Eq("present", Flag(), "the operation that established its end starts the menu again");
+                }
+                finally { Raw("rm -f '$SIM/.mvmode' '$SIM/.hold' '$SIM/.held' '$SIM/.uihold'; for a in mv sync hakchi; do mv -f \"$SIM/.bin/$a.console\" \"$SIM/.bin/$a\"; done; echo restored"); }
+                Raw("rm -rf '$SIM/proc' '$SIM/var/lib/clover' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag' && echo cleaned");
+            });
+
+            T.Add("fidelity", "one request at a time: the caller ends while a later request is being decided, and a step it started only then still acts: the later request does nothing until that step has ended", () =>
+            {
+                var o = Ops(); var o2 = Ops(); string Sha(string t) => ConsoleOps.Sha(Encoding.ASCII.GetBytes(t));
+                const string W1 = "1111111111111111", W2 = "2222222222222222";
+                const string SD = "$SIM/var/lib/clover/profiles/0/home-menu/save", FN = "$SIM/tmp/ccs/request.fence";
+                const string Clear = "rm -f '$SIM/.hold' '$SIM/.hold2' '$SIM/.held' '$SIM/.held2' '$SIM/.fhold' '$SIM/.fheld' '$SIM/.flockprog'";
+                Raw("rm -rf '$SIM/proc' '$SIM/var/lib/clover' '$SIM/var/lib/ccs/auto-shutdown' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag'; " + Clear + "; mkdir -p '" + SD + "' '$SIM/var/lib/ccs' && printf 0 > '$SIM/var/lib/clover/profiles/0/shutdown.txt' && echo clean");
+                string setting = "0", s0 = "{\"setting\":{\"display\":0}}", s1 = "{\"setting\":{\"display\":0},\"autoShutdown_initialized\":true}", c0 = "0123456789ABCDEF", c1 = "FEDCBA9876543210";
+                var menu = A("json_b64", Convert.ToBase64String(Encoding.ASCII.GetBytes(s1)), "hash", c1, "json_sha256", Sha(s0), "hash_sha256", Sha(c0));
+                string Pair() => Raw("cat '" + SD + "/system-save.json'; echo; cat '" + SD + "/system-save.json.hash'; echo; ls -A '" + SD + "' | tr '\\n' ' '").Replace("\r", "").Replace("\n", "|");
+                string Staged(params string[] x) => string.Join(" ", new[] { "system-save.json", "system-save.json.hash" }.Concat(x).OrderBy(n => n, StringComparer.Ordinal));
+                string Flag() => Raw("[ -e '$SIM/var/startmcp.flag' ] && echo present || echo absent");
+                string[] At(string file) { for (int i = 0; i < 150; i++) { var h = Raw("cat '$SIM/" + file + "' 2>/dev/null"); if (h.Length > 0) return h.Split(' '); System.Threading.Thread.Sleep(200); } throw new Exception("nothing reached the place it is held at (" + file + ")"); }
+                bool Alive(string pid) => Raw("kill -0 " + pid + " 2>/dev/null && echo alive || echo ended") == "alive";
+                void Gone(string pid) { for (int i = 0; i < 150; i++) { if (!Alive(pid)) return; System.Threading.Thread.Sleep(200); } throw new Exception("process " + pid + " did not end"); }
+                System.Threading.Thread Bg(Action a, Exception[] box) { box[0] = null; var t = new System.Threading.Thread(() => { try { a(); } catch (Exception e) { box[0] = e; } }); t.Start(); return t; }
+                Dictionary<string, object> Told(string what, Func<Dictionary<string, object>> f) { try { return f(); } catch (OpException e) { throw new Exception(what + " (" + e.Code + ")", e); } }
+                void Begin(string word, string what) { for (int i = 0; ; i++) { try { o.RequestBegin(word); return; } catch (OpException e) when (e.Code == "request-outstanding" && i < 50) { System.Threading.Thread.Sleep(200); } catch (OpException e) { throw new Exception(what + ": an operation could not begin (" + e.Code + ")", e); } } }   // (a process that was just ended is gone a moment later)
+                // Stand-ins in the shell's own place. mv: the write's first move waits (.hold) and so does its second (.hold2), each in a
+                // process of its own that tells the shell's and its own number and outlives the shell (as on a console; in a session of its
+                // own because WSL ends what is left of a session whose first process ended). flock: the lock program named in .flockprog
+                // (the console's own by default), and while .fhold is there the request's own "flock -n 9" waits before the kernel is asked:
+                // the later request is then inside its guard, and nothing about the lock is decided yet
+                var stubbed = Raw(string.Join("\n", "for a in flock mv; do mv \"$SIM/.bin/$a\" \"$SIM/.bin/$a.console\" || exit 9; done", "cat > '$SIM/.bin/mv' <<'X'", "#!/bin/sh", "s=; t=", "for a in \"$@\"; do s=$t; t=$a; done",
+                                     "case \"$s,$t\" in", "*.json.ccs-new,*/system-save.json) n=;;", "*.hash.ccs-new,*/system-save.json.hash) n=2;;", "*) exec '$SIM/.bin/mv.console' \"$@\";;", "esac",
+                                     "exec /usr/bin/setsid /bin/sh -c 'echo \"$0 $$\" > \"$1/.held$2\"; exec >/dev/null 2>&1 </dev/null; while [ -e \"$1/.hold$2\" ]; do \"$1/.bin/usleep\" 100000; done; shift 2; exec \"$@\"' \"$PPID\" '$SIM' \"$n\" '$SIM/.bin/mv.console' \"$@\"", "X",
+                                     "cat > '$SIM/.bin/flock' <<'X'", "#!/bin/sh", "p=$(cat '$SIM/.flockprog' 2>/dev/null); [ -n \"$p\" ] || p='$SIM/.bin/flock.console'",
+                                     "if [ \"$*\" = '-n 9' ] && [ -e '$SIM/.fhold' ]; then echo \"$PPID\" > '$SIM/.fheld'; while [ -e '$SIM/.fhold' ]; do '$SIM/.bin/usleep' 100000; done; fi",
+                                     "exec \"$p\" \"$@\"", "X", "chmod 755 '$SIM/.bin/mv' '$SIM/.bin/flock' && echo stubbed")); T.True(stubbed.EndsWith("stubbed"), "the stand-ins are in place, the console's own programs beside them: " + stubbed);
+                try
+                {
+                    foreach (var (prog, lockName) in new[] { ("", "the console's own flock (util-linux)"), ("$SIM/.hkbin/flock", "hakchi's BusyBox flock") })
+                        foreach (var child in new[] { "go", "end" })
+                        {
+                            var what = lockName + ", the step it started " + (child == "go" ? "let go" : "ended too");
+                            Raw(Clear + "; : > '$SIM/.hold'; : > '$SIM/.hold2'; printf '%s' '" + prog + "' > '$SIM/.flockprog'; cd '" + SD + "' && rm -f system-save.json.ccs-new system-save.json.hash.ccs-new system-save.json.ccs-old && printf '%s' '" + s0 + "' > system-save.json && printf '%s' '" + c0 + "' > system-save.json.hash && echo put");
+                            Begin(W1, what + ", at the start");
+                            // the earlier request: its checks done and the new save staged, held before its first move
+                            var aErr = new Exception[1]; var ta = Bg(() => o2.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1), aErr); var first = At(".held");
+                            T.Eq(s0 + "|" + c0 + "|" + Staged("system-save.json.ccs-new", "system-save.json.ccs-old", "system-save.json.hash.ccs-new"), Pair(), what + ": the earlier request held before its first move");
+                            // the later request is being decided
+                            Raw(": > '$SIM/.fhold' && echo armed"); var bErr = new Exception[1]; var tb = Bg(() => o.RequestBegin(W2), bErr); var deciding = At(".fheld");
+                            // only now the earlier request's shell goes on to its next step, a process that did not exist when the later request's
+                            // check began; then the shell is ended (as a transport ends a command), and that step alone is left
+                            Raw("rm -f '$SIM/.hold' && echo go"); var second = At(".held2");
+                            T.True(second[0] == first[0] && second[1] != first[1] && deciding[0] != first[0], what + ": the same shell, a step that began after the later request's check did: " + string.Join(" ", first) + " / " + string.Join(" ", second) + " / " + deciding[0]);
+                            Raw("kill -9 " + second[0] + "; echo ended"); ta.Join(); Gone(second[0]);
+                            T.True(aErr[0] is OpException ae && ae.Code == "shell-error", what + ": the earlier request gives no answer of its own: " + aErr[0]);
+                            T.True(!Alive(second[0]) && Alive(second[1]), what + ": its shell has ended, the step it started still runs");
+                            var at = Pair(); T.Eq(s1 + "|" + c0 + "|" + Staged("system-save.json.ccs-old", "system-save.json.hash.ccs-new"), at, what + ": between its two moves");
+                            // the later request's check goes on: it does nothing
+                            Raw("rm -f '$SIM/.fhold' && echo decide"); tb.Join();
+                            T.True(bErr[0] is OpException be && be.Code == "request-outstanding", what + ": the later request does not begin: " + bErr[0]);
+                            T.Eq(W1, Raw("cat '" + FN + "'"), what + ": the word is as it was");
+                            T.Eq("request-outstanding", T.Code(() => o.RequestBegin(W2), what + ": begin again"), what + ": asked again, still not");
+                            T.Eq("request-outstanding", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1), what + ": set"), what + ": no write gets past the step that still runs");
+                            T.Eq("request-outstanding", T.Code(() => o.MenuResume("studio-a1", W1), what + ": resume"), what + ": the menu is never started while it runs");
+                            T.Eq("request-outstanding", T.Code(() => o.MenuPause("studio-a2", "fedcba9876543210", W1), what + ": pause"), what + ": a pause is not answered while it runs");
+                            T.True(Alive(second[1]), what + ": the step still runs after all of them"); T.Eq(at + "|absent", Pair() + "|" + Flag(), what + ": none of them changed anything");
+                            // that step ends (its one move done, or ended before it): the lock is free at once, and only then the next operation begins
+                            Raw(child == "go" ? "rm -f '$SIM/.hold2' && echo go" : "kill -9 " + second[1] + "; rm -f '$SIM/.hold2'; echo ended"); Gone(second[1]); Begin(W2, what + ", after that step ended");
+                            T.Eq(child == "go" ? s1 + "|" + c1 + "|" + Staged("system-save.json.ccs-old") : at, Pair(), what + ": what it left");
+                            T.Eq("request-superseded", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1), what + ": earlier word"), what + ": a request naming the earlier operation's word does nothing");
+                            T.Eq("request-superseded", T.Code(() => o.MenuResume("studio-a1", W1), what + ": earlier word, resume"), what + ": nor does its restart"); T.Eq("absent", Flag(), what + ": the menu was not started");
+                            T.True((bool)Told(what + ": the same change again", () => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W2))["match"], what + ": the same change again, by the operation that began after it ended");
+                            T.Eq(s1 + "|" + c1 + "|" + Staged(), Pair(), what + ": made whole, nothing staged left");
+                        }
+                    // what cannot be established is refused, and nothing is done: a lock program that fails where nothing is in its way, one
+                    // that keeps nothing out, and none at all
+                    Raw(Clear + "; printf '#!/bin/sh\\nexit 1\\n' > '$SIM/.fails' && printf '#!/bin/sh\\nexit 0\\n' > '$SIM/.nothing' && chmod 755 '$SIM/.fails' '$SIM/.nothing' && echo made"); Begin(W1, "before the lock programs that establish nothing"); var pair = Pair();
+                    foreach (var (prog, name) in new[] { ("$SIM/.fails", "a lock program that always fails"), ("$SIM/.nothing", "a lock program that keeps nothing out"), ("$SIM/.none", "no lock program") })
+                    {
+                        Raw("printf '%s' '" + prog + "' > '$SIM/.flockprog' && echo set");
+                        T.Eq("request-guard", T.Code(() => o.RequestBegin(W2), name + ": begin"), name + ": no operation begins"); T.Eq(W1, Raw("cat '" + FN + "'"), name + ": the word is as it was");
+                        T.Eq("request-guard", T.Code(() => o.AutoShutdownSet("keep", Sha(setting), "keep", "keep", menu, W1), name + ": set"), name + ": no write"); T.Eq("request-guard", T.Code(() => o.MenuResume("studio-a1", W1), name + ": resume"), name + ": no restart");
+                        T.Eq(pair + "|absent", Pair() + "|" + Flag(), name + ": nothing changed");
+                    }
+                    Raw("rm -f '$SIM/.flockprog' && echo plain"); T.True((bool)Told("with the console's own lock program again", () => o.RequestBegin(W2))["begun"], "with the console's own lock program again, the next operation begins");
+                }
+                finally { Raw(Clear + " '$SIM/.fails' '$SIM/.nothing'; for a in mv flock; do mv -f \"$SIM/.bin/$a.console\" \"$SIM/.bin/$a\"; done; echo restored"); }
+                Raw("rm -rf '$SIM/proc' '$SIM/var/lib/clover' '$SIM/tmp/ccs' '$SIM/var/startmcp.flag' && echo cleaned");
+            });
+
             T.Add("fidelity", "the disposable folder is removed at the end", () =>
             {
                 var sh = Sh(); var sim = sh.Sim; sh.Dispose(); shell = null; skip = "the fidelity folder was removed";

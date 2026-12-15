@@ -2826,6 +2826,21 @@
    ],
    "use": "interface"
   },
+  "studio.console_confirm.review_again_before_confirming": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: confirming a console change",
+     "source": "tools/companion/console_confirm.py",
+     "when": "Confirmations.mint and consume (_reviewed): the reason shown when this step stops (ConfirmationRefused: the confirmation does not name the review it was for)"
+    }
+   ],
+   "en": "the confirmation does not name the review it was for: review again, then confirm",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.console_connection.connection_check_could_not_run": {
    "consumers": [
     {
@@ -7674,6 +7689,191 @@
    ],
    "use": "interface"
   },
+  "studio.install.auto_shutdown_cannot_change": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "preflight: refused, Auto-Shutdown cannot be changed on this console"
+    }
+   ],
+   "en": {
+    "none": "This console has no Auto-Shutdown setting to change. Nothing was changed.",
+    "select": "why",
+    "unknown": "The console's Auto-Shutdown setting could not be read, so it cannot be changed. Nothing was changed."
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "fills": "none (a model without the setting) or unknown (it could not be read)",
+     "type": "key"
+    }
+   }
+  },
+  "studio.install.auto_shutdown_choose": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "build_plan and preflight: an Auto-Shutdown choice that is not one of them"
+    }
+   ],
+   "en": "Choose Auto-Shutdown Off or On.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.auto_shutdown_finish_interrupted": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "auto_shutdown_review: added to the review's words when an earlier change of the menu's own save stopped between its two moves"
+    }
+   ],
+   "en": "Finishes an earlier change to the menu's own save that stopped before its check file was written.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.auto_shutdown_install_again": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install: what to do when only Auto-Shutdown could not be set"
+    }
+   ],
+   "en": "Everything else was installed and checked. Check the console again, then install again to set Auto-Shutdown.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.auto_shutdown_may_not_last": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "auto_shutdown_review: shown in the review when Off is chosen and the menu's own save cannot be changed safely (its first opening of Settings may turn Auto-Shutdown on)"
+    }
+   ],
+   "en": "Auto-Shutdown will be Off, but the console's menu may turn it back on the first time its Settings screen is opened, because the menu's own save could not be read or changed safely. If that happens, set Auto-Shutdown to Off there.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.auto_shutdown_not_set": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install: the console's Auto-Shutdown could not be set (after everything else was installed and checked)"
+    }
+   ],
+   "en": {
+    "changed": "Auto-Shutdown was not changed: it changed on the console after the review. It reads: {now}.",
+    "device": "Auto-Shutdown was not changed: another console answers now.",
+    "failed": "Auto-Shutdown could not be set. It reads: {now}.",
+    "readback": "Auto-Shutdown did not read back as chosen. It reads: {now}.",
+    "select": "why",
+    "partial": "Auto-Shutdown was changed, but not all of the choice could be saved on the console. It reads: {now}."
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "fills": "changed, failed, partial (the setting took effect, the note of the choice or the menu's own save did not), readback or device",
+     "type": "key"
+    },
+    "now": {
+     "fills": "what the setting reads now (studio.install.auto_shutdown_now)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.install.auto_shutdown_now": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "the console's Auto-Shutdown in plain words (the review's, the check's and the result's)"
+    }
+   ],
+   "en": {
+    "none": "This console has no Auto-Shutdown: it stays on until you switch it off",
+    "off": "Off (the console stays on until you switch it off)",
+    "on": "On (the console switches itself off after an hour without controller input)",
+    "on_time": "On (the console switches itself off after {minutes} minutes without controller input)",
+    "select": "now",
+    "unknown": "Could not be read, so it is left as it is"
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "now": {
+     "fills": "on, on_time (another time than an hour), off, none (a model without the setting) or unknown",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the console's own time in minutes (on_time only)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.install.auto_shutdown_record_goes": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "uninstall_plan: what the removal removes (Classic Cart Studio's note of the Auto-Shutdown choice)"
+    }
+   ],
+   "en": "Classic Cart Studio's note of your Auto-Shutdown choice ({path}); the console's own Auto-Shutdown setting stays as it is",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "path": {
+     "fills": "the note's path on the console",
+     "type": "path"
+    }
+   }
+  },
+  "studio.install.auto_shutdown_review_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install: why of the refusal before anything is written (the console's Auto-Shutdown, its note or the menu's own save is not what the review read)"
+    }
+   ],
+   "en": "Auto-Shutdown on the console is not what the review showed. Nothing was changed; check the console again and review the change.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.backup_made_before_installation_keeps_every": {
    "consumers": [
     {
@@ -9710,6 +9910,21 @@
    ],
    "use": "interface"
   },
+  "studio.install.finishing_menu_save_change": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install and recovery: the step's name in studio.install.cleanup_stopped when the change of the menu's own save is left unfinished"
+    }
+   ],
+   "en": "finishing the change to the console menu's own save",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.folder_hakchi_s_game_storage_not": {
    "consumers": [
     {
@@ -10681,6 +10896,92 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_left_paused": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install, recovery and removal: a change that stopped leaves the console's menu paused"
+    }
+   ],
+   "en": "The console's menu stays paused, so the console cannot switch itself off before this is finished. It starts again when this is finished, or when you switch the console off and on.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_not_restarted": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install, recovery and removal: the console's menu did not start again afterwards"
+    }
+   ],
+   "en": "The console's menu did not start again by itself. Switch the console off and on.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_pause_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "menu_quiet: the request to pause the console's menu got no answer, and the menu is not known to be running again (added to the refusal)"
+    }
+   ],
+   "en": "The console's menu may still be paused, because the answer to pausing it did not come. Classic Cart Studio changes nothing on this console until that request has ended there. After that, the menu starts again the next time Classic Cart Studio finishes a change on this console, or when you switch the console off and on.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_save_left_apart": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "recovery: the reason in studio.install.cleanup_stopped when the change of the menu's own save could not be finished"
+    }
+   ],
+   "en": {
+    "select": "pair",
+    "half": "the menu's save has its new contents, but its check file is still the earlier one",
+    "unknown": "the menu's save could not be read",
+    "running": "the request that finishes it has not ended on the console yet"
+   },
+   "placeholders": {
+    "pair": {
+     "fills": "half (the new save beside the earlier check file), unknown (it could not be read) or running (the finishing request is not known to have ended)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_save_open": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install and recovery: the console's menu stays paused because the change of its own save is not finished"
+    }
+   ],
+   "en": "The console's menu stays paused, because its own save is in the middle of a change. Use Recover an Interrupted Installation before you switch the console off, so that the change can be finished.",
    "renderers": [
     "python"
    ],
@@ -12157,6 +12458,32 @@
    ],
    "use": "interface"
   },
+  "studio.install.quiet_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install, recovery and removal: refused before the first change, the console's menu could not be paused"
+    }
+   ],
+   "en": {
+    "game": "A game or another program is open on the console. Go back to the console's menu, then try again. Nothing was changed.",
+    "running": "The console's menu did not pause, so the console could still switch itself off in the middle of the change. Nothing was written.",
+    "select": "why",
+    "unknown": "Whether the console's menu is paused could not be confirmed. Nothing was written."
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "fills": "game (a game or another program is on the TV), running (the menu did not stop) or unknown",
+     "type": "key"
+    }
+   }
+  },
   "studio.install.reading_console_during_clean_up": {
    "consumers": [
     {
@@ -12409,6 +12736,21 @@
    ],
    "use": "interface"
   },
+  "studio.install.request_outstanding": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install, recovery and removal: refused before anything is paused, written or started again, because an earlier request to this console (a pause of its menu, a write of its Auto-Shutdown) has not ended there; also what became of the menu when it was not started again for that reason"
+    }
+   ],
+   "en": "An earlier request to this console has not ended yet, so nothing was changed. Try again in a moment. If this does not go away, switch the console off and on, then try again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.result_could_not_read_back": {
    "consumers": [
     {
@@ -12459,6 +12801,39 @@
     "python"
    ],
    "use": "interface"
+  },
+  "studio.install.review_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "preflight: the review's change words (the console's Auto-Shutdown)"
+    }
+   ],
+   "en": {
+    "keep_off": "Keeps Auto-Shutdown off: the console stays on until you switch it off.",
+    "keep_on": "Keeps Auto-Shutdown on: the console switches itself off after an hour without controller input.",
+    "keep_on_time": "Keeps Auto-Shutdown on: the console switches itself off after {minutes} minutes without controller input.",
+    "off": "Turns Auto-Shutdown off: the console stays on until you switch it off.",
+    "on": "Turns Auto-Shutdown on: the console switches itself off after an hour without controller input.",
+    "on_time": "Turns Auto-Shutdown on: the console switches itself off after {minutes} minutes without controller input.",
+    "select": "how"
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "how": {
+     "fills": "off or on (the setting changes), keep_off or keep_on (it stays; Classic Cart Studio's note of the choice is written the first time), with _time for another time than an hour",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the time in minutes (the _time cases only)",
+     "type": "text"
+    }
+   }
   },
   "studio.install.review_games_already_there": {
    "consumers": [
@@ -12729,6 +13104,21 @@
     }
    ],
    "en": "saves, slots and settings made on this console by Classic Cart Studio's console player",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.setting_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install: the step's name in studio.install.cleanup_stopped when the request that sets Auto-Shutdown got no answer and is not known to have ended"
+    }
+   ],
+   "en": "setting Auto-Shutdown on the console",
    "renderers": [
     "python"
    ],
@@ -13228,6 +13618,35 @@
     "python"
    ],
    "use": "interface"
+  },
+  "studio.install.where_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "build_plan: the plan's where clause (the console's Auto-Shutdown)"
+    }
+   ],
+   "en": "the console's own Auto-Shutdown setting ({file}), Classic Cart Studio's note of the choice ({record}) and, when Off needs it, one mark in the menu's own save ({save}) so that its Settings screen keeps Off; only when the review shows a change to them",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "file": {
+     "fills": "the setting's path on the console",
+     "type": "path"
+    },
+    "record": {
+     "fills": "Classic Cart Studio's note's path on the console",
+     "type": "path"
+    },
+    "save": {
+     "fills": "the menu's own save's path on the console",
+     "type": "path"
+    }
+   }
   },
   "studio.install.where_games_copy": {
    "consumers": [
@@ -21714,6 +22133,36 @@
    ],
    "use": "interface"
   },
+  "studio.worker.connection_lost_reading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console run's progress and result",
+     "source": "tools/companion/console_engine/worker.py",
+     "when": "_plain_failure: the connection to the console was lost while it was being read (the cause goes to the operation record and the log)"
+    }
+   ],
+   "en": "The connection to the console was lost while it was being read. Nothing on the console was changed. Check the USB cable and try again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.worker.console_no_answer": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console run's progress and result",
+     "source": "tools/companion/console_engine/worker.py",
+     "when": "_plain_failure: the transport worker ran, but no console answered on any of its links (the links' own answers go to the operation record and the log)"
+    }
+   ],
+   "en": "The console did not answer. Make sure it is switched on and connected by USB, wait a few seconds and try again. Nothing on the console was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.worker.copy_use": {
    "consumers": [
     {
@@ -21765,6 +22214,36 @@
    ],
    "use": "interface"
   },
+  "studio.worker.helper_not_started": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console run's progress and result",
+     "source": "tools/companion/console_engine/worker.py",
+     "when": "_plain_failure: a console operation's transport worker did not start, or stopped before its first answer (the cause goes to the operation record and the log)"
+    }
+   ],
+   "en": "Classic Cart Studio could not start the part of it that talks to the console, so the console was not reached and nothing on it was changed. Try again; if it happens again, Classic Cart Studio's log has the details.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.worker.helper_stopped_reading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console run's progress and result",
+     "source": "tools/companion/console_engine/worker.py",
+     "when": "_plain_failure: the transport worker stopped while a console was being read (the cause goes to the operation record and the log)"
+    }
+   ],
+   "en": "The part of Classic Cart Studio that talks to the console stopped while the console was being read. Nothing on the console was changed. Try again; if it happens again, Classic Cart Studio's log has the details.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.worker.interrupted_attempt_recovered_from_own_journal": {
    "consumers": [
     {
@@ -21786,7 +22265,7 @@
      "product": "Classic Cart Studio for Windows (Background Helper)",
      "screen": "Install on Console: the console run's progress and result",
      "source": "tools/companion/console_engine/worker.py",
-     "when": "_open_real: the reason shown when this step stops (ConnectionError)"
+     "when": "_open_real: no console answered on any link (ConsoleNoAnswer): kept in the operation record and the log; the page is given studio.worker.console_no_answer"
     }
    ],
    "en": "no console answered ({last})",
@@ -21993,7 +22472,7 @@
      "product": "Classic Cart Studio for Windows (Background Helper)",
      "screen": "Install on Console: the connection to a real console (the console worker)",
      "source": "tools/companion/console_engine/worker_console.py",
-     "when": "WorkerConsole.call: the reason shown when this step stops (ConnectionError)"
+     "when": "WorkerConsole.call and open_worker_console: the transport worker stopped or could not be started (WorkerEnded, with its exit code and error output): kept in the operation record and the log"
     }
    ],
    "en": "the console worker ended",

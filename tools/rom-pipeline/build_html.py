@@ -370,7 +370,7 @@ __M_SELECT__</div>
  <div class="seg" role="group" aria-label="{{a:studio.build_html.toolbar.view_group}}"><button id="vGrid" class="btn active">{{t:studio.build_html.toolbar.grid}}</button><button id="vList" class="btn">{{t:studio.build_html.toolbar.list}}</button></div>
  <button id="catBtn" class="btn" title="{{a:studio.build_html.toolbar.catalog_tooltip}}" aria-label="{{a:studio.build_html.toolbar.catalog}}"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 3.2c2-.9 3.8-.9 5.5.4v9.6c-1.7-1.3-3.5-1.3-5.5-.4z"/><path d="M13.5 3.2c-2-.9-3.8-.9-5.5.4v9.6c1.7-1.3 3.5-1.3 5.5-.4z"/></svg><span class="cbl">{{t:studio.build_html.toolbar.catalog}}</span><span class="cbs" aria-hidden="true">{{t:studio.build_html.toolbar.catalog_short}}</span></button>
 </div>
-<div class="row sub" id="subRow"><div class="letters" id="letters"></div><div class="chips" id="chips" hidden></div><div class="subinfo"><span class="stats" id="stats"></span><button class="conn" id="connPill" title="{{a:studio.build_html.toolbar.connection_tooltip}}"><span class="dot"></span>{{t:studio.build_html.toolbar.connection_checking}}</button></div></div>
+<div class="row sub" id="subRow"><span class="stats" id="stats"></span><div class="letters" id="letters"></div><div class="chips" id="chips" hidden></div><div class="subinfo"><button class="conn" id="connPill" title="{{a:studio.build_html.toolbar.connection_tooltip}}"><span class="dot"></span>{{t:studio.build_html.toolbar.connection_checking}}</button></div></div>
 <button class="foldhide" id="foldHide" type="button" hidden></button>
 </div>
 </div></div>
@@ -941,8 +941,9 @@ function foldFits(){ const f=$('toolsFold'), r=f.querySelector('.row.tools'); co
   const right=[...r.children].filter(e=>e.offsetParent!==null&&!/^(absolute|fixed)$/.test(getComputedStyle(e).position)).reduce((m,e)=>Math.max(m,e.getBoundingClientRect().right),box.left);
   const fits=right<=end+1; const split=!chipsFit(); f.className=was; $('subRow').classList.toggle('split',split); return fits; }
 // Active-filter chips and the letter strip share one line only when both fit at their natural widths (measured in the same invisible pass).
-function chipsFit(){ const sub=$('subRow'), L=$('letters'), C=$('chips'); if(!C||C.hidden) return true; const nat=el=>{ const g=parseFloat(getComputedStyle(el).columnGap)||0; const k=[...el.children]; return k.reduce((a,c)=>a+c.offsetWidth,0)+g*Math.max(0,k.length-1); };
-  const gap=parseFloat(getComputedStyle(sub).columnGap)||0; return nat(L)+gap+nat(C)<=sub.clientWidth-1; }
+// The collection's counts open the same line, so they count too (at their own one-line width); a part that is not shown counts nothing.
+function chipsFit(){ const sub=$('subRow'), L=$('letters'), C=$('chips'), S=$('stats'); if(!C||C.hidden) return true; const nat=el=>{ if(!el||el.offsetParent===null) return 0; const g=parseFloat(getComputedStyle(el).columnGap)||0; const k=[...el.children].filter(c=>c.offsetParent!==null); return k.reduce((a,c)=>a+c.offsetWidth,0)+g*Math.max(0,k.length-1); };
+  const gap=parseFloat(getComputedStyle(sub).columnGap)||0, sw=S&&S.offsetParent!==null&&S.offsetWidth?S.offsetWidth+gap:0; return sw+nat(L)+gap+nat(C)<=sub.clientWidth-1; }
 function foldMeasure(){ const cramped=!foldFits(); if(cramped===FOLD.cramped) return; FOLD.cramped=cramped; $('toolsFold').classList.toggle('stack',cramped);
   if(FOLD.pinned) return;   /* opened by the reader: only the layout (stacked or one line) changes, never the open state */
   FOLD.auto=true; if(cramped) setFold(false); else foldAuto(); }

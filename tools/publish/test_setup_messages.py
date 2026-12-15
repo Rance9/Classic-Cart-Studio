@@ -1,8 +1,9 @@
 """Setup's words come from the message contract: every setup.installer.* message is used by installer.iss ({cm:name} in the sections,
 CustomMessage('name') or FmtMessage(CustomMessage('name'), [...]) in the code, {#Msg("name")} for the Setup directives and message overrides
 read while the script is compiled), every name the script uses is in the generated installer-l10n.iss, the compiled-in messages are plain
-ASCII on one line (Windows' INI reader), each FmtMessage gets one argument per placeholder, and no word a person reads is left in the code as a
-literal. Checked from the files alone; no installer is built here.   python tools/publish/test_setup_messages.py   GNU GPL v3 or later."""
+ASCII on one line (Windows' INI reader), each FmtMessage gets one argument per placeholder, no word a person reads is left in the code as a
+literal, and the window's title is the app's own title form ("Classic Cart Studio — v<version>", " (Preview)" in a preview release) from the
+build's version and the repository's CHANNEL file. Checked from the files alone; no installer is built here.   python tools/publish/test_setup_messages.py   GNU GPL v3 or later."""
 from __future__ import annotations
 import os, re, sys, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -52,6 +53,27 @@ class T(unittest.TestCase):
         # sentences or labels: two words with a capital letter, outside machine text (paths, JSON, registry, API names, switches, URLs)
         words = [x for x in lits if re.search(r"[A-Z][a-z]+ [a-z]+", x) and not re.search(r"[\\{}\"@:]|Standard Time", x)]
         self.assertEqual(words, [], "visible text in the code that is not a message")
+    def test_window_title_is_the_apps_title_form(self):
+        s = self.s; code = s.split("\n[Code]", 1)[1]
+        self.assertRegex(s, r"(?m)^SetupWindowTitle=%1\r?$")   # only the program's name until the code sets the title
+        init = code.split("procedure InitializeWizard;", 1)[1].split("begin", 1)[1].lstrip()
+        self.assertTrue(init.startswith("WizardForm.Caption := SetupCaption();"), init[:80])
+        body = code.split("function SetupCaption(): String;", 1)[1].split("\nend;", 1)[0]
+        pre, prod = body.split("#if Channel == \"preview\"", 1)[1].split("#else", 1); prod = prod.split("#endif", 1)[0]
+        self.assertIn("Result := FmtMessage(CustomMessage('studio_app_classic_cart_studio_v'), [FmtMessage(CustomMessage('studio_app_version_preview'), ['{#AppVersion}'])]);", pre)
+        self.assertIn("Result := FmtMessage(CustomMessage('studio_app_classic_cart_studio_v'), ['{#AppVersion}']);", prod)
+        # the channel: the repository's CHANNEL file unless the build names one, and nothing but preview or production
+        self.assertIn('#define ChannelFile AddBackslash(SourcePath) + "..\\..\\CHANNEL"', s)
+        self.assertIn('#if !(Channel == "preview" && Pos("preview", Channel) == 1) && !(Channel == "production" && Pos("production", Channel) == 1)', s)
+        with open(os.path.join(REPO, "CHANNEL"), encoding="utf-8") as f: self.assertIn(f.read().strip(), ("preview", "production"))
+        # the generated messages give exactly the app's title (the app fills the same two contract messages)
+        title, prev = self.inc["studio_app_classic_cart_studio_v"], self.inc["studio_app_version_preview"]
+        app = lambda v: L.PH_RE.sub(v, self.E["studio.app.classic_cart_studio_v"]["en"])
+        self.assertEqual(title.replace("%1", prev.replace("%1", "1.2.3")), "Classic Cart Studio \u2014 v1.2.3 (Preview)")
+        self.assertEqual(title.replace("%1", "1.2.3"), "Classic Cart Studio \u2014 v1.2.3")
+        self.assertEqual(title.replace("%1", "1.2.3"), app("1.2.3"))
+        self.assertEqual(prev.replace("%1", "1.2.3"), L.PH_RE.sub("1.2.3", self.E["studio.app.version_preview"]["en"]))
+        with open(os.path.join(REPO, "VERSION"), encoding="utf-8") as f: self.assertNotIn(f.read().strip(), code)   # never a version written into the code
     def test_section_words_are_messages(self):
         for sec in ("Tasks", "Icons", "Run"):
             body = self.s.split(f"\n[{sec}]\n", 1)[1].split("\n[", 1)[0]

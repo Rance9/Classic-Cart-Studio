@@ -44,6 +44,32 @@ namespace CcsWorker.Ops
         public static string CollectionsDir => "/var/lib/ccs/integration/program-" + CollectionsProgram["ccs-collections"].Substring(0, 16);
         public const string HakchiRootfs = "/var/lib/hakchi/rootfs";
         public const string UninstallDir = "/var/lib/hakchi/hmod";
+        /// <summary>the console's own Auto-Shutdown setting (clover-mcp's UserAutoShutdownDelayFile: seconds as text, 0 = never), its folder
+        /// and the folders on the way there, and this program's record of the choice made in it ("on" or "off"): the only places the
+        /// auto-shutdown commands read or write, never a path from a request</summary>
+        public const string AutoShutdownFile = "/var/lib/clover/profiles/0/shutdown.txt";
+        public static readonly string[] AutoShutdownFolders = { "/var/lib/clover", "/var/lib/clover/profiles", "/var/lib/clover/profiles/0" };
+        public const string AutoShutdownRecord = "/var/lib/ccs/auto-shutdown";
+        /// <summary>hakchi's own restart request for the console's menu (its remote-exec runs uistart when the file appears)</summary>
+        public const string MenuRestartFlag = "/var/startmcp.flag";
+        /// <summary>this program's note that it paused the console's menu (in the console's memory: a restart clears it), so that only a menu
+        /// this program paused is ever started again by it</summary>
+        public const string MenuPausedMark = "/tmp/ccs/menu-paused";
+        /// <summary>one request at a time (in the console's memory: a restart clears both). RequestLock: the file a request that pauses or
+        /// starts the menu, or writes the console's Auto-Shutdown, opens and locks (the kernel's exclusive lock on that opening) while it
+        /// runs, and with it everything it started; while any process still has that opening, an earlier such request has not ended.
+        /// RequestFence: the word of the operation these requests belong to now; a request that names another word belongs to an
+        /// operation that was given up, and does nothing</summary>
+        public const string RequestLock = "/tmp/ccs/request.lock";
+        public const string RequestFence = "/tmp/ccs/request.fence";
+        /// <summary>the console's menu's own save (its settings, among them whether its Settings screen has set Auto-Shutdown up:
+        /// autoShutdown_initialized) and the check value beside it (16 hexadecimal digits, the save's CRC-64 as the menu writes it), with the
+        /// folders on the way: only the flag is ever set here, never another value</summary>
+        public const string MenuSaveFolder = "/var/lib/clover/profiles/0/home-menu/save";
+        public static readonly string[] MenuSaveFolders = { "/var/lib/clover/profiles/0/home-menu", MenuSaveFolder };
+        public const string MenuSave = MenuSaveFolder + "/system-save.json";
+        public const string MenuSaveHash = MenuSave + ".hash";
+        public const int MenuSaveMax = 65536;
 
         static bool Under(string p, string root) => p == root || p.StartsWith(root + "/", StringComparison.Ordinal);
 

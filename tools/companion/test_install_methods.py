@@ -33,6 +33,7 @@ from console_engine import ccs_install as CI   # noqa: E402
 from console_engine.worker import Worker   # noqa: E402
 from native_home import console_package as CPK   # noqa: E402
 from test_ccs_install import rd, wr, tree, changes, journal_ops, chooser_env, registry_line   # noqa: E402  (also sets the chooser's stand-in inputs and keeps this PC's own Workbench settings out)
+ASD_FILE = CI.AUTO_SHUTDOWN_FILE.lstrip("/")   # the console's own Auto-Shutdown file (the console's setting, not this program's)
 
 def sha(b): return hashlib.sha256(b).hexdigest()
 def ch(**k) -> dict: return CI.addon_choice(k)
@@ -90,6 +91,14 @@ class Base(unittest.TestCase):
         before, the settings its own removal keeps (without CCS Nucleus they change nothing at power-on)"""
         nuc_before = "var/lib/hakchi/hmod/uninstall-ccs-nucleus" in before
         return [k for k in changes(before, tree(root)) if not (k.startswith("var/lib/ccs/nucleus/") and (not nuc_before or k == "var/lib/ccs/nucleus/registry"))]
+    @staticmethod
+    def setting(root: str):
+        """the console's own Auto-Shutdown file and Classic Cart Studio's note of the choice, as bytes (None: absent)"""
+        def b(rel):
+            q = os.path.join(root, *rel.split("/"))
+            if not os.path.exists(q): return None
+            with open(q, "rb") as f: return f.read()
+        return b(ASD_FILE), b(CI.AUTO_SHUTDOWN_RECORD.lstrip("/"))
     def changes_until(self, plan, profile, what, setup=None) -> int:
         """the place, among an installation's console changes, of the first change named what (counted on a fresh copy of the profile)"""
         root = self.console(profile, "n" + secrets.token_hex(3))
@@ -457,8 +466,10 @@ class EuropeanNes(Base):
         self.assertFalse(os.path.exists(os.path.join(root, "var/lib/hakchi/games/nes-usa")), "nothing in another region's storage")
         rv = CI.uninstall_plan(CI.FakeConsole(root)); self.assertTrue(rv["ok"], rv); u = CI.uninstall(CI.FakeConsole(root), expect=rv["hash"]); self.assertTrue(u["ok"], u)
         # nothing of Classic Cart Studio's own is left but the console's saves folder (kept by default): not even the console programs' empty
-        # journal folder
-        self.assertEqual([k for k in self.rest(before, root) if not k.startswith("var/lib/ccs/data")], [])
+        # journal folder. The console's own Auto-Shutdown setting is the console's, not Classic Cart Studio's: it stays as the person chose
+        # it (Off, the first setup's proposal) and only the note of that choice goes
+        self.assertEqual([k for k in self.rest(before, root) if not k.startswith("var/lib/ccs/data") and k != ASD_FILE], [])
+        self.assertEqual(self.setting(root), (b"0", None))
         self.assertFalse(os.path.exists(os.path.join(root, "var/lib/ccs/owned")))
         self.assertEqual(CI.stock_digest(root), stock); self.assertEqual(CI.storage_digest(root), store)
     def test_29_software_and_hakchi_disagreeing_on_the_region_is_refused(self):
@@ -481,8 +492,9 @@ class RemovalLeavesNothing(Base):
                 rv = self.remove_all(root, keep)
                 self.assertIn({"op": "rmdir-if-empty", "path": CI.OWNED_DIR}, rv["actions"]); self.assertTrue(any(k.startswith(CI.OWNED_DIR + " (") for k in rv["keep"]), rv["keep"])
                 self.assertFalse(os.path.exists(os.path.join(root, "var/lib/ccs/owned")))
-                left = [k for k in self.rest(before, root) if not (keep and k.startswith("var/lib/ccs/data"))]
+                left = [k for k in self.rest(before, root) if not (keep and k.startswith("var/lib/ccs/data")) and k != ASD_FILE]
                 self.assertEqual(left, [], "nothing of this program's own is left")
+                self.assertEqual(self.setting(root), (b"0", None), "the console's own Auto-Shutdown stays as chosen; only the note goes")
     def test_32_the_journal_folder_stays_while_it_holds_another_programs_journal(self):
         root = self.console("hakchi-ready", "other-journal"); own = os.path.join(root, "var/lib/ccs/owned"); os.makedirs(own)
         other = os.path.join(own, "ccs-mod.own")
@@ -515,13 +527,16 @@ class WorkerAddons(Base):
 
     def test_31_the_check_answers_with_the_consoles_addons_and_what_the_plan_changes(self):
         pf = self.pre("hakchi-ready"); self.assertTrue(pf["ok"], pf); self.assertEqual((pf["add"], pf["start"], pf["plan_hash"]), (["ccs-mod"], None, self.p["hash"]))
-        self.assertEqual(pf["addons_now_text"], "This console has no CCS add-ons. When the console is turned on, Original Menu opens."); self.assertEqual(pf["changes_text"], "Adds CCS Mod.")
-        pf = self.pre("with-mod"); self.assertTrue(pf["ok"]); self.assertEqual(pf["add"], []); self.assertEqual(pf["changes_text"], "The add-ons and what opens at power-on stay as they are.")
+        self.assertEqual(pf["addons_now_text"], "This console has no CCS add-ons. When the console is turned on, Original Menu opens."); self.assertEqual(pf["changes_text"], "Adds CCS Mod. Turns Auto-Shutdown off: the console stays on until you switch it off.")
+        pf = self.pre("with-mod"); self.assertTrue(pf["ok"]); self.assertEqual(pf["add"], [])
+        # CCS Mod from before, with no note of an Auto-Shutdown choice: Off is proposed as at a first setup (and is the only change)
+        self.assertEqual(pf["changes_text"], "Turns Auto-Shutdown off: the console stays on until you switch it off.")
         pf = self.pre("with-nucleus"); self.assertFalse(pf["ok"]); self.assertEqual((pf["at"], pf["why"]), ("addons", CI.REMOVES_TEXT))
         self.assertEqual(pf["addons_now"], {"mod": False, "nucleus": "direct", "start": "native", "auto": "menu", "countdown": 10, "at_start": True}); self.assertEqual(pf["keep_choice"], ch(nucleus="direct")); self.assertEqual(pf["would_remove"], ["ccs-nucleus"])
         k = self.planh(**pf["keep_choice"]); pf = self.pre("with-nucleus", k["hash"]); self.assertTrue(pf["ok"], pf)
         self.assertEqual((pf["add"], pf["start"]["now"], pf["start"]["want"], pf["start"]["change"]), (["ccs-mod"], "native never off default 10", "native never on default 10", True))
-        self.assertEqual(pf["changes_text"], "Adds CCS Mod. Updates CCS Nucleus's start setting: When the console is turned on, Original Menu opens straight away. The startup chooser is off.")
+        self.assertEqual(pf["changes_text"], "Adds CCS Mod. Updates CCS Nucleus's start setting: When the console is turned on, Original Menu opens straight away. The startup chooser is off."
+                         " Turns Auto-Shutdown off: the console stays on until you switch it off.")
         pf = self.pre("with-all"); self.assertEqual(pf["keep_choice"], ch(nucleus="chooser", start="ccs-home", auto="last"))
         pf = self.pre("with-all", self.planh(**pf["keep_choice"])["hash"]); self.assertTrue(pf["ok"], pf); self.assertEqual((pf["add"], pf["start"]["change"]), ([], False))
         pf = self.pre("stock"); self.assertFalse(pf["ok"]); self.assertIn("hakchi must be installed first", pf["why"])
@@ -582,6 +597,12 @@ class Dispatch(Base):
         def factory(tier, pkg): return CI.FakeConsole(self.root, dict(self.faults))
         def spawn(): return InProc(root=self.wroot, console_package=self.st, console_factory=factory, allowed=lambda t: True)
         self.d = console_home.Dispatcher(allowed=lambda t: True, confirmations=CC.Confirmations(allowed=lambda t: True, clock=self.clock), clock=self.clock, spawn=spawn, admit=lambda h, o, s: {"ok": True, "ticket": "0" * 32})
+        # an installation is confirmed with the Auto-Shutdown review the person saw, and the installation names it again (as the page sends them)
+        self.CC = CC; self.reviewed = {}; post = self.d.post
+        def post_as_the_page(op, body):
+            if op in CC.REVIEWED and "reviewed" not in body and body.get("confirmation") in self.reviewed: body = {**body, "reviewed": self.reviewed[body["confirmation"]]}
+            return post(op, body)
+        self.d.post = post_as_the_page
     def wait(self, rid, timeout=120):
         end = time.time() + timeout
         while time.time() < end:
@@ -592,7 +613,11 @@ class Dispatch(Base):
     def run_op(self, op, **body):
         code, r = self.d.post(op, body); self.assertEqual(code, 200, (op, r)); p = self.wait(r["run"]); self.assertEqual(p["result"]["event"], "result", (op, p["result"])); return p["result"]["result"]
     def confirm(self, op, **subject):
-        code, r = self.d.post("confirm", {"operation": op, **subject}); self.assertEqual(code, 200, r); return r["confirmation"]
+        if op in self.CC.REVIEWED and "reviewed" not in subject:   # the plan's review on the checked console (Review Changes)
+            subject["reviewed"] = (self.run_op("check", plan_hash=subject["plan_hash"]).get("auto_shutdown") or {}).get("token")
+        code, r = self.d.post("confirm", {"operation": op, **subject}); self.assertEqual(code, 200, r)
+        if op in self.CC.REVIEWED: self.reviewed[r["confirmation"]] = subject["reviewed"]
+        return r["confirmation"]
     def dplan(self, **choice):
         code, r = self.d.post("plan", choice); self.assertEqual(code, 200, r); return r["result"]
 
@@ -616,7 +641,7 @@ class Dispatch(Base):
 
     def test_42_a_lost_connection_stops_and_its_recovery_is_its_own_confirmed_operation(self):
         p = self.dplan(nucleus="direct"); before = tree(self.root); line = registry_line(self.root); self.run_op("inspect"); self.run_op("check", plan_hash=p["hash"])
-        self.faults = {"after": 9}; res = self.run_op("install", plan_hash=p["hash"], confirmation=self.confirm("install", plan_hash=p["hash"])); self.assertEqual(res["result"], "stopped", res); self.assertIsNone(res["rolled_back"])
+        tok = self.confirm("install", plan_hash=p["hash"]); self.faults = {"after": 9}; res = self.run_op("install", plan_hash=p["hash"], confirmation=tok); self.assertEqual(res["result"], "stopped", res); self.assertIsNone(res["rolled_back"])
         self.faults = {}; self.run_op("inspect"); rr = self.run_op("recover-review"); a = rr["attempts"][0]; self.assertTrue(a["recoverable"], a)
         rec = self.run_op("recover", attempt=a["attempt"], confirmation=self.confirm("recover", attempt=a["attempt"])); self.assertEqual(rec["result"], "rolled-back", rec)
         self.assertEqual(self.rest(before, self.root), []); self.assertEqual(registry_line(self.root), line)
@@ -625,8 +650,8 @@ class Dispatch(Base):
         import console_home, console_confirm as CC
         from test_console_dispatch import InProc
         p = self.dplan(nucleus="direct"); before = tree(self.root); self.run_op("inspect"); self.run_op("check", plan_hash=p["hash"])
-        self.faults = {"crash_after": 9}   # the worker process ends right after a change (as when the app is closed or the PC stops)
-        code, r = self.d.post("install", {"plan_hash": p["hash"], "confirmation": self.confirm("install", plan_hash=p["hash"])}); self.assertEqual(code, 200, r); q = self.wait(r["run"])
+        tok = self.confirm("install", plan_hash=p["hash"]); self.faults = {"crash_after": 9}   # the worker process ends right after a change (as when the app is closed or the PC stops)
+        code, r = self.d.post("install", {"plan_hash": p["hash"], "confirmation": tok}); self.assertEqual(code, 200, r); q = self.wait(r["run"])
         self.assertEqual((q["result"]["event"], q["result"].get("code")), ("error", "worker-ended"), q["result"]); self.assertTrue(CI.read_records(CI.FakeConsole(self.root))["attempts"], "the console keeps the attempt's record")
         self.faults = {}
         def factory(tier, pkg): return CI.FakeConsole(self.root, {})
@@ -757,7 +782,8 @@ class Page(unittest.TestCase):
         self.assertEqual(out["ready"], {"rehearsal": True}, out)
         wn = out["with_nucleus"]; a = json.loads(wn.pop("addons")); self.assertTrue(a["mod"] and a["nucleus"] != "none", out)
         self.assertEqual(wn, {"locked": True, "stays": True, "ready": True, "kept": True}, out)
-        g = out["games"]; self.assertEqual(json.loads(g.pop("sent")), {"mod": False, "nucleus": "none", "start": "native", "auto": "menu", "countdown": 10, "at_start": True}, "the plan's own default: Hakchi games without CCS Mod")
+        g = out["games"]; self.assertEqual(json.loads(g.pop("sent")), {"mod": False, "nucleus": "none", "start": "native", "auto": "menu", "countdown": 10, "at_start": True, "auto_shutdown": "off"},
+                                                     "the plan's own default: Hakchi games without CCS Mod, with the console's Auto-Shutdown Off as proposed the first time")
         self.assertEqual(g, {"delivery": "games", "box": True, "where": True, "added": True, "home": True, "left": True, "why": True, "sum": True, "ready": True}, out)
         n = out["neither"]; self.assertEqual(json.loads(n.pop("sent"))["hakchi_games"], False); self.assertEqual(n, {"said": True, "box": True, "no_plan": True}, out)
         self.assertIn("Nothing from this collection would go to the console", CI.NOTHING_TEXT)
@@ -786,6 +812,8 @@ const setConsole=o=>{ const c=JSON.parse(fs.readFileSync(CONSOLE_JSON,'utf8')); 
 const run=(op,body)=>R(`wzRun(${JSON.stringify(op)}, ${JSON.stringify(body||{})})`);
 const res=ev=>ev&&ev.event==='result'?ev.result:null;
 const confirm=(op,subject)=>R(`hkPost('/api/console/home/confirm', ${JSON.stringify(Object.assign({operation:op}, subject))})`);
+// the Auto-Shutdown review the person saw (Review Changes): the page confirms and installs with it
+const reviewed=ev=>((res(ev)||{}).auto_shutdown||{}).token||null;
 const inspect=async()=>{ const ev=await run('inspect'); await R('consoleStatus()'); return ev; };
 (async()=>{ const out={};
   // nothing checked yet; then the console read: it becomes the checked console
@@ -793,29 +821,29 @@ const inspect=async()=>{ const ev=await run('inspect'); await R('consoleStatus()
   let ev=await inspect(); const c=R('physConsole()'); out.checked={label:c&&c.label, model:c&&c.identity.model, result:!!(res(ev)&&res(ev).ok)};
   // the plan, checked against the checked console, confirmed and installed; then verified
   await R('ensurePlan(true)'); const ph=R('CONSOLE.plan.hash');
-  ev=await run('check',{plan_hash:ph}); out.check={ok:!!(res(ev)&&res(ev).ok)};
-  let cf=await confirm('install',{plan_hash:ph}); out.confirm={covers:cf.covers||'', ok:cf.ok};
-  ev=await run('install',{plan_hash:ph, confirmation:cf.confirmation}); let r=res(ev); out.install={result:r&&r.result, simulated:r&&r.simulated, task:!!ev.task};
+  ev=await run('check',{plan_hash:ph}); out.check={ok:!!(res(ev)&&res(ev).ok)}; let rt=reviewed(ev);
+  let cf=await confirm('install',{plan_hash:ph, reviewed:rt}); out.confirm={covers:cf.covers||'', ok:cf.ok};
+  ev=await run('install',{plan_hash:ph, reviewed:rt, confirmation:cf.confirmation}); let r=res(ev); out.install={result:r&&r.result, simulated:r&&r.simulated, task:!!ev.task};
   ev=await run('verify',{plan_hash:ph}); out.verify={verified:!!(res(ev)&&res(ev).verified)};
   R(`PHYS.op='install'; PHYS.result=${JSON.stringify({event:'result', result:r})};`); out.ready={said:R('physOutcome()').includes('Installed and checked'), sim:R('physOutcome()').includes('SIMULATION')};
   // a refused backup admission: the confirmation is made, the change is refused before any worker, and the console is not changed
-  fs.writeFileSync(ADMIT, 'refuse'); await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('update',{plan_hash:ph});
-  ev=await run('update',{plan_hash:ph, confirmation:cf.confirmation}); out.refused={code:ev.code, text:ev.text, status:ev.status}; fs.writeFileSync(ADMIT, 'ok');
+  fs.writeFileSync(ADMIT, 'refuse'); await inspect(); rt=reviewed(await run('check',{plan_hash:ph})); cf=await confirm('update',{plan_hash:ph, reviewed:rt});
+  ev=await run('update',{plan_hash:ph, reviewed:rt, confirmation:cf.confirmation}); out.refused={code:ev.code, text:ev.text, status:ev.status}; fs.writeFileSync(ADMIT, 'ok');
   // another console answers after the check: the change is refused by the engine before any change
-  await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('update',{plan_hash:ph}); setConsole({hwid:'sim-SWAPPED'});
-  ev=await run('update',{plan_hash:ph, confirmation:cf.confirmation}); const sw=res(ev); out.swapped={result:sw&&sw.result, why:sw&&sw.why}; setConsole({hwid:'sim-0001'});
+  await inspect(); rt=reviewed(await run('check',{plan_hash:ph})); cf=await confirm('update',{plan_hash:ph, reviewed:rt}); setConsole({hwid:'sim-SWAPPED'});
+  ev=await run('update',{plan_hash:ph, reviewed:rt, confirmation:cf.confirmation}); const sw=res(ev); out.swapped={result:sw&&sw.result, why:sw&&sw.why}; setConsole({hwid:'sim-0001'});
   // no confirmation: the backend refuses the change itself
   const nc=await R("hkPost('/api/console/home/install',{plan_hash:CONSOLE.plan.hash})"); out.unconfirmed={status:nc.status, code:nc.code};
   // removal, exactly as reviewed and confirmed
   await inspect(); ev=await run('uninstall-review',{keep_data:true}); const rv=res(ev); out.review={ok:!!(rv&&rv.ok), remove:rv&&rv.remove.length};
   cf=await confirm('uninstall',{review:rv.hash, keep_data:true}); out.remove_confirm=cf.operation; ev=await run('uninstall',{review:rv.hash, keep_data:true, confirmation:cf.confirmation}); out.uninstall={result:(res(ev)||{}).result};
   // an installation whose connection is lost after a change stops there (nothing more is written); its recovery is its own confirmed step
-  fs.writeFileSync(FAULTS, JSON.stringify({after:6})); await inspect(); await run('check',{plan_hash:ph}); cf=await confirm('install',{plan_hash:ph});
-  ev=await run('install',{plan_hash:ph, confirmation:cf.confirmation}); const st=res(ev); out.stopped={result:st&&st.result, attempt:st&&st.attempt}; fs.unlinkSync(FAULTS);
+  fs.writeFileSync(FAULTS, JSON.stringify({after:6})); await inspect(); rt=reviewed(await run('check',{plan_hash:ph})); cf=await confirm('install',{plan_hash:ph, reviewed:rt});
+  ev=await run('install',{plan_hash:ph, reviewed:rt, confirmation:cf.confirmation}); const st=res(ev); out.stopped={result:st&&st.result, attempt:st&&st.attempt}; fs.unlinkSync(FAULTS);
   await inspect(); ev=await run('recover-review'); const a=((res(ev)||{}).attempts||[])[0]; out.recovery={attempt:a&&a.attempt, recoverable:a&&a.recoverable};
   cf=await confirm('recover',{attempt:a.attempt}); ev=await run('recover',{attempt:a.attempt, confirmation:cf.confirmation}); out.recovered={result:(res(ev)||{}).result};
   // another Hakchi setup on the console: refused with the notice and the official Hakchi2 CE 3.9.3 release page (opened outside the window)
-  setConsole({hakchi:'v1.0.3-111'}); ev=await inspect(); const why=(res(ev)||{}).why||''; R(`WZ.target={ok:false, why:${JSON.stringify(why)}}`); const th=R('wzTargetHtml()');
+  setConsole({hakchi:'v1.0.3-111'}); ev=await inspect(); const why=(res(ev)||{}).why||''; R(`WZ.target={ok:false, refused:true, why:${JSON.stringify(why)}}`); const th=R('wzTargetHtml()');
   out.hakchi={checked:!!R('physConsole()'), title:th.includes('Hakchi2 CE 3.9.3 is required'), link:th.includes('href="https://github.com/TeamShinkansen/Hakchi2-CE/releases/tag/v3.9.3" target="_blank" rel="noopener"'), found:th.includes('hakchi v1.0.3-111')}; setConsole({hakchi:'v1.0.4-126'});
   // a Super NES Classic (its own software's board and region): checked as one; the page counts its 21 built-in games; the plan is checked against it
   setConsole({system:'snes-usa', board:'dp-shvc', region:'USA', hwid:'sim-0014'}); await inspect(); const s=R('physConsole()');

@@ -810,7 +810,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The toolbar: Open HOME, the collection menu, Add Game Files, Restore a Backup, Install on Console and the Studio menu",
+   "en": "The toolbar: Open HOME, the collection menu, Add Games, Restore a Backup, Install on Console and the Studio menu",
    "markup": [],
    "renderers": [
     "web",
@@ -884,7 +884,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Add Game Files</b1>: adds game files you own to the open collection (<a2>Adding Your Own Games</a2>).",
+   "en": "<b1>Add Games</b1>: adds games to the open collection, with two choices: <b2>Add Game Files…</b2> for game files you own (<a3>Adding Your Own Games</a3>), and <b4>Included Games…</b4> for the free homebrew games included with their authors' permission, which the Studio gets and checks for you.",
    "markup": [
     "a",
     "b"
@@ -1073,7 +1073,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Each game has a <b1>▶ Play</b1> button. <span2>Click</span2><span3>Tap</span3> anywhere else on a game (its cover, its title or its card) to open its Game Details. A game joins a collection only with its game file (<b4>Add Game Files</b4>), and leaves it with <b5>Remove from This Collection</b5> in its Game Details.",
+   "en": "Each game has a <b1>▶ Play</b1> button. <span2>Click</span2><span3>Tap</span3> anywhere else on a game (its cover, its title or its card) to open its Game Details. A game joins a collection only with its game file (<b4>Add Games</b4>), and leaves it with <b5>Remove from This Collection</b5> in its Game Details.",
    "markup": [
     "b",
     "span"
@@ -1127,7 +1127,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Top rows: Open HOME, the collection menu, Add Game Files and Restore a Backup, then search, Filter & Sort and <b1>⋯</b1> (Show Favorites, Grid View or List View, Game Catalog).",
+   "en": "Top rows: Open HOME, the collection menu, Add Games and Restore a Backup, then search, Filter & Sort and <b1>⋯</b1> (Show Favorites, Grid View or List View, Game Catalog).",
    "markup": [
     "b"
    ],
@@ -1146,7 +1146,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Bottom bar: <b1>Home · Collections · Add · HOME · Studio</b1>. <b2>Home</b2> returns to the open collection's games at the top; <b3>Collections</b3> opens the collection menu; <b4>Add</b4> is Add Game Files; <b5>HOME</b5> opens HOME for the open collection.",
+   "en": "Bottom bar: <b1>Home · Collections · Add · HOME · Studio</b1>. <b2>Home</b2> returns to the open collection's games at the top; <b3>Collections</b3> opens the collection menu; <b4>Add</b4> opens Add Games; <b5>HOME</b5> opens HOME for the open collection.",
    "markup": [
     "b"
    ],
@@ -2543,7 +2543,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The main screen shows the open collection's games. Find them with search and Filter & Sort, then choose <b1>▶ Play</b1> on a game to play it, or <span2>click</span2><span3>tap</span3> the game itself to open its Game Details. To add games, use <b4>Add Game Files</b4> (<a5>Adding Your Own Games</a5>); to look a game up first, use the <b6>Game Catalog</b6>.",
+   "en": "The main screen shows the open collection's games. Find them with search and Filter & Sort, then choose <b1>▶ Play</b1> on a game to play it, or <span2>click</span2><span3>tap</span3> the game itself to open its Game Details. To add games, use <b4>Add Games</b4>: game files you own (<a5>Adding Your Own Games</a5>) or the Included Games; to look a game up first, use the <b6>Game Catalog</b6>.",
    "markup": [
     "a",
     "b",
@@ -3318,7 +3318,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A file of a different game is not added; use <b1>Add Game Files</b1> for that one.",
+   "en": "A file of a different game is not added; use <b1>Add Games &gt; Add Game Files…</b1> for that one.",
    "markup": [
     "b"
    ],
@@ -6099,7 +6099,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Add Game Files</b1> takes any number of game files and ZIP archives at once, on the website and in the Windows app. Your originals are never changed, moved or deleted.",
+   "en": "<b1>Add Game Files…</b1> in <b2>Add Games</b2> takes any number of game files and ZIP archives at once, on the website and in the Windows app. Your originals are never changed, moved or deleted.",
    "markup": [
     "b"
    ],
@@ -6118,7 +6118,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<span1>1</span1><b2>Choose the files</b2><span3><b4>Add Game Files</b4>, then pick any number of game files or ZIP archives.</span3>",
+   "en": "<span1>1</span1><b2>Choose the files</b2><span3><b4>Add Games</b4>, then <b5>Add Game Files…</b5>, then pick any number of game files or ZIP archives.</span3>",
    "markup": [
     "b",
     "span"
@@ -6659,7 +6659,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Options</b1>, on two screens: first CCS Mod (CCS HOME) with the HOME's starting theme and <b2>Include HOME music</b2> (selected unless you clear it; cleared, the package carries no song, saving its space, and HOME Music has nothing to play on the console), and whether the collection's games are also added to Original Menu; then what opens when the console is turned on (CCS Nucleus). Both start from what the console has; an add-on already on the console stays.",
+   "en": "<b1>Options</b1>, on two screens: first CCS Mod (CCS HOME) with the HOME's starting theme and <b2>Include HOME music</b2> (selected unless you clear it; cleared, the package carries no song, saving its space, and HOME Music has nothing to play on the console), and whether the collection's games are also added to Original Menu; then what opens when the console is turned on (CCS Nucleus) and the console's <b3>Auto-Shutdown</b3> (see <b4>Auto-Shutdown</b4> below). Both screens start from what the console has; an add-on already on the console stays.",
    "markup": [
     "b"
    ],
@@ -6733,7 +6733,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Install</b1>: the app first checks that console's newest backup, then writes and reads back every file, with progress and <b2>Cancel</b2> until the switch. Then it checks the console against the plan by itself. The result says what happened, with <b3>Task Details</b3>; after a stop, nothing more is written, and recovering it is its own confirmed step in Console Tools.",
+   "en": "<b1>Install</b1>: the app first checks that console's newest backup, then writes and reads back every file, with progress and <b2>Cancel</b2> until the switch. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b3>Task Details</b3>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
    "markup": [
     "b"
    ],
@@ -6951,7 +6951,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Your Games in Original Menu",
+   "en": "Auto-Shutdown",
    "markup": [],
    "renderers": [
     "web",
@@ -6968,7 +6968,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Installing a collection can also add its games to <b1>Original Menu</b1> (Nintendo's own menu) as ordinary Hakchi games, so they open without CCS HOME. On the first <b2>Options</b2> screen, <b3>This collection's games in Original Menu</b3> has the checkbox <b4>Also add this collection's games to Original Menu as Hakchi games</b4>. It starts checked when CCS Mod is not chosen, or when the console already has this collection's Hakchi games; you can change it, and the review says what it adds, where the files go and how large they are.",
+   "en": "An NES Classic can switch itself off after a time without controller input: its own <b1>Auto-Shutdown</b1> setting, the same one as in its Settings screen. The second <b2>Options</b2> screen shows it as the console has it now, with <b3>Off (recommended)</b3>, which keeps the console on until you switch it off, and <b4>On</b4>, which switches it off after an hour without controller input (or after the time already set on the console).",
    "markup": [
     "b"
    ],
@@ -6987,7 +6987,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The collection appears as one folder in the menu's first page, with your folders inside it. Hakchi's folders hold each game once: a game that is in several of your folders appears in the first of them.",
+   "en": "Off is selected until a choice has been made on this console with Classic Cart Studio, and again if the console's setting file has since been deleted, for example by another tool. Otherwise the screen starts from the console's own setting, so a change made in its Settings screen stays.",
    "markup": [],
    "renderers": [
     "web",
@@ -7004,8 +7004,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Each game uses a game file already on the console, so nothing is stored twice: with CCS Mod, the one in CCS HOME. A game file that Hakchi would store differently gets the copy Hakchi would make, inside its entry. Built-in games stay the console's own and are only listed.",
-   "markup": [],
+   "en": "The choice is part of <b1>Review Changes</b1> and is written only after you confirm, as the installation's last step. The console uses it once its menu opens again at the end.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -7021,7 +7023,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Games that Nintendo's built-in NES emulator cannot run are not added; the review names them and why. They still play in CCS HOME.",
+   "en": "Choosing Off also sets one mark in the menu's own save, so that opening the console's Settings screen for the first time does not turn Auto-Shutdown back on. If that save cannot be read or changed safely, the review says so; if the Settings screen then shows On, set it to Off there.",
    "markup": [],
    "renderers": [
     "web",
@@ -7038,7 +7040,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Saves of these games are Original Menu's own saves, kept apart from the saves in CCS HOME.",
+   "en": "If the setting changes on the console after the review, nothing is written and the review is shown again.",
    "markup": [],
    "renderers": [
     "web",
@@ -7055,7 +7057,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Only the entries Classic Cart Studio added are ever changed or removed. Other games, folders and entries stay as they are, and an entry that already has a game's code is never replaced.",
+   "en": "A Super NES Classic has no Auto-Shutdown setting; the screen says so and offers no choice.",
    "markup": [],
    "renderers": [
     "web",
@@ -7067,12 +7069,12 @@
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
-     "screen": "Help & User Guide, chapter install",
+     "screen": "Help & User Guide, chapter install, picture alt",
      "source": "tools/rom-pipeline/studio/guide.html",
      "when": "the chapter is open"
     }
    ],
-   "en": "When the console has no Hakchi game folders yet, the games appear directly in Original Menu, without a folder.",
+   "en": "Install on Console, Options: Auto-Shutdown, with Off (recommended) selected, On, and what the console has now",
    "markup": [],
    "renderers": [
     "web",
@@ -7089,8 +7091,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "If you later sync games with Hakchi2 CE yourself, it replaces everything in its game folder, these games included. Install the collection again to add them back.",
-   "markup": [],
+   "en": "<b1>Auto-Shutdown</b1> on the second Options screen.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -7106,7 +7110,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Removing the collection from the console removes these games first.",
+   "en": "Your Games in Original Menu",
    "markup": [],
    "renderers": [
     "web",
@@ -7123,8 +7127,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Without CCS Mod",
-   "markup": [],
+   "en": "Installing a collection can also add its games to <b1>Original Menu</b1> (Nintendo's own menu) as ordinary Hakchi games, so they open without CCS HOME. On the first <b2>Options</b2> screen, <b3>This collection's games in Original Menu</b3> has the checkbox <b4>Also add this collection's games to Original Menu as Hakchi games</b4>. It starts checked when CCS Mod is not chosen, or when the console already has this collection's Hakchi games; you can change it, and the review says what it adds, where the files go and how large they are.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -7140,7 +7146,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Without CCS Mod, no CCS HOME goes to the console: no menu, game player, themes, pictures, fonts or startup screen. The collection reaches the console only as Hakchi games in Original Menu, so installing it needs this checkbox, or CCS Mod; with neither, the review asks you to choose one.",
+   "en": "The collection appears as one folder in the menu's first page, with your folders inside it. Hakchi's folders hold each game once: a game that is in several of your folders appears in the first of them.",
    "markup": [],
    "renderers": [
     "web",
@@ -7157,7 +7163,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Only the game files these Hakchi games open are copied, into a folder of Classic Cart Studio's own on the console, with the license texts of the games that need them (such as the Included Games). The review shows how many files and how much space.",
+   "en": "Each game uses a game file already on the console, so nothing is stored twice: with CCS Mod, the one in CCS HOME. A game file that Hakchi would store differently gets the copy Hakchi would make, inside its entry. Built-in games stay the console's own and are only listed.",
    "markup": [],
    "renderers": [
     "web",
@@ -7174,7 +7180,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Games that Nintendo's built-in NES emulator cannot run are not added and are not copied; the review names them and why. With CCS Mod they play in CCS HOME.",
+   "en": "Games that Nintendo's built-in NES emulator cannot run are not added; the review names them and why. They still play in CCS HOME.",
    "markup": [],
    "renderers": [
     "web",
@@ -7191,7 +7197,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "If you add CCS Mod later, CCS HOME arrives with its own copy of the games. The Hakchi games then open from it, and the game files copied for them alone are removed, so each game is on the console once.",
+   "en": "Saves of these games are Original Menu's own saves, kept apart from the saves in CCS HOME.",
    "markup": [],
    "renderers": [
     "web",
@@ -7208,7 +7214,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A CCS HOME that is already on the console stays as it is.",
+   "en": "Only the entries Classic Cart Studio added are ever changed or removed. Other games, folders and entries stay as they are, and an entry that already has a game's code is never replaced.",
    "markup": [],
    "renderers": [
     "web",
@@ -7217,6 +7223,159 @@
    "use": "help"
   },
   "studio.help.guide.install.p050": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "When the console has no Hakchi game folders yet, the games appear directly in Original Menu, without a folder.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p051": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "If you later sync games with Hakchi2 CE yourself, it replaces everything in its game folder, these games included. Install the collection again to add them back.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p052": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Removing the collection from the console removes these games first.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p053": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Without CCS Mod",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p054": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Without CCS Mod, no CCS HOME goes to the console: no menu, game player, themes, pictures, fonts or startup screen. The collection reaches the console only as Hakchi games in Original Menu, so installing it needs this checkbox, or CCS Mod; with neither, the review asks you to choose one.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p055": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Only the game files these Hakchi games open are copied, into a folder of Classic Cart Studio's own on the console, with the license texts of the games that need them (such as the Included Games). The review shows how many files and how much space.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p056": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Games that Nintendo's built-in NES emulator cannot run are not added and are not copied; the review names them and why. With CCS Mod they play in CCS HOME.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p057": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "If you add CCS Mod later, CCS HOME arrives with its own copy of the games. The Hakchi games then open from it, and the game files copied for them alone are removed, so each game is on the console once.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p058": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "A CCS HOME that is already on the console stays as it is.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p059": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7235,7 +7394,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p051": {
+  "studio.help.guide.install.p060": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7255,7 +7414,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p052": {
+  "studio.help.guide.install.p061": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7272,7 +7431,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p053": {
+  "studio.help.guide.install.p062": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -8453,7 +8612,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A game whose game file is missing there is named in a list after loading and is not added; add its file with <b1>Add Game Files</b1>.",
+   "en": "A game whose game file is missing there is named in a list after loading and is not added; add its file with <b1>Add Games &gt; Add Game Files…</b1>.",
    "markup": [
     "b"
    ],
@@ -8803,7 +8962,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A game joins a collection with its game file: through <b1>Add Game Files</b1>, the Game Catalog's <b2>Add Game File…</b2>, or a backup, which carries the game file of every game. <b3>Add Game Files</b3> works on the website and in the Windows app. For many files at once, see <a4>Adding Games from Files and Folders</a4>.",
+   "en": "A game joins a collection with its game file: through <b1>Add Game Files…</b1> in <b2>Add Games</b2>, the Game Catalog's <b3>Add Game File…</b3>, or a backup, which carries the game file of every game. <b4>Add Game Files…</b4> works on the website and in the Windows app. For many files at once, see <a5>Adding Games from Files and Folders</a5>. The Included Games need no file of yours: <b6>Included Games…</b6> in <b7>Add Games</b7> gets and checks each one for you.",
    "markup": [
     "a",
     "b"
@@ -8823,7 +8982,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<span1>1</span1><b2>Choose Add Game Files</b2><span3>In the toolbar (on a phone, <b4>Add</b4> in the bottom bar). The games join the open collection; if no collection is open, a new one is started.</span3>",
+   "en": "<span1>1</span1><b2>Choose Add Games</b2><span3>In the toolbar (on a phone, <b4>Add</b4> in the bottom bar), then choose <b5>Add Game Files…</b5>. The games join the open collection; if no collection is open, a new one is started.</span3>",
    "markup": [
     "b",
     "span"
@@ -14762,7 +14921,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "For a game file of your own that the Game Library does not know (one you are making, for example), add the new file with <b1>Add Game Files</b1> each time you rebuild it. When only its header changed, it replaces the earlier copy and the collection keeps the game; <b2>Prepare Games</b2> then replaces it in Hakchi2 CE too, and the next synchronization sends the new file. When the game's content changed, it is a different game to the Studio and to the console, with its own saves: put it in the collection in place of the earlier one, then prepare again. To play a file on this computer only, <code3>ClassicCartStudio.exe --play</code3> reads it as it is each time and needs no import.",
+   "en": "For a game file of your own that the Game Library does not know (one you are making, for example), add the new file with <b1>Add Games &gt; Add Game Files…</b1> each time you rebuild it. When only its header changed, it replaces the earlier copy and the collection keeps the game; <b2>Prepare Games</b2> then replaces it in Hakchi2 CE too, and the next synchronization sends the new file. When the game's content changed, it is a different game to the Studio and to the console, with its own saves: put it in the collection in place of the earlier one, then prepare again. To play a file on this computer only, <code3>ClassicCartStudio.exe --play</code3> reads it as it is each time and needs no import.",
    "markup": [
     "b",
     "code"

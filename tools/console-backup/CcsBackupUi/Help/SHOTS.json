@@ -246,6 +246,15 @@
    "palette_error": 0.025
   },
   {
+   "name": "11d-auto-shutdown",
+   "file": "11d-auto-shutdown.png",
+   "width": 1160,
+   "height": 760,
+   "bytes": 40472,
+   "sha256": "613a5b8804a8bb3f229d26549076a67cc629c2f64fcab01454a7b1e749ffd29f",
+   "palette_error": 0.029
+  },
+  {
    "name": "12-prep-plan",
    "file": "12-prep-plan.png",
    "width": 1160,

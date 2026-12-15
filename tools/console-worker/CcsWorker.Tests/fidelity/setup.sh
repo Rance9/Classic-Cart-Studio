@@ -22,6 +22,9 @@ for a in $("$QEMU" -L $SYS $INITRAMFS/bin/busybox --list); do
   printf '#!/bin/sh\nexec %s -L %s %s/bin/busybox %s "$@"\n' "$QEMU" "$SYS" "$INITRAMFS" "$a" > $SIM/.hkbin/$a; chmod 755 $SIM/.hkbin/$a
 done
 printf '#!/bin/sh\nexec %s -L %s %s/bin/rsync "$@"\n' "$QEMU" "$SYS" "$INITRAMFS" > $SIM/.hkbin/rsync; chmod 755 $SIM/.hkbin/rsync
+# the console's own lock program (the stock root's /usr/bin/flock, util-linux): its BusyBox has no flock of its own
+[ -f "$ROOTFS/usr/bin/flock" ] || { echo "unavailable" >&2; exit 3; }
+printf '#!/bin/sh\nexec %s -L %s %s/usr/bin/flock "$@"\n' "$QEMU" "$STOCK" "$ROOTFS" > $SIM/.bin/flock; chmod 755 $SIM/.bin/flock
 # the console's "hakchi" command: like hakchi/rootfs/bin/hakchi it sources /etc/preinit and the preinit.d parts it needs, then calls the
 # function by name; mountpoint and temppath put hakchi's own paths ($installpath, $rootfs) inside the folder
 cat > $SIM/.bin/hakchi <<EOF

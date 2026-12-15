@@ -704,6 +704,7 @@ namespace CcsBackup.Ui
             var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.review_preparation"), L10n.Msg.T("workbench.backup_workspace.preparing_would_change_nothing_been_written_yet", "console", Con));
             var c = new StackPanel(); c.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console", "console_tag", p.S("console_tag"), "text", L10n.Msg.Reason(p.S("text"))), 14, true));
             if (p.S("refusal") == null) c.Children.Add(AddonSummary(ChoiceOf(p.O("addons")), ChoiceOf(p.O("console_state")?.O("addons"))));
+            if (p.S("refusal") == null && AutoShutdownRow(p.O("auto_shutdown")) is string asdRow) c.Children.Add(KeyValues((L10n.Msg.T("workbench.backup_workspace.auto_shutdown"), asdRow)));
             var steps = (p.A("steps") ?? new List<object>()).Cast<string>().ToList();
             foreach (var s in steps) c.Children.Add(T((steps.IndexOf(s) + 1) + ". " + Capital(Preparation.StepLabel(s)), 13));
             var hm = p.O("home");
@@ -731,17 +732,19 @@ namespace CcsBackup.Ui
         void PrepResult(Dictionary<string, object> r)
         {
             var st = r.S("state"); var sp = new StackPanel();
-            var title = st == "prepared" ? L10n.Msg.T("workbench.backup_workspace.console_prepared") : st == "method-scheduled" ? L10n.Msg.T("workbench.backup_workspace.ready_next_start") : st == "home-placed" ? L10n.Msg.T("workbench.backup_workspace.ccs_home_console") : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.already_prepared_2") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "stopped" ? L10n.Msg.T("workbench.backup_workspace.preparation_stopped_partway") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.canceled") : L10n.Msg.T("workbench.backup_workspace.preparation_could_not_continue");
+            var title = st == "prepared" ? L10n.Msg.T("workbench.backup_workspace.console_prepared") : st == "method-scheduled" ? L10n.Msg.T("workbench.backup_workspace.ready_next_start") : st == "home-placed" ? L10n.Msg.T("workbench.backup_workspace.ccs_home_console") : st == "setting-set" ? L10n.Msg.T("workbench.backup_workspace.auto_shutdown_set_title") : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.already_prepared_2") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "stopped" ? L10n.Msg.T("workbench.backup_workspace.preparation_stopped_partway") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.canceled") : L10n.Msg.T("workbench.backup_workspace.preparation_could_not_continue");
             sp.Children.Add(PageTitle(title));
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             bool added = done.Any(d => d.StartsWith("method:", StringComparison.Ordinal));
             var okText = st == "prepared" ? L10n.Msg.T("workbench.backup_workspace.every_step_written_once_read_back_restart", "added", (added) ? "at_start" : "check_nintendo")
                 : st == "method-scheduled" ? L10n.Msg.T("workbench.backup_workspace.add_ons_waiting_hakchis_package_folder_hakchi", "case", (added) ? (done.Contains("huse")) ? "your_add_ccs_home" : "your_add_empty" : (done.Contains("huse")) ? "what_opens_ccs_home" : "what_opens_empty")
                 : st == "home-placed" ? L10n.Msg.T("workbench.backup_workspace.ccs_homes_package_written_once_checked_file_file")
+                : st == "setting-set" ? L10n.Msg.T("workbench.backup_workspace.auto_shutdown_set_text")
                 : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.nothing_needed_change") : null;
             sp.Children.Add(Note(okText ?? L10n.Msg.Reason(r.S("problem")) ?? "", okText != null ? "ok" : st == "canceled" ? "warn" : "bad"));
+            if (okText != null && st != "setting-set" && r.S("auto_shutdown") != null) sp.Children.Add(T(r.S("auto_shutdown"), 13));
             if (r.S("code") == "current-backup-required" || r.S("code") == "backup-required") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.back_up_console_makes_backup_needs_prepare"), 13));
-            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" || st == "setting-set" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             Show(sp, "result");
         }
 

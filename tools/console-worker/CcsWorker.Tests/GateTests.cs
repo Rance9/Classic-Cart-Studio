@@ -106,6 +106,9 @@ namespace CcsWorker.Tests
                         ["module-uninstall"] = new Dictionary<string, object> { ["name"] = "ccs-mod" },
                         ["nucleus-start"] = new Dictionary<string, object> { ["default"] = "native", ["chooser"] = "never", ["home"] = "off" },
                         ["collections"] = new Dictionary<string, object> { ["command"] = "status" },
+                        ["menu-pause"] = new Dictionary<string, object>(), ["menu-resume"] = new Dictionary<string, object>(),
+                        ["request-begin"] = new Dictionary<string, object> { ["fence"] = "0123456789abcdef" },
+                        ["auto-shutdown-set"] = new Dictionary<string, object> { ["value"] = "0", ["expect"] = "absent", ["record"] = "off" },
                     };
                     T.True(writes.Keys.OrderBy(k => k).SequenceEqual(Protocol.WorkerServer.WriteCommands.OrderBy(k => k)), "every write command is tried");
                     foreach (var kv in writes) T.Eq("physical-disabled", Harness.Err(h.Call(kv.Key, kv.Value)), kv.Key + " with writes closed");

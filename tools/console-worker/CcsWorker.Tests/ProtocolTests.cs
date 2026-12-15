@@ -161,7 +161,7 @@ namespace CcsWorker.Tests
                 using (var h = new Harness(sh))
                 {
                     var caps = Harness.Res(h.Call("capabilities"));
-                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs" }), "features");
+                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard" }), "features");
                     var lim = (Dictionary<string, object>)caps["limits"]; T.Eq(262144, (int)lim["chunk_max"], "chunk max"); T.Eq(1000000, (int)lim["read_max_bytes"], "whole-file read limit unchanged");
                     var r = Harness.Res(h.Call("read", A("path", "/var/lib/ccs/data/f", "offset", 0, "length", 4096)));
                     T.Eq(4096, (int)r["size"], "piece size"); T.Eq(5000, (int)r["file_size"], "file size"); T.Eq(false, (bool)r["eof"], "not the end");
@@ -178,7 +178,7 @@ namespace CcsWorker.Tests
                     var n = sh.Commands.Count; var mr = Harness.Res(h.Call("menu-refs", A("names", new object[] { "pkg/0123456789abcdef.00112233" })));
                     T.True(sh.Commands.Count == n + 1 && sh.Commands.Last().Contains("'ccs/pkg/0123456789abcdef.00112233'") && mr.ContainsKey("complete"), "menu-refs dispatched as a read (writes are closed here)");
                     T.Eq("bad-args", Harness.Err(h.Call("menu-refs", A("names", new object[] { "pkg/../x" }))), "menu-refs: a name that is not a copy");
-                    T.True(!Protocol.WorkerServer.WriteCommands.Contains("menu-refs"), "menu-refs is not a write command");
+                    T.True(!Protocol.WorkerServer.WriteCommands.Contains("menu-refs") && !Protocol.WorkerServer.WriteCommands.Contains("menu-state") && !Protocol.WorkerServer.WriteCommands.Contains("auto-shutdown"), "menu-refs, menu-state and auto-shutdown (reads) are not write commands");
                 }
             });
 
