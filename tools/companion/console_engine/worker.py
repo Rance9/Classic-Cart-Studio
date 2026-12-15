@@ -11,6 +11,8 @@ staged (the folder is given to the worker when it starts, never by its client) a
 (true or false: CCS Mod, the CCS HOME tile), nucleus ("none", "direct" or "chooser": CCS Nucleus, started directly or with its startup
 chooser), start ("native" or "ccs-home": what CCS Nucleus opens at power-on) and auto ("menu", "last" or "wait": what the startup chooser
 starts by itself); hakchi_games (true or false: the collection's games also added to Original Menu as ordinary Hakchi games, hakchi_publish.py);
+auto_shutdown ("default", "off" or "on": the console's own Auto-Shutdown; default: Off the first time this program sets up the console, then
+the console's own setting kept);
 what is not given is Studio's default (CCS Mod added, CCS Nucleus only when asked for, Hakchi games when CCS Mod is not; without CCS Mod only
 the game files those Hakchi games need are installed, never CCS HOME, and a choice with neither is refused). The plan is saved by hash and its
 summary answers (a choice that cannot be made is refused with its reason). home-preflight(plan_hash, profile) and home-check(plan_hash,
@@ -53,15 +55,50 @@ PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verif
                  "home-execute": "install", "home-uninstall": "install", "home-recover": "install"}   # asked before anything else, whatever the arguments
 TRANSPORT_ORDER = ("ssh", "clovershell")   # hakchi's own links, the order the shipped opener tries them (confirmed by the reviewed activation, G1)
 
+class ConsoleNoAnswer(ConnectionError):
+    """the transport worker ran, but no console answered on any of hakchi's links: nothing was asked of a console (last: the last link's
+    own answer, for this computer's records)"""
+    def __init__(self, text: str, last=None): super().__init__(text); self.last = last
+
 def _open_real(tier: str, package_dir: str | None):
-    """the shipped opener: the gate in code first, here and again inside the transport worker (whose device code is compiled out)"""
-    from .worker_console import open_worker_console
+    """the shipped opener: the gate in code first, here and again inside the transport worker (whose device code is compiled out). A
+    worker that stopped (or never started) is a problem on this computer, not a link that did not answer: it is not tried again for the
+    next link"""
+    from .worker_console import open_worker_console, WorkerEnded
     gate.require(tier, "open a console session"); last = None
     for kind in TRANSPORT_ORDER:
         try: return open_worker_console(kind, package_dir, tier=tier)
         except gate.GateClosed: raise
+        except WorkerEnded: raise
         except (ConnectionError, OSError) as e: last = e
-    raise ConnectionError(T("studio.worker.no_console_answered", last=last))
+    raise ConsoleNoAnswer(T("studio.worker.no_console_answered", last=last), last)
+
+def _plain_failure(cmd: str, e: BaseException) -> tuple[str, str] | None:
+    """a physical command's connection failure in plain words (code, text), or None (the failure is reported as it is). Its exact cause
+    stays in this computer's records (the operation record, the log). Only what is established is said: a worker that did not start and
+    a console that did not answer changed nothing on any tier; a read (inspect tier) never changes anything"""
+    from .worker_console import WorkerEnded, WorkerNotStarted, ConsoleLinkLost
+    tier = PHYSICAL_TIER.get(cmd)
+    if tier is None: return None
+    if isinstance(e, WorkerNotStarted): return "helper-failed", T("studio.worker.helper_not_started")
+    if isinstance(e, ConsoleNoAnswer): return "no-answer", T("studio.worker.console_no_answer")
+    if tier == "inspect" and isinstance(e, WorkerEnded): return "helper-failed", T("studio.worker.helper_stopped_reading")
+    if tier == "inspect" and isinstance(e, ConsoleLinkLost): return "connection-lost", T("studio.worker.connection_lost_reading")
+    return None
+
+def _diagnostics(e: BaseException) -> dict:
+    """what this computer keeps about a failed session: the transport worker's exit code and the end of its own error output"""
+    from .worker_console import WorkerEnded
+    last = getattr(e, "last", None) if isinstance(e, ConsoleNoAnswer) else None
+    w = e if isinstance(e, WorkerEnded) else last
+    return ({"last_link": f"{type(last).__name__}: {last}"} if last is not None else {}) | ({"worker": w.diagnostics()} if isinstance(w, WorkerEnded) else {})
+
+def _log_failure(cmd: str, e: BaseException):
+    """the failure and its cause in Classic Cart Studio's log (the installed app points this process's error output at it, as the
+    backend's own failures go there); a source run keeps it in the operation record only"""
+    if not getattr(sys, "frozen", False) or sys.stderr is None: return
+    try: sys.stderr.write("console worker - %s failed: %s: %s %s\n" % (cmd, type(e).__name__, e, json.dumps(_diagnostics(e), ensure_ascii=False))); sys.stderr.flush()
+    except Exception: pass
 
 def _stamp() -> str:   # record names sort in the order they were written (to the millisecond)
     t = time.time(); return time.strftime("%Y%m%dT%H%M%S", time.gmtime(t)) + f"{int(t * 1000) % 1000:03d}Z"
@@ -129,7 +166,11 @@ class Worker:
         except ccs_install.Refused as e: self._final({"id": rid, "event": "error", "code": "refused", "text": e.why, "at": e.step})
         except KeyError as e: self._final({"id": rid, "event": "error", "code": "not-found", "text": str(e)})
         except gate.GateClosed as e: self._final({"id": rid, "event": "error", "code": "physical-disabled", "text": str(e)})
-        except Exception as e: self._final({"id": rid, "event": "error", "code": "worker-error", "text": f"{type(e).__name__}: {e}"})
+        except Exception as e:
+            plain = _plain_failure(cmd, e) if isinstance(e, ConnectionError) else None
+            if cmd in PHYSICAL_TIER: _log_failure(cmd, e)
+            if plain: self._final({"id": rid, "event": "error", "code": plain[0], "text": plain[1]})
+            else: self._final({"id": rid, "event": "error", "code": "worker-error", "text": f"{type(e).__name__}: {e}"})
 
     # ---- commands ----
     def cmd_capabilities(self, rid, a):
@@ -203,11 +244,11 @@ class Worker:
             except OSError: pass
 
     def cmd_home_plan(self, rid, a):
-        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games and lineage: the package is the one the app staged")
-        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage")})   # Refused (its reason in plain words) when the choice cannot be made
+        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage", "auto_shutdown"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games, auto_shutdown and lineage: the package is the one the app staged")
+        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage", "auto_shutdown")})   # Refused (its reason in plain words) when the choice cannot be made
         d = ccs_install.staged_package(self.console_package)
         if not d: raise KeyError(T("studio.worker.no_console_package_has_been_staged"))
-        p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage")); ccs_install.save_plan(p, self.home_plans)
+        p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage"), auto_shutdown=a.get("auto_shutdown")); ccs_install.save_plan(p, self.home_plans)
         summary = self._summary(p)
         self._write_record("last-plan.json", {"schema": "ccs-console-last-plan/1", "saved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "plan": summary})
         return summary
@@ -226,6 +267,18 @@ class Worker:
         if name not in ccs_install.HOME_PROFILES: raise KeyError(f"unknown profile {name!r}")
         d = os.path.join(self.root, "stand-ins", new_run_id()); return d, ccs_install.make_stand_in(d, name)
 
+    @staticmethod
+    def _drop_stand_in(d: str):
+        """a stand-in removed whole: its folder, an earlier package made for it and its menu's state (kept beside the folder, never in it).
+        A file Windows still holds for a moment after it was written (a scan of a new file) is tried again a few times, briefly"""
+        for q in (d, d + "-earlier"):
+            for i in range(6):
+                shutil.rmtree(q, ignore_errors=True)
+                if not os.path.lexists(q): break
+                time.sleep(0.25)
+        try: os.remove(d + ccs_install.MENU_FILE)
+        except FileNotFoundError: pass
+
     def _package_of(self, p: dict) -> str: return ccs_install.staged_package(self.console_package)
 
     def _check(self, c, p: dict, dev: str | None, journal: str) -> dict:
@@ -239,7 +292,7 @@ class Worker:
     def cmd_home_preflight(self, rid, a):
         p = self._home_plan(a); d, c = self._stand_in(a)
         try: return {"simulated": True, "profile": a.get("profile") or "hakchi-ready", **self._check(c, p, None, os.path.join(self.journals, f"home-preflight-{new_run_id()}.jsonl"))}
-        finally: shutil.rmtree(d, ignore_errors=True)
+        finally: self._drop_stand_in(d)
 
     def _earlier_package(self, d: str, layout: str) -> str:
         """a small earlier HOME package in CCS HOME's layout (the update scenario starts from an installed earlier version), with one stand-in
@@ -304,7 +357,7 @@ class Worker:
                 "outcome": r.get("result"), "rolled_back": (r.get("rolled_back") or {}).get("ok"), "journal": journal, "then": then})
             return out
         finally:
-            shutil.rmtree(d, ignore_errors=True); shutil.rmtree(d + "-earlier", ignore_errors=True)
+            self._drop_stand_in(d)
 
     def cmd_home_records(self, rid, a):
         os.makedirs(self.records, exist_ok=True); return read_home_records(self.records, self._staged())
@@ -316,8 +369,13 @@ class Worker:
         return d
 
     def _session(self, tier: str, what: str):
+        """a console session for one operation. A read needs no console package, so none is given (a console can be read before any
+        package was ever prepared on this computer); a change is given the app's package folder when it exists. The operations that
+        send package files are refused before this when their staged package is missing or no longer the one planned (_home_plan),
+        and the transport worker reads a file only inside the folder it was given, checked against the plan's SHA-256"""
         if not self.allowed(tier): raise gate.GateClosed(tier, what)
-        return self.open_console(tier, self.console_package)
+        pkg = self.console_package if tier == "install" and self.console_package and os.path.isdir(self.console_package) else None
+        return self.open_console(tier, pkg)
 
     def _op(self, kind: str, c, started: str, **k):
         self._write_record(f"op-{_stamp()}-{kind}-{new_run_id()[-6:]}.json", {
@@ -328,7 +386,12 @@ class Worker:
         """one console session for one operation: opened (gate first), the backup admission checked by the console worker before any
         write (a real console only: "admit", whose refusal ends the operation before its first change), the body run, a PC-side record
         kept, the session closed"""
-        started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()); c = self._session(tier, what)
+        started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        try: c = self._session(tier, what)
+        except gate.GateClosed: raise
+        except Exception as e:   # no session: kept on this computer with its cause (the console was not reached)
+            self._op(kind, None, started, outcome="not-started", why=f"{type(e).__name__}: {e}", **_diagnostics(e), **rec)
+            raise
         try:
             if tier == "install" and not getattr(c, "simulated", False):
                 adm = admission or {}
@@ -338,7 +401,7 @@ class Worker:
                      **{k: out.get(k) for k in ("attempt", "why", "verified", "files", "folder") if out.get(k) is not None and k not in rec})
             return out | {"simulated": getattr(c, "simulated", False) is True}
         except BaseException as e:
-            if not isinstance(e, (KeyboardInterrupt, SystemExit)): self._op(kind, c, started, outcome="failed", why=f"{type(e).__name__}: {e}", **rec)
+            if not isinstance(e, (KeyboardInterrupt, SystemExit)): self._op(kind, c, started, outcome="failed", why=f"{type(e).__name__}: {e}", **_diagnostics(e), **rec)
             raise
         finally:
             try: c.close()
@@ -356,7 +419,8 @@ class Worker:
         if op not in ("install", "update"): raise ValueError("operation: install or update")
         emit = lambda ev: self.send({"id": rid, **ev})
         def body(c):
-            inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set, device=dev, policy="stop")
+            inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set, device=dev, policy="stop",
+                                         reviewed=a.get("reviewed") if isinstance(a.get("reviewed"), str) else None)   # the Auto-Shutdown review the person confirmed
             r = inst.run()   # (the preflight stays here, with the console's identity; only its review of the games goes with the result)
             return {k: v for k, v in r.items() if k != "preflight"} | {"operation": op, "journal": os.path.basename(inst.journal)} | ({"game_changes": r["preflight"]["game_changes"]} if (r.get("preflight") or {}).get("game_changes") else {})
         return self._run_session("install", "install Classic Cart Studio's HOME on a console", op, body, admission=a.get("admission"), plan=p["hash"], package_manifest_sha256=p["manifest_sha256"], device=dev)

@@ -6,7 +6,9 @@
 // installed, and an explicit choice stays when the person goes back and forth. Then the console is backed up in the same session, the
 // change is reviewed and confirmed once, and it takes effect at the console's next normal start through hakchi's own package folder. An
 // owner's own system image as a startup choice is Console Composer's Your System Images. Package names, step codes and checksums are in
-// each page's Technical details.
+// each page's Technical details. The console's own Auto-Shutdown (Off or On, as on its own Settings screen) is chosen on the second page,
+// starting from what the review would propose (Off the first time Classic Cart Studio sets up the console, or when its file has gone since
+// Off was chosen here; otherwise its own setting kept).
 using CcsBackup.Engine;
 using System;
 using System.Collections.Generic;
@@ -40,8 +42,16 @@ namespace CcsBackup.Ui
             public string StartKind;
             /// <summary>Original Menu took the place of the console's own system image as what opens first, because the chooser is not chosen</summary>
             public bool KeptReplaced;
+            /// <summary>the console's own Auto-Shutdown as the worker read it, and what Classic Cart Studio's default does there (AutoShutdownSetting.Review)</summary>
+            public Dictionary<string, object> Asd;
             public bool Prepare => Op == "prepare";
             public bool Has(string package) => Installed.Contains(package);
+            /// <summary>the console has the setting and it could be read (the page offers Off and On)</summary>
+            public bool AsdOffered => Asd != null && Asd.B("setting") && (Asd.S("now") == "on" || Asd.S("now") == "off");
+            /// <summary>the person's Auto-Shutdown choice changes something on the console: its setting, the note of the choice (also a choice
+            /// the console already has) or the menu's own save (AutoShutdownSetting.ForPages)</summary>
+            public bool AsdChanges => AsdOffered && (Choice.AutoShutdown == "on" || Choice.AutoShutdown == "off")
+                && (Asd.O("changes_with") is Dictionary<string, object> cw ? cw.B(Choice.AutoShutdown) : Choice.AutoShutdown != Asd.S("now"));
         }
         AddonSession addons;
         /// <summary>what the Add-ons and Startup page's action asked for: manage (both pages), startup (the second page), remove-mod or
@@ -64,7 +74,10 @@ namespace CcsBackup.Ui
             };
             foreach (var p in (ev.A("installed") ?? new List<object>()).OfType<string>()) a.Installed.Add(p);
             foreach (var e in (ev.A("earlier") ?? new List<object>()).OfType<Dictionary<string, object>>()) if (e.S("name") != null) a.Earlier.Add(e.S("name"));
+            a.Asd = ev.O("auto_shutdown");
             a.Choice = Suggested(a, !Standalone);
+            // the console's Auto-Shutdown starts from what the review would propose (Off the first time); a removal asks nothing about it
+            a.Choice.AutoShutdown = a.Prepare || addonIntent == "manage" || addonIntent == "startup" ? (a.AsdOffered ? a.Asd.S("want") ?? a.Asd.S("now") : "default") : "keep";
             addons = a;
             // a console this version does not prepare: no pages; the review says why
             if (a.Prepare && a.Situation == "other") { SendAddons(new AddonChoice()); return; }
@@ -321,6 +334,9 @@ namespace CcsBackup.Ui
                 update.Checked += (s, e) => c.Update = true; update.Unchecked += (s, e) => c.Update = false;
                 sp.Children.Add(Card(u));
             }
+            // the console's own Auto-Shutdown, on its own card
+            Action asdChanged = null;
+            if (AutoShutdownCard(a, () => asdChanged?.Invoke()) is UIElement asdCard) sp.Children.Add(asdCard);
             Refresh();
             var review = B(L10n.Msg.T("workbench.methods.review_changes"), "Btn.Primary", () =>
             {
@@ -330,7 +346,8 @@ namespace CcsBackup.Ui
             var nothing = T(L10n.Msg.T("workbench.methods.console_now_change_something_review"), Ty.Small, false, true);
             if (!a.Prepare)
             {   // Console Restore: a review needs a change
-                void Same() { bool same = c.SameAs(a.Current) && !(c.Update && a.Earlier.Count > 0); review.IsEnabled = !same; nothing.Visibility = same ? Visibility.Visible : Visibility.Collapsed; }
+                void Same() { bool same = c.SameAs(a.Current) && !(c.Update && a.Earlier.Count > 0) && !a.AsdChanges; review.IsEnabled = !same; nothing.Visibility = same ? Visibility.Visible : Visibility.Collapsed; }
+                asdChanged = Same;
                 on.Checked += (s, e) => Same(); on.Unchecked += (s, e) => Same(); direct.Checked += (s, e) => Same(); chooser.Checked += (s, e) => Same();
                 if (update != null) { update.Checked += (s, e) => Same(); update.Unchecked += (s, e) => Same(); }
                 firstList.SelectionChanged += (s, e) => Same(); autoList.SelectionChanged += (s, e) => Same();
@@ -342,6 +359,40 @@ namespace CcsBackup.Ui
             sp.Children.Add(nothing);
             Show(sp, "startup");
         }
+
+        /// <summary>the console's own Auto-Shutdown: Off (recommended) or On, what it is now, and that it is the console's setting and not this
+        /// computer's. A model without it, or a setting that could not be read, is only said (it is left as it is)</summary>
+        UIElement AutoShutdownCard(AddonSession a, Action changed)
+        {
+            var s = a.Asd; if (s == null || a.Choice.AutoShutdown == "keep") return null;
+            var card = new StackPanel();
+            var heading = L10n.Msg.T("workbench.methods.auto_shutdown_heading");
+            card.Children.Add(T(heading, Ty.Heading, true, false, new Thickness(0, 0, 0, 8)));
+            if (!a.AsdOffered)
+            {
+                card.Children.Add(T(s.S("now") == "unknown" ? L10n.Msg.T("workbench.methods.auto_shutdown_current", "now", s.S("now_text")) : s.S("now_text"), Ty.Text, false, true));
+                return Card(card);
+            }
+            long secs = s.L("seconds", 0); bool own = s.S("now") == "on" && secs > 0 && secs != AutoShutdownSetting.On;
+            var offText = L10n.Msg.T("workbench.methods.auto_shutdown_off");
+            var onText = L10n.Msg.T("workbench.methods.auto_shutdown_on", "time", own ? "minutes" : "hour", "minutes", own ? AutoShutdownSetting.Minutes(secs) : null);
+            var off = new RadioButton { GroupName = "auto-shutdown", IsChecked = a.Choice.AutoShutdown == "off", Margin = new Thickness(0, 2, 0, 4), Content = new TextBlock { Text = offText, TextWrapping = TextWrapping.Wrap } };
+            var on = new RadioButton { GroupName = "auto-shutdown", IsChecked = a.Choice.AutoShutdown == "on", Margin = new Thickness(0, 4, 0, 6), Content = new TextBlock { Text = onText, TextWrapping = TextWrapping.Wrap } };
+            System.Windows.Automation.AutomationProperties.SetName(off, offText); System.Windows.Automation.AutomationProperties.SetName(on, onText);
+            // Off on a console whose menu's own save cannot take its first-Settings flag: said under the choice (the review says it again)
+            var lasting = s.S("off_lasting_text") is string lt ? T(lt, Ty.Small, false, true, new Thickness(0, 0, 0, 6)) : null;
+            void Lasting() { if (lasting != null) lasting.Visibility = a.Choice.AutoShutdown == "off" ? Visibility.Visible : Visibility.Collapsed; }
+            off.Checked += (x, e) => { a.Choice.AutoShutdown = "off"; Lasting(); changed?.Invoke(); };
+            on.Checked += (x, e) => { a.Choice.AutoShutdown = "on"; Lasting(); changed?.Invoke(); };
+            card.Children.Add(off); card.Children.Add(on); if (lasting != null) { card.Children.Add(lasting); Lasting(); }
+            card.Children.Add(T(L10n.Msg.T("workbench.methods.auto_shutdown_current", "now", s.S("now_text")), Ty.Small, false, true));
+            card.Children.Add(T(L10n.Msg.T("workbench.methods.auto_shutdown_what"), Ty.Small, false, true));
+            return Card(card);
+        }
+
+        /// <summary>the review's Auto-Shutdown row: what it will be and what it is now when it changes, otherwise what it is (null: no row)</summary>
+        static string AutoShutdownRow(Dictionary<string, object> x) => x == null ? null
+            : x.S("change") == "value" ? L10n.Msg.T("workbench.methods.auto_shutdown_row", "after", x.S("want_text"), "now", x.S("now_text")) : x.S("now_text");
 
         // ------------------------------------------------------------------ Console Restore: Add-ons and Startup
         void ShowMethods()
@@ -456,6 +507,7 @@ namespace CcsBackup.Ui
         }
 
         static AddonChoice ChoiceOf(Dictionary<string, object> j) => AddonChoice.FromJson(j);
+        static List<string> StepsOf(Dictionary<string, object> p) => (p.A("steps") ?? new List<object>()).OfType<string>().ToList();
 
         // the plans and results of both (worker events method-plan / firmware-plan; result operation method / firmware)
         void ShowMethodOrFirmwarePlan(string kind, Dictionary<string, object> p)
@@ -472,13 +524,15 @@ namespace CcsBackup.Ui
             if (!fw) c.Children.Add(AddonSummary(target, ChoiceOf(p.O("current"))));
             if (p.S("text") != null) c.Children.Add(T(L10n.Msg.Reason(p.S("text")), fw ? Ty.Heading : Ty.Text, fw, false, new Thickness(0, fw ? 0 : 4, 0, 8)));
             var img = p.O("image"); var sys = p.O("system");
+            bool asdOnly = StepsOf(p).Count > 0 && StepsOf(p).All(x => x == "ashut");
             c.Children.Add(KeyValues((L10n.Msg.T("workbench.window_shared.console_2"), L10n.Msg.T("workbench.methods.console_connected_pc_now", "method_tag", methodTag)),
                                      (L10n.Msg.T("workbench.methods.image_file"), fw && op != "remove" && img != null ? Path.GetFileName(img.S("file") ?? "") + ", " + (img.S("size") ?? Size(img.L("bytes"))) : null),
                                      (L10n.Msg.T("workbench.methods.system_file"), fw && sys != null ? L10n.Msg.Reason(sys.S("text")) : null),
                                      (L10n.Msg.T("workbench.methods.adds"), fw || adds.Count == 0 ? null : string.Join(", ", adds.Select(Methods.Label))),
                                      (L10n.Msg.T("workbench.methods.updates_version"), fw || updates.Count == 0 ? null : L10n.Msg.T("workbench.methods.settings_choices_kept", "join", string.Join(", ", updates.Select(Methods.Label)))),
                                      (L10n.Msg.T("workbench.methods.removes"), fw || removes.Count == 0 ? null : string.Join(", ", removes.Select(Methods.Label))),
-                                     (L10n.Msg.T("workbench.methods.takes_effect"), fw ? null : L10n.Msg.T("workbench.methods.next_time_console_starts_normally_restarts_once")),
+                                     (L10n.Msg.T("workbench.methods.auto_shutdown_heading"), fw ? null : AutoShutdownRow(p.O("auto_shutdown"))),
+                                     (L10n.Msg.T("workbench.methods.takes_effect"), fw || asdOnly ? null : L10n.Msg.T("workbench.methods.next_time_console_starts_normally_restarts_once")),
                                      (L10n.Msg.T("workbench.window_shared.backed_up_first"), p.S("protective_backup") != null ? L10n.Msg.T("workbench.window_shared.made_session", "file_name", Path.GetFileName(p.S("protective_backup"))) : null)));
             if (!fw) c.Children.Add(Note(L10n.Msg.T("workbench.methods.games_saves_stay_only_files_consoles_data"), "info"));
             var steps = (p.A("steps") ?? new List<object>()).OfType<string>().ToList();
@@ -527,15 +581,17 @@ namespace CcsBackup.Ui
 
         void MethodOrFirmwareResult(string kind, Dictionary<string, object> r)
         {
-            bool fw = kind == "firmware"; var st = r.S("state"); bool ok = st == "scheduled" || st == "added" || st == "removed";
+            bool fw = kind == "firmware"; var st = r.S("state"); bool ok = st == "scheduled" || st == "added" || st == "removed" || st == "setting-set";
             var (failTitle, failText) = NotDone(st, (r.A("done") ?? new List<object>()).Count, "step");
-            var title = st == "scheduled" ? L10n.Msg.T("workbench.methods.change_scheduled_next_start") : st == "added" ? L10n.Msg.T("workbench.methods.system_image_added") : st == "removed" ? L10n.Msg.T("workbench.methods.system_image_removed") : failTitle;
+            var title = st == "scheduled" ? L10n.Msg.T("workbench.methods.change_scheduled_next_start") : st == "setting-set" ? L10n.Msg.T("workbench.methods.auto_shutdown_set_title") : st == "added" ? L10n.Msg.T("workbench.methods.system_image_added") : st == "removed" ? L10n.Msg.T("workbench.methods.system_image_removed") : failTitle;
             var sp = SectionHead(title, ok ? L10n.Msg.T("workbench.methods.written_console_read_back", "method_tag_case", (methodTag != null) ? "console" : "empty", "console", Con, "method_tag", (methodTag != null) ? (object)(methodTag) : "") : failText);
             var text = st == "scheduled" ? L10n.Msg.T("workbench.methods.consoles_next_normal_start_hakchi_makes_change")
+                : st == "setting-set" ? L10n.Msg.T("workbench.methods.auto_shutdown_set_text")
                 : st == "added" ? L10n.Msg.T("workbench.methods.choice_ccs_nucleuss_chooser_starts_only_when", "id_case", (r.S("id") != null) ? "its_id" : "empty", "id", (r.S("id") != null) ? (object)(r.S("id")) : "")
                 : st == "removed" ? L10n.Msg.T("workbench.methods.choice_image_file_gone_console_consoles_own")
                 : L10n.Msg.Reason(r.S("problem")) ?? st ?? "";
             sp.Children.Add(Note(text, ok ? "ok" : st == "canceled" ? "warn" : "bad"));
+            if (ok && st == "scheduled" && r.S("auto_shutdown") != null) sp.Children.Add(T(r.S("auto_shutdown"), Ty.Text, false, false, new Thickness(0, 0, 0, 8)));
             if (r.S("protective") != null) { sp.Children.Add(T(L10n.Msg.T("workbench.window_shared.backup_console_made_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective"))); }
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), done.Count > 0 ? L10n.Msg.T("workbench.methods.steps_done", "join", string.Join(", ", done)) : null, r.S("id") != null ? L10n.Msg.T("workbench.methods.choice_id", "id", r.S("id")) : null, r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, L10n.Msg.T("workbench.window_shared.result", "value", st)));

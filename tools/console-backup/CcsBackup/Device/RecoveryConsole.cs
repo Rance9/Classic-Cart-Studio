@@ -177,11 +177,12 @@ namespace CcsBackup.Device
         /// and its SHA-256 (s), a CCS HOME copy name (c) and the copy it replaces (q: a copy name or "absent"); unlist names one to three
         /// packages in order; nstart takes DEFAULT (native, ccs-home, or another option the console lists, kept as its own default), CHOOSER (always|never), HOME (on|off), SELECTION (default|last) and
         /// TIMEOUT (0-99 seconds); nmadd and nmdrop take a community menu's choice id (i), its hakchi package (k), its program as a console
-        /// path under hakchi's overlay (r) and its label as base64 (b); ret-stage also sends
-        /// exactly that many bytes of input (the console's own bootloader from its snapshot)</summary>
+        /// path under hakchi's overlay (r) and its label as base64 (b); ashut has its own form (AshutOk: the console's Auto-Shutdown, the
+        /// menu's own save with its first-Settings flag and the note of the choice, each kept or written); ret-stage also sends exactly that
+        /// many bytes of input (the console's own bootloader from its snapshot), ashut the new save when it sets the flag</summary>
         static readonly System.Collections.Generic.Dictionary<string, string> StepArgs = new System.Collections.Generic.Dictionary<string, string>
         { { "files", "" }, { "uboot", "" }, { "slot68", "" }, { "kernel", "" }, { "ret-stage", "nm" }, { "ret-kernel", "m" }, { "ret-uboot", "mm" }, { "ret-files", "" }, { "ret-table", "" }, { "method", "ps" }, { "unlist", "p" }, { "rput", "ins" }, { "rimport", "isnb" }, { "rdrop", "is" },
-          { "hput", "cnsn" }, { "huse", "cq" }, { "hdrop", "cc" }, { "nstart", "dholt" }, { "nmadd", "ikrb" }, { "nmdrop", "ik" } };
+          { "hput", "cnsn" }, { "huse", "cq" }, { "hdrop", "cc" }, { "nstart", "dholt" }, { "nmadd", "ikrb" }, { "nmdrop", "ik" }, { "ashut", "*" } };
 
         /// <summary>One step of ram/ccsprep (preparation sessions only): a first-time preparation step, or a Return to Original Software
         /// step with the MD5s the PC reviewed (ret-kernel: what it replaces; ret-uboot: what it replaces and what it writes; ret-stage: the
@@ -191,10 +192,31 @@ namespace CcsBackup.Device
             if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_preparation_session_prepares_a"));
             if (!Engine.Preparation.Order.Contains(step) && !Engine.ReturnEngine.Order.Contains(step) && !Engine.Methods.Steps.Contains(step) && !Engine.FirmwareEngine.Steps.Contains(step) && !Engine.HomePackage.Steps.Contains(step) && !Engine.CommunityMenus.Steps.Contains(step) || !StepArgs.TryGetValue(step, out var shape)) throw new ArgumentException("not a preparation step: " + step);
             args = args ?? new string[0];
-            if (step == "unlist" ? !(args.Length >= 1 && args.Length <= 3 && Array.TrueForAll(args, Engine.Methods.IsPackage)) : !ArgsOk(shape, args)) throw new ArgumentException("bad step request");
-            if ((step == "ret-stage") != (input != null) || input != null && (input.LongLength.ToString(CultureInfo.InvariantCulture) != args[0] || Md5Hex(input) != args[1])) throw new ArgumentException("bad step input");
+            if (step == "unlist" ? !(args.Length >= 1 && args.Length <= 3 && Array.TrueForAll(args, Engine.Methods.IsPackage)) : step == "ashut" ? !AshutOk(args) : !ArgsOk(shape, args)) throw new ArgumentException("bad step request");
+            if (step == "ret-stage" ? input == null || input.LongLength.ToString(CultureInfo.InvariantCulture) != args[0] || Md5Hex(input) != args[1]
+                : step == "ashut" ? (args[8] == "0" ? input != null : input == null || input.LongLength.ToString(CultureInfo.InvariantCulture) != args[8] || Engine.MenuSave.Sha(input) != args[6])
+                : input != null) throw new ArgumentException("bad step input");
             if (step == "rput" || step == "hput") throw new ArgumentException(step + " takes its bytes from a stream (PrepStepStream)");
             return PrepRun(step, authority, args, input != null ? new MemoryStream(input, false) : null);
+        }
+
+        /// <summary>ashut VALUE NOTE EXPECT NOTEEXPECT JSONSHA HASHSHA NEWJSONSHA NEWCHECK SIZE (PrepRun adds the word of the review in force):
+        /// the setting in seconds (0 to 999999) or "keep";
+        /// the note on, off or "keep"; what the setting must still be ("absent" or its file's SHA-256); the note the review read (none, on or
+        /// off; "keep" exactly when the note is kept); the menu's save and check file the review read, the new save's SHA-256, its check value
+        /// (16 capital hexadecimal digits) and size (1 to 65536), or "-" four times and 0 when the save is kept. At least one part changes</summary>
+        public static bool AshutOk(string[] args)
+        {
+            if (args == null || args.Length != 9) return false;
+            bool H(string x) => Hex.IsHex(x, 64);
+            if (!(args[0] == "keep" || Regex.IsMatch(args[0] ?? "", "^(0|[1-9][0-9]{0,5})\\z"))) return false;
+            if (!(args[1] == "keep" || args[1] == "on" || args[1] == "off")) return false;
+            if (!(args[2] == "absent" || H(args[2]))) return false;
+            if (args[1] == "keep" ? args[3] != "keep" : !(args[3] == "none" || args[3] == "on" || args[3] == "off")) return false;
+            bool menu = args[4] != "-";
+            if (menu ? !(H(args[4]) && H(args[5]) && H(args[6]) && Regex.IsMatch(args[7] ?? "", "^[0-9A-F]{16}\\z") && Regex.IsMatch(args[8] ?? "", "^[1-9][0-9]{0,4}\\z") && int.Parse(args[8], CultureInfo.InvariantCulture) <= Engine.MenuSave.Max)
+                     : !(args[5] == "-" && args[6] == "-" && args[7] == "-" && args[8] == "0")) return false;
+            return !(args[0] == "keep" && args[1] == "keep" && !menu);
         }
 
         static bool ArgsOk(string shape, string[] args)
@@ -206,6 +228,7 @@ namespace CcsBackup.Device
                     : shape[i] == 'd' ? !Regex.IsMatch(args[i] ?? "", "^[a-z0-9][a-z0-9-]{0,30}$") : shape[i] == 'h' ? !(args[i] == "always" || args[i] == "never")
                     : shape[i] == 'o' ? !(args[i] == "on" || args[i] == "off") : shape[i] == 'l' ? !(args[i] == "default" || args[i] == "last")
                     : shape[i] == 't' ? !Regex.IsMatch(args[i] ?? "", "^([0-9]|[1-9][0-9])$")
+                    : shape[i] == 'v' ? !Regex.IsMatch(args[i] ?? "", "^(0|[1-9][0-9]{0,5})\\z") : shape[i] == 'e' ? !(args[i] == "absent" || Hex.IsHex(args[i], 64))
                     : shape[i] == 'k' ? !Engine.CommunityCatalog.PackageOk(args[i])
                     : shape[i] == 'r' ? !(args[i] != null && args[i].StartsWith("/var/lib/hakchi/rootfs/", StringComparison.Ordinal) && Engine.CommunityCatalog.ProgramRe.IsMatch(args[i].Substring(23)) && args[i].Length <= 200 && !args[i].Split('/').Any(x => x == ".." || x == "."))
                     : shape[i] == 'c' ? !Engine.HomePackage.CopyRe.IsMatch(args[i] ?? "") : shape[i] == 'q' ? !(args[i] == "absent" || Engine.HomePackage.CopyRe.IsMatch(args[i] ?? ""))
@@ -228,7 +251,10 @@ namespace CcsBackup.Device
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_preparation_was_admitted"));
             authority.Require(step, Hwid);
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute("/ccs/bin/ccsprep " + step + (args.Length > 0 ? " " + string.Join(" ", args) : ""), input, o, e, WriteSilenceMs); }
+            // ashut belongs to the review in force (the word ccsprep mstate last set): sent once, then no longer this session's to use
+            string word = null;
+            if (step == "ashut") { word = requestWord; requestWord = null; if (word == null) throw new InvalidOperationException("ashut needs the review read in this session (PrepState) just before it"); }
+            try { code = shell.Execute("/ccs/bin/ccsprep " + step + (args.Length > 0 ? " " + string.Join(" ", args) : "") + (word != null ? " " + word : ""), input, o, e, WriteSilenceMs); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
@@ -238,15 +264,32 @@ namespace CcsBackup.Device
             return wr;
         }
 
-        /// <summary>ccsprep mstate (preparation sessions only; reads only, the data storage mounted read-only without journal replay): hakchi's
-        /// version, the hakchi packages installed, Classic Cart Studio's method in charge and what waits in hakchi's transfer folder</summary>
+        /// <summary>the word of the review in force in this session (ccsprep mstate WORD set it on the console; ashut names it once): null
+        /// before a review, after an ashut request was sent and when the console did not take the last review's word</summary>
+        string requestWord;
+        /// <summary>how long PrepState asks again while the console answers that an earlier request has not ended (the console decides
+        /// that, whenever it is asked; this is only how long a review waits for it)</summary>
+        public static int RequestWaitMs = 10000;
+        static string NewWord() { var b = new byte[8]; using (var g = System.Security.Cryptography.RandomNumberGenerator.Create()) g.GetBytes(b); return Hex.Of(b); }
+
+        /// <summary>ccsprep mstate WORD (preparation sessions only; reads only, the data storage mounted read-only without journal replay):
+        /// hakchi's version, the hakchi packages installed, Classic Cart Studio's method in charge and what waits in hakchi's transfer folder.
+        /// The console answers only when no earlier request still runs there (otherwise the state's Outstanding, with nothing read), and
+        /// WORD becomes the word of the review that begins: an ashut request of an earlier review does nothing from then on</summary>
         public Engine.MethodState PrepState()
         {
             if (Profile != SessionProfile.Prepare) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.only_a_preparation_session_reads_the"));
-            var o = new MemoryStream(); var e = new MemoryStream();
-            var code = shell.Execute("/ccs/bin/ccsprep mstate", null, o, e, ReadSilenceMs);
-            if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
-            return Engine.MethodState.Parse(Encoding.UTF8.GetString(o.ToArray()), code);
+            requestWord = null; var word = NewWord(); var end = DateTime.UtcNow.AddMilliseconds(RequestWaitMs);
+            while (true)
+            {
+                var o = new MemoryStream(); var e = new MemoryStream();
+                var code = shell.Execute("/ccs/bin/ccsprep mstate " + word, null, o, e, ReadSilenceMs);
+                if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
+                var st = Engine.MethodState.Parse(Encoding.UTF8.GetString(o.ToArray()), code);
+                if (st.Outstanding && DateTime.UtcNow < end) { System.Threading.Thread.Sleep(500); continue; }
+                if (st.Ok) requestWord = word;
+                return st;
+            }
         }
 
         /// <summary>Console Rescue's read-only diagnosis (ram/ccsrescue diag): each boot stage's MD5 or ccsboot's typed result (invalid, noimage,

@@ -17,6 +17,7 @@ from console_engine import gate
 OPS = {"install": "install", "update": "install", "uninstall": "install", "recover": "install", "inspect": "inspect", "export": "inspect"}
 TTL = 300
 HWID_RE = re.compile(r"^[0-9a-zA-Z-]{4,64}$"); PLAN_RE = re.compile(r"^[0-9a-f]{64}$"); ATTEMPT_RE = re.compile(r"^[0-9a-f]{8}$")
+REVIEWED = ("install", "update"); REVIEWED_RE = re.compile(r"^[0-9a-f]{64}$")   # an installation confirms its Auto-Shutdown review with it (ccs_install.auto_shutdown_review's token)
 
 class ConfirmationRefused(PermissionError):
     def __init__(self, code: str, text: str): self.code = code; super().__init__(text)
@@ -32,19 +33,27 @@ class Confirmations:
         if OPS[op] == "install" and op != "recover" and not (isinstance(plan_hash, str) and PLAN_RE.match(plan_hash)): raise ConfirmationRefused("bad-plan", T("studio.console_confirm.operation_needs_plan_reviewed_removal_confirms"))
         if op == "recover" and not (isinstance(plan_hash, str) and ATTEMPT_RE.match(plan_hash)): raise ConfirmationRefused("bad-attempt", T("studio.console_confirm.recovery_confirms_exactly_one_interrupted_attempt"))
         if not (isinstance(device, str) and HWID_RE.match(device)): raise ConfirmationRefused("bad-device", T("studio.console_confirm.console_s_identity_session_read_needed"))
-    def mint(self, op: str, plan_hash: str | None, device: str) -> dict:
-        self._check(op, plan_hash, device); token = secrets.token_urlsafe(24); now = self.clock()
+    def mint(self, op: str, plan_hash: str | None, device: str, reviewed: str | None = None) -> dict:
+        """reviewed: what else the person reviewed and confirmed with it (an installation's Auto-Shutdown review digest): the operation
+        consumes the confirmation only with the same, and the change itself compares the console with it before anything is written"""
+        self._check(op, plan_hash, device); self._reviewed(op, reviewed); token = secrets.token_urlsafe(24); now = self.clock()
         with self.lock:
             self.live = {k: v for k, v in self.live.items() if v["expires"] > now}
-            self.live[_h(token)] = {"op": op, "plan": plan_hash, "device": device, "expires": now + self.ttl}
-        return {"token": token, "op": op, "plan": plan_hash, "device": device, "expires_in": self.ttl}
-    def consume(self, token: str, op: str, plan_hash: str | None, device: str) -> None:
-        """the operation may start: the confirmation matches it exactly and was not used; it is used up now (raises otherwise)"""
+            self.live[_h(token)] = {"op": op, "plan": plan_hash, "device": device, "reviewed": reviewed, "expires": now + self.ttl}
+        return {"token": token, "op": op, "plan": plan_hash, "device": device, "reviewed": reviewed, "expires_in": self.ttl}
+    @staticmethod
+    def _reviewed(op: str, reviewed: str | None):
+        if op in REVIEWED and not (isinstance(reviewed, str) and REVIEWED_RE.match(reviewed)): raise ConfirmationRefused("bad-review", T("studio.console_confirm.review_again_before_confirming"))
+        if op not in REVIEWED and reviewed is not None: raise ConfirmationRefused("bad-review", T("studio.console_confirm.review_again_before_confirming"))
+    def consume(self, token: str, op: str, plan_hash: str | None, device: str, reviewed: str | None = None) -> None:
+        """the operation may start: the confirmation matches it exactly (with what was reviewed) and was not used; it is used up now (raises
+        otherwise)"""
         self._check(op, plan_hash, device)
         with self.lock: rec = self.live.pop(_h(str(token or "")), None)
         if not rec: raise ConfirmationRefused("not-confirmed", T("studio.console_confirm.operation_not_confirmed_confirmation_used_already"))
         if rec["expires"] <= self.clock(): raise ConfirmationRefused("expired", T("studio.console_confirm.confirmation_expired_confirm_again"))
-        if (rec["op"], rec["plan"], rec["device"]) != (op, plan_hash, device): raise ConfirmationRefused("mismatch", T("studio.console_confirm.confirmation_another_operation_plan_console_confirm"))
+        self._reviewed(op, reviewed)   # (a confirmation sent without the review it was made with is used up, as with any other mismatch)
+        if (rec["op"], rec["plan"], rec["device"], rec.get("reviewed")) != (op, plan_hash, device, reviewed): raise ConfirmationRefused("mismatch", T("studio.console_confirm.confirmation_another_operation_plan_console_confirm"))
     def invalidate(self, plan_hash: str | None = None, device: str | None = None) -> int:
         with self.lock:
             drop = [k for k, v in self.live.items() if (plan_hash and v["plan"] == plan_hash) or (device and v["device"] == device) or (plan_hash is None and device is None)]

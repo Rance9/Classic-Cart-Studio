@@ -20,7 +20,10 @@
 //               transfer folder are read first (ccsprep mstate) and must be read the same at the confirmation. CCS Mod's CCS HOME package
 //               (Engine/HomePackage: the one this build carries, or the caller's) follows in the same session, hput then huse (sent after
 //               the image started, checked file by file on the console, then switched to), unless that exact package is already in use.
-//               Preparation only adds; changing or removing add-ons is in Console Restore (MethodEngine)
+//               Preparation only adds; changing or removing add-ons is in Console Restore (MethodEngine). The console's own Auto-Shutdown
+//               (Engine/MethodEngine.cs AutoShutdownSetting; Off by default the first time Classic Cart Studio sets up the console) is read
+//               with the same state and, when the review shows a change, written by its own step ("ashut") before the kernel (an already
+//               prepared console: after the others), then read back; the preparation image runs without the console's menu
 //   4 confirm   a one-time confirmation for exactly this plan
 //   5 steps     files, uboot, slot68, kernel, in hakchi's own order (the kernel last: until it is written the console starts its original
 //               system); the first failure stops every later step; nothing is burned twice
@@ -52,17 +55,19 @@ namespace CcsBackup.Engine
         /// <summary>CCS HOME's package for the method (Engine/HomePackage): the archive the plan sends (its size and SHA-256 bound in the
         /// digest) and the copy in use it replaces ("absent": none); null when no HOME step is needed</summary>
         public HomeArchive Home; public string HomePrior; public EarlierPlan Earlier;
+        /// <summary>the console's own Auto-Shutdown as the review read it and what the choice does there (its step "ashut" only with a change)</summary>
+        public AutoShutdownSetting.Review AutoShutdown;
         /// <summary>the console's baseline (admitted) and the backup made in this session just before the plan, as the review saw them</summary>
         public BoundArchive BaselineArchive, CurrentArchive;
         public string CurrentBackup => CurrentArchive?.Path; public string CurrentSha256 => CurrentArchive?.Sha256; public string BaselineBackup => BaselineArchive?.Path; public string BaselineSha256 => BaselineArchive?.Sha256;
         public List<string> Steps = new List<string>(); public List<string> Notes = new List<string>(); public string Refusal;
         public JObj ToJson() => new JObj { { "console_tag", ConsoleTag }, { "state", State }, { "text", Text }, { "steps", Steps }, { "notes", Notes }, { "refusal", Refusal }, { "digest", Digest }, { "nonce", Nonce }, { "current_backup", CurrentBackup }, { "current_sha256", CurrentSha256 }, { "baseline_backup", BaselineBackup },
             { "addons", Addons?.ToJson() }, { "add", Add.Select(a => (object)new JObj { { "name", a }, { "sha256", Methods.Sha256(a) } }).ToList() }, { "start", StartLine }, { "console_state", MethodBefore?.ToJson() },
-            { "home", Home == null ? null : Home.ToJson().Set("replaces", HomePrior) }, { "earlier_home", Earlier?.ToJson() },
+            { "home", Home == null ? null : Home.ToJson().Set("replaces", HomePrior) }, { "earlier_home", Earlier?.ToJson() }, { "auto_shutdown", AutoShutdown?.ToJson() },
             { "evidence", new List<object> { BaselineArchive?.ToJson(), CurrentArchive?.ToJson() } } };
     }
 
-    public sealed class PrepOutcome { public string State, Problem; public List<string> Done = new List<string>(); public PrepPlan Plan; public string RecordFile; public bool Ok => State == "prepared" || State == "already-prepared" || State == "method-scheduled" || State == "home-placed"; }
+    public sealed class PrepOutcome { public string State, Problem; public List<string> Done = new List<string>(); public PrepPlan Plan; public string RecordFile; public bool Ok => State == "prepared" || State == "already-prepared" || State == "method-scheduled" || State == "home-placed" || State == "setting-set"; }
 
     public static class Preparation
     {
@@ -76,7 +81,7 @@ namespace CcsBackup.Engine
         static List<object> EarlierRemoved(PrepPlan plan) => plan.Earlier == null ? null : plan.Earlier.Remove.Cast<object>().ToList();
         static string EarlierRestore(PrepPlan plan) => plan.Earlier == null || plan.Earlier.Remove.Count == 0 ? null : EarlierHome.RestoreText;
 
-        public static string StepLabel(string s) => s == "files" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.hakchi_s_files_on_the_data") : s == "uboot" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.hakchi_s_bootloader_u_boot") : s == "slot68" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.copy_of_the_original_nintendo_startup") : s.StartsWith("method:", StringComparison.Ordinal) || s == "nstart" ? MethodEngine.StepLabel(s)
+        public static string StepLabel(string s) => s == "files" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.hakchi_s_files_on_the_data") : s == "uboot" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.hakchi_s_bootloader_u_boot") : s == "slot68" ? global::CcsBackup.L10n.Msg.T("workbench.preparation.copy_of_the_original_nintendo_startup") : s.StartsWith("method:", StringComparison.Ordinal) || s == "nstart" || s == "ashut" ? MethodEngine.StepLabel(s)
             : HomeSteps.IsStep(s) ? HomePackage.StepLabel(s) : global::CcsBackup.L10n.Msg.T("workbench.preparation.hakchi_s_kernel_the_startup_software");
 
         /// <summary>Phases 1 to 3 (no write but the protective backup on the PC). admission: this console's baseline, for this session. home: the
@@ -86,6 +91,9 @@ namespace CcsBackup.Engine
         {
             var o = new PrepOutcome();
             if (con.Profile != SessionProfile.Prepare) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_preparation"); return (null, o); }
+            // the console's own Auto-Shutdown is chosen on the add-on pages, also when no add-on is
+            var asdChoice = addons?.AutoShutdown ?? "default";
+            if (Array.IndexOf(AutoShutdownSetting.Choices, asdChoice) < 0) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_choose"); return (null, o); }
             if (addons != null && !addons.Mod && addons.Nucleus == "none") addons = null;
             if (addons != null && addons.Problem() != null) { o.State = "refused"; o.Problem = addons.Problem(); return (null, o); }
             foreach (var pk in new[] { Methods.Mod, Methods.Nucleus, Methods.Chooser })
@@ -179,6 +187,23 @@ namespace CcsBackup.Engine
                 }
                 if (p.Refusal != null) p.Steps.Clear();
             }
+            if (p.Refusal == null)
+            {
+                // the console's own Auto-Shutdown, read with the same state (read only); written only when the review shows a change, by its own
+                // step: before the kernel (which stays last), or after the others on a console already prepared
+                var ms = p.MethodBefore ?? con.PrepState();
+                var asd = AutoShutdownSetting.Of(ms.Ok ? ms : null, model.Id, asdChoice);
+                if (asd.Refusal != null) { o.State = "refused"; o.Problem = asd.Refusal; return (null, o); }
+                p.AutoShutdown = asd;
+                if (asd.Change != null)
+                {
+                    p.MethodBefore = ms;
+                    if (p.State == "original") p.Steps.Insert(p.Steps.IndexOf("kernel"), "ashut"); else p.Steps.Add("ashut");
+                    p.Notes.Add(asd.Text);
+                    p.Notes.Add(global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_where", "file", AutoShutdownSetting.FilePath, "record", AutoShutdownSetting.RecordPath, "flag", asd.Flag ? "yes" : "no", "save", MenuSave.Path));
+                }
+                if (asd.LastingText != null) p.Notes.Add(asd.LastingText);
+            }
             p.Nonce = Hex.Of(Guid.NewGuid().ToByteArray()); p.ExpiresUtc = DateTime.UtcNow + RestoreEngine.ConfirmWindow;
             p.Digest = DigestOf(p);
             return (p, null);
@@ -186,7 +211,7 @@ namespace CcsBackup.Engine
 
         static string DigestOf(PrepPlan p)
         {
-            using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes("ccs-prepare-plan/7\n" + ConsoleIdentity.NormalizeHwid(p.Hwid) + "\n" + p.State + "\n" + string.Join(",", p.Steps) + "\n" + p.CurrentArchive?.DigestLine() + "\n" + p.Session + "\n" + p.BaselineArchive?.DigestLine() + "\n" +
+            using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes("ccs-prepare-plan/8\n" + (p.AutoShutdown?.DigestLine ?? "-") + "\n" + ConsoleIdentity.NormalizeHwid(p.Hwid) + "\n" + p.State + "\n" + string.Join(",", p.Steps) + "\n" + p.CurrentArchive?.DigestLine() + "\n" + p.Session + "\n" + p.BaselineArchive?.DigestLine() + "\n" +
                     (p.Addons == null ? "-" : Json.Write(p.Addons.ToJson())) + string.Join(",", p.Add.Select(a => a + " " + Methods.Sha256(a))) + " " + (p.MethodBefore?.Digest() ?? "-") + "\n" + (p.Home?.DigestLine() ?? "-") + " " + (p.HomePrior ?? "-") + "\nstart=" + (p.StartLine ?? "-") + "\n" + p.Nonce)));
         }
 
@@ -228,9 +253,10 @@ namespace CcsBackup.Engine
                 ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.preparation.checking_the_backups_again"));
                 var why = Evidence.Recheck(plan.BaselineArchive, plan.Hwid, con.Simulated, null, ctx.Cancelled) ?? Evidence.Recheck(plan.CurrentArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
                 if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.nothing_was_changed_review_the_preparation", "why", why));
-                if (plan.Addons != null && (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null))
+                if (plan.MethodBefore != null && (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null || plan.AutoShutdown?.Change != null))
                 {
                     var ms = con.PrepState();
+                    if (ms.Ok && ms.Digest() != plan.MethodBefore.Digest() && ms.Digest(false) == plan.MethodBefore.Digest(false)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_changed_since_review"));
                     if (!ms.Ok || ms.Digest() != plan.MethodBefore?.Digest()) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_hakchi_packages_ccs_home", "form", (ms.Ok ? "yes" : "no"), "problem", !(ms.Ok) ? (object)(ms.Problem) : null));
                 }
                 if (use == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.preparation_s_backup_admission_was_not"));
@@ -262,7 +288,7 @@ namespace CcsBackup.Engine
                 ctx.Say("prepare", global::CcsBackup.L10n.Msg.T("workbench.preparation.preparing_do_not_unplug_the_console", "step_label", StepLabel(s)));
                 phases.Add(new JObj { { "step", s }, { "state", "began" }, { "at", Record.Now() } }); rec.Set("phases", phases).Save();
                 WriteResult r;
-                try { r = s.StartsWith("method:", StringComparison.Ordinal) ? con.PrepStep("method", auth, new[] { s.Substring(7), Methods.Sha256(s.Substring(7)) }) : s == "nstart" ? con.PrepStep("nstart", auth, plan.StartLine.Split(' ')) : HomeSteps.IsStep(s) ? HomeSteps.Run(con, auth, s, plan.Home, plan.HomePrior) : con.PrepStep(s, auth); }
+                try { r = s.StartsWith("method:", StringComparison.Ordinal) ? con.PrepStep("method", auth, new[] { s.Substring(7), Methods.Sha256(s.Substring(7)) }) : s == "nstart" ? con.PrepStep("nstart", auth, plan.StartLine.Split(' ')) : s == "ashut" ? con.PrepStep("ashut", auth, plan.AutoShutdown.StepArgs, plan.AutoShutdown.StepInput) : HomeSteps.IsStep(s) ? HomeSteps.Run(con, auth, s, plan.Home, plan.HomePrior) : con.PrepStep(s, auth); }
                 catch (GateClosedException ex) { rec.State("refused", ex.Message); o.State = "refused"; o.Problem = ex.Message; return o; }
                 phases.Add(new JObj { { "step", s }, { "state", r.Ok ? (r.Line != null && r.Line.Contains(" ok already ") ? "already-there" : "done-and-read-back") : "failed" }, { "detail", r.Line ?? r.Problem }, { "at", Record.Now() } }); rec.Set("phases", phases).Save();
                 ctx.At("prepare-" + s);
@@ -270,37 +296,41 @@ namespace CcsBackup.Engine
                 {
                     rec.State("stopped", r.Problem); con.Card("stopped"); o.State = "stopped";
                     o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.preparing_stopped_at_nothing_more_was", "form", (o.Done.Count == 0 ? "yes" : "no") + "_" + (s == "hput" || s == "huse" ? "yes" : "no"), "step_label", StepLabel(s), "problem", global::CcsBackup.L10n.Msg.Reason(r.Problem), "list", !(o.Done.Count == 0) ? (object)(string.Join(", ", o.Done.Select(StepLabel))) : null);
+                    if (s == "ashut" && AutoShutdownSetting.MaybeOpen(r, plan.AutoShutdown)) o.Problem += " " + global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_menu_save_next");
                     return o;
                 }
-                if (s.StartsWith("method:", StringComparison.Ordinal) && !MethodEngine.Answer(r, "method", Methods.Sha256(s.Substring(7))) || s == "nstart" && !MethodEngine.StartAnswer(r, plan.StartLine) || HomeSteps.IsStep(s) && !HomeSteps.Answer(r, s, plan.Home))
+                if (s.StartsWith("method:", StringComparison.Ordinal) && !MethodEngine.Answer(r, "method", Methods.Sha256(s.Substring(7))) || s == "nstart" && !MethodEngine.StartAnswer(r, plan.StartLine) || s == "ashut" && !AutoShutdownSetting.Answer(r, plan.AutoShutdown) || HomeSteps.IsStep(s) && !HomeSteps.Answer(r, s, plan.Home))
                 {
                     rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.preparation.step_reads_back_as", "value", global::CcsBackup.L10n.Msg.Reason(r.Line))); con.Card("stopped"); o.State = "stopped";
                     o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.preparing_stopped_at_the_console_reports", "step_label", StepLabel(s), "value", global::CcsBackup.L10n.Msg.Reason(r.Line));
+                    if (s == "ashut" && AutoShutdownSetting.MaybeOpen(r, plan.AutoShutdown)) o.Problem += " " + global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_menu_save_next");
                     return o;
                 }
                 o.Done.Add(s); if (s == "uboot") { var mm = Regex.Match(r.Line ?? "", "^result uboot ok ([0-9a-f]{32})"); ubootMd5 = mm.Success ? mm.Groups[1].Value : null; }
             }
-            JObj method = null, home = null;
-            if (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null)
+            JObj method = null, home = null, asd = null;
+            if (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null || plan.AutoShutdown?.Change != null)
             {
                 var ms = con.PrepState();
                 if (plan.Add.Count > 0 && (!ms.Ok || !plan.Add.All(a => ms.Waiting.TryGetValue(Methods.Waiting(a), out var ws) && ws == Methods.Sha256(a)))) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.preparation.package_does_not_read_back_in")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.every_step_reported_success_but_does", "list", string.Join(" and ", plan.Add.Select(Methods.Label))); return o; }
                 if (plan.Earlier != null && plan.Earlier.Remove.Any(c => ms.HomeCopies.ContainsKey(c))) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.earlier_ccs_home_copy_still_reads")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.every_step_reported_success_but_an"); return o; }
                 if (plan.Home != null && !HomeSteps.InUse(ms, plan.Home)) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_home_s_package_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.every_step_reported_success_but_the"); return o; }
                 if (plan.StartLine != null && ms.Start != plan.StartLine) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.ccs_nucleus_s_start_does_not")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.every_step_reported_success_but_ccs"); return o; }
+                if (plan.AutoShutdown?.Change != null && !AutoShutdownSetting.ReadsBack(ms, plan.AutoShutdown)) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_does_not_read_back")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.method_engine.auto_shutdown_not_read_back"); return o; }
+                if (plan.AutoShutdown?.Change != null) asd = AutoShutdownSetting.RecordOf(plan.AutoShutdown, ms);
                 if (plan.Add.Count > 0 || plan.StartLine != null) method = new JObj { { "addons", plan.Addons.ToJson() }, { "add", plan.Add.Select(a => (object)new JObj { { "name", a }, { "sha256", Methods.Sha256(a) } }).ToList() }, { "start", plan.StartLine }, { "state", plan.Add.Count > 0 ? global::CcsBackup.L10n.Msg.T("workbench.preparation.waiting_for_the_next_start_hakchi") : "set" } };
                 if (plan.Home != null) home = plan.Home.ToJson().Set("replaced", plan.HomePrior).Set("state", "in use");
                 if (plan.State == "already")
-                {   // only the method and/or the HOME were added: this console's preparation record (the way back) stays the earlier one
-                    var st = method != null ? "method-scheduled" : "home-placed";
-                    rec.Set("after", new JObj { { "method", method }, { "home", home }, { "earlier_home_removed", EarlierRemoved(plan) }, { "earlier_home_restore", EarlierRestore(plan) } }); rec.State(st); con.Card("done"); o.State = st; return o;
+                {   // only the method, the HOME and/or the console's Auto-Shutdown: this console's preparation record (the way back) stays the earlier one
+                    var st = method != null ? "method-scheduled" : home != null ? "home-placed" : "setting-set";
+                    rec.Set("after", new JObj { { "method", method }, { "home", home }, { "earlier_home_removed", EarlierRemoved(plan) }, { "earlier_home_restore", EarlierRestore(plan) }, { "auto_shutdown", asd } }); rec.State(st); con.Card("done"); o.State = st; return o;
                 }
             }
             var after = con.Identify();
             bool ok = ConsoleIdentity.SameConsole(after.Hwid, plan.Hwid) && after.Slot68Valid && KnownKernels.IsStockFor(after.Model, after.Region, after.Slot68Md5) && after.ActiveHakchiEntries > 0;
             if (!ok) { rec.State("stopped", global::CcsBackup.L10n.Msg.T("workbench.preparation.console_does_not_read_back_as")); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.every_step_reported_success_but_the_console_does"); return o; }
             // the exact state this preparation left: what the way back (ReturnEngine) must find before it changes anything
-            rec.Set("after", new JObj { { "parttable", after.Get("parttable") }, { "active_md5", after.ActiveMd5 }, { "slot68_md5", after.Slot68Md5 }, { "boot1_md5", ubootMd5 ?? con.Digest("boot1").md5 }, { "active_hakchi_entries", (long)after.ActiveHakchiEntries }, { "method", method }, { "home", home }, { "earlier_home_removed", EarlierRemoved(plan) }, { "earlier_home_restore", EarlierRestore(plan) } });
+            rec.Set("after", new JObj { { "parttable", after.Get("parttable") }, { "active_md5", after.ActiveMd5 }, { "slot68_md5", after.Slot68Md5 }, { "boot1_md5", ubootMd5 ?? con.Digest("boot1").md5 }, { "active_hakchi_entries", (long)after.ActiveHakchiEntries }, { "method", method }, { "home", home }, { "earlier_home_removed", EarlierRemoved(plan) }, { "earlier_home_restore", EarlierRestore(plan) }, { "auto_shutdown", asd } });
             rec.State("prepared"); con.Card("done"); o.State = "prepared"; return o;
         }
     }

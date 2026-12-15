@@ -292,10 +292,17 @@
      "screen": "the window title and start-up checks",
      "when": "WindowTitle: text this function gives to the page",
      "source": "tools/desktop/ClassicCartStudio/App.cs"
+    },
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "every Setup page",
+     "when": "the window's title: SetupCaption gives it the version as the app shows it (the app's own title form, so Setup and the app read the same)",
+     "source": "tools/companion/installer.iss"
     }
    ],
    "renderers": [
-    "wpf"
+    "wpf",
+    "inno"
    ]
   },
   "studio.app.version_preview": {
@@ -313,10 +320,17 @@
      "screen": "the window title and start-up checks",
      "when": "the version as people see it (title bar, About, status bar) in a preview release",
      "source": "tools/desktop/ClassicCartStudio/App.cs"
+    },
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "every Setup page",
+     "when": "the version in the window's title in a preview release (the repository's CHANNEL file, read while Setup is built)",
+     "source": "tools/companion/installer.iss"
     }
    ],
    "renderers": [
-    "wpf"
+    "wpf",
+    "inno"
    ]
   },
   "studio.app_xaml.classic_cart_studio_hit_unexpected_problem_but": {

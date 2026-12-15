@@ -48,7 +48,12 @@ class WorkerHome(unittest.TestCase):
             if words: self.assertIn(words, res["why"])
             if words == CI.REMOVES_TEXT:
                 self.assertTrue(res["keep_choice"]["mod"] and res["addons_now"]["nucleus"] != "none" and res["addons_now_text"].startswith("This console has CCS"), (prof, res))
-            if ok: self.assertTrue(res["addons_now_text"].startswith("This console has")); self.assertIn(res["changes_text"], ("Adds CCS Mod.", "The add-ons and what opens at power-on stay as they are."))
+            if ok:
+                # the change also names the default Auto-Shutdown: Off on an NES Classic this program has not set up (its menu has the
+                # setting, On without a choice made); a Super NES Classic has no such setting and it stays out of the words
+                off = "Turns Auto-Shutdown off: the console stays on until you switch it off."
+                self.assertTrue(res["addons_now_text"].startswith("This console has"))
+                self.assertEqual(res["changes_text"], {"hakchi-ready": "Adds CCS Mod. " + off, "with-mod": off, "snes-ready": "Adds CCS Mod."}[prof], prof)
         r, _ = ask(self.w, "home-preflight", {"plan_hash": self.plan["hash"], "profile": "../real"}); self.assertEqual(r["code"], "not-found")
     def test_03_every_rehearsal_scenario(self):
         r, ev = self.sim(scenario="first-install"); i = r["result"]["install"]; self.assertEqual(i["result"], "installed", i); self.assertTrue(r["result"]["stock_unchanged"])
@@ -129,22 +134,32 @@ class Confirmation(unittest.TestCase):
         for op in CC.OPS:
             with self.assertRaises(gate.GateClosed): c.mint(op, "a" * 64, "sim-0001")
             with self.assertRaises(gate.GateClosed): c.consume("anything", op, "a" * 64, "sim-0001")
-        t = CC.BACKEND.mint("install", "a" * 64, "sim-0001")["token"]; CC.BACKEND.consume(t, "install", "a" * 64, "sim-0001")   # this version: made and used once
-        with self.assertRaises(CC.ConfirmationRefused): CC.BACKEND.consume(t, "install", "a" * 64, "sim-0001")
+        R = "e" * 64   # an installation is confirmed with its Auto-Shutdown review (ccs_install.auto_shutdown_review's token)
+        t = CC.BACKEND.mint("install", "a" * 64, "sim-0001", R)["token"]; CC.BACKEND.consume(t, "install", "a" * 64, "sim-0001", R)   # this version: made and used once
+        with self.assertRaises(CC.ConfirmationRefused): CC.BACKEND.consume(t, "install", "a" * 64, "sim-0001", R)
     def test_11_a_confirmation_covers_exactly_one_operation_plan_and_console_once(self):
-        now = [1000.0]; c = CC.Confirmations(allowed=lambda tier: True, clock=lambda: now[0]); P, Q, D = "a" * 64, "b" * 64, "hw-0001"
-        t = c.mint("install", P, D)["token"]; c.consume(t, "install", P, D)
-        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D)   # used up
+        now = [1000.0]; c = CC.Confirmations(allowed=lambda tier: True, clock=lambda: now[0]); P, Q, D, R = "a" * 64, "b" * 64, "hw-0001", "e" * 64
+        t = c.mint("install", P, D, R)["token"]; c.consume(t, "install", P, D, R)
+        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D, R)   # used up
         for op, plan, dev in (("install", Q, D), ("install", P, "hw-0002"), ("uninstall", P, D)):
-            t = c.mint("install", P, D)["token"]
-            with self.assertRaises(CC.ConfirmationRefused, msg=(op, plan, dev)): c.consume(t, op, plan, dev)
-        t = c.mint("install", P, D)["token"]; now[0] += CC.TTL + 1
-        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D)
-        t = c.mint("install", P, D)["token"]; self.assertEqual(c.invalidate(plan_hash=P), 1)
-        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D)
-        for bad in (("install", "short", D), ("install", P, "a b"), ("format", P, D)):
+            t = c.mint("install", P, D, R)["token"]
+            with self.assertRaises(CC.ConfirmationRefused, msg=(op, plan, dev)): c.consume(t, op, plan, dev, R if op != "uninstall" else None)
+        t = c.mint("install", P, D, R)["token"]; now[0] += CC.TTL + 1
+        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D, R)
+        t = c.mint("install", P, D, R)["token"]; self.assertEqual(c.invalidate(plan_hash=P), 1)
+        with self.assertRaises(CC.ConfirmationRefused): c.consume(t, "install", P, D, R)
+        for bad in (("install", "short", D, R), ("install", P, "a b", R), ("format", P, D, R)):
             with self.assertRaises(CC.ConfirmationRefused): c.mint(*bad)
         self.assertNotIn(t, json.dumps(list(c.live)), "only a hash of a confirmation is kept")
+    def test_12_an_installation_is_confirmed_with_its_auto_shutdown_review_and_used_only_with_the_same(self):
+        c = CC.Confirmations(allowed=lambda tier: True); P, D, R, S = "a" * 64, "hw-0001", "e" * 64, "f" * 64
+        for op in ("install", "update"):
+            for bad in (None, "", "E" * 64, "e" * 63):
+                with self.assertRaises(CC.ConfirmationRefused, msg=(op, bad)): c.mint(op, P, D, bad)
+            t = c.mint(op, P, D, R)["token"]
+            with self.assertRaises(CC.ConfirmationRefused, msg="another review: the confirmation is used up and refused"): c.consume(t, op, P, D, S)
+            with self.assertRaises(CC.ConfirmationRefused): c.consume(t, op, P, D, R)
+        with self.assertRaises(CC.ConfirmationRefused, msg="a removal has no Auto-Shutdown review"): c.mint("uninstall", P, D, R)
 
 PORT = int(os.environ.get("CCS_TEST_PORT") or 8773); B = f"http://127.0.0.1:{PORT}"; SITE = "https://classiccartstudio.com"
 def req(method, path, body=None, headers=None):
@@ -216,7 +231,8 @@ class Routes(unittest.TestCase):
         s, j = req("POST", "/api/console/home/plan", {"mod": False}, headers=self.desk); self.assertEqual((s, j.get("code"), j.get("error")), (409, "refused", CI.NO_HAKCHI_GAMES_TEXT))
         s, j = req("POST", "/api/console/home/preflight", {"plan_hash": p["hash"], "profile": "with-nucleus"}, headers=self.desk); pf = j["result"]; self.assertTrue(pf["ok"], pf)
         self.assertEqual((pf["add"], pf["start"]["now"], pf["start"]["want"]), (["ccs-mod", "ccs-nucleus-chooser"], "native never off default 10", "ccs-home always on default 0"))
-        self.assertEqual(pf["changes_text"], "Adds CCS Mod and CCS Nucleus's startup chooser. Updates CCS Nucleus's start setting: When the console is turned on, the startup chooser appears first. Nothing starts until you choose.")
+        self.assertEqual(pf["changes_text"], "Adds CCS Mod and CCS Nucleus's startup chooser. Updates CCS Nucleus's start setting: When the console is turned on, the startup chooser appears first. Nothing starts until you choose."
+                         " Turns Auto-Shutdown off: the console stays on until you switch it off.")
         s, j = req("POST", "/api/console/home/plan", {}, headers=self.desk); s, j = req("POST", "/api/console/home/preflight", {"plan_hash": j["result"]["hash"], "profile": "with-all"}, headers=self.desk)
         pf = j["result"]; self.assertFalse(pf["ok"]); self.assertEqual((pf["why"], pf["keep_choice"]), (CI.REMOVES_TEXT, {"mod": True, "nucleus": "chooser", "start": "ccs-home", "auto": "last", "countdown": 10, "at_start": True}))
     def test_22_physical_operations_need_a_checked_console_and_a_source_checkout_has_no_console_worker(self):
@@ -226,14 +242,16 @@ class Routes(unittest.TestCase):
                 s, j = req("POST", f"/api/console/home/{op}", {"plan_hash": h, "operation": "install", **extra}, headers=self.desk)
                 self.assertEqual((s, j.get("code")), (409, "check-console"), (op, extra, j))   # the gate is open; nothing is confirmed or run before a check
         # the check itself starts its run; this backend is a source checkout, whose console worker (the shipped transport worker) is not
-        # there, so no console is ever looked for and nothing becomes the checked console
+        # there, so no console is ever looked for, nothing becomes the checked console, and the answer says so in plain words (never as
+        # if the console had not answered)
         s, j = req("POST", "/api/console/home/inspect", {"transport": "ssh", "host": "169.254.13.37"}, headers=self.desk); self.assertEqual(s, 200, j); self.assertTrue(j["physical"])
         q = None
         for _ in range(300):
             s, q = req("GET", f"/api/console/run?id={j['run']}", headers=self.desk)
             if q.get("done"): break
             time.sleep(0.2)
-        self.assertEqual(q["result"]["event"], "error", q); self.assertIn("no console answered", q["result"]["text"])
+        self.assertEqual(q["result"]["event"], "error", q); self.assertEqual(q["result"].get("code"), "helper-failed", q)
+        self.assertIn("could not start the part of it that talks to the console", q["result"]["text"]); self.assertNotIn("Error", q["result"]["text"])
         s, st = req("GET", "/api/console/home/status", headers=self.desk); self.assertIsNone(st["console"]["checked"]); self.assertFalse(st["transport_worker"]["present"])
         self.assertEqual(req("POST", "/api/console/home/format", {}, headers=self.desk)[0], 404)
         self.assertEqual(req("POST", "/api/console/execute", {"plan_hash": h}, headers=self.desk)[0], 404, "the older game sync has no route")

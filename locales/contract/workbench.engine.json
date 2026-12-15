@@ -19243,6 +19243,130 @@
    ],
    "use": "interface"
   },
+  "workbench.console_ops.auto_shutdown_arguments": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message (a request that is not valid)"
+    }
+   ],
+   "en": "That is not a valid Auto-Shutdown change (nothing was written).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message"
+    }
+   ],
+   "en": "The Auto-Shutdown setting changed after it was read (nothing was written).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_could_not_be_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownRead: thrown OpException message"
+    }
+   ],
+   "en": "The console's Auto-Shutdown setting could not be read.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_menu_running": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message"
+    }
+   ],
+   "en": "The console's menu is running, so Auto-Shutdown was not changed (nothing was written).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_menu_save_open": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message (menu-save-open: the new save is beside the earlier check file)"
+    }
+   ],
+   "en": "The console's menu save has its new contents, but its check file could not be moved in place and the earlier save could not be put back. The same change, made again, finishes it.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_not_plain": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message"
+    }
+   ],
+   "en": "A folder or file on the way to the Auto-Shutdown setting is not a plain folder or file (nothing was written).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.auto_shutdown_not_written": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.AutoShutdownSet: thrown OpException message"
+    }
+   ],
+   "en": {
+    "record": "This program's note of the Auto-Shutdown choice could not be written.",
+    "select": "what",
+    "setting": "The Auto-Shutdown setting could not be written.",
+    "unknown": "Whether the Auto-Shutdown setting was written could not be read back.",
+    "menu": "The console's menu save could not be changed for Auto-Shutdown, so it was left as it was."
+   },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "what": {
+     "fills": "setting (the setting was not written), menu (the menu's own save was not changed), record (this program's note was not written) or unknown (the result could not be read)",
+     "type": "key"
+    }
+   }
+  },
   "workbench.console_ops.b64_is_not_base64": {
    "consumers": [
     {
@@ -20113,6 +20237,150 @@
    ],
    "use": "interface"
   },
+  "workbench.console_ops.menu_did_not_pause": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuPause: thrown OpException message (still running after the wait)"
+    }
+   ],
+   "en": "The console's menu did not pause in time.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_not_on_the_tv": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuPause: thrown OpException message (a game or another program is open)"
+    }
+   ],
+   "en": "A game or another program is open on the console. Go back to the console's menu first (nothing was changed).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_not_paused_here": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuResume: thrown OpException message (no note that this program paused it)"
+    }
+   ],
+   "en": "The console's menu was not paused by this program, so it was not started again.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_owner_arguments": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.RequestBegin, MenuPause, MenuResume and AutoShutdownSet: thrown OpException message (a name of the operation, a pause request's token or an operation's word that is not one this program writes)"
+    }
+   ],
+   "en": "That is not a valid request to pause or start the console's menu (nothing was changed).",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_paused_by_another": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuResume: thrown OpException message (this program's note names another operation)"
+    }
+   ],
+   "en": "The console's menu was paused for another change, so it was not started again.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_paused_mark_not_written": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuPause: thrown OpException message (its note in the console's memory)"
+    }
+   ],
+   "en": "The console's menu was not paused: its note in the console's memory could not be written.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_restart_request_is_not_a_file": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuResume: thrown OpException message"
+    }
+   ],
+   "en": "The console's menu could not be started again: hakchi's restart request is not a plain file.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_restart_request_not_written": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuResume: thrown OpException message"
+    }
+   ],
+   "en": "The console's menu could not be started again: hakchi's restart request could not be written.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.menu_state_could_not_be_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuState, MenuPause, MenuResume: thrown OpException message"
+    }
+   ],
+   "en": "Whether the console's menu is running could not be read.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
   "workbench.console_ops.mkdir_failed": {
    "consumers": [
     {
@@ -20611,6 +20879,54 @@
     }
    ],
    "en": "a rename stays inside one place",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.request_guard": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.RequestBegin, MenuPause, MenuResume and AutoShutdownSet: thrown OpException message (request-guard: whether an earlier request still runs could not be established)"
+    }
+   ],
+   "en": "Whether an earlier request to the console has ended could not be checked. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.request_outstanding": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.RequestBegin, MenuPause, MenuResume and AutoShutdownSet: thrown OpException message (request-outstanding: an earlier request still runs on the console)"
+    }
+   ],
+   "en": "An earlier request to the console has not ended yet. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.request_superseded": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.MenuPause, MenuResume and AutoShutdownSet: thrown OpException message (request-superseded: another operation began on the console after this one)"
+    }
+   ],
+   "en": "Another operation began on this console, so this request did nothing.",
    "renderers": [
     "wpf",
     "web"
@@ -45296,6 +45612,256 @@
    ],
    "use": "interface"
   },
+  "workbench.method_engine.auto_shutdown_cannot_change": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AutoShutdownSetting.Of: refused, Auto-Shutdown cannot be changed on this console"
+    }
+   ],
+   "en": {
+    "none": "This console has no Auto-Shutdown setting to change. Nothing was changed.",
+    "select": "why",
+    "unknown": "The console's Auto-Shutdown setting could not be read, so it cannot be changed. Nothing was changed."
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "fills": "none (a model without the setting) or unknown (it could not be read)",
+     "type": "key"
+    }
+   }
+  },
+  "workbench.method_engine.auto_shutdown_changed_since_review": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodEngine.Execute: why of Refuse (only the console's Auto-Shutdown differs from the review)"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Execute: why of Refuse (only the console's Auto-Shutdown differs from the review)"
+    }
+   ],
+   "en": "The console's Auto-Shutdown setting changed since the review. Nothing was changed; review the change again.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_choose": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AddonChoice.Problem and AutoShutdownSetting.Of: an Auto-Shutdown choice that is not one of them"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: an Auto-Shutdown choice that is not one of them (why of the refusal)"
+    }
+   ],
+   "en": "Choose Auto-Shutdown Off or On.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_does_not_read_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodEngine.Execute: problem of rec.State"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.ExecuteHeld: problem of rec.State"
+    }
+   ],
+   "en": "the console's Auto-Shutdown setting does not read back",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_finish_interrupted": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AutoShutdownSetting.Of: added to the review's words when an earlier change of the menu's own save stopped between its two moves (MethodEngine.Prepare and Preparation.Prepare show those words in their review)"
+    }
+   ],
+   "en": "Finishes an earlier change to the menu's own save that stopped before its check file was written.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_may_not_last": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AutoShutdownSetting.Of: a note of the review when Off is chosen and the menu's own save cannot be changed safely (MethodEngine.Prepare and Preparation.Prepare add it to their review's notes)"
+    }
+   ],
+   "en": "Auto-Shutdown will be Off, but the console's menu may turn it back on the first time its Settings screen is opened, because the menu's own save could not be read or changed safely. If that happens, set Auto-Shutdown to Off there.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_menu_save_next": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "Execute: added to the stop message when the Auto-Shutdown step that sets the menu's first-Settings flag failed without an answer, or said the menu's save was left between its two moves"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Execute: added to the stop message (the same)"
+    }
+   ],
+   "en": "The console menu's own save may have been left in the middle of this change. Make the same change again before you use the console normally: its review finds that save and finishes it.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_not_read_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodEngine.Execute: set as o.Problem (the console's Auto-Shutdown does not read back afterwards)"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.ExecuteHeld: set as o.Problem (the console's Auto-Shutdown does not read back afterwards)"
+    }
+   ],
+   "en": "Every step reported success, but the console's Auto-Shutdown setting does not read back as chosen. It was not changed again.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_now": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AutoShutdownSetting.Words: the console's Auto-Shutdown in plain words (the pages', the review's and the result's)"
+    }
+   ],
+   "en": {
+    "none": "This console has no Auto-Shutdown: it stays on until you switch it off",
+    "off": "Off (the console stays on until you switch it off)",
+    "on": "On (the console switches itself off after an hour without controller input)",
+    "on_time": "On (the console switches itself off after {minutes} minutes without controller input)",
+    "select": "now",
+    "unknown": "Could not be read, so it is left as it is"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "now": {
+     "fills": "on, on_time (another time than an hour), off, none (a model without the setting) or unknown",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the console's own time in minutes (on_time only)",
+     "type": "text"
+    }
+   }
+  },
+  "workbench.method_engine.auto_shutdown_step": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodEngine.StepLabel: the text it gives (the console's Auto-Shutdown step)"
+    }
+   ],
+   "en": "Auto-Shutdown set in the console's own settings",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.auto_shutdown_where": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodEngine.Prepare: item of p.Notes.Add (with a change of the console's Auto-Shutdown)"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: item of p.Notes.Add (with a change of the console's Auto-Shutdown)"
+    }
+   ],
+   "en": {
+    "select": "flag",
+    "no": "For Auto-Shutdown, only the console's own setting ({file}) and Classic Cart Studio's note of the choice ({record}) are written on its data storage; every other setting stays as it is.",
+    "yes": "For Auto-Shutdown, only the console's own setting ({file}), Classic Cart Studio's note of the choice ({record}) and one mark in the menu's own save ({save}), so that its Settings screen keeps Off, are written on its data storage; every other setting stays as it is."
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "file": {
+     "fills": "the setting's path on the console",
+     "type": "path"
+    },
+    "record": {
+     "fills": "Classic Cart Studio's note's path on the console",
+     "type": "path"
+    },
+    "flag": {
+     "fills": "yes (the menu's own save takes its mark too) or no",
+     "type": "key"
+    },
+    "save": {
+     "fills": "the menu's own save's path on the console",
+     "type": "path"
+    }
+   }
+  },
   "workbench.method_engine.backup_just_made_is_checked_again": {
    "consumers": [
     {
@@ -46107,6 +46673,54 @@
    ],
    "use": "interface"
   },
+  "workbench.method_engine.request_outstanding": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodState.Parse: set as m.Problem when the console answers that an earlier request to it has not ended (ccsprep mstate: refused request-outstanding); shown inside the review's own message, in place of {problem}"
+    }
+   ],
+   "en": "an earlier request to the console has not ended yet; try again in a moment, or connect the console again",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.review_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "AutoShutdownSetting.Of: the review's change words (the console's Auto-Shutdown)"
+    }
+   ],
+   "en": {
+    "keep_off": "Keeps Auto-Shutdown off: the console stays on until you switch it off.",
+    "keep_on": "Keeps Auto-Shutdown on: the console switches itself off after an hour without controller input.",
+    "keep_on_time": "Keeps Auto-Shutdown on: the console switches itself off after {minutes} minutes without controller input.",
+    "off": "Turns Auto-Shutdown off: the console stays on until you switch it off.",
+    "on": "Turns Auto-Shutdown on: the console switches itself off after an hour without controller input.",
+    "on_time": "Turns Auto-Shutdown on: the console switches itself off after {minutes} minutes without controller input.",
+    "select": "how"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "how": {
+     "fills": "off or on (the setting changes), keep_off or keep_on (it stays; Classic Cart Studio's note of the choice is written the first time), with _time for another time than an hour",
+     "type": "key"
+    },
+    "minutes": {
+     "fills": "the time in minutes (the _time cases only)",
+     "type": "text"
+    }
+   }
+  },
   "workbench.method_engine.s_package_placed_for_hakchi_to": {
    "consumers": [
     {
@@ -46225,6 +46839,21 @@
     }
    ],
    "en": "an unexpected add-on version",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.method_engine.unexpected_auto_shutdown": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Install a method: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/MethodEngine.cs",
+     "when": "MethodState.Parse: set as m.Problem"
+    }
+   ],
+   "en": "an unexpected Auto-Shutdown setting",
    "renderers": [
     "wpf"
    ],

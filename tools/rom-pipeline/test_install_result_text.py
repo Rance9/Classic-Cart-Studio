@@ -16,7 +16,7 @@ JS = r"""
 const vm = require('vm'), src = process.argv[1], cases = JSON.parse(process.argv[2]), en = JSON.parse(process.argv[3]);
 const s = require('fs').readFileSync(src, 'utf8');
 const cut = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('not found: ' + a); return s.slice(i, j + b.length); };
-const code = cut('const PHYS_OUT=', "return h+'</div>'; }") + '\n' + cut('function wzTaskHtml(){', 'return h+follow.join(\'\'); }');
+const code = cut('const PHYS_OUT=', "return h+'</div>'+extra; }") + '\n' + cut('function wzTaskHtml(){', 'return h+follow.join(\'\'); }');
 const out = [];
 for (const c of cases) {
   const cx = { CCSL10N: { t: k => { if (!(k in en)) throw Error('no message ' + k); return en[k]; } },

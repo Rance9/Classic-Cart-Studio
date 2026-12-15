@@ -59,7 +59,8 @@ namespace CcsWorker.Tests
 
     sealed class BusyboxShell : IConsoleShell
     {
-        static readonly Regex ConsolePath = new Regex("'(/var/lib|/tmp/ccs|/etc/init\\.d/S81clover-mcp|/var/version|/media/hakchi|/var/squashfs|/proc/mounts)");
+        // the console's paths inside the folder; '/proc' (the menu's process scan) reads the folder's proc/ (none there: nothing runs)
+        static readonly Regex ConsolePath = new Regex("'(/var/lib|/tmp/ccs|/etc/init\\.d/S81clover-mcp|/var/version|/var/startmcp\\.flag|/media/hakchi|/var/squashfs|/proc/mounts|/proc(?='))");
         readonly string scripts, work; int n; volatile bool disposed;
         public readonly string Sim;
         public readonly List<string> Commands = new List<string>();
@@ -105,9 +106,9 @@ namespace CcsWorker.Tests
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
             if (disposed) throw new ShellLostException("the fidelity folder is gone");
-            Commands.Add(command);
+            lock (Commands) Commands.Add(command);   // (commands may run side by side: a request held on the console while another is tried)
             var text = ConsolePath.Replace(command, m => "'" + Sim + m.Groups[1].Value);
-            var file = Path.Combine(work, "cmd-" + (++n) + ".sh");
+            var file = Path.Combine(work, "cmd-" + System.Threading.Interlocked.Increment(ref n) + ".sh");
             File.WriteAllText(file, text + "\n", new UTF8Encoding(false));
             var raw = new MemoryStream();
             var r = Wsl(new[] { "bash", Wsl(Path.Combine(scripts, "run.sh")), Sim, Wsl(file) }, stdin, Math.Max(timeoutMs, 120000), raw);
@@ -129,7 +130,7 @@ namespace CcsWorker.Tests
         }
 
         /// <summary>A file inside the folder, by console path (test checks).</summary>
-        public Tuple<int, string, string> Raw(string shellText) { var file = Path.Combine(work, "raw-" + (++n) + ".sh"); File.WriteAllText(file, shellText.Replace("$SIM", Sim) + "\n", new UTF8Encoding(false)); return Wsl(new[] { "bash", Wsl(Path.Combine(scripts, "run.sh")), Sim, Wsl(file) }, null, 120000); }
+        public Tuple<int, string, string> Raw(string shellText) { var file = Path.Combine(work, "raw-" + System.Threading.Interlocked.Increment(ref n) + ".sh"); File.WriteAllText(file, shellText.Replace("$SIM", Sim) + "\n", new UTF8Encoding(false)); return Wsl(new[] { "bash", Wsl(Path.Combine(scripts, "run.sh")), Sim, Wsl(file) }, null, 120000); }
 
         public void Disconnect() { }
         public void Dispose()

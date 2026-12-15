@@ -2101,27 +2101,6 @@
    ],
    "use": "interface"
   },
-  "setup.installer.window_title": {
-   "consumers": [
-    {
-     "product": "Windows Setups (offline, x64 and Arm64)",
-     "screen": "every Setup page",
-     "source": "tools/companion/installer.iss",
-     "when": "the window's title"
-    }
-   ],
-   "en": "Install {app}",
-   "placeholders": {
-    "app": {
-     "fills": "the program's name, Classic Cart Studio (Setup fills it in)",
-     "type": "product"
-    }
-   },
-   "renderers": [
-    "inno"
-   ],
-   "use": "interface"
-  },
   "setup.installer.windows_update_not_opened": {
    "consumers": [
     {

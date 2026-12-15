@@ -63,7 +63,7 @@ namespace CcsBackup.Device
             if (parts.Length >= 2 && parts.Length <= 4 && parts[0] == "/ccs/bin/ccsdev") { if (profile != "files") { Err(stderr, "ccsdev: this image cannot change the startup software"); return 13; } return DevSystemVerb(parts[1], parts.Skip(2).ToArray(), stdin, stdout); }
             if (parts.Length >= 2 && parts.Length <= 4 && parts[0] == "/ccs/bin/ccsrescue") { if (profile != "rescue") { Err(stderr, "ccsrescue: this image cannot rescue a console"); return 13; } return RescueVerb(parts[1], parts.Skip(2).ToArray(), stdin, stdout); }
             if (parts.Length >= 2 && parts.Length <= 40 && parts[0] == RecoveryConsole.CommunityHelper) { if (profile != "prepare") { Err(stderr, "ccscomm: this image cannot change community mods"); return 13; } return CommVerb(parts[1], parts.Skip(2).ToArray(), stdin, stdout); }
-            if (parts.Length >= 2 && parts.Length <= 7 && parts[0] == "/ccs/bin/ccsprep") { if (profile != "prepare") { Err(stderr, "ccsprep: this image cannot prepare a console"); return 13; } return PrepVerb(parts[1], parts.Skip(2).ToArray(), stdin, stdout); }
+            if (parts.Length >= 2 && parts.Length <= 12 && parts[0] == "/ccs/bin/ccsprep") { if (profile != "prepare") { Err(stderr, "ccsprep: this image cannot prepare a console"); return 13; } return PrepVerb(parts[1], parts.Skip(2).ToArray(), stdin, stdout); }
             if (parts.Length < 2 || parts[0] != RecoveryConsole.Helper) { Err(stderr, "not a ccsbr command"); return 127; }
             switch (parts[1])
             {
@@ -521,6 +521,152 @@ namespace CcsBackup.Device
         // the staging folder (the records written), "home_readback_differs" changes one byte of the copy after it was unpacked, "home_link"
         // reports a link on the way
         public string HomeDir => Path.Combine(Folder, "ccs-data");
+        /// <summary>the console menu's profile folder (/var/lib/clover/profiles/0), where its Auto-Shutdown setting is (shutdown.txt); a console
+        /// made without it reads as "unknown", as ccsprep reports a profile it cannot read</summary>
+        public string ProfileDir => Path.Combine(Folder, "clover-profile");
+        string AsdFile => Path.Combine(ProfileDir, "shutdown.txt");
+        string AsdRecord => Path.Combine(HomeDir, "auto-shutdown");
+        static string ShaText(string t) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.ASCII.GetBytes(t))); }
+        /// <summary>ccsprep's anow: absent, "file SECONDS SHA-256" (the digits, with or without one line end) or unknown</summary>
+        string AsdNow()
+        {
+            if (!Directory.Exists(ProfileDir)) return "unknown";
+            if (!File.Exists(AsdFile)) return Directory.Exists(AsdFile) ? "unknown" : "absent";
+            var b = File.ReadAllBytes(AsdFile); if (b.Length > 8) return "unknown";
+            var t = Encoding.ASCII.GetString(b); var v = t.EndsWith("\n", StringComparison.Ordinal) ? t.Substring(0, t.Length - 1) : t;
+            return Regex.IsMatch(v, "^(0|[1-9][0-9]{0,5})\\z") ? "file " + v + " " + ShaText(t) : "unknown";
+        }
+        /// <summary>ccsprep's arec: none, on, off or unknown</summary>
+        string AsdRec()
+        {
+            if (File.Exists(HomeDir)) return "unknown";
+            if (!File.Exists(AsdRecord)) return Directory.Exists(AsdRecord) ? "unknown" : "none";
+            var t = File.ReadAllText(AsdRecord); return t == "on\n" ? "on" : t == "off\n" ? "off" : "unknown";
+        }
+        /// <summary>the NES Classic menu's own save and its check file (profiles/0/home-menu/save; ccsprep msave): absent, "file JSONSHA
+        /// HASHSHA" or unknown. A console made without the folder has none</summary>
+        string MenuJson => Path.Combine(ProfileDir, "home-menu", "save", "system-save.json");
+        string MenuHash => MenuJson + ".hash";
+        static string ShaBytes(byte[] b) { using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(b)); }
+        string MenuNow()
+        {
+            if (!Directory.Exists(ProfileDir)) return "unknown";
+            foreach (var d in new[] { Path.Combine(ProfileDir, "home-menu"), Path.Combine(ProfileDir, "home-menu", "save") })
+            { if (File.Exists(d)) return "unknown"; if (!Directory.Exists(d)) return "absent"; }
+            bool j = File.Exists(MenuJson), h = File.Exists(MenuHash);
+            if (!j && !h && !Directory.Exists(MenuJson) && !Directory.Exists(MenuHash)) return "absent";
+            if (!j || !h || new FileInfo(MenuJson).Length > Engine.MenuSave.Max) return "unknown";
+            return "file " + ShaBytes(File.ReadAllBytes(MenuJson)) + " " + ShaBytes(File.ReadAllBytes(MenuHash));
+        }
+        /// <summary>the earlier save kept by a second name while ashut moves the save and its check file (ccsprep mold): none, unknown or
+        /// "file SHA"</summary>
+        string MenuOld => MenuJson + ".ccs-old";
+        string MenuOldNow() => !File.Exists(MenuOld) ? (Directory.Exists(MenuOld) ? "unknown" : "none") : new FileInfo(MenuOld).Length > Engine.MenuSave.Max ? "unknown" : "file " + ShaBytes(File.ReadAllBytes(MenuOld));
+        /// <summary>one request at a time (ccsprep rlease, rfence): the word of the review in force (mstate WORD), and a request that still
+        /// runs (tests only: left by faults.json "asd_hold")</summary>
+        string FencePath => Path.Combine(Folder, "ram-request.fence");
+        string HeldPath => Path.Combine(Folder, "ram-request.held");
+        /// <summary>Tests only: whether a request still runs on the simulated console (left by "asd_hold")</summary>
+        public static bool RequestHeld(string folder) => File.Exists(Path.Combine(Path.GetFullPath(folder), "ram-request.held"));
+        /// <summary>Tests only: the request "asd_hold" left running goes on from where it was held and ends (what it still writes: the
+        /// save's moves, the note), or is ended there (kill: nothing more is written). Returns where it was held, null when none runs</summary>
+        public static string ReleaseHeld(string folder, bool kill)
+        {
+            var c = new SimulatedConsole(folder); if (!File.Exists(c.HeldPath)) return null;
+            var h = Json.Parse(File.ReadAllText(c.HeldPath)); var where = h.S("at");
+            if (!kill)
+            {
+                var flag = "";
+                if (where == "first") { File.Delete(c.MenuJson); File.Move(c.MenuJson + ".ccs-new", c.MenuJson); }
+                if (where == "first" || where == "second") { File.WriteAllText(c.MenuHash, h.S("check")); File.Delete(c.MenuHash + ".ccs-new"); File.Delete(c.MenuOld); flag = " flag"; }
+                if (h.S("note") != null) { Directory.CreateDirectory(c.HomeDir); File.WriteAllText(c.AsdRecord, h.S("note") + "\n"); }
+                c.Log("ashut " + h.S("value") + " " + (h.S("note") ?? "keep") + flag + " (a held request, let go)");
+            }
+            File.Delete(c.HeldPath); return where;
+        }
+        /// <summary>ccsprep ashut VALUE NOTE EXPECT NOTEEXPECT JSONSHA HASHSHA NEWJSONSHA NEWCHECK SIZE WORD (the new save on stdin). The save beside
+        /// the earlier check file (a run stopped between the two moves) is finished: only the check file is written. Tests only: faults.json
+        /// "prep": {"step": "ashut"} stops after "began" with nothing written; "asd_fail_at": "menu" stops after the setting (the earlier save
+        /// put back), "menu-open" after the save was moved when its check file and putting the earlier save back both fail (the new save beside
+        /// the earlier check file, both kept files there), "menu-stop" the same but the step's process stops there with no answer, "menu-finish"
+        /// fails finishing such a save, "note" after the setting and the save; "asd_after": SECONDS writes the setting again after the
+        /// readback</summary>
+        int AshutVerb(string[] a, Stream stdin, Stream stdout, bool fail)
+        {
+            void Res(string t) => Out(stdout, "result ashut " + t + "\n");
+            if (a == null || a.Length != 10 || !Regex.IsMatch(a[9] ?? "", "^[0-9a-f]{16}\\z") || !RecoveryConsole.AshutOk(a.Take(9).ToArray())) { Res("refused request"); return 17; }
+            // one request at a time, of the review in force (ccsprep rlease, rfence), before anything is received, read or written
+            if (File.Exists(HeldPath)) { Res("refused request-outstanding"); return 17; }
+            if (!File.Exists(FencePath) || File.ReadAllText(FencePath) != a[9] + "\n") { Res("refused request-superseded"); return 17; }
+            string v = a[0], k = a[1], x = a[2], xr = a[3], oj = a[4], oh = a[5], nj = a[6], nh = a[7]; byte[] save = null;
+            if (oj != "-")
+            {
+                int n = int.Parse(a[8], CultureInfo.InvariantCulture); var ms = new MemoryStream(); var buf = new byte[8192]; int got;
+                while (ms.Length < n && stdin != null && (got = stdin.Read(buf, 0, (int)Math.Min(buf.Length, n - ms.Length))) > 0) ms.Write(buf, 0, got);
+                save = ms.ToArray();
+                if (save.Length != n || ShaBytes(save) != nj) { Res("refused received-mismatch"); return 17; }
+            }
+            var want = "file " + v + " " + ShaText(v); var nhs = ShaText(nh); var f = oj == "-" ? "keep" : "set";
+            string Ast(string now)
+            {
+                if (v != "keep" && now == want) return "done";
+                bool same = now == "absent" ? x == "absent" : now.StartsWith("file ", StringComparison.Ordinal) && now.Substring(now.LastIndexOf(' ') + 1) == x;
+                return !same ? "other" : v == "keep" ? "done" : "before";
+            }
+            string Rst(string rec) => k == "keep" || rec == k ? "done" : rec == xr ? "before" : "other";
+            string Mst(string m) => oj == "-" || m == "file " + nj + " " + nhs ? "done" : m == "file " + nj + " " + oh ? "half" : m == "file " + oj + " " + oh ? "before" : "other";
+            var now0 = AsdNow(); var rec0 = AsdRec(); var m0 = MenuNow();
+            string sa = Ast(now0), sr = Rst(rec0), sm = Mst(m0);
+            if (sa == "done" && sr == "done" && sm == "done") { Res("ok already " + v + " " + k + " " + f); return 0; }
+            if (sa == "other") { Res("refused the setting is not what the review read (" + now0 + ")"); return 17; }
+            if (sr == "other") { Res(rec0 == "unknown" ? "refused the note of the choice cannot be read" : "refused the note is not what the review read (" + rec0 + ")"); return 17; }
+            if (sm == "other") { Res("refused the menu's save is not what the review read (" + m0 + ")"); return 17; }
+            Out(stdout, "began ashut\n"); if (fail) { Res("failed write (not written again)"); return 17; }
+            // writes.log: one line for what this run wrote ("ashut VALUE NOTE" with "keep" for a part left as it is, " flag" with the save)
+            var at = Fault()?.S("asd_fail_at"); string wv = sa == "before" ? v : "keep", wk = "keep", wf = "";
+            if (sa == "before") File.WriteAllText(AsdFile, v);
+            // tests only (faults.json "asd_hold"): the request stays as it is at that point, still running, and its answer never comes:
+            // "first" (the save and check file staged, before the save's move), "second" (between the two moves), "after" (the pair
+            // moved, before the note). ReleaseHeld lets it go on, or ends it there
+            var hold = Fault()?.S("asd_hold");
+            void Hold(string where)
+            {
+                File.WriteAllText(HeldPath, Json.Write(new Dictionary<string, object> { { "at", where }, { "check", nh }, { "save", save == null ? null : Convert.ToBase64String(save) }, { "note", sr == "before" ? k : null }, { "value", wv } }));
+                throw new IOException("the console's answer did not come (the request still runs)");
+            }
+            if (sm == "before" && hold == "first") { File.Copy(MenuJson, MenuOld, true); File.WriteAllText(MenuHash + ".ccs-new", nh); File.WriteAllBytes(MenuJson + ".ccs-new", save); Hold("first"); }
+            if (sm == "before" && hold == "second") { File.Copy(MenuJson, MenuOld, true); File.WriteAllText(MenuHash + ".ccs-new", nh); File.WriteAllBytes(MenuJson, save); Hold("second"); }
+            if (sm == "before")
+            {
+                if (at == "menu") { Log("ashut " + wv + " keep (stopped at the menu's save)"); Res("failed write menu save (the earlier save was put back)"); return 17; }
+                if (at == "menu-open" || at == "menu-stop")
+                {   // the save moved, its check file not: the new check file and the earlier save stay by their second names
+                    File.Copy(MenuJson, MenuOld, true); File.WriteAllText(MenuHash + ".ccs-new", nh); File.WriteAllBytes(MenuJson, save);
+                    Log("ashut " + wv + " keep (the menu's save left beside its earlier check file)");
+                    if (at == "menu-stop") return 137;
+                    Res("failed write menu save open (the new save is beside the earlier check file; the same change finishes it)"); return 17;
+                }
+                File.Delete(MenuOld); File.Delete(MenuHash + ".ccs-new"); File.Delete(MenuJson + ".ccs-new");   // an earlier run's leftovers by this program's own names
+                File.WriteAllBytes(MenuJson, save); File.WriteAllText(MenuHash, nh); wf = " flag";
+            }
+            else if (sm == "half")
+            {   // only the check file of the save as it is
+                if (at == "menu-finish") { Log("ashut " + wv + " keep (the menu's save not finished)"); Res("failed write menu save open (the new save is beside the earlier check file; the same change finishes it)"); return 17; }
+                File.WriteAllText(MenuHash, nh); File.Delete(MenuHash + ".ccs-new"); File.Delete(MenuOld); wf = " flag";
+            }
+            if (hold == "after") Hold("after");
+            if (sr == "before")
+            {
+                if (at == "note") { Log("ashut " + wv + " keep" + wf + " (stopped at the note)"); Res("failed write note (not written again)"); return 17; }
+                Directory.CreateDirectory(HomeDir); File.WriteAllText(AsdRecord, k + "\n"); wk = k;
+            }
+            Log("ashut " + wv + " " + wk + wf);
+            var back = AsdNow(); var brec = AsdRec(); var bm = MenuNow();
+            if (Ast(back) != "done" || Rst(brec) != "done" || Mst(bm) != "done") { Res("failed readback " + back + " " + brec); return 17; }
+            // tests only (faults.json "asd_after": SECONDS): something writes the setting again after the step's own readback
+            var drift = Fault()?.S("asd_after"); if (drift != null) File.WriteAllText(AsdFile, drift);
+            Res("ok " + v + " " + k + " " + f); return 0;
+        }
         static readonly Regex CopyName = new Regex("^[0-9a-f]{16}\\.[0-9a-f]{8}$"), TarName = new Regex("^(pkg|rec)/([A-Za-z0-9_][A-Za-z0-9._-]*/?)*$");
         string HomeCur() { var f = Path.Combine(HomeDir, "pkg", "current"); if (!File.Exists(f)) return Directory.Exists(f) ? "other" : "absent"; var b = File.ReadAllBytes(f); var v = Encoding.ASCII.GetString(b).TrimEnd('\n'); return b.Length == 26 && CopyName.IsMatch(v) && b[25] == (byte)'\n' ? v : "other"; }
         static Dictionary<string, string> RecordFiles(string vrec)
@@ -834,6 +980,10 @@ namespace CcsBackup.Device
             {
                 case "mstate":
                     {
+                        // one request at a time (ccsprep rlease): nothing is read while an earlier request still runs; the review's word
+                        if (args.Length > 1 || args.Length == 1 && !Regex.IsMatch(args[0], "^[0-9a-f]{16}\\z")) { Res("refused request"); return 17; }
+                        if (File.Exists(HeldPath)) { Res("refused request-outstanding"); return 17; }
+                        if (args.Length == 1) File.WriteAllText(FencePath, args[0] + "\n");
                         var sb = new StringBuilder(); sb.Append("hakchi=" + HakchiOnData() + "\n");
                         var pk = Packages(Folder);
                         foreach (var n in (pk.A("packages") ?? new List<object>()).OfType<string>().OrderBy(x => x, StringComparer.Ordinal)) sb.Append("package=" + n + "\n");
@@ -862,6 +1012,9 @@ namespace CcsBackup.Device
                         if (Directory.Exists(TransferDir)) foreach (var w in Directory.GetFiles(TransferDir).OrderBy(x => x, StringComparer.Ordinal)) sb.Append("waiting=" + Path.GetFileName(w) + " " + WaitingSha(w) + "\n");
                         var thm = Path.Combine(TransferDir, "hmod");
                         if (Directory.Exists(thm)) foreach (var w in Directory.GetFiles(thm).OrderBy(x => x, StringComparer.Ordinal)) sb.Append("waiting=hmod/" + Path.GetFileName(w) + " " + WaitingSha(w) + "\n");
+                        sb.Append("ashut=" + AsdNow() + "\n" + "ashut_record=" + AsdRec() + "\n");
+                        { var mn = MenuNow(); sb.Append("ashut_menu=" + mn + (mn.StartsWith("file ", StringComparison.Ordinal) ? " " + Convert.ToBase64String(File.ReadAllBytes(MenuJson)) : "") + "\n");
+                          if (mn.StartsWith("file ", StringComparison.Ordinal)) { var mo = MenuOldNow(); sb.Append("ashut_menu_old=" + mo + (mo.StartsWith("file ", StringComparison.Ordinal) ? " " + Convert.ToBase64String(File.ReadAllBytes(MenuOld)) : "") + "\n"); } }
                         sb.Append(HomeState());
                         Out(stdout, sb.ToString()); Res("ok"); return 0;
                     }
@@ -869,6 +1022,8 @@ namespace CcsBackup.Device
                     return RootVerb(step, args, stdin, stdout, fail);
                 case "nmadd": case "nmdrop":
                     return MenuVerb(step, args, stdout, fail);
+                case "ashut":
+                    return AshutVerb(args, stdin, stdout, fail);
                 case "nstart":
                     {
                         if (args.Length != 5 || !Regex.IsMatch(args[0], "^[a-z0-9][a-z0-9-]{0,30}$") || args[1] != "always" && args[1] != "never" || args[2] != "on" && args[2] != "off"
@@ -982,7 +1137,9 @@ namespace CcsBackup.Device
         // ---------------------------------------------------------------- building a simulated console (tests, demonstrations)
         /// <summary>Creates a simulated console in an empty folder. parts: device -> (label, bytes). files: target -> content producer
         /// (boot0, boot1, boot2, boot2-68, nand, phy and the partitions; a missing partition is filled with a deterministic pattern).</summary>
-        public static void Create(string folder, string hwid, IList<(string dev, string label, long bytes)> parts, IDictionary<string, Action<Stream>> files, int hakchiEntries = 0, string region = "EUR_USA", string oem = "release-v1.0.7-0-g4ea4041", string board = "dp-nes", string nandinfo = Support.NandInfo)
+        /// <summary>autoShutdown: the console menu's Auto-Shutdown setting (its profile's shutdown.txt): null, no profile folder (read as
+        /// unknown); "absent", the folder without the file (the model's own); otherwise the file's text</summary>
+        public static void Create(string folder, string hwid, IList<(string dev, string label, long bytes)> parts, IDictionary<string, Action<Stream>> files, int hakchiEntries = 0, string region = "EUR_USA", string oem = "release-v1.0.7-0-g4ea4041", string board = "dp-nes", string nandinfo = Support.NandInfo, string autoShutdown = null)
         {
             if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.simulated_console.simulated_console_folder_must_be_new"));
             Directory.CreateDirectory(Path.Combine(folder, "dev"));
@@ -1002,6 +1159,7 @@ namespace CcsBackup.Device
                 }
             }
             File.WriteAllText(Dev(folder, "parttable"), string.Join("\n", table.Split(' ')) + "\n");
+            if (autoShutdown != null) { var pd = Path.Combine(folder, "clover-profile"); Directory.CreateDirectory(pd); if (autoShutdown != "absent") File.WriteAllText(Path.Combine(pd, "shutdown.txt"), autoShutdown); }
         }
 
         /// <summary>a deterministic, non-repeating fill (so a swapped or shifted block is detected)</summary>

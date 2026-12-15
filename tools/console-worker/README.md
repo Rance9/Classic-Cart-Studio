@@ -61,3 +61,11 @@ included). So no operation renames onto an existing path, the version in use is 
 `mv -f` after checking in the same command that it is a regular file), and every write checks that each folder on the way from
 `/var/lib/ccs` (or `/tmp/ccs`) is a real folder, not a link. A write never replaces anything: `set -C` and an existence check refuse a
 file, a link or a dangling link at the target. Removal is by expected SHA-256 only and never follows a link.
+
+The stock BusyBox 1.24.1 has no `flock`, but the console's system has its own (`/usr/bin/flock`, util-linux), and hakchi's BusyBox 1.29
+(the RAM images' shell) has one built in. A request that pauses or starts the menu, or writes the menu's settings, opens a file in the
+console's memory and takes the kernel's exclusive lock on that opening, which it never gives up or closes. The kernel grants the lock to
+one opening at a time, in one step, and keeps it while any process still has the opening: a step the request started is covered after
+the request's own shell has ended, and the lock is free when the last such process is gone. Whether an earlier request has ended is
+never decided from a list of processes, a wait or this computer's record. Where the lock cannot be established (no lock program, or one
+that fails or keeps nothing out), the request does nothing.
