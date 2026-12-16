@@ -24,7 +24,7 @@ namespace CcsWorker.Tests
             if (args.Length > 0 && args[0] == "--serve-busybox") return Serve(args);
             string[] only = null;
             for (int i = 0; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Length) only = args[++i].Split(',');
-            GateTests.Register(); AdmissionTests.Register(); ProtocolTests.Register(); ClovershellTests.Register(); SshTests.Register(); OpsTests.Register(); FidelityTests.Register();
+            GateTests.Register(); AdmissionTests.Register(); ProtocolTests.Register(); ClovershellTests.Register(); SshTests.Register(); SshNetTests.Register(); OpsTests.Register(); FidelityTests.Register();
             int pass = 0, fail = 0, skip = 0;
             var per = T.All.Select(t => t.Item1).Distinct().ToDictionary(c => c, c => new int[3]);
             foreach (var t in T.All)
