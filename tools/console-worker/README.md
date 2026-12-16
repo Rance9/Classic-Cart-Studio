@@ -19,7 +19,7 @@ a reviewed code change.
 | `CcsWorker` | The library: `Gate`, `Shell/` (clovershell and SSH shells, the real USB pipe and SSH session that only `RealTransports` may build), `Ops/` (console paths, the operations, the module archive), `Protocol/WorkerServer`. |
 | `ccs-console-worker` | The process: `ccs-console-worker [--package FOLDER]`. FOLDER is the console package the backend staged; `put` and `module-install` read their `source` files only inside it. |
 | `Renci.SshNet` | SSH.NET compiled in place from the pinned Hakchi2 CE 3.9.3 submodule (no copy, no change). |
-| `CcsWorker.Tests` | Offline tests: gate, protocol, clovershell framing on a simulated device, the SSH adapter on a fake session, the operations on scripted shells, and fidelity runs on the console's own BusyBox under qemu-arm. |
+| `CcsWorker.Tests` | Offline tests: gate, protocol, clovershell framing on a simulated device, the SSH adapter on a fake session and SSH.NET's own command code on an in-process server end (no network), the operations on scripted shells, and fidelity runs on the console's own BusyBox under qemu-arm. |
 
 ## Build
 
