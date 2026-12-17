@@ -6659,7 +6659,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Options</b1>, on two screens: first CCS Mod (CCS HOME) with the HOME's starting theme and <b2>Include HOME music</b2> (selected unless you clear it; cleared, the package carries no song, saving its space, and HOME Music has nothing to play on the console), and whether the collection's games are also added to Original Menu; then what opens when the console is turned on (CCS Nucleus) and the console's <b3>Auto-Shutdown</b3> (see <b4>Auto-Shutdown</b4> below). Both screens start from what the console has; an add-on already on the console stays.",
+   "en": "<b1>Options</b1>, on two screens: first <b2>CCS HOME</b2> (added by CCS Mod) with its <b3>Starting theme</b3> and <b4>Include HOME music</b4>, and whether the collection's games are also shown in Original Menu; then what opens when the console is turned on (CCS Nucleus) and the console's <b5>Auto-Shutdown</b5> (see <b6>Auto-Shutdown</b6> below). Both screens start from what the console has; an add-on already on the console stays. <b7>Starting theme</b7> shows each of the four themes with its picture: the one you choose opens the first time CCS HOME runs after the installation or update, even if the console had another theme before, and a theme chosen later in CCS HOME stays. On an update, <b8>Keep current theme</b8> leaves the console's own choice as it is; the review shows the result as <b9>Starting theme</b9>. <b10>Include HOME music</b10> is selected unless you clear it; cleared, the package carries no song, saving its space, and HOME Music has nothing to play on the console.",
    "markup": [
     "b"
    ],
@@ -7127,7 +7127,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Installing a collection can also add its games to <b1>Original Menu</b1> (Nintendo's own menu) as ordinary Hakchi games, so they open without CCS HOME. On the first <b2>Options</b2> screen, <b3>This collection's games in Original Menu</b3> has the checkbox <b4>Also add this collection's games to Original Menu as Hakchi games</b4>. It starts checked when CCS Mod is not chosen, or when the console already has this collection's Hakchi games; you can change it, and the review says what it adds, where the files go and how large they are.",
+   "en": "Installing a collection can also add its games to <b1>Original Menu</b1> (Nintendo's own menu) as ordinary Hakchi games, so they open without CCS HOME. On the first <b2>Options</b2> screen this is the checkbox <b3>Also show these games in Original Menu</b3> (<b4>Show these games in Original Menu</b4> without CCS HOME). It starts checked when CCS HOME is not chosen, or when the console already has this collection's Hakchi games; you can change it, and the review says what it adds, where the files go and how large they are.",
    "markup": [
     "b"
    ],

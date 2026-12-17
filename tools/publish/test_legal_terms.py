@@ -118,9 +118,10 @@ class T(unittest.TestCase):
         for c in ("on", "off"): self.assertIn("'\\usage-reporting.json', '{\"schema\":\"' + USAGE_SCHEMA + '\",\"choice\":\"" + c + "\",\"source\":\"installer\"}'", s)
         self.assertIn("ExpandConstant('{localappdata}\\ClassicCartStudio')", s); self.assertNotIn("NESClassicCollectionStudio", s)
         for net in ("DownloadTemporaryFile", "CreateOleObject", "WinHttp", "Inet", "XMLHTTP"): self.assertNotIn(net, code, "the setup sends nothing")
-        # its only web addresses: Microsoft's .NET Framework and WebView2 pages, which the Windows Components page opens in the person's own
-        # browser when they choose to (the setup itself never fetches them; Microsoft's own installers download what they install)
-        self.assertEqual(re.findall(r"https?://[^'\s]+", code), ["https://dotnet.microsoft.com/download/dotnet-framework/net48", "https://dotnet.microsoft.com/download/dotnet-framework/net481",
+        # its only web addresses: rance9.com, which the Rance9 logo opens, and Microsoft's .NET Framework and WebView2 pages, which the Windows
+        # Components page opens; each only in the person's own browser when they choose to (the setup itself never fetches them; Microsoft's
+        # own installers download what they install)
+        self.assertEqual(re.findall(r"https?://[^'\s]+", code), ["https://rance9.com", "https://dotnet.microsoft.com/download/dotnet-framework/net48", "https://dotnet.microsoft.com/download/dotnet-framework/net481",
                                                                      "https://developer.microsoft.com/microsoft-edge/webview2/"])
         for src in ('Source: "..\\publish\\assets\\legal\\USAGE-REPORTS.txt"; DestDir: "{app}\\legal"', 'Source: "..\\publish\\assets\\legal\\USAGE-REPORTS.txt"; DestName: "ccs-usage.txt"; Flags: dontcopy'): self.assertIn(src, s)
     def test_07_one_account_of_what_continues(self):   # the setup's "What Is Sent?", Privacy and Help say the same three things
@@ -171,7 +172,16 @@ class T(unittest.TestCase):
         self.assertFalse([f for f in os.listdir(art) if f.startswith("wizard-mark-")], "the controller mark is not the wordmark")
         self.assertIn('Source: "..\\publish\\assets\\installer\\wizard-wordmark-*.png"; Flags: dontcopy', s)
         self.assertIn("procedure ShowWordmark;", code); self.assertIn("Img.PngImage.LoadFromFile(ExpandConstant('{tmp}\\' + F));", code)
-        self.assertIn("ShowWordmark; LabelIndent := CheckLabelIndent;", code)
+        self.assertIn("ShowWordmark; ShowRanceLogo; LabelIndent := CheckLabelIndent;", code)
+        # the Rance9 logo at the lower left of every page: drawn from rance9.com's own logo file at the same six scalings, carried in the setup
+        # (never loaded from the network), named for screen readers, opening rance9.com by click, Space or Enter (never this page's own button)
+        self.assertIn('Source: "..\\publish\\assets\\installer\\rance9-logo-*.png"; Flags: dontcopy', s)
+        self.assertEqual(sorted(f for f in os.listdir(art) if f.startswith("rance9-logo-")), [f"rance9-logo-{p}.png" for p in (100, 125, 150, 175, 200, 250)])
+        self.assertIn("procedure ShowRanceLogo;", code); self.assertIn("Logo.PngImage.LoadFromFile(ExpandConstant('{tmp}\\' + F));", code)
+        self.assertIn("Logo.Caption := CustomMessage('setup_installer_logo_link');", code); self.assertIn("Logo.OnClick := @RanceLogoClick;", code)
+        self.assertIn("ShellExecAsOriginalUser('open', RANCE9_SITE, '', '', SW_SHOWNORMAL, ewNoWait, Code);", code)
+        self.assertIn("if RanceLogoEnter then begin Result := False; Exit; end;", code)
+        self.assertIn("LOGO_SIZE = 24;", code); self.assertIn("SIZE = 24 ", rd(os.path.join(REPO, "tools", "publish", "make_setup_logo.py")))
         art_py = rd(os.path.join(REPO, "tools", "publish", "make_installer_art.py"))
         self.assertIn("WORDMARK_W = 100; WORDMARK_H = 26;", code); self.assertIn("PANEL, WORDMARK, BACK = (164, 314), (100, 26), (690, 500)", art_py)
         # the ONE approved wordmark, as the website draws it: Press Start 2P, CLASSIC CART #f5f6fc over STUDIO #ff344b at 1 : 1.25
