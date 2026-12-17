@@ -469,10 +469,13 @@ def _replace_retry(src: str, dst: str, tries: int = 8):
             time.sleep(0.25 * (i + 1))
 
 def next_apply_epoch(root: str) -> int:
-    """each explicit "apply the Windows default theme" request gets a new number; the console applies a number once and then
-    keeps the user's own later choice (the runtime stores the last number it applied with its saved theme)"""
+    """each build that asks the console to open its theme once (a theme chosen in Install on Console's Starting theme) gets a new number;
+    the console applies a number once and then keeps the player's own later choice (the runtime stores the last number it applied with
+    its saved theme). The number is larger than this computer's last one and follows the clock (seconds since 2023-11-14), so another
+    computer's number, or one after this computer's record was reset, does not repeat a number the console already applied. It stays a
+    positive 32-bit number (home.c reads it as one) until 2091"""
     os.makedirs(root, exist_ok=True); p = os.path.join(root, "apply-epoch.json")
-    n = (_jload(p).get("last", 0) if os.path.isfile(p) else 0) + 1
+    n = max((_jload(p).get("last", 0) if os.path.isfile(p) else 0) + 1, int(time.time()) - 1_700_000_000)
     with open(p + ".tmp", "w", encoding="utf-8") as f: json.dump({"last": n}, f)
     os.replace(p + ".tmp", p); return n
 

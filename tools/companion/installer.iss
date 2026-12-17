@@ -1,5 +1,5 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-;   ISCC.exe /DAppVersion=0.14.2 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;   ISCC.exe /DAppVersion=0.14.3 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
 ;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
 ; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
 ; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
@@ -239,6 +239,8 @@ Name: "desktopicon"; Description: "{cm:setup_installer_desktop_task}"
 ; after everything before it is unpacked, so placed after the program they held the first page back for about 20 s.
 ; the wordmark at every display scale: the page header loads the one drawn for this display's scale (ShowWordmark)
 Source: "..\publish\assets\installer\wizard-wordmark-*.png"; Flags: dontcopy
+; the Rance9 logo at every display scale (tools/publish/make_setup_logo.py): the lower left of every page loads the one for this display (ShowRanceLogo)
+Source: "..\publish\assets\installer\rance9-logo-*.png"; Flags: dontcopy
 ; the Installation Terms (tools/publish/legal_terms.py writes this copy from the one maintained source) and the licenses: shown by the
 ; Before You Install page (extracted for it, nothing installed yet) and installed beside the program, readable offline
 Source: "..\publish\assets\legal\INSTALLATION-TERMS.txt"; DestName: "ccs-terms.txt"; Flags: dontcopy
@@ -373,6 +375,8 @@ const
   // display scale, which left the words touching the box (at 200 % the box doubles and the space does not); CheckGap is it at this scale
   CHECK_GAP = 8;
   WORDMARK_W = 100; WORDMARK_H = 26;   // the wordmark's size at 100 % (tools/publish/make_installer_art.py draws it at every scale)
+  LOGO_SIZE = 24;   // the Rance9 logo's side at 100 % (tools/publish/make_setup_logo.py SIZE draws it at every scale)
+  RANCE9_SITE = 'https://rance9.com';
   HORIZON_PCT = 80;   // the background's glowing horizon line, in percent of the window's height (make_installer_art.py back()): no words reach it
   // where the usage box starts unchecked: the EU, the EEA (Iceland, Liechtenstein, Norway), the UK and Switzerland, with their European
   // territories, by Windows region (ISO 3166 code) or by Windows time zone
@@ -515,6 +519,41 @@ begin
   Img.Stretch := True; Img.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + F));
   WizardForm.PageNameLabel.Width := Img.Left - WizardForm.PageNameLabel.Left - ScaleX(8);   // the page's title and subtitle end before it
   WizardForm.PageDescriptionLabel.Width := Img.Left - WizardForm.PageDescriptionLabel.Left - ScaleX(8);
+end;
+
+var RanceLogo: TBitmapButton;
+
+procedure RanceLogoClick(Sender: TObject);   // the Rance9 logo: rance9.com in the person's default browser (as the person, never elevated)
+var Code: Integer;
+begin
+  ShellExecAsOriginalUser('open', RANCE9_SITE, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+// the logo has the keyboard focus: Enter opens rance9.com, as Space and a click do (NextButtonClick), and the page stays as it is. Without
+// this, Enter there would press the page's own forward button (Install, on the Shortcuts page).
+function RanceLogoEnter: Boolean;
+begin
+  Result := (not WizardSilent) and (RanceLogo <> nil) and (WizardForm.ActiveControl = RanceLogo);
+  if Result then RanceLogoClick(RanceLogo);
+end;
+
+procedure ShowRanceLogo;   // the Rance9 logo at the lower left of every page, level with Cancel: the picture drawn for this display's scale,
+var Logo: TBitmapButton; S, Pct, I, Margin: Integer; F: String; Scales: array[0..5] of Integer;   // its own size, from the setup's own files
+begin
+  S := ScaleX(LOGO_SIZE);
+  Scales[0] := 100; Scales[1] := 125; Scales[2] := 150; Scales[3] := 175; Scales[4] := 200; Scales[5] := 250; Pct := 250;
+  for I := 0 to 5 do
+    if (LOGO_SIZE * Scales[I] + 50) div 100 >= S then begin Pct := Scales[I]; Break; end;   // the smallest drawn at least this large
+  F := 'rance9-logo-' + IntToStr(Pct) + '.png'; ExtractTemporaryFile(F);
+  Logo := TBitmapButton.Create(WizardForm);
+  Logo.Parent := WizardForm; Logo.Stretch := True; Logo.Center := True; Logo.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + F));
+  Logo.Width := S + 4; Logo.Height := S + 4;   // the button keeps a 2-pixel margin around its picture for the keyboard focus frame
+  Margin := WizardForm.ClientWidth - (WizardForm.CancelButton.Left + WizardForm.CancelButton.Width);   // Setup's own margin at the right, mirrored
+  Logo.Left := Margin - 2; Logo.Top := WizardForm.CancelButton.Top + (WizardForm.CancelButton.Height - Logo.Height) div 2;
+  Logo.Anchors := [akLeft, akBottom];
+  Logo.Caption := CustomMessage('setup_installer_logo_link'); Logo.Hint := Logo.Caption; Logo.ShowHint := True; Logo.Cursor := crHand;
+  Logo.OnClick := @RanceLogoClick;
+  RanceLogo := Logo;
 end;
 
 procedure UsageDetailsClick(Sender: TObject);   // "View Details": the bundled text, offline
@@ -1292,7 +1331,7 @@ procedure InitializeWizard;
 var Intro, Note, Binding: TNewStaticText; Top: Integer;
 begin
   WizardForm.Caption := SetupCaption();
-  CheckGap := ScaleX(CHECK_GAP); ShowWordmark; LabelIndent := CheckLabelIndent;
+  CheckGap := ScaleX(CHECK_GAP); ShowWordmark; ShowRanceLogo; LabelIndent := CheckLabelIndent;
   RoomyChecks(WizardForm.TasksList); RoomyChecks(WizardForm.RunList);   // Setup's own lists: the Shortcuts page and Start Classic Cart Studio now
   TermsFiles[0] := 'ccs-terms.txt'; TermsFiles[1] := 'ccs-license.txt'; TermsFiles[2] := 'ccs-notices.txt';
   TermsNames[0] := CustomMessage('setup_installer_terms_file_terms'); TermsNames[1] := CustomMessage('setup_installer_terms_file_license'); TermsNames[2] := CustomMessage('setup_installer_terms_file_notices');
@@ -1355,6 +1394,7 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  if RanceLogoEnter then begin Result := False; Exit; end;   // Enter on the focused Rance9 logo: rance9.com, not this page's button
   if (CurPageID = wpPreparing) and WizardForm.PreparingYesRadio.Visible and WizardForm.PreparingYesRadio.Checked then begin
     Log('Getting Ready: Close it for me');
     if not CloseStudioForUpdate(True) then begin

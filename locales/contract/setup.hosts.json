@@ -636,6 +636,21 @@
    ],
    "use": "interface"
   },
+  "setup.installer.logo_link": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "every page",
+     "source": "tools/companion/installer.iss",
+     "when": "the Rance9 logo at the lower left: its name for screen readers and its tooltip; it opens rance9.com in the default browser"
+    }
+   ],
+   "en": "Open rance9.com",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
   "setup.installer.netfx_broken_hint": {
    "consumers": [
     {

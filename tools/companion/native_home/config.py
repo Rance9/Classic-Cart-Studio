@@ -227,7 +227,7 @@ def resolve(manifest: dict, home: dict) -> dict:
     if home.get("sample"): raise ConfigError(T("home.config.tray_empty"))
     theme = home.get("theme")
     if theme not in HOME_THEMES: raise ConfigError(T("home.config.unknown_theme", theme=repr(theme)))
-    apply_theme = bool(home.get("apply_theme"))   # the user asked to apply this default on the console at the next installation
+    apply_theme = bool(home.get("apply_theme"))   # a theme chosen for this installation (Install on Console's Starting theme): the console opens in it once
     sels = [s for s in manifest.get("selections") or [] if isinstance(s, dict)]
     ids = [s.get("game_id") or s.get("version_id") for s in sels]
     if not sels or not all(ids): raise ConfigError(T("home.config.no_games"))
