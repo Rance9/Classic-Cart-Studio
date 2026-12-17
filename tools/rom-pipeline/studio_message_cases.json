@@ -420,14 +420,6 @@
   {
    "file": "tools/rom-pipeline/studio/install.js",
    "ctx": "tpl",
-   "old": "<b>By <a href=\"https://Rance9.com\" target=\"_blank\" rel=\"noopener\">Rance9</a> · Included with Classic Cart Studio</b>",
-   "new": "<b>${CCSL10N.t('studio.studio_install.mod_by').replace('<a1>',()=>'<a href=\"https://Rance9.com\" target=\"_blank\" rel=\"noopener\">').replace('</a1>',()=>'</a>')}</b>",
-   "values": "{}",
-   "probe": null
-  },
-  {
-   "file": "tools/rom-pipeline/studio/install.js",
-   "ctx": "tpl",
    "old": "${c.added||0} added · ${c.replaced||0} replaced · ${c.removed||0} removed · ${c.unchanged||0} unchanged${c['not compared']?` · ${c['not compared']} not compared`:''}${c['not sent']?` · ${c['not sent']} not sent`:''}${g.builtin_shown?` · ${g.builtin_shown} of the console's built-in games shown`:''}",
    "new": "${CCSL10N.t('studio.studio_install.n_added',{count:String(c.added||0)})} · ${CCSL10N.t('studio.studio_install.n_replaced',{count:String(c.replaced||0)})} · ${CCSL10N.t('studio.studio_install.n_removed',{count:String(c.removed||0)})} · ${CCSL10N.t('studio.studio_install.n_unchanged',{count:String(c.unchanged||0)})}${c['not compared']?` · ${CCSL10N.t('studio.studio_install.n_not_compared',{count:String(c['not compared'])})}`:''}${c['not sent']?` · ${CCSL10N.t('studio.studio_install.n_not_sent',{count:String(c['not sent'])})}`:''}${g.builtin_shown?` · ${CCSL10N.t('studio.studio_install.n_builtin_shown',{count:String(g.builtin_shown)})}`:''}",
    "values": "{c:{},g:{}}",
