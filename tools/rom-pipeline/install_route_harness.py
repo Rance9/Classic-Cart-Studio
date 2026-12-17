@@ -119,7 +119,7 @@ class Rig:
             self.ed.call("Input.dispatchMouseEvent", {"type": t, "x": w["x"], "y": w["y"], "button": "left" if t != "mouseMoved" else "none", "clickCount": 1})
         return w
     def key(self, key: str, code: str | None = None, shift: bool = False):
-        vk = {"Tab": 9, "Enter": 13, "Escape": 27, " ": 32}.get(key, 0)
+        vk = {"Tab": 9, "Enter": 13, "Escape": 27, " ": 32, "End": 35, "Home": 36, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}.get(key, 0)
         for t in ("keyDown", "keyUp"):
             self.ed.call("Input.dispatchKeyEvent", {"type": t, "key": key, "code": code or key, "windowsVirtualKeyCode": vk, "modifiers": 8 if shift else 0,
                                                      **({"text": "\r" if key == "Enter" else key} if t == "keyDown" and key in ("Enter", " ") else {})})

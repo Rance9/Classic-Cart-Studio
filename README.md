@@ -9,7 +9,7 @@
 **License summary**
 
 - Classic Cart Studio's own code, CCS Console Workbench included, is licensed under the GNU General Public License version 3 or later ([LICENSE](LICENSE)). Code adapted from other projects keeps its own license; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists each one.
-- The names Classic Cart Studio, CCS Console Workbench and Rance9 are not licensed for use by other projects.
+- The names Classic Cart Studio, CCS Console Workbench and Rance9, and the Rance9 logo, are not licensed for use by other projects.
 - The HOME theme illustrations, the console startup pictures and the HOME theme music, made for this project with image generators and with Suno and already excluded from the GPL in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), remain the property of Rance9 LLC; all rights reserved. The characters, icons and walkway drawn in code are covered by the GPL, and Luis Zuno's scene backgrounds keep their own licenses (Magic Cliffs CC BY 3.0, the other four CC0).
 - Game covers, screenshots and identification data remain the property of their respective owners; their public availability does not grant permission to use them.
 

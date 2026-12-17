@@ -153,10 +153,9 @@ namespace CcsBackup.Ui
             left.Children.Add(cb);
             left.Children.Add(T(L10n.Msg.T("workbench.methods.menu_game_collections"), Ty.Body, true, false, new Thickness(0, 0, 0, 4)));
             left.Children.Add(T(L10n.Msg.T("workbench.methods.browse_games_four_themes_arrange_folders_choose"), Ty.Text));
-            var opens = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = Ty.Text, Margin = new Thickness(0, 2, 0, 4) };
+            var opens = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = Ty.Text, Margin = new Thickness(0, 2, 0, 8) };
             opens.Inlines.Add(new Run(L10n.Msg.T("workbench.methods.opens")) { FontWeight = FontWeights.SemiBold }); opens.Inlines.Add(new Run(L10n.Msg.T("workbench.methods.original_menu_ccs_nucleus_open_too")));
             left.Children.Add(opens);
-            left.Children.Add(LinkNames(T(L10n.Msg.T("workbench.methods.rance9_included_classic_cart_studio"), Ty.Text, true, false, new Thickness(0, 0, 0, 8))));
             var status = new StackPanel();
             void Status()
             {

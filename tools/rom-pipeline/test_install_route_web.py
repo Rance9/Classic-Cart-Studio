@@ -8,6 +8,11 @@ the stand-in console (route_test_backend.py); the page's controller, its request
              screen (no way past it); Back through every screen keeps every choice; Forward again shows them in the review
   keys       Tab moves through the screen's controls, then Back, Cancel and the primary action; Enter on it takes the same transition
   help       Help with this step opens a dialog with a heading (focus on it), Escape closes it and focus returns; an outside click closes it
+  options    Options part 1 in order (CCS HOME with its starting theme and music, then the games in Original Menu), no author line; the
+             Starting theme picker shows each of the four themes with its own picture inside the opened list; Escape and Tab close it
+             without a change, the keyboard (arrows, Home, Enter) and the mouse choose; the chosen theme is in the package the review
+             was made from and on the review (applied once), Back and Forward keep it; on the next update the picker starts at Keep
+             current theme and the package asks for no theme; Practice keeps its own theme choice
   service    Back while one of the app's status checks is still running keeps the steps (no "needs the latest" advice); close and reopen
              while it runs checks the files and opens; the late answer changes nothing; a lost game-file answer is asked again
   files      a missing file, and changed bytes at the same path, size and time, are named on the Collection screen and stop it; put back,
@@ -39,7 +44,7 @@ the stand-in console (route_test_backend.py); the page's controller, its request
     python test_install_route_web.py --baseline --site <old built site> --src <old tree>   (the old wizard: the screen-structure checks only)
 Needs headless Edge and the private cdp_edge module on PYTHONPATH (as the other *_web.py tests)."""
 from __future__ import annotations
-import argparse, json, os, sys, time
+import argparse, json, os, re, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from install_route_harness import Rig   # noqa: E402
 
@@ -54,6 +59,13 @@ LOOK = r"""(()=>{ const P=$('hkpanel'), B=$('hkBody'); const vis=e=>!!e&&e.getCl
   back:!!$('wzBack')&&vis($('wzBack')), quiet:!!$('wzQuiet')&&vis($('wzQuiet'))?$('wzQuiet').textContent.trim():null,
   foot:f?r(f):null, body:r(B), box:r(P.querySelector('.mbox')), vw:innerWidth, vh:innerHeight, hover:B.scrollWidth-B.clientWidth, text:B.innerText, dialog:$('collm').classList.contains('open')?$('collBody').innerText:'',
   ok:COMPANION.ok, busy:typeof WZ!=='undefined'?WZ.busy:null}); })()"""
+
+# the starting theme picker as a person sees it: open or not, focus, its options with their pictures (loaded, drawn size, inside the window)
+PICK = r"""(()=>{ const l=$('thList'), b=$('thBtn'); const o=[...l.querySelectorAll('[role=option]')]; const v=e=>!!e&&e.getClientRects().length>0&&!e.closest('[hidden]');
+ return JSON.stringify({open:v(l)&&TH.open?true:!v(l)&&!TH.open?false:'mismatch', exp:b.getAttribute('aria-expanded'), focus:document.activeElement.id, act:l.getAttribute('aria-activedescendant'), name:$('thBtnName').textContent,
+  btnImg:(b.querySelector('img')||{}).currentSrc||'', theme:CONSOLE.theme, coll:nhTheme(), metas:HOME_THEME_META.map(t=>[t.id,t.name]),
+  opts:o.map(x=>{ const i=x.querySelector('img'), r=x.getBoundingClientRect(); return {id:x.dataset.v, name:x.querySelector('.thname').textContent, sel:x.getAttribute('aria-selected'),
+   img:i?i.currentSrc:'', loaded:!!i&&i.complete&&i.naturalWidth>0, w:i?Math.round(i.getBoundingClientRect().width):0, inView:r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1}; })}); })()"""
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--src", default=os.path.dirname(os.path.dirname(HERE))); ap.add_argument("--site", required=True)
@@ -148,6 +160,37 @@ def main():
         rig.click("#wzQ"); time.sleep(0.3); k2 = js("!$('wzHelp').hidden")
         ok("help_opens_by_keyboard_and_an_outside_click_closes_it", k1 and not k2, (k1, k2))
         # ---- choices on both Options screens, Back through every screen, Forward again
+        # ---- Options part 1 as a whole: one heading; CCS HOME with its starting theme and music; the games in Original Menu; no author line
+        t1 = look()["text"]
+        ok("options_part1_choices_in_order", all(x in t1 for x in ("CCS HOME", "Starting theme", "All four themes are included. Choose which one opens first in CCS HOME.", "Include HOME music", "Also show these games in Original Menu"))
+           and t1.index("Starting theme") < t1.index("Include HOME music") < t1.index("Also show these games in Original Menu")
+           and not any(x in t1 for x in ("Rance9", "Included with Classic Cart Studio", "Also apply it at the next installation", "Choose what you want to add", "Opens from:")), t1[:900])
+        # ---- the starting theme picker: each of the four themes with its own picture inside the opened list; a first installation starts
+        # with the collection's theme and offers no "keep"
+        p0 = json.loads(js(PICK))
+        ok("theme_picker_first_install_starts_with_the_collections_theme", p0["open"] is False and p0["exp"] == "false" and p0["theme"] is None and p0["name"] == dict(p0["metas"])[p0["coll"]]
+           and ("thumb-" + p0["coll"]) in p0["btnImg"], p0)
+        rig.click("#thBtn"); wait("TH.open&&document.activeElement.id==='thList'", 10); time.sleep(0.8)
+        p1 = json.loads(js(PICK)); shot("03c-options-theme-picker-open")
+        ok("theme_picker_open_shows_the_four_themes_each_with_its_picture", p1["open"] is True and p1["exp"] == "true" and p1["focus"] == "thList" and len(p1["opts"]) == 4
+           and [o["id"] for o in p1["opts"]] == [m[0] for m in p1["metas"]] and [o["sel"] for o in p1["opts"]].count("true") == 1
+           and all(o["name"] == dict(p1["metas"])[o["id"]] and o["loaded"] and ("thumb-" + o["id"]) in o["img"] and o["w"] >= 90 and o["inView"] for o in p1["opts"]), p1)
+        notes["theme_picker"] = [(o["id"], o["img"].rsplit("/", 2)[-2:], o["w"]) for o in p1["opts"]]
+        rig.key("Escape"); time.sleep(0.3); p2 = json.loads(js(PICK))
+        ok("theme_picker_escape_closes_it_without_a_change", p2["open"] is False and p2["focus"] == "thBtn" and p2["theme"] is None and js("$('hkpanel').classList.contains('open')"), p2)
+        ids = [m[0] for m in p0["metas"]]; target = "arcade-grid" if p0["coll"] != "arcade-grid" else "adventure-map"
+        rig.key("ArrowDown"); wait("TH.open", 10); rig.key("Home")
+        for _ in range(ids.index("box-art-showcase")): rig.key("ArrowDown")
+        rig.key("Tab"); time.sleep(0.3); p3 = json.loads(js(PICK))
+        ok("theme_picker_tab_closes_it_without_a_change", p3["open"] is False and p3["theme"] is None and p3["name"] == p0["name"], p3)
+        rig.click("#thBtn"); wait("TH.open", 10); rig.click("#thOpt-adventure-map"); time.sleep(0.3); p5 = json.loads(js(PICK))
+        ok("theme_picker_mouse_choice_is_the_draft", p5["open"] is False and p5["theme"] == "adventure-map" and p5["name"] == "Adventure Map" and p5["coll"] == p0["coll"], p5)
+        js("$('thBtn').focus(); 1"); rig.key("ArrowDown"); wait("TH.open", 10); rig.key("Home")
+        for _ in range(ids.index(target)): rig.key("ArrowDown")
+        a4 = js("$('thList').getAttribute('aria-activedescendant')"); rig.key("Enter"); time.sleep(0.3); p4 = json.loads(js(PICK))
+        ok("theme_picker_keyboard_choice_is_the_draft", a4 == "thOpt-" + target and p4["open"] is False and p4["focus"] == "thBtn" and p4["theme"] == target and p4["name"] == dict(p4["metas"])[target]
+           and p4["coll"] == p0["coll"], (a4, p4))
+        TNAME = dict(p4["metas"])[target]; shot("03d-options-theme-chosen")
         rig.click("#cHakchi"); wait("CONSOLE.hakchi===true", 10)
         js("$('wzNext').focus(); 1"); rig.key("Enter"); wait("WZ.screen==='startup'", 30)
         ok("addons_forward_leads_to_startup_only", js("WZ.screen") == "startup")
@@ -165,9 +208,13 @@ def main():
         s = screen("05-review", primary="Install on Console", enabled=True)
         ok("review_shows_the_choices_and_backup", "CCS Nucleus — show the startup chooser" in s["text"] and "This collection’s games in Original Menu, as Hakchi games" in s["text"] and "verified backup of this console" in s["text"]
            and "This plan against the checked console: ready" in s["text"] and "SIMULATION" not in s["text"], s["text"][:900])
+        cfg = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
+        ok("review_shows_the_chosen_theme_from_its_package", re.search(r"Starting theme\s+" + re.escape(TNAME), s["text"]) is not None and cfg and cfg["theme_default"] == target
+           and isinstance(cfg["theme_apply"], int) and cfg["theme_apply"] > 0 and sorted(cfg["themes_installed"]) == sorted(ids) and js("!!WZ.rv&&!!WZ.rv.plan&&WZ.rv.key===wzInputs()")
+           and js("nhTheme()") == p0["coll"], (cfg, s["text"][:900]))
         ok("auto_shutdown_review_shows_now_and_afterwards", "Afterwards: Off (the console stays on until you switch it off). Now: On (the console switches itself off after an hour without controller input)." in s["text"], s["text"][:1200])
         rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); b1 = js("$('cNuc').checked&&document.querySelector(\"input[name='cNucMode'][value='chooser']\").checked")
-        rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); b2 = js("$('cHakchi').checked&&$('cMod').checked")
+        rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); b2 = js("$('cHakchi').checked&&$('cMod').checked&&CONSOLE.theme===%s&&$('thBtnName').textContent===%s" % (json.dumps(target), json.dumps(TNAME)))
         rig.click("#wzBack"); wait("WZ.screen==='console'", 30); b3 = js("!!WZ.target&&WZ.target.ok")
         rig.click("#wzBack"); wait("WZ.screen==='collection'", 30); s = screen("06-back-collection", back=False)
         ok("back_keeps_every_choice_and_the_checked_console", b1 and b2 and b3, (b1, b2, b3))
@@ -223,8 +270,14 @@ def main():
         # ---- reopen: the installed add-on stays chosen and cannot be cleared here; the review offers an update
         open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok", 120); nxt(); wait("WZ.screen==='addons'", 30)
         ok("installed_addon_is_kept", js("$('cMod').checked&&$('cMod').disabled") and "It stays" in look()["text"], look()["text"][:400])
+        pu = json.loads(js(PICK)); rig.click("#thBtn"); wait("TH.open", 10); time.sleep(0.6); pu2 = json.loads(js(PICK)); shot("14b-options-update-picker-open"); rig.key("Escape"); time.sleep(0.3)
+        ok("theme_picker_update_starts_at_keep_current_theme", pu["theme"] is None and pu["name"] == "Keep current theme" and [o["id"] for o in pu2["opts"]] == ["keep"] + ids
+           and pu2["open"] is True and pu2["opts"][0]["sel"] == "true" and all(o["loaded"] for o in pu2["opts"][1:]), (pu, pu2))
         nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         s = screen("15-review-update", primary="Update on Console")
+        cfu = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
+        ok("review_update_keeps_the_consoles_theme", re.search(r"Starting theme\s+Keep current theme", s["text"]) is not None and cfu and cfu["theme_apply"] is None
+           and cfu["theme_default"] == p0["coll"], (cfu, s["text"][:900]))
         ok("auto_shutdown_kept_after_the_first_setup", "Auto-Shutdown" in s["text"] and "Off (the console stays on until you switch it off)" in s["text"] and "Afterwards: " not in s["text"] and js("CONSOLE.autoShutdown") == "off", s["text"][:1200])
         # ---- changed between the review and the confirmation: another console; a game file's bytes
         rig.set_console(hwid="sim-ROUTE-OTHER"); nxt(); wait("WZ.screen==='console'&&!WZ.busy&&!!WZ.target", 240, "back to the console")
@@ -328,6 +381,8 @@ def main():
         ok("console_check_again_never_shows_the_old_failure_beside_its_check", js("window.__mo.disconnect(); window.__both===false") and js("!$('wzNext').disabled")); rig.click("#wzQuiet"); time.sleep(0.4)
         # ---- practice: every situation and practice run, apart from the real flow
         open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok", 120)
+        nxt(); wait("WZ.screen==='addons'", 30); rig.click("#thBtn"); wait("TH.open", 10); rig.click("#thOpt-box-art-showcase"); wait("CONSOLE.theme==='box-art-showcase'&&!TH.open", 10)
+        rig.click("#wzBack"); wait("WZ.screen==='console'", 30)
         before = [r for r in rig.requests() if r["method"] == "POST"]; nb = len(before)
         rig.click("#wzPractice"); wait("WZ.mode==='practice'&&WZ.screen==='p-intro'&&document.querySelectorAll(\"input[name='wzProfile']\").length>0", 60)
         s = screen("39-practice-intro", back=False, primary="Next: Options", enabled=True)
@@ -339,9 +394,14 @@ def main():
         for i, (prof, sc) in enumerate(runs):
             if i: rig.click("#wzBack"); wait("WZ.screen==='p-review'", 60); rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#wzBack"); wait("WZ.screen==='p-intro'", 30)
             rig.click(f"input[name='wzProfile'][value='{prof}']"); rig.click(f"input[name='wzScenario'][value='{sc}']"); nxt(); wait("WZ.screen==='addons'", 300, "practice options")
-            if i == 0: screen("40-practice-addons", primary="Next: Startup")
+            if i == 0:
+                screen("40-practice-addons", primary="Next: Startup"); pp = json.loads(js(PICK))
+                ok("practice_theme_choice_starts_on_its_own", pp["theme"] is None and pp["name"] != "Box Art Showcase", pp)
+                rig.click("#thBtn"); wait("TH.open", 10); rig.click("#thOpt-adventure-map"); wait("CONSOLE.theme==='adventure-map'", 10)
             nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='p-review'&&WZ.rv&&(WZ.rv.state==='ready'||WZ.rv.state==='failed')", 600, "practice review")
-            if i == 0: screen("41-practice-review", primary="Rehearse", enabled=True)
+            if i == 0:
+                s = screen("41-practice-review", primary="Rehearse", enabled=True)
+                ok("practice_review_shows_its_own_theme", "Adventure Map" in s["text"] and "Box Art Showcase" not in s["text"], s["text"][:900])
             if not js("!$('wzNext').disabled"): outcomes[f"{prof}/{sc}"] = "no-plan"; continue
             nxt(); wait("WZ.screen==='p-run'&&!!CONSOLE.result&&!PROC.hkpanel", 600, "the practice run")
             if i == 0: screen("42-practice-result", primary="Exit Practice")
@@ -351,9 +411,12 @@ def main():
         posts = [r["path"] for r in rig.requests() if r["method"] == "POST"][nb:]
         ok("practice_never_writes_or_confirms_a_real_console", not any(p.rsplit("/", 1)[-1] in ("install", "update", "uninstall", "recover", "confirm", "export", "inspect", "check", "verify") for p in posts), posts)
         nxt(); wait("WZ.mode==='real'&&WZ.screen==='console'", 60); s = look()
-        ok("practice_exit_returns_with_nothing_carried", s["title"].startswith("Install on") and js("!WZ.confirm&&!WZ.rv&&!CONSOLE.result"), (s["title"], js("JSON.stringify({c:!!WZ.confirm, rv:!!WZ.rv})")))
+        ok("practice_exit_returns_with_nothing_carried", s["title"].startswith("Install on") and js("!WZ.confirm&&!WZ.rv&&!CONSOLE.result&&CONSOLE.theme==='box-art-showcase'"), (s["title"], js("JSON.stringify({c:!!WZ.confirm, rv:!!WZ.rv})")))
+        wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!!$('wzNext')&&!$('wzNext').disabled", 120, "the real console read again")
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
-        ok("practice_real_review_is_the_real_consoles", "This plan against the checked console" in look()["text"] and "SIMULATION" not in look()["text"])
+        t9 = look()["text"]; c9 = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
+        ok("practice_real_review_is_the_real_consoles", "This plan against the checked console" in t9 and "SIMULATION" not in t9 and "Box Art Showcase" in t9 and "Adventure Map" not in t9
+           and c9 and c9["theme_default"] == "box-art-showcase" and isinstance(c9["theme_apply"], int), (c9, t9[:600]))
         # ---- late: an answer that arrives after its mode, example or request has changed changes nothing (each against the same clicks
         # with the answer on time, which give the example's own add-ons: CCS Nucleus opening straight away for with-nucleus)
         ST = ("JSON.stringify({mode:WZ.mode, screen:WZ.screen, prefilled:CONSOLE.prefilled, addons:CONSOLE.addons, addonsNow:CONSOLE.addonsNow, preflight:!!CONSOLE.preflight,"
@@ -469,12 +532,16 @@ def main():
         def view(w, h, sc, name):
             ed.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": sc, "mobile": w < 500}); time.sleep(1.2); js("wzDraw(true); 1"); time.sleep(0.5)
             return screen(name, primary="Next: Startup")
-        view(390, 844, 2, "43-narrow-390"); view(1280, 600, 1, "44-short-1280x600"); view(800, 500, 2, "45-scale-200")
+        view(390, 844, 2, "43-narrow-390")
+        rig.click("#thBtn"); wait("TH.open", 10); time.sleep(0.6); pn = json.loads(js(PICK)); shot("43b-narrow-390-picker-open")
+        ok("layout_narrow_picker_fits", pn["open"] is True and all(o["loaded"] for o in pn["opts"] if o["id"] != "keep") and json.loads(js("JSON.stringify((()=>{ const r=$('thList').getBoundingClientRect(); return r.left>=0&&r.right<=innerWidth+1; })())")), pn)
+        rig.key("Escape"); time.sleep(0.3)
+        view(1280, 600, 1, "44-short-1280x600"); view(800, 500, 2, "45-scale-200")
         js("COLL.name='The Collection With A Rather Long Name For Every Console In The House And Garage'; wzDraw(true); 1")
         # expanded text (each shown sentence 40% longer, as the longest of the eight languages can be), through the page's own message catalog
         js(r"""(()=>{ const C={}; const P=s=>s+' '+s.slice(0, Math.ceil(s.length*0.4));
            const add=k=>{ try{ const e=CCSL10N.t(k,{}); if(typeof e==='string'&&!/undefined/.test(e)) C[k]={text:P(e)}; }catch(x){} };
-           ['studio.studio_install.next_startup','studio.studio_install.back','studio.studio_install.cancel','studio.studio_install.choose_addons','studio.studio_install.choose_addons_note','studio.studio_install.mod_text','studio.studio_install.mod_tagline','studio.studio_install.wz_help_button','studio.studio_install.hakchi_checkbox','studio.studio_install.see_home','studio.studio_install.wz_footer_label','studio.studio_install.hakchi_with_mod','studio.studio_install.music_note','studio.studio_install.themes_included'].forEach(add);
+           ['studio.studio_install.next_startup','studio.studio_install.back','studio.studio_install.cancel','studio.studio_install.choose_addons','studio.studio_install.starting_theme_label','studio.studio_install.themes_included','studio.studio_install.music_effect','studio.studio_install.theme_keep','studio.studio_install.mod_tagline','studio.studio_install.wz_help_button','studio.studio_install.hakchi_checkbox','studio.studio_install.see_home','studio.studio_install.wz_footer_label','studio.studio_install.hakchi_with_mod','studio.studio_install.music_note','studio.studio_install.themes_included'].forEach(add);
            CCSL10N.use('de', C); wzDraw(true); return 1; })()""")
         view(390, 844, 2, "46-narrow-long-text"); view(1600, 1000, 1, "47-wide-long-text")
         js("CCSL10N.use('en', {}); wzDraw(true); 1")

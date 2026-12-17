@@ -32400,21 +32400,6 @@
     "wpf"
    ]
   },
-  "workbench.methods.rance9_included_classic_cart_studio": {
-   "en": "By Rance9 · Included with Classic Cart Studio",
-   "use": "interface",
-   "consumers": [
-    {
-     "product": "CCS Console Workbench",
-     "screen": "add-ons, startup and system images",
-     "when": "ModCard(): page text",
-     "source": "tools/console-backup/CcsBackupUi/WorkbenchMethods.cs"
-    }
-   ],
-   "renderers": [
-    "wpf"
-   ]
-  },
   "workbench.methods.removal_list_placed_hakchi": {
    "en": "Removal list placed for hakchi ({join})",
    "placeholders": {

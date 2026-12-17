@@ -9419,21 +9419,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.apply_next": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "check box label"
-    }
-   ],
-   "en": "Also apply it at the next installation",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.as_set_now": {
    "consumers": [
     {
@@ -10402,21 +10387,6 @@
     }
    ],
    "en": "Choose your add-ons",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.choose_addons_note": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "under the heading"
-    }
-   ],
-   "en": "Choose what you want to add. Your console's startup is on the next page.",
    "renderers": [
     "web"
    ],
@@ -12242,10 +12212,25 @@
      "product": "Studio",
      "screen": "Install on Console: Review Changes (this collection's games in Original Menu)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "check box label"
+     "when": "check box label, with CCS HOME chosen"
     }
    ],
-   "en": "Also add this collection’s games to Original Menu as Hakchi games",
+   "en": "Also show these games in Original Menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.hakchi_checkbox_only": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "check box label, without CCS HOME"
+    }
+   ],
+   "en": "Show these games in Original Menu",
    "renderers": [
     "web"
    ],
@@ -12267,21 +12252,6 @@
      "type": "text"
     }
    },
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.hakchi_heading": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console: Review Changes (this collection's games in Original Menu)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "box heading"
-    }
-   ],
-   "en": "This collection’s games in Original Menu",
    "renderers": [
     "web"
    ],
@@ -12323,10 +12293,25 @@
      "product": "Studio",
      "screen": "Install on Console: Review Changes (this collection's games in Original Menu)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "note under the check box"
+     "when": "the effect line under the check box, without CCS HOME"
     }
    ],
-   "en": "Without CCS Mod, this is how the collection gets to your console: only the game files these games need are copied, never CCS HOME.",
+   "en": "Without CCS HOME, this is how your games get to the console: only the game files they need are copied, as Hakchi games.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.help_theme": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the step's Help: the starting theme"
+    }
+   ],
+   "en": "The starting theme opens the first time CCS HOME runs after this installation or update, even if the console had another theme before. All four themes stay installed: players switch with START › Change Theme, and their own choice stays after that. On an update, Keep current theme leaves the console’s own choice as it is.",
    "renderers": [
     "web"
    ],
@@ -12844,24 +12829,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.mod_by": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "the add-on's author line; <a1> is the link to the author's site"
-    }
-   ],
-   "en": "By <a1>Rance9</a1> · Included with Classic Cart Studio",
-   "markup": [
-    "a"
-   ],
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.mod_installed": {
    "consumers": [
     {
@@ -12877,34 +12844,16 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.mod_opens_from": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "the add-on's description"
-    }
-   ],
-   "en": "<b>Opens from:</b> Original Menu. CCS Nucleus can open it too.",
-   "markup": [
-    "b"
-   ],
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.mod_tagline": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "the add-on's tagline"
+     "when": "the effect line under the CCS HOME check box"
     }
    ],
-   "en": "A menu for your game collections",
+   "en": "A menu for your game collections, opened from a tile in Original Menu.",
    "renderers": [
     "web"
    ],
@@ -12916,10 +12865,25 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "the add-on's description"
+     "when": "the step's Help: what CCS HOME is"
     }
    ],
-   "en": "Browse your games in four themes, arrange folders, and choose your own pictures and colors. Adds a CCS HOME tile to Original Menu. What opens at power-on stays unchanged unless you choose CCS Nucleus on the next page.",
+   "en": "In CCS HOME you browse your games in four themes, arrange folders, and choose your own pictures and colors. What opens at power-on stays unchanged unless you choose CCS Nucleus on the next page.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.music_effect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the effect line under Include HOME music"
+    }
+   ],
+   "en": "The song CCS HOME plays. Leave it out to save space on the console.",
    "renderers": [
     "web"
    ],
@@ -12931,7 +12895,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "note"
+     "when": "the step's Help: HOME music"
     }
    ],
    "en": "The song CCS HOME plays on the console. Leaving it out keeps it off the console and saves its space; HOME Music then has no song to play there.",
@@ -14147,18 +14111,10 @@
      "when": "note under the package"
     }
    ],
-   "en": {
-    "applied": "Starting theme: {theme} (applied at installation). Prepared on this computer; the review below reads its plan.",
-    "plain": "Starting theme: {theme}. Prepared on this computer; the review below reads its plan.",
-    "select": "applied"
-   },
+   "en": "Starting theme: {theme}. Prepared on this computer; the review below reads its plan.",
    "placeholders": {
-    "applied": {
-     "fills": "applied when ((m.configuration||{}).theme_apply); plain when !((m.configuration||{}).theme_apply)",
-     "type": "key"
-    },
     "theme": {
-     "fills": "esc((HOME_THEME_META.find(t=>t.id===((m.configuration||{}).theme_default))||{}).name||'')",
+     "fills": "esc(thReviewName())",
      "type": "text"
     }
    },
@@ -15631,10 +15587,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "label of the theme list"
+     "when": "the theme picker's label, and the review's row name"
     }
    ],
-   "en": "Starting HOME theme",
+   "en": "Starting theme",
    "renderers": [
     "web"
    ],
@@ -16883,16 +16839,31 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.theme_keep": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the theme picker's choice that keeps the console's own theme (updates), and the review's value"
+    }
+   ],
+   "en": "Keep current theme",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.themes_included": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "note"
+     "when": "the effect line under the Starting theme picker"
     }
    ],
-   "en": "All four themes are included; players switch with START › Change Theme. After an update, the console keeps the player’s choice unless this box is checked.",
+   "en": "All four themes are included. Choose which one opens first in CCS HOME.",
    "renderers": [
     "web"
    ],

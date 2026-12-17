@@ -262,7 +262,7 @@ class E_ThemeDefault(Base):
         self.assertEqual({k for k in a if a[k] != b.get(k)}, {"pack.json", "config.json", "manifest.json"}, "the default theme changes only the configuration, never the content")
         man, home = studio_config([ZELDA], theme="arcade-grid"); home["apply_theme"] = True; r = self.build(man, home)
         n1 = _jload(os.path.join(self.root, "current", "pack.json"))["theme_apply"]; r = self.build(man, home); n2 = _jload(os.path.join(self.root, "current", "pack.json"))["theme_apply"]
-        self.assertTrue(isinstance(n1, int) and n2 == n1 + 1, "each explicit apply request gets a new number (the console applies each number once)")
+        self.assertTrue(isinstance(n1, int) and n2 > n1 and 0 < n2 < 2**31, "each explicit apply request gets a new, larger number (the console applies each number once)")
         man, home = studio_config([ZELDA], theme="neon-city"); self.assertEqual(self.build(man, home)["status"], "invalid-configuration")
 
 class F_Development(Base):
