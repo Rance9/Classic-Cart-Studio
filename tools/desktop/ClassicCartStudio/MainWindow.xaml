@@ -54,6 +54,34 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- the open collection's name: a quiet button (the light name, a small upward chevron, a soft highlight under the pointer) that opens
+         the page's My Collections menu above the status bar (StatusBar.cs StatusCollection_Click) -->
+    <SolidColorBrush x:Key="SB.NameHover" Color="#1FFFFFFF"/>
+    <SolidColorBrush x:Key="SB.NamePressed" Color="#33FFFFFF"/>
+    <Style x:Key="SB.NameButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource SB.Name}"/>
+      <Setter Property="FontFamily" Value="{StaticResource F.Ui}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="4,1,4,1"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SB.Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="bg" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{StaticResource SB.NameHover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="bg" Property="Background" Value="{StaticResource SB.NamePressed}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
   <Grid x:Name="root">
     <Grid.RowDefinitions>
@@ -106,14 +134,20 @@
     </Grid>
 
     <!-- the status bar (StatusBar.cs): a row of its own below the page, so the page, its dialogs and a wizard's buttons always end above
-         it. Left: the open collection and its game count (the page reports them); the middle stays empty; right: this program's running
-         version and Check for Updates. One row while it fits; then only the collection name is shortened; then two centered rows. -->
+         it. Left: the open collection and its game count (the page reports them); the collection's name opens the My Collections menu;
+         the middle stays empty; right: this program's running version and Check for Updates. One row while it fits; then only the
+         collection name is shortened; then two centered rows. -->
     <local:StatusBarPanel Grid.Row="2" x:Name="statusBar" Background="{StaticResource SB.Back}" LineBrush="{StaticResource SB.Line}" AutomationProperties.Name="{x:Static l10n:X.studio_main_window_status_bar}">
-      <local:StatusItem x:Name="sbCollection" FocusVisualStyle="{StaticResource SB.Focus}" Background="Transparent">
+      <local:StatusItem x:Name="sbCollection" Background="Transparent">
         <DockPanel LastChildFill="True">
-          <TextBlock DockPanel.Dock="Left" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_label}" Margin="0,0,5,0"/>
+          <TextBlock DockPanel.Dock="Left" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_label}" Margin="0,0,3,0"/>
           <TextBlock DockPanel.Dock="Right" Style="{StaticResource SB.Text}" x:Name="sbGames" Text="{x:Static l10n:X.studio_main_window_games_none}" Margin="5,0,0,0"/>
-          <TextBlock x:Name="sbName" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_none}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+          <Button x:Name="sbNameBtn" Style="{StaticResource SB.NameButton}" IsEnabled="False" HorizontalAlignment="Left" Click="StatusCollection_Click">
+            <DockPanel LastChildFill="True">
+              <TextBlock x:Name="sbChevron" DockPanel.Dock="Right" Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource SB.Muted}" Visibility="Collapsed"/>
+              <TextBlock x:Name="sbName" Style="{StaticResource SB.Text}" Text="{x:Static l10n:X.studio_main_window_collection_none}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            </DockPanel>
+          </Button>
         </DockPanel>
       </local:StatusItem>
       <StackPanel Orientation="Horizontal" x:Name="sbApp">
