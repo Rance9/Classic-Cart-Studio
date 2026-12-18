@@ -55320,6 +55320,205 @@
    "renderers": [
     "wpf"
    ]
+  },
+  "workbench.studio_task.banner": {
+   "en": "Classic Cart Studio asked for this backup, of the console it checked (console {console_tag}). Follow the steps below and choose Start Backup. When the backup is verified, go back to Classic Cart Studio.",
+   "placeholders": {
+    "console_tag": {
+     "type": "text",
+     "fills": "the console's short tag (eight characters of its key)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "ShowBackup(): the note of who asked",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.wrong_console_title": {
+   "en": "This is a different console",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "BackupResult(): the title when the connected console is not the one Classic Cart Studio asked for",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.wrong_console": {
+   "en": "Classic Cart Studio asked for a backup of console {expected_tag}, but console {seen_tag} is connected. Nothing was read from it. Connect the console Classic Cart Studio checked, then choose Back Up Console there again.",
+   "placeholders": {
+    "expected_tag": {
+     "type": "text",
+     "fills": "the asked-for console's short tag"
+    },
+    "seen_tag": {
+     "type": "text",
+     "fills": "the connected console's short tag"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "StudioTaskWrongConsole(): the reason (also written for Classic Cart Studio)",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.back_to_studio": {
+   "en": "Classic Cart Studio has this result. Return the console to normal mode with Restart the Console, then continue in Classic Cart Studio.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "BackupResult(): under a verified backup Classic Cart Studio asked for",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.another_request_open": {
+   "en": "CCS Console Workbench is already making a backup Classic Cart Studio asked for.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "BeginStudioTask(): written for Classic Cart Studio",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.another_console_task": {
+   "en": "Another console task is running in CCS Console Workbench.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "BeginStudioTask(): written for Classic Cart Studio",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.open_page_unsaved": {
+   "en": "CCS Console Workbench's open page has work that was kept, so Back Up Console was not opened.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "BeginStudioTask(): written for Classic Cart Studio",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.archive_missing_title": {
+   "en": "The additional-copy folder is not there now",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "ShowBackup(): the note under the additional-copy folder that is not there (Classic Cart Studio's request)",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "StudioTaskArchiveOk(): Start Backup's question's title",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.archive_missing_text": {
+   "en": "New backups also save an additional copy in {folder}, but that folder is not there now. Make the folder again for this backup, or choose another place (or no additional copy) in Settings.",
+   "placeholders": {
+    "folder": {
+     "type": "path",
+     "fills": "the additional-copy folder saved in the Workbench's settings"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "StudioTaskArchiveOk(): Start Backup's question when the folder can be made",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.archive_unreachable_text": {
+   "en": "New backups also save an additional copy in {folder}, but it cannot be used now (a drive may be disconnected). Choose another place (or no additional copy) in Settings, or connect the drive and choose Start Backup again.",
+   "placeholders": {
+    "folder": {
+     "type": "path",
+     "fills": "the additional-copy folder saved in the Workbench's settings"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "StudioTaskArchiveOk(): Start Backup's question when the folder's drive or share is not there",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.studio_task.make_folder": {
+   "en": "Make the Folder",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back Up Console for Classic Cart Studio's Install on Console",
+     "when": "StudioTaskArchiveOk(): the button that makes the additional-copy folder again",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchStudioTask.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
   }
  }
 }

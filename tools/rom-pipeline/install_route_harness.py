@@ -25,7 +25,7 @@ class Rig:
         self.rules_file = os.path.join(self.t, "http-rules.json"); self.http_log = os.path.join(self.t, "http-log.jsonl")
         self.conn_file = os.path.join(self.t, "connection.json"); self.standin = os.path.join(self.t, "console")
         self.admit = os.path.join(self.t, "admit.txt"); self.faults = os.path.join(self.t, "faults.json"); self.data = os.path.join(self.t, "data")
-        self.delay = os.path.join(self.t, "console-delay.json")
+        self.delay = os.path.join(self.t, "console-delay.json"); self.workbench = os.path.join(self.t, "workbench-task.json")
 
     # ---- the helper ----
     def start_backend(self, profile: str = "hakchi-ready"):
@@ -50,10 +50,11 @@ class Rig:
                    CCS_NATIVE_HOME_ROOT=os.path.join(self.t, "native-home"), CCS_SIM_BUILD_WIN=os.path.dirname(sim), CCS_PLAYER_FONTS=fonts,
                    CCS_HOST_TOKEN=self.token, CCS_HOST_PID=str(os.getpid()), PYTHONIOENCODING="utf-8", CCS_TEST_STANDIN=self.standin,
                    CCS_TEST_ADMIT_FILE=self.admit, CCS_TEST_FAULTS_FILE=self.faults, CCS_TEST_HTTP_RULES=self.rules_file, CCS_TEST_HTTP_LOG=self.http_log,
-                   CCS_TEST_CONNECTION_FILE=self.conn_file, CCS_TEST_CONSOLE_DELAY_FILE=self.delay, CCS_WORKBENCH_SETTINGS=os.path.join(self.t, "workbench-settings.json"),
+                   CCS_TEST_CONNECTION_FILE=self.conn_file, CCS_TEST_CONSOLE_DELAY_FILE=self.delay, CCS_TEST_WORKBENCH_FILE=self.workbench, CCS_WORKBENCH_SETTINGS=os.path.join(self.t, "workbench-settings.json"),
                    CCS_CHOOSER_PROGRAM=os.path.join(cho, "ccs-home-armv7"), CCS_CHOOSER_FONTS=os.path.join(cho, "fonts"), TEMP=os.path.join(self.t, "tmp"), TMP=os.path.join(self.t, "tmp"))
         os.makedirs(env["TEMP"])
         self.env = env; self.log = open(os.path.join(self.t, "helper.log"), "w", encoding="utf-8")
+        self.set_backup_folder(os.path.join(self.t, "backups"))   # never this PC's own Documents folder (the Workbench's default)
         rt = os.path.join(TOOLS, "companion", "route_test_backend.py")
         self.proc = subprocess.Popen([sys.executable, "-u", "-B", rt, "--src", comp, "--headless", "--port", str(self.port)], env=env, stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(240):
@@ -76,6 +77,13 @@ class Rig:
     def set_console(self, **info):
         p = os.path.join(self.standin, "console.json"); j = json.load(open(p, encoding="utf-8")); j.update(info); json.dump(j, open(p, "w", encoding="utf-8"))
     def set_admit(self, ok: bool): open(self.admit, "w").write("ok" if ok else "refuse")
+    def set_workbench(self, **spec): json.dump(spec, open(self.workbench, "w"))   # the stand-in Workbench's next backup task (route_test_backend.py)
+    def set_backup_folder(self, primary: str | None, archive: str | None = None):
+        """the Workbench's own settings file as the helper reads it for the backup destination (never written by the app); the second
+        copy beside the primary unless given (without an archive_folder entry the Workbench would use this PC's own Documents folder)"""
+        if primary and archive is None: archive = os.path.join(primary, "Second Copy")
+        with open(self.env["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump({k: v for k, v in (("primary_folder", primary), ("archive_folder", archive)) if v}, f)
+    def workbench_launches(self) -> list: return [r["workbench"] for r in self.requests() if "workbench" in r]
     def connection(self, assessment: dict | None = None, error: str | None = None):
         json.dump({"error": error} if error else {"assessment": assessment} if assessment else {}, open(self.conn_file, "w"))
 

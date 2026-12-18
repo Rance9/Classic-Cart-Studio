@@ -596,6 +596,57 @@ namespace CcsWorker.Ops
             return new Dictionary<string, object> { ["begun"] = true };
         }
 
+        /// <summary>read only, for the review's storage chart: the storage layout ("layout": the kernel's partition list, the mounted file systems
+        /// and their figures) or how much each of a few fixed folders holds ("use": du on one file system each, its first level only). Never a
+        /// file's contents; the folders are this program's fixed list (StorageRoot), and a folder that is a link or not a folder is answered "-"</summary>
+        public Dictionary<string, object> Storage(string part, IList<object> roots)
+        {
+            if (part == "layout")
+            {
+                var r = Exec("echo '#P'; cat /proc/partitions 2>/dev/null; echo '#M'; cat /proc/mounts 2>/dev/null; echo '#D'; df -k 2>/dev/null; echo '#E'", null, 262144);
+                var sec = StorageSections(r.Text, "#P", "#M", "#D");
+                if (sec == null) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.storage_could_not_be_read"));
+                return new Dictionary<string, object> { ["partitions"] = sec["#P"], ["mounts"] = sec["#M"], ["df"] = sec["#D"] };
+            }
+            if (part != "use" || roots == null || roots.Count == 0 || roots.Count > 8) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.storage_roots_refused"));
+            var list = new List<string>();
+            foreach (var o in roots) { var x = o as string; if (!StorageRoot.IsMatch(x ?? "")) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.storage_roots_refused")); list.Add(x); }
+            var d = new Dictionary<string, object>();
+            foreach (var root in list)
+            {
+                CheckCancel();
+                var r = Exec("p=" + Q(root) + "; echo '#U'; if [ -d \"$p\" ] && [ ! -L \"$p\" ]; then " + BoundedDu + "; else echo '-'; fi; echo '#E'", null, 262144, StorageTimeoutMs);
+                var sec = StorageSections(r.Text, "#U");
+                d[root] = sec == null ? null : sec["#U"];
+            }
+            return new Dictionary<string, object> { ["du"] = d };
+        }
+        // the folders whose use is read: this program's, hakchi's and the console's own on the data storage, and hakchi's folder on a USB
+        // drive or SD card mounted under /media or /mnt
+        static readonly Regex StorageRoot = new Regex(@"^(/var/lib/(clover|hakchi|ccs)|/(media|mnt)(/(?!\.\.?(/|$))[A-Za-z0-9._-]{1,64}){0,2}/hakchi)$", RegexOptions.CultureInvariant);
+        /// <summary>one folder's du, short and gentle: at the lowest CPU priority where the console has nice, and ended on the console after
+        /// StorageDuSeconds (its answer then has no line for the folder itself: not measured). The timer's own process keeps none of the
+        /// command's output open, so the command's end is not held up by it</summary>
+        public const int StorageDuSeconds = 8;
+        static readonly string BoundedDu = "n=; command -v nice >/dev/null 2>&1 && n='nice -n 19'; $n du -x -k -d 1 \"$p\" 2>/dev/null & d=$!; ( sleep " + StorageDuSeconds + "; kill $d ) </dev/null >/dev/null 2>&1 & w=$!; wait $d; kill $w 2>/dev/null";
+        public static int StorageTimeoutMs = 15000;
+        // the answer's sections, in order, each a list of its lines (at most 400 lines of at most 400 characters); null when the answer is not whole
+        static Dictionary<string, object> StorageSections(string text, params string[] names)
+        {
+            var lines = (text ?? "").Replace("\r", "").Split('\n');
+            var d = new Dictionary<string, object>(); List<object> cur = null; int next = 0; bool end = false;
+            foreach (var raw in lines)
+            {
+                var l = raw.TrimEnd();
+                if (next < names.Length && l == names[next]) { cur = new List<object>(); d[names[next]] = cur; next++; continue; }
+                if (l == "#E" && next == names.Length) { end = true; break; }
+                if (cur == null) return null;
+                if (l.Length == 0) continue;
+                if (cur.Count < 400) cur.Add(l.Length > 400 ? l.Substring(0, 400) : l);
+            }
+            return end ? d : null;
+        }
+
         /// <summary>read only: whether the console's menu manager and its menu run now, whether this program's mark is in the console's memory
         /// (paused_here), which operation it names (paused_by: null when it names none, "unknown" when it is not a name this program writes)
         /// and the token of the pause request whose stop finished (paused_token: null when it carries none)</summary>

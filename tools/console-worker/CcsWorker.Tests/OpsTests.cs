@@ -71,6 +71,31 @@ namespace CcsWorker.Tests
                 T.Eq(58304L * 1024, (long)ops.Df("/var/lib")["free_bytes"], "one-line df");
             });
 
+            T.Add("ops", "storage: the layout read as three sections, only the console's own folders measured, each answer complete or refused", () =>
+            {
+                var s = new ScriptedShell(); var o = new ConsoleOps(s, null);
+                foreach (var part in new[] { null, "", "all", "use;reboot" }) T.Eq("bad-args", T.Code(() => o.Storage(part, new List<object> { "/var/lib/ccs" }), "part " + part), "part " + part);
+                foreach (var bad in new object[] { "/", "/var/lib", "/var/lib/ccs/", "/var/lib/ccsx", "/var/lib/hakchi/games", "/etc", "/media/hakchi/../x", "/media/../hakchi", "/mnt/./hakchi", "/media/x/../hakchi", "/media/a b/hakchi", "/media/a'b/hakchi", "/media/x/y/z/hakchi", "/tmp/hakchi", null, 5 })
+                    T.Eq("bad-args", T.Code(() => o.Storage("use", new List<object> { bad }), "root " + bad), "root " + bad);
+                T.Eq("bad-args", T.Code(() => o.Storage("use", new List<object>()), "no roots"), "no roots");
+                T.Eq("bad-args", T.Code(() => o.Storage("use", Enumerable.Repeat((object)"/var/lib/ccs", 9).ToList()), "nine roots"), "at most eight roots");
+                T.Eq(0, s.Commands.Count, "nothing ran for bad arguments");
+                s.Answer = (c, i) => R(0, "#P\nmajor minor  #blocks  name\n\n  93        0     524288 nand\n  93        8     403456 nandc\n#M\n/dev/nandc /var/lib ext4 rw 0 0\n#D\nFilesystem 1K-blocks Used Available Use% Mounted on\n/dev/nandc 396000 120000 255000 32% /var/lib\n#E\n");
+                var ly = o.Storage("layout", null);
+                Golden(s, 0, "echo '#P'; cat /proc/partitions 2>/dev/null; echo '#M'; cat /proc/mounts 2>/dev/null; echo '#D'; df -k 2>/dev/null; echo '#E'");
+                T.True(((List<object>)ly["partitions"]).Contains("  93        8     403456 nandc"), "partition lines kept as read");
+                T.True(((List<object>)ly["mounts"]).SequenceEqual(new object[] { "/dev/nandc /var/lib ext4 rw 0 0" }), "mount lines");
+                T.Eq(2, ((List<object>)ly["df"]).Count, "df lines");
+                foreach (var cut in new[] { "#P\n#M\n#D\n", "#P\n#D\n#M\n#E\n", "", "#M\n#D\n#E\n" })
+                { s.Answer = (c, i) => R(0, cut); T.Eq("shell-error", T.Code(() => o.Storage("layout", null), "cut " + cut), "an incomplete or reordered answer: " + cut.Replace("\n", "|")); }
+                s.Answer = (c, i) => R(0, c.Contains("'/var/lib/clover'") ? "#U\n1200\t/var/lib/clover/profiles\n1300\t/var/lib/clover\n#E\n" : "#U\n-\n#E\n");
+                var n = s.Commands.Count; var use = (Dictionary<string, object>)o.Storage("use", new List<object> { "/var/lib/clover", "/media/hakchi" })["du"];
+                Golden(s, n, "p='/var/lib/clover'; echo '#U'; if [ -d \"$p\" ] && [ ! -L \"$p\" ]; then n=; command -v nice >/dev/null 2>&1 && n='nice -n 19'; $n du -x -k -d 1 \"$p\" 2>/dev/null & d=$!; ( sleep 8; kill $d ) </dev/null >/dev/null 2>&1 & w=$!; wait $d; kill $w 2>/dev/null; else echo '-'; fi; echo '#E'");
+                T.True(((List<object>)use["/var/lib/clover"]).SequenceEqual(new object[] { "1200\t/var/lib/clover/profiles", "1300\t/var/lib/clover" }), "du lines per root");
+                T.True(((List<object>)use["/media/hakchi"]).SequenceEqual(new object[] { "-" }), "a root that is not a folder: answered as such");
+                s.Answer = (c, i) => R(0, "#U\n1300\t/var/lib/ccs\n"); T.True(((Dictionary<string, object>)o.Storage("use", new List<object> { "/var/lib/ccs" })["du"])["/var/lib/ccs"] == null, "a cut answer is unknown, not empty");
+            });
+
             T.Add("ops", "the console's menu and its Auto-Shutdown: bad arguments refused before any command; the answers read exactly; each refusal named", () =>
             {
                 var s = new ScriptedShell(); var o = new ConsoleOps(s, null);

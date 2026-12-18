@@ -41,7 +41,7 @@ This Python worker is the protocol reference, the simulation tier and the engine
 from __future__ import annotations
 import json, os, queue, shutil, sys, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
-from . import ENGINE_VERSION, PROTOCOL_VERSION, CAPABILITY, gate, plan as planmod, profiles, ccs_install
+from . import ENGINE_VERSION, PROTOCOL_VERSION, CAPABILITY, gate, plan as planmod, profiles, ccs_install, console_storage
 from .engine import Engine, new_run_id
 from .journal import Journal
 from .transport import open_transport
@@ -50,8 +50,8 @@ MAX_LINE = 1_000_000
 class PlanObsolete(RuntimeError): pass
 COMMANDS = ("capabilities", "identify", "plan", "preflight", "simulate", "cancel-if-safe", "recover", "verify",
             "home-plan", "home-preflight", "home-simulate", "home-records", "home-inspect", "home-check", "home-execute", "home-verify",
-            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console")
-PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verify": "inspect", "home-uninstall-review": "inspect", "home-recover-review": "inspect", "home-export-console": "inspect",
+            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage")
+PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verify": "inspect", "home-uninstall-review": "inspect", "home-recover-review": "inspect", "home-export-console": "inspect", "home-storage": "inspect",
                  "home-execute": "install", "home-uninstall": "install", "home-recover": "install"}   # asked before anything else, whatever the arguments
 TRANSPORT_ORDER = ("ssh", "clovershell")   # hakchi's own links, the order the shipped opener tries them (confirmed by the reviewed activation, G1)
 
@@ -409,6 +409,16 @@ class Worker:
 
     def cmd_home_inspect(self, rid, a):
         return self._run_session("inspect", "read a console's state", "inspect", lambda c: ccs_install.inspect_console(c))
+
+    def cmd_home_storage(self, rid, a):
+        """read only: the console's storage for the review's chart (console_storage.py), from the console checked before (device), stopped
+        between the console's answers when cancelled; with "identity_only": true only its identity (which volumes, their sizes and mounts;
+        the request's "layout" is the platform registry's console layout, never this)"""
+        dev = self._device(a); layout = a.get("identity_only") is True
+        def body(c):
+            if c.identity(fresh=True).get("hwid") != dev: return {"ok": False, "why": "other-console"}
+            return console_storage.report(c, cancelled=self.cancel_flag.is_set, layout=layout)
+        return self._run_session("inspect", "measure a console's storage", "storage", body, device=dev)
 
     def cmd_home_check(self, rid, a):
         p = self._home_plan(a); dev = self._device(a)

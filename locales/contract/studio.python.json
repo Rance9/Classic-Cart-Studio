@@ -2245,6 +2245,87 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.check_console_first": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: no checked console"
+    }
+   ],
+   "en": "Check the console first: the backup is made for the console this review was made for.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.folder_cannot_be_used": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "choose / start: the backup folder is refused"
+    }
+   ],
+   "en": "That folder cannot be used for console backups. Choose a folder on this computer that you can write to.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.no_such_task": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "status: no record of the task"
+    }
+   ],
+   "en": "That backup is no longer being followed. Open Back Up Console again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.workbench_could_not_open": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: Workbench did not start"
+    }
+   ],
+   "en": "CCS Console Workbench could not be opened ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows or Python), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.workbench_missing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: the bundled Workbench is missing"
+    }
+   ],
+   "en": "CCS Console Workbench was not found beside Classic Cart Studio. Install Classic Cart Studio again to restore it.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.bundle_integrity.classic_cart_studio_needs_repaired_run": {
    "consumers": [
     {

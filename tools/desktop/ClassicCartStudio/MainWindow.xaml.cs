@@ -41,6 +41,7 @@ namespace ClassicCartStudio
         public MainWindow(string[] args)
         {
             startupArgs = args ?? new string[0];
+            backend.StartupArgs = startupArgs;   // the Workbench's launch context for Install on Console's Back Up Console (Backend.Start)
             App.LocalOrigin = backend.Base;   // the bundled interface, served by this window's backend
             foreach (var a in startupArgs) { var m = Regex.Match(a, @"^--devtools-port=(\d{4,5})$"); if (m.Success) devtoolsPort = int.Parse(m.Groups[1].Value); }
             InitializeComponent();
@@ -394,6 +395,7 @@ namespace ClassicCartStudio
                 else if (m == "embed-dispose") { openGen++; if (bridge != null && !bridge.Active) { bridge.Dispose(); bridge = null; } }
                 else if (m == "app-update-exit") { App.Log("update: closing for the installer"); Close(); }   // the installer waits for this window to close (installer.iss)
                 else if (m == "console-backup-open") OpenConsoleBackup();   // Console Backup & Restore (the first screen's button and the Studio menu)
+                else if (m == "console-workbench-foreground") WorkbenchLauncher.AllowForeground();   // Install on Console's Back Up Console: the Workbench's page may come to the front
                 else if (m.StartsWith("status-bar ")) StatusFromPage(m.Substring(11));
                 return;
             }
