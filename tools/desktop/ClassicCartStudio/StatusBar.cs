@@ -1,8 +1,9 @@
 // The window's status bar: one quiet bar along the bottom of the window, in a row of its own below the page (MainWindow.xaml), so it never
 // covers the page, its dialogs or a wizard's buttons. Left: the open collection and its game count, as the page reports them; the middle
 // stays empty (progress belongs to the page's own windows); right: this program's running version (App.VersionLabel) and Check for Updates.
+// The collection's name is a button (Change collection): it opens the page's own My Collections menu from the bar's corner.
 //
-//   Collection: My Collection · Games: 23                                v0.14.4 (Preview) · Check for Updates
+//   Collection: My Collection · Games: 23                                v0.14.5 (Preview) · Check for Updates
 //
 // The name has no width limit of its own: the empty middle gives its room to the name first, and the name is shortened (an ellipsis; the full
 // name is the item's tooltip and its spoken name) only when "Collection: <name> · Games: N", the normal gap and "v<version> · Check for
@@ -27,6 +28,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -110,18 +112,23 @@ namespace ClassicCartStudio
         }
     }
 
-    /// <summary>the collection item: reachable with Tab (its tooltip, the full name, then shows), read as one piece of text</summary>
+    /// <summary>the collection item: "Collection:", the open collection's name and the game count, read as one group named by its words
+    /// (its tooltip, the full name, shows over the label and the count). The name is a button (Change collection, reachable with Tab):
+    /// the group's only part for assistive technology, so the label and the count are not read a second time</summary>
     public sealed class StatusItem : Border
     {
-        public StatusItem() { Focusable = true; KeyboardNavigation.SetIsTabStop(this, true); }
+        public ButtonBase Button { get; set; }
         protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
         sealed class Peer : FrameworkElementAutomationPeer
         {
             public Peer(StatusItem o) : base(o) { }
-            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
+            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
             protected override string GetClassNameCore() => "StatusItem";
-            protected override bool IsKeyboardFocusableCore() => Owner.Focusable && Owner.IsEnabled;
-            protected override List<AutomationPeer> GetChildrenCore() => null;   // its words are its name (no second reading of each part)
+            protected override List<AutomationPeer> GetChildrenCore()
+            {
+                var b = ((StatusItem)Owner).Button; var p = b == null ? null : UIElementAutomationPeer.CreatePeerForElement(b);
+                return p == null ? null : new List<AutomationPeer> { p };
+            }
         }
     }
 
@@ -132,7 +139,9 @@ namespace ClassicCartStudio
 
         void StatusBarInit()
         {
-            statusBar.NameElement = sbName;
+            statusBar.NameElement = sbName; sbCollection.Button = sbNameBtn;
+            sbNameBtn.ToolTip = L10n.Msg.T("studio.status_bar.change_collection");
+            AutomationProperties.SetName(sbNameBtn, L10n.Msg.T("studio.status_bar.change_collection"));
             sbVersion.Text = "v" + App.VersionLabel;   // the running program's own version and channel, never a release's
             AutomationProperties.SetName(sbVersion, L10n.Msg.T("studio.status_bar.version", "version_label", App.VersionLabel));
             StatusReset();
@@ -148,6 +157,7 @@ namespace ClassicCartStudio
                 sbName.Text = L10n.Msg.T("studio.status_bar.none"); sbName.Foreground = (Brush)FindResource("SB.Muted"); sbGames.Text = L10n.Msg.T("studio.status_bar.games");
                 sbCollection.ToolTip = L10n.Msg.T("studio.status_bar.no_collection_open");
                 AutomationProperties.SetName(sbCollection, L10n.Msg.T("studio.status_bar.collection_none_games_none"));
+                AutomationProperties.SetHelpText(sbNameBtn, L10n.Msg.T("studio.status_bar.collection_none_games_none"));
             }
             else
             {
@@ -155,7 +165,10 @@ namespace ClassicCartStudio
                 sbName.Text = name; sbName.Foreground = (Brush)FindResource("SB.Name"); sbGames.Text = L10n.Msg.T("studio.status_bar.games_2", "count", count);
                 sbCollection.ToolTip = name;   // the full name, also when the bar shortens it
                 AutomationProperties.SetName(sbCollection, L10n.Msg.T("studio.status_bar.collection_games", "name", name, "count", count));
+                AutomationProperties.SetHelpText(sbNameBtn, L10n.Msg.T("studio.status_bar.collection_games", "name", name, "count", count));
             }
+            // the name opens My Collections only while this window's page reports a collection (the page answers it); no collection, no menu
+            sbNameBtn.IsEnabled = name != null; sbChevron.Visibility = name != null ? Visibility.Visible : Visibility.Collapsed;
             // the bar lays itself out again with its whole width: on its own, WPF measures a changed text only within the room the earlier
             // text had (a name that replaced "None" stayed "Inclu…" at any window width)
             statusBar.InvalidateMeasure();
@@ -223,6 +236,24 @@ namespace ClassicCartStudio
             }
             if (!recoveryShown) { pendingUpdateCheck = true; DeliverPendingLink(); return; }
             App.OpenExternal(App.UpdateUrl);
+        }
+
+        // the collection's name (Change collection): the page's own My Collections menu, shown from the bar's corner (update.js
+        // window.__ccsCollectionPicker; the same switching and rows as the toolbar's button). The keyboard goes to the page with it; a menu
+        // closed from the keyboard sends it back here ("status-bar-focus": StatusCollectionFocus). Only while the page is this window's own.
+        void StatusCollection_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(coreReady && backend.Ready && WebsiteShown)) return;
+            var keys = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+            App.Log("status bar: change collection");
+            try { web.Focus(); } catch { }
+            _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsCollectionPicker && window.__ccsCollectionPicker(" + (keys ? "true" : "false") + ")");
+        }
+
+        void StatusCollectionFocus()
+        {
+            if (!sbNameBtn.IsEnabled || !IsActive) return;
+            Dispatcher.BeginInvoke(new Action(() => { try { sbNameBtn.Focus(); } catch { } }));
         }
     }
 }

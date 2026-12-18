@@ -12,10 +12,17 @@ Every step is a real click on (or a key pressed at) a visible control.
              overhead, reserved, free) and one bar per readable USB drive, a drive the console cannot read said as such; each bar's parts
              add up to its total, the built-in total is the whole storage device; every bar has a text label; a drive removed while the
              review waits is noticed from the storage's identity and the chart measured again; the chart never holds up Install
+  legend     size first: each row its swatch, its amount, then its short name, in the bar's order; the amounts share one right-aligned
+             column per bar and each name starts 8-12 px after its amount; at most two content-sized groups, inside the chart, at a
+             desktop and a narrow width (a group below the other where two do not fit); Free space stands out
   busy       the Install click paints the busy dialog before the delayed console check answers, and announces it once it is still
              working; a storage read still running is asked to stop and Install's own console read is sent at once (the app lets it
              wait for that read's current answer, never longer); more clicks and Enter start nothing; that one click reaches the
              explicit confirmation (nothing written)
+  review     the review's Backup line is one compact status: with no verified backup "A verified backup is required before installation."
+             (amber) and the footer's one primary action is Back Up Console, which opens the backup step itself (no console check, no
+             confirmation); no folder, second copy or folder button on the review, also when the saved folder is gone or on a missing
+             drive; after a verified backup "Backup verified" (green) and Install on Console
   backup     with no verified backup the one Install click reaches Back Up Console in the flow (nothing confirmed); a backup folder saved
              in the Workbench's settings that is not there now (its parent is) is named, never made, and stops it, as does one on a
              drive that is not there; Choose a Backup Folder (the app's folder dialog) makes it usable for this wizard's task; a wrong
@@ -23,6 +30,11 @@ Every step is a real click on (or a key pressed at) a visible control.
              Again opens it again with the plan and the chosen folder kept; a verified backup of the same console, then Check the
              Console Again: the same reviewed plan with the verified backup (the chosen folder ended with its task), and Install reaches
              the explicit confirmation (nothing written)
+  shortcut   the window's status bar names the open collection as a Change collection button (window.__ccsCollectionPicker, as the window
+             calls it; its message channel stood in): the toolbar's My Collections menu opens at the lower left above the bar with the
+             keyboard on its first row; Escape cancels and sends the keyboard back to the bar; a row clicked switches as the toolbar's
+             menu does, and the bar follows the switch and a rename; a row chosen with the keyboard switches and returns the keyboard; a
+             second press closes it
   boundary   the helper's folders are temporary; no real console session was asked for
     python test_install_wizard_storage_backup_web.py --site <built site> [--src <source tree>] [--tmp DIR] [--out result.json] [--shots DIR]
 Needs headless Edge and the private cdp_edge module on PYTHONPATH (as the other *_web.py tests)."""
@@ -46,9 +58,36 @@ WATCH = r"""(()=>{ if(window.__bzObs) window.__bzObs.disconnect(); const z=windo
 SPACE = {"usb": [{"name": "sda1", "mount": "/media", "total_kb": 7_800_000, "used_kb": 1_200_000, "hakchi_kb": 900_000, "views": ["/mnt/usb"], "overhead_kb": 4_096},
                  {"name": "sdb1", "size_kb": 31_000_000, "unmounted": True}],
          "use_kb": {"/var/lib/ccs/home": 41_000, "/var/lib/hakchi/games/nes-usa/x": 12_000}, "delay": 1.5}
+# each part's full description (the bar's spoken description and its tooltips) and its short legend name
 SEGS = {"system": "Nintendo’s built-in system and games", "games": "Games and saves on the console", "addons": "Hakchi and other add-ons", "ccs": "CCS HOME and its games",
         "other": "Other or unclassified", "overhead": "File system and layout overhead", "reserved": "Reserved by the file system", "free": "Free",
         "drive_hakchi": "Hakchi games and saves on this drive", "drive_other": "Other files"}
+LEG = {"system": "Nintendo system and games", "games": "Games and saves", "addons": "Hakchi and add-ons", "ccs": "CCS HOME and games", "other": "Other files",
+       "overhead": "File system overhead", "reserved": "Reserved space", "free": "Free space", "drive_hakchi": "Hakchi games and saves", "drive_other": "Other files"}
+# each legend's geometry: its groups and, per row, the amount column's width, the amount's right edge and the name's left edge
+GEO = r"""JSON.stringify([...document.querySelectorAll('#wzStorage .wzstd')].filter(d=>d.querySelector('.wzstg')).map(d=>{ const R=e=>e.getBoundingClientRect(), box=R(d.querySelector('.wzstl')), gs=[...d.querySelectorAll('.wzstg')];
+ const rows=gs.map(g=>[...g.querySelectorAll('li')].map(l=>{ const a=R(l.querySelector('.wzsta')), v=R(l.querySelector('.wzstv')), k=l.querySelector('.wzstk'), n=R(k);
+  return {key:[...l.classList].find(c=>c.startsWith('k-')).slice(2), aw:+a.width.toFixed(1), vr:+v.right.toFixed(1), nl:+n.left.toFixed(1), gap:+(n.left-v.right).toFixed(1), fw:+getComputedStyle(k).fontWeight, text:l.innerText.replace(/\s+/g,' ').trim()}; }));
+ return {groups:gs.length, tops:gs.map(g=>Math.round(R(g).top)), lefts:gs.map(g=>Math.round(R(g).left)), rights:gs.map(g=>Math.round(R(g).right)), box:[Math.round(box.left),Math.round(box.right)], rows}; }))"""
+BKLINE = r"""JSON.stringify((()=>{ const e=$('wzBackupLine'); if(!e) return null; const c=getComputedStyle(e); return {cls:e.className, text:e.innerText, border:c.borderLeftColor, status:getComputedStyle(e.querySelector('.wzbks')).color, btns:[...e.querySelectorAll('button')].map(b=>b.textContent.trim())}; })())"""
+MENU = r"""JSON.stringify((()=>{ const m=$('collMenu'), r=m.getBoundingClientRect(), a=document.activeElement; return {open:!m.hidden, atbar:m.classList.contains('atbar'), r:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)], vh:innerHeight, vw:innerWidth,
+ focus:a&&a.closest&&a.closest('#collMenu')?'menu':(a&&(a.id||a.tagName)), rows:[...m.querySelectorAll('#csQuick .mi')].map(b=>b.innerText.replace(/\s+/g,' ').trim()), active:CS.active, posted:(window.__posted||[]).slice()}; })())"""
+
+
+def legend_ok(geo):
+    """at most two groups inside the chart; per group one amount column (right edges together) and names starting together 8-12 px after it;
+    one amount width for the whole bar; Free space stands out"""
+    bad = []
+    for b in geo:
+        rows = [r for g in b["rows"] for r in g]
+        if not (1 <= b["groups"] <= 2): bad.append(("groups", b["groups"]))
+        if any(l < b["box"][0] - 1 or r > b["box"][1] + 1 for l, r in zip(b["lefts"], b["rights"])): bad.append(("outside", b["lefts"], b["rights"], b["box"]))
+        if max(r["aw"] for r in rows) - min(r["aw"] for r in rows) > 0.6: bad.append(("amount widths", [r["aw"] for r in rows]))
+        for g in b["rows"]:
+            if max(r["vr"] for r in g) - min(r["vr"] for r in g) > 0.6 or max(r["nl"] for r in g) - min(r["nl"] for r in g) > 0.6: bad.append(("columns", g))
+        if any(not (8 <= r["gap"] <= 12) for r in rows): bad.append(("gap", [r["gap"] for r in rows]))
+        if any(r["key"] == "free" and r["fw"] < 600 for r in rows): bad.append(("free", [r for r in rows if r["key"] == "free"]))
+    return not bad, bad
 
 
 def main():
@@ -131,8 +170,16 @@ def main():
            and [g["key"] for g in drives[0]["segments"]] == ["drive_hakchi", "drive_other", "overhead", "free"] and drives[1] == {"unreadable": True, "total": 31_000_000 * 1024}, drives)
         bars = ch["bars"]
         ok("chart_bars_have_text_labels_and_totals", len(bars) == 3 and bars[0]["name"] == "Built-in storage" and bars[1]["name"] == "USB drive or SD card 1" and bars[2]["name"] == "USB drive or SD card 2"
-           and all(SEGS[g["key"]] in bars[0]["aria"] for g in b["segments"]) and len(bars[0]["legend"]) == 8 and all(any(l.startswith(SEGS[g["key"]]) for l in bars[0]["legend"]) for g in b["segments"])
-           and "in all" in bars[0]["total"] and bars[1]["aria"] and len(bars[1]["legend"]) == 4 and "cannot read it" in bars[2]["text"] and "Free" in ch["text"], bars)
+           and all(SEGS[g["key"]] in bars[0]["aria"] for g in b["segments"]) and len(bars[0]["legend"]) == 8
+           and "in all" in bars[0]["total"] and bars[1]["aria"] and len(bars[1]["legend"]) == 4 and "cannot read it" in bars[2]["text"] and "Free space" in ch["text"], bars)
+        row = lambda g, l: re.fullmatch(r"[0-9][0-9.,]* ?[A-Za-z]+ " + re.escape(LEG[g["key"]]), l) is not None
+        ok("legend_size_first_short_names_in_bar_order", all(row(g, l) for g, l in zip(b["segments"], bars[0]["legend"])) and all(row(g, l) for g, l in zip(drives[0]["segments"], bars[1]["legend"])), [x["legend"] for x in bars[:2]])
+        geo = json.loads(js(GEO)); good, why = legend_ok(geo)
+        ok("legend_desktop_one_amount_column_names_close_two_groups", good and len(geo) == 2 and all(x["groups"] == 2 for x in geo), (why, geo))
+        notes["legend_desktop"] = geo
+        view(720, 1000); time.sleep(0.6); shot("04b-review-storage-narrow"); geo = json.loads(js(GEO)); good, why = legend_ok(geo)
+        ok("legend_narrow_width_same_rules_inside_the_chart", good and len(geo) == 2, (why, geo)); notes["legend_narrow"] = geo
+        view(1600, 1000)
         ok("chart_names_no_device_or_place", "sda1" not in ch["text"] and "/media" not in ch["text"] and hwid not in ch["text"] and hwid not in json.dumps(r), ch["text"][:400])
         notes["chart"] = {"builtin": b, "drives": drives}
         sig0 = r["sig"]; rig.set_console(space={**SPACE, "usb": [SPACE["usb"][0]]})   # the drive the console could not read is taken out
@@ -175,10 +222,23 @@ def main():
            and "but that folder is not there now. CCS Console Workbench asks about it when the backup starts." in s["text"] and "created when the backup starts" not in s["text"]
            and not os.path.exists(retired) and rig.workbench_launches() == [] and js("WZ.bkPlace.primary_state") == "saved-missing" and js("WZ.bkPlace.usable") is False, s["text"][:900])
         rig.click("#wzBack"); wait(REVIEW, 600, "the review again")
+        wait("!!WZ.bk&&WZ.bk.state==='needed'&&!$('wzNext').disabled", 120, "the backup status"); time.sleep(0.4); s = look(); bl = json.loads(js(BKLINE)); shot("07r-review-backup-needed")
+        ok("review_backup_needed_compact_with_back_up_console", s["prim"] == ["Back Up Console"] and bl and "warn" in bl["cls"].split() and bl["btns"] == []
+           and re.fullmatch(r"Backup\s+A verified backup is required before installation\.", bl["text"].strip()) is not None
+           and retired not in s["text"] and "Second Copy" not in s["text"] and "choose a backup folder" not in s["text"].lower() and not js("!!$('wzBkFolder')"), (s["prim"], bl, s["text"][:900]))
+        notes["review_backup_needed"] = bl
         # ---- and on a drive that is not there
         miss = next(L for L in reversed(string.ascii_uppercase) if not os.path.exists(L + ":\\"))
         rig.set_backup_folder(miss + r":\CCS Console Backups", os.path.join(rig.t, "second copies"))
+        q0 = count("/api/console/home/backup-status"); js("wzBkStatus(true); 1")
+        wait("!!WZ.bk&&WZ.bk.state==='needed'&&!WZ.bm&&!$('wzNext').disabled", 120, "the backup status again")
+        end = time.time() + 60
+        while count("/api/console/home/backup-status") == q0 and time.time() < end: time.sleep(0.2)
+        wait("!!WZ.bk&&WZ.bk.state==='needed'&&!WZ.bm&&!$('wzNext').disabled", 120, "the backup status again"); time.sleep(0.6); s = look()
+        ok("review_missing_drive_not_on_the_review", count("/api/console/home/backup-status") > q0 and s["prim"] == ["Back Up Console"] and (miss + ":\\") not in s["text"] and "cannot be reached" not in s["text"], s["text"][:900])
+        c1, k1 = count("/api/console/home/check"), count("/api/console/home/confirm")
         nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&WZ.bkPlace.primary_state==='missing'", 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07-backup-missing-destination")
+        ok("review_back_up_console_opens_the_backup_step_itself", count("/api/console/home/check") == c1 and count("/api/console/home/confirm") == k1 and not js("!!WZ.confirm||!!WZ.task"), (count("/api/console/home/check") - c1, count("/api/console/home/confirm") - k1))
         ok("backup_missing_destination_said", "This folder cannot be reached now" in s["text"] and (miss + r":\CCS Console Backups") in s["text"] and s["prim"] == ["Open Back Up Console (off)"] and rig.workbench_launches() == [], s["text"][:900])
         chosen = os.path.join(rig.t, "chosen backups")
         js("CCSF.folder=async o=>({path:%s}); 1" % json.dumps(chosen))   # the app's own folder dialog, answered as a person choosing a new folder would
@@ -203,12 +263,39 @@ def main():
         nxt(); wait(REVIEW, 600, "the review again"); time.sleep(0.4); s = look(); shot("11-review-after-backup")
         ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.confirm")
            and "The backup is verified. The console was checked again" in s["text"], (plan0, js("WZ.rv.plan.hash"), s["text"][:600]))
-        wait("!!WZ.bk&&WZ.bk.state==='ok'", 120, "the backup line"); time.sleep(0.3); s = look()
-        ok("backup_review_shows_the_verified_backup", re.search(r"A verified backup of this console from .+ is on this computer\.", s["text"]) is not None and chosen not in s["text"]
-           and js("WZ.bk.destination.chosen") is False, s["text"][:900])   # the chosen folder was this backup task's own: it ended with it
+        wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 120, "the backup line"); time.sleep(0.3); s = look(); bl = json.loads(js(BKLINE)); shot("11b-review-backup-verified")
+        ok("backup_review_shows_the_verified_backup", bl and "ok" in bl["cls"].split() and re.fullmatch(r"Backup\s+✓?\s*Backup verified( \(.+\))?", bl["text"].strip()) is not None and bl["btns"] == []
+           and s["prim"] == ["Install on Console"] and chosen not in s["text"] and js("WZ.bk.destination.chosen") is False, (bl, s["prim"], s["text"][:900]))   # the chosen folder was this backup task's own: it ended with it
+        notes["review_backup_verified"] = bl
         nxt(); wait("!!WZ.confirm&&!WZ.bm", 240, "the confirmation after the backup"); time.sleep(0.4); s = look(); shot("12-confirm-after-backup")
         ok("backup_then_install_reaches_the_confirmation_without_writing", s["prim"] == ["Confirm and Install"] and not js("!!WZ.task") and count("/api/console/home/install") == 0 and count("/api/console/home/update") == 0, s)
         rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm", 60)
+        # ---- shortcut: the status bar's collection name (Change collection) opens the toolbar's own My Collections menu from the bar's corner
+        view(1280, 800); rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
+        js("window.__posted=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:m=>window.__posted.push(String(m))}; 1")   # the window's message channel
+        a0, n0 = js("CS.active"), js("csActive().name"); d = json.loads(js("JSON.stringify((r=>({id:r.id, name:r.name}))(csDuplicate(CS.active)))"))   # a second collection
+        menu = lambda: json.loads(js(MENU))
+        js("window.__ccsCollectionPicker(true); 1"); wait("!$('collMenu').hidden", 10, "the menu from the status bar"); time.sleep(0.4); m1 = menu(); shot("13-collection-from-status-bar")
+        ok("shortcut_opens_my_collections_at_the_bar", m1["open"] and m1["atbar"] and 8 <= m1["r"][0] <= 16 and m1["vh"] - 14 <= m1["r"][3] <= m1["vh"] - 6 and m1["r"][1] >= 0
+           and m1["focus"] == "menu" and any(n0 in x for x in m1["rows"]) and any(d["name"] in x for x in m1["rows"]), m1)
+        rig.key("Escape"); time.sleep(0.4); m2 = menu()
+        ok("shortcut_escape_cancels_and_returns_the_keyboard", not m2["open"] and not m2["atbar"] and m2["active"] == a0 and "status-bar-focus" in m2["posted"], m2)
+        js("window.__posted.length=0; window.__ccsCollectionPicker(false); 1"); wait("!$('collMenu').hidden", 10); time.sleep(0.3)
+        rig.click("#collMenu [data-cs='%s']" % d["id"]); wait("CS.active===%s" % json.dumps(d["id"]), 30, "the switch"); time.sleep(0.6); m3 = menu(); bar3 = json.loads(js("JSON.stringify(appBarState())"))
+        on = js("appBarOn()"); said = lambda nm, ps: any(p.startswith("status-bar ") and (json.loads(p[11:])["collection"] or {}).get("name") == nm for p in ps)
+        ok("shortcut_switches_like_the_toolbar_menu", not m3["open"] and m3["active"] == d["id"] and bar3["collection"]["name"] == d["name"] and "status-bar-focus" not in m3["posted"]
+           and (not on or said(d["name"], m3["posted"])), (on, m3, bar3))
+        js("csRename(CS.active, 'Status Bar Name'); 1"); wait("appBarState().collection.name==='Status Bar Name'", 10, "the rename"); time.sleep(0.4)
+        ok("shortcut_bar_follows_a_rename", not on or said("Status Bar Name", json.loads(js("JSON.stringify(window.__posted)"))), js("JSON.stringify(window.__posted)"))
+        js("window.__posted.length=0; window.__ccsCollectionPicker(true); 1"); wait("!$('collMenu').hidden&&!!document.activeElement.closest('#collMenu')", 10, "the menu with the keyboard")
+        for _ in range(12):
+            if js("document.activeElement.dataset.cs||''") == a0: break
+            rig.key("ArrowDown"); time.sleep(0.15)
+        foc = js("document.activeElement.dataset.cs||''"); rig.key("Enter"); wait("CS.active===%s" % json.dumps(a0), 30, "the keyboard switch"); time.sleep(0.6); m4 = menu()
+        ok("shortcut_keyboard_switch_returns_the_keyboard_to_the_bar", foc == a0 and not m4["open"] and m4["active"] == a0 and "status-bar-focus" in m4["posted"], (foc, m4))
+        js("window.__ccsCollectionPicker(false); 1"); wait("!$('collMenu').hidden", 10); js("window.__ccsCollectionPicker(false); 1"); time.sleep(0.3)
+        ok("shortcut_second_press_closes", not menu()["open"] and not js("$('collMenu').classList.contains('atbar')"))
+        notes["shortcut"] = {"opened": m1, "app_bar_on": on}
         home = os.path.expanduser("~")
         ok("boundary_no_screen_shows_this_pcs_own_folders", seen and not any(home.lower() in t.lower() for t in seen), [t[:200] for t in seen if home.lower() in t.lower()][:2])
         bd = rig.boundary()
