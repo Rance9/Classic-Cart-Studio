@@ -1,98 +1,211 @@
-"""Back Up Console from Install on Console (backup_task.py): where the backup goes, read as CCS Console Workbench reads its own settings
-(Records.cs Settings.Load), saved folders that are gone, the folder one wizard chose for its own task, and the task's result as the
-Workbench's result file says it.
-Temporary files only; nothing is started (the launch is replaced).
+"""Back Up Console and Set Up This Console from Install on Console (backup_task.py): where the backup goes, read and saved as CCS Console
+Workbench reads and writes its own settings (Records.cs Settings.Load), the two folders chosen on their own, and the task: this PC's USB
+driver, the console in recovery mode, then the Workbench engine run headless (--backup-worker) for exactly the checked console.
+Temporary files only; the worker is a small stand-in program that answers as the engine's worker protocol does.
     python test_backup_task.py"""
 from __future__ import annotations
-import json, os, shutil, string, sys, tempfile, time, unittest
+import json, os, shutil, string, subprocess, sys, tempfile, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "rom-pipeline")]
 T = tempfile.mkdtemp(prefix="ccs-backup-task-")
 os.environ["CCS_WORKBENCH_SETTINGS"] = os.path.join(T, "settings.json"); os.environ["CCS_STUDIO_DATA"] = os.path.join(T, "data")
 import backup_task as bt   # noqa: E402
 bt._documents = lambda: os.path.join(T, "Documents")   # never this PC's own Documents folder
+bt.POLL = 0.05
 
 MISSING = next(L for L in reversed(string.ascii_uppercase) if not os.path.exists(L + ":\\")) + ":\\"
+HWID, OTHER = "0461aaaa881800001e6700006c118000", "0461bbbb881800001e6700006c118000"
+KEY, OTHER_KEY = bt.console_key(HWID), bt.console_key(OTHER)
+
+# the stand-in worker: its first line is the request; then it plays the scenario (send an event, or wait for a command); after the
+# scenario it waits as the engine's AfterOperation does (finish: "finished"; quit or the end of input: it ends)
+WORKER = os.path.join(T, "worker.py")
+with open(WORKER, "w", encoding="utf-8") as f:
+    f.write(r'''import json, os, sys
+sc = json.load(open(os.environ["FAKE_SCENARIO"], encoding="utf-8"))
+log = open(os.environ["FAKE_LOG"], "a", encoding="utf-8")
+log.write(json.dumps({"args": sys.argv[1:]}) + "\n"); log.flush()
+def send(o): sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
+def recv():
+    line = sys.stdin.readline()
+    if not line: return None
+    o = json.loads(line); log.write(json.dumps({"got": o}) + "\n"); log.flush(); return o
+recv()
+for st in sc:
+    if "send" in st: send(st["send"])
+    elif "wait" in st:
+        while True:
+            o = recv()
+            if o is None: sys.exit(0)
+            if o.get("cmd") == st["wait"]: break
+    elif "exit" in st: sys.exit(st["exit"])
+while True:
+    o = recv()
+    if o is None or o.get("cmd") == "quit": break
+    if o.get("cmd") == "finish": send({"event": "finished", "restarting": True}); break
+''')
+_popen = subprocess.Popen
+def popen(args, **kw):   # the Workbench program's place, with the stand-in in it
+    return _popen([sys.executable, "-I", WORKER] + list(args[1:]), **kw)
+bt.subprocess.Popen = popen
+os.environ["CCS_WORKBENCH_EXE"] = sys.executable
+
+
+def saved():
+    with open(os.environ["CCS_WORKBENCH_SETTINGS"], encoding="utf-8") as f: return json.load(f)
+
+def settings(d):
+    with open(os.environ["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump(d, f)
+
+def wait(tid, pred, secs=15.0):
+    end = time.time() + secs
+    while time.time() < end:
+        s = bt.status(tid)
+        if pred(s): return s
+        time.sleep(0.03)
+    raise AssertionError("never reached: " + json.dumps(bt.status(tid)))
 
 
 class Destination(unittest.TestCase):
-    def setUp(self): bt.CHOSEN.clear()
-    def settings(self, d):
-        with open(os.environ["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump(d, f)
-
     def test_10_as_the_workbench_reads_its_settings(self):
         default = os.path.join(bt._documents(), "CCS Console Backups")
-        self.settings({"primary_folder": T}); d = bt.destination()
+        settings({"primary_folder": T}); d = bt.destination()
         self.assertEqual((d["primary"], d["primary_state"], d["archive"], d["archive_from"]), (T, "ready", os.path.join(default, "Second Copy"), "default"))
-        self.settings({"primary_folder": T, "archive_folder": ""}); d = bt.destination(); self.assertIsNone(d["archive"]); self.assertEqual(d["primary_state"], "ready")
-        self.settings({"primary_folder": "relative\\folder", "archive_folder": os.path.join(T, "copies")})
+        settings({"primary_folder": T, "archive_folder": ""}); d = bt.destination(); self.assertIsNone(d["archive"]); self.assertTrue(d["archive_off"] and d["archive_usable"])
+        settings({"primary_folder": "relative\\folder", "archive_folder": os.path.join(T, "copies")})
         d = bt.destination(); self.assertEqual((d["primary"], d["primary_from"], d["archive"], d["archive_state"]), (default, "default", os.path.join(T, "copies"), "saved-missing"))
 
     def test_15_saved_folders_that_are_gone_are_not_made_again(self):
-        # the Workbench's own default folders, saved in its settings and since removed (their parent is still there): not "new", not usable
         default = os.path.join(bt._documents(), "CCS Console Backups"); os.makedirs(bt._documents(), exist_ok=True)
-        self.settings({"primary_folder": default, "archive_folder": os.path.join(default, "Second Copy")}); d = bt.destination()
-        self.assertEqual((d["primary_state"], d["primary_from"], d["usable"], d["archive_state"], d["archive_from"]), ("saved-missing", "saved", False, "saved-missing", "saved"))
-        r = bt.start("sim-0001"); self.assertEqual((r["ok"], r["code"]), (False, "bad-folder"))
-        # nothing saved yet: the defaults are made when the backup is saved
-        os.remove(os.environ["CCS_WORKBENCH_SETTINGS"]); d = bt.destination()
+        settings({"primary_folder": default, "archive_folder": os.path.join(default, "Second Copy")}); d = bt.destination()
+        self.assertEqual((d["primary_state"], d["usable"], d["archive_state"], d["archive_usable"]), ("saved-missing", False, "saved-missing", False))
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); self.assertEqual((r["ok"], r["code"]), (False, "bad-folder"))
+        os.remove(os.environ["CCS_WORKBENCH_SETTINGS"]); d = bt.destination()   # nothing saved yet: the defaults are made when the backup is saved
         self.assertEqual((d["primary"], d["primary_state"], d["primary_from"], d["usable"], d["archive_state"]), (default, "new", "default", True, "new"))
 
-    def test_20_missing_drive_is_not_usable_and_a_chosen_folder_is_this_wizards_only(self):
-        self.settings({"primary_folder": MISSING + "CCS Console Backups", "archive_folder": os.path.join(T, "copies")})
-        d = bt.destination("w1"); self.assertEqual((d["primary_state"], d["usable"], d["chosen"]), ("missing", False, False))
-        self.assertFalse(bt.choose(MISSING + "Other", "w1")["ok"]); self.assertFalse(bt.choose("not a full path", "w1")["ok"])
-        self.assertFalse(bt.choose(os.path.join(T, "chosen"), "")["ok"])   # a choice belongs to one wizard
-        os.makedirs(os.path.join(T, "chosen"), exist_ok=True)
-        r = bt.choose(os.path.join(T, "chosen"), "w1"); self.assertTrue(r["ok"])
-        self.assertEqual((r["destination"]["primary"], r["destination"]["usable"], r["destination"]["chosen"], r["destination"]["primary_state"]), (os.path.join(T, "chosen"), True, True, "ready"))
-        self.assertFalse(bt.destination("w2")["chosen"]); self.assertFalse(bt.destination()["chosen"])   # another wizard (or none) never sees it
-        self.assertTrue(bt.destination("w1")["chosen"])
-        bt.end_scope("w2"); self.assertTrue(bt.destination("w1")["chosen"])
-        bt.end_scope("w1"); self.assertFalse(bt.destination("w1")["chosen"])   # the wizard closed: its choice went with it
-        # a later change to the Workbench's own settings wins over a choice made before it
-        bt.choose(os.path.join(T, "chosen"), "w3"); self.settings({"primary_folder": T}); d = bt.destination("w3")
-        self.assertEqual((d["chosen"], d["primary"]), (False, T)); self.assertEqual(bt.CHOSEN, {})
+    def test_20_each_folder_chosen_on_its_own_and_saved(self):
+        settings({"primary_folder": MISSING + "CCS Console Backups", "archive_folder": os.path.join(T, "copies"), "keep": {"x": 1}})
+        d = bt.destination(); self.assertEqual((d["primary_state"], d["usable"]), ("saved-missing", False))
+        self.assertFalse(bt.choose("primary", MISSING + "Other")["ok"]); self.assertFalse(bt.choose("primary", "not a full path")["ok"]); self.assertFalse(bt.choose("other", T)["ok"])
+        os.makedirs(os.path.join(T, "main"), exist_ok=True)
+        r = bt.choose("primary", os.path.join(T, "main")); self.assertTrue(r["ok"], r); self.assertEqual(r["saved"], "primary")
+        s = saved()
+        self.assertEqual((s["primary_folder"], s["archive_folder"], s["keep"]), (os.path.join(T, "main"), os.path.join(T, "copies"), {"x": 1}))   # the other entries stay
+        r = bt.choose("archive", os.path.join(T, "main")); self.assertEqual((r["ok"], r["code"]), (False, "same-folder"))   # never the other folder
+        r = bt.choose("archive", os.path.join(T, "second")); self.assertTrue(r["ok"]); d = r["destination"]   # a new folder the person chose: made now
+        self.assertEqual((d["archive"], d["archive_state"], d["archive_usable"]), (os.path.join(T, "second"), "ready", True))
+        os.rmdir(os.path.join(T, "second")); d = bt.destination()   # later gone: never made again without a new choice
+        self.assertEqual((d["archive_state"], d["archive_usable"]), ("saved-missing", False)); self.assertFalse(os.path.exists(os.path.join(T, "second")))
+
+    def test_25_defaults_named_when_the_primary_folder_is_chosen(self):
+        if os.path.exists(os.environ["CCS_WORKBENCH_SETTINGS"]): os.remove(os.environ["CCS_WORKBENCH_SETTINGS"])
+        os.makedirs(os.path.join(T, "main"), exist_ok=True); r = bt.choose("primary", os.path.join(T, "main")); self.assertTrue(r["ok"])
+        s = saved()
+        self.assertEqual(s["archive_folder"], os.path.join(bt._documents(), "CCS Console Backups", "Second Copy"))   # the second copy stays where it was
 
 
 class Task(unittest.TestCase):
     def setUp(self):
-        self.launched = []; bt.LAUNCH = lambda args, cwd: self.launched.append(args); bt.RUNNING = lambda: False
-        with open(os.environ["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump({"primary_folder": T}, f)
-        bt.CHOSEN.clear()
+        bt.end(); deadline = time.time() + 10
+        while bt._busy() and time.time() < deadline: time.sleep(0.05)
+        os.makedirs(os.path.join(T, "main"), exist_ok=True); os.makedirs(os.path.join(T, "copy"), exist_ok=True)
+        settings({"primary_folder": os.path.join(T, "main"), "archive_folder": os.path.join(T, "copy")})
+        self.n = 0; self.new_log()
+        self.looks = ["NotConnected", "Ready", "FelReady"]
+        bt._look = lambda: {"state": self.looks.pop(0) if len(self.looks) > 1 else self.looks[0], "usable": False, "title": "t", "detail": "d"}
+        self.driver = [{"state": "ready"}]; bt.DRIVER = lambda action: self.driver.pop(0) if len(self.driver) > 1 else self.driver[0]
 
-    def result(self, tid, **rec):
-        f = bt._tasks[tid]["file"]
-        with open(f, "w", encoding="utf-8") as h: json.dump({"schema": bt.SCHEMA, "at": "2026-12-17T00:00:00Z", **rec}, h)
+    def new_log(self):   # one log per worker (Windows keeps a file another program has open)
+        self.n += 1; self.log = os.path.join(T, f"log-{self.id().rsplit('.', 1)[-1]}-{self.n}.jsonl"); os.environ["FAKE_LOG"] = self.log
 
-    def test_30_the_result_file_for_this_console_only(self):
-        r = bt.start("sim-0001"); self.assertTrue(r["ok"], r); tid = r["task"]; key = bt.console_key("sim-0001")
-        a = self.launched[0]; self.assertEqual(a[a.index("--task-console") + 1], key); self.assertNotIn("--task-folder", a); self.assertNotIn("--task-model", a)
-        self.assertEqual(bt.status(tid)["state"], "starting")
-        self.result(tid, console_key=bt.console_key("sim-0002"), state="complete"); self.assertEqual(bt.status(tid)["state"], "starting")   # another console's file
-        self.result(tid, console_key=key, state="wrong-console", seen_tag="0badc0de"); s = bt.status(tid)
-        self.assertEqual((s["state"], s["final"], s["seen_tag"]), ("wrong-console", True, "0badc0de"))
-        self.result(tid, console_key=key, state="complete", primary="P", archive="A", two_copies=True, same_disk=False); s = bt.status(tid)
-        self.assertEqual((s["state"], s["primary"], s["two_copies"]), ("complete", "P", True))
+    def scenario(self, steps):
+        p = os.path.join(T, f"sc-{self.id().rsplit('.', 1)[-1]}.json")
+        with open(p, "w", encoding="utf-8") as f: json.dump(steps, f)
+        os.environ["FAKE_SCENARIO"] = p
 
-    def test_40_a_window_gone_without_a_result_is_closed(self):
-        r = bt.start("sim-0001"); tid = r["task"]; bt._tasks[tid]["at"] = time.time() - bt.START_GRACE - 1
-        self.assertEqual(bt.status(tid)["state"], "closed"); self.assertFalse(bt.status("0" * 16)["ok"])
+    def worker_log(self):
+        try:
+            with open(self.log, encoding="utf-8") as f: return [json.loads(x) for x in f]
+        except OSError: return []
 
-    def test_50_chosen_folder_and_model_go_to_this_wizards_task(self):
-        os.makedirs(os.path.join(T, "chosen"), exist_ok=True)
-        bt.choose(os.path.join(T, "chosen"), "w1"); r = bt.start("sim-0001", model="nes-classic-edition", scope="w1"); a = self.launched[-1]
-        self.assertTrue(r["ok"]); self.assertEqual(a[a.index("--task-folder") + 1], os.path.join(T, "chosen")); self.assertEqual(a[a.index("--task-model") + 1], "nes-classic-edition")
-        r = bt.start("sim-0001", model="nes classic; x", scope="w2"); a = self.launched[-1]
-        self.assertTrue(r["ok"]); self.assertNotIn("--task-folder", a); self.assertNotIn("--task-model", a)   # another wizard; a model that is not one
-        # a task that ends without a backup keeps the choice for a retry; a finished backup lets it go
-        r = bt.start("sim-0001", scope="w1"); tid = r["task"]; key = bt.console_key("sim-0001")
-        self.result(tid, console_key=key, state="canceled"); self.assertEqual(bt.status(tid)["state"], "canceled"); self.assertTrue(bt.destination("w1")["chosen"])
-        r = bt.start("sim-0001", scope="w1"); tid = r["task"]; self.assertIn("--task-folder", self.launched[-1])
-        self.result(tid, console_key=key, state="complete-one-copy", primary="P"); self.assertEqual(bt.status(tid)["state"], "complete-one-copy"); self.assertFalse(bt.destination("w1")["chosen"])
-        with open(os.environ["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump({"primary_folder": MISSING + "X"}, f)
-        r = bt.start("sim-0001"); self.assertEqual((r["ok"], r["code"]), (False, "bad-folder")); self.assertFalse(bt.start("")["ok"])
+    def ok_backup(self, key=KEY):
+        return [{"send": {"event": "console", "console_tag": key[:8], "console_key": key, "physical_model": "nes-classic-edition", "model": "NES Classic"}},
+                {"send": {"event": "backup-name", "usual": "NES Classic Backup"}}, {"wait": "backup-name"},
+                {"send": {"event": "progress", "phase": "read", "text": "Reading", "done": 5, "total": 10}},
+                {"send": {"event": "result", "operation": "backup", "state": "complete", "primary": "P.zip", "archive": "A.zip", "two_copies": True, "console_key": key, "console_tag": key[:8], "recovery_baseline": True}}]
+
+    def test_30_backup_of_the_checked_console_then_restart(self):
+        self.scenario(self.ok_backup())
+        r = bt.start("backup", key=KEY, model="nes-classic-edition", name="My backup"); self.assertTrue(r["ok"], r); tid = r["task"]
+        self.assertTrue(bt.owns_console())
+        r2 = bt.start("backup", key=KEY, model="nes-classic-edition"); self.assertEqual((r2["ok"], r2["code"]), (False, "busy"))   # one at a time
+        s = wait(tid, lambda s: s["state"] == "done")
+        self.assertEqual((s["result"]["state"], s["result"]["two_copies"], s["console"]["key"], s["usual"]), ("complete", True, KEY, "NES Classic Backup"))
+        self.assertTrue(s["alive"]); self.assertTrue(bt.owns_console()); self.assertFalse(s["can_cancel"])
+        log = self.worker_log(); args = log[0]["args"]; req = log[1]["got"]
+        self.assertEqual(args[:2], ["--backup-worker", "--installed"]); self.assertEqual(args[args.index("--settings") + 1], os.environ["CCS_WORKBENCH_SETTINGS"]); self.assertNotIn("--no-second-copy", args)
+        self.assertEqual((req["cmd"], req["console"], req["name"], req["expect_console"], req["expect_model"]), ("backup", "real", "ask", KEY, "nes-classic-edition"))
+        self.assertEqual(log[2]["got"], {"cmd": "backup-name", "name": "My backup"})   # the name typed before Start Backup
+        self.assertTrue(bt.finish(tid)["ok"]); s = wait(tid, lambda s: s["state"] == "restarted" and not s["alive"])
+        self.assertEqual(s["restart"], {"restarting": True}); self.assertFalse(bt.owns_console())
+
+    def test_35_the_recovery_mode_wait_and_the_driver(self):
+        self.looks = ["Ready", "NotConnected", "FelReady"]
+        self.driver = [{"state": "setup", "message": "needs a driver"}, {"ok": True}, {"state": "ready"}]
+        self.scenario(self.ok_backup()); r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "driver"); self.assertEqual(s["driver"]["state"], "setup"); self.assertEqual(self.worker_log(), [])   # nothing started yet
+        self.assertFalse(bt.driver_again("0" * 16)["ok"]); self.assertTrue(bt.driver_setup(tid)["ok"])
+        s = wait(tid, lambda s: s["state"] == "done"); self.assertEqual(s["result"]["state"], "complete")
+
+    def test_40_another_console_is_never_this_reviews_backup(self):
+        self.scenario([{"send": {"event": "console", "console_tag": OTHER_KEY[:8], "console_key": OTHER_KEY, "physical_model": "nes-classic-edition", "model": "NES Classic"}},
+                       {"wait": "cancel"}, {"send": {"event": "result", "operation": "backup", "state": "complete", "console_key": OTHER_KEY}}])
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "done"); self.assertEqual(s["result"]["state"], "wrong-console")
+        self.assertIn({"got": {"cmd": "cancel"}}, self.worker_log())
+
+    def test_45_one_copy_only_when_asked_and_only_for_an_unusable_second_copy(self):
+        settings({"primary_folder": os.path.join(T, "main"), "archive_folder": MISSING + "copies"})
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); self.assertEqual((r["ok"], r["code"]), (False, "archive"))
+        self.scenario(self.ok_backup()); r = bt.start("backup", key=KEY, model="nes-classic-edition", one_copy=True); self.assertTrue(r["ok"]); tid = r["task"]
+        wait(tid, lambda s: s["state"] == "done"); self.assertIn("--no-second-copy", self.worker_log()[0]["args"])
+        s = saved(); self.assertEqual(s["archive_folder"], MISSING + "copies")   # the saved choice stays
+        bt.end(tid); wait(tid, lambda s: not s["alive"])
+        settings({"primary_folder": os.path.join(T, "main"), "archive_folder": os.path.join(T, "copy")}); self.new_log()
+        r = bt.start("backup", key=KEY, model="nes-classic-edition", one_copy=True); tid = r["task"]   # both usable: two copies, whatever was sent
+        wait(tid, lambda s: s["state"] == "done"); self.assertNotIn("--no-second-copy", self.worker_log()[0]["args"])
+
+    def test_50_cancel_while_waiting_starts_nothing_and_a_worker_that_ends_is_never_verified(self):
+        self.looks = ["NotConnected"]; self.scenario(self.ok_backup())
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]; wait(tid, lambda s: s["state"] == "waiting")
+        s = bt.cancel(tid); s = wait(tid, lambda s: s["state"] == "canceled"); self.assertFalse(bt.owns_console()); self.assertEqual(self.worker_log(), [])
+        self.looks = ["FelReady"]; self.scenario([{"send": {"event": "progress", "phase": "read", "done": 1, "total": 9}}, {"exit": 3}])
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["final"] and not s["alive"]); self.assertEqual(s["state"], "failed"); self.assertIsNone(s.get("result")); self.assertTrue(s["error"])
+        self.assertFalse(bt.status("0" * 16)["ok"]); self.assertFalse(bt.start("backup", key="not a key")["ok"])
+
+    def test_60_set_up_this_console_backup_then_prepare_confirmed(self):
+        self.scenario(self.ok_backup())
+        r = bt.start("setup-backup"); self.assertTrue(r["ok"]); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "done"); req = self.worker_log()[1]["got"]; self.assertNotIn("expect_console", req)
+        plan = {"state": "original", "text": "x", "steps": ["files", "uboot", "slot68", "kernel"], "digest": "d" * 64, "nonce": "e" * 32}
+        self.scenario([{"send": {"event": "progress", "phase": "protect", "done": 0, "total": 0}}, {"send": {"event": "prep-plan", "plan": plan}}, {"wait": "prepare-confirm"},
+                       {"send": {"event": "result", "operation": "prepare", "state": "prepared"}}])
+        self.new_log(); r = bt.start("prepare"); self.assertTrue(r["ok"], r); pid = r["task"]   # the earlier task's session ends; this one is bound to its console
+        s = wait(pid, lambda s: s["state"] == "plan"); self.assertEqual(s["plan"]["steps"], plan["steps"]); self.assertTrue(s["can_cancel"])
+        req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["expect_console"]), ("prepare-plan", KEY))
+        self.assertFalse(bt.confirm(pid, "0" * 64, plan["nonce"])["ok"])   # only the plan the person saw
+        s = bt.confirm(pid, plan["digest"], plan["nonce"]); self.assertTrue(s["ok"]); self.assertFalse(s["can_cancel"])
+        self.assertEqual(bt.cancel(pid)["code"], "writing")   # a confirmed preparation is never stopped from here
+        s = wait(pid, lambda s: s["state"] == "done"); self.assertTrue(s["result"]["prepared"])
+        self.assertEqual(bt.end(pid), {"ok": True}); wait(pid, lambda s: not s["alive"])
+
+    def test_70_prepare_needs_a_backup_first(self):
+        r = bt.start("prepare"); self.assertEqual((r["ok"], r["code"]), (False, "check-console"))
 
 
 if __name__ == "__main__":
     try: unittest.main(verbosity=2, exit=False)
-    finally: shutil.rmtree(T, ignore_errors=True)
+    finally:
+        try: bt.end()
+        except Exception: pass
+        time.sleep(0.3); shutil.rmtree(T, ignore_errors=True)

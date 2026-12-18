@@ -10,6 +10,9 @@
 // It is not a service and leaves nothing running: it exits when its operation has ended. It takes the console lock for the operation.
 //   requests  {"cmd":"backup","console":"real"|"simulated","folder":…}      {"cmd":"restore-prepare","backup":…,"console":…,"folder":…}
 //             {"cmd":"restore-confirm","digest":…,"nonce":…}   {"cmd":"cancel"}   {"cmd":"finish"} (restart the console)   {"cmd":"quit"}
+//             "backup" and "prepare-plan" also take "expect_console" (a console key, ConsoleNameBook.KeyOf) and "expect_model" (a model ID):
+//             the console the window already checked; any other console is refused before anything is made or read (state "wrong-console").
+//             --no-second-copy on the command line: this operation saves no additional copy (the saved settings are not changed)
 //             {"cmd":"prepare-plan","mod":true|false,"nucleus":"none"|"direct"|"chooser","start":"native"|"ccs-home",…} then "prepare-confirm";
 //             with "choose":true instead of the add-ons, the worker first reports the console's own ({"event":"addon-state",…}: what it has and
 //             starts now) and waits for {"cmd":"prepare-target"|"method-target","mod":…,"nucleus":…,"start":…,"auto":…,"countdown":…,"at_start":…,"update":…,"auto_shutdown":…} (the add-on pages)
@@ -68,8 +71,13 @@ namespace CcsBackup.Engine
             // the standalone Workbench's in-memory preferences come as arguments (no settings file, no AppData)
             Func<Settings> load = args.Contains("--primary-folder") ? (Func<Settings>)(() => Settings.Portable(Arg(args, "--primary-folder"), Arg(args, "--archive-folder"))) : () => Settings.Load(settingsPath);
             if (args.Contains("--portable")) ConsoleLock.WriteInfo = false;
+            if (args.Contains("--no-second-copy")) load = WithoutSecondCopy(load);
             return new Session(input, output, entry, toolName, toolVersion, load).Run();
         }
+
+        /// <summary>--no-second-copy: this one operation without the additional copy (the person chose so for it). The settings are only read:
+        /// the copy in memory can never be saved, so the saved preference stays as it is.</summary>
+        internal static Func<Settings> WithoutSecondCopy(Func<Settings> load) => () => { var s = load(); s.ArchiveFolder = null; s.InMemory = true; return s; };
 
         /// <summary>the same worker on given streams (the tests' in-process requests)</summary>
         internal static int RunOn(Stream input, Stream output, string entry, string toolName, string toolVersion, string settingsPath) => new Session(input, output, entry, toolName, toolVersion, () => Settings.Load(settingsPath)).Run();
@@ -164,6 +172,11 @@ namespace CcsBackup.Engine
                 // before the console lock or any console session; one that names none is the NES Classic, as always
                 var target = CcsBackup.Compose.Capabilities.CheckRequest(req);
                 if (!target.Ok) { Send(new JObj { { "event", "result" }, { "state", "unavailable" }, { "code", target.Code }, { "problem", target.Text } }); return 4; }
+                // the console this operation is for, when the window has already checked one (Classic Cart Studio's Install on Console):
+                // its key and model; another console, or one without an identity, is refused before anything is made or read
+                var expectKey = req.S("expect_console"); var expectModel = req.S("expect_model");
+                if ((expectKey != null || expectModel != null) && (cmd != "backup" && cmd != "prepare-plan" || !ConsoleNameBook.IsKey(expectKey) || expectModel != null && ConsoleModels.ById(expectModel) == null))
+                { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
                 using (var lk = ConsoleLock.TryAcquire(toolName, cmd, out var busy))
                 {
                     if (lk == null) { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.another_console_operation_is_running_in", "busy", busy) } }); return 3; }
@@ -176,6 +189,7 @@ namespace CcsBackup.Engine
                     catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
                     var ctx = Ctx(con, kind, folder);
+                    ctx.ExpectedConsoleKey = expectKey; ctx.ExpectedModel = expectModel;
                     if (cmd == "backup" && req.S("name") == "ask") ctx.NameBackup = AskBackupName;   // Back Up Console's backup name (WorkerHostIdentity.cs)
                     if (cmd == "backup") return Backup(con, ctx);
                     if (cmd == "prepare-plan") return Prepare(con, ctx, req, addons);
@@ -282,6 +296,8 @@ namespace CcsBackup.Engine
             {
                 const string subject = "ccs-prepare/hakchi-" + Preparation.PinnedHakchiVersion;
                 var id = con.Identify();
+                var wrong = CaptureEngine.WrongConsole(ctx, id);
+                if (wrong != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "wrong-console" }, { "problem", wrong }, { "console_tag", id.ShortTag } }); AfterOperation(con); return 1; }
                 var adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", subject, ctx.Cancelled, con.Simulated, con.SessionId);
                 if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); AfterOperation(con); return 1; }
                 if (req.B("choose"))

@@ -42,9 +42,6 @@ namespace ClassicCartStudio
             return null;
         }
 
-        /// <summary>lets the Workbench come to the front over Studio when the backend opens it (Install on Console's Back Up Console)</summary>
-        public static void AllowForeground() => AllowSetForegroundWindow(-1);
-
         /// <summary>one command line from a list of arguments, each quoted as CommandLineToArgvW reads it back</summary>
         public static string CommandLine(IEnumerable<string> args) => string.Join(" ", args.Select(Quote));
 

@@ -526,7 +526,6 @@ namespace CcsBackup.Ui
         /// <summary>the worker asks for the backup's name: the console is identified and nothing has been read yet</summary>
         void ShowBackupName(Dictionary<string, object> ev)
         {
-            if (StudioTaskWrongConsole(ev)) return;   // not the console Classic Cart Studio asked for: canceled before anything is read
             bool sim = !string.IsNullOrEmpty(opt.SimulatedConsole);
             var who = seenNow != null && seenNow.Tag == ev.S("console_tag") ? seenNow : new ConsoleSeen { Tag = ev.S("console_tag"), Key = ev.S("console_key"), Model = ev.S("physical_model"), Simulated = sim, At = DateTime.Now };
             var entry = NameOf(who, true);

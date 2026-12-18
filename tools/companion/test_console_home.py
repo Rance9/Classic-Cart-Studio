@@ -38,7 +38,7 @@ class WorkerHome(unittest.TestCase):
         # Studio's default plan (CCS Mod) against each simulated console: where it would take an add-on away, the check refuses and names the
         # choice that keeps the console's add-ons (test_install_methods.py installs those choices)
         snes = CI.model_refusal("snes-classic-edition")   # a Super NES Classic: as the platform registry's capability for its add-ons says
-        exp = {"hakchi-ready": (True, ""), "stock": (False, "hakchi must be installed first"), "nearly-full": (False, "not enough room"), "with-mod": (True, ""),
+        exp = {"hakchi-ready": (True, ""), "stock": (False, "must be set up first (Set Up This Console in Install on Console)"), "nearly-full": (False, "not enough room"), "with-mod": (True, ""),
                "with-nucleus": (False, CI.REMOVES_TEXT), "with-mod-nucleus": (False, CI.REMOVES_TEXT), "with-chooser": (False, CI.REMOVES_TEXT), "with-all": (False, CI.REMOVES_TEXT),
                "snes-ready": (snes is None, snes or "")}
         self.assertEqual(set(exp), set(CI.HOME_PROFILES))

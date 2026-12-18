@@ -97,7 +97,7 @@ class Install(Base):
             root = self.fork(name); setup(root); before = tree(root); r = self.inst(root=root).run()
             self.assertFalse(r["ok"], name); self.assertEqual(r["result"], "refused", (name, r)); self.assertIn(words, r["why"], name); self.assertEqual(changes(before, tree(root)), [], name)
         def cfg(**k): return lambda root: wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | k))
-        case("stock", cfg(kernel="3.4.113"), "hakchi must be installed first")
+        case("stock", cfg(kernel="3.4.113"), "must be set up first (Set Up This Console in Install on Console)")
         case("full", cfg(free_bytes=1000), "not enough room")
         case("foreign-current", lambda root: CI.FakeConsole(root).link(CI.POINTER, "/var/lib/ccs/pkg/someone-elses"), "not this program's pointer")
         case("unknown-pointer", lambda root: wr(os.path.join(root, "var/lib/ccs/pkg/current"), "0123456789abcdef.01234567\n"), "records do not know")

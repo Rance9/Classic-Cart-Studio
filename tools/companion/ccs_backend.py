@@ -14,7 +14,7 @@ with the API, and exposes three JSON endpoints that only the served page can cal
   POST /api/console/connection/repair  body {instance, repair} -> that repair, with Windows' permission, then the connection checked again
   GET  /api/console/home/tasks, /api/console/home/task?id=  Task Details (console_tasks.py): each confirmed console operation and verification;
                               POST /api/console/home/task-export {id} -> the app's Save dialog -> the record as a JSON file
-  POST /api/console/home/backup-folder  the app's own folder dialog -> the folder that wizard's Back Up Console (its "scope") saves to
+  POST /api/console/home/backup-folder  body {which: "primary"|"archive"} -> the app's own folder dialog -> that backup folder, saved in the backup settings
   GET  /api/library/local     read-only view of the console-management library on this computer (factory + custom games, checked state, content matches)
   GET  /api/personal          the personal game entries (Add Your Own Game / adopted local games)
   POST /api/personal/pick     native file picker -> identify (exact content match or new personal entry with a managed copy)
@@ -571,7 +571,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 except (OSError, ValueError): return self._json(404, {"ok": False, "error": T("studio.backend.task_not_known")})
                 return self._json(200, {"ok": True, "task": t, "text": ctk.text(t)})
             if path == "/api/console/connection":   # the console's USB connection on this computer (reads only; console_connection.py)
-                import console_connection as cc; return self._json(200, cc.check(data_path("connection-repair.json")))
+                import console_connection as cc, backup_task as bt
+                if bt.worker_alive(): return self._json(200, {"ok": False, "busy": True, "error": T("studio.console_home.console_backup_running_wait")})   # the backup owns it
+                return self._json(200, cc.check(data_path("connection-repair.json")))
             if path == "/api/console/run":
                 q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else ""); rid = (q.get("id") or [""])[0]
                 try: cur = int((q.get("cursor") or ["0"])[0])
@@ -672,11 +674,14 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not out.lower().endswith(".json"): out += ".json"
                     try: return self._json(200, {"ok": True, **ctk.export(str(body.get("id") or ""), out)})
                     except (OSError, ValueError) as e: return self._json(400, {"ok": False, "error": T("studio.backend.task_details_were_not_saved", error=e)})
-                if path == "/api/console/home/backup-folder":   # Choose a backup folder (Install on Console): the folder chosen in the app's own dialog
+                if path == "/api/console/home/backup-folder":   # Back Up Console's Choose Folder: the folder chosen in the app's own dialog
                     import backup_task as bt
                     out = self._chosen(body)
-                    if not out: return self._json(200, {"ok": False, "canceled": True})
-                    return self._json(200, bt.choose(out, str(body.get("scope") or "")))   # kept for that wizard's own task only
+                    if not out: return self._json(200, {"ok": False, "canceled": True})   # canceled: the current choice stays
+                    return self._json(200, bt.choose("archive" if body.get("which") == "archive" else "primary", out))   # saved in the backup settings
+                if path == "/api/console/connection/repair":
+                    import backup_task as bt
+                    if bt.worker_alive(): return self._json(200, {"ok": False, "error": T("studio.console_home.console_backup_running_wait")})   # the backup owns the console's USB connection
                 if path.startswith("/api/console/home/"): return console_home_post(self, path[len("/api/console/home/"):], body)
                 if path == "/api/console/connection/repair":   # the repair the person chose, with Windows' permission, then checked again
                     import console_connection as cc, console_tasks as ctk

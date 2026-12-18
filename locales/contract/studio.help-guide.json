@@ -10446,7 +10446,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "In the Windows app, the <b1>Console</b1> step of Install on Console reads your NES Classic or Super NES Classic over USB and changes nothing. Installing and updating are the steps of Install on Console. <b2>Console Tools</b2>, a link on the Console step, has the other tasks for a console: <b3>Verify the Installation</b3>, <b4>Copy the Console’s Saves</b4>, <b5>Remove from Console</b5>, <b6>Recover an Interrupted Installation</b6> and <b7>Task History</b7>. Every change to a console needs a verified backup of it first (<b8>Back Up Console</b8> in CCS Console Workbench) and your confirmation for exactly that change. Removing the HOME with its data, or recovering an interrupted attempt, also checks the console's Classic Cart Studio data against your newest backup right before anything is removed: a game saved since then means backing up again first. <b9>Practice without a console</b9>, also a link on the Console step, runs the same steps against an example console on this computer; it never connects to or changes a real console.",
+   "en": "In the Windows app, the <b1>Console</b1> step of Install on Console reads your NES Classic or Super NES Classic over USB and changes nothing. Installing and updating are the steps of Install on Console. <b2>Console Tools</b2>, a link on the Console step, has the other tasks for a console: <b3>Verify the Installation</b3>, <b4>Copy the Console’s Saves</b4>, <b5>Remove from Console</b5>, <b6>Recover an Interrupted Installation</b6> and <b7>Task History</b7>. Every change to a console needs a verified backup of it first (Install on Console makes it in its <b8>Back Up Console</b8> step) and your confirmation for exactly that change. Removing the HOME with its data, or recovering an interrupted attempt, also checks the console's Classic Cart Studio data against your newest backup right before anything is removed: a game saved since then means backing up again first. <b9>Practice without a console</b9>, also a link on the Console step, runs the same steps against an example console on this computer; it never connects to or changes a real console.",
    "markup": [
     "b"
    ],
@@ -12427,7 +12427,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Preparing happens on this computer. To put the collection on your console, go on through the steps: the <b1>Console</b1> step reads your console, <b2>Review Changes</b2> checks the plan against it, then you confirm and install. The console needs Hakchi2 CE 3.9.3's hakchi (Prepare Console) and a verified backup of it (Back Up Console) first, both in CCS Console Workbench.",
+   "en": "Preparing happens on this computer. To put the collection on your console, go on through the steps: the <b1>Console</b1> step reads your console, <b2>Review Changes</b2> checks the plan against it, then you confirm and install. The console needs Hakchi2 CE 3.9.3's hakchi and a verified backup of it first, and Install on Console makes both in its own steps (Set Up This Console on the Console step, and Back Up Console).",
    "markup": [
     "b"
    ],
