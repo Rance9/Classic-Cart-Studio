@@ -204,6 +204,15 @@ class WorkerConsole:
         return str(r.get("output") or "")
     def overlay_sha256(self, path: str) -> str | None: return self.sha256(HOOK_OVERLAY + path)
     def overlay_read(self, path: str) -> bytes | None: return self.read(HOOK_OVERLAY + path, 65536)
+    # the console's storage, read only (the worker's storage): for the review's chart (console_storage.py)
+    def storage_layout(self) -> dict:
+        """{"partitions", "mounts", "df"}: the lines of the console's partition list, its mounted file systems and their df -k figures"""
+        r = self.call("storage", {"part": "layout"})
+        return {k: [x for x in (r.get(k) or []) if isinstance(x, str)] for k in ("partitions", "mounts", "df")}
+    def storage_use(self, roots: list[str]) -> dict:
+        """{root: the lines of du -x -k -d 1 of that folder, or None when its answer was not whole}, for the worker's fixed folders only"""
+        r = self.call("storage", {"part": "use", "roots": list(roots)}); du = r.get("du") or {}
+        return {k: ([x for x in du[k] if isinstance(x, str)] if isinstance(du.get(k), list) else None) for k in roots}
     # the console's menu and its own Auto-Shutdown setting (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set)
     def menu_state(self) -> dict:
         """read only: {"manager": the menu manager (clover-mcp, which keeps Auto-Shutdown's timer) runs, "menu": its menu runs, "paused_here":

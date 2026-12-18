@@ -512,9 +512,10 @@ def console_addons(c) -> dict:
     ch = {"mod": "mod" in pk, "nucleus": nuc, "start": p[0] if ok5 and START_ID_RE.match(p[0]) else "native", "auto": auto,
           "countdown": int(p[4]) if ok5 and auto != "wait" else COUNTDOWN, "at_start": not (ok5 and "nucleus-chooser" in pk and p[1] == "never")}
     if nuc == "none": ch.update(start="native", auto="menu", countdown=COUNTDOWN, at_start=True)
-    text = T("studio.install.console_has", addons=addons_case(ch)) + " " + (start_words(start["default"], start["chooser"] == "always" and nuc == "chooser", start["selection"], start["timeout"], start.get("default_label"), nuc == "chooser") if start.get("line")
-            else T("studio.install.power_on_original") + (" " + T("studio.install.ccs_home_from_tile") if ch["mod"] else ""))
-    return {"packages": pk, "choice": ch, "start": start, "text": text}
+    power = (start_words(start["default"], start["chooser"] == "always" and nuc == "chooser", start["selection"], start["timeout"], start.get("default_label"), nuc == "chooser") if start.get("line")
+             else T("studio.install.power_on_original") + (" " + T("studio.install.ccs_home_from_tile") if ch["mod"] else ""))
+    text = T("studio.install.console_has", addons=addons_case(ch)) + " " + power
+    return {"packages": pk, "choice": ch, "start": start, "text": text, "power": power}
 
 def pointer_bytes(copy: str) -> bytes: return (copy + "\n").encode()
 
@@ -850,7 +851,9 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
                              + ([] if home else [T("studio.install.ccs_home_s_copies_their_pointer", pointer=POINTER, data_dir=DATA_DIR)]),
             "steps": ["preflight", "quiet", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else [])
                      + ["retire", "tidy", "finish", "auto-shutdown", "menu"]}
-    if home: plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
+    if home:
+        plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
+        plan["home_theme"] = home_theme_terms(package_dir, entries)   # whether it keeps the console's own theme (verify_installed)
     room = space_account(plan, list(pk), bool(hk["publish"]), False, None)   # the room it needs on a console that has none of it yet
     plan["needs_free_bytes"] = room["peak_bytes"]
     plan["space"] = {k: room[k] for k in ("rows", "logical_bytes", "allocated_bytes", "block_bytes", "block_source", "saves_allowance_bytes", "margin_bytes", "steady_bytes", "peak_bytes")}
@@ -1057,6 +1060,77 @@ class FakeConsole:
                 with open(q, "wb") as f: f.write(b)
         m = self.info.get("menu", "running")   # the console starts again: its menu as at power-on, nothing in its memory kept
         self._menu_save({"manager": m in ("running", "game"), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0})
+    # the console's storage, read only (the worker's storage), as console.json's "space" describes it ("storage" names its hakchi game
+    # storage layout, STORAGE_SAMPLE): "partitions" ([name, KiB]; the NES
+    # Classic's parts by default), "data" (the data part's name, "nandc"), "whole" (list the whole device too, True), "overhead_kb" and
+    # "reserved_kb" (the data file system's own space), "other_kb" (data use outside the measured folders), "use_kb" ({console folder: KiB}
+    # added to what the stand-in's own files under it hold), "bind" (another view of the data storage mounted inside a measured folder),
+    # "usb" ([{"name": "sda1", "mount": "/media", "total_kb", "used_kb", "hakchi_kb", "views": [other mount points]} or {"name", "size_kb",
+    # "unmounted": True}]). The data part's size is what its use, free space (free_bytes) and the two allowances make, so the figures always
+    # reconcile. Tests only: faults "storage_layout" / "storage_use" (that read fails), "storage_delay" (seconds each read takes)
+    NES_PARTS = [["nanda", 3072], ["nandb", 19456], ["nandc", 403456], ["nandd", 1024], ["nande", 13312]]
+    def _st(self) -> dict: s = self.info.get("space"); return dict(s) if isinstance(s, dict) else {}
+    def _st_delay(self):
+        d = self.faults.get("storage_delay") or self._st().get("delay")
+        if d: time.sleep(float(d))
+    def _du_kb(self, path: str) -> dict:
+        """{console path: KiB} for path and each folder directly in it: 4 KiB blocks of each file plus one per folder, and use_kb"""
+        st = self._st(); extra = {k: int(v) for k, v in (st.get("use_kb") or {}).items()}
+        q = self.p(path); named = any(k == path or k.startswith(path + "/") for k in extra)
+        if self._is_link(path) is not None or not (os.path.isdir(q) or named): return {}
+        def size(d):
+            n = 4
+            for dd, dirs, files in os.walk(d):
+                n += 4 * len(dirs) + sum(-(-os.path.getsize(os.path.join(dd, f)) // 4096) * 4 for f in files)
+            return n
+        out = {}; top = 4
+        for name in sorted(os.listdir(q) if os.path.isdir(q) else []):
+            x = os.path.join(q, name); cp = path + "/" + name
+            if os.path.isdir(x): out[cp] = size(x) + sum(v for k, v in extra.items() if k == cp or k.startswith(cp + "/")); top += out[cp]
+            elif os.path.isfile(x) and name not in ("console.json",): top += -(-os.path.getsize(x) // 4096) * 4
+        top += extra.get(path, 0)
+        for k, v in extra.items():   # a folder named only by use_kb, directly in path
+            if k.startswith(path + "/") and "/" not in k[len(path) + 1:] and k not in out: out[k] = v; top += v
+        out[path] = top; return out
+    def _data_used_kb(self) -> int:
+        return sum(self._du_kb(r).get(r, 0) for r in ("/var/lib/clover", "/var/lib/hakchi", "/var/lib/ccs")) + int(self._st().get("other_kb", 2048))
+    def storage_layout(self) -> dict:
+        self._st_delay(); st = self._st()
+        if self.faults.get("storage_layout"): raise self._coded("shell-error", "the console's storage layout could not be read")
+        data = st.get("data", "nandc"); used = self._data_used_kb(); avail = max(0, self.free_bytes("/var/lib") // 1024)
+        reserved = int(st.get("reserved_kb", 20172)); overhead = int(st.get("overhead_kb", 13056)); total = used + avail + reserved
+        parts = [[n, (total + overhead) if n == data else int(k)] for n, k in (st.get("partitions") or self.NES_PARTS)]
+        lines = ["major minor  #blocks  name", ""]
+        disk = re.match(r"^(nand|mmcblk\d+|sd[a-z]+)", data).group(1)
+        if st.get("whole", True): lines.append(f"  93        0 {sum(k for n, k in parts) + 32:10d} {disk}")
+        lines += [f"  93 {8 * (i + 1):8d} {k:10d} {n}" for i, (n, k) in enumerate(parts)]
+        mounts = ["rootfs / rootfs rw 0 0", "proc /proc proc rw,relatime 0 0", "tmpfs /tmp tmpfs rw,relatime 0 0", "/dev/mapper/root-crypt /var/squashfs squashfs ro,relatime 0 0",
+                  "/dev/loop0 /var/lib/hakchi/squashfs squashfs ro,relatime 0 0", f"/dev/{data} /var/lib ext4 rw,relatime,data=ordered 0 0"]
+        if st.get("bind"): mounts.append(f"/dev/{data} {st['bind']} ext4 rw,relatime 0 0")
+        dfl = ["Filesystem           1K-blocks      Used Available Use% Mounted on", f"/dev/{data:<20} {total:9d} {used:9d} {avail:9d}  {(100 * used // max(1, used + avail))}% /var/lib",
+               "tmpfs                    127000       120    126880   0% /tmp"]
+        for u in st.get("usb") or []:
+            n = u["name"]
+            if u.get("unmounted"): lines.append(f"   8 {len(lines):8d} {int(u['size_kb']):10d} {n}"); continue
+            t, us = int(u["total_kb"]), int(u["used_kb"]); a = t - us - int(u.get("reserved_kb", 0))
+            lines.append(f"   8 {len(lines):8d} {t + int(u.get('overhead_kb', 0)):10d} {n}")
+            for m in [u.get("mount", "/media")] + list(u.get("views") or []):
+                mounts.append(f"/dev/{n} {m.replace(' ', chr(92) + '040')} vfat rw,relatime 0 0")
+            dfl.append(f"/dev/{n:<20} {t:9d} {us:9d} {a:9d}  {(100 * us // max(1, t))}% {u.get('mount', '/media')}")
+        return {"partitions": lines, "mounts": mounts, "df": dfl}
+    def storage_use(self, roots: list[str]) -> dict:
+        self._st_delay()
+        if self.faults.get("storage_use"): raise self._coded("shell-error", "the console's folders could not be measured")
+        out = {}
+        for r in roots:
+            u = next((u for u in (self._st().get("usb") or []) if not u.get("unmounted") and u.get("mount", "/media").rstrip("/") + "/hakchi" == r), None)
+            if u is not None:
+                out[r] = [f"{int(u.get('hakchi_kb', 0))}\t{r}"] if u.get("hakchi_kb") is not None else ["-"]
+                continue
+            if not r.startswith("/var/lib/"): out[r] = ["-"]; continue
+            d = self._du_kb(r)
+            out[r] = [f"{v}\t{k}" for k, v in sorted(d.items(), key=lambda kv: (kv[0] == r, kv[0]))] if d else ["-"]
+        return out
     # the console's menu and its own Auto-Shutdown (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set). The
     # stand-in's menu is as console.json's "menu" says ("running", the default; "game": a game or another program on the TV; "none": neither
     # runs, as with CCS HOME opened at power-on), kept in MENU_FILE; pausing and starting it are not changes of the storage (the faults do not
@@ -2194,7 +2268,7 @@ class Installer:
                 "already": bool(same and not add and legacy == "absent" and not (start and start["change"]) and hk_action == "none" and not asd["change"]), "same_copy": bool(same),
                 "auto_shutdown": asd,
                 "games_copy": same if self.games else None, "home_kept": cur if self.games else None,
-                "addons": want, "addons_now": have, "addons_now_text": now["text"], "packages_now": now["packages"], "start_now": now["start"].get("line"),
+                "addons": want, "addons_now": have, "addons_now_text": now["text"], "power_now_text": now.get("power"), "packages_now": now["packages"], "start_now": now["start"].get("line"),
                 "start_now_name": now["start"].get("default_label"), "start_now_kind": now["start"].get("default_kind"),
                 "add": [ADDONS[a] for a in add if now["packages"].get(a) is None], "update": [ADDONS[a] for a in add if now["packages"].get(a) is not None], "add_addons": add,
                 "start": start, "changes_text": " ".join(words) or T("studio.install.add_ons_what_opens_at_power"),
@@ -2996,7 +3070,7 @@ def inspect_console(c, device: str | None = None) -> dict:
     try: menu = c.menu_state() if hasattr(c, "menu_state") else None
     except (OSError, ValueError): menu = None
     return {"ok": True, "device": dev, "auto_shutdown": asd, "menu": menu, "in_use": copy, "pointer": "this program's" if in_use else ("absent" if pst["type"] == "none" else "not this program's"), "module": module, "packages": ms,
-            "addons": (ad or {}).get("choice"), "addons_text": (ad or {}).get("text"), "addons_problem": ad_why, "start": ((ad or {}).get("start") or {}).get("line"),
+            "addons": (ad or {}).get("choice"), "addons_text": (ad or {}).get("text"), "addons_power_text": (ad or {}).get("power"), "addons_problem": ad_why, "start": ((ad or {}).get("start") or {}).get("line"),
             "earlier_module": legacy_state(c, recs), "attempts": sorted(recs["attempts"]), "copies": sorted(recs["versions"]), "games_copies": sorted(recs["games"]), "record_problems": recs["problems"][:10],
             "data": data, "free_bytes": c.free_bytes(ROOT_DIR), "hakchi_games": _hakchi_summary(c, recs)}
 
@@ -3007,6 +3081,65 @@ def _hakchi_summary(c, recs: dict) -> dict:
     pub = sum(1 for g in idx["games"].values() if isinstance(g, dict) and g.get("status") == "published")
     return {"state": "published", "generation": idx["generation"], "games": pub, "not_published": len(idx["games"]) - pub, "program": hs["program"]}
 
+# ---- "Keep current theme": an update whose HOME package asks for no theme (pack.json theme_apply null) leaves the console's own saved theme
+# as it is. The copy a console has from an earlier installation that chose a theme then differs from such a plan only in that request:
+# the theme fields of its pack.json, config.json and manifest.json, the fingerprints and sizes over them, the build time, and the size and
+# SHA-256 the manifests give those files. Verify accepts exactly that difference, and only while the console keeps a valid theme of its own
+# that no pending request of its copy overrides; a plan that names a theme is still compared byte for byte ----
+THEME_PATHS = ("home/pack.json", "home/config.json", "home/manifest.json", "MANIFEST.json")
+_THEME_KEYS = frozenset(("theme", "theme_default", "theme_apply", "theme_apply_epoch", "fingerprint", "content_fingerprint", "created_utc", "sizes", "total_bytes"))
+_THEME_FILES = frozenset(("pack.json", "config.json", "manifest.json") + THEME_PATHS)
+HOME_PREFS = DATA_DIR + "/state/home-prefs.json"   # where CCS HOME keeps the console's own theme (console_package.py session: home.state_dir)
+
+def _theme_free(o):
+    """a HOME package's JSON without what its theme request changes (see above)"""
+    if isinstance(o, dict):
+        out = {}
+        for k, v in o.items():
+            if k in _THEME_KEYS: continue
+            if k in _THEME_FILES and isinstance(v, dict): v = {a: b for a, b in v.items() if a not in ("size", "sha256")}
+            out[k] = _theme_free(v)
+        if isinstance(o.get("path"), str) and o["path"] in _THEME_FILES: out.pop("size", None); out.pop("sha256", None)
+        return out
+    if isinstance(o, list): return [_theme_free(x) for x in o]
+    return o
+
+def _theme_digest(b: bytes | None) -> str | None:
+    if b is None: return None
+    try: return _sha(_canon(_theme_free(json.loads(b))))
+    except (ValueError, TypeError, UnicodeDecodeError): return None
+
+def home_theme_terms(package_dir: str, rels) -> dict:
+    """{"keep": the package asks for no theme, "themes": the themes it carries, "free": each theme-carrying file's digest without its theme
+    request (only for a plan that keeps the console's theme)}"""
+    try: pk = json.loads(_read(os.path.join(package_dir, "home", "pack.json")))
+    except (OSError, ValueError): pk = None
+    themes = sorted(pk["themes"]) if isinstance(pk, dict) and isinstance(pk.get("themes"), dict) else []
+    keep = isinstance(pk, dict) and "theme_apply" in pk and pk["theme_apply"] is None and bool(themes)
+    free = {}
+    for rel in (THEME_PATHS if keep else ()):
+        if rel in rels or rel == "MANIFEST.json":
+            try: d = _theme_digest(_read(os.path.join(package_dir, *rel.split("/"))))
+            except OSError: d = None
+            if d: free[rel] = d
+    return {"keep": keep, "themes": themes, "free": free}
+
+def theme_kept(c, plan: dict, base: str, rec: dict) -> str | None:
+    """the console's own saved theme, when this plan keeps it and the copy at base differs from the plan only in its theme request; else None"""
+    ht = plan.get("home_theme") or {}
+    if not ht.get("keep") or not ht.get("free"): return None
+    pf = {f["path"]: f["sha256"] for f in plan["files"]}
+    if set(rec.get("files") or {}) != set(pf): return None
+    for rel, h in pf.items():
+        if c.sha256(f"{base}/{rel}") == h: continue
+        if rel not in ht["free"] or _theme_digest(c.read(f"{base}/{rel}", 1_000_000)) != ht["free"][rel]: return None
+    try: pr = json.loads(c.read(HOME_PREFS, 65536) or b"null"); pk = json.loads(c.read(f"{base}/home/pack.json", 1_000_000) or b"null")
+    except ValueError: return None
+    if not (isinstance(pr, dict) and pr.get("schema") == "ccs-home-prefs/1" and pr.get("theme") in ht["themes"] and isinstance(pk, dict)): return None
+    ap = pk.get("theme_apply")
+    if isinstance(ap, int) and ap > 0 and ap != pr.get("applied_epoch"): return None   # the copy's own request is not applied yet: that theme opens first
+    return pr["theme"]
+
 def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     """the console has exactly this plan's copy: with CCS HOME, the pointer naming it; without CCS Mod, this plan's games copy (games_only.py);
     every file of the copy (after a sync with the page cache dropped, as the storage holds them), every add-on of the plan's choice (this
@@ -3016,7 +3149,7 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     except Refused as e: return {"ok": False, "verified": False, "why": e.why}
     if device and dev["hwid"] != device: return {"ok": False, "verified": False, "why": T("studio.install.not_console_checked_before_check_again")}
     recs = read_records(c); games = plan.get("delivery") == "games"
-    s = getattr(c, "sync", None)
+    s = getattr(c, "sync", None); kept = None
     if games:
         if s: s(drop_caches=True)
         pv = f"{plan['version']}.{'0' * 8}" if not plan["files"] else games_copy_of(c, recs, plan)
@@ -3025,11 +3158,15 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     else:
         pb = c.read(POINTER, 64); pv = (pb or b"").decode("ascii", "replace").strip()
         rec = recs["versions"].get(pv) if pb is not None and pb == pointer_bytes(pv) else None
-        if not rec or rec.get("manifest_sha256") != plan["manifest_sha256"]: return {"ok": True, "verified": False, "why": T("studio.install.console_does_not_start_plan_s"), "in_use": pv if rec else None}
-        if s: s(drop_caches=True)
+        if rec and rec.get("manifest_sha256") != plan["manifest_sha256"]:   # another copy: as planned only when the plan keeps the console's theme
+            if s: s(drop_caches=True)
+            kept = theme_kept(c, plan, f"{PKG_DIR}/{pv}", rec)
+        if not rec or (rec.get("manifest_sha256") != plan["manifest_sha256"] and kept is None): return {"ok": True, "verified": False, "why": T("studio.install.console_does_not_start_plan_s"), "in_use": pv if rec else None}
+        if s and kept is None: s(drop_caches=True)
         base = f"{PKG_DIR}/{pv}"; ref = pv
     files = {f["path"]: f["sha256"] for f in plan["files"]}
-    bad = [rel for rel, h in files.items() if c.sha256(f"{base}/{rel}") != h]
+    free = (plan.get("home_theme") or {}).get("free") or {} if kept else {}
+    bad = [rel for rel, h in files.items() if c.sha256(f"{base}/{rel}") != h and rel not in free]
     try: addons_ok = all(_addon_current(c, a) for a in choice_addons(plan["addons"]))
     except ChooserUnavailable: addons_ok = False
     st = nucleus_start_state(c).get("line") if plan["start_line"] else None
@@ -3040,7 +3177,8 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
     ok = not bad and addons_ok and st == plan["start_line"] and hk_ok
     ast = auto_shutdown_state(c, dev["model"])   # the console's own Auto-Shutdown as it reads now (reported; the plan's default depends on the console)
     return {"ok": True, "verified": ok, "auto_shutdown": {k: ast[k] for k in ("now", "seconds", "source", "record")} | {"text": auto_shutdown_words(ast["now"], ast["seconds"])}, "copy": pv, "delivery": "games" if games else "home", "mismatches": bad[:20], "module": "current" if addons_ok else "not as planned", "addons": plan["addons"], "start": st,
-            "start_as_planned": st == plan["start_line"], "hakchi_as_planned": hk_ok, "attempts": sorted(recs["attempts"]), "device": dev["hwid"]}
+            "start_as_planned": st == plan["start_line"], "hakchi_as_planned": hk_ok, "attempts": sorted(recs["attempts"]), "device": dev["hwid"],
+            "theme_kept": kept}   # Keep current theme: the console's own saved theme, which the plan leaves as it is (theme_kept)
 
 def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict:
     """exactly what an uninstall would do, read from the console (nothing is changed): its actions in order, each naming the bytes it removes

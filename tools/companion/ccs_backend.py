@@ -14,6 +14,7 @@ with the API, and exposes three JSON endpoints that only the served page can cal
   POST /api/console/connection/repair  body {instance, repair} -> that repair, with Windows' permission, then the connection checked again
   GET  /api/console/home/tasks, /api/console/home/task?id=  Task Details (console_tasks.py): each confirmed console operation and verification;
                               POST /api/console/home/task-export {id} -> the app's Save dialog -> the record as a JSON file
+  POST /api/console/home/backup-folder  the app's own folder dialog -> the folder that wizard's Back Up Console (its "scope") saves to
   GET  /api/library/local     read-only view of the console-management library on this computer (factory + custom games, checked state, content matches)
   GET  /api/personal          the personal game entries (Add Your Own Game / adopted local games)
   POST /api/personal/pick     native file picker -> identify (exact content match or new personal entry with a managed copy)
@@ -671,6 +672,11 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not out.lower().endswith(".json"): out += ".json"
                     try: return self._json(200, {"ok": True, **ctk.export(str(body.get("id") or ""), out)})
                     except (OSError, ValueError) as e: return self._json(400, {"ok": False, "error": T("studio.backend.task_details_were_not_saved", error=e)})
+                if path == "/api/console/home/backup-folder":   # Choose a backup folder (Install on Console): the folder chosen in the app's own dialog
+                    import backup_task as bt
+                    out = self._chosen(body)
+                    if not out: return self._json(200, {"ok": False, "canceled": True})
+                    return self._json(200, bt.choose(out, str(body.get("scope") or "")))   # kept for that wizard's own task only
                 if path.startswith("/api/console/home/"): return console_home_post(self, path[len("/api/console/home/"):], body)
                 if path == "/api/console/connection/repair":   # the repair the person chose, with Windows' permission, then checked again
                     import console_connection as cc, console_tasks as ctk
