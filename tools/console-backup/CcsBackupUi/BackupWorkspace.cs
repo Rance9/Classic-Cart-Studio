@@ -55,8 +55,6 @@ namespace CcsBackup.Ui
         /// <summary>the quiet update check once per session, when the window is first shown (the program sets it; off by default, so a
         /// test or picture renderer never asks the network). Check for Updates in About Workbench works either way (WorkbenchUpdates.cs).</summary>
         public bool CheckForUpdates;
-        /// <summary>installed mode only: the backup Classic Cart Studio asked for when it started this window (WorkbenchStudioTask.cs)</summary>
-        public StudioTaskRequest StudioTask;
     }
 
     /// <summary>Classic Cart Studio, as the installed Workbench knows it: the program that started it, Studio's version and channel</summary>
@@ -122,7 +120,6 @@ namespace CcsBackup.Ui
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (CloseTerm(true)) e.Handled = true; else OnEscape(e); } else if (e.Key == Key.F1) { OpenPageHelp(); e.Handled = true; } };
             HookHistoryKeys();   // Alt+Left / Alt+Right and a mouse's back and forward buttons (WorkbenchNav.cs)
             Closing += OnClosing;
-            StudioTaskInit();   // a backup Classic Cart Studio asked for (WorkbenchStudioTask.cs)
             Enter("Dashboard"); ShowDashboard();
         }
 
@@ -229,7 +226,7 @@ namespace CcsBackup.Ui
         {
             e.Tag = tag;
             if (KeepTaskPage(e)) return;
-            if (page.Content != e) { RememberShown(); NoteLeavingTask(); StudioTaskFollow(tag); }   // Studio's request ends when its page is left
+            if (page.Content != e) { RememberShown(); NoteLeavingTask(); }
             CloseTerm(false); NewTermScope(e); page.Content = e; scroller?.ScrollToTop(); leaveCheck = null; pageUnsaved = null; settingsPending = null; settingsRefresh = null;
             if (tag != null && TagSection.TryGetValue(tag, out var own) && own != section) Enter(own);   // the side column follows the page
             if (ReferenceEquals(e, taskPage)) { taskSection = section; taskUnseen = false; }
@@ -358,7 +355,6 @@ namespace CcsBackup.Ui
         {
             settings = Reload();
             var sp = PageHead(L10n.Msg.T("workbench.backup_workspace.back_up_console"), L10n.Msg.T("workbench.backup_workspace.make_complete_checked_copy_built_storage_pc", "console", Con));
-            StudioTaskBanner(sp);
             var what = new StackPanel();
             what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backed_up"), Ty.Heading, true));
             what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.everything_consoles_built_storage_exactly_stored"), Ty.Text));
@@ -379,8 +375,6 @@ namespace CcsBackup.Ui
             else
             {
                 what.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.additional_copy_goes"), Ty.Text)); what.Children.Add(PathText(settings.ArchiveFolder));
-                // Studio's request: an additional-copy folder that is not there now is named (Start Backup asks before making it again)
-                if (studioTask != null && !studioTaskDone && !ArchiveThere()) what.Children.Add(Note(L10n.Msg.T("workbench.studio_task.archive_missing_title"), "warn"));
             }
             if (!string.IsNullOrEmpty(settings.ArchiveFolder) && Durable.VolumeId(settings.ArchiveFolder) == Durable.VolumeId(settings.PrimaryFolder))
                 what.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.additional_copy_same_drive_protects_against"), "warn"));
@@ -391,8 +385,6 @@ namespace CcsBackup.Ui
             sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.window_shared.start_backup") : L10n.Msg.T("workbench.backup_workspace.start_backup_simulated_console"), "Btn.Primary", () => StartBackup()), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "backup");
         }
-
-        bool ArchiveThere() { try { return string.IsNullOrEmpty(settings.ArchiveFolder) || Directory.Exists(settings.ArchiveFolder); } catch (Exception) { return false; } }
 
         List<string> Args()
         {
@@ -409,12 +401,10 @@ namespace CcsBackup.Ui
 
         void StartBackup()
         {
-            // each check that refuses gives Studio's open request its final state (its page says why here)
-            if (!FamilyHasTasks("backup") || !BoundaryOpen("backup")) { StudioTaskEnd("refused"); return; }
-            if (!OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.back_up_console"))) { StudioTaskEnd("busy"); return; }
-            if (!StudioTaskArchiveOk()) return;   // an additional-copy folder that is not there: made again only when the person says so
+            if (!FamilyHasTasks("backup") || !BoundaryOpen("backup")) return;
+            if (!OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.back_up_console"))) return;
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartBackup()); return; }
-            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.window_shared.another_console_task_running"), L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console"), "bad"), "msg"); StudioTaskEnd("busy"); return; }
+            if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.window_shared.another_console_task_running"), L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console"), "bad"), "msg"); return; }
             progress = new ProgressView(this, L10n.Msg.T("workbench.window_shared.backing_up_console"), L10n.Msg.T("workbench.backup_workspace.keep_usb_cable_connected_cancel_stops_once"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("backup");
@@ -446,7 +436,6 @@ namespace CcsBackup.Ui
         void OnWorkerExit(int code)
         {
             var w = worker; worker = null; var wasWriting = writing; var left = quitting; writing = false; quitting = false; w?.Dispose();
-            if (!gotResult) StudioTaskWorkerEnded();   // Classic Cart Studio's request: the backup ended without a result
             if (taskPage != null && progressViews.TryGetValue(taskPage, out var pv)) pv.Stop();   // the task's clock stops with its session
             DropLiveStash();   // the console's files read live end with the session
             UpdateChrome();
@@ -461,9 +450,6 @@ namespace CcsBackup.Ui
 
         void BackupResult(Dictionary<string, object> r)
         {
-            bool forStudio = studioTask != null && !studioTaskDone;
-            StudioTaskResult(r);   // Classic Cart Studio's request, when one is open (WorkbenchStudioTask.cs)
-            var wrong = studioWrongText; studioWrongText = null;
             var st = r.S("state"); var sp = new StackPanel();
             bool ok = st == "complete" || st == "complete-one-copy";
             if (ok)
@@ -482,15 +468,14 @@ namespace CcsBackup.Ui
                 if (!r.B("recovery_baseline")) c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.original_nintendo_kernel_not_found_console"), "warn"));
                 c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.checked_means_file_read_back_full_every_part"), "info"));
                 sp.Children.Add(Card(c));
-                if (forStudio) sp.Children.Add(Note(L10n.Msg.T("workbench.studio_task.back_to_studio"), "ok"));
                 sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_still_running_workbenchs_program_memory"), Ty.Small, false, true));
                 sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.open_backup_folder"), "Btn", () => OpenFolder(r.S("primary"))), B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             else
             {
-                var title = wrong != null ? L10n.Msg.T("workbench.studio_task.wrong_console_title") : st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.backup_canceled") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "busy" ? L10n.Msg.T("workbench.backup_workspace.another_console_operation_running") : st == "refused" ? L10n.Msg.T("workbench.backup_workspace.backup_could_not_start") : L10n.Msg.T("workbench.backup_workspace.backup_stopped");
+                var title = st == "canceled" ? L10n.Msg.T("workbench.backup_workspace.backup_canceled") : st == "unavailable" ? L10n.Msg.T("workbench.backup_workspace.not_available_version") : st == "busy" ? L10n.Msg.T("workbench.backup_workspace.another_console_operation_running") : st == "refused" ? L10n.Msg.T("workbench.backup_workspace.backup_could_not_start") : L10n.Msg.T("workbench.backup_workspace.backup_stopped");
                 sp.Children.Add(PageTitle(title));
-                sp.Children.Add(Note(wrong ?? L10n.Msg.Reason(r.S("problem")) ?? "", st == "canceled" && wrong == null ? "warn" : "bad"));
+                sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "canceled" ? "warn" : "bad"));
                 if (st != "unavailable" && st != "busy") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.nothing_console_changed_unfinished_file_kept", "partial", (r.S("partial") != null) ? "unfinished_file" : "empty"), 13));
                 sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }

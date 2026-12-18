@@ -4,7 +4,9 @@ as the Windows app's host injects it for its own origin), and the console simula
 (tools/companion/route_test_backend.py: the console test boundary, a stand-in console, the connection check's answer, and HTTP
 delay/hold/drop rules for the page's requests). Nothing here reaches a real console, a driver, this computer's installed app data or
 another program: every folder the helper is given is a new temporary folder, the console worker is the in-process stand-in, and
-Rig.boundary() reports what the helper itself says it uses.
+Rig.boundary() reports what the helper itself says it uses. Back Up Console's task opens only the test's simulated consoles
+(set_backup_consoles), run by the Workbench program a test names (start_backend(extra_env={"CCS_WORKBENCH_EXE": ...})); its USB driver step
+answers from set_driver.
     rig = Rig(src_root, site, tmp_parent); rig.start(); ... rig.close()
 src_root: the source tree whose app runs (tools/companion and tools/rom-pipeline); site: that tree's built site (build_site_ci.py)."""
 from __future__ import annotations
@@ -25,10 +27,11 @@ class Rig:
         self.rules_file = os.path.join(self.t, "http-rules.json"); self.http_log = os.path.join(self.t, "http-log.jsonl")
         self.conn_file = os.path.join(self.t, "connection.json"); self.standin = os.path.join(self.t, "console")
         self.admit = os.path.join(self.t, "admit.txt"); self.faults = os.path.join(self.t, "faults.json"); self.data = os.path.join(self.t, "data")
-        self.delay = os.path.join(self.t, "console-delay.json"); self.workbench = os.path.join(self.t, "workbench-task.json")
+        self.delay = os.path.join(self.t, "console-delay.json"); self.backup_consoles = os.path.join(self.t, "backup-consoles.json")
+        self.driver = os.path.join(self.t, "driver.json")
 
     # ---- the helper ----
-    def start_backend(self, profile: str = "hakchi-ready"):
+    def start_backend(self, profile: str = "hakchi-ready", extra_env: dict | None = None):
         comp = os.path.join(self.src, "tools", "companion"); sys.path.insert(0, comp)
         from console_engine import ccs_install as CI
         CI.make_stand_in(self.standin, profile); open(self.admit, "w").write("ok"); self.rules([])
@@ -50,9 +53,9 @@ class Rig:
                    CCS_NATIVE_HOME_ROOT=os.path.join(self.t, "native-home"), CCS_SIM_BUILD_WIN=os.path.dirname(sim), CCS_PLAYER_FONTS=fonts,
                    CCS_HOST_TOKEN=self.token, CCS_HOST_PID=str(os.getpid()), PYTHONIOENCODING="utf-8", CCS_TEST_STANDIN=self.standin,
                    CCS_TEST_ADMIT_FILE=self.admit, CCS_TEST_FAULTS_FILE=self.faults, CCS_TEST_HTTP_RULES=self.rules_file, CCS_TEST_HTTP_LOG=self.http_log,
-                   CCS_TEST_CONNECTION_FILE=self.conn_file, CCS_TEST_CONSOLE_DELAY_FILE=self.delay, CCS_TEST_WORKBENCH_FILE=self.workbench, CCS_WORKBENCH_SETTINGS=os.path.join(self.t, "workbench-settings.json"),
+                   CCS_TEST_CONNECTION_FILE=self.conn_file, CCS_TEST_CONSOLE_DELAY_FILE=self.delay, CCS_TEST_BACKUP_CONSOLE=self.backup_consoles, CCS_TEST_DRIVER_FILE=self.driver, CCS_WORKBENCH_SETTINGS=os.path.join(self.t, "workbench-settings.json"),
                    CCS_CHOOSER_PROGRAM=os.path.join(cho, "ccs-home-armv7"), CCS_CHOOSER_FONTS=os.path.join(cho, "fonts"), TEMP=os.path.join(self.t, "tmp"), TMP=os.path.join(self.t, "tmp"))
-        os.makedirs(env["TEMP"])
+        os.makedirs(env["TEMP"]); env.update(extra_env or {})
         self.env = env; self.log = open(os.path.join(self.t, "helper.log"), "w", encoding="utf-8")
         self.set_backup_folder(os.path.join(self.t, "backups"))   # never this PC's own Documents folder (the Workbench's default)
         rt = os.path.join(TOOLS, "companion", "route_test_backend.py")
@@ -76,14 +79,16 @@ class Rig:
     def set_delay(self, seconds: float): json.dump({"change": seconds}, open(self.delay, "w"))
     def set_console(self, **info):
         p = os.path.join(self.standin, "console.json"); j = json.load(open(p, encoding="utf-8")); j.update(info); json.dump(j, open(p, "w", encoding="utf-8"))
-    def set_admit(self, ok: bool): open(self.admit, "w").write("ok" if ok else "refuse")
-    def set_workbench(self, **spec): json.dump(spec, open(self.workbench, "w"))   # the stand-in Workbench's next backup task (route_test_backend.py)
+    def set_admit(self, ok): open(self.admit, "w").write("engine" if ok == "engine" else "ok" if ok else "refuse")   # "engine": the Workbench engine's own Admission
+    def set_backup_consoles(self, backup: str | None = None, prepare: str | None = None):   # the simulated consoles Back Up Console's task opens
+        json.dump({k: v for k, v in (("backup", backup), ("prepare", prepare)) if v}, open(self.backup_consoles, "w"))
+    def set_driver(self, **spec): json.dump(spec, open(self.driver, "w"))   # the USB driver step's answers ({"check": ..., "setup": ...})
     def set_backup_folder(self, primary: str | None, archive: str | None = None):
         """the Workbench's own settings file as the helper reads it for the backup destination (never written by the app); the second
         copy beside the primary unless given (without an archive_folder entry the Workbench would use this PC's own Documents folder)"""
         if primary and archive is None: archive = os.path.join(primary, "Second Copy")
         with open(self.env["CCS_WORKBENCH_SETTINGS"], "w", encoding="utf-8") as f: json.dump({k: v for k, v in (("primary_folder", primary), ("archive_folder", archive)) if v}, f)
-    def workbench_launches(self) -> list: return [r["workbench"] for r in self.requests() if "workbench" in r]
+    def driver_steps(self) -> list: return [r["driver"] for r in self.requests() if "driver" in r]
     def connection(self, assessment: dict | None = None, error: str | None = None):
         json.dump({"error": error} if error else {"assessment": assessment} if assessment else {}, open(self.conn_file, "w"))
 

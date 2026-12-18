@@ -77,9 +77,8 @@ namespace ClassicCartStudio
             if (File.Exists(WorkbenchLauncher.ExePath))
             {
                 psi.Environment["CCS_DESIGN_COMPILER"] = WorkbenchLauncher.ExePath;
-                // Install on Console's Back Up Console (backup_task.py): the installed Workbench and its launch context, one argument per line
+                // Install on Console's Back Up Console and Set Up This Console (backup_task.py): the installed Workbench, run headless
                 psi.Environment["CCS_WORKBENCH_EXE"] = WorkbenchLauncher.ExePath;
-                psi.Environment["CCS_WORKBENCH_ARGS"] = string.Join("\n", WorkbenchLauncher.Arguments(StartupArgs));
             }
             var wbSettings = App.BackupSettingsArg(StartupArgs);   // a test's own Workbench settings file, read for the backup destination
             if (wbSettings != null) psi.Environment["CCS_WORKBENCH_SETTINGS"] = Path.GetFullPath(wbSettings);

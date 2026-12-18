@@ -23,9 +23,11 @@ physical operations run the same engine code (console_engine.ccs_install through
             undone by itself (recovery is its own confirmed operation, G3); afterwards the console must be checked again before the next
             confirmation
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
-  backup-status, backup-task, backup-task-status   the review's backup line (the backup prerequisite's own answer for the checked console,
-            without a ticket, and where new backups go), and Back Up Console from the review: the installed CCS Console Workbench opened
-            on its Back Up Console page for exactly the checked console, and what it reported (backup_task.py); they never authorize a change
+  backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-finish, backup-end
+            the review's backup line (the backup prerequisite's own answer for the checked console, without a ticket, and where new backups
+            go), and Back Up Console (for exactly the checked console), Set Up This Console's first backup and its Prepare Console inside
+            this flow: the CCS Console Workbench engine run headless and followed (backup_task.py); they never authorize a change. While
+            such a task runs, every other console operation here waits
 One physical operation at a time, decided under one lock from the state as it is then: an operation is admitted (its confirmation used up),
 and at that moment a change counts as made (the checked console is marked changed and every confirmation is void) and a new check replaces
 the old one (which is dropped, with its confirmations). The dispatcher stays busy until the run has ended, its worker has stopped and the
@@ -50,6 +52,9 @@ TIER = {**{k: "inspect" for k in READ}, **{k: "install" for k in WRITE}}
 CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_build"), "install": T("studio.console_home.changing_real_console_turned_off_build")}   # only when a tier is closed in code
 BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_console_operation_still_running_wait")}
 STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
+BACKUP_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.console_backup_running_wait")}
+BACKUP_OPS = {"backup-state": backup_task.status, "backup-cancel": backup_task.cancel, "backup-finish": backup_task.finish, "backup-end": backup_task.end,
+              "backup-driver": None, "backup-confirm": None}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
 STORAGE_YIELD = 20   # seconds another operation waits for the review's storage read to end once asked to stop (it ends after its current short answer)
 CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games and the console's Auto-Shutdown
@@ -117,14 +122,23 @@ class Dispatcher:
             if not hsh or not prof or sc not in SCENARIOS: return 400, {"ok": False, "error": T("studio.console_home.choose_simulated_console_rehearsal_then_try")}
             return 200, {"ok": True, "run": self.runs.start("home-simulate", {"plan_hash": hsh, "profile": prof, "scenario": sc, "then": then}, spawn=self.spawn), "simulated": True}
         if op == "cancel": return 200, {"ok": True, **self.runs.cancel(re.sub(r"[^A-Za-z0-9-]", "", str(body.get("run") or ""))[:40])}
-        if op == "confirm": return self._confirm(body)
         if op == "backup-status": return self._backup_status(body)
-        if op == "backup-task": return self._backup_task(body)
+        if op == "backup-start": return self._backup_start(body)
+        if op == "backup-current": return 200, backup_task.current()
         if op == "backup-place":
             if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
-            return 200, {"ok": True, "destination": backup_task.destination(str(body.get("scope") or ""))}
-        if op == "backup-scope-end": backup_task.end_scope(str(body.get("scope") or "")); return 200, {"ok": True}
-        if op == "backup-task-status": return 200, backup_task.status(re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16])
+            with self.lock: s = self._session()
+            sug = backup_task.suggested_name((s.get("identity") or {}).get("model"), backup_task.console_key(s["device"])) if s else ""
+            return 200, {"ok": True, "destination": backup_task.destination(), "suggested": sug}   # the name the engine gives this console's backup now
+        if op in BACKUP_OPS:   # the running backup or preparation task, by its id (backup_task.py)
+            tid = re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16]
+            if op == "backup-driver": r = backup_task.driver_setup(tid) if body.get("action") == "setup" else backup_task.driver_again(tid)
+            elif op == "backup-confirm": r = backup_task.confirm(tid, _hex(body.get("digest"), 64), re.sub(r"[^0-9a-fA-F]", "", str(body.get("nonce") or ""))[:64])
+            else: r = BACKUP_OPS[op](tid)
+            return (200 if r.get("ok") else 409), r
+        if op in TIER or op == "confirm":   # the console belongs to a backup or preparation while one runs (no read, check or change beside it)
+            if backup_task.owns_console(): return 409, BACKUP_BUSY
+        if op == "confirm": return self._confirm(body)
         if op in TIER: return self._physical(op, body)
         return 404, {"ok": False, "error": T("studio.console_home.unknown_console_operation")}
 
@@ -189,20 +203,26 @@ class Dispatcher:
              "made": str(pv.get("made") or "") if pv.get("ok") is True else ""}
         if not b["ok"] and not b["text"]: b["text"] = T("studio.console_home.back_up_console_first")
         if b["data_only"]: b.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
-        return 200, {"ok": True, "session": s["id"], "backup": b, "destination": backup_task.destination(str(body.get("scope") or ""))}
+        return 200, {"ok": True, "session": s["id"], "backup": b, "destination": backup_task.destination()}
 
-    def _backup_task(self, body: dict | None = None) -> tuple[int, dict]:
-        """Back Up Console for the checked console: the installed CCS Console Workbench opens on its own Back Up Console page for exactly
-        this console (backup_task.py), after this app's own storage read has ended (the Workbench then has the console to itself); nothing
-        is read or written here"""
+    def _backup_start(self, body: dict | None = None) -> tuple[int, dict]:
+        """Back Up Console (for the checked console: its key and model, which the engine compares with the console it identifies), the first
+        backup of a console this app cannot read yet (Set Up This Console) or its Prepare Console: the Workbench engine headless
+        (backup_task.py), after this app's own storage read has ended; from then on the task has the console to itself. Nothing is read or
+        written here"""
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+        b = body or {}; mode = str(b.get("mode") or "backup")
+        if mode not in ("backup", "setup-backup", "prepare"): return 400, {"ok": False, "code": "bad-mode", "error": T("studio.console_home.unknown_console_operation")}
         if not self._yield_storage(): return 409, BUSY
+        key = model = None
         with self.lock:
             if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
-            s = self._session()
-            if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
-            dev, model = s["device"], (s.get("identity") or {}).get("model")
-        r = backup_task.start(dev, model=model, scope=str((body or {}).get("scope") or ""))
+            if mode == "backup":
+                s = self._session()
+                if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
+                key, model = backup_task.console_key(s["device"]), (s.get("identity") or {}).get("model")
+            if mode == "prepare" and self.console: self.conf.invalidate(device=self.console["device"]); self.console = None   # a change may follow: checked again afterwards
+        r = backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or ""))
         return (200 if r.get("ok") else 409), r
 
     def _yield_storage(self) -> bool:

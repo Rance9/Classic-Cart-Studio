@@ -48,6 +48,10 @@ namespace CcsBackup.Engine
         /// are checked, before anything is read; given the identity and the usual file name, it returns the person's answer (BackupNameAnswer).
         /// null: no name is asked (the usual name, as for every backup a task makes first).</summary>
         public Func<ConsoleIdentity, string, BackupNameAnswer> NameBackup;
+        /// <summary>the console this backup is for, when the program that asked for it has already checked one: its key (ConsoleNameBook.KeyOf
+        /// of the hardware ID) and model ID. A console that answers with another key or model, or with no identity, is refused before any
+        /// folder is made or anything is read (state "wrong-console"). null: any supported console.</summary>
+        public string ExpectedConsoleKey, ExpectedModel;
         /// <summary>tests only (internal): wraps the file the engine writes ("primary" or "copy") to inject a disk-full or write error</summary>
         internal Func<string, Stream, Stream> WrapFile;
         internal Stream Wrap(string which, Stream s) => WrapFile == null ? s : WrapFile(which, s);
@@ -86,6 +90,16 @@ namespace CcsBackup.Engine
 
         public static long EstimateBytes(IEnumerable<PartitionEntry> parts) => parts.Sum(p => p.Bytes) + Support.PhysicalBytes + 16L * 1024 * 1024 + Reserve;
 
+        /// <summary>why this console is not the one the context expects (ExpectedConsoleKey/ExpectedModel), in the person's words, or null</summary>
+        public static string WrongConsole(EngineContext ctx, ConsoleIdentity id)
+        {
+            if (ctx.ExpectedConsoleKey == null) return null;   // (a model is only ever expected together with a console key)
+            var key = ConsoleNameBook.KeyOf(id?.Hwid);
+            if (key == null) return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.console_identity_unknown_nothing_read");
+            if (key == ctx.ExpectedConsoleKey && (ctx.ExpectedModel == null || id.Model?.Id == ctx.ExpectedModel)) return null;
+            return global::CcsBackup.L10n.Msg.T("workbench.capture_engine.different_console_nothing_read", "expected_tag", ctx.ExpectedConsoleKey.Substring(0, 8), "seen_tag", id.ShortTag);
+        }
+
         public static BackupOutcome Run(RecoveryConsole con, EngineContext ctx, CaptureOptions opt = null)
         {
             var damaged = new List<object>();
@@ -96,6 +110,8 @@ namespace CcsBackup.Engine
             try { id = con.Identify(); parts = Support.CheckForBackup(id, ctx.RecoveryImageId); }
             catch (ConsoleRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return o; }
             o.Identity = id;
+            var wrong = WrongConsole(ctx, id);
+            if (wrong != null) { o.State = "wrong-console"; o.Problem = wrong; return o; }   // nothing made, nothing read
             ctx.Identified?.Invoke(id);   // the window shows the console now, before anything is read
             var s = ctx.Settings; long need = EstimateBytes(parts);
             try { Directory.CreateDirectory(s.PrimaryFolder); }

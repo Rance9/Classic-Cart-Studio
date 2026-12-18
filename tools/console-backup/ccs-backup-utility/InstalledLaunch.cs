@@ -3,7 +3,6 @@
 // as workbench\CCS-Console-Workbench.exe beside ClassicCartStudio.exe, and starts it as a program of its own with a small launch context:
 //   CCS-Console-Workbench.exe --studio-launch --studio-exe <that installation's ClassicCartStudio.exe> --studio-version N.N.N
 //                             --studio-channel preview|production [--prepared-home FOLDER] [--settings FILE] [--simulated-console FOLDER]
-//                             [--task backup --task-console KEY --task-result FILE [--task-model MODEL] [--task-folder FOLDER]]
 // Every value is checked: Studio's program must be the ClassicCartStudio.exe of the installation that holds this executable, the version
 // N.N.N, the channel one of the two words, every path complete; nothing else may be on the command line. A context that fails a check is
 // refused with a short notice: it never falls back to the portable mode. A valid one opens the window in installed mode: preferences saved
@@ -13,10 +12,8 @@
 // One installed window per Windows user session: the first installed start holds the mutex InstalledMutex for its whole life and answers a
 // named pipe that only this user can open (network clients are denied); a later installed start hands its context to it (that window comes
 // forward and uses a changed prepared-HOME folder from then on) and exits. Nothing in the open window is closed, replaced or discarded.
-// --task backup: Install on Console's Back Up Console for the one console Studio checked (KEY: the key of its hardware ID), its result
-// written to FILE (a .json file in an existing folder), MODEL that console's model (its family's steps are shown), FOLDER the backup
-// folder the person chose in Studio (WorkbenchStudioTask.cs); a
-// later installed start hands its task to the open window the same way.
+// Install on Console's backups and console setup never open this window: Classic Cart Studio runs this program headless for them
+// (--backup-worker, --driver-check, --driver-setup; tools/companion/backup_task.py).
 // Portable starts are not affected: each is its own window. Every window and worker still shares the one console lock (ConsoleLock).
 // Classic Cart Studio's setup and uninstall refuse to change the installation while InstalledMutex, InUseMutex or the console lock exists
 // (tools/companion/installer.iss): InUseMutex is held by every window of the program installed with Studio, also one started from that file
@@ -48,12 +45,9 @@ namespace CcsBackup.Utility
         const string Schema = "ccs-workbench-handover/1";
         const int MaxMessage = 8192, MaxPath = 1024;
         static readonly Regex Ver = new Regex(@"^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,5})$", RegexOptions.CultureInvariant);
-        static readonly Regex Model = new Regex(@"^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant);   // a console model's id (nes-classic-edition)
-        static readonly string[] Values = { "--studio-exe", "--studio-version", "--studio-channel", "--prepared-home", "--settings", "--simulated-console", "--task", "--task-console", "--task-result", "--task-model", "--task-folder" };
+        static readonly string[] Values = { "--studio-exe", "--studio-version", "--studio-channel", "--prepared-home", "--settings", "--simulated-console" };
 
-        public string StudioExe, StudioVersion, StudioChannel, PreparedHome, SettingsFile, SimulatedConsole, Task, TaskConsole, TaskResult, TaskModel, TaskFolder;
-        /// <summary>the backup Studio asked for with this start, or null</summary>
-        public CcsBackup.Ui.StudioTaskRequest TaskRequest => Task == null ? null : new CcsBackup.Ui.StudioTaskRequest { Kind = Task, ConsoleKey = TaskConsole, ResultFile = TaskResult, Model = TaskModel, Folder = TaskFolder };
+        public string StudioExe, StudioVersion, StudioChannel, PreparedHome, SettingsFile, SimulatedConsole;
         Mutex mutex;
 
         /// <summary>a launch context this program will not use: Message says why, in words for the person</summary>
@@ -92,16 +86,6 @@ namespace CcsBackup.Utility
             if (Get("--prepared-home") != null && (c.PreparedHome = Full(Get("--prepared-home"))) == null) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.folder_is_not_a_complete_path"));
             if (Get("--settings") != null && (c.SettingsFile = Full(Get("--settings"))) == null) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.file_is_not_a_complete_path"));
             if (Get("--simulated-console") != null && ((c.SimulatedConsole = Full(Get("--simulated-console"))) == null || !Directory.Exists(c.SimulatedConsole))) throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.simulated_console_s_folder_is_not"));
-            // a task: all of its parts or none, each checked (the result file a .json file in an existing folder; the folder a complete path)
-            if (Get("--task") != null || Get("--task-console") != null || Get("--task-result") != null || Get("--task-model") != null || Get("--task-folder") != null)
-            {
-                c.Task = Get("--task"); c.TaskConsole = Get("--task-console");
-                if (c.Task != "backup" || !CcsBackup.Library.ConsoleNameBook.IsKey(c.TaskConsole) || (c.TaskResult = Full(Get("--task-result"))) == null
-                    || !c.TaskResult.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !Directory.Exists(Path.GetDirectoryName(c.TaskResult))
-                    || (Get("--task-model") != null && !Model.IsMatch(c.TaskModel = Get("--task-model")))
-                    || (Get("--task-folder") != null && (c.TaskFolder = Full(Get("--task-folder"))) == null))
-                    throw new Refused(global::CcsBackup.L10n.Msg.T("workbench.installed_launch.task_is_not_one_it_can_do"));
-            }
             return c;
         }
 
@@ -131,7 +115,6 @@ namespace CcsBackup.Utility
             o.SettingsPath = SettingsFile;   // null: Settings.DefaultPath, the file the window inside Classic Cart Studio always used
             o.SimulatedConsole = SimulatedConsole; o.PreparedHomePackage = PreparedHome;
             o.Studio = new CcsBackup.Ui.StudioLaunch { Exe = StudioExe, Version = StudioVersion, Channel = StudioChannel };
-            o.StudioTask = TaskRequest;
             o.WorkerArgs = new List<string> { CcsBackup.Engine.WorkerHost.Flag, WorkerFlag };
         }
 
@@ -181,8 +164,7 @@ namespace CcsBackup.Utility
         public void Keep() => GC.KeepAlive(mutex);
 
         string Message() => Schema + "\n" + string.Join("\n", new[] { ("--studio-exe", StudioExe), ("--studio-version", StudioVersion), ("--studio-channel", StudioChannel),
-            ("--prepared-home", PreparedHome), ("--settings", SettingsFile), ("--simulated-console", SimulatedConsole), ("--task", Task), ("--task-console", TaskConsole),
-            ("--task-result", TaskResult), ("--task-model", TaskModel), ("--task-folder", TaskFolder) }.Where(x => x.Item2 != null).Select(x => x.Item1 + "\t" + x.Item2));
+            ("--prepared-home", PreparedHome), ("--settings", SettingsFile), ("--simulated-console", SimulatedConsole) }.Where(x => x.Item2 != null).Select(x => x.Item1 + "\t" + x.Item2));
 
         /// <summary>the context to the open installed window, which must be this same program; true when it took it</summary>
         bool HandOver(string self)

@@ -539,7 +539,7 @@ class WorkerAddons(Base):
                          " Turns Auto-Shutdown off: the console stays on until you switch it off.")
         pf = self.pre("with-all"); self.assertEqual(pf["keep_choice"], ch(nucleus="chooser", start="ccs-home", auto="last"))
         pf = self.pre("with-all", self.planh(**pf["keep_choice"])["hash"]); self.assertTrue(pf["ok"], pf); self.assertEqual((pf["add"], pf["start"]["change"]), ([], False))
-        pf = self.pre("stock"); self.assertFalse(pf["ok"]); self.assertIn("hakchi must be installed first", pf["why"])
+        pf = self.pre("stock"); self.assertFalse(pf["ok"]); self.assertIn("must be set up first (Set Up This Console in Install on Console)", pf["why"])
         pf = self.pre("nearly-full"); self.assertFalse(pf["ok"]); self.assertIn("not enough room", pf["why"])
 
     def test_32_every_rehearsal_on_a_console_with_ccs_nucleus(self):
@@ -664,7 +664,7 @@ class Dispatch(Base):
 PAGE = r"""
 const vm=require('vm'), fs=require('fs');
 const [JS, B, TOKEN]=process.argv.slice(1);
-const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}});
+const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}, querySelectorAll(){return [];}});   // (the theme picker's list wires its rows; this stand-in draws none)
 const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel','cPlan'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
 const H={'Content-Type':'application/json','X-CCS-Protocol':'1',Origin:'https://classiccartstudio.com',Authorization:'Bearer '+TOKEN};
 async function hkPost(p,b){ const r=await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(b||{})}); const j=await r.json(); return Object.assign({status:r.status}, j); }
@@ -797,7 +797,7 @@ class Page(unittest.TestCase):
 PAGE_PHYS = r"""
 const vm=require('vm'), fs=require('fs');
 const [JS, B, TOKEN, CONSOLE_JSON, ADMIT, FAULTS]=process.argv.slice(1);
-const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}});
+const els={}; const mk=id=>({id, innerHTML:'', textContent:'', disabled:false, checked:false, value:'', onclick:null, onchange:null, classList:{add(){}, remove(){}, contains(){return false;}}, querySelectorAll(){return [];}});   // (the theme picker's list wires its rows; this stand-in draws none)
 const $=id=>{ const h=Object.values(els).map(e=>e.innerHTML).join(''); if(!els[id]&&!['hkBody','hkTitle','hkSub','hkpanel'].includes(id)&&!h.includes(`id="${id}"`)) return null; return els[id]||(els[id]=mk(id)); };
 const H={'Content-Type':'application/json','X-CCS-Protocol':'1',Origin:'https://classiccartstudio.com',Authorization:'Bearer '+TOKEN};
 async function hkPost(p,b){ const r=await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(b||{})}); const j=await r.json(); return Object.assign({status:r.status}, j); }

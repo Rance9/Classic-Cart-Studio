@@ -22,9 +22,10 @@ def _run(args: list[str], exe: str | None, timeout: int) -> tuple[int, dict | No
     try: return p.returncode, json.loads(p.stdout.decode("utf-8")), ""
     except (ValueError, UnicodeDecodeError): return p.returncode, None, T("studio.console_connection.connection_check_gave_no_answer")
 
-def check(memory: str, exe: str | None = None, timeout: int = 60) -> dict:
-    """{"ok": True, "assessment": …, "snapshot": …} or {"ok": False, "error": …}; reads only"""
-    code, out, err = _run(["--connection-check", "--probe", "--memory", memory], exe, timeout)
+def check(memory: str, exe: str | None = None, timeout: int = 60, probe: bool = True) -> dict:
+    """{"ok": True, "assessment": …, "snapshot": …} or {"ok": False, "error": …}; reads only (probe: also try the console's network address;
+    off while Back Up Console waits for the console in recovery mode, which has no network address)"""
+    code, out, err = _run(["--connection-check"] + (["--probe"] if probe else []) + ["--memory", memory], exe, timeout)
     if out is None or code != 0 or not isinstance(out.get("assessment"), dict): return {"ok": False, "error": err or T("studio.console_connection.connection_check_failed")}
     return {"ok": True, "assessment": out["assessment"], "snapshot": out.get("snapshot"), "simulated": out.get("simulated") is True}   # (simulated: a test's devices, CCS_CONNECTION_SIMULATE)
 

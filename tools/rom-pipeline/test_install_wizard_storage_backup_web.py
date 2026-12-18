@@ -1,7 +1,8 @@
 r"""Install on Console's review storage chart, its busy dialog, the one Install click and Back Up Console inside the flow: the built page as
-Classic Cart Studio for Windows shows it, against the app's own Background Helper (temporary data only; the console, its backup
-prerequisite and CCS Console Workbench are the stand-ins at the device boundary, see install_route_harness.py and route_test_backend.py).
-Every step is a real click on (or a key pressed at) a visible control.
+Classic Cart Studio for Windows shows it, against the app's own Background Helper (temporary data only; the console in normal mode is the
+stand-in at the device boundary, see install_route_harness.py and route_test_backend.py). Back Up Console and Set Up This Console run the
+real CCS Console Workbench program headless (--backup-worker) against simulated consoles made by the engine's test program, and the backup
+prerequisite is the engine's own Admission over the backups saved. Every step is a real click on (or a key pressed at) a visible control.
   picker     Options part 1's starting theme list: on a tall window the dialog grows to show the whole open list without scrolling; on a
              short one it stops at the window's height and only its content scrolls; the footer stays on screen in both
   wording    Startup: two peer choices with the console's power-on outcome now, CCS Nucleus's details only once it is chosen; the
@@ -20,26 +21,35 @@ Every step is a real click on (or a key pressed at) a visible control.
              wait for that read's current answer, never longer); more clicks and Enter start nothing; that one click reaches the
              explicit confirmation (nothing written)
   review     the review's Backup line is one compact status: with no verified backup "A verified backup is required before installation."
-             (amber) and the footer's one primary action is Back Up Console, which opens the backup step itself (no console check, no
-             confirmation); no folder, second copy or folder button on the review, also when the saved folder is gone or on a missing
-             drive; after a verified backup "Backup verified" (green) and Install on Console
-  backup     with no verified backup the one Install click reaches Back Up Console in the flow (nothing confirmed); a backup folder saved
-             in the Workbench's settings that is not there now (its parent is) is named, never made, and stops it, as does one on a
-             drive that is not there; Choose a Backup Folder (the app's folder dialog) makes it usable for this wizard's task; a wrong
-             console, a failed backup and a backup left in the Workbench (Back: "canceled") each say so and advance nothing, and Try
-             Again opens it again with the plan and the chosen folder kept; a verified backup of the same console, then Check the
-             Console Again: the same reviewed plan with the verified backup (the chosen folder ended with its task), and Install reaches
-             the explicit confirmation (nothing written)
+             (amber, Step 4 of 6) and the footer's one primary action is Back Up Console, which opens the backup step itself (no console
+             check, no confirmation); no folder, second copy or folder button on the review, also when the saved folder is gone or on a
+             missing drive; after a verified backup "Backup verified (date)" (green) and Install on Console
+  backup     with no verified backup the one Install click reaches "Back up this console" (Step 5 of 6; the console's name, the required
+             sentence, built-in storage only); a saved backup folder or second copy that is not there now (its parent is), or on a drive
+             that is not there, says "This folder is unavailable. Choose another folder." in its own line, is never made, and Start Backup
+             waits; each folder has its own Choose Folder (canceled: the choice stays; the other folder refused; a new folder made and
+             saved for later backups); one copy only when said, for this backup; long paths stay inside their line. Start Backup: the
+             recovery-mode steps with "Leave the USB cable connected." while it waits; a different console, a backup that fails and one
+             canceled while waiting each say so, advance nothing and offer Try Again, and the page reads nothing from the console while
+             the task has it; then progress (reading before verifying, Cancel offered), "Backup verified" with where it is saved and the
+             second copy, both files there, the Workbench program running headless (--backup-worker, no window); Restart Console, the same
+             console back in normal mode, the same reviewed plan made again with the verified backup (the engine's Admission), and Install
+             reaches the explicit confirmation (nothing written)
+  steps      a new wizard for a console with an eligible backup has five steps (Console 2 of 5, Review Changes 4 of 5)
+  setup      a stock console (nothing on USB in normal mode): Set Up This Console from the Console step: its first verified backup, then
+             Continue to Prepare Console: the engine's plan with nothing written, its own confirmation, the preparation, Restart Console,
+             and the console read in normal mode on the Console step, ready for its options
   shortcut   the window's status bar names the open collection as a Change collection button (window.__ccsCollectionPicker, as the window
              calls it; its message channel stood in): the toolbar's My Collections menu opens at the lower left above the bar with the
              keyboard on its first row; Escape cancels and sends the keyboard back to the bar; a row clicked switches as the toolbar's
              menu does, and the bar follows the switch and a rename; a row chosen with the keyboard switches and returns the keyboard; a
              second press closes it
   boundary   the helper's folders are temporary; no real console session was asked for
-    python test_install_wizard_storage_backup_web.py --site <built site> [--src <source tree>] [--tmp DIR] [--out result.json] [--shots DIR]
+    python test_install_wizard_storage_backup_web.py --site <built site> --workbench <CCS-Console-Workbench.exe> --engine-tests <CcsBackup.Tests.exe>
+        --fixtures <engine test fixtures> --kernel <a stock kernel image> [--src <source tree>] [--tmp DIR] [--out result.json] [--shots DIR]
 Needs headless Edge and the private cdp_edge module on PYTHONPATH (as the other *_web.py tests)."""
 from __future__ import annotations
-import argparse, hashlib, json, os, re, string, sys, time
+import argparse, json, os, re, string, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from install_route_harness import Rig   # noqa: E402
 
@@ -72,6 +82,23 @@ GEO = r"""JSON.stringify([...document.querySelectorAll('#wzStorage .wzstd')].fil
 BKLINE = r"""JSON.stringify((()=>{ const e=$('wzBackupLine'); if(!e) return null; const c=getComputedStyle(e); return {cls:e.className, text:e.innerText, border:c.borderLeftColor, status:getComputedStyle(e.querySelector('.wzbks')).color, btns:[...e.querySelectorAll('button')].map(b=>b.textContent.trim())}; })())"""
 MENU = r"""JSON.stringify((()=>{ const m=$('collMenu'), r=m.getBoundingClientRect(), a=document.activeElement; return {open:!m.hidden, atbar:m.classList.contains('atbar'), r:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)], vh:innerHeight, vw:innerWidth,
  focus:a&&a.closest&&a.closest('#collMenu')?'menu':(a&&(a.id||a.tagName)), rows:[...m.querySelectorAll('#csQuick .mi')].map(b=>b.innerText.replace(/\s+/g,' ').trim()), active:CS.active, posted:(window.__posted||[]).slice()}; })())"""
+# the simulated consoles' own hardware IDs (as a console reports them): the reviewed console, another one, and a stock console to set up
+HW_A, HW_B, HW_S = "0461aaaa 88180000 1e670000 6c118000", "0461bbbb 88180000 1e670000 6c118000", "0461cccc 88180000 1e670000 6c118000"
+# the console's USB connection as the backup task looks at it: recovery mode, and nothing connected (a stock console in normal mode)
+FEL = {"schema": "ccs-connection-assessment/1", "state": "FelReady", "usable": False, "repair": "None", "title": "The console is in recovery mode.", "detail": "", "person_steps": [],
+       "ignored": [], "wait_and_recheck": False, "console": {"instance_id": "USB\\VID_1F3A&PID_EFE8\\TEST0001", "service": "WinUSB", "provider": "libwdi", "inf": "", "problem_code": 0}}
+OFF = {"schema": "ccs-connection-assessment/1", "state": "NotConnected", "usable": False, "repair": "None", "title": "No console is connected.", "detail": "", "person_steps": [],
+       "ignored": [], "wait_and_recheck": True, "console": None}
+READS = ("/api/console/home/inspect", "/api/console/home/check", "/api/console/home/storage", "/api/console/connection")   # the page's own console reads
+
+
+def tree_sig(console):
+    """a simulated console's storage (its dev folder) as it is now, each file's name, size and time: any write changes it"""
+    out = []; folder = os.path.join(console, "dev")
+    for root, _, files in os.walk(folder):
+        for n in files:
+            st = os.stat(os.path.join(root, n)); out.append((os.path.relpath(os.path.join(root, n), folder), st.st_size, st.st_mtime_ns))
+    return sorted(out)
 
 
 def legend_ok(geo):
@@ -92,7 +119,10 @@ def legend_ok(geo):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--src", default=os.path.dirname(os.path.dirname(HERE))); ap.add_argument("--site", required=True)
-    ap.add_argument("--tmp", default=None); ap.add_argument("--out"); ap.add_argument("--shots"); a = ap.parse_args()
+    ap.add_argument("--tmp", default=None); ap.add_argument("--out"); ap.add_argument("--shots")
+    ap.add_argument("--workbench", required=True, help="CCS-Console-Workbench.exe built from the same source tree (run headless by the backup task)")
+    ap.add_argument("--engine-tests", required=True, help="CcsBackup.Tests.exe (makes the simulated consoles; the engine's Admission over the saved backups)")
+    ap.add_argument("--fixtures", required=True); ap.add_argument("--kernel", required=True); a = ap.parse_args()
     res = {}; notes = {}
     def ok(k, c, d=None):
         res[k] = bool(c); print(f"{k}={'PASS' if c else 'FAIL'}" + ("" if c else f" ({str(d)[:900]})"), flush=True)
@@ -109,8 +139,23 @@ def main():
     def count(path): return sum(1 for r in rig.requests() if r.get("path") == path and r.get("method") == "POST")
     REVIEW = "WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!WZ.busy&&!WZ.bm&&!$('wzNext').disabled"
     STEADY = "sel.size>=2&&!rdyS().busy&&rdyS().st.size>=2&&[...rdyS().st.values()].every(v=>v==='ready')&&(!CS.starter||CS.starter.state==='done')"
+    wb = os.path.abspath(a.workbench)
+    def workbench_processes():
+        """the Workbench program's processes from this build now: each one's command line and its main window (0: none)"""
+        ps = ("$w=%s; @(Get-CimInstance Win32_Process -Filter \"Name='CCS-Console-Workbench.exe'\" | Where-Object { $_.ExecutablePath -eq $w } | ForEach-Object { "
+              "$p=Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; [pscustomobject]@{cmd=[string]$_.CommandLine; win=[int64]($(if($p){$p.MainWindowHandle}else{0}))} }) | ConvertTo-Json -Compress -AsArray") % ("'" + wb.replace("'", "''") + "'")
+        o = subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=120).stdout.strip()
+        return json.loads(o) if o else []
     try:
-        rig.start_backend(); rig.set_console(space=SPACE)
+        cons = os.path.join(rig.t, "consoles"); t0 = time.time()
+        con_a, con_b, con_s = (os.path.join(cons, n) for n in ("reviewed", "another", "stock"))
+        # the stock console is full size: the small consoles' data storage is a modified console's (with hakchi's files), which Prepare
+        # Console rightly refuses as an earlier modification's leftovers
+        for kind, hw, out, small in (("modified", HW_A, con_a, True), ("modified", HW_B, con_b, True), ("stock", HW_S, con_s, False)):
+            p = subprocess.run([a.engine_tests, "--make-console", kind, "--hwid", hw, "--out", out, "--fixtures", a.fixtures, "--kernel", a.kernel] + (["--small"] if small else []), capture_output=True, text=True)
+            if p.returncode: raise RuntimeError(f"--make-console {kind}: {p.returncode} {p.stderr[-600:]}")
+        notes["consoles_made_s"] = round(time.time() - t0, 1)
+        rig.start_backend(extra_env={"CCS_WORKBENCH_EXE": wb, "CCS_TEST_ADMIT_EXE": os.path.abspath(a.engine_tests)}); rig.set_console(space=SPACE, hwid=HW_A.replace(" ", ""))
         hwid = json.load(open(os.path.join(rig.standin, "console.json"), encoding="utf-8"))["hwid"]
         rig.start_page(); rig.wait(STEADY, 240, "the Included Games and their first game-file check")
         for _ in range(2): time.sleep(1.5); rig.wait(STEADY, 120, "the open collection settled")
@@ -211,21 +256,24 @@ def main():
         ok("one_install_click_reaches_the_confirmation", s["screen"] == "review" and s["prim"] == ["Confirm and Install"] and not js("$('wzBusy')&&!$('wzBusy').hidden") and not js("!!WZ.task"), s)
         rig.rules([])
         rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm&&WZ.rv&&WZ.rv.state==='ready'&&!WZ.bm", 120, "the review again"); wait(REVIEW, 600)
-        # ---- backup: no verified backup, and the folders saved in the Workbench's settings are gone (their parent is still there)
+        # ---- backup: no verified backup (the Workbench engine's own Admission over the backups its settings name: none yet), and the
+        #      folders saved in the Workbench's settings are gone (their parent is still there)
         retired = os.path.join(rig.t, "retired backups")
-        rig.set_admit(False); rig.set_backup_folder(retired, os.path.join(retired, "Second Copy"))
+        rig.set_admit("engine"); rig.set_backup_folder(retired, os.path.join(retired, "Second Copy"))
         plan0, inputs0, label0 = js("WZ.rv.plan.hash"), js("wzInputs()"), js("WZ.target.label")
         nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace", 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07a-backup-saved-folder-gone")
-        ok("backup_one_install_click_reaches_back_up_console", s["prim"] == ["Open Back Up Console (off)"] and s["back"] and not js("!!WZ.confirm||!!WZ.task") and "Back up this console" in s["text"]
-           and "Console:" in s["text"] and "Hold the console’s RESET button" in s["text"] and "A USB drive or SD card connected to the console is not included" in s["text"], s["text"][:900])
-        ok("backup_saved_folder_gone_named_and_never_made", retired in s["text"] and "This folder is set in CCS Console Workbench’s Settings, but it is not there now. Choose a backup folder." in s["text"]
-           and "but that folder is not there now. CCS Console Workbench asks about it when the backup starts." in s["text"] and "created when the backup starts" not in s["text"]
-           and not os.path.exists(retired) and rig.workbench_launches() == [] and js("WZ.bkPlace.primary_state") == "saved-missing" and js("WZ.bkPlace.usable") is False, s["text"][:900])
+        mname = js("WZ.target.identity.model_name")
+        ok("backup_one_install_click_reaches_back_up_console", s["prim"] == ["Start Backup (off)"] and s["back"] and not js("!!WZ.confirm||!!WZ.task||!!WZ.bt")
+           and "Back up this console" in s["text"] and "A verified backup is required before installing. Your installation choices are saved." in s["text"]
+           and "Step 5 of 6 — Back Up Console" in s["text"] and js("$('wzBkConsole').innerText").startswith(mname) and "Backup folder" in s["text"] and "Second backup copy" in s["text"]
+           and "Built-in storage is backed up. Connected USB or SD storage is not included." in s["text"] and js("!$('wzBkFel')"), (mname, s["prim"], s["text"][:900]))
+        ok("backup_saved_folder_gone_named_and_never_made", retired in js("$('wzBkP-primary').innerText") and js("$('wzBkS-primary').innerText") == "This folder is unavailable. Choose another folder."
+           and js("WZ.bkPlace.primary_state") == "saved-missing" and js("WZ.bkPlace.usable") is False and not os.path.exists(retired), s["text"][:900])
         rig.click("#wzBack"); wait(REVIEW, 600, "the review again")
         wait("!!WZ.bk&&WZ.bk.state==='needed'&&!$('wzNext').disabled", 120, "the backup status"); time.sleep(0.4); s = look(); bl = json.loads(js(BKLINE)); shot("07r-review-backup-needed")
         ok("review_backup_needed_compact_with_back_up_console", s["prim"] == ["Back Up Console"] and bl and "warn" in bl["cls"].split() and bl["btns"] == []
-           and re.fullmatch(r"Backup\s+A verified backup is required before installation\.", bl["text"].strip()) is not None
-           and retired not in s["text"] and "Second Copy" not in s["text"] and "choose a backup folder" not in s["text"].lower() and not js("!!$('wzBkFolder')"), (s["prim"], bl, s["text"][:900]))
+           and re.fullmatch(r"Backup\s+A verified backup is required before installation\.", bl["text"].strip()) is not None and "Step 4 of 6 — Review Changes" in s["text"]
+           and retired not in s["text"] and "Second Copy" not in s["text"] and "choose a backup folder" not in s["text"].lower() and not js("!!$('wzBkDest')"), (s["prim"], bl, s["text"][:900]))
         notes["review_backup_needed"] = bl
         # ---- and on a drive that is not there
         miss = next(L for L in reversed(string.ascii_uppercase) if not os.path.exists(L + ":\\"))
@@ -237,39 +285,112 @@ def main():
         wait("!!WZ.bk&&WZ.bk.state==='needed'&&!WZ.bm&&!$('wzNext').disabled", 120, "the backup status again"); time.sleep(0.6); s = look()
         ok("review_missing_drive_not_on_the_review", count("/api/console/home/backup-status") > q0 and s["prim"] == ["Back Up Console"] and (miss + ":\\") not in s["text"] and "cannot be reached" not in s["text"], s["text"][:900])
         c1, k1 = count("/api/console/home/check"), count("/api/console/home/confirm")
-        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&WZ.bkPlace.primary_state==='missing'", 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07-backup-missing-destination")
-        ok("review_back_up_console_opens_the_backup_step_itself", count("/api/console/home/check") == c1 and count("/api/console/home/confirm") == k1 and not js("!!WZ.confirm||!!WZ.task"), (count("/api/console/home/check") - c1, count("/api/console/home/confirm") - k1))
-        ok("backup_missing_destination_said", "This folder cannot be reached now" in s["text"] and (miss + r":\CCS Console Backups") in s["text"] and s["prim"] == ["Open Back Up Console (off)"] and rig.workbench_launches() == [], s["text"][:900])
-        chosen = os.path.join(rig.t, "chosen backups")
-        js("CCSF.folder=async o=>({path:%s}); 1" % json.dumps(chosen))   # the app's own folder dialog, answered as a person choosing a new folder would
-        rig.click("#wzBkFolder"); wait("!!WZ.bkPlace&&WZ.bkPlace.chosen&&!$('wzNext').disabled", 60, "the chosen folder"); s = look(); shot("08-backup-folder-chosen")
-        ok("backup_choose_folder_makes_it_usable", s["prim"] == ["Open Back Up Console"] and chosen in s["text"] and "created when the backup starts" in s["text"] and js("WZ.screen==='backup'&&wzInputs()") == inputs0, s["text"][:600])
-        # a different console, then a failed backup: each said, nothing advanced
-        for tag, spec, want in (("wrong", {"outcome": "wrong-console"}, "That was a different console"), ("failed", {"outcome": "failed", "problem": "the backup could not be read back"}, "The backup did not finish: the backup could not be read back"),
-                                ("left", {"outcome": "canceled"}, "The backup was canceled before it finished.")):   # Back in the Workbench ends its task as canceled
-            rig.set_workbench(**spec); nxt(); wait("!!WZ.bt&&WZ.bt.final&&!WZ.bm", 120, f"the {tag} result"); time.sleep(0.4); s = look(); shot(f"09-backup-{tag}")
-            ok(f"backup_{tag}_said_and_nothing_advanced", want in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"] and s["prim"] == ["Try Again"]
-               and not js("!!WZ.confirm||!!WZ.task") and open(rig.admit).read() == "refuse" and js("WZ.screen") == "backup", s["text"][:600])
-        launches = rig.workbench_launches()
-        key = hashlib.sha256(hwid.replace(" ", "").lower().encode()).hexdigest()
-        model = js("WZ.target.identity.model")
-        ok("backup_workbench_opened_for_this_console_and_folder", len(launches) == 3 and all("--task" in x and x[x.index("--task") + 1] == "backup" and x[x.index("--task-console") + 1] == key
-           and x[x.index("--task-folder") + 1] == chosen and "--task-model" in x and x[x.index("--task-model") + 1] == model for x in launches)
-           and len({x[x.index("--task-result") + 1] for x in launches}) == 3 and js("WZ.rv.plan.hash") == plan0, launches)   # each try its own task, the plan and the folder kept
-        # a verified backup of this console: Check the Console Again, then the same reviewed plan with its backup, and Install to the confirmation
-        rig.set_workbench(outcome="complete"); nxt(); wait("!!WZ.bt&&WZ.bt.final&&!WZ.bm", 120, "the verified backup"); time.sleep(0.4); s = look(); shot("10-backup-verified")
-        ok("backup_verified_result_and_normal_mode", "The backup is verified, and a second copy is saved." in s["text"] and ("Saved in " + chosen) in s["text"] and "return the console to normal mode" in s["text"]
-           and s["prim"] == ["Check the Console Again"] and not js("!!WZ.confirm"), (s["prim"], s["text"][:700]))
-        nxt(); wait(REVIEW, 600, "the review again"); time.sleep(0.4); s = look(); shot("11-review-after-backup")
-        ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.confirm")
-           and "The backup is verified. The console was checked again" in s["text"], (plan0, js("WZ.rv.plan.hash"), s["text"][:600]))
-        wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 120, "the backup line"); time.sleep(0.3); s = look(); bl = json.loads(js(BKLINE)); shot("11b-review-backup-verified")
-        ok("backup_review_shows_the_verified_backup", bl and "ok" in bl["cls"].split() and re.fullmatch(r"Backup\s+✓?\s*Backup verified( \(.+\))?", bl["text"].strip()) is not None and bl["btns"] == []
-           and s["prim"] == ["Install on Console"] and chosen not in s["text"] and js("WZ.bk.destination.chosen") is False, (bl, s["prim"], s["text"][:900]))   # the chosen folder was this backup task's own: it ended with it
+        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&WZ.bkPlace.primary_state==='saved-missing'&&WZ.bkPlace.primary.indexOf(%s)===0" % json.dumps(miss + ":\\"), 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07-backup-missing-destination")
+        ok("review_back_up_console_opens_the_backup_step_itself", count("/api/console/home/check") == c1 and count("/api/console/home/confirm") == k1 and not js("!!WZ.confirm||!!WZ.task||!!WZ.bt"), (count("/api/console/home/check") - c1, count("/api/console/home/confirm") - k1))
+        ok("backup_missing_destination_said", js("$('wzBkS-primary').innerText") == "This folder is unavailable. Choose another folder." and (miss + r":\CCS Console Backups") in js("$('wzBkP-primary').innerText")
+           and js("$('wzBkS-archive').innerText") == "This folder is unavailable. Choose another folder." and s["prim"] == ["Start Backup (off)"], s["text"][:900])
+        # ---- the two folders, each with its own Choose Folder (the app's folder dialog, answered as a person choosing would; null = canceled)
+        chosen = os.path.join(rig.t, "chosen backups for the console in the family room"); copies = os.path.join(rig.t, "chosen second copies"); was_copy = os.path.join(rig.t, "second copies")
+        pick = lambda p: js("CCSF.folder=async o=>(%s); 1" % ("null" if p is None else json.dumps({"path": p})))
+        pick(chosen); rig.click("#wzBkC-primary"); wait("!!WZ.bkPlace&&WZ.bkPlace.usable&&!WZ.bkPicking", 60, "the chosen folder"); time.sleep(0.4); s = look(); shot("08-backup-folder-chosen")
+        ok("backup_choose_folder_makes_it_usable", js("WZ.bkPlace.primary") == chosen and os.path.isdir(chosen) and js("WZ.bkPlace.archive_state") == "saved-missing" and not os.path.exists(was_copy)
+           and js("$('wzBkS-archive').innerText") == "This folder is unavailable. Choose another folder." and s["prim"] == ["Start Backup (off)"] and js("!!$('wzBkOne')&&!$('wzBkOne').checked")
+           and js("WZ.screen==='backup'&&wzInputs()") == inputs0, s["text"][:900])
+        pick(None); rig.click("#wzBkC-archive"); time.sleep(1.0)
+        ok("backup_canceled_choice_keeps_the_current_one", js("WZ.bkPlace.archive") == was_copy and js("WZ.bkPlace.archive_state") == "saved-missing" and js("WZ.bkPlace.primary") == chosen and not os.path.exists(was_copy), js("JSON.stringify(WZ.bkPlace)"))
+        pick(chosen); rig.click("#wzBkC-archive"); wait("!WZ.bkPicking&&!!(WZ.bkErr||{}).archive", 30, "the same folder refused"); time.sleep(0.3)
+        ok("backup_one_folder_never_the_other", js("WZ.bkPlace.primary") == chosen and js("WZ.bkPlace.archive") == was_copy and js("!!$('wzBkE-archive')") and js("$('wzNext').disabled"), js("JSON.stringify([WZ.bkPlace, WZ.bkErr])"))
+        rig.click("#wzBkOne"); wait("WZ.bkOne&&!$('wzNext').disabled", 10, "one copy for this backup"); s = look()
+        ok("backup_one_copy_only_when_said", s["prim"] == ["Start Backup"] and "Continue with one copy for this backup" in s["text"] and "Your saved second-copy folder is not changed." in s["text"], s["text"][:900])
+        rig.click("#wzBkOne"); wait("!WZ.bkOne&&$('wzNext').disabled", 10, "both copies again")
+        pick(copies); rig.click("#wzBkC-archive"); wait("!!WZ.bkPlace&&WZ.bkPlace.archive_usable&&!WZ.bkPicking&&!$('wzNext').disabled", 60, "the second copy chosen"); time.sleep(0.4)
+        saved = json.load(open(rig.env["CCS_WORKBENCH_SETTINGS"], encoding="utf-8"))
+        ok("backup_both_folders_chosen_and_saved_for_later", saved.get("primary_folder") == chosen and saved.get("archive_folder") == copies and os.path.isdir(copies) and not js("!!$('wzBkOne')") and js("!WZ.bkOne")
+           and not js("!!$('wzBkE-archive')"), saved)
+        geo = json.loads(js("JSON.stringify((()=>{ const R=e=>{ const r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.right)]; }, b=$('hkBody'); return {dest:R($('wzBkDest')), rows:[...document.querySelectorAll('#wzBkDest .wzbkpick')].map(p=>({row:R(p), path:R(p.querySelector('.wzbkpath')), btn:R(p.querySelector('button'))})), hs:b.scrollWidth-b.clientWidth, vw:innerWidth}; })())"))
+        ok("visual_desktop_destinations_contained", geo["hs"] <= 1 and len(geo["rows"]) == 2 and all(geo["dest"][0] - 1 <= r["path"][0] and r["path"][1] <= r["btn"][0] and r["btn"][1] <= geo["dest"][1] + 1 for r in geo["rows"]), geo)
+        shot("08b-backup-both-folders"); notes["backup_destinations"] = geo
+        # ---- the task: Start Backup runs the Workbench program headless for exactly this console (no window); a different console, a backup
+        #      that fails and one canceled while it waits for recovery mode each say so, advance nothing and offer Try Again
+        def task_end(what): wait("!!WZ.bt&&WZ.bt.final&&!WZ.bm", 900, what); time.sleep(0.4)
+        def console_reads(): return sum(1 for r in rig.requests() if r.get("path") in READS)
+        rig.set_backup_consoles(backup=con_b); r0 = console_reads()
+        nxt(); wait("!!WZ.bt&&WZ.bt.state==='waiting'&&!WZ.bm", 120, "the console in recovery mode"); time.sleep(0.6); s = look(); shot("09-backup-waiting")
+        ok("backup_waits_for_recovery_mode_with_the_steps", s["prim"] == ["Waiting for the Console (off)"] and js("$('wzQuiet')&&$('wzQuiet').textContent.trim()") == "Cancel"
+           and all(x in s["text"] for x in ("Start the console in recovery mode", "Leave the USB cable connected.", "Switch the NES Classic off.", "Hold down its RESET button.", "Still holding RESET, switch POWER on."))
+           and js("!!$('wzBkLive')"), (s["prim"], s["text"][:900]))
+        rig.connection(FEL); task_end("the different console's end"); s = look(); shot("10-backup-wrong-console")
+        ok("backup_wrong_console_said_and_nothing_advanced", "That was a different console, so the backup was stopped." in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]
+           and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.screen") == "backup" and js("WZ.bt.result&&WZ.bt.result.state") == "wrong-console", (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
+        rig.set_backup_consoles(backup=os.path.join(rig.t, "consoles", "not there")); nxt(); task_end("the failed backup"); s = look(); shot("11-backup-failed")
+        ok("backup_failed_said_and_nothing_advanced", "The backup did not finish" in s["text"] and "Backup verified" not in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]
+           and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.bt.result==null||['complete','complete-one-copy'].indexOf(WZ.bt.result.state)<0"), (js("JSON.stringify([WZ.bt.state, WZ.bt.error, WZ.bt.result])"), s["text"][:600]))
+        rig.set_backup_consoles(backup=con_a); rig.connection(OFF); nxt(); wait("!!WZ.bt&&WZ.bt.state==='waiting'&&!WZ.bm", 120, "waiting again"); time.sleep(0.8)
+        rig.click("#wzQuiet"); task_end("the canceled backup"); s = look(); shot("12-backup-canceled")
+        ok("backup_canceled_said_and_nothing_advanced", "The backup was canceled before it finished." in s["text"] and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.screen") == "backup"
+           and js("$('hkpanel').classList.contains('open')"), s["text"][:600])
+        ok("backup_failures_never_admit_the_change", not any(x.get("admission") and x.get("ok") for x in rig.requests()) and console_reads() == r0, (console_reads() - r0, [x for x in rig.requests() if x.get("admission")][-3:]))
+        # ---- Try Again: this console's verified backup, with its progress (reading, saving, verifying), Cancel while it can be honored
+        rig.connection(FEL); r0 = console_reads(); old_task = js("WZ.bt?WZ.bt.task:null"); nxt(); phases, cancel_seen, t0 = [], False, time.time()
+        while time.time() - t0 < 900:
+            st = json.loads(js("JSON.stringify(WZ.bt?{t:WZ.bt.task, s:WZ.bt.state, f:!!WZ.bt.final, p:(WZ.bt.progress||{}).phase||null, prog:!!$('wzBkProg'), c:!!$('wzQuiet')&&!$('wzQuiet').disabled&&$('wzQuiet').textContent.trim()==='Cancel'}:null)"))
+            if st and st["t"] == old_task: st = None   # (the canceled task until the new one has started)
+            if st and st["p"] and (not phases or phases[-1] != st["p"]): phases.append(st["p"])
+            if st and st["s"] == "running" and st["prog"]:
+                cancel_seen = cancel_seen or st["c"]
+                if len(phases) == 1: shot("13-backup-running")
+            if st and st["f"]: break
+            time.sleep(0.2)
+        task_end("the verified backup"); s = look(); shot("14-backup-verified"); r = json.loads(js("JSON.stringify(WZ.bt.result)"))
+        notes["backup_phases"] = phases
+        ok("backup_progress_reading_saving_verifying", "read" in phases and "verify" in phases and phases.index("read") < phases.index("verify") and cancel_seen, (phases, cancel_seen))
+        ok("backup_verified_with_its_location_and_second_copy", r.get("state") == "complete" and r.get("two_copies") is True and "Backup verified" in s["text"]
+           and (r.get("primary") or "").startswith(chosen) and (r.get("archive") or "").startswith(copies) and os.path.isfile(r["primary"]) and os.path.isfile(r["archive"])
+           and ("Saved in " + r["primary"]) in s["text"] and ("Second copy saved in " + r["archive"]) in s["text"] and s["prim"] == ["Restart Console"]
+           and "Next, restart the console. Leave the USB cable connected." in s["text"] and not js("!!WZ.confirm||!!WZ.task"), (r, s["prim"], s["text"][:900]))
+        procs = workbench_processes()
+        ok("backup_ran_headless_with_no_workbench_window", len(procs) == 1 and "--backup-worker" in procs[0]["cmd"] and procs[0]["win"] == 0 and console_reads() == r0, (procs, console_reads() - r0))
+        # ---- Restart Console: the worker restarts the console and ends; the same console back in normal mode is checked again and the same
+        #      review is made again, now with the verified backup (the engine's Admission over the saved backups); Install reaches the confirmation
+        nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm", 120, "the restart"); time.sleep(0.6); s = look(); shot("15-backup-restarting")
+        ok("backup_restart_then_waits_for_normal_mode", "The console is restarting." in s["text"] and js("WZ.screen") == "backup" and s["prim"] == ["Check the Console Again"] and workbench_processes() == [], (s["prim"], s["text"][:600]))
+        rig.connection(None); wait(REVIEW, 600, "the review again"); time.sleep(0.4); s = look(); shot("16-review-after-backup")
+        ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.confirm||!!WZ.bt")
+           and "The backup is verified. The console was checked again; review the plan, then choose Install." in s["text"] and "Step 4 of 6 — Review Changes" in s["text"], (plan0, js("WZ.rv.plan.hash"), s["text"][:600]))
+        wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 240, "the backup line"); time.sleep(0.3); s = look(); bl = json.loads(js(BKLINE)); shot("16b-review-backup-verified")
+        ok("backup_review_shows_the_verified_backup", bl and "ok" in bl["cls"].split() and re.fullmatch(r"Backup\s+✓?\s*Backup verified \(.+\)", bl["text"].strip()) is not None and bl["btns"] == []
+           and s["prim"] == ["Install on Console"] and chosen not in s["text"] and any(x.get("admission") and x.get("ok") for x in rig.requests()), (bl, s["prim"], s["text"][:900]))
         notes["review_backup_verified"] = bl
-        nxt(); wait("!!WZ.confirm&&!WZ.bm", 240, "the confirmation after the backup"); time.sleep(0.4); s = look(); shot("12-confirm-after-backup")
+        nxt(); wait("!!WZ.confirm&&!WZ.bm", 240, "the confirmation after the backup"); time.sleep(0.4); s = look(); shot("17-confirm-after-backup")
         ok("backup_then_install_reaches_the_confirmation_without_writing", s["prim"] == ["Confirm and Install"] and not js("!!WZ.task") and count("/api/console/home/install") == 0 and count("/api/console/home/update") == 0, s)
         rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm", 60)
+        # ---- a new wizard for a console with an eligible backup: five steps
+        rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
+        rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&WZ.screen==='collection'&&!!$('wzNext')&&!$('wzNext').disabled", 240, "the wizard again")
+        nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 120, "the console"); s2 = look()
+        nxt(); wait("WZ.screen==='addons'&&!WZ.bm&&!$('wzNext').disabled", 60); nxt(); wait("WZ.screen==='startup'&&!WZ.bm", 60); nxt(); wait(REVIEW, 600, "the review")
+        wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 240, "the backup line"); time.sleep(0.3); s = look(); shot("18-fresh-review-five-steps")
+        ok("steps_fresh_wizard_with_an_eligible_backup_has_five", "Step 2 of 5 — Console" in s2["text"] and "Step 4 of 5 — Review Changes" in s["text"] and s["prim"] == ["Install on Console"] and js("!WZ.route6"), (s2["text"][:200], s["text"][:300]))
+        # ---- Set Up This Console: a stock console (nothing on USB in normal mode): its first backup, then Prepare Console's plan, the
+        #      explicit confirmation, the preparation and the restart, all in this window; then its options
+        for back_to in ("startup", "addons", "console"): rig.click("#wzBack"); wait("WZ.screen==='%s'&&!WZ.bm" % back_to, 60)
+        rig.connection(OFF); wait("!!$('wzSetupNew')", 60, "a console that is not there"); s = look()
+        ok("setup_offered_on_the_console_step", "Step 2 of 5 — Console" in s["text"] and js("$('wzNext').disabled"), s["text"][:400])
+        rig.set_backup_consoles(backup=con_s, prepare=con_s); rig.click("#wzSetupNew"); wait("WZ.screen==='setup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&!$('wzNext').disabled", 120, "Set Up This Console"); time.sleep(0.4)
+        s = look(); shot("19-setup")
+        ok("setup_starts_with_its_backup", "Set up this console" in s["text"] and "Step 2 of 5 — Console" in s["text"] and s["prim"] == ["Start Backup"] and js("WZ.bkPlace.primary") == chosen and js("WZ.bkPlace.archive") == copies, s["text"][:700])
+        rig.connection(FEL); nxt(); task_end("the setup backup"); s = look(); shot("20-setup-backed-up")
+        ok("setup_backup_verified_then_prepare_next", js("WZ.bt.result.state") == "complete" and "Backup verified" in s["text"] and js("!!$('wzPrepNext')") and s["prim"] == ["Continue to Prepare Console"], (js("JSON.stringify(WZ.bt.result)"), s["text"][:700]))
+        before = tree_sig(con_s)
+        nxt(); wait("!!WZ.bt&&WZ.bt.mode==='prepare'&&(WZ.bt.state==='plan'||WZ.bt.final)&&!WZ.bm", 900, "Prepare Console's plan"); time.sleep(0.4); s = look(); shot("21-setup-plan")
+        ok("setup_plan_shown_and_nothing_written_before_the_confirmation", js("WZ.bt.state") == "plan" and "What Prepare Console changes" in s["text"] and len(s["prim"]) == 1 and not s["prim"][0].endswith("(off)") and tree_sig(con_s) == before, (s["prim"], s["text"][:800]))
+        nxt(); wait("!!$('wzConfirm')", 30, "the confirmation"); s = look(); shot("22-setup-confirm")
+        ok("setup_needs_its_own_confirmation", js("WZ.bt.state") == "plan" and tree_sig(con_s) == before and len(s["prim"]) == 1, (s["prim"], s["text"][:600]))
+        nxt(); task_end("the preparation"); s = look(); shot("23-setup-prepared")
+        ok("setup_prepared", js("WZ.bt.result&&WZ.bt.result.prepared===true") and "The console is prepared." in s["text"] and s["prim"] == ["Restart Console"] and tree_sig(con_s) != before, (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
+        rig.set_console(hwid=HW_S.replace(" ", "")); nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm", 120, "the restart after preparing")
+        rig.connection(None); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 600, "the prepared console read"); time.sleep(0.4); s = look(); shot("24-setup-done")
+        ok("setup_ends_on_the_console_step_ready_for_options", "The console is set up. Choose Next for its options." in s["text"] and not js("!!WZ.bt") and workbench_processes() == [], s["text"][:500])
         # ---- shortcut: the status bar's collection name (Change collection) opens the toolbar's own My Collections menu from the bar's corner
         view(1280, 800); rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
         js("window.__posted=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:m=>window.__posted.push(String(m))}; 1")   # the window's message channel
