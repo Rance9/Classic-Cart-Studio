@@ -639,6 +639,50 @@ class GameReview(Base):
         again = CI.Installer(self.con(), pb, b, self.jnew()).preflight()
         self.assertTrue(again["already"]); self.assertEqual(again["game_changes"]["count"]["unchanged"], 5, "afterwards every game is as sent")
 
+THEMES = ["adventure-map", "arcade-grid", "box-art-showcase", "featured-shelf"]
+def theme_package(d: str, theme: str, epoch: int | None, games: bytes = b'{"games":["g1"]}') -> str:
+    """a stand-in package whose HOME carries a theme request as the native HOME package writes it (package.py): pack.json, config.json and
+    the HOME manifest name the theme, its one-time apply number (None: keep the console's own theme) and fingerprints over them"""
+    fp = sha(f"{theme}/{epoch}".encode())
+    pk = json.dumps({"schema": "ccs-native-home-pack/2", "stage": [1280, 720], "theme_default": theme, "theme_apply": epoch, "themes": {t: {"name": t} for t in THEMES}, "games": "games.json", "map_folders": [{"path": [[0, 1], [2, 3]]}]}).encode()
+    cf = json.dumps({"schema": "ccs-home-config/1", "mode": "deployment", "theme": theme, "theme_apply": epoch is not None, "theme_apply_epoch": epoch, "games": ["g1"], "fingerprint": fp}).encode()
+    mf = json.dumps({"configuration": {"fingerprint": fp, "content_fingerprint": sha(theme.encode()), "theme_default": theme, "theme_apply": epoch, "themes_installed": THEMES},
+                     "files": [{"path": n, "size": len(b), "sha256": sha(b)} for n, b in (("config.json", cf), ("games.json", games), ("pack.json", pk))], "sizes": {"total": len(cf) + len(games) + len(pk)}}).encode()
+    return make_package(d, "t", extra={"home/pack.json": pk, "home/config.json": cf, "home/manifest.json": mf, "home/games.json": games})
+
+class KeepTheme(Base):
+    """Verify of a plan that keeps the console's own theme: the copy from an earlier installation that chose a theme differs from it only in
+    that request, so it is as planned while the console keeps a valid theme of its own; a plan that names a theme is compared exactly"""
+    def prefs(self, theme, epoch):
+        p = os.path.join(self.root, *CI.HOME_PREFS.lstrip("/").split("/"))
+        if theme is None:
+            if os.path.exists(p): os.remove(p)
+            return
+        os.makedirs(os.path.dirname(p), exist_ok=True); wr(p, json.dumps({"schema": "ccs-home-prefs/1", "theme": theme, "applied_epoch": epoch}) + "\n")
+    def test_60_keep_current_theme_accepts_the_consoles_saved_theme(self):
+        a = theme_package(os.path.join(self.t, "ta"), "adventure-map", 7); pa = CI.build_plan(a)
+        b = theme_package(os.path.join(self.t, "tb"), "featured-shelf", None); pb = CI.build_plan(b)
+        self.assertEqual((pa["home_theme"]["keep"], pb["home_theme"]["keep"]), (False, True))
+        self.assertEqual(sorted(pb["home_theme"]["free"]), sorted(CI.THEME_PATHS)); self.assertEqual(pb["home_theme"]["themes"], THEMES)
+        self.assertNotEqual(pa["manifest_sha256"], pb["manifest_sha256"])
+        r = self.inst(plan=pa, pkg=a).run(); self.assertEqual((r["result"], r["verified"]), ("installed", True), r)
+        v = lambda p: CI.verify_installed(self.con(), p)
+        self.prefs(None, 0); self.assertIs(v(pb)["verified"], False, "no saved theme of the console's own: not shown as kept")
+        self.prefs("adventure-map", 0); self.assertIs(v(pb)["verified"], False, "the copy's own request is not applied yet: that theme opens first")
+        self.prefs("not-a-theme", 7); self.assertIs(v(pb)["verified"], False, "a saved theme the package does not carry")
+        self.prefs("arcade-grid", 7); k = v(pb)
+        self.assertEqual((k["verified"], k["theme_kept"], k["mismatches"]), (True, "arcade-grid", []), k)
+        self.assertEqual((v(pa)["verified"], v(pa)["theme_kept"]), (True, None), "the installed plan itself: exact, as before")
+        c = theme_package(os.path.join(self.t, "tc"), "box-art-showcase", 9); self.assertIs(v(CI.build_plan(c))["verified"], False, "a plan that names a theme is compared exactly")
+        e = theme_package(os.path.join(self.t, "te"), "featured-shelf", None, games=b'{"games":["g1","g2"]}')
+        self.assertIs(v(CI.build_plan(e))["verified"], False, "any other difference stays visible")
+        f = os.path.join(self.root, *CI.PKG_DIR.lstrip("/").split("/"), k["copy"], "home", "config.json"); keep = rd(f)
+        j = json.loads(keep); j["games"] = ["g9"]; wr(f, json.dumps(j))
+        self.assertIs(v(pb)["verified"], False, "a theme-carrying file changed beyond its theme request"); wr(f, keep)
+        self.assertTrue(v(pb)["verified"])
+        r = self.inst(plan=pb, pkg=b).run(); self.assertEqual((r["result"], r["verified"]), ("installed", True), r)
+        self.assertEqual((v(pb)["verified"], v(pb)["theme_kept"]), (True, None), "once installed, the keep plan is the console's own copy")
+
 class AsdHelpers:
     """the stand-in's Auto-Shutdown setting, this program's note and the menu's own save, read and set as files"""
     F = "var/lib/clover/profiles/0/shutdown.txt"; R = "var/lib/ccs/auto-shutdown"; M = CI.MENU_SAVE.lstrip("/")

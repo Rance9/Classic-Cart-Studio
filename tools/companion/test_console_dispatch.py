@@ -242,6 +242,19 @@ class Lifetime(Base):
         time.sleep(0.2); self.assertEqual(self.d.post("cancel", {"run": rid})[0], 200)
         res = self.wait(rid)["result"]["result"]; self.assertEqual(res["result"], "cancelled", res); self.assertEqual(res["switched"], "no"); self.assertEqual(boot_state(self.root), "nintendo")
 
+    def test_22_the_reviews_storage_read_gives_way_to_the_next_operation_and_never_overlaps_it(self):
+        h = self.plan(); self.run_op("inspect"); self.run_op("check", plan_hash=h)
+        lay, _ = self.run_op("storage", identity_only=True); self.assertEqual(set(lay) - {"simulated"}, {"schema", "ok", "sig"})   # identity only (the stand-in's answer says it is one)
+        full, _ = self.run_op("storage"); self.assertEqual(full["sig"], lay["sig"]); self.assertIn("builtin", full)
+        for op, body in (("check", {"plan_hash": h}), ("confirm", {"operation": "install", "plan_hash": h, "reviewed": self.review(h)})):
+            self.faults = {"storage_delay": 1.5}   # each of the console's storage answers takes this long
+            code, r = self.d.post("storage", {}); self.assertEqual(code, 200, r); rid = r["run"]
+            time.sleep(0.4); self.faults = {}
+            t0 = time.monotonic(); code, r = self.d.post(op, body); waited = time.monotonic() - t0
+            self.assertEqual(code, 200, (op, r)); self.assertLess(waited, console_home.STORAGE_YIELD, op)   # it waited for the read's current answer, not a fixed time
+            self.assertTrue(console_runs.poll(rid, 0)["done"], op)   # the read had ended before this operation was admitted
+            if op == "check": self.wait(r["run"])
+
     def test_21_a_plan_whose_package_changed_is_obsolete(self):
         h = self.plan(); self.run_op("inspect"); tok = self.confirm("install", plan_hash=h)
         man = os.path.join(self.pkg, "MANIFEST.json"); m = json.loads(rd(man)); m["label"] = "changed"; wr(man, json.dumps(m))
@@ -254,12 +267,12 @@ class Gates(unittest.TestCase):
         self.assertIs(console_home.DISPATCH.allowed, gate.allowed); self.assertIs(console_home.DISPATCH.conf, CC.BACKEND); self.assertIsNone(console_home.DISPATCH.spawn)
         self.assertIs(console_home.DISPATCH.admit, console_home.backup_admission.admit, "the app's own: the shared backup validation")
         spawned = []; d = console_home.Dispatcher(allowed=lambda t: False, spawn=lambda: spawned.append(1))   # a build whose tiers are closed
-        for op in ("inspect", "check", "verify", "export", "uninstall-review", "recover-review", "install", "update", "uninstall", "recover", "confirm"):
+        for op in ("inspect", "check", "verify", "export", "uninstall-review", "recover-review", "storage", "install", "update", "uninstall", "recover", "confirm"):
             code, r = d.post(op, {"operation": "install", "plan_hash": "a" * 64, "confirmation": "x", "review": "b" * 64, "attempt": "c" * 8, "device": "sim-0001"})
             self.assertEqual((code, r.get("code")), (403, "physical-disabled"), (op, r))
         self.assertEqual(spawned, [])
         w = Worker(os.path.join(_T, "closed-worker"), out=io.StringIO(), allowed=lambda t: False, console_factory=lambda *a: self.fail("a closed tier opened a session"))
-        for cmd in ("home-inspect", "home-check", "home-execute", "home-verify", "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console"):
+        for cmd in ("home-inspect", "home-check", "home-execute", "home-verify", "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage"):
             w.out = io.StringIO(); w.handle(json.dumps({"v": 1, "id": "x", "cmd": cmd, "args": {"plan_hash": "a" * 64, "device": "sim-0001", "review": "b" * 64, "attempt": "c" * 8}}))
             self.assertEqual(json.loads(w.out.getvalue())["code"], "physical-disabled", cmd)
 

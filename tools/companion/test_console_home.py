@@ -95,7 +95,7 @@ class WorkerHome(unittest.TestCase):
         except OSError: pass
         extra = {"transport": "clovershell", "host": "169.254.13.37", "force": True, "gate": "closed", "token": "x", "physical": True}
         for cmd, tier in (("home-inspect", "inspect"), ("home-check", "inspect"), ("home-verify", "inspect"), ("home-export-console", "inspect"), ("home-uninstall-review", "inspect"),
-                          ("home-recover-review", "inspect"), ("home-execute", "install"), ("home-uninstall", "install")):
+                          ("home-recover-review", "inspect"), ("home-storage", "inspect"), ("home-execute", "install"), ("home-uninstall", "install")):
             r, _ = ask(self.w, cmd, {"plan_hash": self.plan["hash"], "device": "sim-0001", "review": "b" * 64, **extra})
             self.assertEqual((r["event"], r.get("code")), ("error", "worker-error"), (cmd, r)); self.assertIn("blocked by the test boundary", r["text"], cmd)
             self.assertEqual(rd(console_test_guard.LOG, "r").split()[-2:], ["ssh", tier], f"{cmd}: the shipped opener tries ssh first, for its own tier")

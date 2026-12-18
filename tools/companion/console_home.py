@@ -23,6 +23,9 @@ physical operations run the same engine code (console_engine.ccs_install through
             undone by itself (recovery is its own confirmed operation, G3); afterwards the console must be checked again before the next
             confirmation
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
+  backup-status, backup-task, backup-task-status   the review's backup line (the backup prerequisite's own answer for the checked console,
+            without a ticket, and where new backups go), and Back Up Console from the review: the installed CCS Console Workbench opened
+            on its Back Up Console page for exactly the checked console, and what it reported (backup_task.py); they never authorize a change
 One physical operation at a time, decided under one lock from the state as it is then: an operation is admitted (its confirmation used up),
 and at that moment a change counts as made (the checked console is marked changed and every confirmation is void) and a new check replaces
 the old one (which is dropped, with its confirmations). The dispatcher stays busy until the run has ended, its worker has stopped and the
@@ -34,7 +37,7 @@ and nothing a request carries can change them. Copyright (C) 2026 Rance9, GPL-3.
 from __future__ import annotations
 import hashlib, os, re, secrets, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
-import console_runs, backup_admission
+import console_runs, backup_admission, backup_task
 import console_confirm as cc
 from console_engine import gate as cg
 
@@ -42,12 +45,13 @@ SESSION_TTL = 600   # seconds: a console checked longer ago is checked again bef
 ORIGINAL_UNAVAILABLE_TITLE = T("studio.console_home.returning_nintendo_s_original_software_unavailable")   # = CcsBackup Admission.OriginalUnavailableTitle/Text
 ORIGINAL_UNAVAILABLE_TEXT = (T("studio.console_home.classic_cart_studio_can_back_up"))
 WRITE = {"install": "home-execute", "update": "home-execute", "uninstall": "home-uninstall", "recover": "home-recover"}
-READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console"}
+READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console", "storage": "home-storage"}
 TIER = {**{k: "inspect" for k in READ}, **{k: "install" for k in WRITE}}
 CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_build"), "install": T("studio.console_home.changing_real_console_turned_off_build")}   # only when a tier is closed in code
 BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_console_operation_still_running_wait")}
 STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
+STORAGE_YIELD = 20   # seconds another operation waits for the review's storage read to end once asked to stop (it ends after its current short answer)
 CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games and the console's Auto-Shutdown
 
 def _hex(v, n: int) -> str: s = re.sub(r"[^0-9a-f]", "", str(v or ""))[:n]; return s if len(s) == n else ""
@@ -114,6 +118,13 @@ class Dispatcher:
             return 200, {"ok": True, "run": self.runs.start("home-simulate", {"plan_hash": hsh, "profile": prof, "scenario": sc, "then": then}, spawn=self.spawn), "simulated": True}
         if op == "cancel": return 200, {"ok": True, **self.runs.cancel(re.sub(r"[^A-Za-z0-9-]", "", str(body.get("run") or ""))[:40])}
         if op == "confirm": return self._confirm(body)
+        if op == "backup-status": return self._backup_status(body)
+        if op == "backup-task": return self._backup_task(body)
+        if op == "backup-place":
+            if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+            return 200, {"ok": True, "destination": backup_task.destination(str(body.get("scope") or ""))}
+        if op == "backup-scope-end": backup_task.end_scope(str(body.get("scope") or "")); return 200, {"ok": True}
+        if op == "backup-task-status": return 200, backup_task.status(re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16])
         if op in TIER: return self._physical(op, body)
         return 404, {"ok": False, "error": T("studio.console_home.unknown_console_operation")}
 
@@ -144,6 +155,7 @@ class Dispatcher:
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}   # first, whatever was sent
         op = str(body.get("operation") or "")
         if op not in WRITE: return 400, {"ok": False, "error": T("studio.console_home.choose_operation_confirm")}
+        if not self._yield_storage(): return 409, BUSY   # the review's storage read gives way here too
         with self.lock:   # the checked console as it is now: not while an operation runs, not after a change
             if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
             s = self._session()
@@ -164,9 +176,54 @@ class Dispatcher:
         return 200, {"ok": True, "confirmation": c["token"], "operation": op, "subject": subject, "console": label, "expires_in": c["expires_in"], "backup": backup,
                      "covers": T("studio.console_home.covers", operation=op, minutes=str(c['expires_in'] // 60), console=label)}
 
+    def _backup_status(self, body: dict) -> tuple[int, dict]:
+        """the review's backup line: whether this console's backups admit the planned change now (the same check the change makes, without a
+        ticket) and where new backups go. It never authorizes anything: the confirmation and the change itself check again."""
+        if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+        with self.lock: s = self._session()
+        if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
+        op = "update" if body.get("operation") == "update" else "install"
+        try: pv = self.admit_preview(s["device"], op, _hex(body.get("plan_hash"), 64) or "review")
+        except Exception: pv = {}
+        b = {"ok": pv.get("ok") is True, "code": str(pv.get("code") or ""), "text": str(pv.get("text") or ""), "data_only": pv.get("data_only") is True,
+             "made": str(pv.get("made") or "") if pv.get("ok") is True else ""}
+        if not b["ok"] and not b["text"]: b["text"] = T("studio.console_home.back_up_console_first")
+        if b["data_only"]: b.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
+        return 200, {"ok": True, "session": s["id"], "backup": b, "destination": backup_task.destination(str(body.get("scope") or ""))}
+
+    def _backup_task(self, body: dict | None = None) -> tuple[int, dict]:
+        """Back Up Console for the checked console: the installed CCS Console Workbench opens on its own Back Up Console page for exactly
+        this console (backup_task.py), after this app's own storage read has ended (the Workbench then has the console to itself); nothing
+        is read or written here"""
+        if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+        if not self._yield_storage(): return 409, BUSY
+        with self.lock:
+            if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
+            s = self._session()
+            if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
+            dev, model = s["device"], (s.get("identity") or {}).get("model")
+        r = backup_task.start(dev, model=model, scope=str((body or {}).get("scope") or ""))
+        return (200 if r.get("ok") else 409), r
+
+    def _yield_storage(self) -> bool:
+        """the review's storage read gives way to every other console operation: asked to stop (it stops between its short, bounded answers)
+        and waited for, at most STORAGE_YIELD seconds, so the operation that asked never overlaps it and never waits on it longer. False
+        when it still runs then: the operation is refused as busy, in plain words, and can be asked for again"""
+        with self.lock: a = self.active
+        if not a or a.get("op") != "storage": return True
+        try: self.runs.cancel(a["run"])
+        except Exception: pass
+        end = time.monotonic() + STORAGE_YIELD
+        while time.monotonic() < end:
+            with self.lock:
+                if self.active is None or self.active.get("run") != a["run"]: return True   # ended (an operation started meanwhile is refused below as busy)
+            time.sleep(0.05)
+        return False
+
     def _physical(self, op: str, body: dict) -> tuple[int, dict]:
         tier = TIER[op]
         if not self.allowed(tier): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
+        if not self._yield_storage(): return 409, BUSY   # the chart's read never holds up a review, a check or a change (a newer read of the chart replaces it)
         ticket = None
         if op in WRITE:   # the backup prerequisite, outside the lock (it verifies whole backup files); the session is re-checked below
             with self.lock:
@@ -188,6 +245,7 @@ class Dispatcher:
                 if not _hex(body.get("plan_hash"), 64): return 400, {"ok": False, "error": T("studio.console_home.prepare_review_plan_again")}
                 args["plan_hash"] = _hex(body.get("plan_hash"), 64)
             if op in ("uninstall-review", "uninstall"): args["keep_data"] = body.get("keep_data") is not False
+            if op == "storage" and body.get("identity_only") is True: args["identity_only"] = True   # the storage's identity only: which volumes, never their use
             if op in WRITE:
                 subject = self._subject(op, body)
                 try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"], self._reviewed(op, body))

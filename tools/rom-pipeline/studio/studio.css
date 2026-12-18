@@ -58,7 +58,7 @@ select,textarea{color-scheme:dark}
 #hkpanel .msg.na{opacity:.85;border-style:dashed}
 /* Install on Console in the Windows app (install.js, one controller): the step's content scrolls inside the panel and the one footer stays
    at the panel's bottom, at every window size; nothing inside the content is a footer of its own */
-#hkpanel.wz>.mbox{display:flex;flex-direction:column;overflow:hidden}
+#hkpanel.wz>.mbox{position:relative;display:flex;flex-direction:column;overflow:hidden}
 #hkpanel.wz>.mbox>.mhd{flex:none}
 #hkpanel.wz #hkBody{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 10px}
 #hkFoot{display:none}
@@ -73,7 +73,7 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzhead h3{flex:1 1 16em;min-width:0;margin:0;font-size:18px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
 #hkpanel .wzhead h3:focus{outline:none}#hkpanel .wzhead h3:focus-visible{outline:2px solid var(--red3);outline-offset:3px;border-radius:4px}
 #hkpanel .wzhelpbtn{flex:none;border-color:var(--line2)}
-#hkpanel .wzhelp{position:absolute;top:100%;right:0;z-index:7;margin-top:6px;width:min(540px,100%);max-height:min(60vh,420px);overflow:auto;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6);font-size:13.5px;line-height:1.5;color:var(--ink2)}
+#hkpanel .wzhelp{position:static;flex:1 1 100%;margin-top:6px;width:auto;max-height:none;overflow:visible;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6);font-size:13.5px;line-height:1.5;color:var(--ink2)}
 #hkpanel .wzhelp[hidden]{display:none}
 #hkpanel .wzhelp h4{margin:0 0 6px;font-size:14px;color:#fff}#hkpanel .wzhelp h4:focus{outline:none}
 #hkpanel .wzintro{margin:6px 0 10px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
@@ -100,7 +100,7 @@ select,textarea{color-scheme:dark}
 #hkpanel .thimg{display:block;flex:none;border-radius:4px;object-fit:cover;background:#111}
 #hkpanel .thimg.sm{width:48px;height:27px}#hkpanel .thimg.lg{width:112px;height:63px}
 #hkpanel .thimg.keep{box-sizing:border-box;border:1px dashed var(--line2);background:transparent}
-#hkpanel .thlist{position:absolute;left:0;top:100%;z-index:8;margin:6px 0 0;padding:6px;list-style:none;width:min(380px,100%);box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6)}
+#hkpanel .thlist{position:static;flex:1 1 100%;max-width:380px;margin:2px 0 0;padding:6px;list-style:none;width:min(380px,100%);box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6)}
 #hkpanel .thlist[hidden]{display:none}#hkpanel .thlist:focus{outline:none}#hkpanel .thlist:focus-visible .thopt.act{outline:2px solid var(--red3);outline-offset:-2px}
 #hkpanel .thopt{display:flex;align-items:center;gap:12px;padding:6px;border:2px solid transparent;border-radius:8px;cursor:pointer;color:var(--ink);font-size:14px}
 #hkpanel .thopt.act{border-color:var(--red3);background:rgba(228,0,15,.12);color:#fff}
@@ -113,14 +113,46 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzmore{margin-top:16px;font-size:13px;color:var(--muted)}
 #hkpanel .wzconfirm:focus{outline:2px solid rgba(255,196,0,.7);outline-offset:2px}
 #hkpanel .wzdet{margin:10px 0}
+/* the busy dialog (install.js wzBusyOn): over the step's content and footer, under the title bar, painted before the work starts */
+#hkpanel .wzbusy{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,14,.62);border-radius:0 0 inherit inherit}
+#hkpanel .wzbusy[hidden]{display:none}
+#hkpanel .wzbusybox{display:flex;align-items:center;gap:12px;max-width:min(420px,100%);box-sizing:border-box;padding:14px 18px;border:1px solid var(--line2);border-radius:12px;background:#1d1e25;box-shadow:0 14px 36px rgba(0,0,0,.6);color:#fff;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+#hkpanel .wzbusybox:focus{outline:none}#hkpanel .wzbusybox:focus-visible{outline:2px solid var(--red3);outline-offset:2px}
+#hkpanel .wzspin{flex:none;width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--red3);animation:wzspin .8s linear infinite}
+@keyframes wzspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#hkpanel .wzspin{animation:none;border-top-color:rgba(255,255,255,.18);background:radial-gradient(circle,var(--red3) 0 4px,transparent 5px)}}
+/* Startup: two peer choices (Keep the console's current startup; Use CCS Nucleus), the whole row selects its choice */
+#hkpanel .wzpeer{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#hkpanel .wzpeer:last-of-type{margin-bottom:0}
+#hkpanel .wzpeer.on{border-color:var(--red3);background:rgba(228,0,15,.06)}
+#hkpanel .wzpeer input{margin-top:4px;flex:none}
+#hkpanel .wzpeert{flex:1 1 auto;min-width:0}
+#hkpanel .wzpeert>b,#hkpanel .wzpeerl{font-size:15px;font-weight:700;color:#fff}
+#hkpanel #cNucDetails{margin:10px 0 0 26px}
+#hkpanel .wzsteps{margin:6px 0 8px;padding-left:22px}#hkpanel .wzsteps li{margin:4px 0;line-height:1.45}
+#hkpanel .msg .okmark{color:var(--ok);font-weight:700}
+#hkpanel .wzst .wzstd{margin:8px 0 4px}#hkpanel .wzst .wzstn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}#hkpanel .wzst .wzstn span{color:var(--ink2)}
+#hkpanel .wzstbar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:var(--bg1)}
+#hkpanel .wzstbar .wzsts{display:block;height:100%;min-width:0;border-right:1px solid var(--bg0)}#hkpanel .wzstbar .wzsts:last-child{border-right:0}
+#hkpanel .wzstl{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 14px}
+#hkpanel .wzstl li{display:flex;align-items:center;gap:7px;line-height:1.35}#hkpanel .wzstl li span{flex:1 1 auto}#hkpanel .wzstl li b{white-space:nowrap}
+#hkpanel .wzstl i.wzsts{display:inline-block;flex:0 0 auto;width:13px;height:13px;border-radius:3px;border:1px solid var(--line2)}
+#hkpanel .wzsts.k-system{background:#8a8f99}#hkpanel .wzsts.k-games{background:var(--sky)}#hkpanel .wzsts.k-addons{background:var(--gold)}
+#hkpanel .wzsts.k-ccs{background:var(--red3)}#hkpanel .wzsts.k-other,#hkpanel .wzsts.k-drive_other{background:#b48cf0}#hkpanel .wzsts.k-drive_hakchi{background:var(--pipe)}
+#hkpanel .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}
+#hkpanel .wzsts.k-unmeasured{background:repeating-linear-gradient(90deg,#5a5f6b 0 2px,#3a3e47 2px 6px)}
+#hkpanel .wzsts.k-overhead,#hkpanel .wzsts.k-reserved{background:repeating-linear-gradient(135deg,#4b4b56 0 3px,#33333c 3px 6px)}
+#hkpanel .wzsts.k-free{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}#hkpanel .wzstl i.wzsts.k-free{background:var(--bg1)}
+#hkpanel .wzst .wzstnote{margin-top:6px;color:var(--muted)}
+#hkpanel .small.bad{color:#ff9b9b}#hkpanel .small.warn{color:var(--gold)}
 @media (max-width:640px){
  #hkpanel.wz.modal:not(#guide):not(#filters):not(#collm)>.mbox{overflow:hidden!important}
  #hkpanel.wz #hkBody{margin:0 -14px;padding:0 14px 10px}
  #hkpanel.wz.modal:not(#guide):not(#filters)>.mbox #hkBody .acts{position:static;margin:10px 0 0;padding:0;background:none}
  #hkpanel.wz #hkFoot{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
  #hkFoot .sp{display:none}#hkFoot .btn{flex:1 1 auto}#hkFoot .btn.hk{flex:1 1 100%;order:3}
- #hkpanel .wzhelp{position:static;width:auto;margin:8px 0 0;flex:1 1 100%;max-height:none}
- #hkpanel .wzeff,#hkpanel .wzopts .wzlook,#hkpanel .wzind{margin-left:0}#hkpanel .thimg.lg{width:96px;height:54px}#hkpanel .thlist{width:100%}
+ #hkpanel .wzhelp{margin:8px 0 0}
+ #hkpanel .wzeff,#hkpanel .wzopts .wzlook,#hkpanel .wzind,#hkpanel #cNucDetails{margin-left:0}#hkpanel .thimg.lg{width:96px;height:54px}#hkpanel .thlist{max-width:none}
 }
 .badgeP{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(92,148,252,.14);color:#9cc0ff;border:1px solid rgba(92,148,252,.4);margin-left:6px;vertical-align:middle}.badgeE{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(242,182,50,.12);color:var(--gold);border:1px solid rgba(242,182,50,.4);margin-left:6px;vertical-align:middle}
 .row.tools .avail{font-size:11.5px;color:var(--muted)}

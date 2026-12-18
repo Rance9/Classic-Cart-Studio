@@ -36,7 +36,8 @@ def admit(hwid: str, operation: str, subject: str, exe: str | None = None, setti
             "data_only": r.get("data_only") is True}
 
 def preview(hwid: str, operation: str, subject: str = "review", exe: str | None = None, settings: str | None = None, timeout: int = 1800) -> dict:
-    """the admission's answer for a review, without a ticket: {"ok", "data_only", "code", "text"} (data_only: no original Nintendo
+    """the admission's answer for a review, without a ticket: {"ok", "data_only", "code", "text", "made"} (made: when the newest backup the
+    admission stands on was made, UTC; data_only: no original Nintendo
     material in this console's backups, so returning it to Nintendo's original software is unavailable; the review says so)"""
     if operation not in OPERATIONS: return {"ok": False, "code": "bad-operation", "text": T("studio.backup_admission.unknown_maintenance_operation")}
     if not re.fullmatch(r"[0-9a-fA-F ]{8,64}", str(hwid or "")): return {"ok": False, "code": "no-console", "text": T("studio.backup_admission.check_console_first")}
@@ -49,4 +50,5 @@ def preview(hwid: str, operation: str, subject: str = "review", exe: str | None 
     except (OSError, subprocess.TimeoutExpired) as e: return {"ok": False, "code": "backup-required", "text": T("studio.backup_admission.backup_check_could_not_run", error_type=type(e).__name__)}
     try: r = json.loads(p.stdout.decode("utf-8"))
     except (ValueError, UnicodeDecodeError): return {"ok": False, "code": "backup-required", "text": T("studio.backup_admission.backup_check_gave_no_answer")}
-    return {"ok": r.get("ok") is True, "data_only": r.get("data_only") is True, "code": str(r.get("code") or ""), "text": str(r.get("text") or "")}
+    made = next((str(r.get(k)) for k in ("current_utc", "baseline_utc") if r.get(k)), "") if r.get("ok") is True else ""
+    return {"ok": r.get("ok") is True, "data_only": r.get("data_only") is True, "code": str(r.get("code") or ""), "text": str(r.get("text") or ""), "made": made}

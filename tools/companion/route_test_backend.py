@@ -8,7 +8,12 @@ CCS_TEST_STANDIN) plus two controls at the edges of the app, read from files the
     exists, waits "delay" seconds, closes the connection without an answer ("drop": the page's request fails as on a lost connection)
     or answers with "status" and "json". The request itself is then the app's own. Every request is recorded in CCS_TEST_HTTP_LOG;
   - the stand-in console's changes can be slowed (CCS_TEST_CONSOLE_DELAY_FILE: {"change": seconds}, read at each change), so a person's
-    Cancel can reach a running installation before its switch, as on a real console's slower USB.
+    Cancel can reach a running installation before its switch, as on a real console's slower USB;
+  - Install on Console's Back Up Console opens a stand-in for the installed CCS Console Workbench (CCS_TEST_WORKBENCH_FILE, read when the
+    task opens): {"outcome": "complete" | "complete-one-copy" | "failed" | "canceled" | "refused" | "busy" | "wrong-console" | "closed",
+    "open_after": seconds, "after": seconds, "problem": text, "seen_tag": 8 hex}. It writes the result file the Workbench writes and,
+    after a saved backup, lets the test's backup prerequisite admit (CCS_TEST_ADMIT_FILE, "made:<time>"). It reads and writes no console
+    and no backup. Each opening is recorded in CCS_TEST_HTTP_LOG with its arguments.
 The page, its routes, the dispatcher, the confirmations, the worker protocol, the installation engine and the Task Details records are the app's own.
   python route_test_backend.py [--src <tools/companion folder>] <companion_app.py arguments...>
 --src runs another source tree's own app (a reviewed baseline) with these same controls.
@@ -26,6 +31,7 @@ import console_test_backend as ctb   # noqa: E402  (the console boundary, the em
 
 RULES = os.environ.get("CCS_TEST_HTTP_RULES") or ""; LOG = os.environ.get("CCS_TEST_HTTP_LOG") or ""; CONN = os.environ.get("CCS_TEST_CONNECTION_FILE") or ""
 DELAY = os.environ.get("CCS_TEST_CONSOLE_DELAY_FILE") or ""
+WORKBENCH = os.environ.get("CCS_TEST_WORKBENCH_FILE") or ""; ADMIT = os.environ.get("CCS_TEST_ADMIT_FILE") or ""
 _used: dict = {}; _lock = threading.Lock()
 
 def _log(rec: dict):
@@ -72,8 +78,49 @@ def slow_changes():
         return orig(self, what, act)
     CI.FakeConsole._change = change
 
+def stand_in_workbench():
+    """the installed Workbench's backup task as the test describes it (CCS_TEST_WORKBENCH_FILE); see the notes above"""
+    import backup_task as bt
+    alive = {"n": 0}
+    def write(f, key, state, **kw):
+        rec = {"schema": bt.SCHEMA, "console_key": key, "state": state, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **{k: v for k, v in kw.items() if v is not None}}
+        tmp = f + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as h: json.dump(rec, h)
+        for wait in (0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.75, None):   # as the Workbench's own replace (Durable.Move): Windows refuses it while Studio reads the file
+            try: os.replace(tmp, f); return
+            except PermissionError:
+                if wait is None: raise
+                time.sleep(wait)
+    def launch(args, cwd):
+        a = list(args); opt = {a[i]: a[i + 1] for i in range(1, len(a) - 1) if a[i].startswith("--task")}
+        try:
+            with open(WORKBENCH, encoding="utf-8") as h: spec = json.load(h)
+        except (OSError, ValueError): spec = {}
+        _log({"t": round(time.time(), 3), "workbench": a[1:]})
+        key, f, folder = opt.get("--task-console", ""), opt.get("--task-result", ""), opt.get("--task-folder")
+        out = str(spec.get("outcome") or "complete")
+        def run():
+            alive["n"] += 1
+            try:
+                time.sleep(float(spec.get("open_after", 0.5)))
+                if out == "busy": write(f, key, "busy"); return
+                write(f, key, "open"); time.sleep(float(spec.get("after", 1.0)))
+                if out in ("complete", "complete-one-copy"):
+                    dest = bt.destination(); prim = folder or dest["primary"]; arch = dest["archive"]; two = out == "complete" and bool(arch)
+                    if ADMIT:
+                        with open(ADMIT, "w", encoding="utf-8") as h: h.write("made:" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+                    write(f, key, out, primary=os.path.join(prim, "stand-in-backup.zip"), archive=os.path.join(arch, "stand-in-backup.zip") if two else None,
+                          two_copies=two, same_disk=two, copy_problem=None if two else spec.get("copy_problem"))
+                elif out == "wrong-console": write(f, key, "wrong-console", seen_tag=str(spec.get("seen_tag") or "0badc0de"))
+                elif out == "closed": write(f, key, "closed")
+                else: write(f, key, out, problem=spec.get("problem"))
+            finally: alive["n"] -= 1
+        threading.Thread(target=run, daemon=True).start()
+    bt.LAUNCH = launch; bt.RUNNING = lambda: alive["n"] > 0
+
 def install():
     if DELAY: slow_changes()
+    if WORKBENCH: stand_in_workbench()
     import console_connection as cc
     cc.check = connection_check
     cc.repair = lambda *a, **k: {"ok": False, "error": "no connection repair in a test"}

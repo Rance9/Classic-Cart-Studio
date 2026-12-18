@@ -161,7 +161,7 @@ namespace CcsWorker.Tests
                 using (var h = new Harness(sh))
                 {
                     var caps = Harness.Res(h.Call("capabilities"));
-                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard" }), "features");
+                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage" }), "features");
                     var lim = (Dictionary<string, object>)caps["limits"]; T.Eq(262144, (int)lim["chunk_max"], "chunk max"); T.Eq(1000000, (int)lim["read_max_bytes"], "whole-file read limit unchanged");
                     var r = Harness.Res(h.Call("read", A("path", "/var/lib/ccs/data/f", "offset", 0, "length", 4096)));
                     T.Eq(4096, (int)r["size"], "piece size"); T.Eq(5000, (int)r["file_size"], "file size"); T.Eq(false, (bool)r["eof"], "not the end");

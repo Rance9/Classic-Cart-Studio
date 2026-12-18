@@ -18,11 +18,11 @@ the stand-in console (route_test_backend.py); the page's controller, its request
   files      a missing file, and changed bytes at the same path, size and time, are named on the Collection screen and stop it; put back,
              Check Again lets it go on
   install    review -> everything checked again -> confirmation -> written, read back and verified by itself -> result with Task Details
-  shutdown   the console's own Auto-Shutdown: Off proposed the first time (the person's choice either way), the review's now and
-             afterwards, set with the installation, kept as it is afterwards
+  shutdown   the console's own Auto-Shutdown: Off proposed the first time (the person's choice either way), the review names only the
+             planned setting, set with the installation, kept as it is afterwards
   changed    the console swapped, a game file changed, or the console's own Auto-Shutdown changed, between the review and the
              confirmation: back to that screen (the review again for Auto-Shutdown), no confirmation
-  backup     no verified backup: refused before any change, with what to do; Back returns to the review
+  backup     no verified backup: the Install click leads to Back Up Console in the flow, before any change; Back returns to the review
   cancel     Cancel while the installation runs (before the switch): the engine's own outcome
   interrupt  the connection lost while writing: the engine's outcome and Console Tools' recovery (review, confirm, recover)
   readback   a file damaged on its way: the engine's outcome, never a success
@@ -30,9 +30,11 @@ the stand-in console (route_test_backend.py); the page's controller, its request
   models     the Super NES Classic through the same flow (its title, the review's 21 built-in games); a console change is said
   practice   every example situation and practice run, separate from the real flow: no real confirmation, write or result, and nothing of
              it carries into the real review
-  late       a real console read still on its way when Practice is entered, and an example's check still on its way when another
-             example is chosen or Practice is left: each finishes in the app and changes nothing (the same clicks with the answers on
-             time give the example's own add-ons); no write or confirmation is asked for
+  late       a real console read still on its way when Practice is entered: it finishes in the app and changes nothing (the same clicks
+             with the answers on time give the example's own add-ons); an example's check still on its way: the busy dialog covers the
+             example choices (no other example meanwhile, clicks and keys start nothing) and its answer leads on to that example's
+             options; the wizard closed meanwhile: the real choices are restored and the late answer changes nothing; no write or
+             confirmation is asked for
   watch      after the console was identified the Console screen notices, with no Check Again: the console gone (said, Next waits,
              the choices stay), the same console back (identified freshly), another device (that console identified), NES and SNES;
              a review and its confirmation do not outlast the console (the app refuses the old confirmation); one connection check at a
@@ -203,7 +205,12 @@ def main():
         rig.click("input[name='cAsd'][value='on']"); wait("CONSOLE.autoShutdown==='on'", 10); a1 = js("!!(" + AQ % "on" + "||{}).checked")
         rig.click("input[name='cAsd'][value='off']"); wait("CONSOLE.autoShutdown==='off'", 10); a2 = js("!!(" + AQ % "off" + "||{}).checked")
         ok("auto_shutdown_choice_is_the_persons", a1 and a2, (a1, a2))
-        rig.click("#cNuc"); wait("CONSOLE.addons.nucleus==='direct'", 10); rig.click("input[name='cNucMode'][value='chooser']"); wait("CONSOLE.addons.nucleus==='chooser'", 10)
+        # ---- Startup: two peer choices, the console's current power-on outcome at the first; CCS Nucleus's details only when it is chosen
+        wait("!!$('cStartNucL')&&!!$('cStartNucL').querySelector('.gterm')", 10, "the CCS Nucleus help term")   # marked after the screen is drawn
+        st0 = json.loads(js("JSON.stringify({keep:$('cStartKeep').checked, nuc:$('cStartNuc').checked, details:!!$('cNucDetails'), text:$('cNucCard').innerText, term:!!$('cStartNucL').querySelector('.gterm')})"))
+        ok("startup_two_peer_choices_with_the_power_on_outcome", st0["keep"] and not st0["nuc"] and not st0["details"] and st0["term"] and "Keep the console’s current startup" in st0["text"]
+           and "Use CCS Nucleus" in st0["text"] and "Now on this console:" in st0["text"], st0)
+        rig.click("#cStartNuc"); wait("CONSOLE.addons.nucleus==='direct'&&!!$('cNucDetails')", 10); rig.click("input[name='cNucMode'][value='chooser']"); wait("CONSOLE.addons.nucleus==='chooser'", 10)
         nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
         s = screen("05-review", primary="Install on Console", enabled=True)
         ok("review_shows_the_choices_and_backup", "CCS Nucleus — show the startup chooser" in s["text"] and "This collection’s games in Original Menu, as Hakchi games" in s["text"] and "verified backup of this console" in s["text"]
@@ -212,8 +219,9 @@ def main():
         ok("review_shows_the_chosen_theme_from_its_package", re.search(r"Starting theme\s+" + re.escape(TNAME), s["text"]) is not None and cfg and cfg["theme_default"] == target
            and isinstance(cfg["theme_apply"], int) and cfg["theme_apply"] > 0 and sorted(cfg["themes_installed"]) == sorted(ids) and js("!!WZ.rv&&!!WZ.rv.plan&&WZ.rv.key===wzInputs()")
            and js("nhTheme()") == p0["coll"], (cfg, s["text"][:900]))
-        ok("auto_shutdown_review_shows_now_and_afterwards", "Afterwards: Off (the console stays on until you switch it off). Now: On (the console switches itself off after an hour without controller input)." in s["text"], s["text"][:1200])
-        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); b1 = js("$('cNuc').checked&&document.querySelector(\"input[name='cNucMode'][value='chooser']\").checked")
+        ok("auto_shutdown_review_shows_only_the_planned_setting", re.search(r"Auto-Shutdown\s+Off \(the console stays on until you switch it off\)", s["text"]) is not None
+           and "Afterwards: " not in s["text"] and "Now: On" not in s["text"], s["text"][:1200])
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); b1 = js("$('cStartNuc').checked&&document.querySelector(\"input[name='cNucMode'][value='chooser']\").checked")
         rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); b2 = js("$('cHakchi').checked&&$('cMod').checked&&CONSOLE.theme===%s&&$('thBtnName').textContent===%s" % (json.dumps(target), json.dumps(TNAME)))
         rig.click("#wzBack"); wait("WZ.screen==='console'", 30); b3 = js("!!WZ.target&&WZ.target.ok")
         rig.click("#wzBack"); wait("WZ.screen==='collection'", 30); s = screen("06-back-collection", back=False)
@@ -223,7 +231,7 @@ def main():
         nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "the review again"); f3 = "show the startup chooser" in look()["text"]
         ok("forward_again_shows_the_same_choices", f1 and f2 and f3, (f1, f2, f3))
         # back to the plain choices for the installation below (no Hakchi games, no CCS Nucleus)
-        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cNuc"); wait("CONSOLE.addons.nucleus==='none'", 10)
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cStartKeep"); wait("CONSOLE.addons.nucleus==='none'&&!$('cNucDetails')", 10)
         rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#cHakchi"); wait("CONSOLE.hakchi===false", 10)
         # ---- service: Back while a status check of the app's service is still running; close and reopen while it runs; its late answer
         nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
@@ -288,16 +296,17 @@ def main():
         nxt(); wait("WZ.screen==='collection'&&!rdyS().inflight", 240, "back to the files"); s = look(); shot("17-file-changed-before-confirm")
         ok("changed_file_before_the_confirmation_stops_at_the_files", s["screen"] == "collection" and "need" in s["text"] and js("!WZ.confirm"), s["text"][:300])
         open(files[0], "wb").write(keep[files[0]]); os.utime(files[0], ns=(st0.st_atime_ns, st0.st_mtime_ns)); rig.click("#wzCollAgain"); wait("!!$('wzCollOk')", 60)
-        # ---- the console's own Auto-Shutdown changed between the review and the confirmation (its menu set On): the review again, showing
-        # the console as it is now, and no confirmation of the review it no longer matches
+        # ---- the console's own Auto-Shutdown changed between the review and the confirmation (its menu set On): the review again, saying
+        # what changed and planned against the console as it is now (the plan turns it off again), and no confirmation of the review it no
+        # longer matches
         nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 120); nxt(); wait("WZ.screen==='addons'&&!$('wzNext').disabled", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt()
         wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
         af = os.path.join(rig.standin, "var", "lib", "clover", "profiles", "0", "shutdown.txt"); a_keep = open(af, "rb").read() if os.path.isfile(af) else None
         open(af, "wb").write(b"3600")
         nxt(); wait("!!WZ.confirm||WZ.screen!=='review'||(WZ.rv&&WZ.rv.note&&!WZ.busy&&WZ.rv.state==='ready')", 600, "the review again"); s = look(); shot("17b-auto-shutdown-changed-before-confirm")
         ok("changed_auto_shutdown_before_the_confirmation_shows_the_review_again", s["screen"] == "review" and js("!WZ.confirm")
-           and ("Auto-Shutdown is not what this review showed" in s["text"] or "What is on the console changed since this review" in s["text"])
-           and "On (the console switches itself off after an hour without controller input)" in s["text"], s["text"][:1200])
+           and "Something changed since this review, so here it is again." in s["text"] and js("$('wzRvNote').innerText").strip().endswith("Auto-Shutdown")
+           and "Turns Auto-Shutdown off: the console stays on until you switch it off." in s["text"], (js("$('wzRvNote').innerText"), s["text"][-1200:]))
         if a_keep is None: os.remove(af)
         else: open(af, "wb").write(a_keep)
         for back_to in ("startup", "addons", "console", "collection"): rig.click("#wzBack"); wait("WZ.screen==='%s'" % back_to, 60)
@@ -309,12 +318,12 @@ def main():
         # (the setting was changed back on the console after the console was identified: the review stands on what its own check read)
         ok("review_after_the_setting_changed_back_is_confirmed_without_another_review", install_from_review(confirm=False), look()["text"][:600])
         rig.click("#wzBack"); time.sleep(0.4); w1 = js("WZ.screen==='review'&&!WZ.confirm"); rig.click("#wzBack"); wait("WZ.screen==='startup'", 30)
-        rig.click("#cNuc"); wait("CONSOLE.addons.nucleus==='direct'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
+        rig.click("#cStartNuc"); wait("CONSOLE.addons.nucleus==='direct'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         s = look(); ok("changed_choice_needs_a_new_review_and_confirmation", w1 and not js("!!WZ.confirm") and s["prim"][0].startswith("Update on Console") and "CCS Nucleus — open" in s["text"], (w1, s["prim"]))
-        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cNuc"); wait("CONSOLE.addons.nucleus==='none'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
-        # ---- no verified backup: refused before any change; Back to the review
-        rig.set_admit(False); install_from_review(); s = screen("18-backup-refused", primary="Done")
-        ok("backup_refused_before_any_change", js("WZ.task.result.event==='error'") and "Nothing was changed" in s["text"] and s["back"], (result_kind(), s["text"][:400]))
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cStartKeep"); wait("CONSOLE.addons.nucleus==='none'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
+        # ---- no verified backup: the one Install click leads to Back Up Console in this flow (nothing written); Back returns to the review
+        rig.set_admit(False); nxt(); wait("WZ.screen==='backup'&&!WZ.bm", 240, "Back Up Console"); s = screen("18-backup-step", primary="Open Back Up Console")
+        ok("backup_missing_leads_to_back_up_console_before_any_change", not js("!!WZ.confirm||!!WZ.task") and "Back up this console" in s["title"] + s["text"] and s["back"], s["text"][:400])
         rig.set_admit(True); rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "the review after Back")
         # ---- Cancel while the installation runs, before the switch (a plan the console does not have yet: without HOME music)
         music(False); rig.set_delay(0.05); nxt(); wait("!!WZ.confirm", 240); nxt(); wait("WZ.screen==='install'&&!!$('wzQuiet')&&!$('wzQuiet').disabled", 120, "Cancel during the installation")
@@ -422,7 +431,7 @@ def main():
         ST = ("JSON.stringify({mode:WZ.mode, screen:WZ.screen, prefilled:CONSOLE.prefilled, addons:CONSOLE.addons, addonsNow:CONSOLE.addonsNow, preflight:!!CONSOLE.preflight,"
               " target:WZ.target&&{ok:WZ.target.ok, label:WZ.target.label, at:WZ.target.at}, confirm:!!WZ.confirm, busy:WZ.busy})")
         st = lambda: json.loads(js(ST))
-        shown = lambda: json.loads(js("JSON.stringify({box:!!$('cNuc')&&$('cNuc').checked, mode:(document.querySelector(\"input[name='cNucMode']:checked\")||{}).value||null})"))
+        shown = lambda: json.loads(js("JSON.stringify({choice:(document.querySelector(\"input[name='cStart']:checked\")||{}).value||null, nucleus:CONSOLE.addons.nucleus})"))
         posts_to = lambda *names: [r["path"] for r in rig.requests() if r["method"] == "POST" and r["path"].rsplit("/", 1)[-1] in names]
         def app_finished(t=90):   # the app's own answer: the read that was let go has finished there (no console operation running)
             end = time.time() + t
@@ -443,7 +452,7 @@ def main():
         rig.click("#wzPractice"); wait("WZ.mode==='practice'&&WZ.screen==='p-intro'&&document.querySelectorAll(\"input[name='wzProfile']\").length>0", 60)
         rig.click("input[name='wzProfile'][value='hakchi-ready']"); rig.click("input[name='wzProfile'][value='with-nucleus']")
         nxt(); wait("WZ.screen==='addons'", 300, "the example's options"); c1 = st(); nxt(); wait("WZ.screen==='startup'", 30); c2 = shown()
-        ok("late_control_example_options_are_its_own", c1["addons"]["nucleus"] == "direct" and (c1["addonsNow"] or {}).get("nucleus") == "direct" and c2 == {"box": True, "mode": "direct"}, (c1, c2))
+        ok("late_control_example_options_are_its_own", c1["addons"]["nucleus"] == "direct" and (c1["addonsNow"] or {}).get("nucleus") == "direct" and c2 == {"choice": "keep", "nucleus": "direct"}, (c1, c2))
         rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#wzBack"); wait("WZ.screen==='p-intro'", 30); rig.click("#wzQuiet")
         wait("WZ.mode==='real'&&WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 120)
         # a real console read still on its way when Practice is entered: it finishes in the app, and changes neither the example's
@@ -455,23 +464,30 @@ def main():
         rig.release("late-inspect"); fin = app_finished(); time.sleep(2.5); s1 = st()
         nxt(); wait("WZ.screen==='addons'", 300, "the example's options"); s2 = st(); shot("49-late-real-read-practice-options"); nxt(); wait("WZ.screen==='startup'", 30); s3 = shown()
         ok("late_real_read_after_practice_entry_changes_nothing", fin and not s1["prefilled"] and s1["addonsNow"] is None and (s1["target"] or {}).get("at") == (real0["target"] or {}).get("at")
-           and s2["addons"]["nucleus"] == "direct" and (s2["addonsNow"] or {}).get("nucleus") == "direct" and s3 == {"box": True, "mode": "direct"}, (fin, s1, s2, s3))
-        # an example's check still on its way when another example is chosen
+           and s2["addons"]["nucleus"] == "direct" and (s2["addonsNow"] or {}).get("nucleus") == "direct" and s3 == {"choice": "keep", "nucleus": "direct"}, (fin, s1, s2, s3))
+        # an example's check still on its way: the busy dialog covers the example choices, so no other example can be chosen meanwhile and
+        # clicks and keys start nothing; the check's own answer then leads on to that example's options
         rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#wzBack"); wait("WZ.screen==='p-intro'", 30)
-        rig.click("input[name='wzProfile'][value='hakchi-ready']"); rig.click("input[name='wzProfile'][value='with-nucleus']")
+        rig.click("input[name='wzProfile'][value='hakchi-ready']"); rig.click("input[name='wzProfile'][value='with-nucleus']"); npf = len(posts_to("preflight"))
         rig.rules([{"id": "late-pf", "method": "POST", "path": "/api/console/home/preflight", "hold": "late-pf"}]); nxt(); h1 = held("late-pf", 300)
-        rig.click("input[name='wzProfile'][value='hakchi-ready']"); rig.release("late-pf"); time.sleep(3.0); s4 = st()
-        nxt(); wait("WZ.screen==='addons'", 300, "the other example's options"); s5 = st(); nxt(); wait("WZ.screen==='startup'", 30); s6 = shown(); shot("50-late-example-check-other-example")
-        ok("late_example_check_after_another_example_changes_nothing", h1 and s4["screen"] == "p-intro" and not s4["prefilled"] and s4["addonsNow"] is None and not s4["preflight"] and not s4["busy"]
-           and s5["addons"]["nucleus"] == "none" and (s5["addonsNow"] or {}).get("nucleus") == "none" and s6["box"] is False, (h1, s4, s5, s6))
-        # an example's check still on its way when Practice is left: the real choices stay as they were
+        cover = json.loads(js("(()=>{const r=document.querySelector(\"input[name='wzProfile'][value='hakchi-ready']\").getBoundingClientRect(), e=document.elementFromPoint(r.x+r.width/2, r.y+r.height/2), b=$('wzBusy');"
+                              " return JSON.stringify({busy:!!b&&!b.hidden, label:($('wzBusyT')||{}).textContent||'', covered:!!b&&b.contains(e), inert:!!$('hkBody').inert&&!!$('hkFoot').inert})})()"))
+        shot("50-late-example-check-busy"); rig.key("Enter"); rig.key(" "); time.sleep(0.5)
+        s4 = st(); pick = js("(document.querySelector(\"input[name='wzProfile']:checked\")||{}).value||null"); npf1 = len(posts_to("preflight"))
+        rig.release("late-pf"); wait("WZ.screen==='addons'&&!WZ.bm", 300, "the example's options after its check"); s5 = st(); nxt(); wait("WZ.screen==='startup'", 30); s6 = shown()
+        ok("late_example_check_holds_the_example_choices", h1 and cover["busy"] and cover["label"] == "Preparing the example console…" and cover["covered"] and cover["inert"] and pick == "with-nucleus"
+           and s4["screen"] == "p-intro" and npf1 == npf + 1 and s5["addons"]["nucleus"] == "direct" and (s5["addonsNow"] or {}).get("nucleus") == "direct" and s6 == {"choice": "keep", "nucleus": "direct"},
+           (h1, cover, pick, npf1 - npf, s4, s5, s6))
+        # an example's check still on its way when the wizard is closed (the title bar's close stays available while the busy dialog shows):
+        # the session ends, the real choices are restored as Exit Practice restores them, and the late answer changes nothing
         rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#wzBack"); wait("WZ.screen==='p-intro'", 30)
-        rig.click("input[name='wzProfile'][value='with-nucleus']")
+        rig.click("input[name='wzProfile'][value='hakchi-ready']"); rig.click("input[name='wzProfile'][value='with-nucleus']")   # another example and back: checked again
         rig.rules([{"id": "late-pf2", "method": "POST", "path": "/api/console/home/preflight", "hold": "late-pf2"}]); nxt(); h2 = held("late-pf2", 300)
-        rig.click("#wzQuiet"); wait("WZ.mode==='real'&&WZ.screen==='console'", 60); rig.release("late-pf2"); time.sleep(3.0); s7 = st()
-        ok("late_example_check_after_practice_exit_changes_nothing", h2 and s7["mode"] == "real" and s7["prefilled"] and s7["addons"] == real0["addons"] and s7["addonsNow"] == real0["addonsNow"]
-           and not s7["preflight"], (h2, s7, real0["addons"], real0["addonsNow"]))
+        rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!WZ.on&&!WZ.bm", 30, "the wizard closed"); rig.release("late-pf2"); time.sleep(3.0); s7 = st()
+        ok("late_example_check_after_the_wizard_closed_changes_nothing", h2 and s7["mode"] == "real" and s7["prefilled"] == real0["prefilled"] and s7["addons"] == real0["addons"]
+           and s7["addonsNow"] == real0["addonsNow"] and not s7["preflight"] and js("!WZ.on&&!WZ.bm&&!$('hkpanel').classList.contains('open')"), (h2, s7, real0))
         ok("late_answers_never_reach_real_write_authority", len(posts_to(*WRITE_OPS)) == nw and not js("!!WZ.confirm"), posts_to(*WRITE_OPS)[nw:]); rig.rules([])
+        open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 120, "the real console again")
         # ---- watch: the Console screen keeps the connection current after the console was identified, on its own (no Check Again):
         # gone -> said, Next waits, the choices stay; back -> identified freshly; another device -> that console identified. NES and SNES
         NOT_CONNECTED = {"schema": "ccs-connection-assessment/1", "state": "NotConnected", "usable": False, "repair": "None", "title": "No console is connected.",
