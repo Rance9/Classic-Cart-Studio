@@ -37,6 +37,8 @@ namespace CcsBackup.Tests
             if (args.Contains("--raw-disk-sandbox")) return Tests.SandboxRun(args);
             Fx = Arg(args, "--fixtures"); Work = Arg(args, "--work"); KernelPath = Arg(args, "--kernel"); SnesKernelPath = Arg(args, "--snes-kernel"); Python = Arg(args, "--python"); Utility = Arg(args, "--utility"); RealDriverStore = args.Contains("--real-driver-store");
             Tests.OwnerSystemDir = Arg(args, "--owner-system"); Tests.OwnerDecrypted = Arg(args, "--owner-decrypted");
+            if (args.Contains("--admit-simulated")) return AdmitSimulatedCli(args);
+            if (args.Contains("--make-console")) return MakeConsoleCli(args);
             var only = (Arg(args, "--only") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (Fx == null || Work == null || !Directory.Exists(Fx)) { Console.Error.WriteLine("usage: CcsBackup.Tests --fixtures DIR --work DIR [--kernel FILE] [--python EXE] [--utility EXE] [--only ...]"); return 2; }
             Directory.CreateDirectory(Work);
@@ -137,6 +139,38 @@ namespace CcsBackup.Tests
         internal static string Console_(string kind, string hwid = HwidA, string dataImage = null, (string, string, long)[] layout = null, int hakchiEntries = -1)
         {
             var dir = NewDir("console-" + kind);
+            ConsoleAt(Path.Combine(dir, "c"), kind, hwid, dataImage, layout, hakchiEntries);
+            return Path.Combine(dir, "c");
+        }
+
+        /// <summary>a smaller console's storage (its data part sized to the 64 MB data fixture), for runs that back a console up often</summary>
+        internal static readonly (string, string, long)[] SmallDataLayout = { ("nanda", "boot", 3072L * 1024), ("nandb", "rootfs", 19456L * 1024), ("nandc", "data", 65536L * 1024), ("nandd", "private", 1024L * 1024), ("nande", "UDISK", 13312L * 1024) };
+
+        // ------------------------------------------------------------------ test-only helpers for Classic Cart Studio's page tests
+        //   --make-console KIND --hwid "8 8 8 8 hex" --out DIR --fixtures DIR [--kernel FILE] [--small]
+        //       a simulated console folder (KIND as Console_), for the worker's {"console":"simulated"}; --small: the 64 MB data fixture,
+        //       which is a modified console's data (hakchi's files), so a stock console made with it reads as an earlier modification's leftovers
+        //   --admit-simulated --settings FILE --hwid H --operation OP --subject S [--preview]
+        //       the backup prerequisite (Admission.Admit) over the SIMULATED consoles' backups in those settings' folders, answered as the
+        //       console worker's --admit-backup answers for real consoles (the same JSON and exit code)
+        static int MakeConsoleCli(string[] args)
+        {
+            var kind = Arg(args, "--make-console"); var hwid = Arg(args, "--hwid"); var outDir = Arg(args, "--out");
+            if (kind == null || hwid == null || outDir == null || Fx == null) { Console.Error.WriteLine("usage: --make-console KIND --hwid H --out DIR --fixtures DIR [--kernel FILE] [--small]"); return 2; }
+            bool small = args.Contains("--small");
+            try { ConsoleAt(outDir, kind, hwid, small ? Path.Combine(Fx, "data-modern.img") : null, small ? SmallDataLayout : null, -1); }
+            catch (SkipException ex) { Console.Error.WriteLine(ex.Message); return 2; }
+            Console.WriteLine(outDir); return 0;
+        }
+
+        static int AdmitSimulatedCli(string[] args)
+        {
+            var r = Admission.Admit(Settings.Load(Arg(args, "--settings")), Arg(args, "--hwid"), Arg(args, "--operation") ?? "", Arg(args, "--subject") ?? "", null, true, null, args.Contains("--preview"));
+            Console.Out.Write(Json.Write(r.ToJson())); return r.Ok ? 0 : 1;
+        }
+
+        static void ConsoleAt(string target, string kind, string hwid, string dataImage, (string, string, long)[] layout, int hakchiEntries)
+        {
             var mod = File.ReadAllBytes(Path.Combine(Fx, "kernel-modified.img"));
             var files = new Dictionary<string, Action<Stream>>();
             byte[] active; int entries;
@@ -154,8 +188,7 @@ namespace CcsBackup.Tests
             var data = files.ContainsKey("nandc") ? files["nandc"] : null;
             var dl = lay.FirstOrDefault(x => x.Item2 == "data");
             if (data != null && dl.Item1 != "nandc") { files.Remove("nandc"); files[dl.Item1] = data; }
-            SimulatedConsole.Create(Path.Combine(dir, "c"), hwid, lay, files, hakchiEntries >= 0 ? hakchiEntries : entries);
-            return Path.Combine(dir, "c");
+            SimulatedConsole.Create(target, hwid, lay, files, hakchiEntries >= 0 ? hakchiEntries : entries);
         }
 
         internal static Settings SettingsIn(string dir, bool second = true)

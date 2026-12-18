@@ -158,7 +158,7 @@ class Identity(Base):
     def test_20_another_system_an_older_hakchi_a_custom_firmware_or_no_identity_change_nothing(self):
         for prof, words in (("sfc-jpn", "is not one Classic Cart Studio supports"), ("region-mismatch", "but hakchi reports nes-usa"), ("model-mismatch", "but hakchi reports snes-usa"),
                             ("no-model", "model could not be read"), ("data-elsewhere", "data storage is not where"), ("old-hakchi", "Hakchi2 CE 3.9.3 is required"),
-                            ("custom-firmware", "custom firmware"), ("no-identity", "identity could not be read"), ("stock", "hakchi must be installed first")):
+                            ("custom-firmware", "custom firmware"), ("no-identity", "identity could not be read"), ("stock", "must be set up first (Set Up This Console in Install on Console)")):
             with self.subTest(prof):
                 root = os.path.join(self.t, prof); CI.make_stand_in(root, prof); before = tree(root)
                 r = CI.Installer(CI.FakeConsole(root), self.plan, self.pkg, self.jnew()).run(); self.assertEqual(r["result"], "refused", r); self.assertIn(words, r["why"])
@@ -192,15 +192,22 @@ class Durability(Base):
     def test_30_every_journal_line_is_written_through_before_its_change(self):
         calls = []; real = CI.os.fsync
         class Watch(CI.FakeConsole):
+            cmd = None
             def _change(s, what, act):
-                calls.append(("change", what)); return super()._change(what, act)
-        def fs(fd): calls.append(("fsync", fd)); return real(fd)
+                calls.append(("change", what, s.cmd)); return super()._change(what, act)
+            def auto_shutdown_set(s, *a, **k):   # one console command, one intent line: the setting, the menu's save and the note in that command
+                s.cmd = object()
+                try: return super().auto_shutdown_set(*a, **k)
+                finally: s.cmd = None
+        def fs(fd): calls.append(("fsync", fd, None)); return real(fd)
         CI.os.fsync = fs
         try: r = CI.Installer(Watch(self.root), self.plan, self.pkg, self.jnew()).run()
         finally: CI.os.fsync = real
         self.assertTrue(r["ok"], r)
-        for k, (kind, _) in enumerate(calls):
-            if kind == "change": self.assertEqual(calls[k - 1][0], "fsync", calls[max(0, k - 3):k + 1])   # the intent line reached the disk first
+        for k, (kind, _, cmd) in enumerate(calls):
+            if kind != "change": continue
+            if cmd is not None and calls[k - 1][0] == "change" and calls[k - 1][2] is cmd: continue   # a later change of the same command, under its intent line
+            self.assertEqual(calls[k - 1][0], "fsync", calls[max(0, k - 3):k + 1])   # the intent line reached the disk first
 
     def test_31_the_consoles_writes_are_made_persistent_in_order(self):
         j = self.jnew(); r = CI.Installer(self.con(), self.plan, self.pkg, j).run(); self.assertTrue(r["ok"], r)

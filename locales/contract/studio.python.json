@@ -2245,6 +2245,36 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.archive_unavailable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: the second copy cannot be made and one copy was not chosen"
+    }
+   ],
+   "en": "The second backup copy's folder is unavailable. Choose another folder, or continue with one copy for this backup.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.busy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start or choose: another task is running"
+    }
+   ],
+   "en": "A console backup is already running. Wait for it to finish, or cancel it first.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.check_console_first": {
    "consumers": [
     {
@@ -2259,6 +2289,27 @@
     "python"
    ],
    "use": "interface"
+  },
+  "studio.backup_task.driver_check_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "the driver check did not answer"
+    }
+   ],
+   "en": "This PC's USB driver for the console could not be checked ({error}).",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows or Python), as written",
+     "type": "text"
+    }
+   }
   },
   "studio.backup_task.folder_cannot_be_used": {
    "consumers": [
@@ -2281,35 +2332,50 @@
      "product": "Classic Cart Studio for Windows (Background Helper)",
      "screen": "Install on Console: Back Up Console inside the flow",
      "source": "tools/companion/backup_task.py",
-     "when": "status: no record of the task"
+     "when": "status: the task id is not the current task"
     }
    ],
-   "en": "That backup is no longer being followed. Open Back Up Console again.",
+   "en": "That console task is no longer running. Start it again.",
    "renderers": [
     "python"
    ],
    "use": "interface"
   },
-  "studio.backup_task.workbench_could_not_open": {
+  "studio.backup_task.same_folder": {
    "consumers": [
     {
      "product": "Classic Cart Studio for Windows (Background Helper)",
      "screen": "Install on Console: Back Up Console inside the flow",
      "source": "tools/companion/backup_task.py",
-     "when": "start: Workbench did not start"
+     "when": "choose: the folder is the other destination's"
     }
    ],
-   "en": "CCS Console Workbench could not be opened ({error}).",
+   "en": "The second backup copy needs a different folder from the backup folder. Choose another folder.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.settings_not_saved": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "choose: the settings file could not be written"
+    }
+   ],
+   "en": "The backup folders could not be saved ({error}). Nothing was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
    "placeholders": {
     "error": {
      "fills": "the technical reason: the error's own text (from Windows or Python), as written",
      "type": "text"
     }
-   },
-   "renderers": [
-    "python"
-   ],
-   "use": "interface"
+   }
   },
   "studio.backup_task.workbench_missing": {
    "consumers": [
@@ -2320,7 +2386,64 @@
      "when": "start: the bundled Workbench is missing"
     }
    ],
-   "en": "CCS Console Workbench was not found beside Classic Cart Studio. Install Classic Cart Studio again to restore it.",
+   "en": "The console backup program (CCS Console Workbench) was not found beside Classic Cart Studio. Install Classic Cart Studio again to restore it.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.worker_could_not_start": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: the Workbench program did not start"
+    }
+   ],
+   "en": "The console backup could not start ({error}). Nothing was read from the console.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows or Python), as written",
+     "type": "text"
+    }
+   }
+  },
+  "studio.backup_task.worker_stopped": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "the worker ended without a result"
+    }
+   ],
+   "en": "The backup program stopped before it finished ({detail}). This backup is not verified, and nothing on the console was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "detail": {
+     "fills": "the technical reason: an exit code or an error's type name, as written",
+     "type": "text"
+    }
+   }
+  },
+  "studio.backup_task.wrong_console_result": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "result: the worker reported another console"
+    }
+   ],
+   "en": "This is a different console from the one this installation was reviewed for, so its backup cannot be used here. Nothing on the console was changed.",
    "renderers": [
     "python"
    ],
@@ -3199,6 +3322,21 @@
     }
    ],
    "en": "Classic Cart Studio can back up your current Hakchi setup and add the changes you choose. It cannot return this console to Nintendo's original software without the original material from your own backup.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_home.console_backup_running_wait": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: CCS HOME on a console",
+     "source": "tools/companion/console_home.py",
+     "when": "a console operation or connection check is refused while a backup task owns the console"
+    }
+   ],
+   "en": "A console backup is running. Wait until it finishes, or cancel it, then try again.",
    "renderers": [
     "python"
    ],
@@ -9395,7 +9533,7 @@
      "when": "check_device: the reason shown when this step stops (Refused)"
     }
    ],
-   "en": "the console runs kernel {kernel}: hakchi must be installed first (Prepare Console in CCS Console Workbench); nothing was changed",
+   "en": "the console runs kernel {kernel}: it must be set up first (Set Up This Console in Install on Console); nothing was changed",
    "placeholders": {
     "kernel": {
      "fills": "the kernel version the console reports, as written",

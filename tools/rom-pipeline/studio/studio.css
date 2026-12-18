@@ -147,6 +147,15 @@ select,textarea{color-scheme:dark}
 /* the review's Backup: one status in a compact row (heading, state, and Check Again only when the question had no answer) */
 #hkpanel .wzbk .wzbkr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}#hkpanel .wzbk .wzbkr .sp{flex:1 1 auto}
 #hkpanel .wzbk.warn .wzbks{color:#f0c060}#hkpanel .wzbk .small{margin-top:4px;color:var(--muted)}
+/* Back Up Console: the two folders, each with its own Choose Folder; a long path takes two lines at most (in full on hover) */
+#hkpanel .wzbkdest .wzbkpick{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}#hkpanel .wzbkpick .wzbkpl{flex:1 1 auto;min-width:0}
+#hkpanel .wzbkpick .btn{flex:none;margin-top:2px}#hkpanel .wzbkpath{color:var(--muted);font-size:13px;word-break:break-all;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#hkpanel .wzbkpick .small.bad{color:#ff8a8a}#hkpanel .wzbkdest>.small{margin-top:6px;color:var(--muted)}#hkpanel .wzbkdest .wzopt{margin-top:8px}
+#hkpanel .wzbkname{display:flex;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px}#hkpanel .wzbkname span{flex:none;color:var(--muted)}
+#hkpanel .wzbkname input{flex:1 1 auto;min-width:0;height:32px;padding:5px 9px;border-radius:7px;border:1px solid var(--line2);background:#101014;color:var(--ink);font:inherit;font-size:13px;box-sizing:border-box}
+#hkpanel .wzbkname input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}
+#hkpanel .wzbkcon{margin:0 0 8px}#hkpanel .wzbkcon details{margin-top:2px;color:var(--muted)}#hkpanel .wzbkcable{font-weight:600;margin:4px 0}
+#hkpanel .msg .wzspin{display:inline-block;width:13px;height:13px;border-width:2px;vertical-align:-2px;margin-right:4px}#hkpanel .wznew{margin-top:10px;color:var(--muted)}
 #hkpanel .wzsts.k-system{background:#8a8f99}#hkpanel .wzsts.k-games{background:var(--sky)}#hkpanel .wzsts.k-addons{background:var(--gold)}
 #hkpanel .wzsts.k-ccs{background:var(--red3)}#hkpanel .wzsts.k-other,#hkpanel .wzsts.k-drive_other{background:#b48cf0}#hkpanel .wzsts.k-drive_hakchi{background:var(--pipe)}
 #hkpanel .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}

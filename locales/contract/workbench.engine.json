@@ -7221,6 +7221,21 @@
    ],
    "use": "interface"
   },
+  "workbench.capture_engine.console_identity_unknown_nothing_read": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Back Up Console: progress and outcome (also Classic Cart Studio's Install on Console)",
+     "source": "tools/console-backup/CcsBackup/Engine/CaptureEngine.cs",
+     "when": "CaptureEngine.WrongConsole: the request names its console, and the connected one has no identity"
+    }
+   ],
+   "en": "The console's identity could not be checked, so this backup cannot be matched to the console it is for. Nothing was read from it.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.capture_engine.console_s_memory_ram_and_other": {
    "consumers": [
     {
@@ -7327,6 +7342,31 @@
     }
    ],
    "en": "the data storage's file list, read on the PC from the captured image",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.capture_engine.different_console_nothing_read": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Back Up Console: progress and outcome (also Classic Cart Studio's Install on Console)",
+     "source": "tools/console-backup/CcsBackup/Engine/CaptureEngine.cs",
+     "when": "CaptureEngine.WrongConsole: the request names its console, and another one is connected"
+    }
+   ],
+   "en": "This is a different console (console {seen_tag}); the backup is for console {expected_tag}. Nothing was read from it. Connect the console you checked, then try again.",
+   "placeholders": {
+    "expected_tag": {
+     "fills": "the short tag of the console the request names (the first 8 characters of its key)",
+     "type": "text"
+    },
+    "seen_tag": {
+     "fills": "the connected console's short tag",
+     "type": "text"
+    }
+   },
    "renderers": [
     "wpf"
    ],
@@ -44423,21 +44463,6 @@
     }
    ],
    "en": "the simulated console's folder is not there",
-   "renderers": [
-    "wpf"
-   ],
-   "use": "interface"
-  },
-  "workbench.installed_launch.task_is_not_one_it_can_do": {
-   "consumers": [
-    {
-     "product": "Workbench",
-     "screen": "CCS Console Workbench start-up: when Classic Cart Studio opens it with information it cannot use",
-     "source": "tools/console-backup/ccs-backup-utility/InstalledLaunch.cs",
-     "when": "InstalledLaunch.FromArgs: thrown Refused message"
-    }
-   ],
-   "en": "the task it was asked to do is not one it can do",
    "renderers": [
     "wpf"
    ],

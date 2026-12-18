@@ -396,7 +396,6 @@ namespace ClassicCartStudio
                 else if (m == "embed-dispose") { openGen++; if (bridge != null && !bridge.Active) { bridge.Dispose(); bridge = null; } }
                 else if (m == "app-update-exit") { App.Log("update: closing for the installer"); Close(); }   // the installer waits for this window to close (installer.iss)
                 else if (m == "console-backup-open") OpenConsoleBackup();   // Console Backup & Restore (the first screen's button and the Studio menu)
-                else if (m == "console-workbench-foreground") WorkbenchLauncher.AllowForeground();   // Install on Console's Back Up Console: the Workbench's page may come to the front
                 else if (m.StartsWith("status-bar ")) StatusFromPage(m.Substring(11));
                 else if (m == "status-bar-focus") StatusCollectionFocus();
                 return;

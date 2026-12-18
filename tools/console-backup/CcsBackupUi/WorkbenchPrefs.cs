@@ -140,9 +140,9 @@ namespace CcsBackup.Ui
         /// which shows the location as it is then. Changing the location affects new backups only; nothing is moved.</summary>
         void EditBackupLocation()
         {
-            settingsBack = () => { Enter("Console Backup"); ShowBackup(); }; settingsFocusLocation = true; StudioTaskSettingsTrip(true);   // Studio's request goes along
+            settingsBack = () => { Enter("Console Backup"); ShowBackup(); }; settingsFocusLocation = true;
             try { Go("Settings"); }   // with Go's own checks: not while a task runs, and the open page's unsaved work first
-            finally { settingsBack = null; settingsFocusLocation = false; if (!(page.Content is FrameworkElement fe && fe.Tag as string == "settings")) StudioTaskSettingsTrip(false); }
+            finally { settingsBack = null; settingsFocusLocation = false; }
         }
 
         /// <summary>Settings > CCS HOME > Earlier HOME versions: how many earlier CCS HOME versions the console keeps when CCS HOME is updated

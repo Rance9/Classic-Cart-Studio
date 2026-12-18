@@ -51,6 +51,61 @@ namespace CcsBackup.Tests
             EarlyIdentity();
             BackupNameRequests();
             ConcurrentNames();
+            ExpectedConsole();
+        }
+
+        // ------------------------------------------------------------------ the console a request is for (Classic Cart Studio's Install on Console)
+        static void ExpectedConsole()
+        {
+            string ka = ConsoleNameBook.KeyOf(HwidA), kb = ConsoleNameBook.KeyOf(HwidB);
+            Func<Dictionary<string, object>, JObj> quitAtResult = e => e.S("event") == "result" ? new JObj { { "cmd", "quit" } } : null;
+            Func<Dictionary<string, object>, bool> atResult = e => e.S("event") == "result" || e.S("event") == "error";
+            // another console connected in recovery mode: refused before any folder, file or record is made and before anything is read
+            foreach (var (key, model, why) in new[] { (kb, ConsoleModels.Nes.Id, "another console's key"), (ka, ConsoleModels.Snes.Id, "the same key with another model") })
+            {
+                var s = SettingsIn(NewDir("expect-wrong"), true); var c = Console_("modified-noorig");
+                var evs = DriveWorker(s, new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", c }, { "name", "ask" }, { "expect_console", key }, { "expect_model", model } }, quitAtResult, atResult);
+                var r = evs.LastOrDefault();
+                Check(r?.S("state") == "wrong-console" && !string.IsNullOrEmpty(r.S("problem")) && r.S("console_key") == ka && !Directory.Exists(s.PrimaryFolder) && !Directory.Exists(s.ArchiveFolder)
+                      && !evs.Any(e => e.S("event") == "console" || e.S("event") == "backup-name") && !evs.Any(ReadProgress) && !File.Exists(Path.Combine(c, "writes.log")),
+                    "expected console: " + why + " is refused before anything is made or read; no identity shown as the backup's console (" + r?.S("problem") + ")");
+            }
+            // the expected console: the backup as always
+            {
+                var s = SettingsIn(NewDir("expect-match"), false); var c = Console_("modified-noorig");
+                var evs = DriveWorker(s, new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", c }, { "expect_console", ka }, { "expect_model", ConsoleModels.Nes.Id } }, quitAtResult, atResult);
+                var r = evs.LastOrDefault();
+                Check(r?.S("state") == "complete-one-copy" && r.S("console_key") == ka && evs.Any(e => e.S("event") == "console" && e.S("console_key") == ka), "expected console: the console the request names is backed up as always (" + r?.S("state") + ")");
+            }
+            // a request that names its console wrongly, or names one for an operation that does not take it, never reaches a console
+            foreach (var (req, why) in new[]
+            {
+                (new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", "x" }, { "expect_console", "ABC" } }, "a key that is not 64 lowercase hex characters"),
+                (new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", "x" }, { "expect_model", ConsoleModels.Nes.Id } }, "a model without a console key"),
+                (new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", "x" }, { "expect_console", ka }, { "expect_model", "genesis-mini" } }, "an unknown model"),
+                (new JObj { { "cmd", "restore-prepare" }, { "console", "simulated" }, { "folder", "x" }, { "backup", "x" }, { "expect_console", ka } }, "an operation that does not take it"),
+            })
+            {
+                var s = SettingsIn(NewDir("expect-bad"), false);
+                var evs = DriveWorker(s, req, null, atResult);
+                Check(evs.LastOrDefault()?.S("event") == "error" && !Directory.Exists(s.PrimaryFolder), "expected console: refused as an unknown request: " + why);
+            }
+            // preparation names its console too: another console is refused before its admission or any capture
+            {
+                var s = SettingsIn(NewDir("expect-prepare"), false); var c = Console_("modified-noorig");
+                var evs = DriveWorker(s, new JObj { { "cmd", "prepare-plan" }, { "console", "simulated" }, { "folder", c }, { "expect_console", kb } }, quitAtResult, atResult);
+                var r = evs.LastOrDefault();
+                Check(r?.S("operation") == "prepare" && r.S("state") == "wrong-console" && !Directory.Exists(s.PrimaryFolder) && !evs.Any(ReadProgress) && !File.Exists(Path.Combine(c, "writes.log")),
+                    "expected console: preparation for another console is refused before its admission, its backup or any write (" + r?.S("problem") + ")");
+            }
+            // --no-second-copy: this one operation without the additional copy; the saved settings are never changed by it
+            {
+                var dir = NewDir("no-second"); var s = SettingsIn(dir, true); var before = File.ReadAllText(s.Path);
+                var one = WorkerHost.WithoutSecondCopy(() => Settings.Load(s.Path))();
+                one.Save();
+                Check(one.ArchiveFolder == null && one.PrimaryFolder == s.PrimaryFolder && File.ReadAllText(s.Path) == before,
+                    "no second copy: the operation's settings have no additional-copy folder, and saving them cannot change the saved preference");
+            }
         }
 
         // ------------------------------------------------------------------ names and keys (no console)
