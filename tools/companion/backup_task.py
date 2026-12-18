@@ -1,39 +1,45 @@
-"""Back Up Console from Install on Console (Classic Cart Studio for Windows). The installed CCS Console Workbench does the backup with its own
-engine, identity checks, archive format and verification: Studio opens it on its own Back Up Console page for the one console the review
-was made for (by the key of that console's hardware ID, which the Workbench compares with the console it identifies; another console is
-refused before anything is read), and the Workbench writes what happened to a small result file in Studio's data folder
-(console\\backup-task\\<task>.json). Nothing here reads or writes a console or a backup. Whether a backup lets a change proceed is decided
-afterwards, from scratch, by the installation's own backup prerequisite (backup_admission), never by this result.
-  destination(scope)  where new backups go, from the Workbench's own settings file (read only), and whether each folder can be used now.
-                      A folder saved there that is not there now is "saved-missing": never made again without the person's own choice
-  choose(path, scope) the folder the person chose in the app's own folder dialog, checked; kept only for that wizard's task (scope), and only
-                      while the Workbench's settings stay as they were (the Workbench saves it in its own settings when the task opens)
-  end_scope(scope)    the wizard closed: its chosen folder is let go
-  start(hwid, model, scope)  opens the Workbench's backup task: {"ok", "task", "console_tag"} or {"ok": False, "code", "error"}
-  status(task)        what the result file says: "starting" (no answer yet), "open" (the window shows Back Up Console), "complete" or
-                      "complete-one-copy" (saved and checked), "canceled", "failed", "refused", "busy" (the Workbench was busy with another
-                      task), "wrong-console", or "closed" (the window went without a result)
+"""Back Up Console and Prepare Console inside Install on Console (Classic Cart Studio for Windows). The backup and the preparation are made
+by the CCS Console Workbench engine installed with the app, run headless: the Workbench program started with --backup-worker (its
+WorkerHost; one console operation per process, JSON lines over its standard input and output, no window). Its own engine identifies the
+console, checks it, reads, saves, verifies and keeps the console lock; this module only starts it, follows it and answers it, and never
+reads or writes a console or a backup file itself. Whether a backup lets a change proceed is decided afterwards, from scratch, by the
+installation's own backup prerequisite (backup_admission), never by what this task reported.
+  destination()        where new backups go (the Workbench's own settings file, which its library and the backup prerequisite read): the
+                       backup folder and the second backup copy, each with its state now. A folder saved there that is not there now is
+                       "saved-missing": never made again without the person's own choice
+  choose(which, path)  the folder chosen in the app's own folder dialog for "primary" or "archive", checked, then saved in those settings
+                       (every other setting kept); the two destinations are never the same folder
+  start(...)           one task: the PC's USB driver checked (and set up only when the person asks, with Windows' permission), the console
+                       waited for in recovery mode (FEL), then the worker started for exactly the console this review was made for (its
+                       key and model: any other console is refused by the engine before anything is read)
+  status, cancel, driver_setup, confirm, finish, end   the task as it goes on; finish restarts the console through the engine
+Only one task at a time; while it runs, the app's other console operations wait (console_home.Dispatcher asks owns_console()).
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import hashlib, json, os, re, secrets, subprocess, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from common import data_path
 
-SCHEMA = "ccs-workbench-task/1"
-STATES = ("open", "complete", "complete-one-copy", "canceled", "failed", "refused", "busy", "wrong-console", "closed")
-FINAL = ("complete", "complete-one-copy", "canceled", "failed", "refused", "busy", "wrong-console", "closed")
-START_GRACE = 20   # seconds a newly opened Workbench may take to show its page before a missing window counts as closed
-_lock = threading.Lock(); _tasks: dict = {}
-CHOSEN: dict = {}   # {"scope", "folder", "settings"}: the folder one wizard chose, for its own task only
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+MODELS = ("nes-classic-edition", "snes-classic-edition")
+SHORT = {"nes-classic-edition": "NES Classic", "snes-classic-edition": "SNES Classic"}   # = CcsBackup ConsoleModels ShortName (backup file names)
+PREPARED = ("prepared", "already-prepared")   # Preparation's own finished states for hakchi alone (PrepOutcome.Ok, without add-ons)
+POLL = 1.5   # seconds between two looks for the console in recovery mode
+# test only (route_test_backend.py sets them in its own process; the app never does): SIMULATED() -> {"backup": folder, "prepare": folder},
+# the simulated consoles the worker opens in place of a real one; DRIVER(action) in place of the Workbench's --driver-check / --driver-setup
+SIMULATED = None
+DRIVER = None
 
-def task_dir() -> str: return os.path.join(data_path("console"), "backup-task")
+def _sim() -> dict | None:
+    s = SIMULATED() if callable(SIMULATED) else SIMULATED
+    return s if isinstance(s, dict) else None
 
 def console_key(hwid) -> str:
     """the key the Workbench gives a console (ConsoleNameBook.KeyOf): SHA-256 of its hardware ID without spaces, in lowercase hex"""
     n = str(hwid or "").replace(" ", "").lower()
     return hashlib.sha256(n.encode("ascii", "replace")).hexdigest() if n else ""
 
-# ---- where new backups go (the Workbench's settings; Library/Records.cs Settings.Load) ----
+# ---- where new backups go (the Workbench's settings; Library/Records.cs Settings.Load / Write) ----
 def settings_path() -> str:
     return os.environ.get("CCS_WORKBENCH_SETTINGS") or os.path.join(os.environ.get("LOCALAPPDATA") or "", "CCS Console Backup", "settings.json")
 
@@ -67,123 +73,383 @@ def place(p) -> str:
             q = up
     except (OSError, ValueError): return "missing"
 
-def _settings():
-    """the Workbench's settings as saved (read only) and a short fingerprint of the file (it changes whenever the Workbench saves them)"""
+def _settings() -> dict:
+    """the Workbench's settings as saved ({} when there are none or they cannot be read)"""
     try:
         with open(settings_path(), "rb") as f: raw = f.read(1 << 20)
-    except OSError: return {}, "absent"
-    try: d = json.loads(raw.decode("utf-8-sig"))
-    except ValueError: d = {}
-    return (d if isinstance(d, dict) else {}), hashlib.sha256(raw).hexdigest()[:16]
+        d = json.loads(raw.decode("utf-8-sig"))
+    except (OSError, ValueError, UnicodeDecodeError): return {}
+    return d if isinstance(d, dict) else {}
 
 def _saved(st: str) -> str:
     """a folder saved in the Workbench's settings that is not there now is never "new": the person chooses it (or another) again"""
-    return "saved-missing" if st == "new" else st
+    return "saved-missing" if st in ("new", "missing") else st
 
-def _chosen(scope: str, sig: str):
-    """the folder this wizard chose, while its task may still use it: the same wizard (scope), the Workbench's settings unchanged since"""
-    c = CHOSEN
-    if not c or not scope or c.get("scope") != scope: return None
-    if c.get("settings") != sig: CHOSEN.clear(); return None   # a later saved preference wins (the task's own opening saves the choice)
-    return c.get("folder")
+def _same(a, b) -> bool:
+    try: return bool(a and b) and os.path.normcase(os.path.abspath(a)).rstrip("\\/") == os.path.normcase(os.path.abspath(b)).rstrip("\\/")
+    except (OSError, ValueError): return False
 
-def destination(scope: str = "") -> dict:
-    """{"primary", "primary_state", "primary_from", "archive", "archive_state", "archive_from", "usable", "chosen"}: the folders the Workbench
-    saves new backups to (its settings, or its defaults: Documents\\CCS Console Backups and its Second Copy folder), or the folder this
-    wizard chose for its task. A state is ready, new (a default folder made when the backup is saved), saved-missing (saved in the
-    Workbench's settings but not there now), missing (its drive or share is not there now) or invalid"""
-    d, sig = _settings()
-    default = os.path.join(_documents(), "CCS Console Backups")
+def _volume(p):
+    """the volume a folder (or its nearest existing parent) is on, as Windows names it; None when it cannot be told"""
+    try:
+        q = os.path.abspath(p)
+        while not os.path.exists(q):
+            up = os.path.dirname(q)
+            if up == q: return None
+            q = up
+        if os.name == "nt":
+            import ctypes
+            buf = ctypes.create_unicode_buffer(1024)
+            if ctypes.windll.kernel32.GetVolumePathNameW(q, buf, 1024): return buf.value.lower()
+        return os.stat(q).st_dev
+    except (OSError, ValueError, AttributeError): return None
+
+def _free(p):
+    try:
+        q = os.path.abspath(p)
+        while not os.path.exists(q):
+            up = os.path.dirname(q)
+            if up == q: return None
+            q = up
+        import shutil
+        return shutil.disk_usage(q).free
+    except (OSError, ValueError): return None
+
+def destination() -> dict:
+    """{"primary", "primary_state", "primary_from", "archive", "archive_state", "archive_from", "archive_off", "same_drive", "usable", "settings"}:
+    the folders the Workbench saves new backups to (its settings, or its defaults: Documents\\CCS Console Backups and its Second Copy folder).
+    archive_off: the settings say no second copy. A state is ready, new (a default folder made when the backup is saved), saved-missing
+    (saved in the settings but not there now) or invalid"""
+    d = _settings(); default = os.path.join(_documents(), "CCS Console Backups")
     p = d.get("primary_folder") if _rooted(d.get("primary_folder")) else None
-    chosen = _chosen(scope, sig)
-    if chosen: primary, pfrom, ps = chosen, "chosen", place(chosen)
-    elif p: primary, pfrom, ps = p, "saved", _saved(place(p))
+    if p: primary, pfrom, ps = p, "saved", _saved(place(p))
     else: primary, pfrom, ps = default, "default", place(default)
-    # as the Workbench reads its settings (Records.cs Settings.Load): without an archive_folder entry its second copy goes to the default
-    # folder's Second Copy, wherever the primary folder is; an empty entry means no additional copy
+    # as the Workbench reads its settings: without an archive_folder entry its second copy goes to the default folder's Second Copy,
+    # wherever the primary folder is; an empty entry means no second copy
     if "archive_folder" in d:
         a = d.get("archive_folder") if _rooted(d.get("archive_folder")) else None; afrom = "saved"; ast = _saved(place(a)) if a else None
     else: a = os.path.join(default, "Second Copy"); afrom = "default"; ast = place(a)
-    return {"primary": primary, "primary_state": ps, "primary_from": pfrom, "archive": a, "archive_state": ast, "archive_from": afrom if a else None,
-            "usable": ps in ("ready", "new"), "chosen": bool(chosen)}
+    if a and _same(a, primary): ast = "same"
+    same = bool(a) and ast in ("ready", "new") and ps in ("ready", "new") and _volume(primary) is not None and _volume(primary) == _volume(a)
+    return {"primary": primary, "primary_state": ps, "primary_from": pfrom, "primary_free": _free(primary) if ps in ("ready", "new") else None,
+            "archive": a, "archive_state": ast, "archive_from": afrom if a else None, "archive_off": not a, "archive_free": _free(a) if a and ast in ("ready", "new") else None,
+            "same_drive": same, "usable": ps in ("ready", "new"), "archive_usable": not a or ast in ("ready", "new"), "settings": settings_path()}
 
-def choose(path, scope="") -> dict:
-    """the folder chosen in the app's own folder dialog: kept for this wizard's backup task when it can be used"""
-    scope = str(scope or "")
-    if not scope: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used")}
-    st = place(path)
-    if st not in ("ready", "new"): return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used")}
-    CHOSEN.clear(); CHOSEN.update({"scope": scope, "folder": os.path.abspath(path), "settings": _settings()[1]})
-    return {"ok": True, "destination": destination(scope)}
+def _write_settings(d: dict):
+    """the settings file written whole and then put in place (Durable.WriteAtomic's order); every entry this app does not change is kept"""
+    f = settings_path(); os.makedirs(os.path.dirname(f), exist_ok=True)
+    tmp = f + "." + secrets.token_hex(4) + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as h: json.dump(d, h, indent=2, ensure_ascii=False); h.flush(); os.fsync(h.fileno())
+    for wait in (0.05, 0.1, 0.2, 0.4, None):   # Windows refuses the replace for a moment while the Workbench reads the file
+        try: os.replace(tmp, f); return
+        except PermissionError:
+            if wait is None:
+                try: os.remove(tmp)
+                except OSError: pass
+                raise
+            time.sleep(wait)
 
-def end_scope(scope) -> dict:
-    """the wizard that chose a folder closed (or was let go): its choice goes with it"""
-    if scope and CHOSEN.get("scope") == str(scope): CHOSEN.clear()
-    return {"ok": True}
+def choose(which: str, path) -> dict:
+    """the folder chosen in the app's own folder dialog for the backup folder ("primary") or the second backup copy ("archive"): checked,
+    then saved in the Workbench's settings for every later backup (in Classic Cart Studio and in CCS Console Workbench)"""
+    if which not in ("primary", "archive"): return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used")}
+    if place(path) not in ("ready", "new"): return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used")}
+    full = os.path.abspath(path); now = destination()
+    other = now["archive"] if which == "primary" else now["primary"]
+    if other and _same(full, other): return {"ok": False, "code": "same-folder", "error": T("studio.backup_task.same_folder"), "destination": now}
+    d = _settings(); d.setdefault("schema", "ccs-console-backup-settings/1")
+    if which == "primary":
+        if "archive_folder" not in d: d["archive_folder"] = now["archive"] or ""   # the second copy stays where it was (its default named, not moved with the backup folder)
+        d["primary_folder"] = full
+    else:
+        if "primary_folder" not in d: d["primary_folder"] = now["primary"]
+        d["archive_folder"] = full
+    with _lock:
+        if _busy(): return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy"), "destination": now}
+        try: os.makedirs(full, exist_ok=True)   # the person's own choice: a folder saved here is there (a saved folder that goes missing later is never made again)
+        except OSError: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used"), "destination": now}
+        try: _write_settings(d)
+        except OSError as e: return {"ok": False, "code": "settings", "error": T("studio.backup_task.settings_not_saved", error=str(e)), "destination": now}
+    return {"ok": True, "destination": destination(), "saved": which}
+
+def suggested_name(model: str | None, key: str | None) -> str:
+    """the name the engine gives a new backup file (BackupFormat.FileStem) at this minute; the engine's own name is the one used"""
+    short = SHORT.get(model or "", "NES Classic"); tag = (key or "")[:8]
+    return f"{short} Backup {time.strftime('%Y-%m-%d %H%M')}" + (f" (console {tag})" if tag else "")
 
 # ---- the task ----
-def _workbench():
-    """the installed Workbench and the launch context Studio gives it (CCS_WORKBENCH_EXE, CCS_WORKBENCH_ARGS: one argument per line), as the
-    Windows app's host passes them to this helper"""
-    exe = os.environ.get("CCS_WORKBENCH_EXE") or ""; args = [a for a in (os.environ.get("CCS_WORKBENCH_ARGS") or "").split("\n") if a]
-    return (exe if exe and os.path.isfile(exe) else None), args
+def _workbench() -> str | None:
+    """the Workbench program installed with the app (CCS_WORKBENCH_EXE, as the Windows app's host passes it to this helper)"""
+    exe = os.environ.get("CCS_WORKBENCH_EXE") or ""
+    return exe if exe and os.path.isfile(exe) else None
 
-def _launch(args: list, cwd: str):
-    """the Workbench as a program of its own: not waited for, never ended by Studio"""
-    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
-    try: subprocess.Popen(args, cwd=cwd, close_fds=True, creationflags=flags)
-    except OSError: subprocess.Popen(args, cwd=cwd, close_fds=True, creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+_lock = threading.RLock(); _task = None   # the one task (the newest); a finished one stays until the next starts or the wizard ends it
 
-def _running() -> bool:
+def _busy() -> bool:
+    t = _task
+    return bool(t and not t.closed())
+
+def owns_console() -> bool:
+    """while a task looks for the console, runs on it or waits for it to restart, no other console operation of this app starts"""
+    return _busy()
+
+def worker_alive() -> bool:
+    t = _task
+    return bool(t and t.alive())
+
+class Task:
+    FINAL = ("done", "restarted", "canceled", "failed")
+    def __init__(self, mode: str, key: str | None, model: str | None, one_copy: bool, name: str):
+        self.id = secrets.token_hex(8); self.mode = mode; self.key = key or None; self.model = model or None; self.one_copy = one_copy; self.name = name
+        self.state = "driver-check"; self.conn = None; self.driver = None; self.progress = None; self.console = None; self.usual = None
+        self.result = None; self.plan = None; self.restart = None; self.error = None; self.proc = None; self.stop = False; self.confirmed = False
+        self.at = time.time(); self.cond = threading.Condition(_lock); self.seen = []
+
+    # (the lock is held for every change below)
+    def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
+    def closed(self) -> bool: return self.state in self.FINAL and not self.alive()
+
+    def public(self) -> dict:
+        r = self.result or {}
+        out = {"ok": True, "task": self.id, "mode": self.mode, "state": self.state, "alive": self.alive(), "final": self.state in self.FINAL,
+               "expected_tag": (self.key or "")[:8] or None, "one_copy": self.one_copy, "progress": self.progress, "console": self.console, "usual": self.usual,
+               "conn": self.conn, "driver": self.driver, "plan": self.plan, "restart": self.restart, "error": self.error,
+               "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan") and not (self.mode == "prepare" and self.confirmed)}
+        if self.result is not None:
+            out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
+                                                   "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record")}
+            if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
+        return out
+
+    def send(self, req: dict) -> bool:
+        p = self.proc
+        if not p or p.poll() is not None or not p.stdin: return False
+        try: p.stdin.write((json.dumps(req, ensure_ascii=False).replace("\n", " ") + "\n").encode("utf-8")); p.stdin.flush(); return True
+        except (OSError, ValueError): return False
+
+def _driver(exe: str, action: str) -> dict:
+    """the Workbench's own USB driver check (reads only) or setup (Windows asks for permission): its JSON answer"""
+    if DRIVER is not None: return DRIVER(action)
+    args = [exe, "--driver-check" if action == "check" else "--driver-setup", "--settings", settings_path()]
+    try: p = subprocess.run(args, capture_output=True, timeout=60 if action == "check" else 1800, creationflags=NO_WINDOW)
+    except (OSError, subprocess.TimeoutExpired) as e: return {"state": "unreadable", "message": T("studio.backup_task.driver_check_failed", error=type(e).__name__)}
+    try: return json.loads(p.stdout.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError): return {"state": "unreadable", "message": T("studio.backup_task.driver_check_failed", error=f"exit {p.returncode}")}
+
+def _driver_view(d: dict) -> dict:
+    return {k: d.get(k) for k in ("state", "kind", "elevation", "available", "message", "notes", "details", "blocker", "result", "ok", "restart_pending", "refused")}
+
+def _look() -> dict | None:
+    """one look at the console's USB connection (reads only; no network probe): the connection check's assessment"""
+    import console_connection as cc
+    r = cc.check(data_path("connection-repair.json"), probe=False)
+    return r.get("assessment") if r.get("ok") and isinstance(r.get("assessment"), dict) else {"state": "Unchecked", "usable": False, "title": "", "detail": r.get("error") or ""}
+
+def _conn_view(a: dict) -> dict:
+    c = a.get("console") or {}
+    return {"state": a.get("state"), "usable": a.get("usable") is True, "title": a.get("title") or "", "detail": a.get("detail") or "", "repair": a.get("repair") or "None",
+            "person_steps": a.get("person_steps") or [], "instance": c.get("instance_id"), "console": c}
+
+def _run(t: Task, exe: str | None):
+    """the task's own thread: the driver, the console in recovery mode, then the worker; every step looks at t.stop first"""
+    sim = _sim().get("prepare" if t.mode == "prepare" else "backup") if _sim() else None
     try:
-        import app_update
-        return app_update.workbench_running()
-    except Exception: return False
+        # 1. this PC's USB driver for the console in recovery mode (a simulated console never touches drivers, as in the Workbench)
+        if not sim or DRIVER is not None:
+            look = True
+            while True:
+                if look:
+                    d = _driver(exe, "check")
+                    with _lock:
+                        if t.stop: return
+                        t.driver = _driver_view(d)
+                        if d.get("state") == "ready": break
+                        t.state = "driver"; t.cond.notify_all()
+                with _lock:   # the person sets it up (driver_setup), checks again (driver_again) or cancels
+                    while not t.stop and t.state == "driver": t.cond.wait(1.0)
+                    if t.stop: return
+                    go = t.state
+                if go != "driver-setup": look = True; continue
+                r = _driver(exe, "setup")
+                with _lock:
+                    if t.stop: return
+                    if r.get("ok") and not r.get("restart_pending"): t.state = "driver-check"; look = True; continue
+                    t.driver = dict(_driver_view(r), state="restart" if r.get("ok") else "setup-failed"); t.state = "driver"; t.cond.notify_all()
+                look = False
+        # 2. the console in recovery mode: the person switches it off, holds RESET, switches it on; this waits (no time limit, Cancel stops it)
+        with _lock:
+            if t.stop: return
+            t.state = "waiting"; t.cond.notify_all()
+        while True:
+            a = _look()
+            with _lock:
+                if t.stop: return
+                t.conn = _conn_view(a)
+                if a.get("state") == "FelReady": break
+            time.sleep(POLL)
+        # 3. the worker: the Workbench program, headless, for exactly this console
+        if not exe:
+            with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return
+        args = [exe, "--backup-worker", "--installed", "--settings", settings_path()] + (["--no-second-copy"] if t.one_copy else [])
+        try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "wb")
+        except OSError: log = subprocess.DEVNULL
+        with _lock:
+            if t.stop: return
+            try: t.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, cwd=os.path.dirname(exe), creationflags=NO_WINDOW)
+            except OSError as e: t.state = "failed"; t.error = T("studio.backup_task.worker_could_not_start", error=str(e)); return
+            finally:
+                if log is not subprocess.DEVNULL: log.close()   # the worker has its own handle
+            t.state = "running"; t.progress = None; t.cond.notify_all()
+            req = {"cmd": "backup" if t.mode != "prepare" else "prepare-plan", "console": "simulated" if sim else "real"}
+            if sim: req["folder"] = sim
+            if t.mode != "prepare": req["name"] = "ask"
+            if t.key: req["expect_console"] = t.key
+            if t.key and t.model: req["expect_model"] = t.model
+            t.send(req)
+        _read(t)
+    except Exception as e:   # never a verified result: the task says it stopped
+        with _lock:
+            if t.state not in Task.FINAL: t.state = "failed"; t.error = T("studio.backup_task.worker_stopped", detail=type(e).__name__)
+    finally:
+        with _lock:
+            if t.stop and t.state not in Task.FINAL: t.state = "canceled"
+            t.cond.notify_all()
 
-LAUNCH = _launch; RUNNING = _running   # a test replaces both (route_test_backend.py)
+def _read(t: Task):
+    """the worker's events, one JSON line each, until it ends"""
+    p = t.proc
+    for raw in iter(p.stdout.readline, b""):
+        try: ev = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError): continue
+        if not isinstance(ev, dict): continue
+        k = ev.get("event")
+        with _lock:
+            if k == "progress": t.progress = {"phase": ev.get("phase"), "text": ev.get("text"), "done": ev.get("done"), "total": ev.get("total")}
+            elif k == "console":
+                t.console = {"tag": ev.get("console_tag"), "key": ev.get("console_key"), "model": ev.get("physical_model"), "name": ev.get("model")}
+                if t.key and ev.get("console_key") != t.key: t.send({"cmd": "cancel"})   # the engine refuses another console first; never read on
+            elif k == "backup-name":
+                t.usual = ev.get("usual")
+                t.send({"cmd": "backup-name", "name": t.name or ""})   # the name typed before Start Backup, or the engine's usual one
+            elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
+            elif k == "result":
+                r = dict(ev)
+                ok = r.get("state") in ("complete", "complete-one-copy")
+                if ok and t.mode != "prepare" and t.key and r.get("console_key") != t.key:   # never this review's backup unless it is this console's
+                    r = {"operation": r.get("operation"), "state": "wrong-console", "problem": T("studio.backup_task.wrong_console_result"), "console_tag": r.get("console_tag")}
+                t.result = r; t.state = "done"
+                if t.mode != "prepare" and not t.key and ok: t.key = r.get("console_key")   # Set Up This Console: its preparation is bound to this console
+            elif k == "finished": t.restart = {"restarting": ev.get("restarting") is True}; t.state = "restarted"
+            elif k == "error": t.error = str(ev.get("text") or "")
+            t.cond.notify_all()
+    p.wait()
+    for h in (p.stdout, p.stdin):   # the worker has ended: its pipes are let go now, not when the task is forgotten
+        try: h and h.close()
+        except (OSError, ValueError): pass
+    with _lock:
+        if t.state not in Task.FINAL and t.result is None:
+            t.state = "canceled" if t.stop else "failed"
+            if t.state == "failed" and not t.error: t.error = T("studio.backup_task.worker_stopped", detail=f"exit {p.returncode}")
+        t.cond.notify_all()
 
-def _tidy(d: str):
-    """this helper's own earlier result files (a task id's name) older than a day"""
-    try:
-        for n in os.listdir(d):
-            f = os.path.join(d, n)
-            if re.fullmatch(r"[0-9a-f]{16}\.json", n) and time.time() - os.path.getmtime(f) > 86400: os.remove(f)
-    except OSError: pass
+def start(mode: str, key: str | None = None, model: str | None = None, one_copy: bool = False, name: str = "") -> dict:
+    """a new task (mode "backup": Back Up Console for the console this review was made for, by its key and model; "setup-backup": the first
+    backup of a console Classic Cart Studio cannot read yet; "prepare": Prepare Console for the console that backup was made of)"""
+    global _task
+    if mode not in ("backup", "setup-backup", "prepare"): return {"ok": False, "code": "bad-mode", "error": T("studio.backup_task.check_console_first")}
+    if mode == "backup" and not (key and re.fullmatch(r"[0-9a-f]{64}", key)): return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
+    if model is not None and model not in MODELS: model = None
+    dest = destination()
+    if mode != "prepare":
+        if not dest["usable"]: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used"), "destination": dest}
+        if not dest["archive_usable"] and not one_copy: return {"ok": False, "code": "archive", "error": T("studio.backup_task.archive_unavailable"), "destination": dest}
+        one_copy = bool(one_copy) and not dest["archive_off"] and not dest["archive_usable"]   # only for a second copy that cannot be made now
+    else: one_copy = False
+    name = re.sub(r"[\x00-\x1f]", "", str(name or "")).strip()[:100]
+    exe = _workbench()
+    if not exe and not _sim(): return {"ok": False, "code": "no-workbench", "error": T("studio.backup_task.workbench_missing")}
+    with _lock:
+        old = _task
+        if old and not old.closed():
+            if old.state in Task.FINAL and old.alive(): old.send({"cmd": "quit"})   # its result is shown; its session ends now
+            else: return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy")}
+        if mode == "prepare":
+            prev = old if old and old.mode == "setup-backup" and (old.result or {}).get("state") in ("complete", "complete-one-copy") else None
+            key = key or (prev.key if prev else None); model = model or (((prev.console or {}).get("model")) if prev else None)
+            if not key: return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
+        t = Task(mode, key, model, one_copy, name); _task = t
+    if old and old.alive():
+        try: old.proc.wait(10)
+        except subprocess.TimeoutExpired: pass
+    threading.Thread(target=_run, args=(t, exe), daemon=True, name="console backup").start()
+    return {"ok": True, **t.public(), "destination": dest}
 
-_MODEL = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+def current() -> dict:
+    """the task this app still runs (a wizard opened again after a page reload shows it again and never starts another): its state, or none"""
+    with _lock:
+        t = _task
+        return t.public() if t and not t.closed() else {"ok": True, "task": None}
 
-def start(hwid, model=None, scope="") -> dict:
-    """the Workbench's Back Up Console for the console the review was made for: its key, and its model as the console said it (the Workbench
-    shows that console family's steps; it still identifies the console itself)"""
-    key = console_key(hwid)
-    if not key: return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
-    scope = str(scope or ""); dest = destination(scope)
-    if not dest["usable"]: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used"), "destination": dest}
-    exe, base = _workbench()
-    if not exe and LAUNCH is _launch: return {"ok": False, "code": "no-workbench", "error": T("studio.backup_task.workbench_missing")}
-    d = task_dir(); os.makedirs(d, exist_ok=True); _tidy(d)
-    tid = secrets.token_hex(8); f = os.path.join(d, tid + ".json")
-    args = [exe or "CCS-Console-Workbench.exe", *base, "--task", "backup", "--task-console", key, "--task-result", f]
-    if isinstance(model, str) and _MODEL.match(model): args += ["--task-model", model]
-    if dest["chosen"]: args += ["--task-folder", dest["primary"]]
-    try: LAUNCH(args, os.path.dirname(exe) if exe else d)
-    except OSError as e: return {"ok": False, "code": "workbench-start", "error": T("studio.backup_task.workbench_could_not_open", error=str(e))}
-    with _lock: _tasks[tid] = {"key": key, "file": f, "at": time.time(), "scope": scope}
-    return {"ok": True, "task": tid, "console_tag": key[:8], "destination": dest}
+def _get(tid: str) -> Task | None:
+    t = _task
+    return t if t and t.id == tid else None
 
-def status(tid) -> dict:
-    tid = str(tid or "")
-    with _lock: t = _tasks.get(tid)
-    if not t: return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
-    r = None
-    try:
-        with open(t["file"], encoding="utf-8") as f: r = json.load(f)
-    except (OSError, ValueError): r = None
-    if not (isinstance(r, dict) and r.get("schema") == SCHEMA and r.get("state") in STATES and r.get("console_key") == t["key"]): r = None
-    st = r["state"] if r else "starting"
-    if st in ("starting", "open") and time.time() - t["at"] > START_GRACE and not RUNNING(): st = "closed"   # the window went without a result
-    if st in ("complete", "complete-one-copy"): end_scope(t.get("scope"))   # done: the next task starts from the Workbench's own settings
-    out = {"ok": True, "task": tid, "state": st, "final": st in FINAL, "console_tag": t["key"][:8]}
-    for k in ("problem", "primary", "archive", "two_copies", "same_disk", "seen_tag", "copy_problem"):
-        if r and r.get(k) is not None: out[k] = r[k]
-    return out
+def status(tid: str) -> dict:
+    with _lock:
+        t = _get(tid)
+        return t.public() if t else {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+
+def driver_setup(tid: str) -> dict:
+    """the person chose Set Up USB Driver: the Workbench's own setup runs (Windows asks for permission), then the task goes on"""
+    with _lock:
+        t = _get(tid)
+        if not t or t.state != "driver" or not t.driver or t.driver.get("state") not in ("setup", "setup-failed"): return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        t.state = "driver-setup"; t.cond.notify_all(); return t.public()
+
+def driver_again(tid: str) -> dict:
+    with _lock:
+        t = _get(tid)
+        if not t or t.state != "driver": return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        t.state = "driver-check"; t.cond.notify_all(); return t.public()
+
+def cancel(tid: str) -> dict:
+    """Cancel: before the worker starts, nothing was started; while it reads, it stops at its next safe boundary (a backup only reads the
+    console); a confirmed preparation is never interrupted from here"""
+    with _lock:
+        t = _get(tid)
+        if not t: return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        if t.mode == "prepare" and t.confirmed: return {"ok": False, "code": "writing", **t.public()}
+        t.stop = True
+        if t.alive(): t.send({"cmd": "cancel"})
+        elif t.state not in Task.FINAL: t.state = "canceled"
+        t.cond.notify_all(); return t.public()
+
+def confirm(tid: str, digest: str, nonce: str) -> dict:
+    """Prepare Console confirmed for the plan the person saw (its digest and nonce, which the engine checks again)"""
+    with _lock:
+        t = _get(tid); pl = (t.plan or {}) if t else {}
+        if not t or t.mode != "prepare" or t.state != "plan" or not t.alive() or digest != pl.get("digest") or nonce != pl.get("nonce"):
+            return {"ok": False, "code": "plan", "error": T("studio.backup_task.no_such_task")}
+        t.confirmed = True; t.state = "running"; t.progress = None; t.send({"cmd": "prepare-confirm", "digest": digest, "nonce": nonce}); return t.public()
+
+def finish(tid: str) -> dict:
+    """Restart Console: the engine restarts the console from its memory program (finished.restarting false: switch it off and on)"""
+    with _lock:
+        t = _get(tid)
+        if not t or t.state != "done" or not t.alive(): return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        t.send({"cmd": "finish"}); return t.public()
+
+def end(tid: str | None = None) -> dict:
+    """the wizard closed or moved on: the session ends (quit after a result; cancel before one), never a forced stop"""
+    with _lock:
+        t = _task if tid is None else _get(tid)
+        if not t: return {"ok": True}
+        if t.mode == "prepare" and t.confirmed and t.state not in Task.FINAL: return {"ok": True, "kept": True}   # a confirmed preparation runs to its end
+        t.stop = t.stop or t.state not in Task.FINAL
+        if t.alive():
+            if t.state not in Task.FINAL: t.send({"cmd": "cancel"})
+            t.send({"cmd": "quit"})
+            try: t.proc.stdin.close()
+            except (OSError, ValueError, AttributeError): pass
+        elif t.state not in Task.FINAL: t.state = "canceled"
+        t.cond.notify_all(); return {"ok": True}

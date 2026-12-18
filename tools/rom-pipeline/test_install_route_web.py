@@ -323,8 +323,10 @@ def main():
         s = look(); ok("changed_choice_needs_a_new_review_and_confirmation", w1 and not js("!!WZ.confirm") and s["prim"][0].startswith("Update on Console") and "CCS Nucleus — open" in s["text"], (w1, s["prim"]))
         rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cStartKeep"); wait("CONSOLE.addons.nucleus==='none'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         # ---- no verified backup: the one Install click leads to Back Up Console in this flow (nothing written); Back returns to the review
-        rig.set_admit(False); nxt(); wait("WZ.screen==='backup'&&!WZ.bm", 240, "Back Up Console"); s = screen("18-backup-step", primary="Open Back Up Console")
-        ok("backup_missing_leads_to_back_up_console_before_any_change", not js("!!WZ.confirm||!!WZ.task") and "Back up this console" in s["title"] + s["text"] and s["back"], s["text"][:400])
+        rig.set_admit(False); nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')", 240, "Back Up Console"); s = screen("18-backup-step", primary="Start Backup")
+        ok("backup_missing_leads_to_back_up_console_before_any_change", not js("!!WZ.confirm||!!WZ.task||!!WZ.bt") and "Back up this console" in s["title"] + s["text"] and s["back"]
+           and "A verified backup is required before installing. Your installation choices are saved." in s["text"] and "Step 5 of 6 — Back Up Console" in s["text"]
+           and js("!!$('wzBkC-primary')&&!!$('wzBkC-archive')"), s["text"][:600])
         rig.set_admit(True); rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "the review after Back")
         # ---- Cancel while the installation runs, before the switch (a plan the console does not have yet: without HOME music)
         music(False); rig.set_delay(0.05); nxt(); wait("!!WZ.confirm", 240); nxt(); wait("WZ.screen==='install'&&!!$('wzQuiet')&&!$('wzQuiet').disabled", 120, "Cancel during the installation")
@@ -385,7 +387,7 @@ def main():
             rig.click("#wzConAgain"); wait("WZ.screen==='console'&&!!WZ.target&&!WZ.target.ok&&!WZ.reading&&!WZ.idBusy", 120, "the read without an answer")
             s = screen("38c-console-not-read-" + code, primary="Next: Options", enabled=False); rig.rules([])
             ok("console_not_read_" + code.replace("-", "_") + "_said_plainly", "The console could not be read" in s["text"] and (text in s["text"] if shown else ("The check could not run. Try again." in s["text"] and "OSError" not in s["text"]))
-               and "cannot be used" not in s["text"] and "Prepare Console" not in s["text"] and js("!$('wzWorkbench')&&!$('wzConBad')&&!!$('wzConNotRead')"), s["text"][:500])
+               and "cannot be used" not in s["text"] and "Prepare Console" not in s["text"] and js("!$('wzConBad')&&!!$('wzConNotRead')"), s["text"][:500])
         js("window.__both=false; window.__mo&&window.__mo.disconnect(); window.__mo=new MutationObserver(()=>{ const b=$('hkBody'); if(b&&b.querySelector('#wzConNotRead,#wzConBad')&&/Checking the console/.test(b.innerText)) window.__both=true; }); window.__mo.observe($('hkpanel'),{subtree:true,childList:true,characterData:true}); true")
         rig.click("#wzConAgain"); wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&!WZ.idBusy", 120, "the console read after the failed read")
         ok("console_check_again_never_shows_the_old_failure_beside_its_check", js("window.__mo.disconnect(); window.__both===false") and js("!$('wzNext').disabled")); rig.click("#wzQuiet"); time.sleep(0.4)

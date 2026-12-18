@@ -16864,7 +16864,7 @@
      "when": "message"
     }
    ],
-   "en": "<b>Supported:</b> the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. On a Super NES Classic, CCS HOME is installed; its games are not offered there as Hakchi games. Do not use it with other models or clones. A console that has never been set up is set up with CCS Console Workbench (Prepare Console), after a checked backup.",
+   "en": "<b>Supported:</b> the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. On a Super NES Classic, CCS HOME is installed; its games are not offered there as Hakchi games. Do not use it with other models or clones. A console that has never been set up is set up here with Set Up This Console, after a verified backup.",
    "markup": [
     "b"
    ],
@@ -17654,83 +17654,34 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_archive": {
+  "studio.studio_install.wz_bk_amount": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step and result: the additional-copy folder"
+     "when": "backup step: progress amounts"
     }
    ],
-   "en": "A second copy is kept in {folder}",
+   "en": "{pct}% · {done} of {total}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
    "placeholders": {
-    "folder": {
-     "fills": "the additional-copy folder, as the person chose it",
-     "type": "path"
+    "pct": {
+     "fills": "the percent done, as digits",
+     "type": "number"
+    },
+    "done": {
+     "fills": "decimal size, e.g. 12.4 GB (done so far)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "decimal size, e.g. 12.4 GB (in all)",
+     "type": "text"
     }
-   },
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_archive_none": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: no additional-copy folder is set"
-    }
-   ],
-   "en": "No second copy is kept (you can add one in CCS Console Workbench’s Settings).",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_archive_saved_missing": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the additional-copy folder saved in the Workbench's settings is gone"
-    }
-   ],
-   "en": "A second copy is set to be kept in {folder}, but that folder is not there now. CCS Console Workbench asks about it when the backup starts.",
-   "placeholders": {
-    "folder": {
-     "fills": "the additional-copy folder, as it is set in CCS Console Workbench’s Settings",
-     "type": "path"
-    }
-   },
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_archive_unreachable": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the additional-copy folder cannot be reached now"
-    }
-   ],
-   "en": "A second copy is set to be kept in {folder}, but it cannot be reached now (a drive may be disconnected). CCS Console Workbench asks about it when the backup starts.",
-   "placeholders": {
-    "folder": {
-     "fills": "the additional-copy folder, as it is set in CCS Console Workbench’s Settings",
-     "type": "path"
-    }
-   },
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
+   }
   },
   "studio.studio_install.wz_bk_back": {
    "consumers": [
@@ -17756,7 +17707,22 @@
      "when": "backup step: result, Workbench was busy"
     }
    ],
-   "en": "CCS Console Workbench is busy with another console task. Finish it there, then try again.",
+   "en": "Another console task is running. Wait for it to finish, then try again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_busy_start": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the wait shown at once after Start Backup, Try Again or Continue to Prepare Console"
+    }
+   ],
+   "en": "Starting…",
    "renderers": [
     "web"
    ],
@@ -17772,6 +17738,21 @@
     }
    ],
    "en": "Back Up Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_cable": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: above the steps and during the backup"
+    }
+   ],
+   "en": "Leave the USB cable connected.",
    "renderers": [
     "web"
    ],
@@ -17807,16 +17788,31 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_choose": {
+  "studio.studio_install.wz_bk_choose_copy_title": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button: backup step, chooses the backup folder"
+     "when": "backup step: the folder dialog's title for the second copy"
     }
    ],
-   "en": "Choose a Backup Folder",
+   "en": "Choose where the second backup copy is saved",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_choose_folder": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: each folder's own button (the folder dialog, which can also make a new folder)"
+    }
+   ],
+   "en": "Choose Folder",
    "renderers": [
     "web"
    ],
@@ -17837,31 +17833,86 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_closed": {
+  "studio.studio_install.wz_bk_console_found": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: result, Workbench closed"
+     "when": "backup step: the console the engine identified"
     }
    ],
-   "en": "CCS Console Workbench was closed before the backup finished.",
+   "en": "Console: {model} ({tag})",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "model": {
+     "fills": "the console's short model name",
+     "type": "text"
+    },
+    "tag": {
+     "fills": "the console's short tag (8 hex digits)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_bk_copy_label": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the second copy's label"
+    }
+   ],
+   "en": "Second backup copy",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_console": {
+  "studio.studio_install.wz_bk_copy_none": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the console the backup is for (its name follows)"
+     "when": "backup step: the settings keep no second copy"
     }
    ],
-   "en": "Console:",
+   "en": "No second copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_copy_not_made": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: result, the second copy failed without a reason"
+    }
+   ],
+   "en": "The second copy was not made.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_copy_off": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: result, the settings keep no second copy"
+    }
+   ],
+   "en": "No second copy is set up.",
    "renderers": [
     "web"
    ],
@@ -17888,46 +17939,52 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_dest_heading": {
+  "studio.studio_install.wz_bk_copy_same": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the backup folder card heading"
+     "when": "backup step: the second copy's folder is the backup folder"
     }
    ],
-   "en": "Where the backup is saved",
+   "en": "This is the backup folder itself. Choose another folder for the second copy.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_dest_invalid": {
+  "studio.studio_install.wz_bk_copy_saved": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the backup folder cannot be used"
+     "when": "backup step: result, the second copy"
     }
    ],
-   "en": "This folder cannot be used for backups. Choose a backup folder on this computer.",
+   "en": "Second copy saved in {folder}",
    "renderers": [
     "web"
    ],
-   "use": "interface"
+   "use": "interface",
+   "placeholders": {
+    "folder": {
+     "fills": "the folder, as a full path",
+     "type": "path"
+    }
+   }
   },
-  "studio.studio_install.wz_bk_dest_missing": {
+  "studio.studio_install.wz_bk_copy_skipped": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the backup folder cannot be reached"
+     "when": "backup step: result, one copy chosen"
     }
    ],
-   "en": "This folder cannot be reached now (a drive may be disconnected). Choose a backup folder.",
+   "en": "No second copy was made for this backup, as you chose.",
    "renderers": [
     "web"
    ],
@@ -17948,46 +18005,121 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_dest_saved_missing": {
+  "studio.studio_install.wz_bk_driver_again_btn": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step and the review's backup line: the backup folder saved in the Workbench's settings is gone"
+     "when": "backup step: the primary button after a driver problem"
     }
    ],
-   "en": "This folder is set in CCS Console Workbench’s Settings, but it is not there now. Choose a backup folder.",
+   "en": "Check Again",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_done": {
+  "studio.studio_install.wz_bk_driver_cannot": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: result, one copy"
+     "when": "backup step: the driver check refused (another program's driver, for example)"
     }
    ],
-   "en": "The backup is verified.",
+   "en": "This PC’s USB driver for the console cannot be used.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_done_copy": {
+  "studio.studio_install.wz_bk_driver_checking": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: result, both copies"
+     "when": "backup step: the driver check runs"
     }
    ],
-   "en": "The backup is verified, and a second copy is saved.",
+   "en": "Checking this PC’s USB driver for the console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_driver_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the driver setup did not finish"
+    }
+   ],
+   "en": "The USB driver was not set up.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_driver_needed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the driver is not set up"
+    }
+   ],
+   "en": "This PC needs its USB driver for the console in recovery mode. Choose Set Up USB Driver; Windows asks for your permission.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_driver_restart": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the driver needs Windows to restart"
+    }
+   ],
+   "en": "Restart Windows to finish setting up the USB driver, then start the backup again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_driver_setting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the driver setup runs"
+    }
+   ],
+   "en": "Setting up the USB driver. If Windows asks for permission, choose Yes.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_driver_setup_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the primary button while the driver is needed"
+    }
+   ],
+   "en": "Set Up USB Driver",
    "renderers": [
     "web"
    ],
@@ -18029,31 +18161,268 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_fam_any": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console family in the steps, when it is not known yet"
+    }
+   ],
+   "en": "console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fam_nes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console family in the steps"
+    }
+   ],
+   "en": "NES Classic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fam_snes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console family in the steps"
+    }
+   ],
+   "en": "Super NES Classic",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel1": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: recovery mode, step 1"
+    }
+   ],
+   "en": "Switch the {console} off.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "console": {
+     "fills": "the console's family: wz_bk_fam_nes, wz_bk_fam_snes or wz_bk_fam_any",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_bk_fel2": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: recovery mode, step 2"
+    }
+   ],
+   "en": "Hold down its RESET button.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel3": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: recovery mode, step 3"
+    }
+   ],
+   "en": "Still holding RESET, switch POWER on.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel4": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: recovery mode, step 4"
+    }
+   ],
+   "en": "Keep holding RESET for about 5 seconds, then release it. The TV stays dark.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the steps' heading"
+    }
+   ],
+   "en": "Start the console in recovery mode",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_folder_label": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the backup folder's label"
+    }
+   ],
+   "en": "Backup folder",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_free": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the room left where the folder is"
+    }
+   ],
+   "en": "{size} free",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "size": {
+     "fills": "decimal size, e.g. 12.4 GB (the free space on that drive)",
+     "type": "text"
+    }
+   }
+  },
   "studio.studio_install.wz_bk_intro": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the introduction"
+     "when": "backup step: the sentence under the question"
     }
    ],
-   "en": "Before Classic Cart Studio changes this console, a verified backup of it must be on this computer. Your choices and this review are kept; after the backup you come back to the same review.",
+   "en": "A verified backup is required before installing. Your installation choices are saved.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_normal": {
+  "studio.studio_install.wz_bk_limit": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: result, how to return the console to normal mode"
+     "when": "backup step: result, the backup is not a recovery baseline"
     }
    ],
-   "en": "Now return the console to normal mode: in CCS Console Workbench choose Restart the Console, or switch the console’s POWER off and on again without holding RESET. When the console shows its menu, choose Check the Console Again.",
+   "en": "This backup protects the console as it is now. It does not include the original Nintendo material needed to return the console to its original software.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_live_found": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console is in recovery mode"
+    }
+   ],
+   "en": "Console found. Starting…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_live_looking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: no console in recovery mode yet"
+    }
+   ],
+   "en": "Waiting for the console in recovery mode…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_live_on": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console is still in normal mode"
+    }
+   ],
+   "en": "The console is still on. Switch it off, then follow the steps above.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_looking_normal": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: waiting for the console in normal mode"
+    }
+   ],
+   "en": "Waiting for the console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_name_label": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the backup file's name, filled in with the usual name"
+    }
+   ],
+   "en": "Backup name",
    "renderers": [
     "web"
    ],
@@ -18089,16 +18458,166 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_open": {
+  "studio.studio_install.wz_bk_one_copy": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button: backup step, opens CCS Console Workbench's Back Up Console"
+     "when": "backup step: a checkbox when the second copy's folder is unavailable"
     }
    ],
-   "en": "Open Back Up Console",
+   "en": "Continue with one copy for this backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_one_copy_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the one-copy checkbox"
+    }
+   ],
+   "en": "Your saved second-copy folder is not changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_check": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Saving the backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_connect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Connecting to the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_copy": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Saving the second copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_identify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Checking the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_prepare": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: progress, and the wait after its confirmation"
+    }
+   ],
+   "en": "Preparing the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_protect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: progress before Prepare Console's plan"
+    }
+   ],
+   "en": "Backing up the console as it is now",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_read": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Reading the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_verify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress"
+    }
+   ],
+   "en": "Verifying the backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_power_cycle": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console could not restart by itself"
+    }
+   ],
+   "en": "Switch the console off, then on again without holding RESET. Classic Cart Studio checks it again when its menu appears.",
    "renderers": [
     "web"
    ],
@@ -18114,6 +18633,66 @@
     }
    ],
    "en": "Back up this console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_restart_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the primary button after the result"
+    }
+   ],
+   "en": "Restart Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_restart_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: after the result"
+    }
+   ],
+   "en": "Next, restart the console. Leave the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_restarted": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console restarts by itself"
+    }
+   ],
+   "en": "The console is restarting. Classic Cart Studio checks it again when its menu appears.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_restarting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: Restart Console runs"
+    }
+   ],
+   "en": "Restarting the console…",
    "renderers": [
     "web"
    ],
@@ -18149,6 +18728,36 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_same_drive": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: both folders on one drive"
+    }
+   ],
+   "en": "Both folders are on the same drive. A second copy on another drive also protects the backup if that drive fails.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_saved_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: a folder choice lasts"
+    }
+   ],
+   "en": "Folders you choose are saved for later backups.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_saved_to": {
    "consumers": [
     {
@@ -18179,127 +18788,97 @@
      "when": "backup step: what the backup holds"
     }
    ],
-   "en": "The backup holds the console’s built-in storage. A USB drive or SD card connected to the console is not included.",
+   "en": "Built-in storage is backed up. Connected USB or SD storage is not included.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_starting": {
+  "studio.studio_install.wz_bk_start": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: Workbench is starting"
+     "when": "backup step: the primary button"
     }
    ],
-   "en": "Opening CCS Console Workbench…",
+   "en": "Start Backup",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_step0": {
+  "studio.studio_install.wz_bk_task_gone": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: step 1"
+     "when": "backup step: the task is no longer known"
     }
    ],
-   "en": "Turn the console off and connect it to this PC with its USB cable.",
+   "en": "The console task ended without a result. Start it again.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_step1": {
+  "studio.studio_install.wz_bk_unavailable": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: step 2"
+     "when": "backup step: a saved folder that is not there now, or cannot be used"
     }
    ],
-   "en": "Choose Open Back Up Console below. CCS Console Workbench opens for this console.",
+   "en": "This folder is unavailable. Choose another folder.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_step2": {
+  "studio.studio_install.wz_bk_verified": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: step 3 (the Workbench's own wording)"
+     "when": "backup step: result heading"
     }
    ],
-   "en": "Hold the console’s RESET button, switch POWER on, and keep holding RESET for about 5 seconds, then let go. The TV stays dark: the console waits for this PC.",
+   "en": "Backup verified",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_step3": {
+  "studio.studio_install.wz_bk_waiting_btn": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: step 4"
+     "when": "backup step: the primary button (off) while waiting"
     }
    ],
-   "en": "In CCS Console Workbench, choose Start Backup and wait until it says the backup is verified.",
+   "en": "Waiting for the Console",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_steps_heading": {
+  "studio.studio_install.wz_bk_working_btn": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the steps card heading"
+     "when": "backup step: the primary button (off) during the backup"
     }
    ],
-   "en": "How the backup works",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_waiting": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the backup is open in Workbench"
-    }
-   ],
-   "en": "Back Up Console is open in CCS Console Workbench. Follow the steps there; this screen updates when it finishes.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_waiting_button": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button (unavailable): backup step, while the backup runs in CCS Console Workbench"
-    }
-   ],
-   "en": "Backing Up in Workbench",
+   "en": "Backing Up…",
    "renderers": [
     "web"
    ],
@@ -18420,21 +18999,6 @@
     }
    ],
    "en": "Please wait…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_busy_workbench": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "busy dialog: CCS Console Workbench's Back Up Console is opened for this console"
-    }
-   ],
-   "en": "Opening Back Up Console…",
    "renderers": [
     "web"
    ],
@@ -18661,6 +19225,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_new": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: before Set Up This Console, while no console could be read"
+    }
+   ],
+   "en": "Console never set up before?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_con_not_read": {
    "consumers": [
     {
@@ -18685,7 +19264,7 @@
      "when": "Console screen: under the reason a console cannot be used, when it is not a Hakchi2 CE version problem"
     }
    ],
-   "en": "A console that has never been set up is prepared in CCS Console Workbench (Prepare Console), after a checked backup. Then come back here and choose Check Again.",
+   "en": "This console has not been set up yet. Set it up here: a verified backup first, then Prepare Console.",
    "renderers": [
     "web"
    ],
@@ -18790,7 +19369,7 @@
      "when": "backup step: help"
     }
    ],
-   "en": "Back Up Console opens in CCS Console Workbench for exactly this console. You start the backup there; this screen follows it and shows the result. A backup never installs anything: after it, the console is checked again and you review the same plan before you confirm.",
+   "en": "The backup runs here, with the same engine as CCS Console Workbench. It reads the console’s built-in storage in recovery mode, saves it as one file in your backup folder, verifies it, and saves a second copy when one is set up. Connected USB or SD storage is not included. A backup never installs anything: after it, the console restarts, is checked again, and you review the same plan before you choose Install.",
    "renderers": [
     "web"
    ],
@@ -18895,7 +19474,22 @@
      "when": "Review screen: help box text, about the backup"
     }
    ],
-   "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where backups are saved and make the backup with CCS Console Workbench. Afterwards the console is checked again and you return to this review.",
+   "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where the backup and its second copy are saved, and the backup is made in this window. Afterwards the console is checked again and you return to this review.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_help_setup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: help"
+    }
+   ],
+   "en": "Set Up This Console is for a console that has never been set up for Classic Cart Studio. First a verified backup of it is saved on this PC. Then Prepare Console, in a second recovery-mode start, shows exactly what it changes; nothing is written until you confirm. After it, the console restarts, is checked again, and you choose its options. A console with another Hakchi setup is not changed.",
    "renderers": [
     "web"
    ],
@@ -19006,21 +19600,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_open_workbench": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button: opens CCS Console Workbench (preparation, backup) from Install on Console; the person comes back to the same screen"
-    }
-   ],
-   "en": "Open CCS Console Workbench",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_options_part": {
    "consumers": [
     {
@@ -19037,6 +19616,21 @@
      "type": "count"
     }
    },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_phase_backup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the step line: the backup step's name (Step 5 of 6)"
+    }
+   ],
+   "en": "Back Up Console",
    "renderers": [
     "web"
    ],
@@ -19237,6 +19831,66 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_prep_step_files": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a plan step"
+    }
+   ],
+   "en": "Put hakchi’s files on the console’s data storage",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_step_kernel": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a plan step"
+    }
+   ],
+   "en": "Install hakchi’s startup software",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_step_slot68": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a plan step"
+    }
+   ],
+   "en": "Keep a copy of Nintendo’s original startup software on the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_step_uboot": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a plan step"
+    }
+   ],
+   "en": "Install hakchi’s bootloader (U-Boot)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_res_backup": {
    "consumers": [
     {
@@ -19246,7 +19900,7 @@
      "when": "Install screen: the installation was refused because no verified backup of this console was found"
     }
    ],
-   "en": "Make a backup of this console with Back Up Console in CCS Console Workbench, then come back and install again. Nothing was changed.",
+   "en": "A verified backup of this console is needed first. Choose Back Up Console. Nothing was changed.",
    "renderers": [
     "web"
    ],
@@ -19573,6 +20227,327 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_setup_already": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: result, nothing was needed"
+    }
+   ],
+   "en": "The console was already prepared.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_canceled": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: canceled before its confirmation"
+    }
+   ],
+   "en": "Prepare Console was canceled. Nothing on the console was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_confirm_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the confirmation's button"
+    }
+   ],
+   "en": "Confirm Prepare Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_confirm_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the confirmation's heading"
+    }
+   ],
+   "en": "Confirm Prepare Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_confirm_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the confirmation"
+    }
+   ],
+   "en": "Prepare Console changes this console as listed above. Nothing has been written yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_continue": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the primary button after the first backup"
+    }
+   ],
+   "en": "Continue to Prepare Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_done": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: result"
+    }
+   ],
+   "en": "The console is prepared.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_entry": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: the way to a console that has never been set up"
+    }
+   ],
+   "en": "Set Up This Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: result"
+    }
+   ],
+   "en": "Setup did not finish: {problem}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "problem": {
+     "fills": "the reason, in the console backup engine's own words",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_setup_failed_plain": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: result without a reason"
+    }
+   ],
+   "en": "Setup did not finish.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_fel_again": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the steps' heading for Prepare Console"
+    }
+   ],
+   "en": "Start the console in recovery mode once more",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the sentence under the question"
+    }
+   ],
+   "en": "This console has not been set up for Classic Cart Studio yet. Setup makes a verified backup first, then Prepare Console installs hakchi. Your installation choices are saved.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_next_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: after Set Up This Console"
+    }
+   ],
+   "en": "The console is set up. Choose Next for its options.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_nothing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: it stopped before any change"
+    }
+   ],
+   "en": "Nothing on the console was changed. Your choices are kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_plan_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the plan's heading"
+    }
+   ],
+   "en": "What Prepare Console changes",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_prepare_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the primary button on the plan"
+    }
+   ],
+   "en": "Prepare Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_prepare_next": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: after the first backup"
+    }
+   ],
+   "en": "Next, Prepare Console installs hakchi. It starts the console in recovery mode once more and shows what it changes before anything is written.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_preparing_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the primary button (off) while it prepares"
+    }
+   ],
+   "en": "Preparing…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_q": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the question at the top"
+    }
+   ],
+   "en": "Set up this console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_see_record": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: it stopped after its confirmation"
+    }
+   ],
+   "en": "Some changes may have been made; a record of each step is kept on this PC. Choose Try Again: Prepare Console checks the console again and shows what is still needed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_writing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: after the confirmation"
+    }
+   ],
+   "en": "Preparing the console. Leave the USB cable connected and the console on. This cannot be canceled.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_step": {
    "consumers": [
     {
@@ -19582,7 +20557,7 @@
      "when": "the compact step line at the top of every screen"
     }
    ],
-   "en": "Step {number} of {total}: {phase}",
+   "en": "Step {number} of {total} — {phase}",
    "placeholders": {
     "number": {
      "fills": "the current phase's position, written as digits",

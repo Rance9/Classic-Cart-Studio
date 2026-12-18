@@ -3,8 +3,9 @@
 //   ... --studio-launch --studio-exe F --studio-version N.N.N --studio-channel C [--prepared-home DIR] [--settings FILE] [--simulated-console DIR]
 //                                                              the window in installed mode, started by Classic Cart Studio for Windows from
 //                                                              its installation (InstalledLaunch.cs: the context is checked; one such window)
-//       ... [--task backup --task-console KEY --task-result FILE [--task-model MODEL] [--task-folder DIR]]   Install on Console's Back Up Console (WorkbenchStudioTask.cs)
-//   ... --backup-worker [--settings FILE]                      the controlled worker the window starts for one console operation
+//   ... --backup-worker [--settings FILE] [--no-second-copy]   the controlled worker the window (or Classic Cart Studio's Install on Console,
+//                                                              with no window of this program) starts for one console operation
+//   ... --driver-check | --driver-setup --settings FILE        the console's USB driver for Install on Console (CcsBackup/Driver/DriverCli.cs)
 //   ... --connection-check | --connection-repair | --connection-action   the console's USB connection (CcsBackup/Driver/ConnectionCli.cs)
 //   ... --driver-action REQUEST                                the USB driver step, started by the window through Windows with administrator
 //                                                              permission, for one setup, removal or certificate cleanup it checks again itself
@@ -91,6 +92,8 @@ namespace CcsBackup.Utility
             if (args.Contains(CcsBackup.Driver.DriverActionHost.Flag)) return CcsBackup.Driver.DriverActionHost.Run(args);
             // the console's USB connection: check, repair with Windows' permission, and its administrator step (CcsBackup/Driver/ConnectionCli.cs)
             if (CcsBackup.Driver.ConnectionCli.Handles(args)) return CcsBackup.Driver.ConnectionCli.Run(args);
+            // the console's USB driver for Classic Cart Studio's Install on Console: check and setup, no window (CcsBackup/Driver/DriverCli.cs)
+            if (CcsBackup.Driver.DriverCli.Handles(args)) return CcsBackup.Driver.DriverCli.Run(args, Name, Version);
             if (args.Contains(CcsBackup.External.RawDiskHost.Flag)) return CcsBackup.External.RawDiskHost.Run(args);
             if (args.Contains("--version")) { Console.WriteLine(Version); return 0; }
             if (args.Contains("--engine-info")) { Console.Write(CcsBackup.Engine.ComponentReport.Describe(Name, Version, CcsBackup.Engine.ComponentReport.Embedded(typeof(Program).Assembly))); return 0; }
@@ -142,7 +145,7 @@ namespace CcsBackup.Utility
             launch?.Apply(opt);
             var w = new CcsBackup.Ui.BackupWorkspace(opt);
             // a later installed start: this window comes forward, with the HOME package Studio prepared last for HOME Designer's preview
-            launch?.Serve(self, ctx => w.Dispatcher.BeginInvoke(new Action(() => { if (ctx.PreparedHome != null) opt.PreparedHomePackage = ctx.PreparedHome; BringForward(w); if (ctx.TaskRequest != null) w.BeginStudioTask(ctx.TaskRequest); })));
+            launch?.Serve(self, ctx => w.Dispatcher.BeginInvoke(new Action(() => { if (ctx.PreparedHome != null) opt.PreparedHomePackage = ctx.PreparedHome; BringForward(w); })));
             var rc = app.Run(w);
             launch?.Keep(); GC.KeepAlive(inUse);
             return rc;
