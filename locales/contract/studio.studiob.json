@@ -10322,21 +10322,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.checking_backups": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "progress text"
-    }
-   ],
-   "en": "Checking this console’s backups on this computer…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.checking_backups_start": {
    "consumers": [
     {
@@ -15336,6 +15321,141 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.st_leg_addons": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Hakchi and add-ons",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_ccs": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "CCS HOME and games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_drive_hakchi": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name); a USB drive or SD card"
+    }
+   ],
+   "en": "Hakchi games and saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_free": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Free space",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_games": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Games and saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_other": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Other files",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_overhead": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "File system overhead",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_reserved": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Reserved space",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.st_leg_system": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the storage chart's legend, a part's short name beside its size (the bar's spoken description keeps the longer name)"
+    }
+   ],
+   "en": "Nintendo system and games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.st_measuring": {
    "consumers": [
     {
@@ -15442,7 +15562,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Hakchi and other add-ons",
@@ -15457,7 +15577,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "CCS HOME and its games",
@@ -15472,7 +15592,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Hakchi games and saves on this drive",
@@ -15502,7 +15622,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Free",
@@ -15517,7 +15637,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Games and saves on the console",
@@ -15547,7 +15667,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Other or unclassified",
@@ -15562,7 +15682,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "File system and layout overhead",
@@ -15577,7 +15697,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Reserved by the file system",
@@ -15592,7 +15712,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a part of a storage bar (in its legend and spoken description)"
+     "when": "Review screen: a part of a storage bar (its spoken description and its tooltip on the bar)"
     }
    ],
    "en": "Nintendo’s built-in system and games",
@@ -18766,6 +18886,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_help_review_backup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: help box text, about the backup"
+    }
+   ],
+   "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where backups are saved and make the backup with CCS Console Workbench. Afterwards the console is checked again and you return to this review.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_help_startup": {
    "consumers": [
     {
@@ -19153,31 +19288,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the backup requirement, always visible"
+     "when": "Review screen: help box text, the backup requirement"
     }
    ],
    "en": "Installing needs a verified backup of this console on this computer. It is checked when you install; without it nothing is changed.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_rev_backup_failed": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the backup check could not run"
-    }
-   ],
-   "en": "This console’s backups could not be checked: {why}",
-   "placeholders": {
-    "why": {
-     "fills": "the reason the check could not run, as the app says it",
-     "type": "text"
-    }
-   },
    "renderers": [
     "web"
    ],
@@ -19198,71 +19312,80 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_rev_backup_install_checks": {
+  "studio.studio_install.wz_rev_bk_checking": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: under a backup that admits the change"
+     "when": "Review screen: the Backup status while this console's backups are checked"
     }
    ],
-   "en": "It is checked again when you install.",
+   "en": "Checking backup…",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_rev_backup_ok": {
+  "studio.studio_install.wz_rev_bk_required": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a backup admits this change"
+     "when": "Review screen: the Backup status when no verified backup admits the change yet (the footer offers Back Up Console)"
     }
    ],
-   "en": "A verified backup of this console is on this computer.",
+   "en": "A verified backup is required before installation.",
    "renderers": [
     "web"
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_rev_backup_ok_when": {
+  "studio.studio_install.wz_rev_bk_unchecked": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: a backup admits this change, with its date"
+     "when": "Review screen: the Backup status when the check had no answer (with Check Again)"
     }
    ],
-   "en": "A verified backup of this console from {when} is on this computer.",
+   "en": "Backup could not be checked.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_bk_verified": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the Backup status when a verified backup admits the change"
+    }
+   ],
+   "en": "Backup verified",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_bk_verified_when": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the Backup status when a verified backup admits the change, with its date"
+    }
+   ],
+   "en": "Backup verified ({when})",
    "placeholders": {
     "when": {
-     "fills": "the backup's date and time, in this computer's own format",
+     "fills": "the date the backup was made, in this computer's own format",
      "type": "date"
-    }
-   },
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_rev_backup_where": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the backup folder under the backup status"
-    }
-   ],
-   "en": "Backups are saved in {folder}",
-   "placeholders": {
-    "folder": {
-     "fills": "the backup folder on this computer, as the person chose it",
-     "type": "path"
     }
    },
    "renderers": [

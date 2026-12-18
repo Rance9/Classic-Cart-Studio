@@ -2634,6 +2634,27 @@
     "wpf"
    ]
   },
+  "studio.status_bar.change_collection": {
+   "en": "Change collection",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusBarInit(): the tooltip of the collection's name (a button that opens My Collections)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusBarInit(): an accessible name (screen readers) of the collection's name",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
   "studio.status_bar.check_newer_classic_cart_studio_now": {
    "en": "Check for a newer Classic Cart Studio now",
    "use": "interface",
@@ -2725,6 +2746,12 @@
      "screen": "the status bar",
      "when": "StatusShow(): an accessible name (screen readers)",
      "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): an accessible description (screen readers) of the collection's name button",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
     }
    ],
    "renderers": [
@@ -2739,6 +2766,12 @@
      "product": "Classic Cart Studio for Windows",
      "screen": "the status bar",
      "when": "StatusShow(): an accessible name (screen readers)",
+     "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
+    },
+    {
+     "product": "Classic Cart Studio for Windows",
+     "screen": "the status bar",
+     "when": "StatusShow(): an accessible description (screen readers) of the collection's name button",
      "source": "tools/desktop/ClassicCartStudio/StatusBar.cs"
     }
    ],

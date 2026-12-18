@@ -382,7 +382,8 @@ namespace ClassicCartStudio
         // Messages come from the bundled recovery page (about:blank origin) and, for the Preview's game player only, from the bundled
         // Studio (this window's own backend origin): "embed-open", "embed-cmd <one checked command>", "embed-dispose", "app-update-exit" (close the
         // window, asking first if a game is open, after the backend started a checked update installer), "console-backup-open" and
-        // "status-bar <json>" (what the status bar shows: StatusBar.cs checks every part). Nothing else.
+        // "status-bar <json>" (what the status bar shows: StatusBar.cs checks every part) and "status-bar-focus" (the status bar's collection
+        // menu closed from the keyboard with nothing else to take the keyboard: it goes back to the collection's name). Nothing else.
         void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             var source = e.Source ?? "";
@@ -397,6 +398,7 @@ namespace ClassicCartStudio
                 else if (m == "console-backup-open") OpenConsoleBackup();   // Console Backup & Restore (the first screen's button and the Studio menu)
                 else if (m == "console-workbench-foreground") WorkbenchLauncher.AllowForeground();   // Install on Console's Back Up Console: the Workbench's page may come to the front
                 else if (m.StartsWith("status-bar ")) StatusFromPage(m.Substring(11));
+                else if (m == "status-bar-focus") StatusCollectionFocus();
                 return;
             }
             if (!source.StartsWith("about:")) return;

@@ -134,15 +134,25 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzst .wzstd{margin:8px 0 4px}#hkpanel .wzst .wzstn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}#hkpanel .wzst .wzstn span{color:var(--ink2)}
 #hkpanel .wzstbar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:var(--bg1)}
 #hkpanel .wzstbar .wzsts{display:block;height:100%;min-width:0;border-right:1px solid var(--bg0)}#hkpanel .wzstbar .wzsts:last-child{border-right:0}
-#hkpanel .wzstl{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 14px}
-#hkpanel .wzstl li{display:flex;align-items:center;gap:7px;line-height:1.35}#hkpanel .wzstl li span{flex:1 1 auto}#hkpanel .wzstl li b{white-space:nowrap}
-#hkpanel .wzstl i.wzsts{display:inline-block;flex:0 0 auto;width:13px;height:13px;border-radius:3px;border:1px solid var(--line2)}
+/* the storage legend, size first: swatch, amount, name. The amounts share one right-aligned column (each cell is as wide as the widest
+   amount: install.js wzStLegend) and every name starts at the same place; at most two groups take only the width they need, and stack
+   into one list when both do not fit; a long name wraps in its own column beside its amount */
+#hkpanel .wzstl{display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 40px;margin:8px 0 0}
+#hkpanel .wzstg{list-style:none;margin:0;padding:0;flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:3px}
+#hkpanel .wzstg li{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:8px;line-height:1.4}
+#hkpanel .wzstg i.wzsts{display:block;box-sizing:border-box;width:12px;height:12px;margin-top:calc((1.4em - 12px) / 2);border-radius:3px;border:1px solid var(--line2)}
+#hkpanel .wzsta{display:inline-grid;justify-items:end;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--ink)}
+#hkpanel .wzsta>span{grid-area:1/1}#hkpanel .wzsta .wzstz{visibility:hidden}
+#hkpanel .wzstk{padding-left:2px;color:var(--ink2);overflow-wrap:break-word}#hkpanel .wzstg li.k-free .wzstk{color:var(--ink);font-weight:600}
+/* the review's Backup: one status in a compact row (heading, state, and Check Again only when the question had no answer) */
+#hkpanel .wzbk .wzbkr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}#hkpanel .wzbk .wzbkr .sp{flex:1 1 auto}
+#hkpanel .wzbk.warn .wzbks{color:#f0c060}#hkpanel .wzbk .small{margin-top:4px;color:var(--muted)}
 #hkpanel .wzsts.k-system{background:#8a8f99}#hkpanel .wzsts.k-games{background:var(--sky)}#hkpanel .wzsts.k-addons{background:var(--gold)}
 #hkpanel .wzsts.k-ccs{background:var(--red3)}#hkpanel .wzsts.k-other,#hkpanel .wzsts.k-drive_other{background:#b48cf0}#hkpanel .wzsts.k-drive_hakchi{background:var(--pipe)}
 #hkpanel .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}
 #hkpanel .wzsts.k-unmeasured{background:repeating-linear-gradient(90deg,#5a5f6b 0 2px,#3a3e47 2px 6px)}
 #hkpanel .wzsts.k-overhead,#hkpanel .wzsts.k-reserved{background:repeating-linear-gradient(135deg,#4b4b56 0 3px,#33333c 3px 6px)}
-#hkpanel .wzsts.k-free{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}#hkpanel .wzstl i.wzsts.k-free{background:var(--bg1)}
+#hkpanel .wzsts.k-free{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}#hkpanel .wzstg i.wzsts.k-free{background:var(--bg1)}
 #hkpanel .wzst .wzstnote{margin-top:6px;color:var(--muted)}
 #hkpanel .small.bad{color:#ff9b9b}#hkpanel .small.warn{color:var(--gold)}
 @media (max-width:640px){
@@ -812,6 +822,8 @@ details.fsec>summary h3{margin:0!important}details.fsec[open]>summary{margin-bot
 .menu{position:absolute;left:0;top:calc(100% + 8px);z-index:35;display:flex;flex-direction:column;gap:2px;min-width:300px;max-width:min(400px,calc(100vw - 24px));padding:10px;border:1px solid var(--sfe);border-radius:16px;background:var(--surface);box-shadow:0 18px 50px rgba(0,0,0,.62),0 0 0 1px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain;color:var(--ink);text-align:left}
 .menu.wide{width:384px}
 .menuwrap.right .menu{left:auto;right:0}
+/* My Collections opened from the window's status bar (update.js __ccsCollectionPicker): at the lower left, just above the bar, opening upward */
+#collMenu.atbar{position:fixed;left:12px;right:auto;top:auto;bottom:10px;max-height:calc(100vh - 20px);box-shadow:0 -12px 40px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35)}
 .mhead{display:flex;align-items:center;gap:12px;padding:4px 2px 10px}
 .mbadge{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#77313e,#402530);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);font-size:20px;line-height:1;color:#fff}
 .mbadge img{width:24px;height:24px;image-rendering:pixelated}.mbadge img[src$="icon-192.png"]{width:28px;height:28px;image-rendering:auto;border-radius:6px}.mbadge svg{width:22px;height:22px}

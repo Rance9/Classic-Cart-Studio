@@ -99,6 +99,7 @@ def main():
         if js("$('hkpanel').classList.contains('open')"): rig.click("#hkClose"); time.sleep(0.4)
         rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&!!$('hkFoot')", 60, "the wizard")
     def install_from_review(confirm=True):
+        wait("WZ.screen!=='review'||!$('wzNext').disabled||(WZ.rv&&WZ.rv.note&&!WZ.busy)", 240, "the review's primary action")   # never while the backup is still being checked
         nxt(); wait("!!WZ.confirm||WZ.screen!=='review'||(WZ.rv&&WZ.rv.note&&!WZ.busy)", 240, "the confirmation")
         if not js("!!WZ.confirm"): return False
         if not confirm: return True
@@ -213,7 +214,7 @@ def main():
         rig.click("#cStartNuc"); wait("CONSOLE.addons.nucleus==='direct'&&!!$('cNucDetails')", 10); rig.click("input[name='cNucMode'][value='chooser']"); wait("CONSOLE.addons.nucleus==='chooser'", 10)
         nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
         s = screen("05-review", primary="Install on Console", enabled=True)
-        ok("review_shows_the_choices_and_backup", "CCS Nucleus — show the startup chooser" in s["text"] and "This collection’s games in Original Menu, as Hakchi games" in s["text"] and "verified backup of this console" in s["text"]
+        ok("review_shows_the_choices_and_backup", "CCS Nucleus — show the startup chooser" in s["text"] and "This collection’s games in Original Menu, as Hakchi games" in s["text"] and "Backup verified" in s["text"]
            and "This plan against the checked console: ready" in s["text"] and "SIMULATION" not in s["text"], s["text"][:900])
         cfg = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
         ok("review_shows_the_chosen_theme_from_its_package", re.search(r"Starting theme\s+" + re.escape(TNAME), s["text"]) is not None and cfg and cfg["theme_default"] == target
