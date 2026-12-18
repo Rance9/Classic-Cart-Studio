@@ -21173,6 +21173,38 @@
    ],
    "use": "interface"
   },
+  "workbench.console_ops.storage_could_not_be_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.Storage: thrown OpException message"
+    }
+   ],
+   "en": "The console's storage layout could not be read.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.storage_roots_refused": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
+     "when": "ConsoleOps.Storage: thrown OpException message"
+    }
+   ],
+   "en": "Only the console's own game, save and add-on folders can be measured.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
   "workbench.console_ops.sync_failed": {
    "consumers": [
     {
@@ -44391,6 +44423,21 @@
     }
    ],
    "en": "the simulated console's folder is not there",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.installed_launch.task_is_not_one_it_can_do": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "CCS Console Workbench start-up: when Classic Cart Studio opens it with information it cannot use",
+     "source": "tools/console-backup/ccs-backup-utility/InstalledLaunch.cs",
+     "when": "InstalledLaunch.FromArgs: thrown Refused message"
+    }
+   ],
+   "en": "the task it was asked to do is not one it can do",
    "renderers": [
     "wpf"
    ],

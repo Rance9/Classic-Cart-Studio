@@ -3,6 +3,7 @@
 //   ... --studio-launch --studio-exe F --studio-version N.N.N --studio-channel C [--prepared-home DIR] [--settings FILE] [--simulated-console DIR]
 //                                                              the window in installed mode, started by Classic Cart Studio for Windows from
 //                                                              its installation (InstalledLaunch.cs: the context is checked; one such window)
+//       ... [--task backup --task-console KEY --task-result FILE [--task-model MODEL] [--task-folder DIR]]   Install on Console's Back Up Console (WorkbenchStudioTask.cs)
 //   ... --backup-worker [--settings FILE]                      the controlled worker the window starts for one console operation
 //   ... --connection-check | --connection-repair | --connection-action   the console's USB connection (CcsBackup/Driver/ConnectionCli.cs)
 //   ... --driver-action REQUEST                                the USB driver step, started by the window through Windows with administrator
@@ -141,7 +142,7 @@ namespace CcsBackup.Utility
             launch?.Apply(opt);
             var w = new CcsBackup.Ui.BackupWorkspace(opt);
             // a later installed start: this window comes forward, with the HOME package Studio prepared last for HOME Designer's preview
-            launch?.Serve(self, ctx => w.Dispatcher.BeginInvoke(new Action(() => { if (ctx.PreparedHome != null) opt.PreparedHomePackage = ctx.PreparedHome; BringForward(w); })));
+            launch?.Serve(self, ctx => w.Dispatcher.BeginInvoke(new Action(() => { if (ctx.PreparedHome != null) opt.PreparedHomePackage = ctx.PreparedHome; BringForward(w); if (ctx.TaskRequest != null) w.BeginStudioTask(ctx.TaskRequest); })));
             var rc = app.Run(w);
             launch?.Keep(); GC.KeepAlive(inUse);
             return rc;

@@ -5,7 +5,7 @@ before it starts, each in this process only:
   - with CCS_TEST_STANDIN=<folder> (a disposable stand-in console made by console_engine.ccs_install.make_stand_in), the app's console
     dispatcher is replaced by one whose worker runs in this process over pipes, as the app's own would over its worker's pipes, and opens
     that stand-in for each console session; the backup prerequisite is answered by the test (the file CCS_TEST_ADMIT_FILE names, read at
-    each answer: "refuse" refuses, anything else admits); the file CCS_TEST_FAULTS_FILE names, when it exists, holds the stand-in's faults
+    each answer: "refuse" refuses, anything else admits; "made:<time>" also names when the backup it stands on was made); the file CCS_TEST_FAULTS_FILE names, when it exists, holds the stand-in's faults
     for the next session (ccs_install.FakeConsole: a lost connection before or after a given change). The page, its routes, the dispatcher,
     the confirmations, the worker protocol and the installation engine are the app's own.
 The console boundary (console_test_guard) is in front of every real opener first.
@@ -59,15 +59,18 @@ def install_stand_in(standin: str, admit_file: str | None = None, faults_file: s
         except (OSError, TypeError, ValueError): pass
         opened.append(tier); return CI.FakeConsole(standin, faults)
     def spawn(): return InProc(root=console_runs.ROOT, console_package=pkg, console_factory=factory, allowed=lambda t: True)
-    def refused():
+    def answer():
         try:
-            with open(admit_file, encoding="utf-8") as f: return f.read().strip() == "refuse"
-        except (OSError, TypeError): return False
+            with open(admit_file, encoding="utf-8") as f: return f.read().strip()
+        except (OSError, TypeError): return ""
+    def refused(): return answer() == "refuse"
+    def made():   # "made:<time>": a backup saved by the test's stand-in Workbench, as the prerequisite names the backup it stands on
+        a = answer(); return a[5:] if a.startswith("made:") else ""
     def admitted(hwid, op, subject):
         if refused(): return {"ok": False, "code": "backup-required", "text": "Back up this console first."}
         return {"ok": True, "ticket": "0" * 32}
     console_home.DISPATCH = console_home.Dispatcher(spawn=spawn, admit=admitted)
-    console_home.DISPATCH.admit_preview = lambda hwid, op, subject: {"ok": not refused(), "data_only": False, "text": ""}
+    console_home.DISPATCH.admit_preview = lambda hwid, op, subject: {"ok": not refused(), "data_only": False, "text": "", "made": "" if refused() else made()}
 
 
 if __name__ == "__main__":

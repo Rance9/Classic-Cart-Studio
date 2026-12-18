@@ -24,6 +24,7 @@ namespace ClassicCartStudio
         public bool Ready { get; private set; }
         public string BackendVersion { get; private set; } = "";
         public bool ForeignOnPort { get; private set; }
+        public string[] StartupArgs = new string[0];   // this window's own start arguments (the Workbench's launch context)
 
         public Backend()
         {
@@ -73,7 +74,15 @@ namespace ClassicCartStudio
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CCS_STUDIO_DATA"))) psi.Environment["CCS_STUDIO_DATA"] = App.DataRoot;   // the window's own data folder, as a full path
             psi.Environment["CCS_HOST_PID"] = Process.GetCurrentProcess().Id.ToString();
             // HOME Designer's one compiler for the package builder: the installed CCS Console Workbench's --design-compile (design_compile.py)
-            if (File.Exists(WorkbenchLauncher.ExePath)) psi.Environment["CCS_DESIGN_COMPILER"] = WorkbenchLauncher.ExePath;
+            if (File.Exists(WorkbenchLauncher.ExePath))
+            {
+                psi.Environment["CCS_DESIGN_COMPILER"] = WorkbenchLauncher.ExePath;
+                // Install on Console's Back Up Console (backup_task.py): the installed Workbench and its launch context, one argument per line
+                psi.Environment["CCS_WORKBENCH_EXE"] = WorkbenchLauncher.ExePath;
+                psi.Environment["CCS_WORKBENCH_ARGS"] = string.Join("\n", WorkbenchLauncher.Arguments(StartupArgs));
+            }
+            var wbSettings = App.BackupSettingsArg(StartupArgs);   // a test's own Workbench settings file, read for the backup destination
+            if (wbSettings != null) psi.Environment["CCS_WORKBENCH_SETTINGS"] = Path.GetFullPath(wbSettings);
             psi.Environment["PYTHONIOENCODING"] = "utf-8";
             try { Process = Process.Start(psi); }
             catch (Exception e) { LastError = L10n.Msg.T("studio.classic_cart_studio_backend.classic_cart_studio_could_not_start_choose_try", "error", e.Message); App.Log(LastError); return false; }
