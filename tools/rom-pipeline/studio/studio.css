@@ -131,19 +131,19 @@ select,textarea{color-scheme:dark}
 #hkpanel #cNucDetails{margin:10px 0 0 26px}
 #hkpanel .wzsteps{margin:6px 0 8px;padding-left:22px}#hkpanel .wzsteps li{margin:4px 0;line-height:1.45}
 #hkpanel .msg .okmark{color:var(--ok);font-weight:700}
-#hkpanel .wzst .wzstd{margin:8px 0 4px}#hkpanel .wzst .wzstn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}#hkpanel .wzst .wzstn span{color:var(--ink2)}
-#hkpanel .wzstbar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:var(--bg1)}
-#hkpanel .wzstbar .wzsts{display:block;height:100%;min-width:0;border-right:1px solid var(--bg0)}#hkpanel .wzstbar .wzsts:last-child{border-right:0}
+:is(#hkpanel,#cvw) .wzst .wzstd{margin:8px 0 4px}:is(#hkpanel,#cvw) .wzst .wzstn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}:is(#hkpanel,#cvw) .wzst .wzstn span{color:var(--ink2)}
+:is(#hkpanel,#cvw) .wzstbar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:var(--bg1)}
+:is(#hkpanel,#cvw) .wzstbar .wzsts{display:block;height:100%;min-width:0;border-right:1px solid var(--bg0)}:is(#hkpanel,#cvw) .wzstbar .wzsts:last-child{border-right:0}
 /* the storage legend, size first: swatch, amount, name. The amounts share one right-aligned column (each cell is as wide as the widest
    amount: install.js wzStLegend) and every name starts at the same place; at most two groups take only the width they need, and stack
    into one list when both do not fit; a long name wraps in its own column beside its amount */
-#hkpanel .wzstl{display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 40px;margin:8px 0 0}
-#hkpanel .wzstg{list-style:none;margin:0;padding:0;flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:3px}
-#hkpanel .wzstg li{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:8px;line-height:1.4}
-#hkpanel .wzstg i.wzsts{display:block;box-sizing:border-box;width:12px;height:12px;margin-top:calc((1.4em - 12px) / 2);border-radius:3px;border:1px solid var(--line2)}
-#hkpanel .wzsta{display:inline-grid;justify-items:end;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--ink)}
-#hkpanel .wzsta>span{grid-area:1/1}#hkpanel .wzsta .wzstz{visibility:hidden}
-#hkpanel .wzstk{padding-left:2px;color:var(--ink2);overflow-wrap:break-word}#hkpanel .wzstg li.k-free .wzstk{color:var(--ink);font-weight:600}
+:is(#hkpanel,#cvw) .wzstl{display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 40px;margin:8px 0 0}
+:is(#hkpanel,#cvw) .wzstg{list-style:none;margin:0;padding:0;flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:3px}
+:is(#hkpanel,#cvw) .wzstg li{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:8px;line-height:1.4}
+:is(#hkpanel,#cvw) .wzstg i.wzsts{display:block;box-sizing:border-box;width:12px;height:12px;margin-top:calc((1.4em - 12px) / 2);border-radius:3px;border:1px solid var(--line2)}
+:is(#hkpanel,#cvw) .wzsta{display:inline-grid;justify-items:end;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--ink)}
+:is(#hkpanel,#cvw) .wzsta>span{grid-area:1/1}:is(#hkpanel,#cvw) .wzsta .wzstz{visibility:hidden}
+:is(#hkpanel,#cvw) .wzstk{padding-left:2px;color:var(--ink2);overflow-wrap:break-word}:is(#hkpanel,#cvw) .wzstg li.k-free .wzstk{color:var(--ink);font-weight:600}
 /* the review's Backup: one status in a compact row (heading, state, and Check Again only when the question had no answer) */
 #hkpanel .wzbk .wzbkr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}#hkpanel .wzbk .wzbkr .sp{flex:1 1 auto}
 #hkpanel .wzbk.warn .wzbks{color:#f0c060}#hkpanel .wzbk .small{margin-top:4px;color:var(--muted)}
@@ -156,6 +156,17 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzbkname input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}
 #hkpanel .wzbkcon{margin:0 0 8px}#hkpanel .wzbkcon details{margin-top:2px;color:var(--muted)}#hkpanel .wzbkcable{font-weight:600;margin:4px 0}
 #hkpanel .msg .wzspin{display:inline-block;width:13px;height:13px;border-width:2px;vertical-align:-2px;margin-right:4px}#hkpanel .wznew{margin-top:10px;color:var(--muted)}
+/* the review is the confirmation: what Install does, said once above the footer; the data-only notice in full in the Backup row */
+#hkpanel .wzrevgo{margin:10px 2px 2px;color:var(--ink2);line-height:1.45}#hkpanel .wzbk .wzbkdo b{color:var(--ink)}
+/* Install's checks before the change: one line each, ticked when done, the current one moving, the time so far beside the heading */
+#hkpanel .wzckh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}#hkpanel .wzckh .wzsince{color:var(--muted);font-size:13px}
+#hkpanel .wzchecks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#hkpanel .wzchecks li{display:flex;align-items:center;gap:6px;line-height:1.4}#hkpanel .wzchecks li.next{color:var(--muted)}
+#hkpanel .wzchecks .okmark{display:inline-block;width:13px;margin-right:4px;text-align:center}
+#hkpanel .wzchecks .wzck0{display:inline-block;box-sizing:border-box;width:13px;height:13px;margin-right:4px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
+/* a footer button that waits on something under way (Checking Backup…): a small moving ring before its words, still where motion is reduced */
+#hkFoot .btn.wzact::before{content:"";display:inline-block;box-sizing:border-box;width:12px;height:12px;margin-right:7px;vertical-align:-1px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:currentColor;animation:wzspin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){#hkFoot .btn.wzact::before{animation:none}}
 /* the USB cable warning (and, on this PC, keep the drive connected): one compact amber note with its icon, high contrast on the dark panel */
 #hkpanel .wzcable{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:9px;background:#3a2a00;border:1px solid #f5b300;color:#fff3cc;font-size:13.5px;line-height:1.45}
 #hkpanel .wzcable b{color:#ffd659}#hkpanel .wzcable-i{flex:none;font-size:17px;line-height:1.2;color:#ffc61a}
@@ -179,13 +190,13 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzconedit input{width:100%;max-width:360px;height:34px;padding:5px 9px;border-radius:7px;border:1px solid var(--line2);background:#101014;color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box}
 #hkpanel .wzconedit input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}#hkpanel .wzconedit .small.bad{color:#ff8a8a}#hkpanel .wzconedit .acts{margin-top:6px}
 #hkpanel .wzcontech{margin-top:6px;color:var(--muted)}
-#hkpanel .wzsts.k-system{background:#8a8f99}#hkpanel .wzsts.k-games{background:var(--sky)}#hkpanel .wzsts.k-addons{background:var(--gold)}
-#hkpanel .wzsts.k-ccs{background:var(--red3)}#hkpanel .wzsts.k-other,#hkpanel .wzsts.k-drive_other{background:#b48cf0}#hkpanel .wzsts.k-drive_hakchi{background:var(--pipe)}
-#hkpanel .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}
-#hkpanel .wzsts.k-unmeasured{background:repeating-linear-gradient(90deg,#5a5f6b 0 2px,#3a3e47 2px 6px)}
-#hkpanel .wzsts.k-overhead,#hkpanel .wzsts.k-reserved{background:repeating-linear-gradient(135deg,#4b4b56 0 3px,#33333c 3px 6px)}
-#hkpanel .wzsts.k-free{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}#hkpanel .wzstg i.wzsts.k-free{background:var(--bg1)}
-#hkpanel .wzst .wzstnote{margin-top:6px;color:var(--muted)}
+:is(#hkpanel,#cvw) .wzsts.k-system{background:#8a8f99}:is(#hkpanel,#cvw) .wzsts.k-games{background:var(--sky)}:is(#hkpanel,#cvw) .wzsts.k-addons{background:var(--gold)}
+:is(#hkpanel,#cvw) .wzsts.k-ccs{background:var(--red3)}:is(#hkpanel,#cvw) .wzsts.k-other,:is(#hkpanel,#cvw) .wzsts.k-drive_other{background:#b48cf0}:is(#hkpanel,#cvw) .wzsts.k-drive_hakchi{background:var(--pipe)}
+:is(#hkpanel,#cvw) .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}
+:is(#hkpanel,#cvw) .wzsts.k-unmeasured{background:repeating-linear-gradient(90deg,#5a5f6b 0 2px,#3a3e47 2px 6px)}
+:is(#hkpanel,#cvw) .wzsts.k-overhead,:is(#hkpanel,#cvw) .wzsts.k-reserved{background:repeating-linear-gradient(135deg,#4b4b56 0 3px,#33333c 3px 6px)}
+:is(#hkpanel,#cvw) .wzsts.k-free{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}:is(#hkpanel,#cvw) .wzstg i.wzsts.k-free{background:var(--bg1)}
+:is(#hkpanel,#cvw) .wzst .wzstnote{margin-top:6px;color:var(--muted)}
 #hkpanel .small.bad{color:#ff9b9b}#hkpanel .small.warn{color:var(--gold)}
 @media (max-width:640px){
  #hkpanel.wz.modal:not(#guide):not(#filters):not(#collm)>.mbox{overflow:hidden!important}
@@ -1207,6 +1218,21 @@ img.px{image-rendering:pixelated}
 .menu .mtree .mi.add .mtx b{color:#ff8a96}
 .menu .mtree .mi.cur .mtx b{font-weight:600}
 .menu .mtree .mi.more .mtx b{color:#a9a9b4}
+/* My Collections: as wide as its longest command, never wider than the window; a long collection name or command wraps (never cut off)
+   and its count keeps its own room at the right */
+#collMenu.menu.wide{width:max-content;min-width:280px;max-width:min(380px,calc(100vw - 24px))}
+#collMenu .mtx{flex:1 1 auto;min-width:0}
+#collMenu .mtx b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#collMenu .mpill{padding-left:6px}
+/* View Connected Console (install.js cvw*): the Review's look, centered on the console connected now; read only */
+#cvw .cvwhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#cvw .cvwhead b{font-size:15px;overflow-wrap:anywhere}
+#cvw .cvwkv{margin:10px 0}#cvw .cvwkv dd{overflow-wrap:anywhere}
+#cvw .cvwg .cvwq{display:flex;align-items:center;gap:8px;margin:8px 0}#cvw .cvwg .cvwq input{flex:1 1 auto;min-width:0}
+#cvw .cvwgrp{margin:6px 0}#cvw .cvwgrp summary{cursor:pointer;font-weight:600;padding:3px 0}#cvw .cvwgrp .cvwn{color:var(--muted);font-weight:400}
+#cvw .cvwgrp ul{list-style:none;margin:2px 0 6px;padding:0 0 0 14px;max-height:260px;overflow:auto}
+#cvw .cvwgrp li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line)}#cvw .cvwgrp li:last-child{border-bottom:0}
+#cvw .cvwgrp li[hidden],#cvw .cvwgrp[hidden]{display:none}#cvw .cvwt{overflow-wrap:anywhere;min-width:0}#cvw .cvwsv{flex:none;color:var(--muted);font-size:12px}
+#cvw .small.warn{color:var(--gold)}#cvw .cvwacts{margin-top:10px}
 @media (max-width:640px){
  .menu .mhead{display:flex}
  .menu .mhead .mbadge{display:none}

@@ -119,6 +119,12 @@ namespace CcsBackup.Driver
 
     public enum ConnRepair { None, BindMicrosoftRndis, Enable, RestartDevice, AutomaticAddress }
 
+    /// <summary>how the console is connected now, as Console Browser's check-up asks before it starts (Workbench.cs): in recovery mode (its
+    /// boot ROM's USB identity: the check-up runs there), on its usual menu (hakchi's network connection: the check-up does not run there
+    /// and nothing restarts the console for it), more than one console, or none Windows sees (a console on its usual menu without hakchi
+    /// is not visible over USB at all)</summary>
+    public enum ConsoleMode { None, Normal, Recovery, Several }
+
     /// <summary>what the person sees and can do: the state, plain words, the one repair Classic Cart Studio can make (with Windows'
     /// permission), and steps only the person can take (switches and cables)</summary>
     public sealed class ConnAssessment
@@ -253,6 +259,10 @@ namespace CcsBackup.Driver
             a.Detail = s.ConsoleAnswers == true ? global::CcsBackup.L10n.Msg.T("workbench.connection.connection_works_and_the_console_answers") : global::CcsBackup.L10n.Msg.T("workbench.connection.connection_is_set_up");
             return a;
         }
+
+        /// <summary>the console's mode from an assessment (null: this PC's devices could not be read, which says nothing about the console)</summary>
+        public static ConsoleMode? ModeOf(ConnAssessment a) => a == null ? (ConsoleMode?)null : a.State == ConnState.SeveralConsoles ? ConsoleMode.Several
+            : a.Console == null ? ConsoleMode.None : a.Console.Fel ? ConsoleMode.Recovery : ConsoleMode.Normal;
 
         static ConnAssessment AssessFel(ConnAssessment a, ConnNode c)
         {

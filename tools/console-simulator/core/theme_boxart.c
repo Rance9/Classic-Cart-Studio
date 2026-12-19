@@ -52,7 +52,7 @@ static void ba_fini(home *h) { boxart *a = BX(h); if (!a) return; if (a->frame.r
 static void tex_gradient_h(framebuffer *t, const stop *s, int n) { gfx_gradient(t, FULL, 0, 0, t->w / ccs_scale, t->h / ccs_scale, 0, s, n); }   /* the texture in stage pixels */
 static void scaled_sprite_at(framebuffer *t, const home *h, const char *name, double x, double ybottom, double w) {   /* width w, aspect kept, bottom at ybottom */
     const tsprite *s = tsp(h, name); if (!s || w < 2) return; int iw = iround(w), ih = iround(w * s->im.h / (double)s->im.w); image sc; if (ih < 1) return;
-    if (!img_scale(&s->im, &sc, iw, ih)) { img_hi(&s->im, &sc, 0); gfx_image(t, FULL, &sc, iround(x), iround(ybottom - ih), 255); img_free(&sc); }
+    const image *src = tsp_src(s, 0); if (!img_scale(src, &sc, iw, ih)) { img_hi(src, &sc, 0); gfx_image(t, FULL, &sc, iround(x), iround(ybottom - ih), 255); img_free(&sc); }
 }
 static int build_front(home *h, int gi, int fw, int fh, int center, int left_spine, framebuffer *t) {
     if (fb_init(t, fw * ccs_scale, fh * ccs_scale)) return -1; fb_clear(t, 0x0D, 0x0D, 0x11);
@@ -154,7 +154,7 @@ static void ba_draw(home *h, framebuffer *fb) {
     /* the boxes, far ones first (the focus box last, on top) */
     for (int far = 4; far >= 0; far--) for (int k = 0; k < a->nenv; k++) { const envelope *e = &a->env[k]; int d = e->d < 0 ? -e->d : e->d; if (d != far) continue; int i = sel + e->d; if (i < 0 || i >= (int)h->n) continue; draw_box(h, fb, e, i, e->d == 0); }
     const tsprite *al = tsp(h, "arrow-l"), *ar = tsp(h, "arrow-r");
-    if (al) gfx_image(fb, FULL, &al->im, al->box.x0, al->box.y0, sel == 0 ? 89 : 255); if (ar) gfx_image(fb, FULL, &ar->im, ar->box.x0, ar->box.y0, sel >= (int)h->n - 1 ? 89 : 255);
+    if (al) gfx_image(fb, FULL, tsp_at(al, al->box.x0, al->box.y0), al->box.x0, al->box.y0, sel == 0 ? 89 : 255); if (ar) gfx_image(fb, FULL, tsp_at(ar, ar->box.x0, ar->box.y0), ar->box.x0, ar->box.y0, sel >= (int)h->n - 1 ? 89 : 255);
     if (al) LT(h, HT_PREV, 0, al->box.x0, al->box.y0, al->box.x1, al->box.y1); if (ar) LT(h, HT_NEXT, 0, ar->box.x0, ar->box.y0, ar->box.x1, ar->box.y1);
     { int n = h->n < 11 ? (int)h->n : 11, start = sel - 5; if (start > (int)h->n - n) start = (int)h->n - n; if (start < 0) start = 0;   /* .dots */
       int tw = n * 6 + (n - 1) * 12, x = (a->dots.x0 + a->dots.x1 - tw) / 2, cy = (a->dots.y0 + a->dots.y1) / 2;

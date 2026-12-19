@@ -2113,27 +2113,6 @@
    ],
    "use": "interface"
   },
-  "studio.backup_admission.backup_check_could_not_run": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio for Windows (Background Helper)",
-     "screen": "Install on Console: the verified backup a console change needs first",
-     "source": "tools/companion/backup_admission.py",
-     "when": "preview: the text shown"
-    }
-   ],
-   "en": "The backup check could not run ({error_type}).",
-   "placeholders": {
-    "error_type": {
-     "fills": "the technical error's type name (for example OSError)",
-     "type": "text"
-    }
-   },
-   "renderers": [
-    "python"
-   ],
-   "use": "interface"
-  },
   "studio.backup_admission.backup_check_could_not_run_nothing": {
    "consumers": [
     {
@@ -2155,21 +2134,6 @@
    ],
    "use": "interface"
   },
-  "studio.backup_admission.backup_check_gave_no_answer": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio for Windows (Background Helper)",
-     "screen": "Install on Console: the verified backup a console change needs first",
-     "source": "tools/companion/backup_admission.py",
-     "when": "preview: the text shown"
-    }
-   ],
-   "en": "The backup check gave no answer.",
-   "renderers": [
-    "python"
-   ],
-   "use": "interface"
-  },
   "studio.backup_admission.backup_check_gave_no_answer_nothing": {
    "consumers": [
     {
@@ -2180,21 +2144,6 @@
     }
    ],
    "en": "The backup check gave no answer; nothing was changed.",
-   "renderers": [
-    "python"
-   ],
-   "use": "interface"
-  },
-  "studio.backup_admission.backup_check_not_available_installation": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio for Windows (Background Helper)",
-     "screen": "Install on Console: the verified backup a console change needs first",
-     "source": "tools/companion/backup_admission.py",
-     "when": "preview: the text shown"
-    }
-   ],
-   "en": "The backup check is not available in this installation.",
    "renderers": [
     "python"
    ],
@@ -3272,6 +3221,21 @@
     }
    ],
    "en": "Back up this console first.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_home.backup_being_verified_wait": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: CCS HOME on a console",
+     "source": "tools/companion/console_home.py",
+     "when": "Dispatcher._backup_begin: a backup task is refused while a backup verification runs (the error the page shows)"
+    }
+   ],
+   "en": "Your backup is still being verified. Wait until it finishes, then try again.",
    "renderers": [
     "python"
    ],
@@ -8108,7 +8072,7 @@
      "when": "install: what to do when only Auto-Shutdown could not be set"
     }
    ],
-   "en": "Everything else was installed and checked. Check the console again, then install again to set Auto-Shutdown.",
+   "en": "Everything else was installed and checked. To set Auto-Shutdown, open Install on Console again with this collection: the review shows only the Auto-Shutdown change, and nothing already on the console is sent again.",
    "renderers": [
     "python"
    ],
@@ -8283,7 +8247,7 @@
      "when": "Installer._install: the reason shown when this step stops (Cancelled)"
     }
    ],
-   "en": "canceled before the switch",
+   "en": "canceled before the new installation took effect",
    "renderers": [
     "python"
    ],
@@ -13905,8 +13869,8 @@
    "en": {
     "games": "the game files, an add-on's package or CCS Nucleus's start is not as planned",
     "games_named": "the game files, the package of {packages} or CCS Nucleus's start is not as planned",
-    "home": "after the switch, the copy, the pointer, an add-on's package or CCS Nucleus's start is not as planned",
-    "home_named": "after the switch, the copy, the pointer, the package of {packages} or CCS Nucleus's start is not as planned",
+    "home": "with the new installation in use, the copy, the pointer, an add-on's package or CCS Nucleus's start is not as planned",
+    "home_named": "with the new installation in use, the copy, the pointer, the package of {packages} or CCS Nucleus's start is not as planned",
     "select": "what"
    },
    "placeholders": {
@@ -20996,7 +20960,7 @@
      "when": "estimate: the description shown"
     }
    ],
-   "en": "the new copy is sent and checked before the switch; the oldest copy goes only afterwards",
+   "en": "the new copy is sent and checked before it is put into use; the oldest copy goes only afterwards",
    "renderers": [
     "python"
    ],
@@ -21026,7 +20990,7 @@
      "when": "estimate: the label shown"
     }
    ],
-   "en": "the oldest copy, removed after the switch",
+   "en": "the oldest copy, removed once the new one is in use",
    "renderers": [
     "python"
    ],
@@ -22749,7 +22713,7 @@
      "when": "Worker.serve.reader: the text shown"
     }
    ],
-   "en": "stops at the next safe point (before the switch)",
+   "en": "stops at the next safe point (before the new installation takes effect)",
    "renderers": [
     "python"
    ],

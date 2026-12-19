@@ -540,7 +540,7 @@ def program() -> dict:
 # the program's pins: the transport worker runs only these exact files (tools/console-worker/CcsWorker/Ops/ConsolePath.cs CollectionsProgram;
 # tools/companion/test_hakchi_publish.py keeps the three equal)
 PROGRAM_PINS = {"ccs-collections": "9f17bc6420635f0055ddb431f617e6cf613fbbe0b7ed9cdf6766fcc07f62f047",
-                "lib.sh": "760ef83cb696ab8c5c98884ceaabfc83284ab4671506693576752956fb3bae1c"}
+                "lib.sh": "b78c18adc659b24651bbb6dcd934b5878a2c6693a88d7d345dde78c9a7864710"}
 
 # ---------------------------------------------------------------- the console program on a disposable stand-in (ccs_install.FakeConsole)
 # The same rules as tools/console-nucleus/console/collections/ccs-collections (tools/console-nucleus/test_nucleus.py runs that program itself

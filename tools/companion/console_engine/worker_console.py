@@ -136,6 +136,12 @@ class WorkerConsole:
         name one of this program's copies ("pkg/COPY" or "games/COPY"): the worker's menu-refs, {"roots", "refs": [{"name", "sha256",
         "path"}], "unreadable", "complete"}"""
         return self.call("menu-refs", {"names": list(names)})
+    def menu_list(self) -> dict:
+        """read only: every menu entry the console's menus can list (hakchi's folders on the data storage and on a USB drive or SD card,
+        and the console's own system image when it is mounted read-only) with its first Name, Code and Exec lines, and the game folders
+        under the console's saves that hold something: the worker's menu-list, {"roots", "entries": [{"path", "code", "name", "exec"}],
+        "more", "saves", "unreadable", "linked", "complete"}"""
+        return self.call("menu-list")
     def read(self, path: str, max_bytes: int = 1_000_000) -> bytes | None:
         r = self.call("read", {"path": path, "max_bytes": min(max_bytes, 1_000_000)}, raw=True)
         if r.get("error") in ("not-a-file", "too-large"): return None

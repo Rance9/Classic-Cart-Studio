@@ -24,8 +24,11 @@ physical operations run the same engine code (console_engine.ccs_install through
             confirmation
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
   backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-finish, backup-end
-            the review's backup line (the backup prerequisite's own answer for the checked console, without a ticket, and where new backups
-            go), and Back Up Console (for exactly the checked console), Set Up This Console's first backup and its Prepare Console inside
+            the review's backup line (the backup prerequisite's own answer for the checked console and where new backups go). Its
+            admission is kept here, never sent to the page: the Install or Update of exactly that plan on exactly that console uses it
+            once (within HELD_TTL) instead of verifying the same backups again. A new check of the same console keeps it (the Install
+            checks the console again first); another console, any change, any backup task or a used admission drops it. The run's own
+            worker still verifies the backups again from scratch before its first write. Back Up Console (for exactly the checked console), Set Up This Console's first backup and its Prepare Console inside
             this flow: the CCS Console Workbench engine run headless and followed (backup_task.py); they never authorize a change. While
             such a task runs, every other console operation here waits
 One physical operation at a time, decided under one lock from the state as it is then: an operation is admitted (its confirmation used up),
@@ -44,15 +47,17 @@ import console_confirm as cc
 from console_engine import gate as cg
 
 SESSION_TTL = 600   # seconds: a console checked longer ago is checked again before anything is confirmed or run on it
+HELD_TTL = 480   # seconds a review's admission is kept for its Install or Update (the admission itself lasts 10 minutes; the worker checks it)
 ORIGINAL_UNAVAILABLE_TITLE = T("studio.console_home.returning_nintendo_s_original_software_unavailable")   # = CcsBackup Admission.OriginalUnavailableTitle/Text
 ORIGINAL_UNAVAILABLE_TEXT = (T("studio.console_home.classic_cart_studio_can_back_up"))
 WRITE = {"install": "home-execute", "update": "home-execute", "uninstall": "home-uninstall", "recover": "home-recover"}
-READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console", "storage": "home-storage"}
+READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console", "storage": "home-storage", "games": "home-games"}
 TIER = {**{k: "inspect" for k in READ}, **{k: "install" for k in WRITE}}
 CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_build"), "install": T("studio.console_home.changing_real_console_turned_off_build")}   # only when a tier is closed in code
 BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_console_operation_still_running_wait")}
 STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
 BACKUP_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.console_backup_running_wait")}
+VERIFY_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.backup_being_verified_wait")}
 BACKUP_OPS = {"backup-state": backup_task.status, "backup-cancel": backup_task.cancel, "backup-finish": backup_task.finish, "backup-end": backup_task.end,
               "backup-driver": None, "backup-confirm": None}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
@@ -73,7 +78,8 @@ class Dispatcher:
         self.names = console_names if own else None
         self.runs = runs or console_runs; self.allowed = allowed or cg.allowed; self.conf = confirmations or cc.BACKEND
         self.admit = admit or backup_admission.admit   # (hwid, operation, subject) -> {"ok", "ticket", ...}: the backup prerequisite
-        self.admit_preview = backup_admission.preview   # the same answer without a ticket, for the confirmation (data-only notice)
+        self.held: dict | None = None   # the review's admission (_backup_status) for one operation and plan on one console, until used or dropped
+        self.verifying = 0; self.vlock = threading.Lock()   # backup verifications under way (a review's backup status, a change's own admission): no backup starts beside one
         self.clock = clock or time.time; self.spawn = spawn; self.lock = threading.Lock(); self.console: dict | None = None
         self.active: dict | None = None; self.last: str | None = None; self.epoch = 0   # the running operation; the last run; admissions so far
 
@@ -102,6 +108,10 @@ class Dispatcher:
         # its friendly name (shared with CCS Console Workbench; a label only, never part of any decision), given its number the first time
         try: self.console["name"] = self.names.note(backup_task.console_key(dev["hwid"]), dev.get("model")) if self.names else None
         except Exception: self.console["name"] = None
+        # the review's admission stays with its console when that console is checked again (as the Install does before it asks for the
+        # change); another console drops it
+        h = self.held
+        if h: self.held = {**h, "session": self.console["id"]} if h.get("device") == dev["hwid"] else None
     def _finished(self, epoch: int, op: str, ev: dict | None, stopped: bool = True):
         """a run's completion (console_runs calls it after the worker has stopped, without its own lock held). A change was already counted
         when it was admitted, so a write's completion has nothing to add; only an inspection's answer is used, and only if nothing was
@@ -144,7 +154,8 @@ class Dispatcher:
             else:
                 src = backup_task.media_sources(body.get("sources"))
                 if not src: return 400, {"ok": False, "code": "bad-sources", "error": T("studio.backup_task.choose_drives")}
-                r = backup_task.media_check(src, body.get("one_copy") is True) if op == "backup-media-check" else backup_task.start("media", one_copy=body.get("one_copy") is True, sources=src)
+                if op == "backup-media-start": return self._backup_begin(lambda: backup_task.start("media", one_copy=body.get("one_copy") is True, sources=src))
+                r = backup_task.media_check(src, body.get("one_copy") is True)
             return (200 if r.get("ok") else 409), r
         if op == "console-name": return self._console_name(body)
         if op in BACKUP_OPS:   # the running backup or preparation task, by its id (backup_task.py)
@@ -197,15 +208,37 @@ class Dispatcher:
             try: c = self.conf.mint(op, subject, s["device"], reviewed)
             except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             except cc.ConfirmationRefused as e: return 400, {"ok": False, "code": e.code, "error": str(e)}
-            label = s["label"]
-        # what the backup prerequisite will be, before anything proceeds: a data-only admission (no original Nintendo material in this
-        # console's backups) is said here, in the approved words; the change itself checks again
-        try: pv = self.admit_preview(s["device"], backup_admission.operation_for(op, body), subject)
-        except Exception: pv = {}
-        backup = {"data_only": pv.get("data_only") is True, "ok": pv.get("ok") is True, "text": str(pv.get("text") or "")}
-        if backup["data_only"]: backup.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
-        return 200, {"ok": True, "confirmation": c["token"], "operation": op, "subject": subject, "console": label, "expires_in": c["expires_in"], "backup": backup,
+            label = s["label"]; h = self._held_for(s, backup_admission.operation_for(op, body), subject)
+        # the backup prerequisite is not asked here (the review asked it, and the change asks again or uses the review's own admission):
+        # the answer says which, so the page can say whether the backup is verified now or was verified for this review
+        return 200, {"ok": True, "confirmation": c["token"], "operation": op, "subject": subject, "console": label, "expires_in": c["expires_in"],
+                     "admission": "held" if h else "verify", "backup": {"data_only": bool(h and h.get("data_only"))},
                      "covers": T("studio.console_home.covers", operation=op, minutes=str(c['expires_in'] // 60), console=label)}
+
+    def _verified(self, admit) -> dict:
+        """one backup verification (admit: the backup prerequisite), counted while it runs so that no backup starts beside it; refused while a
+        backup or preparation has the console (its new backup is still being written). A verification that fails gives no admission"""
+        with self.vlock:
+            if backup_task.owns_console(): return {"ok": False, "code": "backup-running", "text": BACKUP_BUSY["error"]}
+            self.verifying += 1
+        try: return admit() or {}
+        except Exception: return {}
+        finally:
+            with self.vlock: self.verifying -= 1
+
+    def _backup_begin(self, start) -> tuple[int, dict]:
+        """a backup task (Back Up Console, a first backup, Prepare Console, the console's drives on this PC) starts only when no backup is
+        being verified: the two never overlap"""
+        with self.vlock:
+            if self.verifying: return 409, VERIFY_BUSY
+            r = start()
+        return (200 if r.get("ok") else 409), r
+
+    def _held_for(self, s: dict, op: str, subject: str) -> dict | None:
+        """(the lock is held) the review's admission when it is for exactly this checked console, operation and subject and still fresh"""
+        h = self.held
+        if not h or not s or h["session"] != s["id"] or h["device"] != s["device"] or s.get("written") or h["op"] != op or h["subject"] != subject or self.clock() - h["at"] > HELD_TTL: return None
+        return h
 
     def _console_name(self, body: dict) -> tuple[int, dict]:
         """Rename Console: the person's name for the checked console (empty: its usual name), kept with the Workbench's console names. Only a
@@ -223,13 +256,19 @@ class Dispatcher:
         """the review's backup line: whether this console's backups admit the planned change now (the same check the change makes, without a
         ticket) and where new backups go. It never authorizes anything: the confirmation and the change itself check again."""
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+        if backup_task.owns_console(): return 409, BACKUP_BUSY   # a backup being made is never verified while it is written
         with self.lock: s = self._session()
         if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
-        op = "update" if body.get("operation") == "update" else "install"
-        try: pv = self.admit_preview(s["device"], op, _hex(body.get("plan_hash"), 64) or "review")
-        except Exception: pv = {}
-        b = {"ok": pv.get("ok") is True, "code": str(pv.get("code") or ""), "text": str(pv.get("text") or ""), "data_only": pv.get("data_only") is True,
-             "made": str(pv.get("made") or "") if pv.get("ok") is True else ""}
+        op = "update" if body.get("operation") == "update" else "install"; subject = _hex(body.get("plan_hash"), 64)
+        # the same admission the change needs, made now (it verifies this console's backups from scratch); kept for that change only
+        pv = self._verified(lambda: self.admit(s["device"], op, subject or "review"))
+        if pv.get("code") == "backup-running": return 409, BACKUP_BUSY
+        ok = pv.get("ok") is True and bool(re.fullmatch(r"[0-9a-f]{32}", str(pv.get("ticket") or "")))
+        made = str(pv.get("made") or next((pv.get(k) for k in ("current_utc", "baseline_utc") if pv.get(k)), "") or "") if ok else ""
+        b = {"ok": ok, "code": str(pv.get("code") or ""), "text": "" if ok else str(pv.get("text") or ""), "data_only": ok and pv.get("data_only") is True, "made": made}
+        with self.lock:
+            if ok and subject and self.console and self.console.get("id") == s["id"] and not s.get("written"):
+                self.held = {"session": s["id"], "device": s["device"], "op": op, "subject": subject, "ticket": pv["ticket"], "at": self.clock(), "data_only": b["data_only"]}
         if not b["ok"] and not b["text"]: b["text"] = T("studio.console_home.back_up_console_first")
         if b["data_only"]: b.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
         return 200, {"ok": True, "session": s["id"], "backup": b, "destination": backup_task.destination()}
@@ -251,8 +290,8 @@ class Dispatcher:
                 if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
                 key, model = backup_task.console_key(s["device"]), (s.get("identity") or {}).get("model")
             if mode == "prepare" and self.console: self.conf.invalidate(device=self.console["device"]); self.console = None   # a change may follow: checked again afterwards
-        r = backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or ""))
-        return (200 if r.get("ok") else 409), r
+            self.held = None   # a review made after this backup asks again
+        return self._backup_begin(lambda: backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or "")))
 
     def _yield_storage(self) -> bool:
         """the review's storage read gives way to every other console operation: asked to stop (it stops between its short, bounded answers)
@@ -280,8 +319,12 @@ class Dispatcher:
                 s0 = self._session()
                 if not s0: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
                 sid, dev0, subject0 = s0["id"], s0["device"], self._subject(op, body)
+                h = self._held_for(s0, backup_admission.operation_for(op, body), subject0) if subject0 else None
+                self.held = None   # used once, whatever happens next; any other change drops it too
             if not subject0: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
-            adm = self.admit(dev0, backup_admission.operation_for(op, body), subject0)
+            # the review's admission for exactly this change, or a new one (which verifies this console's backups from scratch)
+            adm = {"ok": True, "ticket": h["ticket"], "data_only": h["data_only"], "held": True} if h else self._verified(lambda: self.admit(dev0, backup_admission.operation_for(op, body), subject0))
+            if adm.get("code") == "backup-running": return 409, BACKUP_BUSY
             if not adm.get("ok"): return 409, {"ok": False, "code": adm.get("code") or "backup-required", "error": adm.get("text") or T("studio.console_home.back_up_console_first")}
             ticket = adm["ticket"]
         with self.lock:   # admission: every check below reads the state as it is now

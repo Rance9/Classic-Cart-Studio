@@ -326,16 +326,40 @@ ccs_menu_dir(){
   ccs_path_ok "$MENU_DIR"
 }
 
-# ccs_entry_add METHOD CODE NAME EXEC ICON: the entry folder MENU_DIR/CODE with CODE.desktop, CODE.png and CODE_small.png (written only
-# where nothing else is; recorded as METHOD's). EXEC is what the console's menu runs (with /bin/sh) when the entry is chosen.
-ccs_entry_add(){
-  local m="$1" code="$2" name="$3" exe="$4" icon="$5" d f
-  ccs_menu_dir || { echo "refused no-menu-folder"; return 1; }
-  d="$MENU_DIR/$code"
-  for f in "$d/$code.desktop" "$d/$code.png" "$d/${code}_small.png"; do
-    ccs_own_free "$m" "$f" || { echo "refused belongs-to-someone-else $f"; return 1; }
+# ccs_menu_dirs CODE: the menu pages an entry CODE goes on, one console path per line in MENU_DIRS: MENU_DIR (the first page) first and,
+# when the console lists games from hakchi's game storage, every other numbered page of hakchi's own that holds games (an entry folder
+# CLV-* other than CODE). hakchi opens at power-on the page it showed last (its preinit's overmount_games reads /var/saves/hakchi/menu,
+# which chmenu writes on every folder change), so with games grouped in hakchi's folders (Hakchi2 CE's "Original games in root" layouts
+# put the original games on page 000 and every other game on pages whose "Original games" entry leads back) the first screen can be any
+# of those pages. Classic Cart Studio's own collection pages (ccs-<10 hex>) and pages without games are left alone.
+ccs_menu_dirs(){
+  local store d n
+  ccs_menu_dir || return 1
+  MENU_DIRS="$MENU_DIR"
+  case "$MENU_DIR" in */000) store="${MENU_DIR%/000}" ;; *) return 0 ;; esac
+  for d in $(ls "$R0$store" 2>/dev/null); do
+    case "$d" in 000) continue ;; [0-9][0-9][0-9]) ;; *) continue ;; esac
+    [ -d "$R0$store/$d" ] && [ ! -L "$R0$store/$d" ] && ccs_path_ok "$store/$d" || continue
+    n="$(ls "$R0$store/$d" 2>/dev/null | grep '^CLV-' | grep -cvxF "$1")"
+    [ "${n:-0}" -gt 0 ] && MENU_DIRS="$MENU_DIRS
+$store/$d"
   done
-  if [ ! -d "$R0$d" ]; then mkdir -p "$R0$d" && ccs_own_add "$m" dir "$d" || return 1; fi
+  return 0
+}
+
+# ccs_entry_tmp: the working files of one ccs_entry_add (this process's own, named one by one)
+ccs_entry_tmp(){ local x; for x in entry pages place newdirs lines paths old keep ent; do rm -f "$TMPC/$x.$$"; done; }
+
+# ccs_entry_add METHOD CODE NAME EXEC ICON: the entry folder CODE with CODE.desktop, CODE.png and CODE_small.png on every page of
+# ccs_menu_dirs (written only where nothing else is, or where the same bytes already are; recorded as METHOD's). EXEC is what the
+# console's menu runs (with /bin/sh) when the entry is chosen. A page where something else is in the way goes without the entry ("skipped
+# belongs-to-someone-else PATH"); on the first page that refuses the whole addition. This method's own earlier copies of the entry on
+# pages that are no longer among them (the first page found before, a page without games now) are removed while unchanged ("removed
+# PATH"; a changed one is kept: "kept-changed PATH"). The last line: "entry FIRST-PAGE/CODE pages=N".
+ccs_entry_add(){
+  local m="$1" code="$2" name="$3" exe="$4" icon="$5" p d f busy first="" n=0 line pkg sd si ss
+  ccs_menu_dirs "$code" || { echo "refused no-menu-folder"; return 1; }
+  mkdir -p "$TMPC" || return 1
   cat > "$TMPC/entry.$$" <<EOF
 [Desktop Entry]
 Type=Application
@@ -356,12 +380,57 @@ SortRawTitle=$(echo "$name" | tr 'A-Z' 'a-z')
 SortRawPublisher=CLASSIC CART STUDIO
 Copyright=Classic Cart Studio 2026
 EOF
-  ccs_put "$R0$d/$code.desktop" < "$TMPC/entry.$$" || return 1
-  rm -f "$TMPC/entry.$$"
-  ccs_put "$R0$d/$code.png" < "$icon" || return 1
-  ccs_put "$R0$d/${code}_small.png" < "${icon%.png}-small.png" || return 1
-  for f in "$d/$code.desktop" "$d/$code.png" "$d/${code}_small.png"; do ccs_own_add "$m" file "$f" || return 1; done
-  echo "entry $d"
+  sd="$(ccs_sha "$TMPC/entry.$$")"; si="$(ccs_sha "$icon")"; ss="$(ccs_sha "${icon%.png}-small.png")"
+  printf '%s\n' "$MENU_DIRS" > "$TMPC/pages.$$"; : > "$TMPC/place.$$"; : > "$TMPC/newdirs.$$"
+  # which pages take it: nothing there, this method's own unchanged copy, or already exactly these bytes (an interrupted earlier run)
+  while read -r p; do
+    d="$p/$code"; busy=""
+    ccs_own_free "$m" "$d/$code.desktop" "$sd" || busy="$d/$code.desktop"
+    ccs_own_free "$m" "$d/$code.png" "$si" || busy="$d/$code.png"
+    ccs_own_free "$m" "$d/${code}_small.png" "$ss" || busy="$d/${code}_small.png"
+    if [ -n "$busy" ]; then
+      [ "$p" = "$MENU_DIR" ] && { ccs_entry_tmp; echo "refused belongs-to-someone-else $busy"; return 1; }
+      echo "skipped belongs-to-someone-else $busy"; continue
+    fi
+    echo "$d" >> "$TMPC/place.$$"
+    [ -d "$R0$d" ] || echo "dir=$d" >> "$TMPC/newdirs.$$"
+  done < "$TMPC/pages.$$"
+  pkg="$(ccs_own_valid "$m" && ccs_get "$(ccs_own_file "$m")" package)"
+  # the folders this makes are recorded before they are made (one journal write), the files after they are written (one more)
+  if [ -s "$TMPC/newdirs.$$" ]; then
+    { ccs_own_entries "$m"; cat "$TMPC/newdirs.$$"; } | ccs_own_write "$m" "${pkg:-none}" || { ccs_entry_tmp; return 1; }
+    while read -r line; do mkdir -p "$R0${line#dir=}" || { ccs_entry_tmp; return 1; }; done < "$TMPC/newdirs.$$"
+  fi
+  : > "$TMPC/lines.$$"; echo "/" > "$TMPC/paths.$$"
+  while read -r d; do
+    ccs_put "$R0$d/$code.desktop" < "$TMPC/entry.$$" && ccs_put "$R0$d/$code.png" < "$icon" && ccs_put "$R0$d/${code}_small.png" < "${icon%.png}-small.png" \
+      || { ccs_entry_tmp; return 1; }
+    for f in "$d/$code.desktop" "$d/$code.png" "$d/${code}_small.png"; do echo "$f" >> "$TMPC/paths.$$"; echo "file=$(ccs_sha "$R0$f") 0644 $f" >> "$TMPC/lines.$$"; done
+    [ -z "$first" ] && first="$d"; n=$((n + 1))
+  done < "$TMPC/place.$$"
+  ccs_own_entries "$m" > "$TMPC/old.$$"
+  awk 'NR == FNR { skip[$0] = 1; next } { k = split($0, a, " "); x = a[k]; sub(/^dir=/, "", x); if (!(x in skip)) print }' "$TMPC/paths.$$" "$TMPC/old.$$" > "$TMPC/keep.$$"
+  cat "$TMPC/keep.$$" "$TMPC/lines.$$" | ccs_own_write "$m" "${pkg:-none}" || { ccs_entry_tmp; return 1; }
+  # this method's earlier copies on pages no longer among them: removed while unchanged, then their folders when empty
+  ccs_own_entries "$m" > "$TMPC/ent.$$"
+  while read -r line; do
+    case "$line" in file=*) ;; *) continue ;; esac
+    p="$(ccs_own_path "$line")"
+    case "$p" in */"$code"/"$code".desktop|*/"$code"/"$code".png|*/"$code"/"$code"_small.png) ;; *) continue ;; esac
+    grep -qxF "${p%/*}" "$TMPC/place.$$" && continue
+    if ccs_own_mine "$m" "$p"; then rm -f "$R0$p"; echo "removed $p"; ccs_own_forget "$m" "$p"
+    elif [ ! -e "$R0$p" ]; then ccs_own_forget "$m" "$p"
+    else echo "kept-changed $p"; fi
+  done < "$TMPC/ent.$$"
+  while read -r line; do
+    case "$line" in dir=*/"$code") ;; *) continue ;; esac
+    p="${line#dir=}"
+    grep -qxF "$p" "$TMPC/place.$$" && continue
+    if [ ! -d "$R0$p" ]; then ccs_own_forget "$m" "$p"
+    elif rmdir "$R0$p" 2>/dev/null; then echo "removed $p/"; ccs_own_forget "$m" "$p"; fi
+  done < "$TMPC/ent.$$"
+  ccs_entry_tmp
+  echo "entry $first pages=$n"
 }
 # ccs_entry_remove METHOD CODE: the recorded entry files removed while unchanged (a changed one is kept and reported), then its folder
 # when empty

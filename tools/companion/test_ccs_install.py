@@ -783,7 +783,7 @@ class AutoShutdown(AsdHelpers, Base):
         n, k = self.count(); self.assertEqual(k, 2, "the setting, then the note")
         root = self.fork("lost-before"); r = CI.Installer(self.con(root, before=n - k + 1), self.plan, self.pkg, self.jnew()).run()
         self.assertEqual(r["result"], "installed", r); self.assertFalse(r["auto_shutdown"]["ok"]); self.assertIn("could not be set", r["auto_shutdown"]["text"])
-        self.assertIn(r["auto_shutdown"]["text"], r["warnings"]); self.assertIn("install again to set Auto-Shutdown", r["auto_shutdown_next"]); self.assertEqual(self.f(root), b"3600")
+        self.assertIn(r["auto_shutdown"]["text"], r["warnings"]); self.assertIn("To set Auto-Shutdown, open Install on Console again", r["auto_shutdown_next"]); self.assertEqual(self.f(root), b"3600")
         self.assertEqual(self.menu(root)["menu"], True, "the menu is started again: everything else finished")
         r2 = CI.Installer(self.con(root), self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r2["ok"], r2); self.assertEqual(self.f(root), b"0", "installing again sets it")
         # the setting written and the note lost: said as partly set (never as not set), and the next installation writes only the note
@@ -855,6 +855,44 @@ class AutoShutdownReview(AsdHelpers, Base):
                 self.assertIn("not what the review showed", r["why"]); self.assertEqual(changes(before, tree(root)), [], "nothing written, not even the games")
                 self.assertEqual(self.menu(root)["paused_here"], False, "the menu was never paused")
         r = CI.Installer(self.con(), self.plan, self.pkg, self.jnew(), reviewed=tok).run(); self.assertTrue(r["ok"], r); self.assertEqual((self.f(), self.r()), (b"0", b"off\n"))
+
+    def test_a0b_the_menu_saving_its_own_state_as_it_pauses_does_not_stop_the_reviewed_choice(self):
+        # On (one hour) from its file, no note, an explicit Off; the menu rewrites its own save as it stops. With the flag already set
+        # nothing of the save is needed; with it unset, the flag is set over the save as the menu left it (its own change kept)
+        off = CI.build_plan(self.pkg, auto_shutdown="off")
+        for state, flag in (("set", False), ("unset", True)):
+            with self.subTest(state):
+                root = self.fork("own-save-" + state); self.set_save(root, state); js0, _ = self.save(root); j = self.jnew()
+                a = CI.Installer(self.con(root), off, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+                self.assertEqual((a["now"], a["seconds"], a["source"], a["record"], a["want"], a["value"], a["flag"]), ("on", 3600, "file", None, "off", "0", flag), a)
+                r = CI.Installer(self.con(root, menu_saves_on_stop=True), off, self.pkg, j, reviewed=a["token"]).run()
+                self.assertTrue(r["ok"], r); self.assertTrue(r["auto_shutdown"]["ok"], r["auto_shutdown"])
+                js, h = self.save(root); d = json.loads(js); self.assertNotEqual(js, js0, "the menu did rewrite its save")
+                self.assertEqual((self.f(root), self.r(root), d[CI.MENU_SAVE_FLAG], d["recently_count"], h), (b"0", b"off\n", True, 1, CI.menu_save_crc(js).encode()))
+                self.assertNotIn("changed", [e.get("state") for e in CI.Installer.entries(j) if e.get("op") == "auto-shutdown"])
+        # the save rewritten by the menu between the review and the confirmation is still the same review
+        root = self.fork("own-save-review"); a = CI.Installer(self.con(root), off, self.pkg, self.jnew()).preflight()["auto_shutdown"]
+        c = self.con(root, menu_saves_on_stop=True); c._menu_saves_on_stop()
+        self.assertEqual(CI.Installer(self.con(root), off, self.pkg, self.jnew()).preflight()["auto_shutdown"]["token"], a["token"])
+
+    def test_a0c_a_real_change_after_the_review_is_refused_before_any_write_and_named(self):
+        off = CI.build_plan(self.pkg, auto_shutdown="off")
+        F = lambda root: os.path.join(root, self.F)
+        for name, save, change, parts in (("time", "set", lambda root: wr(F(root), b"1200"), ["seconds"]),
+                                          ("off-on-console", "set", lambda root: wr(F(root), b"0"), ["now", "seconds", "change", "value"]),
+                                          ("file-deleted", "set", lambda root: os.remove(F(root)), ["source"]),
+                                          ("note", "set", lambda root: wr(os.path.join(root, self.R), b"on\n"), ["record"]),
+                                          ("settings-opened", "unset", lambda root: self.settings_opened(root), ["flag", "menu_save"])):
+            with self.subTest(name):
+                root = self.fork("conflict-" + name); self.set_save(root, save); j = self.jnew()
+                i = CI.Installer(self.con(root), off, self.pkg, j); pf = i.preflight(); change(root); before = tree(root)
+                r = i._auto_shutdown(pf)
+                self.assertFalse(r["ok"], r); self.assertEqual(r["changed"], parts); self.assertIn("changed on the console after the review", r["text"])
+                self.assertEqual(changes(before, tree(root)), [], "nothing written")
+                e = [x for x in CI.Installer.entries(j) if x.get("op") == "auto-shutdown"]
+                self.assertEqual([(x["state"], x["changed"]) for x in e], [("changed", parts)])
+                self.assertNotIn("json_sha256", json.dumps(e)); self.assertNotIn("b64", json.dumps(e))
+                self.assertEqual((e[0]["review"]["seconds"], e[0]["review"]["source"]), (3600, "file"))
 
     def test_a1_a_real_console_is_never_changed_without_the_review_it_was_confirmed_with(self):
         c = self.con(); c.simulated = False; before = tree(self.root)   # the stand-in answering as a real console would: no review, no change
@@ -1244,6 +1282,34 @@ class OutstandingRequests(AsdHelpers, Base):
         c.held_release(kill=True); q = os.path.join(root, self.M); js = rd(q).replace(b"{", b'{"later":1,', 1); wr(q, js); wr(q + ".hash", CI.menu_save_crc(js).encode()); s1 = self.save(root)
         r2 = CI.Installer(self.con(root), self.plan, self.pkg, i.journal, device=r["device"]).resume(); self.assertEqual((r2["result"], r2["auto_shutdown"]["pair"]), ("installed", "other"), r2)
         self.assertEqual(self.save(root), s1, "a later change of the save is never written over"); self.assertFalse(self.record_open(root))
+
+
+class Overview(Base):
+    """View Connected Console's games (console_overview): only what the console answers, each game once, nothing changed"""
+    def test_d1_the_menus_games_are_grouped_and_counted_once(self):
+        wr(os.path.join(self.root, "var/lib/hakchi/games/nes-usa/000/CLV-P-NAAAE/CLV-P-NAAAE.desktop"), b"[Desktop Entry]\nName=A built-in game\nCode=CLV-P-NAAAE\n")
+        wr(os.path.join(self.root, "var/lib/clover/profiles/0/CLV-P-NAAAE/save.sav"), b"a save"); os.makedirs(os.path.join(self.root, "var/lib/clover/profiles/0/CLV-H-AAAAA"))
+        before = tree(self.root); o = CI.console_overview(self.con()); self.assertEqual(tree(self.root), before, "reads only")
+        self.assertTrue(o["ok"], o); self.assertTrue(o["menu"]["complete"], o["menu"]); self.assertEqual(o["folders"], 1, "a menu folder is not a game")
+        g = {x["code"]: x for x in o["games"]}
+        self.assertEqual(sorted(g), ["CLV-H-AAAAA", "CLV-H-AAAAB", "CLV-P-NAAAE"])
+        self.assertEqual((g["CLV-P-NAAAE"]["kind"], g["CLV-P-NAAAE"]["entries"], sorted(g["CLV-P-NAAAE"]["where"]), g["CLV-P-NAAAE"]["save"]), ("stock", 2, ["menu", "system"], True))
+        self.assertEqual((g["CLV-H-AAAAA"]["kind"], g["CLV-H-AAAAA"]["title"], g["CLV-H-AAAAA"]["save"]), ("other", "A game Hakchi added", False), "an empty save folder is no save")
+        self.assertEqual((o["home"]["source"], o["home_tile"], o["saves"]["console"]), ("none", False, 1))
+
+    def test_d2_an_installed_home_and_the_tile_are_reported_apart_from_the_games(self):
+        r = self.inst().run(); self.assertTrue(r["ok"], r)
+        wr(os.path.join(self.root, "var/lib/hakchi/games/nes-usa/000/CLV-H-CCSMD/CLV-H-CCSMD.desktop"), b"[Desktop Entry]\nExec=/var/lib/hakchi/rootfs/bin/ccs-mod home\nName=CCS HOME\nCode=CLV-H-CCSMD\n")
+        o = CI.console_overview(self.con(), r["device"]); self.assertTrue(o["ok"], o)
+        self.assertEqual((o["home"]["source"], o["home_tile"]), ("home-copy", True)); self.assertNotIn("CLV-H-CCSMD", [x["code"] for x in o["games"]])
+        self.assertEqual(o["saves"]["home"], 0, "CCS HOME's save folder read, none with a save")
+
+    def test_d3_what_cannot_be_read_is_said_never_reported_as_none(self):
+        o = CI.console_overview(self.con(menu_list_fail=True)); self.assertTrue(o["ok"], o)
+        self.assertEqual((o["menu"]["read"], o["menu"]["complete"], o["games"], o["saves"]["console"]), (False, False, [], None))
+        o = CI.console_overview(self.con(menu_unreadable="/var/lib/hakchi/games/nes-usa/000/CLV-H-AAAAA/CLV-H-AAAAA.desktop"))
+        self.assertEqual((o["menu"]["read"], o["menu"]["complete"], o["menu"]["unreadable"]), (True, False, 1), o["menu"])
+        o = CI.console_overview(self.con(), "sim-ANOTHER"); self.assertEqual((o["ok"], o.get("code")), (False, "other-console"), o)
 
 
 if __name__ == "__main__":

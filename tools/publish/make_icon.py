@@ -16,8 +16,10 @@ thick ridges and no small lines, a one-pixel darker edge so the gray holds on a 
       (CCS Console Workbench, Windows), app-16.png, app-32.png, app-256.png, favicon.ico, icon-192.png, icon-512.png,
       icon-maskable-512.png, apple-touch-icon.png (180), apple-touch-icon-167.png, apple-touch-icon-152.png, app-icon-sheet.png and
       app-icon-sheet-light.png (both marks at their sizes), workbench-20.png and workbench-40.png (the wrench the Studio page shows on
-      its Console Workbench button and menu entry, at 20 px and for 2x displays); and the icon pictures in
-      tools/desktop/ClassicCartStudio/Loading.html and Recovery.html
+      its Console Workbench button and menu entry, at 20 px and for 2x displays); the icon pictures in
+      tools/desktop/ClassicCartStudio/Loading.html and Recovery.html; and CCS Mod's CCS Home tile for the console's own menu
+      (tools/console-nucleus/console/assets/ccs-mod-entry.png, 204 x 204: the cartridge drawn at its size with "CCS Home" under it in the
+      wordmark's pixel font, and ccs-mod-entry-small.png, the menu's 40 x 40 thumbnail: the cartridge alone)
   python tools/publish/make_icon.py --check  exit 1 when any of those differs from what this code draws"""
 from __future__ import annotations
 import base64, hashlib, io, math, os, re, struct, sys
@@ -25,6 +27,8 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ASSETS = os.path.join(HERE, "assets")
 DESKTOP = os.path.normpath(os.path.join(HERE, "..", "desktop", "ClassicCartStudio"))
+MOD_ASSETS = os.path.normpath(os.path.join(HERE, "..", "console-nucleus", "console", "assets"))
+TILE_FONT = os.path.normpath(os.path.join(HERE, "..", "..", "site-data", "brand", "fonts", "PressStart2P-Regular.ttf"))   # the wordmark's font
 K = 8                                        # drawing grid: 8 x the output size, reduced by area
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
 WEB_BG = (16, 16, 20, 255)                   # #101014: the website's and installed web app's own background (manifest background_color)
@@ -214,6 +218,20 @@ def sheet(bg, fg) -> Image.Image:
         big = mark(256).resize((128, 128), Image.LANCZOS); im.alpha_composite(big, (x, y))
     return im
 
+def menu_tile() -> Image.Image:
+    """CCS Mod's tile in the console's own menu (204 x 204, as the menu shows a game's cover): the cartridge drawn for 128 px on the
+    website's dark background, "CCS Home" under it in the wordmark's pixel font at 16 px (its own 8-pixel grid, so every letter is whole
+    pixels), both centered"""
+    from PIL import ImageFont
+    n = 204; im = Image.new("RGBA", (n, n), WEB_BG); c = cartridge(128); im.alpha_composite(c, ((n - 128) // 2, 14))
+    f = ImageFont.truetype(TILE_FONT, 16); d = ImageDraw.Draw(im); t = "CCS Home"
+    l, _, r, _ = d.textbbox((0, 0), t, font=f); d.text(((n - (r - l)) // 2 - l, 166), t, font=f, fill=WHITE + (255,))
+    return im.convert("RGB")
+
+def menu_tile_small() -> Image.Image:
+    """the menu's 40 x 40 thumbnail of the tile: the cartridge drawn for 36 px on the same background (no lettering at this size)"""
+    im = Image.new("RGBA", (40, 40), WEB_BG); im.alpha_composite(cartridge(36), (2, 2)); return im.convert("RGB")
+
 def outputs() -> dict:
     studio = {n: cartridge(n) for n in ICO_SIZES}; bench = {n: wrench(n) for n in ICO_SIZES}
     files = {
@@ -230,7 +248,8 @@ def outputs() -> dict:
         "app-icon-sheet.png": png_bytes(sheet((0x20, 0x20, 0x26), None)),
         "app-icon-sheet-light.png": png_bytes(sheet((0xf3, 0xf3, 0xf3), None)),
     }
-    return {os.path.join(ASSETS, k): v for k, v in files.items()} | pages(studio)
+    return ({os.path.join(ASSETS, k): v for k, v in files.items()} | pages(studio)
+            | {os.path.join(MOD_ASSETS, "ccs-mod-entry.png"): png_bytes(menu_tile()), os.path.join(MOD_ASSETS, "ccs-mod-entry-small.png"): png_bytes(menu_tile_small())})
 
 def pages(studio) -> dict:
     """the two pages Classic Cart Studio for Windows shows before its interface (embedded resources): Loading.html's icon (256 px) and

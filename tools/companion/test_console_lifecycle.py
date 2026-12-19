@@ -133,8 +133,9 @@ class Lifecycle(TD.Base):
         self.assertFalse(TD.console_home.Dispatcher().status_console()["busy"])
 
     def test_46_completions_never_run_under_the_runs_lock_and_polling_never_waits_on_them(self):
-        h = self.plan(); self.run_op("inspect"); ended, release = self.hold_next()
-        code, r = self.d.post("install", {"plan_hash": h, "confirmation": self.confirm("install", plan_hash=h)}); self.assertEqual(code, 200); self.assertTrue(ended.wait(60))
+        h = self.plan(); self.run_op("inspect"); tok = self.confirm("install", plan_hash=h)   # first: its review runs a worker of its own
+        ended, release = self.hold_next()
+        code, r = self.d.post("install", {"plan_hash": h, "confirmation": tok}); self.assertEqual(code, 200); self.assertTrue(ended.wait(60))
         stop = threading.Event(); seen = []
         def hammer():   # polls, status and refused requests from another thread while the completion is due (done is read first: it is set last)
             while not stop.is_set():

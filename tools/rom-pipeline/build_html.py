@@ -1020,10 +1020,17 @@ CART_ICON = '<img class="px" src="brand/ccs/icon-cartridge.png" alt="" width="24
 M_COLL = ('<div class="menu wide" id="collMenu" role="menu" aria-label="{{a:studio.build_html.menu.coll.label}}" hidden>' + _mhead(CART_ICON, "{{t:studio.build_html.menu.coll.label}}", "", "csTotal", "{{a:studio.build_html.menu.coll.close}}")
     + '<div class="mcard" id="collCard" hidden><span class="mic" aria-hidden="true">🎮</span><div class="mct"><b id="collNameHead"></b><span class="mmeta"><span id="collGames">{{t:studio.build_html.menu.coll.games}}</span><span class="stt" id="collStatus"><i></i>{{t:studio.build_html.menu.coll.status_new}}</span></span></div><span class="mstate">{{t:studio.build_html.menu.coll.open_state}}</span></div>'
     + '<div class="mlabel" id="csSwitchL">{{t:studio.build_html.menu.coll.open_heading}}</div><div class="mlist mtree" id="csQuick" role="group" aria-labelledby="csSwitchL"></div>'
-    + '<div class="sep"></div>' + _mi("mNew", "", "{{t:studio.build_html.menu.coll.new}}") + _mi("mRename", "", "{{t:studio.build_html.menu.coll.rename}}") + _mi("mDup", "", "{{t:studio.build_html.menu.coll.duplicate}}") + _mi("mDel", "", "{{t:studio.build_html.menu.coll.remove}}", cls="danger")
-    + '<div class="sep"></div>' + _mi("mShare", "", "{{t:studio.build_html.menu.coll.back_up}}") + _mi("mImport", "", "{{t:studio.build_html.menu.coll.restore}}") + _mi("mRestore", "", "{{t:studio.build_html.menu.coll.earlier_version}}")
-    + '<div class="sep"></div>' + _mi("mHomeSet", "", "{{t:studio.build_html.menu.coll.home_settings}}") + _mi("mIncluded", "", "{{t:studio.build_html.menu.coll.included_games}}") + _mi("mManage", "", "{{t:studio.build_html.menu.coll.manage}}")
-    + _mi("mLoadLocal", "", "{{t:studio.build_html.menu.coll.import_local}}", hidden=True)
+    # choosing a collection, then making or managing one; the open collection's own actions; its games and HOME; its backups; the
+    # connected console (Windows app); moving to the other platform last. Each group is a short gray heading; a group without rows hides
+    + _mi("mNew", "", "{{t:studio.build_html.menu.coll.new}}") + _mi("mManage", "", "{{t:studio.build_html.menu.coll.manage}}")
+    + '<div class="sep" id="csCurSep"></div><div class="mlabel" id="csCurL">{{t:studio.build_html.menu.coll.current_heading}}</div>'
+    + _mi("mRename", "", "{{t:studio.build_html.menu.coll.rename}}") + _mi("mDup", "", "{{t:studio.build_html.menu.coll.duplicate}}") + _mi("mDel", "", "{{t:studio.build_html.menu.coll.remove}}", cls="danger")
+    + '<div class="sep"></div><div class="mlabel">{{t:studio.build_html.menu.coll.games_heading}}</div>'
+    + _mi("mIncluded", "", "{{t:studio.build_html.menu.coll.included_games}}") + _mi("mLoadLocal", "", "{{t:studio.build_html.menu.coll.import_local}}", hidden=True) + _mi("mHomeSet", "", "{{t:studio.build_html.menu.coll.home_settings}}")
+    + '<div class="sep"></div><div class="mlabel">{{t:studio.build_html.menu.coll.backup_heading}}</div>'
+    + _mi("mShare", "", "{{t:studio.build_html.menu.coll.back_up}}") + _mi("mImport", "", "{{t:studio.build_html.menu.coll.restore}}") + _mi("mRestore", "", "{{t:studio.build_html.menu.coll.earlier_version}}")
+    + '<div class="sep" id="mConSep" hidden></div><div class="mlabel" id="mConL" hidden>{{t:studio.build_html.menu.coll.console_heading}}</div>'
+    + _mi("mConsoleView", "", "{{t:studio.build_html.menu.coll.view_console}}", hidden=True)
     + '<div class="sep" id="mDesktopSep"></div>' + _mi("mDesktop", "", "{{t:studio.build_html.menu.coll.windows_app}}", hidden=True)
     + _mi("mToWeb", "", "{{t:studio.build_html.menu.coll.to_website}}", hidden=True) + "</div>")
 M_APP = ('<div class="menu wide" id="appMenu" role="menu" aria-label="{{a:studio.build_html.menu.app.label}}" hidden>' + _mhead('<img src="icon-192.png" alt="" width="26" height="26" onerror="this.remove()">', "{{t:studio.build_html.menu.app.title}}", close="{{a:studio.build_html.menu.app.close}}")

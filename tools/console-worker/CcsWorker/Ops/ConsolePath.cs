@@ -28,9 +28,9 @@ namespace CcsWorker.Ops
         /// keeps the two lists equal)</summary>
         public static readonly System.Collections.Generic.Dictionary<string, string> MethodPackages = new System.Collections.Generic.Dictionary<string, string>
         {
-            { "ccs-mod", "5c5318b62efc712a4fb5b36f123ecd8b17953d770233a2674dbe6cb41668530c" },
-            { "ccs-nucleus", "1568ec5bb1663934e00d80559ad49caad46497046c846f976c45c027515f7cbd" },
-            { "ccs-nucleus-chooser", "65f9d32319c48fb4f0a8905717350b0006b8a2751711807e9b533f147204be23" },
+            { "ccs-mod", "1dc5363919f5c37292aa3ad2fd4b8c4c5bbc8b5d312b96675a67350f848d6a58" },
+            { "ccs-nucleus", "0c804dd7d2ec53420d2cc147c17759605732d850e3cf313ff2ce5de9c7cdd6e6" },
+            { "ccs-nucleus-chooser", "5b28ed4ce271586b1c6ea5bc49927ad0d8d3fc8d30b1720d0c2d03b08209233b" },
         };
         /// <summary>the console program that adds a Classic Cart Studio collection to the console's menu as ordinary Hakchi games, and its
         /// library (tools/console-nucleus/console/collections/ccs-collections, lib.sh): run only as these exact files, from the folder named
@@ -39,7 +39,7 @@ namespace CcsWorker.Ops
         public static readonly System.Collections.Generic.Dictionary<string, string> CollectionsProgram = new System.Collections.Generic.Dictionary<string, string>
         {
             { "ccs-collections", "9f17bc6420635f0055ddb431f617e6cf613fbbe0b7ed9cdf6766fcc07f62f047" },
-            { "lib.sh", "760ef83cb696ab8c5c98884ceaabfc83284ab4671506693576752956fb3bae1c" },
+            { "lib.sh", "b78c18adc659b24651bbb6dcd934b5878a2c6693a88d7d345dde78c9a7864710" },
         };
         public static string CollectionsDir => "/var/lib/ccs/integration/program-" + CollectionsProgram["ccs-collections"].Substring(0, 16);
         public const string HakchiRootfs = "/var/lib/hakchi/rootfs";

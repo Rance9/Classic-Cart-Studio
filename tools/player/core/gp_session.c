@@ -52,7 +52,7 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
        A_LEGACY, A_RETRY_SLOT, A_GSET, A_GSET_SAVE, A_GSET_RESET, A_GSET_RESET_YES, A_GSET_CANCEL, A_GSET_PAGE, A_GSET_FIELD /* + the field (0..15) */,
        A_GSET_FIELD_END = A_GSET_FIELD + 16, A_HSET, A_HSET_PADS, A_HSET_DEFAULTS, A_HSET_GAME, A_GDEF_SAVE, A_GDEF_BUILTIN, A_GDEF_CANCEL, A_HSET_MUSIC,
        A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES, A_PANEL_INFO, A_PANEL_PICTURES, A_PANEL_SAVES, A_PANEL_LICENSES,
-       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST };   /* numbered as before: tests read the chosen action numbers */
+       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST, A_HSET_THEME };   /* numbered as before: tests read the chosen action numbers */
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
@@ -550,17 +550,27 @@ static int home_covers(void) { int cb, ahead; host_home_pace(&cb, &ahead); retur
 /* the song's next frames from where it is, from its beginning again after its end (whole song, then loop); 0 when the file cannot be read.
    Run by the session's thread, or, handed over (MU.threaded), by the host's sound thread under its lock: the session touches the file and the
    position again only after taking it back (gp_host_audio_source(NULL) returns once no fill runs) */
+/* the console plays HOME Music at half its recorded level (about -6 dB): the song is mastered much louder than the console's games. Only
+   here, where the song's samples leave for the sound device, and once: the package's file, games' sound and the console's volume are
+   unchanged. The computer and the browser play it as recorded (their own volume controls are at hand) */
+static void mu_level(int16_t *b, uint32_t frames) {
+#if defined(CCS_CONSOLE)
+    for (uint32_t i = 0; i < frames * 2; i++) b[i] = (int16_t)(b[i] / 2);
+#else
+    (void)b; (void)frames;
+#endif
+}
 static uint32_t mu_fill(void *ctx, int16_t *b, uint32_t frames) { (void)ctx;
     uint32_t k = MU.frames - MU.pos; if (k > frames) k = frames;
 #ifdef GP_HOME_MP3
     if (MU.mp3) {   /* decoded here, a piece at a time; at its last frame the decoder goes back to its first (gp_mp3_seek: its state rebuilt) */
         if (!MU.avail || gp_mp3_read(MU.mp3, b, k) != k) { MU.avail = 0; host_trace(P.H, "{\"ev\":\"music_unavailable\",\"why\":\"the HOME Music file could not be decoded\"}"); return 0; }
         MU.pos += k; if (MU.pos >= MU.frames) { MU.pos = 0; MU.loops++; if (gp_mp3_seek(MU.mp3, 0)) MU.avail = 0; mu_trace("music_loop"); }
-        return k; }
+        mu_level(b, k); return k; }
 #endif
     if (!MU.avail || fread(b, 4, k, MU.f) != k) { MU.avail = 0; host_trace(P.H, "{\"ev\":\"music_unavailable\",\"why\":\"the HOME Music file could not be read\"}"); return 0; }
     MU.pos += k; if (MU.pos >= MU.frames) { MU.pos = 0; MU.loops++; fseek(MU.f, MU.off, SEEK_SET); mu_trace("music_loop"); }   /* the whole song played: from its beginning */
-    return k; }
+    mu_level(b, k); return k; }
 #ifdef GP_HOME_MP3
 static void mu_seek(void) { if (gp_mp3_seek(MU.mp3, MU.pos)) MU.avail = 0; }   /* the MP3 reader to MU.pos (going on from where it paused) */
 #endif
@@ -580,14 +590,16 @@ static void mu_tick(void) {
         if (!k) { host_audio_pause(P.H, 1); MU.playing = 0; return; }
         host_audio_push(P.H, b, k); } }
 
-static void open_hset(void) {   /* the HOME's own Settings on the computer */
-    char sub[260]; m_begin(TT("hset_title"), TT("hset_text"));
+static void open_hset(void) {   /* the HOME's Settings (the computer and the console): how the HOME looks and sounds first, then controllers and games */
+    char sub[260], th[200]; m_begin(TT("hset_title"), TT("hset_text"));
+    tfill(th, sizeof th, TT("theme_item"), 1, "theme", P.hm ? home_theme_name(P.hm) : "");   /* each with its current value */
+    m_add(th, TT("theme_sub"), A_HSET_THEME, P.hm != NULL);
+    m_add(MU.on ? TT("music_on") : TT("music_off"), !MU.avail ? TT("music_not_installed") : MU.source == 2 ? TT("music_unreadable") : TT("music_sub"), A_HSET_MUSIC, MU.avail);
     m_add(TX_SETTINGS_PADS, TX_SETTINGS_PADS_SUB, A_HSET_PADS, 1);
     m_add(TT("defaults_item"), TT("defaults_sub"), A_HSET_DEFAULTS, 1);
     if (P.gs_game) snprintf(sub, sizeof sub, "%s", P.gs_game->title); else ccs_l10n_copy(sub, sizeof sub, TT("selected_game_none"));
     m_add(TT("selected_game_item"), sub, A_HSET_GAME, P.gs_game != NULL);
-    m_add(MU.on ? TT("music_on") : TT("music_off"), !MU.avail ? TT("music_not_installed") : MU.source == 2 ? TT("music_unreadable") : TT("music_sub"), A_HSET_MUSIC, MU.avail);
-    m_add(TT("back_to_home"), "", A_KEEP_BROWSING, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(A_HSET_PADS); go(ST_HSET); }
+    m_add(TT("back_to_home"), "", A_KEEP_BROWSING, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(P.hm ? A_HSET_THEME : A_HSET_PADS); go(ST_HSET); }
 static void mu_pref_reload(void) {   /* in front again: the saved choice may have changed meanwhile (the Preview's toggle saves the same file) */
     if (!MU.avail || MU.session) return; int on = MU.on, src = MU.source; mu_pref_load(); if (MU.on == on && MU.source == src) return;
     mu_trace("music_pref_changed"); mu_offer(); if (P.st == ST_HSET) { int fa = P.m.it[P.m.focus].act; open_hset(); m_focus(fa); } }   /* its Settings and the badge show it at once */
@@ -1002,6 +1014,7 @@ static void act(int a) {
     case A_NAMESLOTS: X.name_ret_mode = P.slot_mode; open_slots(3); return;
     case A_NAME_SAVED: open_name(P.pending_slot, 1); return;
     case A_HSET: open_hset(); return;
+    case A_HSET_THEME: if (!P.hm) return; go(ST_HOME); home_open_theme(P.hm, 1); return;   /* the HOME's theme picker; choosing a theme or B comes back here (on_settings) */
     case A_HSET_PADS: P.pads_from_settings = 1; open_pads(); return;
     case A_HSET_DEFAULTS: if (gp_defaults_load(P.c.gset, &P.gd_draft)) gp_defaults_builtin(&P.gd_draft); X.gd_orig = P.gd_draft; open_gdef(); return;
     case A_HSET_GAME: if (P.gs_game) gset_begin(P.gs_game, GS_FROM_HSET); return;
