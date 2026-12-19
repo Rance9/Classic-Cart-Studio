@@ -2290,6 +2290,46 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.choose_drives": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "USB or SD backup: no drive, or not a drive this computer listed"
+    }
+   ],
+   "en": "Choose the USB drive or SD card to back up.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.console_backup": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "the suggested backup name, with the console's name"
+    }
+   ],
+   "en": "{friendly} Backup {now}",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "friendly": {
+     "fills": "the console's name as this PC knows it, e.g. NES Classic (1)",
+     "type": "text"
+    },
+    "now": {
+     "fills": "the date and time, written as yyyy-MM-dd HHmm",
+     "type": "text"
+    }
+   }
+  },
   "studio.backup_task.driver_check_failed": {
    "consumers": [
     {
@@ -2310,6 +2350,21 @@
      "type": "text"
     }
    }
+  },
+  "studio.backup_task.drives_not_listed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "USB or SD backup: the Workbench did not list the drives"
+    }
+   ],
+   "en": "This computer's USB drives and SD cards could not be listed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
   },
   "studio.backup_task.folder_cannot_be_used": {
    "consumers": [
@@ -2376,6 +2431,21 @@
      "type": "text"
     }
    }
+  },
+  "studio.backup_task.settings_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "choose: the settings file is there but could not be read (inside settings_not_saved)"
+    }
+   ],
+   "en": "the settings file could not be read",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
   },
   "studio.backup_task.workbench_missing": {
    "consumers": [
@@ -3579,6 +3649,72 @@
     "python"
    ],
    "use": "interface"
+  },
+  "studio.console_names.console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console's name",
+     "source": "tools/companion/console_names.py",
+     "when": "a console name's type when the console's model is not one this app names"
+    }
+   ],
+   "en": "Console",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_names.not_identified": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console's name",
+     "source": "tools/companion/console_names.py",
+     "when": "Rename Console: no console is checked"
+    }
+   ],
+   "en": "Check the console first, then rename it.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_names.settings_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console's name",
+     "source": "tools/companion/console_names.py",
+     "when": "Rename Console: the shared settings file could not be read"
+    }
+   ],
+   "en": "The console names could not be read, so nothing was changed. Close CCS Console Workbench if it is open, then try again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_names.too_long": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the console's name",
+     "source": "tools/companion/console_names.py",
+     "when": "Rename Console: the name is too long"
+    }
+   ],
+   "en": "A console name can be at most {max} characters.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "max": {
+     "fills": "the longest name allowed, written as digits",
+     "type": "count"
+    }
+   }
   },
   "studio.console_runs.console_worker_ended_without_result": {
    "consumers": [

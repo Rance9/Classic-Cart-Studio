@@ -39,7 +39,7 @@ and nothing a request carries can change them. Copyright (C) 2026 Rance9, GPL-3.
 from __future__ import annotations
 import hashlib, os, re, secrets, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
-import console_runs, backup_admission, backup_task
+import console_runs, backup_admission, backup_task, console_names
 import console_confirm as cc
 from console_engine import gate as cg
 
@@ -68,6 +68,9 @@ class Dispatcher:
         self.lineage = lineage or (Dispatcher.own_lineage if own else (lambda: {}))
         # tasks: where Task Details are kept (console_tasks); the app's own dispatcher keeps them, a test's only when it passes its own
         self.tasks = tasks if tasks is not None else (__import__("console_tasks") if own else None)
+        # names: the friendly console names (console_names, in the Workbench's settings); a test's dispatcher keeps none unless it passes them
+        # (with its own settings file), so no test ever writes this PC's own settings
+        self.names = console_names if own else None
         self.runs = runs or console_runs; self.allowed = allowed or cg.allowed; self.conf = confirmations or cc.BACKEND
         self.admit = admit or backup_admission.admit   # (hwid, operation, subject) -> {"ok", "ticket", ...}: the backup prerequisite
         self.admit_preview = backup_admission.preview   # the same answer without a ticket, for the confirmation (data-only notice)
@@ -84,7 +87,8 @@ class Dispatcher:
     def public_console(self) -> dict | None:
         s = self.checked()
         if not s: return None
-        return {"session": s["id"], "label": s["label"], "checked_seconds_ago": int(self.clock() - s["at"]), "written_since": s["written"], "identity": s["identity"], "state": s.get("state")}
+        return {"session": s["id"], "label": s["label"], "checked_seconds_ago": int(self.clock() - s["at"]), "written_since": s["written"], "identity": s["identity"], "state": s.get("state"),
+                "name": s.get("name")}
     def _inspected(self, epoch: int, ev: dict | None):   # (the lock is held) only the newest admission's check becomes the checked console
         r = (ev or {}).get("result") if (ev or {}).get("event") == "result" else None
         dev = (r or {}).get("device") if (r or {}).get("ok") else None
@@ -95,6 +99,9 @@ class Dispatcher:
                         "identity": {k: dev.get(k) for k in ("system", "kernel", "hakchi", "model", "model_name", "board", "region")},
                         "state": {k: r.get(k) for k in ("pointer", "module", "addons", "addons_text", "addons_problem", "start", "attempts", "copies", "games_copies", "in_use", "free_bytes",
                                                         "auto_shutdown", "menu")}}
+        # its friendly name (shared with CCS Console Workbench; a label only, never part of any decision), given its number the first time
+        try: self.console["name"] = self.names.note(backup_task.console_key(dev["hwid"]), dev.get("model")) if self.names else None
+        except Exception: self.console["name"] = None
     def _finished(self, epoch: int, op: str, ev: dict | None, stopped: bool = True):
         """a run's completion (console_runs calls it after the worker has stopped, without its own lock held). A change was already counted
         when it was admitted, so a write's completion has nothing to add; only an inspection's answer is used, and only if nothing was
@@ -128,8 +135,18 @@ class Dispatcher:
         if op == "backup-place":
             if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             with self.lock: s = self._session()
-            sug = backup_task.suggested_name((s.get("identity") or {}).get("model"), backup_task.console_key(s["device"])) if s else ""
-            return 200, {"ok": True, "destination": backup_task.destination(), "suggested": sug}   # the name the engine gives this console's backup now
+            nm = (s.get("name") or {}).get("display") if s else None
+            sug = backup_task.suggested_name((s.get("identity") or {}).get("model"), backup_task.console_key(s["device"]), nm) if s else ""
+            return 200, {"ok": True, "destination": backup_task.destination(), "suggested": sug}   # the suggested name of this console's backup now
+        if op in ("backup-media-list", "backup-media-check", "backup-media-start"):   # the console's USB drives and SD cards, moved to this PC
+            if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+            if op == "backup-media-list": r = backup_task.pc_drives()
+            else:
+                src = backup_task.media_sources(body.get("sources"))
+                if not src: return 400, {"ok": False, "code": "bad-sources", "error": T("studio.backup_task.choose_drives")}
+                r = backup_task.media_check(src, body.get("one_copy") is True) if op == "backup-media-check" else backup_task.start("media", one_copy=body.get("one_copy") is True, sources=src)
+            return (200 if r.get("ok") else 409), r
+        if op == "console-name": return self._console_name(body)
         if op in BACKUP_OPS:   # the running backup or preparation task, by its id (backup_task.py)
             tid = re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16]
             if op == "backup-driver": r = backup_task.driver_setup(tid) if body.get("action") == "setup" else backup_task.driver_again(tid)
@@ -189,6 +206,18 @@ class Dispatcher:
         if backup["data_only"]: backup.update(title=ORIGINAL_UNAVAILABLE_TITLE, notice=ORIGINAL_UNAVAILABLE_TEXT)
         return 200, {"ok": True, "confirmation": c["token"], "operation": op, "subject": subject, "console": label, "expires_in": c["expires_in"], "backup": backup,
                      "covers": T("studio.console_home.covers", operation=op, minutes=str(c['expires_in'] // 60), console=label)}
+
+    def _console_name(self, body: dict) -> tuple[int, dict]:
+        """Rename Console: the person's name for the checked console (empty: its usual name), kept with the Workbench's console names. Only a
+        label on this PC: the session, its admission, its confirmations and every backup stay exactly as they are"""
+        with self.lock: s = self._session()
+        if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
+        if not self.names: return 409, {"ok": False, "code": "settings", "error": T("studio.console_names.settings_unreadable")}
+        r = self.names.rename(backup_task.console_key(s["device"]), (s.get("identity") or {}).get("model"), str(body.get("name") or "")[:400])
+        if r.get("ok"):
+            with self.lock:
+                if self.console and self.console["id"] == s["id"]: self.console["name"] = r["name"]
+        return (200 if r.get("ok") else 409 if r.get("code") == "check-console" else 400), r
 
     def _backup_status(self, body: dict) -> tuple[int, dict]:
         """the review's backup line: whether this console's backups admit the planned change now (the same check the change makes, without a

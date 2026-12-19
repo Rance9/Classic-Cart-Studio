@@ -52,6 +52,50 @@ namespace CcsBackup.Tests
             BackupNameRequests();
             ConcurrentNames();
             ExpectedConsole();
+            StorageRequests();
+        }
+
+        // ------------------------------------------------------------------ the console's USB drives and SD cards, backed up on this PC
+        // (Classic Cart Studio's Install on Console): listed, checked and backed up by their keys; stand-in folders for connected drives
+        static void StorageRequests()
+        {
+            var dir = NewDir("storage-requests"); var drive = Path.Combine(dir, "usb"); Directory.CreateDirectory(Path.Combine(drive, "hakchi", "games"));
+            File.WriteAllBytes(Path.Combine(drive, "hakchi", "games", "game.nes"), Enumerable.Range(0, 40000).Select(i => (byte)(i * 7)).ToArray());
+            File.WriteAllText(Path.Combine(drive, "readme.txt"), "a file on the console's USB drive");
+            var list = Path.Combine(dir, "drives.json");
+            File.WriteAllText(list, "{\"drives\":[{\"root\":\"" + drive.Replace("\\", "\\\\") + "\",\"label\":\"CONSOLEUSB\",\"file_system\":\"FAT32\",\"total_bytes\":32000000000,\"bus\":\"USB\"}]}");
+            var was = Environment.GetEnvironmentVariable("CCS_TEST_STORAGE_DRIVES");
+            Environment.SetEnvironmentVariable("CCS_TEST_STORAGE_DRIVES", list);
+            try
+            {
+                Func<Dictionary<string, object>, bool> atResult = e => e.S("event") == "result" || e.S("event") == "error";
+                Func<Dictionary<string, object>, JObj> quitAtResult = e => e.S("event") == "result" ? new JObj { { "cmd", "quit" } } : null;
+                var s = SettingsIn(NewDir("storage-requests-settings"), false);
+                var listed = DriveWorker(s, new JObj { { "cmd", "storage-list" } }, quitAtResult, atResult).LastOrDefault();
+                var drives = listed?.A("drives")?.OfType<Dictionary<string, object>>().ToList() ?? new List<Dictionary<string, object>>();
+                var key = drives.FirstOrDefault()?.S("key") ?? "";
+                Check(listed?.S("state") == "listed" && drives.Count == 1 && System.Text.RegularExpressions.Regex.IsMatch(key, "^[0-9a-f]{24}$") && drives[0].S("kind") == "usb" && drives[0].S("label") == "CONSOLEUSB",
+                    "storage requests: storage-list names each connected drive by its key, with its label and kind (" + listed?.S("state") + ", " + drives.Count + ")");
+                // a key that is not connected now, and image mode of a drive without a disk: refused before anything is read or made
+                foreach (var (src, why) in new[] { (new JObj { { "key", "0123456789abcdef01234567" } }, "a drive that is not connected"), (new JObj { { "key", key }, { "mode", "image" } }, "image mode without a whole disk") })
+                {
+                    var r = DriveWorker(s, new JObj { { "cmd", "storage-check" }, { "sources", new List<object> { src } } }, quitAtResult, atResult).LastOrDefault();
+                    var b = DriveWorker(s, new JObj { { "cmd", "storage-backup" }, { "sources", new List<object> { src } } }, quitAtResult, atResult).LastOrDefault();
+                    Check(r?.S("state") == "refused" && b?.S("state") == "refused" && !string.IsNullOrEmpty(b.S("problem")) && !Directory.Exists(s.PrimaryFolder),
+                        "storage requests: " + why + " is refused by storage-check and storage-backup before anything is made (" + r?.S("state") + "/" + b?.S("state") + ")");
+                }
+                var chk = DriveWorker(s, new JObj { { "cmd", "storage-check" }, { "sources", new List<object> { new JObj { { "key", key } } } } }, quitAtResult, atResult).LastOrDefault();
+                // (the estimate makes the empty backup folder to measure its free space, as the Workbench's own check does; never a file)
+                bool noFile = !Directory.Exists(s.PrimaryFolder) || Directory.GetFiles(s.PrimaryFolder, "*", SearchOption.AllDirectories).Length == 0;
+                Check(chk?.S("state") == "estimated" && chk.L("backup_bytes") > 0 && chk.L("files") == 2 && chk.B("fits") == true && noFile,
+                    "storage requests: storage-check gives the backup's size and whether it fits, and makes no file (" + chk?.S("state") + ", " + chk?.L("files") + " files, " + chk?.L("backup_bytes") + " bytes)");
+                var evs = DriveWorker(s, new JObj { { "cmd", "storage-backup" }, { "sources", new List<object> { new JObj { { "key", key } } } }, { "entry", "studio" } }, quitAtResult, atResult);
+                var res = evs.LastOrDefault(); var srcs = res?.A("sources")?.OfType<Dictionary<string, object>>().ToList() ?? new List<Dictionary<string, object>>();
+                Check(res?.S("state") == "complete-one-copy" && File.Exists(res.S("primary")) && res.B("two_copies") == false && srcs.Count == 1 && srcs[0].B("complete") == true && srcs[0].L("files") == 2
+                      && evs.Any(e => e.S("event") == "progress") && !evs.Any(e => e.S("event") == "console"),
+                    "storage requests: storage-backup saves and verifies the drive's backup, with each source's result, and no console takes part (" + res?.S("state") + " " + res?.S("problem") + ")");
+            }
+            finally { Environment.SetEnvironmentVariable("CCS_TEST_STORAGE_DRIVES", was); }
         }
 
         // ------------------------------------------------------------------ the console a request is for (Classic Cart Studio's Install on Console)
@@ -280,8 +324,10 @@ namespace CcsBackup.Tests
                 var evs = DriveWorker(s, new JObj { { "cmd", "backup" }, { "console", "simulated" }, { "folder", c }, { "name", "ask" } },
                     e => e.S("event") == "backup-name" ? new JObj { { "cmd", "backup-name" }, { "name", "..\\..\\NUL" } } : e.S("event") == "result" ? new JObj { { "cmd", "quit" } } : null, e => e.S("event") == "result");
                 var r = evs.LastOrDefault();
-                Check(r?.S("state") == "complete-one-copy" && Path.GetDirectoryName(r.S("primary")) == s.PrimaryFolder && Path.GetFileName(r.S("primary")) == "SIMULATED " + BackupNames.Clean("..\\..\\NUL") + BackupFormat.Extension,
-                    "backup name: a name with folder parts or a device name stays a plain file name in the backup folder (" + Path.GetFileName(r?.S("primary")) + ")");
+                // (the same folder however its path is spelled: the test's work folder may be given with forward slashes)
+                bool inFolder = r?.S("primary") != null && string.Equals(Path.GetFullPath(Path.GetDirectoryName(r.S("primary"))).TrimEnd('\\'), Path.GetFullPath(s.PrimaryFolder).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                Check(r?.S("state") == "complete-one-copy" && inFolder && Path.GetFileName(r.S("primary")) == "SIMULATED " + BackupNames.Clean("..\\..\\NUL") + BackupFormat.Extension,
+                    "backup name: a name with folder parts or a device name stays a plain file name in the backup folder (" + r?.S("primary") + ")");
             }
             // Cancel, or the window leaving, at the name: nothing read, no file, no record
             foreach (var how in new[] { "cancel", "quit" })
