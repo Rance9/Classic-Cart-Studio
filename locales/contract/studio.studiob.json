@@ -9478,7 +9478,7 @@
      "when": "an interrupted attempt"
     }
    ],
-   "en": "switched: {state}",
+   "en": "took effect: {state}",
    "placeholders": {
     "state": {
      "fills": "esc(a.switched)",
@@ -9935,7 +9935,7 @@
      "when": "note under the Cancel button"
     }
    ],
-   "en": "Cancel stops before the switch; the console keeps starting as before.",
+   "en": "You can cancel before the new installation takes effect. Your console's startup stays unchanged.",
    "renderers": [
     "web"
    ],
@@ -9965,7 +9965,7 @@
      "when": "note under the Cancel button"
     }
    ],
-   "en": "Cancel stops before the switch and undoes what the rehearsal changed.",
+   "en": "You can cancel before the new installation takes effect. What the rehearsal changed is undone.",
    "renderers": [
     "web"
    ],
@@ -10322,21 +10322,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.checking_backups_start": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "progress text"
-    }
-   ],
-   "en": "Checking this console’s backups on this computer, then starting…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.choose_addons": {
    "consumers": [
     {
@@ -10463,21 +10448,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.confirm_install": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button"
-    }
-   ],
-   "en": "Confirm and Install",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.confirm_recovery": {
    "consumers": [
     {
@@ -10503,21 +10473,6 @@
     }
    ],
    "en": "Confirm Removal",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.confirm_update": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "button"
-    }
-   ],
-   "en": "Confirm and Update",
    "renderers": [
     "web"
    ],
@@ -11075,7 +11030,7 @@
      "when": "a copy in the list of earlier versions"
     }
    ],
-   "en": "The copy in use now ({name}), after the switch",
+   "en": "The copy in use now ({name}), once the new one is in use",
    "placeholders": {
     "name": {
      "fills": "c.label?esc(c.label):'name not known'",
@@ -11132,7 +11087,7 @@
      "when": "row of the update group"
     }
    ],
-   "en": "{copy} · in use after the switch",
+   "en": "{copy} · in use once the update takes effect",
    "placeholders": {
     "copy": {
      "fills": "earlierRow(nu)",
@@ -11279,6 +11234,564 @@
      "type": "key"
     }
    },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_addons": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "row label: the console's CCS add-ons in plain words"
+    }
+   ],
+   "en": "Add-ons",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_changed_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the console read by Refresh is not the one shown before it"
+    }
+   ],
+   "en": "A different console is connected now. This shows what it has.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_connected": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the console's name once every part has been read"
+    }
+   ],
+   "en": "Connected. Read just now.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_free": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "row label: room left on the console's storage"
+    }
+   ],
+   "en": "Free space",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_g_ccs": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "games group: games this app added to the console's own menu"
+    }
+   ],
+   "en": "Added to the Original Menu by Classic Cart Studio",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_g_home": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "games group: the games CCS HOME lists"
+    }
+   ],
+   "en": "In CCS HOME",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_g_other": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "games group: games another program (such as Hakchi2 CE) added"
+    }
+   ],
+   "en": "Added by other programs",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_g_stock": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "games group: the console's own games"
+    }
+   ],
+   "en": "Built-in games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_games_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the games list could not be read (never shown as no games)"
+    }
+   ],
+   "en": "The console’s games could not be read just now.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_games_h": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading of the list of games found on the console"
+    }
+   ],
+   "en": "Installed games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_games_wait": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "while the games are read"
+    }
+   ],
+   "en": "Reading the console’s games…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_has_save": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "beside a game that has a save"
+    }
+   ],
+   "en": "saved progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_home_no": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "CCS HOME row: no CCS HOME installation in use"
+    }
+   ],
+   "en": "Not installed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_home_yes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "CCS HOME row: a CCS HOME installation is in use on the console"
+    }
+   ],
+   "en": "Installed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_home_yes_n": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "CCS HOME row: installed, and how many games its HOME lists"
+    }
+   ],
+   "en": "Installed, with {count} games",
+   "placeholders": {
+    "count": {
+     "fills": "how many games CCS HOME lists",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_menu_unread": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the menus' list could not be read; CCS HOME's own list could"
+    }
+   ],
+   "en": "The console’s menus could not be read, so only CCS HOME’s games are listed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_no_games": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the menus were read completely and list no game"
+    }
+   ],
+   "en": "No games were found in the console’s menus.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_none_match": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the search matches no game"
+    }
+   ],
+   "en": "No games match.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_partial": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the menus were read only in part"
+    }
+   ],
+   "en": "Part of the console’s menus could not be read, so this list may be missing games.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_power": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "row label: which menu opens when the console is switched on"
+    }
+   ],
+   "en": "At power on",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_refresh": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: read the connected console again from the start"
+    }
+   ],
+   "en": "Refresh",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "row label: how many games have saved progress"
+    }
+   ],
+   "en": "Saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_saves_home": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Saves row: games with saves in CCS HOME"
+    }
+   ],
+   "en": "CCS HOME: {count} games",
+   "placeholders": {
+    "count": {
+     "fills": "how many games have saves in CCS HOME",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_saves_home_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Saves row: CCS HOME's saves could not be read"
+    }
+   ],
+   "en": "CCS HOME: could not be read",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_saves_menu": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Saves row: games with saves in the console's own save folders"
+    }
+   ],
+   "en": "Original Menu: {count} games",
+   "placeholders": {
+    "count": {
+     "fills": "how many games have saves there",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_saves_menu_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Saves row: the console's own save folders could not be read"
+    }
+   ],
+   "en": "Original Menu: could not be read",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_search": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "label of the box that filters the games list by title"
+    }
+   ],
+   "en": "Search",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_st_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "storage chart: the read did not finish"
+    }
+   ],
+   "en": "The console’s storage could not be measured just now.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_sub": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the window's subtitle"
+    }
+   ],
+   "en": "What is on the console connected now. Nothing on it is changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_swapped": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a later part of the read found another console than the one read first"
+    }
+   ],
+   "en": "The console changed while it was read. Select Refresh to read the console connected now.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_tile": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "row label: whether the Original Menu has the CCS HOME tile"
+    }
+   ],
+   "en": "CCS HOME on the Original Menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_tile_no": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "CCS HOME tile row: the menu was read and has no such tile"
+    }
+   ],
+   "en": "No",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_tile_yes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "CCS HOME tile row: the menu has it"
+    }
+   ],
+   "en": "Yes",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_title": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the read-only window's title (opened from My Collections > View Connected Console…)"
+    }
+   ],
+   "en": "Connected Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a setting the console's answer did not give (never shown as none or zero)"
+    }
+   ],
+   "en": "Could not be read",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.cvw_unsupported": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading: the console answered, but it is not one Classic Cart Studio supports or can read (its reason follows)"
+    }
+   ],
+   "en": "This console cannot be read here",
    "renderers": [
     "web"
    ],
@@ -12070,7 +12583,7 @@
      "when": "group heading"
     }
    ],
-   "en": "The update: sent first, beside the copy in use, and checked before the switch",
+   "en": "The update: sent first, beside the copy in use, and checked before it takes effect",
    "renderers": [
     "web"
    ],
@@ -13140,7 +13653,7 @@
      "when": "row of the update group"
     }
    ],
-   "en": "The new CCS HOME copy; in use after the switch",
+   "en": "The new CCS HOME copy; in use once the update takes effect",
    "renderers": [
     "web"
    ],
@@ -13737,7 +14250,7 @@
      "when": "result"
     }
    ],
-   "en": "Canceled before the switch",
+   "en": "Canceled before the new installation took effect",
    "renderers": [
     "web"
    ],
@@ -14563,7 +15076,7 @@
      "when": "message heading"
     }
    ],
-   "en": "Canceled before the switch",
+   "en": "Canceled before the new installation took effect",
    "renderers": [
     "web"
    ],
@@ -16048,7 +16561,7 @@
      "when": "progress label"
     }
    ],
-   "en": "Switching to the new HOME",
+   "en": "Putting the new installation into use",
    "renderers": [
     "web"
    ],
@@ -18410,6 +18923,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_intro_new": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step opened with Create New Backup (the review's backup is already verified): the sentence under the question"
+    }
+   ],
+   "en": "This makes a new backup beside your earlier ones. Your installation choices are saved.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_limit": {
    "consumers": [
     {
@@ -19030,21 +19558,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_busy_backup": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "busy dialog: Install's recheck of this console's backups"
-    }
-   ],
-   "en": "Checking the backup…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_busy_check": {
    "consumers": [
     {
@@ -19060,21 +19573,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_busy_console": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "busy dialog: the console is identified again"
-    }
-   ],
-   "en": "Reading the console…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_busy_example": {
    "consumers": [
     {
@@ -19085,21 +19583,6 @@
     }
    ],
    "en": "Preparing the example console…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_busy_games": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "busy dialog: Install's recheck of the collection's game files"
-    }
-   ],
-   "en": "Checking game files…",
    "renderers": [
     "web"
    ],
@@ -19737,7 +20220,7 @@
      "when": "Review screen: help box text, before the read-back note"
     }
    ],
-   "en": "Nothing is written until you confirm. Installing checks everything again first: the game files, your choices and the console itself. It also needs a verified backup of this console on this computer.",
+   "en": "Nothing is written until you choose Install on Console (or Update on Console) on this screen: this review is your confirmation. Installing checks everything again first: the game files, your choices and the console itself. It also needs a verified backup of this console on this computer.",
    "renderers": [
     "web"
    ],
@@ -19752,7 +20235,7 @@
      "when": "Review screen: help box text, about the backup"
     }
    ],
-   "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where the backup and its second copy are saved, and the backup is made in this window. Afterwards the console is checked again and you return to this review.",
+   "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where the backup and its second copy are saved, and the backup is made in this window. Afterwards the console is checked again and you return to this review. To make another backup even though one is verified, choose Create New Backup; your earlier backups stay.",
    "renderers": [
     "web"
    ],
@@ -19813,6 +20296,81 @@
     }
    ],
    "en": "No console tasks yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_checking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install screen: heading of the checks made after Install is chosen, before the change starts (the time so far beside it)"
+    }
+   ],
+   "en": "Checking again before anything is written",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_ck_backup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install screen: the backup check before the change, until it is known whether the review's verification is used or the backups are verified again"
+    }
+   ],
+   "en": "Your backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_ck_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install screen: one of the checks before the change (ticked when done)"
+    }
+   ],
+   "en": "The console and what it has now",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_ck_games": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install screen: one of the checks before the change (ticked when done)"
+    }
+   ],
+   "en": "The game files on this computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_ck_plan": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install screen: one of the checks before the change (ticked when done)"
+    }
+   ],
+   "en": "The plan against the console",
    "renderers": [
     "web"
    ],
@@ -20189,10 +20747,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: this computer's drive has the file system and size the console showed"
+     "when": "backup step: this computer’s drive has the file system and size the console showed (which does not prove it is the same drive)"
     }
    ],
-   "en": "Matches the console's {drive}.",
+   "en": "Same size and file system as the console's {drive}.",
    "renderers": [
     "web"
    ],
@@ -20555,10 +21113,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: under the heading of this computer's drives"
+     "when": "backup step: under the heading of this computer’s drives"
     }
    ],
-   "en": "For: {drives}. Only a drive that matches what the console showed can be chosen.",
+   "en": "For: {drives}. Choose the drive you moved from the console. Only a drive with the size and file system the console showed can be chosen, and none is chosen for you.",
    "renderers": [
     "web"
    ],
@@ -20665,6 +21223,21 @@
      "type": "count"
     }
    }
+  },
+  "studio.studio_install.wz_med_several": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: after the match line, when drives from more than one device have the same size and file system"
+    }
+   ],
+   "en": "Another drive here matches too, so check its name before you choose it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
   },
   "studio.studio_install.wz_med_size_unknown": {
    "consumers": [
@@ -21429,7 +22002,7 @@
      "when": "Review screen: help box text, the backup requirement"
     }
    ],
-   "en": "Installing needs a verified backup of this console on this computer. It is checked when you install; without it nothing is changed.",
+   "en": "Installing needs a verified backup of this console on this computer. It is verified while this review is shown and used once for this change; without it nothing is changed.",
    "renderers": [
     "web"
    ],
@@ -21456,10 +22029,40 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the Backup status while this console's backups are checked"
+     "when": "Review screen: the Backup status, with a moving ring, while this console's backups are verified; Install screen: the backup check while they are verified again"
     }
    ],
-   "en": "Checking backup…",
+   "en": "Verifying your backup… This may take a minute.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_bk_checking_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the footer's forward button, unavailable, while this console's backup is verified"
+    }
+   ],
+   "en": "Checking Backup…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_bk_new": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: button in the Backup row when a verified backup admits the change; opens the backup step to make another backup first (the earlier ones stay)"
+    }
+   ],
+   "en": "Create New Backup",
    "renderers": [
     "web"
    ],
@@ -21501,7 +22104,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the Backup status when a verified backup admits the change"
+     "when": "Review screen: the Backup status when a verified backup admits the change; Install screen: the backup check when the review's own verification is used"
     }
    ],
    "en": "Backup verified",
@@ -21516,7 +22119,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the Backup status when a verified backup admits the change, with its date"
+     "when": "Review screen: the Backup status when a verified backup admits the change, with its date; Install screen: the backup check when the review's own verification is used"
     }
    ],
    "en": "Backup verified ({when})",
@@ -21666,6 +22269,27 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_rev_go": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the line above the footer once the review is ready (the review is the confirmation)"
+    }
+   ],
+   "en": "Choosing {button} makes these changes on this console. Everything is checked again first; if anything has changed, nothing is written and this review is shown again.",
+   "placeholders": {
+    "button": {
+     "fills": "the footer button's own label: Install on Console or Update on Console",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_rev_open_heading": {
    "consumers": [
     {
@@ -21691,21 +22315,6 @@
     }
    ],
    "en": "Review the changes",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_rev_rechecking": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: after the person chooses Install, while everything is checked again before the confirmation"
-    }
-   ],
-   "en": "Checking the game files, your choices and the console again…",
    "renderers": [
     "web"
    ],
@@ -22217,7 +22826,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Review screen: the primary action when the console already has this app's HOME or games (the confirmation follows)"
+     "when": "Review screen: the primary action when the console already has this app's HOME or games (the review is the confirmation)"
     }
    ],
    "en": "Update on Console",
@@ -25540,7 +26149,7 @@
      "when": "what the next-update row counts"
     }
    ],
-   "en": "the new copy is sent and checked before the switch; the oldest copy goes only afterwards",
+   "en": "the new copy is sent and checked before it is put into use; the oldest copy goes only afterwards",
    "renderers": [
     "web"
    ],
@@ -25552,10 +26161,10 @@
      "product": "Studio",
      "screen": "Loadout meter and Install on Console plan (the storage account)",
      "source": "tools/rom-pipeline/studio/storage-model.js",
-     "when": "label of the copy removed after the switch (in the list of what is not known)"
+     "when": "label of the copy removed once the new one is in use (in the list of what is not known)"
     }
    ],
-   "en": "the oldest copy, removed after the switch",
+   "en": "the oldest copy, removed once the new one is in use",
    "renderers": [
     "web"
    ],

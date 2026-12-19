@@ -7,12 +7,14 @@
 //   Advanced            Developer Mode
 // Every console operation runs in the controlled worker (WorkerClient), each under its own write boundary in Gate; offline work on backup
 // files never needs a console or a USB driver.
+using CcsBackup.Driver;
 using CcsBackup.Engine;
 using CcsBackup.Library;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -171,13 +173,83 @@ namespace CcsBackup.Ui
             var sp = SectionHead("Console Browser", L10n.Msg.T("workbench.workbench.check_look_through_files_while_connected_check", "console", Con));
             var c = new StackPanel();
             c.Children.Add(T(L10n.Msg.T("workbench.workbench.check_up_shows_whether_startup_software_one"), 13));
+            c.Children.Add(T(L10n.Msg.T("workbench.workbench.check_up_recovery_mode_usual_menu"), 13, false, false, new Thickness(0, 6, 0, 0)));
             c.Children.Add(Note(L10n.Msg.T("workbench.workbench.console_session_runs_memory_nothing_installed"), "info"));
             sp.Children.Add(Card(c));
             if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.workbench.session_only_reads"), "browse"));
-            sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.workbench.start_check_up") : L10n.Msg.T("workbench.workbench.start_check_up_simulated"), "Btn.Primary", () => StartOp("browse", L10n.Msg.T("workbench.window_shared.checking_console"), L10n.Msg.T("workbench.workbench.session_only_reads_keep_usb_cable_connected"), ConsoleReq("browse"))),
+            sp.Children.Add(Buttons(B(StartCheckupLabel, "Btn.Primary", StartCheckup),
                                     B(L10n.Msg.T("workbench.workbench.expert_mode_2"), "Btn.Ghost", () => ShowFilesIntro("user"))));
             Show(sp, "console-browser");
         }
+
+        string StartCheckupLabel => string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.workbench.start_check_up") : L10n.Msg.T("workbench.workbench.start_check_up_simulated");
+
+        /// <summary>Start the Check-Up: first how the console is connected, from this PC's own list of devices (nothing is sent to the console
+        /// and nothing on this PC changes). In recovery mode the check-up starts; on its usual menu, with no console or with several, the mode
+        /// page says what this PC sees and how to switch to recovery mode. The check-up never restarts a console on its own.</summary>
+        void StartCheckup()
+        {
+            if (!string.IsNullOrEmpty(opt.SimulatedConsole)) { StartBrowse(); return; }
+            if (!FamilyHasTasks(OperationOf("browse")) || !BoundaryOpen("browse")) return;
+            Show(new ProgressView(this, L10n.Msg.T("workbench.workbench.check_up_looking_console"), L10n.Msg.T("workbench.workbench.check_up_looking_console_text", "console", Con), null, null).Panel, "progress");
+            ReadConsoleMode((a, error) => { if (ConnectionDoctor.ModeOf(a) == ConsoleMode.Recovery) StartBrowse(); else ShowCheckMode(null, a, error); });
+        }
+
+        void StartBrowse() => StartOp("browse", L10n.Msg.T("workbench.window_shared.checking_console"), L10n.Msg.T("workbench.workbench.session_only_reads_keep_usb_cable_connected"), ConsoleReq("browse"));
+
+        /// <summary>how the console is connected now (Connection.cs: reads this PC's devices and tries the console's network address; changes
+        /// nothing); then on this window's thread: the assessment, or null with the reason this PC's devices could not be read</summary>
+        void ReadConsoleMode(Action<ConnAssessment, string> then) =>
+            Task.Run(() => ConnectionDoctor.Assess(new WindowsConnectionReader().Read(true), connMemory))
+                .ContinueWith(t => then(t.IsFaulted ? null : t.Result, t.IsFaulted ? t.Exception.GetBaseException().Message : null), TaskScheduler.FromCurrentSynchronizationContext());
+
+        /// <summary>the check-up did not identify a console (o: the session's own outcome, with its reason), or it did not start because the
+        /// console is not in recovery mode (o null): what this PC sees now (a), how to switch to recovery mode, and Check Again or Back. A
+        /// console on its usual menu is never restarted for this; inside Classic Cart Studio its View Connected Console is offered instead.</summary>
+        void ShowCheckMode(CheckupOutcome o, ConnAssessment a, string readError)
+        {
+            var mode = ConnectionDoctor.ModeOf(a);
+            string title = o == null
+                ? (mode == ConsoleMode.Normal ? L10n.Msg.T("workbench.workbench.check_up_console_usual_menu") : mode == ConsoleMode.Several ? a.Title
+                   : mode == null ? L10n.Msg.T("workbench.workbench.check_up_usb_devices_not_read") : L10n.Msg.T("workbench.workbench.check_up_no_console_found"))
+                : o.State == "canceled" ? L10n.Msg.T("workbench.workbench.check_up_canceled") : o.State == "busy" ? L10n.Msg.T("workbench.window_shared.another_console_task_running")
+                : o.State == "unavailable" ? L10n.Msg.T("workbench.workbench.check_up_not_available") : o.State == "refused" ? L10n.Msg.T("workbench.workbench.check_up_did_not_start")
+                : L10n.Msg.T("workbench.workbench.check_up_console_not_identified");   // the session started, but the console's identity could not be read
+            var sp = SectionHead(title, o == null ? L10n.Msg.T("workbench.workbench.check_up_reads_recovery_mode_nothing_sent") : L10n.Msg.T("workbench.workbench.check_up_no_console_identified"));
+            var k = new StackPanel();
+            if (o?.Problem != null) k.Children.Add(Note(L10n.Msg.Reason(o.Problem), o.State == "canceled" ? "info" : "warn"));
+            bool real = string.IsNullOrEmpty(opt.SimulatedConsole), studio = real && mode == ConsoleMode.Normal && opt.Studio != null && StudioExeOk();
+            if (real)   // a simulated console has no USB connection to describe
+            {
+                k.Children.Add(T(L10n.Msg.T("workbench.workbench.check_up_pc_sees_now"), 15, true, false, new Thickness(0, o?.Problem != null ? 10 : 0, 0, 6)));
+                k.Children.Add(T(mode == ConsoleMode.Recovery ? L10n.Msg.T("workbench.workbench.check_up_sees_recovery")
+                    : mode == ConsoleMode.Normal ? L10n.Msg.T("workbench.workbench.check_up_sees_usual_menu", "studio", studio ? "studio" : "alone")
+                    : mode == ConsoleMode.Several ? a.Detail
+                    : mode == null ? L10n.Msg.T("workbench.workbench.check_up_sees_unread") : L10n.Msg.T("workbench.workbench.check_up_sees_none", "console", Con), Ty.Text));
+                if (a != null && a.Console != null && !a.UsableNow && !a.WaitAndRecheck) k.Children.Add(T(a.Title + ". " + a.Detail, Ty.Small, false, true, new Thickness(0, 6, 0, 0)));   // the connection's own state (a driver Windows chose, a device that failed): told, nothing repaired for a check-up
+                if (readError != null) k.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), readError));
+            }
+            if (k.Children.Count > 0) sp.Children.Add(Card(k));
+            if (real && mode != ConsoleMode.Recovery) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.workbench.session_only_reads"), "browse"));
+            Border opened = null;
+            sp.Children.Add(Buttons(B(mode == ConsoleMode.Recovery || !real ? StartCheckupLabel : L10n.Msg.T("workbench.workbench.check_up_check_again"), "Btn.Primary", StartCheckup),
+                studio ? B(L10n.Msg.T("workbench.workbench.check_up_view_in_studio"), "Btn", () =>
+                {
+                    if (opened != null) sp.Children.Remove(opened);
+                    opened = Note(StartStudioView(opt.Studio.Exe) ? L10n.Msg.T("workbench.workbench.check_up_studio_opens_view") : L10n.Msg.T("workbench.workbench.check_up_studio_not_opened"), "info");
+                    sp.Children.Add(opened);
+                }) : null,
+                B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => Go("Console Browser"))));
+            Show(sp, "check-mode");
+        }
+
+        /// <summary>asks Classic Cart Studio (its installed program) for its View Connected Console (tests may replace it); false when it could
+        /// not be started</summary>
+        internal static Func<string, bool> StartStudioView = exe =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--view-console") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }); return true; }
+            catch (Exception) { return false; }
+        };
 
         Dictionary<string, object> lastCheckup;
         /// <summary>the data storage's file system condition as the file system itself records it in its header (Ext4Reader.Condition): a
@@ -198,11 +270,21 @@ namespace CcsBackup.Ui
 
         void ShowCheckup(Dictionary<string, object> r, bool ended = false)
         {
+            // no console identified (refused, canceled, busy, unavailable, or a check-up without the console's identity): the session's own
+            // reason and what this PC sees now, never a table of unknowns under the check-up's heading
+            var outcome = CheckupOutcome.Of(r);
+            if (outcome.Kind == CheckupKind.NotIdentified)
+            {
+                if (!ended) return;   // the session's result follows at once (WorkerHost Browse); that one page is shown, once
+                if (!string.IsNullOrEmpty(opt.SimulatedConsole)) { ShowCheckMode(outcome, null, null); return; }
+                Show(new ProgressView(this, L10n.Msg.T("workbench.workbench.check_up_looking_console"), L10n.Msg.T("workbench.workbench.check_up_looking_console_text", "console", Con), null, null).Panel, "progress");
+                ReadConsoleMode((a, error) => ShowCheckMode(outcome, a, error)); return;
+            }
             lastCheckup = r;
             var c = r.O("checkup") ?? new Dictionary<string, object>(); var s = c.O("storage") ?? new Dictionary<string, object>();
-            string Gb(string k) => s.L(k) >= 0 ? Units.Gb(s.L(k)) : "unknown";   // L(): whole numbers arrive as int or long
+            string Gb(string k) => s.L(k) >= 0 ? Units.Gb(s.L(k)) : L10n.Msg.T("workbench.workbench.check_up_not_read");   // L(): whole numbers arrive as int or long
             var who = seenNow != null && seenNow.Tag == c.S("console_tag") && FriendlyName(seenNow) is string fn ? L10n.Msg.T("workbench.workbench.who_named_console", "friendly_name", fn, "console_tag", c.S("console_tag")) : L10n.Msg.T("workbench.workbench.who_console", "console_tag", c.S("console_tag"));
-            var sp = SectionHead(L10n.Msg.T("workbench.workbench.console_check_up"), L10n.Msg.T("workbench.workbench.workbench_read_just_now_nothing_console_changed", "who", who));
+            var sp = SectionHead(outcome.Kind == CheckupKind.Partial ? L10n.Msg.T("workbench.workbench.console_check_up_partly_read") : L10n.Msg.T("workbench.workbench.console_check_up"), L10n.Msg.T("workbench.workbench.workbench_read_just_now_nothing_console_changed", "who", who));
             var k = new StackPanel();
             var inv = c.O("installed"); var by = inv?.O("files_by_owner");
             k.Children.Add(KeyValues((L10n.Msg.T("workbench.workbench.startup_software"), c.S("kernel") ?? L10n.Msg.T("workbench.workbench.unknown")),
@@ -221,7 +303,8 @@ namespace CcsBackup.Ui
             bool canBrowse = !ended && r.S("state") == "checked" && worker != null && worker.Running && s.L("part_bytes") > 0;
             if (ended) sp.Children.Add(Note(L10n.Msg.T("workbench.workbench.console_session_ended_start_check_up_again"), "info"));
             sp.Children.Add(Buttons(canBrowse ? B(L10n.Msg.T("workbench.workbench.browse_files"), "Btn.Primary", () => OpenLiveBrowse(s.L("part_bytes"), c.S("console_tag"), c.S("kernel"), c.S("physical_model"))) : null,
-                                    !ended && worker != null && worker.Running ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })) : null, B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave("Console Browser"))));
+                                    !ended && worker != null && worker.Running ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })) : null,
+                                    ended ? B(L10n.Msg.T("workbench.workbench.check_up_check_again"), "Btn.Ghost", StartCheckup) : null, B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave("Console Browser"))));
             Show(sp, "checkup");
         }
 

@@ -865,8 +865,9 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>The collection menu</b1> (the open collection's name ▾): your collections, to switch between them, then <b2>New Collection…</b2>, <b3>Rename…</b3>, <b4>Duplicate</b4>, <b5>Remove…</b5>, <b6>Back Up This Collection…</b6>, <b7>Restore a Backup…</b7>, <b8>Go Back to an Earlier Version…</b8>, <b9>HOME Settings…</b9> (the folders, theme and shortcuts of the collection's HOME), <b10>Included Games…</b10> and <b11>Manage Collections…</b11>.",
+   "en": "<b1>The collection menu</b1> (My Collections ▾): your collections, to switch between them, with <b2>New Collection…</b2> and <b3>Manage Collections…</b3> right under them; then, for the open collection, <b4>Rename…</b4>, <b5>Duplicate</b5> and <b6>Remove…</b6>; <b7>Included Games…</b7>, <b8>Import Games on This Computer…</b8> (Windows app) and <b9>HOME Settings…</b9> (the folders, theme and shortcuts of the collection's HOME); <b10>Back Up This Collection…</b10>, <b11>Restore a Backup…</b11> and <b12>Go Back to an Earlier Version…</b12>; in the Windows app <b13>View Connected Console…</b13> (<a14>what is on the console now</a14>); and last, moving to the website or the Windows app.",
    "markup": [
+    "a",
     "b"
    ],
    "renderers": [
@@ -6678,7 +6679,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves, and anything the app did not make); how the games open; and the backup the installation needs. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b3>Earlier HOME versions on this console</b3> in four groups: the copy in use now, the update, the copies kept and the ones removed after the switch, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before the switch; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b4>Settings &gt; CCS HOME &gt; Earlier HOME versions</b4> (one, unless you change it); your backups on this computer are kept separately. <b5>Install on Console</b5> (or <b6>Update on Console</b6>) first checks everything again (the game files, your choices and the console itself) and then asks you to confirm exactly this plan on that console, once.",
+   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves, and anything the app did not make); how the games open; and the backup the installation needs. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b3>Earlier HOME versions on this console</b3> in four groups: the copy in use now, the update, the copies kept and the ones removed once the new copy is in use, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before it is put into use; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b4>Settings &gt; CCS HOME &gt; Earlier HOME versions</b4> (one, unless you change it); your backups on this computer are kept separately. <b5>Install on Console</b5> (or <b6>Update on Console</b6>) is your confirmation: the review is the last screen before the change. It shows <b7>Backup verified</b7> once this console's backup is verified for this review (<b8>Checking Backup…</b8> until then), and <b9>Create New Backup</b9> makes another backup first, keeping the earlier ones.",
    "markup": [
     "b"
    ],
@@ -6733,7 +6734,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Install</b1>: the app first checks that console's newest backup, then writes and reads back every file, with progress and <b2>Cancel</b2> until the switch. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b3>Task Details</b3>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
+   "en": "<b1>Install</b1>: the Install step shows at once and checks everything again before anything is written (the game files, the console and the plan against it), each check ticked as it is done, with the time so far; then the backup the review verified (or this console's backups verified again). If anything changed, nothing is written and the review is shown again. Then it writes and reads back every file, with progress and <b2>Cancel</b2> until the new installation takes effect. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b3>Task Details</b3>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
    "markup": [
     "b"
    ],
@@ -8449,7 +8450,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Choose <b1>Import Games Already on This Computer…</b1> in the collection menu (also <b2>Games Already on This Computer…</b2> in Manage Collections).",
+   "en": "Choose <b1>Import Games on This Computer…</b1> in the collection menu (also <b2>Games Already on This Computer…</b2> in Manage Collections).",
    "markup": [
     "b"
    ],
@@ -10501,7 +10502,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "← Connecting Your Console",
+   "en": "View Connected Console",
    "markup": [],
    "renderers": [
     "web",
@@ -10510,6 +10511,42 @@
    "use": "help"
   },
   "studio.help.guide.prep.p017": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter prep",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "In the Windows app, <b1>View Connected Console…</b1> (My Collections ▾) shows what is on the console connected now, without choosing a collection and without changing anything: its name and model, its storage, whether CCS HOME is installed and on the Original Menu, its add-ons, which menu opens at power on, Auto-Shutdown on an NES Classic, and how many games have saves. <b2>Installed games</b2> lists every game the console’s menus and CCS HOME list, each once, in groups: in CCS HOME, added to the Original Menu by Classic Cart Studio, added by other programs, and the built-in games. Type in <b3>Search</b3> to find a game. Anything that could not be read says so. <b4>Refresh</b4> reads the console again; another console connected since is read as itself.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.prep.p018": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter prep",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "← Connecting Your Console",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.prep.p019": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -10747,7 +10784,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Switch collections in the <b1>collection menu</b1> (the open collection's name ▾). There, <b2>New Collection…</b2>, <b3>Rename…</b3>, <b4>Duplicate</b4> and <b5>Remove…</b5> act on the open collection, and <b6>Manage Collections…</b6> renames, duplicates, removes or backs up any of them. Removing a collection keeps the game files, saved games and Game Settings. If you remove every collection, the Studio shows <b7>You have no collections</b7>, with <b8>Add Game Files…</b8>, <b9>Restore a Backup…</b9> and <b10>New Collection…</b10>.",
+   "en": "Switch collections in the <b1>collection menu</b1> (My Collections ▾). There, <b2>New Collection…</b2>, <b3>Rename…</b3>, <b4>Duplicate</b4> and <b5>Remove…</b5> act on the open collection, and <b6>Manage Collections…</b6> renames, duplicates, removes or backs up any of them. Removing a collection keeps the game files, saved games and Game Settings. If you remove every collection, the Studio shows <b7>You have no collections</b7>, with <b8>Add Game Files…</b8>, <b9>Restore a Backup…</b9> and <b10>New Collection…</b10>.",
    "markup": [
     "b"
    ],
@@ -12657,7 +12694,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Actions that need files on your computer (Install on Console, Import Games Already on This Computer…, Find Game Files…) happen in Classic Cart Studio for Windows. Choose <i1>Open or Install the Windows App</i1>: the app opens with your collections, or, if it is not installed, you are asked whether to download it.",
+   "en": "Actions that need files on your computer (Install on Console, Import Games on This Computer…, Find Game Files…) happen in Classic Cart Studio for Windows. Choose <i1>Open or Install the Windows App</i1>: the app opens with your collections, or, if it is not installed, you are asked whether to download it.",
    "markup": [
     "i"
    ],
@@ -13939,7 +13976,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The music note at the bottom of the HOME shows it: struck through while it is Off. Click or tap the note to turn the music on or off, or use <b1>Mute Music</b1> or <b2>Play Music</b2> above the screen, beside a note that says what is happening (on a phone: <b3>⋯</b3>), or in the HOME: START › Settings › <b4>HOME Music</b4>. On the NES Classic, the note shows the choice; change it in START › Settings. Your choice is kept for this browser or, in the Windows app, for this computer. It is not part of a collection or a backup.",
+   "en": "The music note at the bottom of the HOME shows it: struck through while it is Off. Click or tap the note to turn the music on or off, or use <b1>Mute Music</b1> or <b2>Play Music</b2> above the screen, beside a note that says what is happening (on a phone: <b3>⋯</b3>), or in the HOME: START › Settings › <b4>HOME Music</b4>. On the NES Classic, the note shows the choice; change it in Settings › <b5>HOME Music</b5> (from the HOME's own Settings or from START › Settings). The NES Classic plays it at half the song's recorded level, closer to its games' sound. Your choice is kept for this browser or, in the Windows app, for this computer. It is not part of a collection or a backup.",
    "markup": [
     "b"
    ],
@@ -14087,7 +14124,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "START → Change Theme shows all four; A applies one and keeps your place. The <b1>Theme</b1> menu above the screen is a shortcut.",
+   "en": "Settings › Change Theme shows all four (on the NES Classic: Settings › <b1>Theme</b1>, with the theme in use beside it); START › Change Theme is a shortcut to the same choice. A applies one and keeps your place; B keeps the theme you have. From Settings, you return to Settings. The <b2>Theme</b2> menu above the screen is a shortcut.",
    "markup": [
     "b"
    ],
@@ -15787,7 +15824,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Everything the website does, plus everything that needs files on this computer: your games are copied into the app's own store (your originals are never changed), <b1>Import Games Already on This Computer…</b1>, Find Game Files…, backing up with the game files it already keeps, the game window (<a2>Play on PC</a2>), Install on Console with Prepare Games and the console steps (connecting, checking, installing and verifying). The Game Catalog and artwork are included, so it works offline.",
+   "en": "Everything the website does, plus everything that needs files on this computer: your games are copied into the app's own store (your originals are never changed), <b1>Import Games on This Computer…</b1>, Find Game Files…, backing up with the game files it already keeps, the game window (<a2>Play on PC</a2>), Install on Console with Prepare Games and the console steps (connecting, checking, installing and verifying). The Game Catalog and artwork are included, so it works offline.",
    "markup": [
     "a",
     "b"

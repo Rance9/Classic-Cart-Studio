@@ -46,30 +46,37 @@ static const char *lm_label(map *a, int k) {
     if (k == 3 || k == 4) return a->shortcut[k - 3][0] ? a->shortcut[k - 3] : ccs_l10n("home.theme_map.no_folder_set"); return L[k] ? ccs_l10n(L[k]) : NULL;
 }
 static void sprite_box(home *h, framebuffer *fb, const char *name, box4 b, int opacity, int nearest) {
-    image tmp; const image *im = sprite_scaled(h, name, b.x1 - b.x0, b.y1 - b.y0, nearest, &tmp); if (im) gfx_image(fb, FULL, im, b.x0, b.y0, opacity); img_free(&tmp);
+    image tmp; const image *im = sprite_scaled(h, name, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, nearest, &tmp); if (im) gfx_image(fb, FULL, im, b.x0, b.y0, opacity); img_free(&tmp);
 }
 static void mp_draw(home *h, framebuffer *fb) {
     map *a = MP(h); memcpy(fb->rgb, h->scene.px, (size_t)fb->w * fb->h * 3);
-    for (int k = 0; k < NLM; k++) {   /* the signs: live labels (cut after 17 bytes, never inside a character), plates widened for long labels */
-        const char *full = lm_label(a, k); char lab[64], up[64]; size_t L = strlen(full);
+    for (int k = 0; k < NLM; k++) {   /* the signs: each plate where the picture has it and never wider (All Games: the signpost), the live label
+                                         fitted inside the plate (a smaller size, then cut; the full name is in Browse and the panel) */
+        const char *full = lm_label(a, k); char lab[64], up[64], fit[64]; size_t L = strlen(full);
         if (L > 18) { ccs_l10n_copy(lab, 18, full); size_t e = strlen(lab); while (e && lab[e - 1] == ' ') lab[--e] = 0; snprintf(lab + e, sizeof lab - e, "\xE2\x80\xA6"); } else snprintf(lab, sizeof lab, "%s", full);
-        upper(lab, up, sizeof up); int chars = 0; for (const char *c = lab; *c; c++) if ((*c & 0xC0) != 0x80) chars++;
-        int fs = chars > 10 ? 8 : 9; box4 b = a->lm[k].sign; int need = (int)(chars * (fs + 0.4) + 0.999999) + 26 - (b.x1 - b.x0); if (need < 0) need = 0;
-        box4 bb = { b.x0 - iround(need / 2.0), b.y0, b.x1 + iround(need / 2.0), b.y1 };
+        upper(lab, up, sizeof up);
+        const tsprite *ss = tsp(h, k == 0 ? "sign-start" : "sign"); box4 bb = k == 0 && ss ? ss->box : a->lm[k].sign; int bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0;
+        box4 pl = k == 0 ? (box4){ bb.x0 + 3 * bw / 59, bb.y0 + 2 * bh / 31, bb.x0 + 58 * bw / 59, bb.y0 + 17 * bh / 31 }   /* the board (own_sprites.py's shapes) */
+                         : (box4){ bb.x0, bb.y0 + 2 * bh / 32, bb.x0 + 106 * bw / 115, bb.y0 + 28 * bh / 32 };
+        box4 ring = k == 0 ? bb : pl;   /* the focus: the signpost, or the plate */
         int foc = h->nav.zone == Z_MAP && h->nav.landmark == k, act = home_landmark_active(h, k);
         sprite_box(h, fb, k == 0 ? "sign-start" : "sign", bb, 255, 1);
-        if (foc) { gfx_shadow(fb, FULL, bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0, 11, RGBA(RED, 230)); gfx_rrect_ring(fb, FULL, bb.x0 - 3, bb.y0 - 3, bb.x1 - bb.x0 + 6, bb.y1 - bb.y0 + 6, 9, 3, RGBA(RED2, 217)); }
-        const font *f = &h->f[fs == 8 ? F_PX8 : F_PX9]; int tw = text_w(f, up, strlen(up), .3), x0 = bb.x0 + 8, w = bb.x1 - bb.x0 - 16; double x = x0 + (w - tw) / 2.0; int base = baseline_center(f, bb.y0, bb.y1 - bb.y0);
-        rect clip = { x0, bb.y0, x0 + w, bb.y1 };
-        draw_glow_text(fb, h, fs == 8 ? F_PX8 : F_PX9, x, base, up, strlen(up), 3, RGBA(0, 255), .3);
-        if (foc) draw_glow_text(fb, h, fs == 8 ? F_PX8 : F_PX9, x, base, up, strlen(up), 5, RGBA(0xFFD166, 230), .3);
-        text_draw(fb, NULL, clip, f, x, base + 1, up, strlen(up), RGBA(0, 255), .3, 0);
-        text_draw(fb, NULL, clip, f, x, base, up, strlen(up), RGBA(act ? 0xFFB3B7 : foc ? 0xFFD166 : 0xF6EFE2, 255), .3, 0);
-        LR(h, foc ? "sign-focus" : "sign", bb.x0, bb.y0, bb.x1, bb.y1); LT(h, HT_LANDMARK, k, bb.x0, bb.y0, bb.x1, bb.y1);
+        if (foc) { gfx_shadow(fb, FULL, ring.x0, ring.y0, ring.x1 - ring.x0, ring.y1 - ring.y0, 11, RGBA(RED, 230)); gfx_rrect_ring(fb, FULL, ring.x0 - 3, ring.y0 - 3, ring.x1 - ring.x0 + 6, ring.y1 - ring.y0 + 6, 9, 3, RGBA(RED2, 217)); }
+        static const int FS[6] = { F_PX9, F_PX8, F_PX8, F_PX7, F_PX7, F_SILK9 }; static const double SP[6] = { .3, .3, .12, .12, 0, 0 };   /* the last: the narrower pixel face */
+        int pad = k == 0 ? 3 : 6, w = pl.x1 - pl.x0 - 2 * pad, fid = F_SILK9; double sp = 0; snprintf(fit, sizeof fit, "%s", up);
+        int c = 0; for (; c < 6; c++) if (text_w(&h->f[FS[c]], up, strlen(up), SP[c]) <= w) { fid = FS[c]; sp = SP[c]; break; }
+        if (c == 6) text_fit(&h->f[fid], up, w, sp, fit, sizeof fit);
+        const font *f = &h->f[fid]; int tw = text_w(f, fit, strlen(fit), sp), x0 = pl.x0 + pad; double x = x0 + (w - tw) / 2.0; int base = baseline_center(f, pl.y0, pl.y1 - pl.y0);
+        rect clip = { x0, pl.y0, x0 + w, pl.y1 };
+        draw_glow_text(fb, h, fid, x, base, fit, strlen(fit), 3, RGBA(0, 255), sp);
+        if (foc) draw_glow_text(fb, h, fid, x, base, fit, strlen(fit), 5, RGBA(0xFFD166, 230), sp);
+        text_draw(fb, NULL, clip, f, x, base + 1, fit, strlen(fit), RGBA(0, 255), sp, 0);
+        text_draw(fb, NULL, clip, f, x, base, fit, strlen(fit), RGBA(act ? 0xFFB3B7 : foc ? 0xFFD166 : 0xF6EFE2, 255), sp, 0);
+        LR(h, foc ? "sign-focus" : "sign", ring.x0, ring.y0, ring.x1, ring.y1); LT(h, HT_LANDMARK, k, ring.x0, ring.y0, ring.x1, ring.y1);
     }
     landmark *cur = &a->lm[h->nav.landmark];
     sprite_box(h, fb, "marker", (box4){ cur->cx - 21, cur->cy - 12, cur->cx + 21, cur->cy + 12 }, 255, 1);
-    { const tsprite *w = tsp(h, "hero"); if (w) { gfx_image(fb, FULL, &w->im, cur->sx, cur->sy, 255); LR(h, "walker", cur->sx, cur->sy, cur->sx + w->im.w, cur->sy + w->im.h); } }
+    { const tsprite *w = tsp(h, "hero"); if (w) { gfx_image(fb, FULL, tsp_at(w, cur->sx, cur->sy), cur->sx, cur->sy, 255); LR(h, "walker", cur->sx, cur->sy, cur->sx + w->im.w, cur->sy + w->im.h); } }
     if (!h->n) return;
     int sel = h->nav.sel; hgame *g = &h->g[sel];
     { box4 art; draw_cover(h, fb, sel, a->card_cover, 1, &art); LR(h, "card-art", art.x0, art.y0, art.x1, art.y1); LT(h, HT_GAME, sel, art.x0, art.y0, art.x1, art.y1); }

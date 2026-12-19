@@ -198,6 +198,22 @@ namespace CcsBackup.Tests
             fel.Service = "WinUSB"; fel.InfPath = "oem7.inf"; fel.ProblemCode = 10; a = ConnectionDoctor.Assess(pc.Read(true));
             Check(a.State == ConnState.FelDriverFailed && a.Repair == ConnRepair.RestartDevice, "connection: the boot ROM device with a driver Windows cannot start is offered a device restart");
 
+            // ---- 11. the check-up's first step (Workbench's Check Console): which mode the console is in, read only
+            Check(ConnectionDoctor.ModeOf(a) == ConsoleMode.Recovery, "check-up mode: the boot ROM device is recovery mode, also before its driver works");
+            fel.ProblemCode = 0; fel.Started = true;
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true))) == ConsoleMode.Recovery, "check-up mode: the boot ROM device with its driver is recovery mode");
+            pc = new FakeConnPc(); pc.Nodes.Add(Microsoft(Rndis(ConsoleId, "classic", "", "", ""))); pc.Adapters.Add(Adapter(true, "169.254.13.38"));
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true), new ConnMemory())) == ConsoleMode.Normal, "check-up mode: the console's network device (hakchi on its usual menu) is the usual menu");
+            pc = IncidentPc();
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true))) == ConsoleMode.Normal, "check-up mode: on its usual menu with the wrong driver it is still the usual menu (the check-up does not run there)");
+            pc = new FakeConnPc();
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true))) == ConsoleMode.None, "check-up mode: nothing connected: no console");
+            pc.Nodes.Add(Rndis(PhoneId, "SAMSUNG_Android", "dg_ssudbus", "oem40.inf", "SAMSUNG Electronics Co., Ltd."));
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true))) == ConsoleMode.None, "check-up mode: only a phone: no console");
+            pc.Nodes.Add(Microsoft(Rndis(ConsoleId, "classic", "", "", ""))); pc.Nodes.Add(new ConnNode { InstanceId = @"USB\VID_1F3A&PID_EFE8\5&9", HardwareIds = { @"USB\VID_1F3A&PID_EFE8" }, Present = true });
+            Check(ConnectionDoctor.ModeOf(ConnectionDoctor.Assess(pc.Read(true))) == ConsoleMode.Several, "check-up mode: two consoles: one at a time, neither is read");
+            Check(ConnectionDoctor.ModeOf(null) == null, "check-up mode: this PC's devices not read: the mode is not known (never 'no console')");
+
             // ---- 11. the commands: a repair the person agreed to is done only while it is still that repair for that device
             pc = IncidentPc(); var memFile = Path.Combine(Work, "connection", "memory.json"); Directory.CreateDirectory(Path.GetDirectoryName(memFile)); if (File.Exists(memFile)) File.Delete(memFile);
             var outp = new StringWriter();

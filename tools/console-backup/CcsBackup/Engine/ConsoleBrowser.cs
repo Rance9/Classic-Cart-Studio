@@ -65,6 +65,24 @@ namespace CcsBackup.Engine
         };
     }
 
+    /// <summary>what a Console Browser event or result says (Workbench.cs ShowCheckup): Checked (the console identified and read), Partial
+    /// (identified, but something could not be read: its own problem), or NotIdentified (no console was identified: the session was refused,
+    /// canceled, busy or unavailable before that, and the worker's own reason is the result's top-level problem)</summary>
+    public enum CheckupKind { Checked, Partial, NotIdentified }
+
+    public sealed class CheckupOutcome
+    {
+        public CheckupKind Kind; public string State, Problem, ConsoleTag; public Dictionary<string, object> Checkup;
+        public static CheckupOutcome Of(Dictionary<string, object> ev)
+        {
+            var c = ev?.O("checkup"); var o = new CheckupOutcome { State = ev?.S("state"), Checkup = c, ConsoleTag = c?.S("console_tag") };
+            if (c == null || string.IsNullOrEmpty(o.ConsoleTag)) { o.Kind = CheckupKind.NotIdentified; o.Problem = ev?.S("problem") ?? c?.S("problem"); return o; }
+            o.Problem = c.S("problem");
+            o.Kind = o.Problem != null || o.State == "partial" ? CheckupKind.Partial : CheckupKind.Checked;
+            return o;
+        }
+    }
+
     public static class ConsoleBrowser
     {
         /// <summary>the check-up: reads only</summary>
@@ -77,7 +95,9 @@ namespace CcsBackup.Engine
             c.KernelText = c.KernelRecognized ? global::CcsBackup.L10n.Msg.T("workbench.console_browser.nintendo_s_original_startup_software", "release_for", KnownKernels.ReleaseFor(id.Model, id.Region, id.ActiveMd5))
                 : id.ActiveHakchiEntries > 0 ? global::CcsBackup.L10n.Msg.T("workbench.console_browser.modified_startup_software_hakchi_not_on") : global::CcsBackup.L10n.Msg.T("workbench.console_browser.startup_software_not_on_this_version");
             List<PartitionEntry> parts;
-            try { parts = Support.CheckForBackup(id, expectedImage, "identify"); } catch (ConsoleRefusedException ex) { c.Problem = ex.Message; return c; }
+            // a console whose identity is refused (none readable, another model, another layout) is not identified: its check-up names no
+            // console (the window shows the reason, never a check-up, and records no console as seen)
+            try { parts = Support.CheckForBackup(id, expectedImage, "identify"); } catch (ConsoleRefusedException ex) { c.Problem = ex.Message; c.ConsoleTag = null; return c; }
             identified?.Invoke(id);
             var data = parts.FirstOrDefault(p => p.Label == "data" || p.Label == "rootfs_data");
             if (data == null) { c.Problem = global::CcsBackup.L10n.Msg.T("workbench.console_browser.console_s_data_storage_was_not"); return c; }

@@ -30,7 +30,7 @@ namespace ClassicCartStudio
         // anything else) is never trusted: the window stays on its recovery screen until its own backend runs, then loads its page. Every way
         // to the page goes through LoadInterface (startup, Reload, Try Again, the backend starting) and the navigation check refuses the rest.
         bool waitingForOwnBackend;
-        string pendingLink; bool pendingUpdateCheck;
+        string pendingLink; bool pendingUpdateCheck, pendingViewConsole;
         readonly System.Collections.Generic.List<string[]> pendingActions = new System.Collections.Generic.List<string[]>();   // [kind, value] for the page: share, package, file
         int devtoolsPort;
         internal string LastNavigation = L10n.Msg.T("studio.main_window_xaml.not_yet");
@@ -444,6 +444,8 @@ namespace ClassicCartStudio
         //   <path>.ccs                                    a collection package opened from File Explorer (double-click, Open With)
         //   --check-updates                               the update check, as Check for Updates (CCS Console Workbench started from this
         //                                                 installation asks for it: Update Classic Cart Studio…)
+        //   --view-console                                View Connected Console (CCS Console Workbench started from this installation asks
+        //                                                 for it when its check-up finds the console on its usual menu)
         // No other link type is accepted. Every value is validated; nothing in a link is ever run as a command.
         public void OnActivatedFromAnotherInstance(string payload)
         {
@@ -455,6 +457,7 @@ namespace ClassicCartStudio
         {
             if (string.IsNullOrEmpty(arg)) return;
             if (arg == "--check-updates") { pendingUpdateCheck = true; App.Log("update check asked for"); DeliverPendingLink(); return; }
+            if (arg == "--view-console") { pendingViewConsole = true; App.Log("View Connected Console asked for"); DeliverPendingLink(); return; }
             if (arg.EndsWith(".ccs", StringComparison.OrdinalIgnoreCase) && arg.IndexOf("://", StringComparison.Ordinal) < 0)
             {
                 string full = null;
@@ -480,6 +483,7 @@ namespace ClassicCartStudio
             // only once the website page itself has loaded: a link handed to the loading screen would be lost when the page replaces it
             if (!coreReady || !backend.Ready || recoveryShown || !firstPageShown) return;
             if (pendingUpdateCheck) { pendingUpdateCheck = false; _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsCheckUpdates&&window.__ccsCheckUpdates()"); }
+            if (pendingViewConsole) { pendingViewConsole = false; _ = web.CoreWebView2.ExecuteScriptAsync("window.__ccsViewConsole&&window.__ccsViewConsole()"); }
             if (!string.IsNullOrEmpty(pendingLink))
             {
                 var id = pendingLink; pendingLink = null;

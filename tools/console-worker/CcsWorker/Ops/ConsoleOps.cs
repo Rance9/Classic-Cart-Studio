@@ -271,6 +271,57 @@ namespace CcsWorker.Ops
             return new Dictionary<string, object> { ["roots"] = roots, ["refs"] = refs, ["unreadable"] = unreadable, ["linked"] = linked, ["complete"] = complete };
         }
 
+        /// <summary>the most entries menu-list reports (more are counted, not listed, and the answer is not complete)</summary>
+        public const int MenuListMax = 4000;
+
+        /// <summary>Read only: every menu entry the console's menus can list (View Connected Console): the .desktop files under MenuRoots'
+        /// games folders and hakchi's overlay of the system's games folder, walked as menu-refs walks them (links never walked, an entry that is
+        /// a link read through it), and the console's own games in its system image (/var/squashfs/usr/share/games, only while it is mounted
+        /// read-only); for each its path, its Code, Name and Exec lines (the first of each). Also the folders of the menu's profile that hold
+        /// something (its saves), by name only. Nothing is written; complete is false when anything was not read or not told apart.</summary>
+        public Dictionary<string, object> MenuList()
+        {
+            var r = Exec("SQ=''; while read -r a m y o x; do [ \"$m\" = '/var/squashfs' ] && case \",$o,\" in *,ro,*) SQ='/var/squashfs';; esac; done < '/proc/mounts'; " +
+                         "RC=''; for R in " + string.Join(" ", MenuRoots.Select(Q)) + "; do if [ -d \"$R\" ] && [ ! -L \"$R\" ]; then c=$(realpath \"$R\" 2>/dev/null) && RC=\"$RC $c\"; fi; done; " +
+                         "k(){ local n=\"$1\" t c; case \"$n\" in \"$R/games\"|\"$R/games/\"*|\"$R/rootfs\"|\"$R/rootfs/usr\"|\"$R/rootfs/usr/share\"|\"$R/rootfs/usr/share/games\"|\"$R/rootfs/usr/share/games/\"*) ;; *) return 0;; esac; " +
+                         "if [ -d \"$n\" ]; then t=$(realpath \"$n\" 2>/dev/null) || { printf 'linked\\t%s\\n' \"$n\"; return 0; }; " +
+                         "for c in $RC $SQ; do case \"$t/\" in \"$c\"/*) return 0;; esac; done; printf 'linked\\t%s\\n' \"$n\"; elif [ ! -e \"$n\" ]; then printf 'linked\\t%s\\n' \"$n\"; fi; return 0; }; " +
+                         "e(){ local f=\"$1\" l n='' c='' x=''; { while IFS= read -r l || [ -n \"$l\" ]; do case \"$l\" in Name=*) [ -n \"$n\" ] || n=\"${l#Name=}\";; Code=*) [ -n \"$c\" ] || c=\"${l#Code=}\";; " +
+                         "Exec=*) [ -n \"$x\" ] || x=\"${l#Exec=}\";; esac; done; } < \"$f\" || return 1; printf 'entry\\t%s\\t%s\\t%s\\t%s\\n' \"$f\" \"$c\" \"$n\" \"$x\"; }; " +
+                         "w(){ local d=\"$1\" n; [ -r \"$d\" ] && [ -x \"$d\" ] || { printf 'unreadable\\t%s\\n' \"$d\"; return 0; }; for n in \"$d\"/* \"$d\"/.[!.]* \"$d\"/..?*; do [ -e \"$n\" ] || [ -L \"$n\" ] || continue; " +
+                         "if [ -L \"$n\" ]; then case \"$n\" in *.desktop) e \"$n\" || printf 'unreadable\\t%s\\n' \"$n\";; *) k \"$n\";; esac; elif [ -d \"$n\" ]; then w \"$n\"; " +
+                         "elif [ -f \"$n\" ]; then case \"$n\" in *.desktop) e \"$n\" || printf 'unreadable\\t%s\\n' \"$n\";; esac; fi; done; }; " +
+                         "for R in " + string.Join(" ", MenuRoots.Select(Q)) + "; do if [ -L \"$R\" ]; then printf 'root\\t%s\\tlink\\n' \"$R\"; elif [ -d \"$R\" ]; then printf 'root\\t%s\\tlisted\\n' \"$R\"; " +
+                         "for g in \"$R/games\" \"$R/rootfs/usr/share/games\"; do if [ -L \"$g\" ]; then k \"$g\"; elif [ -d \"$g\" ]; then w \"$g\"; fi; done; printf 'end\\t%s\\n' \"$R\"; " +
+                         "elif [ -e \"$R\" ]; then printf 'root\\t%s\\tother\\n' \"$R\"; else printf 'root\\t%s\\tabsent\\n' \"$R\"; fi; done; " +
+                         "R=''; if [ -n \"$SQ\" ] && [ -d \"$SQ/usr/share/games\" ]; then printf 'root\\tsystem\\tlisted\\n'; w \"$SQ/usr/share/games\"; printf 'end\\tsystem\\n'; else printf 'root\\tsystem\\tabsent\\n'; fi; " +
+                         "P='/var/lib/clover/profiles/0'; if [ -d \"$P\" ] && [ ! -L \"$P\" ]; then for d in \"$P\"/*; do [ -d \"$d\" ] && [ ! -L \"$d\" ] || continue; set -- \"$d\"/*; " +
+                         "[ -e \"$1\" ] && printf 'save\\t%s\\n' \"${d##*/}\"; done; fi; echo done", null, 4 << 20, 600000);
+            var roots = new Dictionary<string, object>(); var entries = new List<object>(); var saves = new List<object>(); var unreadable = new List<object>(); var linked = new List<object>();
+            bool complete = r.Code == 0 && !r.Overflow, done = false; var ended = new HashSet<string>(); int more = 0;
+            var rootNames = MenuRoots.Concat(new[] { "system" }).ToArray();
+            string Cut(string s, int n) => s.Length > n ? s.Substring(0, n) : s;
+            foreach (var l in r.Text.Split('\n').Select(x => x.TrimEnd('\r')).Where(x => x.Length > 0))
+            {
+                var f = l.Split('\t');
+                if (l == "done" && !done) { done = true; continue; }
+                if (done) { complete = false; continue; }
+                if (f[0] == "root" && f.Length == 3 && rootNames.Contains(f[1]) && !roots.ContainsKey(f[1])) { roots[f[1]] = f[2]; if (f[2] == "link" || f[2] == "other") complete = false; }
+                else if (f[0] == "end" && f.Length == 2 && rootNames.Contains(f[1])) ended.Add(f[1]);
+                else if (f[0] == "entry" && f.Length == 5 && f[1].StartsWith("/") && f[1].EndsWith(".desktop"))
+                {
+                    if (entries.Count >= MenuListMax) { more++; complete = false; continue; }
+                    entries.Add(new Dictionary<string, object> { ["path"] = Cut(f[1], 512), ["code"] = Cut(f[2], 64), ["name"] = Cut(f[3], 200), ["exec"] = Cut(f[4], 400) });
+                }
+                else if (f[0] == "save" && f.Length == 2 && f[1].Length > 0 && f[1].Length <= 64) saves.Add(f[1]);
+                else if (f[0] == "unreadable" && f.Length == 2) { unreadable.Add(f[1]); complete = false; }
+                else if (f[0] == "linked" && f.Length == 2) { linked.Add(f[1]); complete = false; }
+                else complete = false;   // an answer that cannot be told apart (a name with a tab, say)
+            }
+            if (!done || rootNames.Any(x => !roots.ContainsKey(x)) || roots.Any(kv => (string)kv.Value == "listed" && !ended.Contains(kv.Key))) complete = false;
+            return new Dictionary<string, object> { ["roots"] = roots, ["entries"] = entries, ["more"] = (long)more, ["saves"] = saves, ["unreadable"] = unreadable, ["linked"] = linked, ["complete"] = complete };
+        }
+
         public Dictionary<string, object> Read(string path, long maxBytes)
         {
             path = ConsolePath.Read(path);

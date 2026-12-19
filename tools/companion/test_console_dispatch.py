@@ -5,14 +5,18 @@ by the test. Nothing here opens a device; the app's own instance (console_home.D
 version), and a dispatcher whose tiers are closed refuses everything before any worker. The flow: check the console, check the plan,
 confirm, install, verify, copy the saves, review and remove, on an NES Classic and on a Super NES Classic (by its own model); also a lost
 connection that stops (no rollback by itself) and its separately confirmed recovery, another console answering, an old check, a confirmation
-used twice or for something else, one operation at a time, a cancel before the switch and a plan whose package changed.
+used twice or for something else, one operation at a time, a cancel before the switch, a plan whose package changed, and the review's backup
+admission used once by its own Install (one verification, never beside a backup); and the worker's records and plans written by several
+writers at the same moment.
   python tools/companion/test_console_dispatch.py"""
 from __future__ import annotations
-import hashlib, io, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest
+import hashlib, io, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "rom-pipeline"))
 import console_test_guard   # noqa: E402,F401  (first: the controlled console boundary, k3e)
 _T = tempfile.mkdtemp(prefix="ccs-dispatch-"); os.environ["CCS_STUDIO_DATA"] = _T   # console_runs' folder: never real app data
+os.environ["CCS_WORKBENCH_SETTINGS"] = os.path.join(_T, "workbench-settings.json")   # where new backups go: never this PC's own settings
 import console_runs, console_home, console_confirm as CC   # noqa: E402
+console_home.backup_task._documents = lambda: os.path.join(_T, "Documents")   # nor its own Documents folder
 from console_engine import gate, ccs_install as CI   # noqa: E402
 from console_engine.worker import Worker, read_home_records   # noqa: E402
 from test_ccs_install import make_package, wr, rd, tree, changes   # noqa: E402
@@ -260,6 +264,84 @@ class Lifetime(Base):
         man = os.path.join(self.pkg, "MANIFEST.json"); m = json.loads(rd(man)); m["label"] = "changed"; wr(man, json.dumps(m))
         code, r = self.d.post("install", {"plan_hash": h, "confirmation": tok}); self.assertEqual(code, 200); p = self.wait(r["run"])
         self.assertEqual(p["result"]["code"], "plan-obsolete"); self.assertEqual(boot_state(self.root), "nintendo")
+
+class HeldAdmission(Base):
+    """the review's backup admission (backup-status) serves the Install of exactly its plan on exactly its console, once: the backups are
+    verified for the review and not again by the app before that Install (the run's own worker checks the admission itself). A new check of
+    the same console keeps it, as the Install checks the console first; another console, another plan or operation, a used admission or a
+    backup task drops it, and it lasts HELD_TTL. A backup never starts while a verification runs, and nothing is verified while a backup is
+    being made"""
+    def status(self, h, op="install"):
+        code, r = self.d.post("backup-status", {"operation": op, "plan_hash": h}); self.assertEqual(code, 200, r); self.assertTrue(r["backup"]["ok"], r); return r
+    def install_confirmation(self, h, op="install", subject=None):
+        """the Install's own steps after the review: the console and the plan checked again, then its confirmation (for subject: another plan)"""
+        self.run_op("inspect"); rvw = self.review(h)
+        code, r = self.d.post("confirm", {"operation": op, "plan_hash": subject or h, "reviewed": rvw}); self.assertEqual(code, 200, r)
+        self.reviewed[r["confirmation"]] = rvw; return r
+
+    def test_40_the_review_and_its_install_verify_the_backups_once(self):
+        h = self.plan(); self.run_op("inspect"); self.review(h); self.status(h); self.assertEqual(len(self.admitted), 1)
+        r = self.install_confirmation(h); self.assertEqual(r["admission"], "held", r); self.assertEqual(len(self.admitted), 1, "the confirmation verifies nothing")
+        res, _ = self.run_op("install", plan_hash=h, confirmation=r["confirmation"]); self.assertEqual(res["result"], "installed", res)
+        self.assertEqual(len(self.admitted), 1, self.admitted); self.assertIsNone(self.d.held)
+
+    def test_41_it_is_used_once_whatever_happens_next(self):
+        h = self.plan(); self.run_op("inspect"); self.review(h); self.status(h); r = self.install_confirmation(h)
+        code, x = self.d.post("install", {"plan_hash": h, "confirmation": "0" * 32}); self.assertEqual(code, 403, x)   # refused after the admission was taken
+        self.assertIsNone(self.d.held); self.assertEqual(len(self.admitted), 1)
+        res, _ = self.run_op("install", plan_hash=h, confirmation=r["confirmation"]); self.assertEqual(res["result"], "installed", res)
+        self.assertEqual(len(self.admitted), 2, "a new admission: verified again")
+
+    def test_42_only_for_its_own_plan_operation_and_console_and_only_while_fresh(self):
+        h = self.plan(); self.run_op("inspect"); self.review(h)
+        self.status(h); self.assertEqual(self.install_confirmation(h, subject="1" * 64)["admission"], "verify")   # another plan
+        self.status(h); self.assertEqual(self.install_confirmation(h, op="update")["admission"], "verify")   # another operation
+        self.status(h); self.clock.t += console_home.HELD_TTL + 1; self.assertEqual(self.install_confirmation(h)["admission"], "verify")   # too old
+        self.status(h); p = os.path.join(self.root, "console.json"); info = json.loads(rd(p)); real = info["hwid"]
+        info["hwid"] = "sim-ANOTHER"; wr(p, json.dumps(info)); self.run_op("inspect"); self.assertIsNone(self.d.held, "another console drops it")
+        info["hwid"] = real; wr(p, json.dumps(info)); self.assertEqual(self.install_confirmation(h)["admission"], "verify")   # and it stays dropped
+        self.status(h); self.assertEqual(self.install_confirmation(h)["admission"], "held")   # the same console checked again keeps it
+
+    def test_43_a_backup_and_a_verification_never_overlap(self):
+        h = self.plan(); self.run_op("inspect"); self.review(h)
+        gate_in, gate_out, started = threading.Event(), threading.Event(), []
+        def slow_admit(hwid, op, subject): self.admitted.append((hwid, op, subject)); gate_in.set(); gate_out.wait(10); return {"ok": True, "ticket": "0" * 32}
+        self.d.admit = slow_admit; out = {}
+        th = threading.Thread(target=lambda: out.update(r=self.d.post("backup-status", {"operation": "install", "plan_hash": h}))); th.start()
+        self.assertTrue(gate_in.wait(10))
+        with unittest.mock.patch.object(console_home.backup_task, "start", lambda *a, **k: started.append(a) or {"ok": True, "task": "t"}):
+            code, r = self.d.post("backup-start", {"mode": "backup"}); self.assertEqual((code, r.get("code")), (409, "busy"), r)
+            self.assertEqual(r["error"], console_home.VERIFY_BUSY["error"]); self.assertEqual(started, [], "no backup beside a verification")
+            gate_out.set(); th.join(10); self.assertEqual(out["r"][0], 200, out)
+            self.assertIsNotNone(self.d.held); code, r = self.d.post("backup-start", {"mode": "backup"}); self.assertEqual(code, 200, r); self.assertEqual(len(started), 1)
+            self.assertIsNone(self.d.held, "a review made after this backup asks again")
+        c = self.install_confirmation(h); n = len(self.admitted)
+        with unittest.mock.patch.object(console_home.backup_task, "owns_console", lambda: True):   # a backup is being made from here
+            code, r = self.d.post("backup-status", {"operation": "install", "plan_hash": h}); self.assertEqual((code, r["error"]), (409, console_home.BACKUP_BUSY["error"]))
+            code, r = self.d.post("install", {"plan_hash": h, "confirmation": c["confirmation"]}); self.assertEqual((code, r["error"]), (409, console_home.BACKUP_BUSY["error"]))
+        self.assertEqual(len(self.admitted), n, "nothing verified while a backup is made")
+
+class Records(unittest.TestCase):
+    def test_50_the_same_record_and_plan_written_at_the_same_moment_by_several_writers(self):
+        """two plan requests with the same choices (Back and Next again in Practice) write the same record and the same plan file at once:
+        each writer has its own temporary file, so no rename takes another writer's file away, and nothing temporary is left"""
+        t = tempfile.mkdtemp(prefix="ccs-records-", dir=_T); w = Worker(os.path.join(t, "root"), out=io.StringIO()); plans = os.path.join(t, "plans")
+        plan = {"schema": "test", "hash": "ab" * 32, "files": list(range(200))}; errors = []; go = threading.Event()
+        def writer(n):
+            go.wait()
+            try:
+                for i in range(40):
+                    w._write_record("last-plan.json", {"writer": n, "i": i}); CI.save_plan(plan, plans)
+            except Exception as e: errors.append(repr(e))
+        ts = [threading.Thread(target=writer, args=(n,)) for n in range(6)]
+        for x in ts: x.start()
+        go.set()
+        for x in ts: x.join(120)
+        self.assertEqual(errors, [])
+        with open(os.path.join(w.records, "last-plan.json"), encoding="utf-8") as f: self.assertEqual(sorted(json.load(f)), ["i", "writer"])
+        self.assertEqual(os.listdir(plans), ["plan-" + "ab" * 32 + ".json"])
+        self.assertEqual([n for n in os.listdir(w.records) if n.endswith(".tmp")], [])
+        shutil.rmtree(t, ignore_errors=True)
 
 class Gates(unittest.TestCase):
     def test_30_the_apps_dispatcher_asks_the_gate_in_code_and_a_closed_tier_refuses_before_any_worker(self):

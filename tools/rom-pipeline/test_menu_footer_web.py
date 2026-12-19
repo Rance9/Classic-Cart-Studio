@@ -3,6 +3,9 @@ profile; the Windows app and the installed web app show the same page):
   name      the toolbar's collection button is named My Collections (text and accessible name, a menu button) with no collection open,
             with an empty and a filled collection, after creating, switching, renaming (a long name), restoring and deleting one; the
             open collection is the menu's checked first row with its game count, and the status bar's report names it
+  menu      its groups in order (choose, make or manage a collection; the open collection's actions; games and HOME; backups; the
+            console in the Windows app only; the other platform last), and every name and command, the long name too, wraps inside the
+            menu with nothing cut off, at a wide and a narrow window
   footer    the paragraph sits below the whole legal, merch and support link group, never beside one of its links, at a wide, a narrow and
             a short window and at twice the scale; its words and the three links' destinations are unchanged
   python test_menu_footer_web.py <built site folder> [--out results.json] [--shots DIR]      Exit 0 = PASS."""
@@ -20,6 +23,18 @@ FOOT = """(()=>{ const f=document.querySelector('footer'); f.scrollIntoView({blo
  const a=[...links.querySelectorAll('a')].map(x=>({href:x.getAttribute('href'), r:x.getBoundingClientRect()})); const g=links.getBoundingClientRect(), n=note.getBoundingClientRect();
  const lb=Math.max(...a.map(x=>x.r.bottom)); return {note:note.textContent, hrefs:a.map(x=>x.href), below:n.top>=lb-0.5&&n.top>=g.bottom-0.5, overlapX:a.some(x=>x.r.bottom>n.top+0.5),
  inLinks:links.contains(note), w:innerWidth}; })()"""
+# My Collections opened from the toolbar: its visible rows and group headings in order, and any name or command cut off (its words wider
+# than their row, or the row past the menu's edge). The headings are written into the page when it is built: HEADS is each heading's
+# English words and the name the check gives it
+MENU_HEADS = {ENGLISH[f"studio.build_html.menu.coll.{k}_heading"]["en"]: "#" + k for k in ("open", "current", "games", "backup", "console")}
+MENU_GEO = """(()=>{ const m=$('collMenu'); if(m.hidden) $('collBtn').click(); const r=m.getBoundingClientRect();
+ const vis=e=>!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=='none', heads=HEADS;""".replace("HEADS", json.dumps(MENU_HEADS)) + """
+ const items=[...m.querySelectorAll('.mlabel,.mi')].filter(vis);
+ const order=items.map(e=>e.classList.contains('mlabel')?(heads[e.textContent.trim()]||'#?'+e.textContent.trim()):(e.id||(e.dataset.csCur?'cur':e.dataset.cs?'cs':e.dataset.csAll?'more':'?')));
+ const cut=items.filter(e=>e.classList.contains('mi')).filter(e=>{ const b=e.querySelector('.mtx b')||e, q=e.getBoundingClientRect(); return b.scrollWidth>b.clientWidth+1||q.right>r.right+1||q.left<r.left-1; }).map(e=>e.id||e.innerText.slice(0,40));
+ return {open:!m.hidden, order, cut, texts:items.map(e=>e.innerText.replace(/\\s+/g,' ').trim()), box:[Math.round(r.left),Math.round(r.right)], vw:innerWidth}; })()"""
+MENU_ORDER = ["cur", "cs", "more", "mNew", "mManage", "mRename", "mDup", "mDel", "mIncluded", "mLoadLocal", "mHomeSet", "mShare", "mImport", "mRestore", "mConsoleView", "mDesktop", "mToWeb"]
+MENU_NEEDED = ["cur", "cs", "mNew", "mManage", "mRename", "mDup", "mDel", "mIncluded", "mHomeSet", "mShare", "mImport", "mRestore"]
 
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("site"); ap.add_argument("--out", default=""); ap.add_argument("--shots", default=""); a = ap.parse_args()
@@ -49,6 +64,18 @@ def main() -> int:
             ok("a_long_name_stays_in_the_menu_row_not_the_button", stored and len(stored) > 60 and stored in s["cur"] and stored not in s["label"], s)
             bar = ed.js("appBarState()")
             ok("the_status_bar_report_still_names_the_open_collection_and_its_games", bar and bar.get("collection") == {"name": stored, "games": 3}, bar)
+            # the menu itself, with the long name open: its groups in order (choose a collection, make or manage one; the open
+            # collection's own actions; its games and HOME; its backups; the console in the Windows app only; the other platform last),
+            # every name and command wrapping inside the menu (nothing cut off), at a wide and a narrow window
+            for w, h, tag in ((1440, 950, "wide"), (390, 844, "narrow")):
+                ed.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": w < 600}); time.sleep(0.8)
+                m = ed.js(MENU_GEO); shot(ed, "menu-" + tag)
+                seq = [x for x in m["order"] if not x.startswith("#")]
+                ok(f"menu_groups_in_order ({tag})", seq == sorted(seq, key=MENU_ORDER.index) and all(x in seq for x in MENU_NEEDED) and "mConsoleView" not in seq
+                   and [x for x in m["order"] if x.startswith("#")] == ["#open"] * (tag == "wide") + ["#current", "#games", "#backup"], m["order"])   # (narrow: the sheet's own title names the first group)
+                ok(f"menu_long_names_and_commands_wrap_nothing_cut_off ({tag})", m["open"] and not m["cut"] and m["box"][0] >= -1 and m["box"][1] <= m["vw"] + 1 and any(stored in t for t in m["texts"]), m)
+                ed.js("(()=>{ if(!$('collMenu').hidden) $('collBtn').click(); return 1; })()"); time.sleep(0.3)
+            ed.call("Emulation.clearDeviceMetricsOverride", {}); time.sleep(0.6)
             exp = ed.js(f"JSON.stringify(csFileFor(CS.items['{aid}']))")
             ed.js(f"csImportObject({exp}, 'restore.json')"); time.sleep(1.5); state("a collection restored from a file")
             ed.js(f"csDelete('{bid}')"); time.sleep(0.5); state("a collection deleted")

@@ -12,13 +12,13 @@
   0.7655502392344498,
   0.7651434643995749
  ],
- "method": "lossless scaled scene with only the dynamic regions inpainted; authored frames, plates, icons and markers cut as sprites; geometry measured on the masters",
+ "method": "lossless scaled scene with only the dynamic regions inpainted; authored frames, plates, icons and markers cut as sprites; geometry measured on the masters; fills that crossed a panel's border or left hard edges redone smoothly from their surroundings, with the master's own borders and art put back",
  "themes": {
   "featured-shelf": {
    "master_file": "ChatGPT Image Oct 11, 2026, 08_49_16 PM-1.png",
    "master_sha256": "7681fc9b8b7fe890bd80ddd80eb3396b982946ff61a4683e2510afcda0767ae2",
    "scene": "scene-featured-shelf.png",
-   "scene_bytes": 474616,
+   "scene_bytes": 462583,
    "regions": [
     {
      "name": "clock, date, status icons",
@@ -54,7 +54,7 @@
       237,
       321
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "hero scene",
@@ -90,7 +90,7 @@
       1236,
       379
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "shelf cover 0 and focus frame with its glow (frame kept as sprite)",
@@ -113,7 +113,7 @@
       349,
       630
      ],
-     "method": "ring"
+     "method": "ring, top harmonic, the plank under it from the master"
     },
     {
      "name": "shelf cover 1",
@@ -257,7 +257,7 @@
       842,
       702
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "everything else: brand, lamp, characters, ground, mountains, moons, shelf trim, arrows",
@@ -630,7 +630,7 @@
    "master_file": "ChatGPT Image Oct 11, 2026, 08_49_17 PM-2.png",
    "master_sha256": "a94a6866a6167f35e1255d4ba7987b8b864faf94c9844cb7386418453c6c1be9",
    "scene": "scene-arcade-grid.png",
-   "scene_bytes": 544222,
+   "scene_bytes": 526766,
    "regions": [
     {
      "name": "clock",
@@ -689,7 +689,7 @@
       230,
       302
      ],
-     "method": "ring"
+     "method": "ring inside the master border"
     },
     {
      "name": "selected card and frame (frame kept as sprite)",
@@ -730,7 +730,7 @@
       682,
       277
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r0c1",
@@ -748,7 +748,7 @@
       820,
       277
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r0c2",
@@ -766,7 +766,7 @@
       958,
       277
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r0c3",
@@ -784,7 +784,7 @@
       1096,
       277
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r0c4",
@@ -802,7 +802,7 @@
       1233,
       277
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r1c0",
@@ -820,7 +820,7 @@
       682,
       449
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r1c1",
@@ -838,7 +838,7 @@
       820,
       449
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r1c2",
@@ -856,7 +856,7 @@
       958,
       449
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r1c3",
@@ -874,7 +874,7 @@
       1096,
       449
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r1c4",
@@ -892,7 +892,7 @@
       1233,
       449
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c0",
@@ -910,7 +910,7 @@
       389,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c1",
@@ -928,7 +928,7 @@
       540,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c2",
@@ -946,7 +946,7 @@
       682,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c3",
@@ -964,7 +964,7 @@
       820,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c4",
@@ -982,7 +982,7 @@
       958,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "small cover r2c5",
@@ -1000,7 +1000,7 @@
       1096,
       608
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "legend bar contents",
@@ -1459,7 +1459,7 @@
    "master_file": "ChatGPT Image Oct 11, 2026, 08_49_19 PM-3.png",
    "master_sha256": "b65f59ae16f0a7ace5e39bdfbfe1ddf09699036a8152d1abb814fa739cace61e",
    "scene": "scene-box-art-showcase.png",
-   "scene_bytes": 492807,
+   "scene_bytes": 430071,
    "regions": [
     {
      "name": "top navigation labels",
@@ -1513,7 +1513,7 @@
       161,
       399
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 1",
@@ -1531,7 +1531,7 @@
       277,
       401
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 2",
@@ -1549,7 +1549,7 @@
       442,
       401
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 3",
@@ -1567,7 +1567,7 @@
       736,
       447
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 4",
@@ -1585,7 +1585,7 @@
       909,
       409
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 5",
@@ -1603,7 +1603,7 @@
       1035,
       401
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 6",
@@ -1621,7 +1621,7 @@
       1139,
       401
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "box envelope 7",
@@ -1639,7 +1639,7 @@
       1229,
       398
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "floor reflections (rebuilt)",
@@ -1657,7 +1657,7 @@
       1234,
       465
      ],
-     "method": "telea"
+     "method": "harmonic"
     },
     {
      "name": "title (the compass star stays)",
@@ -1675,7 +1675,7 @@
       635,
       531
      ],
-     "method": "telea"
+     "method": "harmonic"
     },
     {
      "name": "blurb",
@@ -1693,7 +1693,7 @@
       582,
       593
      ],
-     "method": "telea"
+     "method": "harmonic"
     },
     {
      "name": "facts row",
@@ -1711,7 +1711,7 @@
       612,
       662
      ],
-     "method": "telea"
+     "method": "harmonic"
     },
     {
      "name": "collection panel contents",
@@ -1729,7 +1729,7 @@
       949,
       666
      ],
-     "method": "ring"
+     "method": "ring inside the master border"
     },
     {
      "name": "legend row (the master shows no controller legend here; the renderer adds the original-controller legend in the empty floor band)",
@@ -1765,7 +1765,7 @@
       49,
       357
      ],
-     "method": "telea"
+     "method": "harmonic"
     },
     {
      "name": "right carousel arrow (drawn only as its sprite, 14 px inside the edge)",
@@ -1788,7 +1788,7 @@
       1274,
       357
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "everything else: sky, moon, castle, floor, brand plate, characters, panel frame",
@@ -2115,7 +2115,7 @@
    "master_file": "ChatGPT Image Oct 11, 2026, 08_49_20 PM-4.png",
    "master_sha256": "9122821529ddbb274e95e9bafdf5a0c28c6265d9aed550d9897f0dc44f15cc3c",
    "scene": "scene-adventure-map.png",
-   "scene_bytes": 1114784,
+   "scene_bytes": 1111439,
    "regions": [
     {
      "name": "clock",
@@ -2444,7 +2444,7 @@
       995,
       700
      ],
-     "method": "ring"
+     "method": "harmonic"
     },
     {
      "name": "everything else: the overworld, signs, statues, bridges, waterfalls, castle, creatures, brand, arrows",

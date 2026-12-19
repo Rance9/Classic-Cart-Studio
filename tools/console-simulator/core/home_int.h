@@ -45,7 +45,7 @@ enum { TH_ARCADE, TH_BOXART, TH_SHELF, TH_MAP };
 enum { SCR_GRID, SCR_DETAILS };
 enum { Z_GAMES, Z_NAV, Z_MAP, Z_BROWSE };
 enum { SEC_ALL, SEC_BROWSE, SEC_FOLDER, SEC_CAT };   /* where the player is (home-state.js sections): All Games, Browse (folder / category tiles), a folder's or a category's games */
-enum { OV_NONE, OV_START, OV_THEME, OV_MAPDEST, OV_SETTINGS };   /* OV_SETTINGS: the console's own Settings (HOME Music), when no PC player provides them */
+enum { OV_NONE, OV_START, OV_THEME, OV_MAPDEST, OV_SETTINGS };   /* OV_SETTINGS: the HOME's own Settings (Theme, HOME Music), when no player provides them */
 enum { DF_PLAY, DF_FAV, DF_DESC, DF_GSET };   /* DF_GSET: the PC player's Game Settings button (only with its hook) */
 enum { DK_TWO, DK_ONE, DK_NONE };
 enum { D_UP, D_DOWN, D_LEFT, D_RIGHT };
@@ -63,7 +63,7 @@ typedef struct { int font; uint32_t rgb; double y_top, line_h; char *s; size_t l
 typedef struct { char name[24]; box4 b; int idx; } layrec;   /* idx: the game/tile drawn (home-layout), -1 for none */
 typedef struct { box4 b; int kind, idx; } hittgt;   /* the computer's mouse: what is drawn where (HT_*), recorded only while a pointer event waits */
 typedef struct { int kind, x, y, d; uint64_t t; } ptev;
-typedef struct { char name[24]; image im; box4 box; } tsprite;
+typedef struct { char name[24]; image im, own; box4 box; int moved; } tsprite;   /* own: only the sprite's own pixels (file_own); moved: its box is not where it was cut */
 typedef struct { char key[24]; image im; } ticon;
 
 /* the Game Details look of one theme (home.css .hm-<theme> .details ...) */
@@ -100,6 +100,7 @@ typedef struct {
     int dzone;            /* the zone Game Details was opened from (B returns there) */
     int mgame;            /* F20: the game selected when the START menu opened (index in g; -1 none): its Game Details and Play rows */
     int foot_on, foot;    /* F13: the controller's focus is on the bottom hints (foot: the focused actionable hint) */
+    int theme_back;       /* the theme picker was opened from Settings: choosing a theme or B returns there */
 } navstate;
 
 typedef struct home home;
@@ -193,7 +194,9 @@ void draw_glow_text(framebuffer *fb, home *h, int fid, double x, int base, const
 int fit_font(const home *h, const int *fonts, int n, const char *s, int maxw, double sp);   /* the first face the text fits (homeFitText), else the last */
 void upper(const char *s, char *out, size_t n);
 void home_players(const char *players, char *out, size_t n);   /* "1 player" / "2 players": the game data's number of players in words */
-const image *sprite_scaled(home *h, const char *name, int w, int hh, int nearest, image *tmp);   /* the sprite at a size (tmp holds a scaled copy) */
+const image *sprite_scaled(home *h, const char *name, int x, int y, int w, int hh, int nearest, image *tmp);   /* the sprite drawn at (x, y) at a size (tmp holds a scaled copy) */
+const image *tsp_at(const tsprite *s, int x, int y);   /* the pixels a sprite is drawn with at its own size at (x, y) */
+const image *tsp_src(const tsprite *s, int at_cut);    /* ... and the source of a resized copy (at_cut: drawn at its own box and size) */
 int dir_of(button b);
 /* sections (home.c) */
 int home_master(const home *h, int gi);                       /* package index of listing index gi */

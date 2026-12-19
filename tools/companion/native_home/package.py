@@ -59,6 +59,13 @@ THEMES = {   # theme -> what its native renderer draws (sprites by name; the sce
     "adventure-map": {"scene": "scene-adventure-map.png", "thumb": "thumb-adventure-map.jpg",
                       "sprites": ["card-frame", "card-pointer", "marker", "panel-frame", "sign", "sign-start", "shelf-focus", "shelf-frame", "badge-dpad", "badge-a", "badge-b", "arrow-l", "arrow-r", "hero"]},
 }
+def sprite_moved(sp: dict, scale) -> bool:
+    """a sprite whose stage box is not where it was cut from its theme's picture (box_master at the stage scale of home-art.json, within
+    rounding): drawn there, the pixels around its shape would be a patch of another part of the picture"""
+    bm, bs = sp.get("box_master"), sp.get("box_stage")
+    if not bm or not bs or not scale: return False
+    cut = (bm[0] * scale[0], bm[1] * scale[1], bm[2] * scale[0], bm[3] * scale[1])
+    return max(abs(c - b) for c, b in zip(cut, bs)) > 1.5
 THEME_NAMES = {"arcade-grid": "Arcade Grid", "box-art-showcase": "Box Art Showcase", "featured-shelf": "Featured Shelf", "adventure-map": "Adventure Map"}
 
 def overview_preview(text: str | None, mx: int) -> str:
@@ -234,6 +241,7 @@ class Builder:
             scene2 = self.hd_scene(tid, os.path.join(troot, th["scene"]), tdef["geometry"]) if self.cfg["mode"] == "play" else None   # the computer
             for name in th["sprites"]:
                 sp = tdef["sprites"][name]; sprites[name] = {"file": self.put(f"theme/{tid}/sprite-{name}.png", os.path.join(troot, sp["file"]), cat, "sprite-png"), "box": sp["box_stage"]}
+                if sprite_moved(sp, art.get("scale")): sprites[name]["moved"] = True   # drawn away from where it was cut: the runtime draws only its own pixels
                 if self.cfg["mode"] == "play":   # the computer: the overlay redrawn in high resolution, when it has a redrawing
                     p2 = self.hd_sprite(tid, name, os.path.join(troot, sp["file"]))
                     if p2: sprites[name]["file_2x"] = self.put(f"theme/{tid}/sprite-{name}-2x.png", p2, cat, "sprite-png")

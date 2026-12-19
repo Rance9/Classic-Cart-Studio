@@ -1,5 +1,5 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-;   ISCC.exe /DAppVersion=0.14.7 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;   ISCC.exe /DAppVersion=0.14.8 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
 ;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
 ; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
 ; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
@@ -241,6 +241,8 @@ Name: "desktopicon"; Description: "{cm:setup_installer_desktop_task}"
 Source: "..\publish\assets\installer\wizard-wordmark-*.png"; Flags: dontcopy
 ; the Rance9 logo at every display scale (tools/publish/make_setup_logo.py): the lower left of every page loads the one for this display (ShowRanceLogo)
 Source: "..\publish\assets\installer\rance9-logo-*.png"; Flags: dontcopy
+; the CCS cart (the same app.ico as the program and this Setup file): Setup's own window takes it at this display's sizes (ShowWindowIcons)
+Source: "..\publish\assets\app.ico"; DestName: "ccs-setup.ico"; Flags: dontcopy
 ; the Installation Terms (tools/publish/legal_terms.py writes this copy from the one maintained source) and the licenses: shown by the
 ; Before You Install page (extracted for it, nothing installed yet) and installed beside the program, readable offline
 Source: "..\publish\assets\legal\INSTALLATION-TERMS.txt"; DestName: "ccs-terms.txt"; Flags: dontcopy
@@ -396,6 +398,7 @@ function LoadBitmapW(Inst: Longint; Name: Longint): Longint; external 'LoadBitma
 function GetObjectW(Obj: Longint; Size: Integer; var Bm: TWinBitmap): Integer; external 'GetObjectW@gdi32.dll stdcall';
 function DeleteObject(Obj: Longint): Boolean; external 'DeleteObject@gdi32.dll stdcall';
 function GetUserDefaultGeoName(Buf: String; Count: Integer): Integer; external 'GetUserDefaultGeoName@kernel32.dll stdcall delayload';
+function LoadImageW(Inst: Longint; Name: String; ImgType: Longint; CX, CY: Integer; Flags: Longint): Longint; external 'LoadImageW@user32.dll stdcall';
 
 function UsageStartsChecked: Boolean;   // checked, except by Windows region or time zone in OPTIN_REGIONS / OPTIN_ZONES, or an unreadable region
 var Buf, Region, Zone: String; N: Integer;
@@ -1327,10 +1330,31 @@ begin
 #endif
 end;
 
+var WinIconSmall, WinIconBig: Longint;   // the CCS cart for Setup's own window, at this display's sizes (ShowWindowIcons)
+
+// the CCS cart on Setup's own window (its title bar, its taskbar button, Alt+Tab), from app.ico at the sizes this display's scale asks for:
+// both of the window's own icons, small and large. Without them the window has only the 32-pixel picture it was created with, and Windows
+// makes every other size from that one; set again on every page, so a window Windows made again keeps them
+procedure ShowWindowIcons;
+var F: String;
+begin
+  try
+    if WinIconSmall = 0 then begin
+      ExtractTemporaryFile('ccs-setup.ico'); F := ExpandConstant('{tmp}\ccs-setup.ico');
+      WinIconSmall := LoadImageW(0, F, 1, ScaleX(16), ScaleY(16), $10);   // IMAGE_ICON, LR_LOADFROMFILE
+      WinIconBig := LoadImageW(0, F, 1, ScaleX(32), ScaleY(32), $10);
+    end;
+    if WinIconSmall <> 0 then SendMessage(WizardForm.Handle, $0080, 0, WinIconSmall);   // WM_SETICON, ICON_SMALL
+    if WinIconBig <> 0 then SendMessage(WizardForm.Handle, $0080, 1, WinIconBig);       // WM_SETICON, ICON_BIG
+  except
+  end;
+end;
+
 procedure InitializeWizard;
 var Intro, Note, Binding: TNewStaticText; Top: Integer;
 begin
   WizardForm.Caption := SetupCaption();
+  ShowWindowIcons;
   CheckGap := ScaleX(CHECK_GAP); ShowWordmark; ShowRanceLogo; LabelIndent := CheckLabelIndent;
   RoomyChecks(WizardForm.TasksList); RoomyChecks(WizardForm.RunList);   // Setup's own lists: the Shortcuts page and Start Classic Cart Studio now
   TermsFiles[0] := 'ccs-terms.txt'; TermsFiles[1] := 'ccs-license.txt'; TermsFiles[2] := 'ccs-notices.txt';
@@ -1382,6 +1406,7 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  ShowWindowIcons;
   if CurPageID = TermsPage.ID then begin   // (Setup sets every other page's buttons itself)
     WizardForm.NextButton.Caption := CustomMessage('setup_installer_button_continue');
     WizardForm.NextButton.Enabled := TermsAgree.Checked[0] or WizardSilent;   // a silent setup goes on by itself (it stops at a disabled Next: "Failed to proceed")

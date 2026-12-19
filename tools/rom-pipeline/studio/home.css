@@ -208,6 +208,7 @@
 /* ---- Adventure Map ---- */
 .hm-adventure-map .clock{font-family:var(--px);font-size:11px;color:#fff;text-align:right;white-space:nowrap}
 .hm-adventure-map .sign{position:absolute;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:9px;letter-spacing:.3px;color:#f6efe2;text-shadow:0 1px 0 #000,0 0 6px #000;white-space:nowrap;overflow:hidden;text-transform:uppercase}
+.hm-adventure-map .sign>.ttl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .hm-adventure-map .sign.focus{color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.9),0 1px 0 #000}.hm-adventure-map .sign.active{color:#ffb3b7}
 .hm-adventure-map .signglow{position:absolute;border-radius:6px;box-shadow:0 0 0 3px rgba(255,59,71,.85),0 0 22px rgba(228,0,15,.9);pointer-events:none}
 .hm-adventure-map .walker{position:absolute;transition:left .5s linear,top .5s linear;image-rendering:pixelated;pointer-events:none}

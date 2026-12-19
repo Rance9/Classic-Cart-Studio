@@ -4379,7 +4379,7 @@
    "consumers": [
     {
      "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
-     "screen": "the console's own HOME Settings",
+     "screen": "the HOME's own Settings (Theme, HOME Music)",
      "source": "tools/console-simulator/core/home.c",
      "when": "the item that closes the menu"
     },
@@ -4401,7 +4401,7 @@
    "consumers": [
     {
      "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
-     "screen": "the console's own HOME Settings",
+     "screen": "the HOME's own Settings (Theme, HOME Music)",
      "source": "tools/console-simulator/core/home.c",
      "when": "the HOME Music item while music is off"
     },
@@ -4423,7 +4423,7 @@
    "consumers": [
     {
      "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
-     "screen": "the console's own HOME Settings",
+     "screen": "the HOME's own Settings (Theme, HOME Music)",
      "source": "tools/console-simulator/core/home.c",
      "when": "the HOME Music item while music is on"
     },
@@ -4441,11 +4441,41 @@
    ],
    "use": "interface"
   },
+  "home.home.settings_theme": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
+     "screen": "the HOME's own Settings (Theme, HOME Music)",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "the Theme item, with the theme in use (A opens the theme picker)"
+    },
+    {
+     "product": "CCS HOME package builder",
+     "reads": "prefix",
+     "screen": "the HOME fonts' characters",
+     "source": "tools/companion/native_home/derive.py",
+     "when": "a HOME package is built (every character HOME may draw)"
+    }
+   ],
+   "en": "Theme: {theme}",
+   "max_utf8_bytes": 199,
+   "placeholders": {
+    "theme": {
+     "fills": "the name of the theme in use, as the theme picker names it",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "home.home.settings_title": {
    "consumers": [
     {
      "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
-     "screen": "the console's own HOME Settings (HOME Music)",
+     "screen": "the HOME's own Settings (Theme, HOME Music)",
      "source": "tools/console-simulator/core/home.c",
      "when": "its title"
     },
