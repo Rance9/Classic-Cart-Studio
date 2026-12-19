@@ -68,9 +68,8 @@ def install_stand_in(standin: str, admit_file: str | None = None, faults_file: s
         a = answer(); return a[5:] if a.startswith("made:") else ""
     def admitted(hwid, op, subject):
         if refused(): return {"ok": False, "code": "backup-required", "text": "Back up this console first."}
-        return {"ok": True, "ticket": "0" * 32}
+        return {"ok": True, "ticket": "0" * 32, "made": made()}
     console_home.DISPATCH = console_home.Dispatcher(spawn=spawn, admit=admitted)
-    console_home.DISPATCH.admit_preview = lambda hwid, op, subject: {"ok": not refused(), "data_only": False, "text": "", "made": "" if refused() else made()}
 
 
 if __name__ == "__main__":

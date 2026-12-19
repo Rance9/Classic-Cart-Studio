@@ -104,7 +104,7 @@ def engine_admission():
     it for simulated consoles' backups) over the backups the test's settings name (CCS_WORKBENCH_SETTINGS), as the app's console worker
     answers it for a real console's, while the test's admit file (CCS_TEST_ADMIT_FILE) says "engine"; the stand-in's answer otherwise"""
     import console_home, subprocess
-    stand_admit, stand_preview = console_home.DISPATCH.admit, console_home.DISPATCH.admit_preview
+    stand_admit = console_home.DISPATCH.admit
     def engine():
         try:
             with open(os.environ.get("CCS_TEST_ADMIT_FILE") or "", encoding="utf-8") as f: return f.read().strip() == "engine"
@@ -119,13 +119,8 @@ def engine_admission():
         if not engine(): return stand_admit(hwid, op, subject)
         r = run(hwid, op, subject, False)
         if r.get("ok") is not True: return {"ok": False, "code": str(r.get("code") or "backup-required"), "text": str(r.get("text") or "")}
-        return {"ok": True, "ticket": r.get("ticket"), "data_only": r.get("data_only") is True, "text": r.get("text")}
-    def preview(hwid, op, subject="review"):
-        if not engine(): return stand_preview(hwid, op, subject)
-        r = run(hwid, op, subject, True)
-        made = next((str(r.get(k)) for k in ("current_utc", "baseline_utc") if r.get(k)), "") if r.get("ok") is True else ""
-        return {"ok": r.get("ok") is True, "data_only": r.get("data_only") is True, "code": str(r.get("code") or ""), "text": str(r.get("text") or ""), "made": made}
-    console_home.DISPATCH.admit = admit; console_home.DISPATCH.admit_preview = preview
+        return {"ok": True, "ticket": r.get("ticket"), "data_only": r.get("data_only") is True, "text": r.get("text"), "baseline_utc": r.get("baseline_utc"), "current_utc": r.get("current_utc")}
+    console_home.DISPATCH.admit = admit
 
 def install():
     if DELAY: slow_changes()

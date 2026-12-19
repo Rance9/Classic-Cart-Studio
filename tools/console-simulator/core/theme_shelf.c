@@ -147,8 +147,8 @@ static void sh_draw(home *h, framebuffer *fb) {
     int ph = a->plate.y1 - a->plate.y0;
     for (int i = 0; i < 6; i++) {   /* the sidebar: All Games active (the authored plate), the focused entry glowing */
         int y = a->first_y + i * a->pitch, act = i == home_active_nav(h), foc = h->nav.zone == Z_NAV && h->nav.nav == i;
-        if (act) { const tsprite *s = tsp(h, "side-active"); image tmp; const image *im = sprite_scaled(h, "side-active", a->plate.x1 - a->plate.x0, ph, 0, &tmp); if (s && im) gfx_image(fb, FULL, im, a->plate.x0, y, 255); img_free(&tmp); }
-        if (SIDE_ICON[i]) { image tmp; const image *im = sprite_scaled(h, SIDE_ICON[i], 35, 35, 1, &tmp); if (im) gfx_image(fb, FULL, im, a->icon_x, y + (ph - 35) / 2, 255); img_free(&tmp); }
+        if (act) { const tsprite *s = tsp(h, "side-active"); image tmp; const image *im = sprite_scaled(h, "side-active", a->plate.x0, y, a->plate.x1 - a->plate.x0, ph, 0, &tmp); if (s && im) gfx_image(fb, FULL, im, a->plate.x0, y, 255); img_free(&tmp); }
+        if (SIDE_ICON[i]) { image tmp; const image *im = sprite_scaled(h, SIDE_ICON[i], a->icon_x, y + (ph - 35) / 2, 35, 35, 1, &tmp); if (im) gfx_image(fb, FULL, im, a->icon_x, y + (ph - 35) / 2, 255); img_free(&tmp); }
         else { const font *s = &h->f[F_SYM24]; const char *gl = i == 2 ? "\xE2\x8C\x95" : "\xE2\x97\xB7"; T(fb, FULL, s, a->icon_x + 4, baseline_center(s, y, ph), gl, 0xF1EFE9, 255, 0); }
         const font *f = &h->f[F_VT26]; int base = baseline_center(f, y, ph);
         if (foc) draw_glow_text(fb, h, F_VT26, a->text_x, base, SIDE_LABEL(i), strlen(SIDE_LABEL(i)), 5, RGBA(RED, 204), .5);
@@ -177,7 +177,7 @@ static void sh_draw(home *h, framebuffer *fb) {
     if (al) LT(h, HT_PREV, 0, al->box.x0, al->box.y0, al->box.x1, al->box.y1); if (ar) LT(h, HT_NEXT, 0, ar->box.x0, ar->box.y0, ar->box.x1, ar->box.y1);
     for (int k = 0; k < a->ncells; k++) {   /* the shelf: whole covers, the selected one in the authored focus frame */
         int i = start + k; if (i >= (int)h->n) break; box4 c = a->cells[k], art; draw_cover(h, fb, i, c, i == sel, &art); LRI(h, "shelf-art", i, art.x0, art.y0, art.x1, art.y1); LT(h, HT_GAME, i, c.x0, c.y0, c.x1, c.y1);
-        if (i == sel) { box4 f = { c.x0 - 10, c.y0 - 13, c.x1 + 10, c.y1 + 11 }; image tmp; const image *im = sprite_scaled(h, "shelf-focus", f.x1 - f.x0, f.y1 - f.y0, 0, &tmp);
+        if (i == sel) { box4 f = { c.x0 - 10, c.y0 - 13, c.x1 + 10, c.y1 + 11 }; image tmp; const image *im = sprite_scaled(h, "shelf-focus", f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0, 0, &tmp);
             if (im) gfx_image(fb, FULL, im, f.x0, f.y0, h->nav.zone == Z_GAMES ? 255 : 140); img_free(&tmp); LRI(h, h->nav.zone == Z_GAMES ? "shelf-focus" : "shelf-selected", i, f.x0, f.y0, f.x1, f.y1); }
     }
 }

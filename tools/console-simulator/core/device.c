@@ -186,8 +186,9 @@ static int state_dir_check(const char *dir, int any_fs, char *err, size_t n, cha
     char e[400]; if (dio_ram_dir(dir, any_fs, e, sizeof e, fsname, fn)) { snprintf(err, n, "--state-dir: %s", e); return -1; } return 0; }
 
 /* ---------- HOME Music: the console's sound ----------
- * The console's ALSA device hw:0,0 takes S16_LE, 2 channels, 48,000 Hz (its /etc/asound.conf), which is the HOME Music file's own format,
- * so the samples go to the device unchanged. The static musl runtime cannot load the console's glibc libasound, so this speaks the
+ * The console's ALSA device hw:0,0 takes S16_LE, 2 channels, 48,000 Hz (its /etc/asound.conf), which is the HOME Music file's own format;
+ * each sample goes to the device at half its recorded level (about -6 dB, once, as it is read: the song is mastered much louder than the
+ * console's games; the package's file and the console's volume are unchanged). The static musl runtime cannot load the console's glibc libasound, so this speaks the
  * kernel's PCM interface directly (the kernel's <sound/asound.h>: HW_PARAMS, SW_PARAMS, PREPARE, WRITEI_FRAMES, DELAY, DROP). The
  * file is read in pieces (never held whole); non-blocking writes top up the device's buffer between frames; Off and exit stop the
  * sound at once (DROP). The whole song plays, then it starts again from the beginning. A device that cannot be opened never stops
@@ -248,6 +249,7 @@ static void snd_tick(dsnd *s, int want) {
             if (s->pos >= s->frames) { s->pos = 0; s->loops++; fseek(s->wav, s->data_off, SEEK_SET); outf("{\"ev\":\"music_loop\",\"loops\":%u}", s->loops); }   /* the whole song played: from its beginning */
             uint32_t k = s->frames - s->pos; if (k > SND_CHUNK) k = SND_CHUNK;
             if (fread(s->chunk, 4, k, s->wav) != k) { outf("{\"ev\":\"audio_unavailable\",\"error\":\"the music file could not be read\"}"); snd_stop(s); s->on = 0; return; }
+            for (uint32_t i = 0; i < k * 2; i++) s->chunk[i] = (int16_t)(s->chunk[i] / 2);   /* half the recorded level, once per sample read */
             s->chunk_n = k; s->chunk_off = 0; s->pos += k;
         }
         int w = pcm_write(s, s->chunk + s->chunk_off * 2, s->chunk_n - s->chunk_off);

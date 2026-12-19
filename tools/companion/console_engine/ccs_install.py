@@ -887,8 +887,21 @@ def save_plan(plan: dict, folder: str) -> str:
     """written once, named by its hash; an existing plan file of that name is never rewritten"""
     os.makedirs(folder, exist_ok=True); p = os.path.join(folder, f"plan-{plan['hash']}.json")
     if not os.path.exists(p):
-        with open(p + ".tmp", "wb") as f: f.write(_canon(plan))
-        os.replace(p + ".tmp", p)
+        # this writer's own temporary file: two plan requests with the same choices write the same file at the same moment
+        tmp = f"{p}.{os.getpid()}-{secrets.token_hex(4)}.tmp"
+        try:
+            with open(tmp, "wb") as f: f.write(_canon(plan))
+            for i in range(40):
+                try: os.replace(tmp, p); break
+                except PermissionError:   # Windows: the other writer is replacing or reading it just then; its file has the same bytes
+                    if i == 39:
+                        if os.path.exists(p): break
+                        raise
+                    time.sleep(0.05)
+        finally:
+            if os.path.exists(tmp):
+                try: os.remove(tmp)
+                except OSError: pass
     return p
 def load_plan(path: str) -> dict:
     plan = json.loads(_read(path)); h = plan.pop("hash", None)
@@ -1016,6 +1029,60 @@ class FakeConsole:
                 if not any(tp == r or tp.startswith(r + "/") for r in listed + ["/var/squashfs"]): linked.append(lp)
             elif not (q and os.path.exists(q)): linked.append(lp)
         return {"roots": roots, "refs": refs, "unreadable": unreadable, "linked": linked,
+                "complete": not unreadable and not linked and all(v in ("listed", "absent") for v in roots.values())}
+    def menu_list(self) -> dict:
+        """the worker's menu-list: every .desktop file where the menus list games (games/ and rootfs/usr/share/games under MENU_ROOTS, and
+        the console's system image var/squashfs/usr/share/games, read as mounted read-only unless console.json says "system_mounted":
+        false) with its first Name, Code and Exec lines; the save folders under the profile that hold something. A link in those folders
+        makes the answer not complete, as in menu_refs. Faults: {"menu_unreadable": console path}; {"menu_list_fail": True} the session
+        cannot list them"""
+        if self.faults.get("menu_list_fail"): raise OSError("bad-command: unknown command")
+        roots, entries, unreadable, linked, saves = {}, [], [], [], []
+        def entry(cp, b):
+            first = {}
+            for l in b.decode("utf-8", "replace").splitlines():
+                for k in ("Name", "Code", "Exec"):
+                    if l.startswith(k + "=") and k not in first: first[k] = l[len(k) + 1:]
+            entries.append({"path": cp, "code": first.get("Code", "")[:64], "name": first.get("Name", "")[:200], "exec": first.get("Exec", "")[:400]})
+        def walk(base):
+            q = self.p(base)
+            if not os.path.isdir(q): return
+            for d, dirs, files in os.walk(q):
+                dirs.sort()
+                for fn in sorted(files):
+                    if not fn.endswith(".desktop"): continue
+                    cp = "/" + os.path.relpath(os.path.join(d, fn), self.root).replace(os.sep, "/")
+                    if self.faults.get("menu_unreadable") == cp: unreadable.append(cp); continue
+                    entry(cp, _read(os.path.join(d, fn)))
+        for root in MENU_ROOTS:
+            if self._is_link(root) is not None: roots[root] = "link"; continue
+            q = self.p(root)
+            if not os.path.lexists(q): roots[root] = "absent"; continue
+            if not os.path.isdir(q): roots[root] = "other"; continue
+            roots[root] = "listed"
+            for g in (root + "/games", root + "/rootfs/usr/share/games"):
+                if self._is_link(g) is not None: linked.append(g)
+                else: walk(g)
+        listed = [r for r, v in roots.items() if v == "listed"]
+        for lp, target in sorted(self._links().items()):   # as menu_refs: a folder link inside the roots or the system image is accepted
+            if not any(lp.startswith(r + x + "/") for r in listed for x in ("/games", "/rootfs/usr/share/games")): continue
+            tp = target if target.startswith("/") else lp.rsplit("/", 1)[0] + "/" + target
+            tp = "/" + "/".join(x for x in os.path.normpath(tp).replace(os.sep, "/").split("/") if x)
+            try: q = self.p(tp)
+            except ValueError: q = None
+            if lp.endswith(".desktop"):
+                if q and os.path.isfile(q): entry(lp, _read(q))
+                else: unreadable.append(lp)
+            elif q and os.path.isdir(q):
+                if not any(tp == r or tp.startswith(r + "/") for r in listed + ["/var/squashfs"]): linked.append(lp)
+            elif not (q and os.path.exists(q)): linked.append(lp)
+        if self.info.get("system_mounted", True) and os.path.isdir(self.p("/var/squashfs/usr/share/games")):
+            roots["system"] = "listed"; walk("/var/squashfs/usr/share/games")
+        else: roots["system"] = "absent"
+        prof = self.p("/var/lib/clover/profiles/0")
+        if os.path.isdir(prof):
+            saves = sorted(n for n in os.listdir(prof) if os.path.isdir(os.path.join(prof, n)) and os.listdir(os.path.join(prof, n)))
+        return {"roots": roots, "entries": entries, "more": 0, "saves": saves, "unreadable": unreadable, "linked": linked,
                 "complete": not unreadable and not linked and all(v in ("listed", "absent") for v in roots.values())}
     def read(self, path: str, max_bytes: int = 1_000_000) -> bytes | None:
         if self.stat(path)["type"] != "file": return None
@@ -1234,8 +1301,17 @@ class FakeConsole:
         run = self.faults.get("menu_stop_running")
         if run: m.update(stopping=-1 if run is True else int(run), stopping_token=token); self._menu_save(m); raise ConnectionError("connection-lost: the pause request's answer was lost while its stop ran")
         m.update(manager=False, menu=False, token=token); self._menu_save(m); self.menu_log.append("pause")
+        if self.faults.get("menu_saves_on_stop"): self._menu_saves_on_stop()
         if self._lost_once("menu_pause_lost"): raise ConnectionError("connection-lost: the answer to menu-pause was lost after the menu stopped")
         return {"paused": True, "already": False}
+    def _menu_saves_on_stop(self):
+        """tests ("menu_saves_on_stop"): the menu saves its own state as it stops, as a menu that keeps its place and recent games does: a
+        member of its own changes, its first-Settings flag stays as it was, its check value is made again"""
+        q = self.p(MENU_SAVE)
+        if not os.path.isfile(q): return
+        d = json.loads(_read(q)); d["recently_count"] = int(d.get("recently_count") or 0) + 1; b = json.dumps(d, separators=(",", ":")).encode()
+        with open(q, "wb") as f: f.write(b)
+        with open(q + ".hash", "wb") as f: f.write(menu_save_crc(b).encode())
     def menu_resume(self, owner: str | None = None) -> dict:
         if owner is not None and MENU_OWNER_RE.match(owner) is None: raise ValueError("bad-args")
         w = self._word(); m = self._menu(); self._guard(m, w)
@@ -1900,11 +1976,39 @@ def _menu_save_read(c, raw: bool = False):
     if len(js or b"") > MENU_SAVE_MAX or len(hs or b"") > 64: return done(b"", None, ok=False)
     return done(js, hs, old)
 
+def _asd_meaning(ms) -> dict | None:
+    """the menu's own save as far as Auto-Shutdown is concerned: its first-Settings state and whether the flag can be set exactly (never
+    its bytes: the menu rewrites its own save, for its own reasons, whenever it stops or saves, and that changes nothing here)"""
+    return None if not isinstance(ms, dict) else {"state": ms.get("state"), "editable": ms.get("editable")}
+
 def _asd_token(d: dict) -> str:
-    """a digest of what the review read and what it does (the console's file and its SHA-256, this program's note, the menu's own save):
-    the review's state binds the confirmation to it and the change compares it again before anything is written"""
-    keys = ("setting", "now", "seconds", "source", "file", "expect", "record", "menu_save", "choice", "want", "change", "value", "record_want", "flag")
-    return hashlib.sha256(json.dumps({k: d.get(k) for k in keys}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    """a digest of what the review read and what it does, by meaning (the setting, where it comes from, whether a change can be made over
+    it, this program's note, the menu's own first-Settings state; never the bytes of the menu's own save): the review's state binds the
+    confirmation to it. The change itself compares each part again (_asd_changed) and is made over exactly what the console holds then"""
+    keys = ("setting", "now", "seconds", "source", "file", "record", "choice", "want", "change", "value", "record_want", "flag")
+    v = {k: d.get(k) for k in keys}; v["menu_save"] = _asd_meaning(d.get("menu_save")); v["expect"] = d.get("expect") is not None
+    return hashlib.sha256(json.dumps(v, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+ASD_STATE_PARTS = ("setting", "now", "seconds", "source", "record")   # what the console's setting is, and this program's note of a choice
+ASD_PLAN_PARTS = ("want", "change", "value", "record_want", "flag")   # what the reviewed choice does there
+
+def _asd_changed(a: dict, st: dict) -> list:
+    """the parts of the console's Auto-Shutdown that no longer read as the review did (a: the review, auto_shutdown_review; st: the state
+    read now): the setting, its source and this program's note; what the same choice would do over the state now; and the menu's own
+    first-Settings state when the review sets that flag (a save whose bytes alone changed is the same save here; the flag's change is made
+    over its bytes as read now). Empty: the reviewed change may be made over exactly what the console holds now"""
+    changed = [k for k in ASD_STATE_PARTS if a.get(k) != st.get(k)]
+    if st.get("expect") is None: changed.append("expect")
+    try: again = auto_shutdown_review(st, a.get("choice") or "default")
+    except Refused: again = None
+    if again is None: changed.append("choice")
+    else: changed += [k for k in ASD_PLAN_PARTS if a.get(k) != again.get(k)]
+    if a.get("flag") and _asd_meaning(a.get("menu_save")) != _asd_meaning(st.get("menu_save")): changed.append("menu_save")
+    return list(dict.fromkeys(changed))
+
+def _asd_view(d: dict) -> dict:
+    """what a journal keeps of a state or a review (no contents of any file: the setting, its source, the note, the menu's first-Settings state)"""
+    return {**{k: d.get(k) for k in ASD_STATE_PARTS + ("file",)}, "menu_save": _asd_meaning(d.get("menu_save")), **{k: d.get(k) for k in ASD_PLAN_PARTS if k in d}}
 
 def auto_shutdown_state(c, model: str) -> dict:
     """the console's Auto-Shutdown as it is now (reads only): {"setting": the model has it on its Settings screen, "now": "on", "off", "none"
@@ -2527,8 +2631,14 @@ class Installer:
         model = pf["device"]["model"]
         same_console(self.c, self.device, "auto-shutdown")
         st = auto_shutdown_state(self.c, model)
-        if st.get("token") != a.get("state_token") or st["expect"] is None:   # anything but exactly what the review read: nothing is written
-            return {**out, "ok": False, "text": T("studio.install.auto_shutdown_not_set", why="changed", now=auto_shutdown_words(st["now"], st["seconds"]))}
+        # read again with the menu paused: the setting, its source, this program's note and (when the review sets it) the menu's own flag
+        # must still read as the review did, and the same choice must still do the same there. The menu's own save is rewritten by the
+        # menu itself (it saves when it stops): its bytes alone are no change. Anything else that differs is a real change: nothing is
+        # written, and the journal names each part that differs (never the contents of a file)
+        changed = _asd_changed(a, st)
+        if changed:
+            self.log(op="auto-shutdown", state="changed", changed=changed, review=_asd_view(a), now=_asd_view(st))
+            return {**out, "ok": False, "changed": changed, "text": T("studio.install.auto_shutdown_not_set", why="changed", now=auto_shutdown_words(st["now"], st["seconds"]))}
         menu = mi = None
         if a.get("flag"):   # the menu's own save with its first-Settings flag set, made here from the bytes the console holds now (the review's);
             # an earlier change of this program's that stopped between its two moves: only the check value of the save as it is
@@ -3080,6 +3190,75 @@ def _hakchi_summary(c, recs: dict) -> dict:
     if not idx: return {"state": "none" if not hs["index_sha256"] and not hs["journal"] else "unreadable", "program": hs["program"]}
     pub = sum(1 for g in idx["games"].values() if isinstance(g, dict) and g.get("status") == "published")
     return {"state": "published", "generation": idx["generation"], "games": pub, "not_published": len(idx["games"]) - pub, "program": hs["program"]}
+
+OV_SAVES_MAX = 500   # View Connected Console reads at most this many of CCS HOME's save folders (one per game)
+MOD_ENTRY_CODE = "CLV-H-CCSMD"   # CCS Mod's CCS HOME tile in the menu (console-nucleus/console/mod/bin/ccs-mod)
+
+def console_overview(c, device: str | None = None) -> dict:
+    """View Connected Console's games (reads only), from the console's own answers, never from the PC's collection or a catalog. The
+    games its menus can list (the worker's menu-list), each game once, whatever number of entries name it: "stock" (a built-in game, a
+    CLV-P code), "ccs" (added to the Original Menu by this program: its entry is one the console program wrote, or it starts a game from
+    /var/lib/ccs), "other" (added by another program); the CCS HOME tile and the menu's folders are counted apart, never as games. The
+    games of the CCS HOME copy in use (its session). The games with saves: the console's own save folders, and CCS HOME's. A part that
+    cannot be read says so ("complete": false, "unreadable"), never reported as none"""
+    if getattr(c, "simulated", False) is not True: gate.require("inspect", "read a real console")
+    try: dev = check_device(c.identity(fresh=True), "inspect")
+    except Refused as e: return {"ok": False, "why": e.why}
+    if device and dev["hwid"] != device: return {"ok": False, "code": "other-console", "why": T("studio.install.not_console_checked_before_check_again")}
+    try: ml = c.menu_list()
+    except ConnectionError: raise   # the console stopped answering: the whole read is not made
+    except (OSError, ValueError): ml = None
+    recs = read_records(c)
+    owned = set()   # the files the console program wrote into the menus (its own record): this program's Original Menu entries
+    try:
+        for l in HP._sealed_lines(c.read(HP.JOURNAL, 4_000_000) if c.stat(HP.JOURNAL)["type"] == "file" else None, "ccs-ownership/1") or []:
+            if l.startswith("file="):
+                parts = l[5:].split(" ", 2)
+                if len(parts) == 3: owned.add(parts[2])
+    except ConnectionError: raise
+    except (OSError, ValueError): pass
+    games, tile, folders = {}, [], 0
+    for e in (ml or {}).get("entries") or []:
+        if not isinstance(e, dict): continue
+        path, code, name, ex = (str(e.get(k) or "") for k in ("path", "code", "name", "exec"))
+        folder = path.rsplit("/", 2)[-2] if path.count("/") >= 2 else ""
+        key = code or folder or path
+        where = "system" if path.startswith("/var/squashfs/") else "menu"
+        if key == MOD_ENTRY_CODE or "/rootfs/bin/ccs-mod" in ex: tile.append(path); continue
+        if re.search(r"(^|/)chmenu(\s|$)", ex): folders += 1; continue
+        kind = "ccs" if path in owned or "/var/lib/ccs/" in ex else "stock" if key.startswith("CLV-P-") else "other"
+        g = games.get(key)
+        if g is None: games[key] = g = {"code": key[:64], "title": name[:200], "kind": kind, "entries": 0, "where": []}
+        g["entries"] += 1
+        if not g["title"] and name: g["title"] = name[:200]
+        if kind == "ccs" or (kind == "stock" and g["kind"] == "other"): g["kind"] = kind
+        if where not in g["where"]: g["where"].append(where)
+    sv = set(str(s) for s in ((ml or {}).get("saves") or []) if re.match(r"^CLV-[A-Z]-", str(s)))   # a game's own folder (the menu keeps its own, home-menu, beside them)
+    for k, g in games.items(): g["save"] = k in sv
+    ptr = c.read(POINTER, 64) if c.stat(POINTER)["type"] == "file" else None
+    pv = ptr.decode("ascii", "replace").strip() if ptr is not None else None
+    cur = pv if pv and COPY_RE.match(pv) and pv in recs["versions"] and ptr == pointer_bytes(pv) else None
+    home = console_games(c, recs, cur, {}) if cur else {"source": "none", "games": []}
+    hsaves, hsaves_ok = set(), True
+    try:
+        sd = DATA_DIR + "/saves"
+        if c.stat(sd)["type"] == "dir":
+            names = c.listdir(sd)
+            if len(names) > OV_SAVES_MAX: hsaves_ok = False
+            for n in names[:OV_SAVES_MAX]:
+                if c.stat(f"{sd}/{n}")["type"] == "dir" and c.listdir(f"{sd}/{n}"): hsaves.add(n)
+    except ConnectionError: raise
+    except (OSError, ValueError): hsaves_ok = False
+    hgames = []
+    for g in home.get("games") or []:
+        keys = {g.get("rom_sha256"), g.get("content_sha256")} - {None, ""}
+        hgames.append({"title": g.get("title") or "", "kind": g.get("kind"), "code": g.get("code"), "save": bool(keys & hsaves) or (g.get("kind") == "builtin" and g.get("code") in sv)})
+    return {"ok": True, "device": {"model": dev.get("model"), "model_name": dev.get("model_name")},
+            "menu": {"read": ml is not None, "complete": bool(ml and ml.get("complete")), "roots": (ml or {}).get("roots") or {}, "more": int((ml or {}).get("more") or 0),
+                     "unreadable": len((ml or {}).get("unreadable") or []) + len((ml or {}).get("linked") or [])},
+            "games": sorted(games.values(), key=lambda g: (g["title"] or g["code"]).casefold()), "folders": folders, "home_tile": bool(tile),
+            "home": {"source": home.get("source"), "games": sorted(hgames, key=lambda g: g["title"].casefold())},
+            "saves": {"console": len(sv) if ml is not None else None, "home": len(hsaves) if hsaves_ok else None}}
 
 # ---- "Keep current theme": an update whose HOME package asks for no theme (pack.json theme_apply null) leaves the console's own saved theme
 # as it is. The copy a console has from an earlier installation that chose a theme then differs from such a plan only in that request:

@@ -23,7 +23,7 @@ namespace CcsWorker.Protocol
         public const int ProtocolVersion = 1;
         public const int MaxLine = 1000000;
         public static readonly string[] Commands = { "capabilities", "connect", "admit", "identify", "df", "stat", "list", "sha256", "read", "put", "mkdir", "rmdir", "rename", "remove", "pointer",
-            "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "menu-state", "storage", "menu-pause", "menu-resume", "auto-shutdown", "auto-shutdown-set", "request-begin",
+            "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "menu-list", "menu-state", "storage", "menu-pause", "menu-resume", "auto-shutdown", "auto-shutdown-set", "request-begin",
             "sync", "cancel", "disconnect", "shutdown" };
         // additions inside protocol 1 (a client checks for them in capabilities): read with offset/length in pieces, sync (with the page
         // cache dropped for a readback from storage), pointer with the state it expects to replace, nucleus-start (CCS Nucleus's own start command: what opens at power-on),
@@ -33,8 +33,9 @@ namespace CcsWorker.Protocol
         // while the menu is paused; with "menu": true, read only, the menu's own save and its check value) and request-guard (request-begin:
         // an operation begins only while no earlier request still runs on the console; menu-pause, menu-resume and auto-shutdown-set name
         // its word, "fence", and do nothing while an earlier request runs or once a later operation began) and storage (read only: the storage
-        // layout and how much a few fixed folders hold, for the review's storage chart)
-        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage" };
+        // layout and how much a few fixed folders hold, for the review's storage chart) and menu-list (read only: every entry the console's menus
+        // can list and the menu profile's folders that hold saves, for View Connected Console)
+        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list" };
         // the commands that change the console: each asks the write tier, whatever the session was opened for ("write-tier" above), so an
         // inspect session never writes. sync is not one: it writes no file (it makes earlier writes persistent and, for a read-back, may
         // drop the clean page cache), and the verification after an installation, a read, asks for it
@@ -223,6 +224,7 @@ namespace CcsWorker.Protocol
                     case "collections": r = ops.Collections(Str(a, "command"), Str(a, "stage")); break;
                     case "menu-refs": r = ops.MenuRefs(a.TryGetValue("names", out var mn) && mn is object[] marr ? marr.ToList() : (mn as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
                     case "menu-state": r = ops.MenuState(); break;
+                    case "menu-list": r = ops.MenuList(); break;
                     case "storage": r = ops.Storage(Str(a, "part"), a.TryGetValue("roots", out var sr) && sr is object[] sarr ? sarr.ToList() : (sr as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
                     case "menu-pause": r = ops.MenuPause(Str(a, "owner"), Str(a, "token"), Str(a, "fence")); break;
                     case "menu-resume": r = ops.MenuResume(Str(a, "owner"), Str(a, "fence")); break;

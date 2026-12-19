@@ -271,6 +271,38 @@ namespace CcsWorker.Tests
                 r = o.MenuRefs(new List<object> { N }); T.True((bool)r["complete"] && ((List<object>)r["refs"]).Count == 0, "no USB drive and no entry naming it: complete, nothing named");
             });
 
+            T.Add("ops", "menu-list: one read-only walk; each entry's path, Code, Name and Exec, the profile's folders with saves; anything not told apart is not complete", () =>
+            {
+                var s = new ScriptedShell(); var o = new ConsoleOps(s, null);
+                string e1 = "/var/lib/hakchi/games/nes-usa/000/CLV-P-NAAAE/CLV-P-NAAAE.desktop", e2 = "/var/lib/hakchi/games/nes-usa/001/CLV-H-AB CD/CLV-H-AB CD.desktop";
+                string good = "root\t/var/lib/hakchi\tlisted\nentry\t" + e1 + "\tCLV-P-NAAAE\tSuper Mario Bros.\t/bin/clover-kachikachi-wr /usr/share/games/nes/kachikachi/CLV-P-NAAAE/CLV-P-NAAAE.nes\n"
+                            + "entry\t" + e2 + "\tCLV-H-ABCDE\tMy Game: Ünïcode\t/bin/sh -c x\nend\t/var/lib/hakchi\nroot\t/media/hakchi\tabsent\nroot\tsystem\tlisted\nend\tsystem\nsave\tCLV-P-NAAAE\ndone\n";
+                s.Answer = (c, i) => R(0, good);
+                var r = o.MenuList();
+                T.True((bool)r["complete"], "complete"); var es = ((List<object>)r["entries"]).Cast<Dictionary<string, object>>().ToList();
+                T.Eq(2, es.Count, "two entries"); T.Eq(e2, es[1]["path"] as string, "a path with a space kept whole"); T.Eq("My Game: Ünïcode", es[1]["name"] as string, "its name as written");
+                T.Eq("CLV-P-NAAAE", es[0]["code"] as string, "its code"); T.True((es[0]["exec"] as string).StartsWith("/bin/clover-kachikachi-wr "), "its launch line");
+                T.Eq("CLV-P-NAAAE", string.Join(",", ((List<object>)r["saves"]).Cast<string>()), "the profile's folder with a save");
+                T.Eq(1, s.Commands.Count, "one command"); var cmd = s.Commands[0];
+                T.True(!Regex.IsMatch(cmd, "\\b(find|grep|awk|sed)\\b") && cmd.Contains("done < '/proc/mounts'") && cmd.Contains("for g in \"$R/games\" \"$R/rootfs/usr/share/games\"; do"), "the stock BusyBox's shell only; only the menus' games folders");
+                T.True(!Regex.IsMatch(cmd, "\\b(rm|mv|cp|mkdir|touch|dd|chmod|ln)\\b") && !cmd.Contains(">'") && !cmd.Contains("> '"), "nothing written");
+                var incomplete = new Dictionary<string, Tuple<int, string>>
+                {
+                    { "an unreadable entry", Tuple.Create(0, good.Replace("end\tsystem\n", "unreadable\t/var/squashfs/usr/share/games/x.desktop\nend\tsystem\n")) },
+                    { "a folder link", Tuple.Create(0, good.Replace("end\t/var/lib/hakchi\n", "linked\t/var/lib/hakchi/games/linked\nend\t/var/lib/hakchi\n")) },
+                    { "an entry line with a tab in its name", Tuple.Create(0, good.Replace("Super Mario Bros.", "Super\tMario")) },
+                    { "no done line", Tuple.Create(0, good.Replace("done\n", "")) },
+                    { "the system image missing", Tuple.Create(0, good.Replace("root\tsystem\tlisted\nend\tsystem\n", "")) },
+                    { "a listed root that did not end", Tuple.Create(0, good.Replace("end\t/var/lib/hakchi\n", "")) },
+                    { "a failed command", Tuple.Create(1, good) },
+                };
+                foreach (var kv in incomplete) { s.Answer = (c, i) => R(kv.Value.Item1, kv.Value.Item2); T.Eq(false, (bool)o.MenuList()["complete"], kv.Key); }
+                var many = "root\t/var/lib/hakchi\tlisted\n" + string.Concat(Enumerable.Range(0, ConsoleOps.MenuListMax + 3).Select(i => "entry\t/var/lib/hakchi/games/g/" + i + ".desktop\tCLV-H-" + i + "\tG\t/x\n"))
+                         + "end\t/var/lib/hakchi\nroot\t/media/hakchi\tabsent\nroot\tsystem\tabsent\ndone\n";
+                s.Answer = (c, i) => R(0, many); r = o.MenuList();
+                T.True(((List<object>)r["entries"]).Count == ConsoleOps.MenuListMax && (long)r["more"] == 3 && !(bool)r["complete"], "past the bound: counted, not listed, not complete");
+            });
+
             T.Add("ops", "sha256: long lists are split so every command stays well inside one clovershell frame", () =>
             {
                 var s = new ScriptedShell(); s.Answer = (c, i) => R(0, string.Concat(Regex.Matches(c, "'([^']+)'").Cast<Match>().Select(m => H2 + "  " + m.Groups[1].Value + "\n")));

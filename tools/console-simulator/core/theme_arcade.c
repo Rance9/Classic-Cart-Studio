@@ -27,7 +27,7 @@ static void build_rows(arcade *a) {
     for (int i = 0; i < a->ncells; i++) for (int k = 0; k < nt; k++) if (tops[k] == a->cells[i].y0) a->cell_row[i] = k;
 }
 static int scaled(const home *h, const char *name, image *out, int w, int hh, int nearest) {
-    const tsprite *s = tsp(h, name); if (!s) return -1; return nearest ? img_scale_nearest(&s->im, out, w, hh) : img_scale(&s->im, out, w, hh);
+    const tsprite *s = tsp(h, name); if (!s) return -1; const image *src = tsp_src(s, 0); return nearest ? img_scale_nearest(src, out, w, hh) : img_scale(src, out, w, hh);   /* a resized copy: only the sprite's own pixels */
 }
 static int arcade_init(home *h, char *err, size_t errlen) {
     arcade *a = calloc(1, sizeof *a); if (!a) { snprintf(err, errlen, "out of memory"); return -1; } h->tstate = a; a->chrome_key = -1;
@@ -111,7 +111,8 @@ static void render_tabs(home *h, framebuffer *fb) {
     double aw = a->tab_active_w, rest = (tb.x1 - tb.x0 - 6 - aw) / 5.0; int active = home_active_nav(h), H = tb.y1 - tb.y0;
     for (int i = 0; i < 6; i++) {
         double tw = i == 0 ? aw : rest, x = i == 0 ? tb.x0 + 3 : tb.x0 + 3 + aw + (i - 1) * rest; int isA = i == active, foc = h->nav.zone == Z_NAV && h->nav.screen == SCR_GRID && i == h->nav.nav;
-        if (isA) { image s; if (act->im.w == iround(tw) && act->im.h == H - 6) gfx_image(fb, FULL, &act->im, iround(x), tb.y0 + 3, 255); else if (!img_scale(&act->im, &s, iround(tw), H - 6)) { gfx_image(fb, FULL, &s, iround(x), tb.y0 + 3, 255); img_free(&s); } }
+        if (isA) { image s; const image *src = tsp_src(act, iround(x) == act->box.x0 && tb.y0 + 3 == act->box.y0 && act->im.w == iround(tw) && act->im.h == H - 6);   /* where it was cut, or only its own pixels */
+            if (src->w == iround(tw) && src->h == H - 6) gfx_image(fb, FULL, src, iround(x), tb.y0 + 3, 255); else if (!img_scale(src, &s, iround(tw), H - 6)) { gfx_image(fb, FULL, &s, iround(x), tb.y0 + 3, 255); img_free(&s); } }
         if (foc) { gfx_shadow(fb, FULL, iround(x) + 4, tb.y0 + 5, iround(tw) - 8, H - 10, 6, RGBA(RED, 150)); gfx_rrect_ring(fb, FULL, iround(x) + 4, tb.y0 + 5, iround(tw) - 8, H - 10, 7, 2, RGBA(0xFFFFFF, 255)); }
         LR(h, foc ? "tab-focus" : "tab", iround(x), tb.y0, iround(x + tw), tb.y1); LT(h, HT_NAV, i, iround(x), tb.y0, iround(x + tw), tb.y1);
         const font *f = &h->f[F_SILK11]; const char *nl = NAV_LABEL(i); int lw = text_w(f, nl, strlen(nl), .3), iw = NAV_ICON[i] ? 22 : text_w(&h->f[F_SYM16], "\xE2\x8C\x95", 3, 0), cw = iw + 8 + lw;

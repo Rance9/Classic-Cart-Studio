@@ -123,13 +123,17 @@ const char *home_focus_id(const home *h);
    selection kept), or 0 with a reason, which the HOME shows as a notice. Without fn the HOME says launching is not available. */
 typedef int (*home_launch_fn)(void *ctx, const char *game_id, const char *title, char *why, size_t whylen);
 void home_set_launch(home *h, home_launch_fn fn, void *ctx);
-/* the PC player: the HOME's Settings (START menu, tab, sidebar, map sign, destination) call fn instead of the "not yet" notice */
+/* the player (the PC and the console): the HOME's Settings (START menu, tab, sidebar, map sign, destination) call fn, which shows the
+   player's Settings; without fn the HOME shows its own (Theme, HOME Music). Both offer Theme, which opens the HOME's theme picker
+   (home_open_theme with from_settings 1: choosing a theme or B returns to the same Settings, through fn when it is set) */
 typedef void (*home_settings_fn)(void *ctx);
 void home_set_settings(home *h, home_settings_fn fn, void *ctx);
+void home_open_theme(home *h, int from_settings);
+const char *home_theme_name(const home *h);   /* the theme in use, as the theme picker names it */
 /* the PC player: Game Details gets a Game Settings button that calls fn with the game's id (without it, as on the console, no button) */
 typedef void (*home_game_settings_fn)(void *ctx, const char *game_id);
 void home_set_game_settings(home *h, home_game_settings_fn fn, void *ctx);
-/* HOME Music. A package with a "music" entry offers START > Settings > HOME Music On / Off (when no PC player provides Settings);
+/* HOME Music. A package with a "music" entry offers Settings > HOME Music On / Off (when no player provides Settings);
    the choice is kept in <state_dir>/home-music.json (absent: the package default, On; unreadable: Off, so nothing plays unexpectedly).
    home_music: -1 when HOME Music is not offered, else 0 Off / 1 On; file: the package's PCM file, "" when it has none (a TV Preview).
    home_music_offer: tooling (the TV Preview) offers the setting with this computer's choice; it never plays sound. seq counts the

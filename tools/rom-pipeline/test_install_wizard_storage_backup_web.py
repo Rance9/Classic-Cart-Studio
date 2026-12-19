@@ -16,15 +16,15 @@ prerequisite is the engine's own Admission over the backups saved. Every step is
   legend     size first: each row its swatch, its amount, then its short name, in the bar's order; the amounts share one right-aligned
              column per bar and each name starts 8-12 px after its amount; at most two content-sized groups, inside the chart, at a
              desktop and a narrow width (a group below the other where two do not fit); Free space stands out
-  busy       the Install click paints the busy dialog before the delayed console check answers, and announces it once it is still
-             working; a storage read still running is asked to stop and Install's own console read is sent at once (the app lets it
-             wait for that read's current answer, never longer); more clicks and Enter start nothing; that one click reaches the
-             explicit confirmation (nothing written)
+  busy       the review is the confirmation: the Install click shows the Install step (Step 5 of 5) with its checks at once, each
+             ticked in order with the time so far; a storage read still running is asked to stop and Install's own console read is sent
+             at once (the app lets it wait for that read's current answer, never longer); more clicks and Enter start nothing; Cancel
+             while a check runs goes back to the review, nothing asked for or written
   review     the review's Backup line is one compact status: with no verified backup "A verified backup is required before installation."
              (amber, Step 4 of 6) and the footer's one primary action is Back Up Console, which opens the backup step itself (no console
-             check, no confirmation); no folder, second copy or folder button on the review, also when the saved folder is gone or on a
+             check, no confirmation); while the backup is verified the footer says Checking Backup… (off); no folder, second copy or folder button on the review, also when the saved folder is gone or on a
              missing drive; after a verified backup "Backup verified (date)" (green) and Install on Console
-  backup     with no verified backup the one Install click reaches "Back up this console" (Step 5 of 6; the console's name, the required
+  backup     with no verified backup the review's Back Up Console reaches "Back up this console" (Step 5 of 6; the console's name, the required
              sentence, the console's USB drives as choices); a saved backup folder or second copy that is not there now (its parent is), or on a drive
              that is not there, says "This folder is unavailable. Choose another folder." in its own line, is never made, and Start Backup
              waits; each folder has its own Choose Folder (canceled: the choice stays; the other folder refused; a new folder made and
@@ -40,8 +40,8 @@ prerequisite is the engine's own Admission over the backups saved. Every step is
              review), with the cable warning and the time so far: Check the Console Again while it waits for the menu is the same
              operation (no second read); three checks that fail are said with Try Again; while the console's read is held across many
              of the task's poll ticks, a click and a second request start nothing; once it answers, exactly one advance (to the review,
-             the same reviewed plan, the verified backup found again by the engine's Admission), and Install reaches the explicit
-             confirmation (nothing written)
+             the same reviewed plan, the verified backup found again by the engine's Admission, with Create New Backup beside it); Create
+             New Backup opens the backup step (Step 5 of 6) with nothing checked or confirmed, and Back returns to the verified review
   steps      a new wizard for a console with an eligible backup has five steps (Console 2 of 5, Review Changes 4 of 5)
   names      the Console step names the console "NES Classic (n)"; Rename Console: Escape cancels, a name is saved (spaces made one) in the
              Workbench's settings (console_names) and shown with its kind in the window's title, the review and Back Up Console, and in
@@ -78,6 +78,11 @@ LOOK = r"""(()=>{ const P=$('hkpanel'), B=$('hkBody'), F=$('hkFoot'), box=P.quer
   box:r(box), body:r(B), foot:F?r(F):null, sh:B.scrollHeight, ch:B.clientHeight, vh:innerHeight, vw:innerWidth}); })()"""
 BUSY = r"""(()=>{ const o=$('wzBusy'); return JSON.stringify({shown:!!o&&!o.hidden&&o.getClientRects().length>0, label:o?$('wzBusyT').textContent:'', focus:document.activeElement&&document.activeElement.id,
  role:o?$('wzBusyBox').getAttribute('role'):null, said:o?$('wzBusyS').textContent:'', inert:!!$('hkBody').inert&&!!$('hkFoot').inert, bm:!!WZ.bm}); })()"""
+# Install's checks as shown: the step line, its heading, the checks done, the one under way, the time so far, the footer and the busy dialog
+CHECKS = r"""(()=>{ const P=$('hkpanel'), o=$('wzBusy'), q=$('wzQuiet'), st=$('wzStep'), h=document.querySelector('#hkBody .wzckh b'), l=[...document.querySelectorAll('#hkBody .wzchecks li')];
+ return JSON.stringify({screen:WZ.screen, step:st?st.querySelector('span').textContent:'', head:h?h.textContent:'', list:l.length===4, done:l.filter(x=>x.classList.contains('done')).map(x=>x.innerText.trim().replace(/^✓\s*/,'')),
+  now:(l.find(x=>x.classList.contains('now'))||{innerText:''}).innerText.trim(), since:((document.querySelector('#hkBody .wzckh .wzsince')||{}).textContent||''),
+  busy:!!o&&!o.hidden, quiet:q?q.textContent.trim()+(q.disabled?' (off)':''):null, prim:[...P.querySelectorAll('#hkFoot .btn.hk')].map(b=>b.textContent.trim())}); })()"""
 # when the busy dialog was painted and when it was announced, from the click on the footer's forward button (the page's own clock)
 WATCH = r"""(()=>{ if(window.__bzObs) window.__bzObs.disconnect(); const z=window.__bz={click:null, say:null, shows:0}; const now=()=>Math.round(performance.now());
  document.addEventListener('click', e=>{ if(e.target&&e.target.id==='wzNext'&&z.click===null) z.click=now(); }, {capture:true, once:true});
@@ -280,36 +285,37 @@ def main():
         notes["chart"] = {"builtin": b, "drives": drives}
         sig0 = r["sig"]; rig.set_console(space={**SPACE, "usb": [SPACE["usb"][0]]})   # the drive the console could not read is taken out
         wait("!!WZ.st&&WZ.st.state==='ok'&&WZ.st.r.sig!==%s&&WZ.st.r.drives.length===1&&document.querySelectorAll('#wzStorage .wzstd').length===2" % json.dumps(sig0), 120, "the chart measured again")
-        ok("chart_drive_removed_while_the_review_waits_is_noticed", js("WZ.screen==='review'&&!WZ.confirm&&!WZ.bm") and js("WZ.st.r.builtin.total") == b["total"], js("JSON.stringify(WZ.st.r.drives)"))
+        ok("chart_drive_removed_while_the_review_waits_is_noticed", js("WZ.screen==='review'&&!WZ.task&&!WZ.bm") and js("WZ.st.r.builtin.total") == b["total"], js("JSON.stringify(WZ.st.r.drives)"))
         rig.set_console(space=SPACE)
-        # ---- busy: the Install click paints the dialog first; more clicks and Enter start nothing; one click reaches the confirmation
+        # ---- Install: the review is the confirmation. The click shows the Install step with its checks at once (no busy dialog, no second
+        #      review); more clicks and Enter start nothing; a storage read still running is asked to stop and Install's own console read goes
+        #      on at once; Cancel while a check runs goes back to the review (nothing asked for), which measures the storage again
         js("wzStRun(true); 1"); wait("!!WZ.st&&WZ.st.running", 10, "a new storage read")   # the chart measuring when Install is chosen
         c0, i0, k0 = count("/api/console/home/check"), count("/api/console/home/inspect"), count("/api/console/home/confirm")
         rig.rules([{"id": "chk", "method": "POST", "path": "/api/console/home/check", "hold": "chk", "times": 1}])
-        js(WATCH); tc = time.time(); at = rig.click("#wzNext"); b0 = json.loads(js(BUSY)); shot("05-busy")
-        ok("busy_dialog_painted_at_the_click", b0["shown"] and b0["bm"] and b0["inert"] and b0["focus"] == "wzBusyBox" and b0["label"].endswith("…"), b0)
+        tc = time.time(); at = rig.click("#wzNext")
+        ck0 = json.loads(js(CHECKS)); shot("05-install-checks")
+        ok("install_click_shows_the_install_step_with_its_checks_at_once", ck0["screen"] == "install" and ck0["list"] and ck0["step"] == "Step 5 of 5 — Install" and not ck0["busy"] and ck0["quiet"] == "Cancel" and ck0["prim"] == [], ck0)
         end = time.time() + 120
         while time.time() < end and count("/api/console/home/check") == c0: time.sleep(0.2)
-        held = count("/api/console/home/check") == c0 + 1; b1 = json.loads(js(BUSY))
+        held = count("/api/console/home/check") == c0 + 1; ck1 = json.loads(js(CHECKS))
         for _ in range(3):
             for t in ("mouseMoved", "mousePressed", "mouseReleased"):
                 rig.ed.call("Input.dispatchMouseEvent", {"type": t, "x": at["x"], "y": at["y"], "button": "left" if t != "mouseMoved" else "none", "clickCount": 1})
-        rig.key("Enter"); rig.key(" "); rig.key("Enter"); time.sleep(1.0)
-        b2 = json.loads(js(BUSY))
-        z = json.loads(js("JSON.stringify(window.__bz)"))
-        ok("busy_dialog_stays_while_the_delayed_check_runs", held and b1["shown"] and b2["shown"] and b1["label"] == "Checking the plan against the console…" and not js("!!WZ.confirm"), (held, b1, b2))
-        ok("busy_dialog_said_once_still_working", b1["role"] == "alertdialog" and b1["said"] == b1["label"] and z["say"] is not None and z["say"] - z["click"] >= 380, (b1, z))
+        rig.key("Enter"); rig.key("Enter"); time.sleep(1.0)
+        ok("install_checks_ticked_in_order_with_the_time_so_far", held and ck1["done"] == ["The game files on this computer", "The console and what it has now"] and ck1["now"] == "The plan against the console"
+           and ck1["since"].startswith("Time so far") and ck1["head"] == "Checking again before anything is written", (held, ck1))
         rq = [x for x in rig.requests() if x.get("t", 0) >= tc and x.get("method") == "POST"]
         can = next((x["t"] for x in rq if x["path"] == "/api/console/home/cancel"), None); ins = next((x["t"] for x in rq if x["path"] == "/api/console/home/inspect"), None)
         ok("busy_storage_read_asked_to_stop_and_install_goes_on_at_once", can is not None and ins is not None and 0 <= ins - can < 1.0 and js("WZ.st.stopped===true"), (can, ins))
-        rig.release("chk"); wait("!!WZ.confirm&&!WZ.bm", 240, "the confirmation"); time.sleep(0.4); s = look(); shot("06-confirm")
-        ok("busy_extra_clicks_and_enter_start_nothing", count("/api/console/home/check") == c0 + 1 and count("/api/console/home/inspect") == i0 + 1 and count("/api/console/home/confirm") == k0 + 1, (count("/api/console/home/check") - c0, count("/api/console/home/inspect") - i0, count("/api/console/home/confirm") - k0))
-        ok("one_install_click_reaches_the_confirmation", s["screen"] == "review" and s["prim"] == ["Confirm and Install"] and not js("$('wzBusy')&&!$('wzBusy').hidden") and not js("!!WZ.task"), s)
-        rig.rules([])
-        rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm&&WZ.rv&&WZ.rv.state==='ready'&&!WZ.bm", 120, "the review again"); wait(REVIEW, 600)
-        # the storage read Install's rechecks stopped is made again when the confirmation is left (the chart and Back Up Console's choices stand on it)
+        rig.click("#wzQuiet"); time.sleep(0.3); ck2 = json.loads(js(CHECKS))
+        rig.release("chk"); wait("WZ.screen==='review'&&!WZ.task&&!WZ.bm", 240, "the review again"); wait(REVIEW, 600); rig.rules([])
+        ok("busy_extra_clicks_and_enter_start_nothing", count("/api/console/home/check") == c0 + 2 and count("/api/console/home/inspect") == i0 + 1 and count("/api/console/home/confirm") == k0,
+           (count("/api/console/home/check") - c0, count("/api/console/home/inspect") - i0, count("/api/console/home/confirm") - k0))
+        ok("install_cancel_during_its_checks_returns_to_the_review", ck2["head"] == "Canceling…" and ck2["quiet"] == "Canceling… (off)" and count("/api/console/home/install") == 0 and count("/api/console/home/update") == 0, ck2)
+        # the storage read Install's checks stopped is made again on the review (the chart and Back Up Console's choices stand on it)
         wait("!!WZ.st&&WZ.st.state==='ok'&&!WZ.st.running", 120, "the storage measured again")
-        ok("confirmation_back_measures_the_storage_again", js("!!$('wzStorage')&&!$('wzStAgain')"), js("WZ.st&&WZ.st.state"))
+        ok("review_again_measures_the_storage_again", js("!!$('wzStorage')&&!$('wzStAgain')"), js("WZ.st&&WZ.st.state"))
         # ---- backup: no verified backup (the Workbench engine's own Admission over the backups its settings name: none yet), and the
         #      folders saved in the Workbench's settings are gone (their parent is still there)
         retired = os.path.join(rig.t, "retired backups")
@@ -319,7 +325,7 @@ def main():
         wait("document.querySelectorAll('#wzMed [data-wzmed]').length===2", 120, "the console's USB drives as choices"); time.sleep(0.4); s = look(); shot("07a-backup-saved-folder-gone")
         mname = js("wzConName()")
         med = json.loads(js("JSON.stringify({rows:[...document.querySelectorAll('#wzMed label')].map(l=>l.innerText.replace(/\\s+/g,' ').trim()), checked:document.querySelectorAll('#wzMed [data-wzmed]:checked').length})"))
-        ok("backup_one_install_click_reaches_back_up_console", s["prim"] == ["Start Backup (off)"] and s["back"] and not js("!!WZ.confirm||!!WZ.task||!!WZ.bt")
+        ok("backup_review_button_reaches_back_up_console", s["prim"] == ["Start Backup (off)"] and s["back"] and not js("!!WZ.task||!!WZ.bt")
            and "Back up this console" in s["text"] and "A verified backup is required before installing. Your installation choices are saved." in s["text"]
            and "Step 5 of 6 — Back Up Console" in s["text"] and re.fullmatch(r"NES Classic \(\d+\)", mname or "") is not None and js("$('wzBkConsole').innerText").startswith(mname)
            and "Backup folder" in s["text"] and "Second backup copy" in s["text"] and "is not included" not in s["text"] and js("!$('wzBkFel')"), (mname, s["prim"], s["text"][:900]))
@@ -349,7 +355,7 @@ def main():
         ok("review_missing_drive_not_on_the_review", count("/api/console/home/backup-status") > q0 and s["prim"] == ["Back Up Console"] and (miss + ":\\") not in s["text"] and "cannot be reached" not in s["text"], s["text"][:900])
         c1, k1 = count("/api/console/home/check"), count("/api/console/home/confirm")
         nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&WZ.bkPlace.primary_state==='saved-missing'&&WZ.bkPlace.primary.indexOf(%s)===0" % json.dumps(miss + ":\\"), 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07-backup-missing-destination")
-        ok("review_back_up_console_opens_the_backup_step_itself", count("/api/console/home/check") == c1 and count("/api/console/home/confirm") == k1 and not js("!!WZ.confirm||!!WZ.task||!!WZ.bt"), (count("/api/console/home/check") - c1, count("/api/console/home/confirm") - k1))
+        ok("review_back_up_console_opens_the_backup_step_itself", count("/api/console/home/check") == c1 and count("/api/console/home/confirm") == k1 and not js("!!WZ.task||!!WZ.bt"), (count("/api/console/home/check") - c1, count("/api/console/home/confirm") - k1))
         ok("backup_missing_destination_said", js("$('wzBkS-primary').innerText") == "This folder is unavailable. Choose another folder." and (miss + r":\CCS Console Backups") in js("$('wzBkP-primary').innerText")
            and js("$('wzBkS-archive').innerText") == "This folder is unavailable. Choose another folder." and s["prim"] == ["Start Backup (off)"], s["text"][:900])
         # ---- the two folders, each with its own Choose Folder (the app's folder dialog, answered as a person choosing would; null = canceled)
@@ -390,13 +396,13 @@ def main():
         notes["cable_warning"] = cab
         rig.connection(FEL); task_end("the different console's end"); s = look(); shot("10-backup-wrong-console")
         ok("backup_wrong_console_said_and_nothing_advanced", "That was a different console, so the backup was stopped." in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]
-           and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.screen") == "backup" and js("WZ.bt.result&&WZ.bt.result.state") == "wrong-console", (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
+           and s["prim"] == ["Try Again"] and not js("!!WZ.task") and js("WZ.screen") == "backup" and js("WZ.bt.result&&WZ.bt.result.state") == "wrong-console", (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
         rig.set_backup_consoles(backup=os.path.join(rig.t, "consoles", "not there")); nxt(); task_end("the failed backup"); s = look(); shot("11-backup-failed")
         ok("backup_failed_said_and_nothing_advanced", "The backup did not finish" in s["text"] and "Backup verified" not in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]
-           and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.bt.result==null||['complete','complete-one-copy'].indexOf(WZ.bt.result.state)<0"), (js("JSON.stringify([WZ.bt.state, WZ.bt.error, WZ.bt.result])"), s["text"][:600]))
+           and s["prim"] == ["Try Again"] and not js("!!WZ.task") and js("WZ.bt.result==null||['complete','complete-one-copy'].indexOf(WZ.bt.result.state)<0"), (js("JSON.stringify([WZ.bt.state, WZ.bt.error, WZ.bt.result])"), s["text"][:600]))
         rig.set_backup_consoles(backup=con_a); rig.connection(OFF); nxt(); wait("!!WZ.bt&&WZ.bt.state==='waiting'&&!WZ.bm", 120, "waiting again"); time.sleep(0.8)
         rig.click("#wzQuiet"); task_end("the canceled backup"); s = look(); shot("12-backup-canceled")
-        ok("backup_canceled_said_and_nothing_advanced", "The backup was canceled before it finished." in s["text"] and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.screen") == "backup"
+        ok("backup_canceled_said_and_nothing_advanced", "The backup was canceled before it finished." in s["text"] and s["prim"] == ["Try Again"] and not js("!!WZ.task") and js("WZ.screen") == "backup"
            and js("$('hkpanel').classList.contains('open')"), s["text"][:600])
         ok("backup_failures_never_admit_the_change", not any(x.get("admission") and x.get("ok") for x in rig.requests()) and console_reads() == r0, (console_reads() - r0, [x for x in rig.requests() if x.get("admission")][-3:]))
         # ---- Try Again: this console's verified backup, with its progress (reading, saving, verifying), Cancel while it can be honored
@@ -428,7 +434,7 @@ def main():
         ok("backup_verified_with_its_location_and_second_copy", r.get("state") == "complete" and r.get("two_copies") is True and "Backup verified" in s["text"]
            and (r.get("primary") or "").startswith(chosen) and (r.get("archive") or "").startswith(copies) and os.path.isfile(r["primary"]) and os.path.isfile(r["archive"])
            and ("Saved in " + r["primary"]) in s["text"] and ("Second copy saved in " + r["archive"]) in s["text"] and s["prim"] == ["Restart Console"]
-           and "Next, restart the console. Leave the USB cable connected." in s["text"] and not js("!!WZ.confirm||!!WZ.task"), (r, s["prim"], s["text"][:900]))
+           and "Next, restart the console. Leave the USB cable connected." in s["text"] and not js("!!WZ.task"), (r, s["prim"], s["text"][:900]))
         procs = workbench_processes()
         ok("backup_ran_headless_with_no_workbench_window", len(procs) == 1 and "--backup-worker" in procs[0]["cmd"] and procs[0]["win"] == 0 and console_reads() == r0, (procs, console_reads() - r0))
         # ---- Restart Console: the worker restarts the console and ends; the same console back in normal mode is checked again and the same
@@ -467,15 +473,20 @@ def main():
         rig.rules([])
         ok("return_exactly_one_advance", js("JSON.stringify(window.__go)") == '["review"]' and count("/api/console/home/inspect") == i0 + 4 and count("/api/console/home/check") == c0 + 1 and js("WZ.bkRet===null"),
            (js("JSON.stringify(window.__go)"), count("/api/console/home/inspect") - i0, count("/api/console/home/check") - c0))
-        ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.confirm||!!WZ.bt")
+        ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.task||!!WZ.bt")
            and "The backup is verified. The console was checked again; review the plan, then choose Install." in s["text"] and "Step 4 of 6 — Review Changes" in s["text"], (plan0, js("WZ.rv.plan.hash"), s["text"][:600]))
         wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 240, "the backup line"); time.sleep(0.3); s = look(); bl = json.loads(js(BKLINE)); shot("16b-review-backup-verified")
-        ok("backup_review_shows_the_verified_backup", bl and "ok" in bl["cls"].split() and re.fullmatch(r"Backup\s+✓?\s*Backup verified \(.+\)", bl["text"].strip()) is not None and bl["btns"] == []
+        ok("backup_review_shows_the_verified_backup", bl and "ok" in bl["cls"].split() and re.fullmatch(r"Backup\s+✓?\s*Backup verified \(.+\)\s*Create New Backup", bl["text"].strip()) is not None and bl["btns"] == ["Create New Backup"]
            and s["prim"] == ["Install on Console"] and chosen not in s["text"] and any(x.get("admission") and x.get("ok") for x in rig.requests()), (bl, s["prim"], s["text"][:900]))
         notes["review_backup_verified"] = bl
-        nxt(); wait("!!WZ.confirm&&!WZ.bm", 240, "the confirmation after the backup"); time.sleep(0.4); s = look(); shot("17-confirm-after-backup")
-        ok("backup_then_install_reaches_the_confirmation_without_writing", s["prim"] == ["Confirm and Install"] and not js("!!WZ.task") and count("/api/console/home/install") == 0 and count("/api/console/home/update") == 0, s)
-        rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm", 60)
+        # Create New Backup: with a verified backup, another one first (the earlier ones stay): the backup step itself, Step 5 of 6, with no
+        # check, confirmation or backup verification of its own; Back returns to the same review, its backup still verified
+        c2, k2, q2 = count("/api/console/home/check"), count("/api/console/home/confirm"), count("/api/console/home/backup-status")
+        rig.click("#wzBkNew"); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace", 120, "Create New Backup's backup step"); time.sleep(0.4); s = look(); shot("17-create-new-backup")
+        ok("create_new_backup_opens_the_backup_step_with_six_steps", "Step 5 of 6 — Back Up Console" in s["text"] and s["prim"][0].startswith("Start Backup") and not js("!!WZ.task||!!WZ.bt")
+           and count("/api/console/home/check") == c2 and count("/api/console/home/confirm") == k2 and count("/api/console/home/backup-status") == q2, (s["prim"], s["text"][:400]))
+        rig.click("#wzBack"); wait("WZ.screen==='review'&&!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 120, "the review again"); s = look()
+        ok("create_new_backup_back_keeps_the_verified_review", s["prim"] == ["Install on Console"] and "Step 4 of 6 — Review Changes" in s["text"] and count("/api/console/home/install") == 0 and count("/api/console/home/update") == 0, (s["prim"], s["text"][:300]))
         # ---- a new wizard for a console with an eligible backup: five steps
         rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
         rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&WZ.screen==='collection'&&!!$('wzNext')&&!$('wzNext').disabled", 240, "the wizard again")
@@ -521,11 +532,13 @@ def main():
         rig.connection(OFF); fsb = js("WZ.bkMed.wanted[0].parts[0].fs_bytes")
         json.dump({"drives": [{"root": stick + "\\", "label": "NESUSB", "file_system": "FAT32", "total_bytes": fsb, "bus": "usb"},
                               {"root": other + "\\", "label": "Photos", "file_system": "NTFS", "total_bytes": 500_000_000_000, "bus": "usb"}]}, open(pc_drives, "w", encoding="utf-8"))
-        nxt(); wait("WZ.bkMed.stage==='pick'&&!WZ.bkMed.listing&&!!WZ.bkMed.est&&!WZ.bkMed.checking&&!WZ.bm", 180, "the drives on this PC and the estimate"); time.sleep(0.4); s = look(); shot("31-usb-pick")
+        nxt(); wait("WZ.bkMed.stage==='pick'&&!WZ.bkMed.listing&&!WZ.bkMed.checking&&!WZ.bm&&!!$('wzMedPick')", 180, "the drives on this PC"); time.sleep(0.4); s = look()
         pc = json.loads(js("JSON.stringify([...document.querySelectorAll('#wzMedPick .wzmedpc')].map(r=>({text:r.innerText.replace(/\\s+/g,' ').trim(), on:r.querySelector('[data-wzpc]').checked, off:r.querySelector('[data-wzpc]').disabled})))"))
+        ok("media_nothing_chosen_for_the_person", len(pc) == 2 and not pc[0]["on"] and not pc[0]["off"] and "Same size and file system as the console's USB drive 1." in pc[0]["text"] and pc[1]["off"] and not pc[1]["on"]
+           and "Does not match what the console showed." in pc[1]["text"] and js("WZ.bkMed.est===null") and js("$('wzNext').disabled"), (pc, s["prim"]))
+        rig.click("#wzMedPick [data-wzpc]:not([disabled])"); wait("!!WZ.bkMed.est&&!WZ.bkMed.checking&&!WZ.bm", 180, "the estimate"); time.sleep(0.4); s = look(); shot("31-usb-pick")
         est = json.loads(js("JSON.stringify(WZ.bkMed.est)"))
-        ok("media_only_the_matching_drive_chosen_with_its_estimate", len(pc) == 2 and pc[0]["on"] and not pc[0]["off"] and "Matches the console's USB drive 1." in pc[0]["text"] and pc[1]["off"] and not pc[1]["on"]
-           and "Does not match what the console showed." in pc[1]["text"] and est.get("ok") and est["estimate"]["fits"] and s["prim"] == ["Start USB or SD Backup"], (pc, est, s["prim"]))
+        ok("media_the_chosen_drive_with_its_estimate", est.get("ok") and est["estimate"]["fits"] and s["prim"] == ["Start USB or SD Backup"] and js("Object.keys(WZ.bkMed.pick).length") == 1, (est, s["prim"]))
         nxt(); wait("WZ.bkMed.stage==='running'&&!!WZ.bt&&WZ.bt.mode==='media'&&WZ.bt.final&&!WZ.bm", 900, "the USB drive's backup"); time.sleep(0.4); s = look(); shot("32-usb-verified")
         mr = json.loads(js("JSON.stringify(WZ.bt.result)"))
         ok("media_backup_verified_on_this_pc", "USB or SD backup verified" in js("$('wzMedResult').innerText") and mr.get("state") == "complete" and (mr.get("primary") or "").startswith(chosen) and os.path.isfile(mr["primary"])

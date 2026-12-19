@@ -516,6 +516,65 @@ def mod_tests():
     out = hakchi("pack_uninstall ccs-mod")
     check(not exists("@R@/newroot/var/lib/hakchi/games/nes-usa/000/CLV-H-CCSMD") and exists("@R@/newroot/var/lib/hakchi/games/nes-usa/000/CLV-H-AAAAA"),
           "mod: and its removal takes the tile out of that storage again, leaving the games there")
+    mod_menu_pages()
+
+def mod_menu_pages():
+    """games grouped in Hakchi2 CE's own folders, as its "Original games in root" layouts make them (written for this test, no Nintendo
+    file): page 000 with the original games and a folder entry leading to page 001; page 001 with another program's entry (named "active",
+    no picture) and the "Original games" entry leading back; hakchi's state file naming 001, the page it showed last. An earlier version's
+    tile (its old name and pictures) on page 000 and an earlier copy in the overlay's built-in folder (where the tile went before the
+    storage existed) are this method's own, recorded in its journal. Upgrading CCS Mod puts the new tile on both pages, removes the earlier
+    copy, and leaves every other entry, page and file as it was; hakchi's own start then opens page 001, which now holds the tile."""
+    fresh(foreign=True)
+    gs = "/var/lib/hakchi/games/nes-usa"; G = "@R@/newroot" + gs; kk = "/var/lib/hakchi/rootfs/usr/share/games/nes/kachikachi"
+    sh(f"cd '@R@/newroot/var/lib/hakchi/games' && mkdir -p nes-usa && mv 000 nes-usa/000 && echo DONE")
+    r = result(hakchi("pack_install @R@/hmods/ccs-mod.hmod"))
+    check(f"entry ok {gs}/000/CLV-H-CCSMD pages=1" in r, f"mod pages: with only page 000 in the storage, the tile goes on that one page ({r})")
+    # the earlier version's tile and its earlier copy in the overlay (this method's own, recorded as an earlier package recorded them)
+    bb(f". {HKR}/etc/ccs/mod/lib.sh; ccs_paths; for P in {gs}/000/CLV-H-CCSMD {kk}/CLV-H-CCSMD; do mkdir -p \"$R0$P\" && "
+       "printf '[Desktop Entry]\\nType=Application\\nExec=/bin/sh /var/lib/hakchi/rootfs/bin/ccs-mod launch\\nName=CCS HOME\\n' > \"$R0$P/CLV-H-CCSMD.desktop\" && "
+       "printf 'an earlier picture' > \"$R0$P/CLV-H-CCSMD.png\" && printf 'an earlier small picture' > \"$R0$P/CLV-H-CCSMD_small.png\" && "
+       "for f in CLV-H-CCSMD.desktop CLV-H-CCSMD.png CLV-H-CCSMD_small.png; do ccs_own_add mod file \"$P/$f\"; done; ccs_own_add mod dir \"$P\"; done")
+    sh(f"mkdir -p '{G}/000/CLV-S-00001' '{G}/001/CLV-H-ZZZZZ' '{G}/001/CLV-S-00000' '{G}/002' '{G}/ccs-0123456789/CLV-H-BBBBB' && "
+       f"printf '[Desktop Entry]\\nType=Application\\nExec=/bin/chmenu 001\\nName=More games\\n' > '{G}/000/CLV-S-00001/CLV-S-00001.desktop' && "
+       f"printf 'a folder picture' > '{G}/000/CLV-S-00001/CLV-S-00001.png' && "
+       f"printf '[Desktop Entry]\\nType=Application\\nExec=/bin/clover-kachikachi-wr /var/games/CLV-H-ZZZZZ/CLV-H-ZZZZZ.nes\\nName=active\\n' > '{G}/001/CLV-H-ZZZZZ/CLV-H-ZZZZZ.desktop' && "
+       f"printf '[Desktop Entry]\\nType=Application\\nExec=/bin/chmenu 000\\nName=Original games\\n' > '{G}/001/CLV-S-00000/CLV-S-00000.desktop' && "
+       f"printf 'a back picture' > '{G}/001/CLV-S-00000/CLV-S-00000.png' && "
+       f"printf '[Desktop Entry]\\nName=A collection page entry\\n' > '{G}/ccs-0123456789/CLV-H-BBBBB/CLV-H-BBBBB.desktop' && "
+       "printf '001\\n' > '@R@/newroot/var/lib/clover/profiles/0/hakchi/menu' && echo DONE")
+    j0 = F.journal_read(sh("cat '@R@/newroot/var/lib/ccs/owned/mod.own'").encode())
+    check(f"{kk}/CLV-H-CCSMD/CLV-H-CCSMD.png" in j0["files"] and fsha(f"{G}/000/CLV-H-CCSMD/CLV-H-CCSMD.png") == j0["files"][f"{gs}/000/CLV-H-CCSMD/CLV-H-CCSMD.png"]["sha256"],
+          "mod pages: the earlier version's tile on page 000 and its earlier copy in the overlay are recorded as CCS Mod's own")
+    before = snapshot()
+    out = hakchi("pack_install @R@/hmods/ccs-mod.hmod"); r = result(out)
+    want = {n: hashlib.sha256(open(os.path.join(BP.SRC, "assets", a), "rb").read()).hexdigest() for n, a in (("png", "ccs-mod-entry.png"), ("small", "ccs-mod-entry-small.png"))}
+    pages = {}
+    for pg in ("000", "001"):
+        d = f"{G}/{pg}/CLV-H-CCSMD"
+        pages[pg] = ("Name=CCS Home\n" in sh(f"cat '{d}/CLV-H-CCSMD.desktop'") and "Exec=/bin/sh /var/lib/hakchi/rootfs/bin/ccs-mod launch\n" in sh(f"cat '{d}/CLV-H-CCSMD.desktop'")
+                     and fsha(f"{d}/CLV-H-CCSMD.png") == want["png"] and fsha(f"{d}/CLV-H-CCSMD_small.png") == want["small"])
+    check(r.startswith("result postinstall ok installed") and f"entry ok {gs}/000/CLV-H-CCSMD pages=2" in r and pages == {"000": True, "001": True},
+          f"mod pages: the upgrade puts the tile \"CCS Home\" with the new pictures on page 000 and on page 001, which also holds games ({r}; {pages})")
+    check(not exists(f"{G}/002/CLV-H-CCSMD") and not exists(f"{G}/ccs-0123456789/CLV-H-CCSMD"),
+          "mod pages: a page without games and a Classic Cart Studio collection page get no tile")
+    check(not exists(f"@R@/newroot{kk}/CLV-H-CCSMD"),
+          "mod pages: the earlier copy in the overlay's built-in folder, unchanged, is removed with its folder")
+    j = F.journal_read(sh("cat '@R@/newroot/var/lib/ccs/owned/mod.own'").encode())
+    named = sorted(p for p in j["files"] if "/CLV-H-CCSMD/" in p)
+    check(named == sorted(f"{gs}/{pg}/CLV-H-CCSMD/{f}" for pg in ("000", "001") for f in ("CLV-H-CCSMD.desktop", "CLV-H-CCSMD.png", "CLV-H-CCSMD_small.png"))
+          and f"{gs}/001/CLV-H-CCSMD" in j["dirs"] and not [d for d in j["dirs"] if d.startswith(kk)],
+          f"mod pages: the journal names the tile's files on both pages and nothing in the overlay ({named})")
+    check(snapshot() == before and "Name=active\n" in sh(f"cat '{G}/001/CLV-H-ZZZZZ/CLV-H-ZZZZZ.desktop'") and exists(f"{G}/001/CLV-S-00000/CLV-S-00000.png"),
+          f"mod pages: the other program's entry \"active\", the folder entries, the games, saves and the other package are unchanged ({len(before)} files hashed)")
+    clear_log(); sh("rm -f '@R@/mounts.log'"); mark(); boot()
+    code = sh("grep -F 'menu code:' '@R@/preinit.out'").strip(); binds = sh("cat '@R@/mounts.log' 2>/dev/null")
+    check(code == "menu code: 001" and f"{gs}/001 " in binds and exists(f"{G}/001/CLV-H-CCSMD/CLV-H-CCSMD.desktop") and exists(f"{HKR}/bin/ccs-mod")
+          and "S81clover-mcp the console menu" in since_mark() and not trips(),
+          f"mod pages: hakchi's own start opens the page it showed last (001), where the tile now is, and the program it runs is there ({code}; {binds.strip()[-200:]})")
+    out = hakchi("pack_uninstall ccs-mod")
+    check(not exists(f"{G}/000/CLV-H-CCSMD") and not exists(f"{G}/001/CLV-H-CCSMD") and snapshot() == before and not trips(),
+          "mod pages: removing CCS Mod takes the tile off both pages and leaves every other entry, page and file as it was")
 
 def foreign_semantics():
     """the stand-in third-party package through hakchi's own pack_install/pack_uninstall, without and with CCS Nucleus installed"""
