@@ -156,6 +156,29 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzbkname input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}
 #hkpanel .wzbkcon{margin:0 0 8px}#hkpanel .wzbkcon details{margin-top:2px;color:var(--muted)}#hkpanel .wzbkcable{font-weight:600;margin:4px 0}
 #hkpanel .msg .wzspin{display:inline-block;width:13px;height:13px;border-width:2px;vertical-align:-2px;margin-right:4px}#hkpanel .wznew{margin-top:10px;color:var(--muted)}
+/* the USB cable warning (and, on this PC, keep the drive connected): one compact amber note with its icon, high contrast on the dark panel */
+#hkpanel .wzcable{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:9px;background:#3a2a00;border:1px solid #f5b300;color:#fff3cc;font-size:13.5px;line-height:1.45}
+#hkpanel .wzcable b{color:#ffd659}#hkpanel .wzcable-i{flex:none;font-size:17px;line-height:1.2;color:#ffc61a}
+#hkpanel .wzbkwhy{margin:6px 0 4px;line-height:1.5}#hkpanel .wzbkamt{color:var(--muted)}#hkpanel .wzsince{white-space:nowrap}#hkpanel .wzbktech{margin-top:6px;color:var(--muted)}
+/* a wait without a total: a bar that moves (still where motion is reduced) */
+#hkpanel .pbar.ind i{width:30%;animation:ccsind 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#hkpanel .pbar.ind i{animation:none;width:100%;opacity:.35}}
+/* the way back after the backup: its stages, the one under way, and what is happening now */
+#hkpanel .wzstages{list-style:none;margin:8px 0 6px;padding:0}#hkpanel .wzstages li{display:flex;align-items:center;gap:8px;margin:3px 0;color:var(--muted)}
+#hkpanel .wzstages li.done{color:var(--ink)}#hkpanel .wzstages li.now{color:var(--ink);font-weight:700}#hkpanel .wzstages li.bad{color:#ff8a8a;font-weight:700}
+#hkpanel .wzstm{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.22);font-size:11px}
+#hkpanel .wzstages li.done .wzstm{border-color:#34d16e;color:#34d16e}#hkpanel .wzstages li.now .wzstm{border-color:var(--red3);color:var(--red3)}#hkpanel .wzstages li.bad .wzstm{border-color:#ff8a8a}
+#hkpanel .wzretnow{margin-top:4px}
+/* the console's USB drives and SD cards, and this PC's drives that can be backed up for them */
+#hkpanel .wzmed{margin-top:8px}#hkpanel .wzmed>.small{color:var(--muted);margin:4px 0}#hkpanel .wzmed .wzopt{margin-top:6px}
+#hkpanel .wzmedpc{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}#hkpanel .wzmedpc.off{opacity:.7}#hkpanel .wzmedpc .small{margin-left:26px;color:var(--muted)}
+#hkpanel .wzmedmode{margin:4px 0 0 26px}#hkpanel .wzmedmode .wzopt{margin-top:2px}
+/* the console's name, with Rename Console beside it, and its editor in place */
+#hkpanel .wzconhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#hkpanel .wzconren{padding:2px 8px;min-height:28px}
+#hkpanel .wzconedit{margin:8px 0 4px}#hkpanel .wzconedit label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+#hkpanel .wzconedit input{width:100%;max-width:360px;height:34px;padding:5px 9px;border-radius:7px;border:1px solid var(--line2);background:#101014;color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box}
+#hkpanel .wzconedit input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}#hkpanel .wzconedit .small.bad{color:#ff8a8a}#hkpanel .wzconedit .acts{margin-top:6px}
+#hkpanel .wzcontech{margin-top:6px;color:var(--muted)}
 #hkpanel .wzsts.k-system{background:#8a8f99}#hkpanel .wzsts.k-games{background:var(--sky)}#hkpanel .wzsts.k-addons{background:var(--gold)}
 #hkpanel .wzsts.k-ccs{background:var(--red3)}#hkpanel .wzsts.k-other,#hkpanel .wzsts.k-drive_other{background:#b48cf0}#hkpanel .wzsts.k-drive_hakchi{background:var(--pipe)}
 #hkpanel .wzsts.k-inuse{background:repeating-linear-gradient(45deg,#7d8594 0 4px,#5c6370 4px 8px)}
@@ -1408,5 +1431,8 @@ p.mempty{margin:6px 12px;color:var(--muted)}
 #ccsfd .fd-foot{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:8px}
 #ccsfd .fd-nl{color:var(--muted);font-size:12.5px}#ccsfd .fd-kind{max-width:320px}
 #ccsfd .fd-acts{margin-top:12px;padding-bottom:2px}
+/* New Folder: its question is the dialog's one footer while it is asked; the rest of the dialog waits, dimmed */
+#ccsfd .fd-acts[hidden],#ccsfd .fd-foot[hidden]{display:none}#ccsfd.fd-making .fd-bar,#ccsfd.fd-making .fd-crumbs,#ccsfd.fd-making .fd-mid{opacity:.55}
+#ccsfd .fd-ask .fd-askacts{margin-top:12px;padding-bottom:2px}
 @media (max-width:760px){#ccsfd .fd-mid{grid-template-columns:1fr;grid-template-rows:auto 1fr}#ccsfd .fd-places{display:flex;overflow-x:auto;gap:4px}#ccsfd .fd-places li{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}#ccsfd .fd-places li[aria-selected=true]{border-bottom-color:var(--red)}
  #ccsfd .fd-search{width:130px}#ccsfd .fd-head,#ccsfd .fd-row{grid-template-columns:minmax(140px,1fr) 90px}#ccsfd .fd-list[aria-multiselectable=true] .fd-head,#ccsfd .fd-list[aria-multiselectable=true] .fd-row{grid-template-columns:40px minmax(140px,1fr) 90px}#ccsfd .fd-cd,#ccsfd .fd-ct{display:none}#ccsfd .fd-foot{grid-template-columns:1fr}}

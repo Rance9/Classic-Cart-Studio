@@ -687,13 +687,15 @@ const open=async(profile)=>{ R(`addonReset(); CONSOLE.profile=${JSON.stringify(p
 const review=async()=>{ R('CONSOLE.plan=null; CONSOLE.preflight=null'); await R('ensurePlan(true)'); await R('ensurePreflight()'); page(3); };
 const rehearse=async()=>{ const r=await R("hkPost('/api/console/home/rehearse',{plan_hash:CONSOLE.plan.hash, profile:CONSOLE.profile, scenario:'first-install', then:[]})"); return R("wzPoll("+JSON.stringify(r.run)+", WZ.sid, null, null)"); };
 (async()=>{ const out={};
-  // a console with hakchi only: CCS Mod suggested from Classic Cart Studio, CCS Nucleus off; no forward action of its own on either screen
+  // a console with hakchi only: CCS HOME suggested from Classic Cart Studio, the console's own startup kept; no forward action of its own
+  // on either screen and no byline
   await open('hakchi-ready');
-  out.page1={title:has('CCS Mod — CCS HOME'), mod:has('id="cMod" checked'), locked:has('id="cMod" checked disabled'), author:has('href="https://Rance9.com" target="_blank" rel="noopener">Rance9</a>'), next:has('Next: Startup'), hakchi_off:has('id="cHakchi" >')};
+  out.page1={title:has('<b>CCS HOME</b>'), mod:has('id="cMod" checked'), locked:has('id="cMod" checked disabled'), byline:has('Rance9'), next:has('Next: Startup'), hakchi_off:has('id="cHakchi" >')};
   await els.cSeeHome.onclick(); out.see_home=tvOpened;
   page(2);
-  out.page2={nucleus:has('id="cNuc" checked'), keep:has('Keep the console') && has('current startup.'), review:has('Review Changes'), back:has('Back: Add-ons')};
-  els.cNuc.checked=true; await els.cNuc.onchange(); await wait(()=>has('Open a menu straight away'));
+  out.page2={nucleus:has('id="cStartNuc" value="nucleus" checked'), keep:has('id="cStartKeep" value="keep" checked'), review:has('Review Changes'), back:has('Back: Add-ons')};
+  // Use CCS Nucleus (its radio's own change handler; this stand-in's document wires no radios)
+  R('startUseNucleus()'); page(2); await wait(()=>has('Open a menu straight away'));
   out.on={addons:R('JSON.stringify(CONSOLE.addons)'), immediate:has('This menu opens immediately. The startup chooser is off.'), home_listed:has('<option value="ccs-home" selected>CCS HOME</option>')};
   R("CONSOLE.addons.nucleus='chooser'"); els.cFirst.value='ccs-home'; await els.cFirst.onchange(); await wait(()=>has('If you do nothing, CCS HOME starts in 10 seconds.'));
   els.cAuto.value='wait'; await els.cAuto.onchange(); await wait(()=>has('Nothing starts until you choose.'));
@@ -711,7 +713,7 @@ const rehearse=async()=>{ const r=await R("hkPost('/api/console/home/rehearse',{
   out.ready={rehearsal:R('outcomeHtml('+JSON.stringify(x)+')').includes('This was a rehearsal')};
   // a console with CCS Nucleus: the screens start from it and keep it (nothing is removed from here)
   await open('with-nucleus'); page(2);
-  out.with_nucleus={locked:has('id="cNuc" checked disabled'), stays:has('CCS Nucleus is installed on this console and stays'), addons:R('JSON.stringify(CONSOLE.addons)')};
+  out.with_nucleus={locked:has('id="cStartKeep" value="keep" checked'), stays:has('CCS Nucleus is installed on this console and stays'), addons:R('JSON.stringify(CONSOLE.addons)')};
   await review(); out.with_nucleus.ready=R("!!(CONSOLE.preflight&&CONSOLE.preflight.ok)"); out.with_nucleus.kept=has('<dt>CCS HOME</dt><dd>Add with CCS Mod</dd>');
   // without CCS Mod: the collection's games as Hakchi games and nothing of CCS HOME; the choice is on the first Options screen, the review says where they go
   await open('hakchi-ready'); els.cMod.checked=false; await els.cMod.onchange(); const box=has('id="cHakchi" checked'); page(2);
@@ -723,8 +725,8 @@ const rehearse=async()=>{ const r=await R("hkPost('/api/console/home/rehearse',{
   els.cHakchi.checked=true; await els.cHakchi.onchange(); await review();
   x=await rehearse(); const y=x.result; out.games_rehearse={result:y&&y.install?y.install.result:null, delivery:y&&y.install?y.install.delivery:null, published:y&&y.install&&y.install.hakchi?y.install.hakchi.published:null, added:y&&y.install?y.install.added:null};
   const oh=R('outcomeHtml('+JSON.stringify(x)+')'); out.games_verify={files:oh.includes('Game files on the console'), menu:oh.includes('<dt>Original Menu</dt>')}; out.games_ready={rehearsal:oh.includes('This was a rehearsal')};
-  // the console's own start setting (set on its startup chooser) shown as it is and sent back unchanged with another change
-  R("CONSOLE.addonsNow={mod:false,nucleus:'chooser',start:'native',auto:'last',countdown:0,at_start:true}; CONSOLE.addons=Object.assign({},CONSOLE.addonsNow,{mod:true}); CONSOLE.startNowName=null; CONSOLE.startNowKind=null; CONSOLE.keptReplaced=false; CONSOLE.hakchi=null;");
+  // the console's own start setting (set on its startup chooser) shown as it is in CCS Nucleus's details and sent back unchanged with another change
+  R("CONSOLE.addonsNow={mod:false,nucleus:'chooser',start:'native',auto:'last',countdown:0,at_start:true}; CONSOLE.addons=Object.assign({},CONSOLE.addonsNow,{mod:true}); CONSOLE.startNowName=null; CONSOLE.startNowKind=null; CONSOLE.keptReplaced=false; CONSOLE.hakchi=null; CONSOLE.startUse=true;");
   let sp=R('startupPageHtml()');
   out.kept={last:sp.includes('<option value="last" selected>Last menu used</option>'), text:sp.includes('Nothing starts until you choose. The menu you used last is selected first; until you have used one, that is Original Menu.'),
     said:sp.includes('The countdown is off, as set on the console’s startup chooser (Recovery and Settings). It stays.'), sent:R('JSON.stringify(planBody())')};
@@ -768,7 +770,7 @@ class Page(unittest.TestCase):
         js = os.path.join(HERE, "..", "rom-pipeline", "studio", "install.js")
         r = subprocess.run([shutil.which("node"), "-e", PAGE, js, B, self.token], capture_output=True, text=True, timeout=900, encoding="utf-8")
         self.assertEqual(r.returncode, 0, (r.stdout[-1500:], r.stderr[-1500:])); out = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["page1"], {"title": True, "mod": True, "locked": False, "author": True, "next": False, "hakchi_off": True}, out)
+        self.assertEqual(out["page1"], {"title": True, "mod": True, "locked": False, "byline": False, "next": False, "hakchi_off": True}, out)
         self.assertEqual(out["see_home"], 1, out)
         self.assertEqual(out["page2"], {"nucleus": False, "keep": True, "review": False, "back": False}, "the Options screens have no navigation of their own (the footer's)")
         self.assertEqual(json.loads(out["on"]["addons"]), {"mod": True, "nucleus": "direct", "start": "ccs-home", "auto": "menu", "countdown": 10, "at_start": True}, out)

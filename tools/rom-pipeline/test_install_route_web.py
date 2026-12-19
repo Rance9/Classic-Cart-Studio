@@ -142,7 +142,7 @@ def main():
         ok("collection_says_files_checked", "game files are here and unchanged" in s["text"] and "Space on the console" in s["text"], s["text"][:400])
         nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!$('wzNext').disabled", 120, "the console read")
         s = screen("02-console", primary="Next: Options", enabled=True)
-        ok("console_identified_from_the_console", "NES Classic Edition" in s["title"] and "free on the console" in s["text"] and "Practice without a console" in s["text"] and "Console Tools" in s["text"]
+        ok("console_identified_from_the_console", re.fullmatch(r"Install on NES Classic \(\d+\)", s["title"]) is not None and "free on the console" in s["text"] and "Practice without a console" in s["text"] and "Console Tools" in s["text"]
            and "Simulated console" not in s["text"] and "What this app can do" not in s["text"], (s["title"], s["text"][:500]))
         nxt(); wait("WZ.screen==='addons'", 30); s = screen("03-options-addons", primary="Next: Startup", enabled=True)
         # ---- keys: Tab order (content, then Back, Cancel, the primary action); the help dialog
@@ -272,7 +272,7 @@ def main():
         nxt(); wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext')", 600, "the result")
         s = screen("13-install-result", back=False, primary="Done", enabled=True)
         ok("auto_shutdown_set_with_the_installation", "Turns Auto-Shutdown off: the console stays on until you switch it off." in s["text"] and not js("!!$('pAsdWarn')"), s["text"][:600])
-        ok("install_written_read_back_and_verified", result_kind() == "installed" and "Installed and checked" in s["text"] and "The console has this plan’s games, every file checked" in s["text"] and "starts this plan" not in s["text"] and "NES Classic Edition" in s["title"], (result_kind(), s["text"][:500]))
+        ok("install_written_read_back_and_verified", result_kind() == "installed" and "Installed and checked" in s["text"] and "The console has this plan’s games, every file checked" in s["text"] and "starts this plan" not in s["text"] and re.fullmatch(r"Install on NES Classic \(\d+\)", s["title"]) is not None, (result_kind(), s["title"], s["text"][:500]))
         rig.click("#pTask"); wait("$('collm').classList.contains('open')", 30); s = look(); shot("14-task-details")
         ok("install_task_details_from_the_engine", "Task Details" in js("$('collTitle').textContent") and "verified: yes" in s["dialog"] and "read back" in s["dialog"], s["dialog"][:400])
         rig.click("#tdClose"); time.sleep(0.4); nxt(); time.sleep(0.5); ok("install_done_closes", not js("$('hkpanel').classList.contains('open')"))
@@ -367,11 +367,11 @@ def main():
         # ---- the Super NES Classic through the same flow
         rig.set_console(system="snes-usa", board="dp-shvc", region="USA", hwid="sim-ROUTE-SNES"); rig.click("#wzConAgain"); wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&WZ.target.label.indexOf('snes')>=0", 120, "the Super NES Classic")
         s = screen("36-console-snes", primary="Next: Options", enabled=True)
-        ok("models_snes_identified_and_change_said", "Super NES Classic" in s["title"] and "A different console is connected now" in s["text"], (s["title"], s["text"][:300]))
+        ok("models_snes_identified_and_change_said", re.fullmatch(r"Install on SNES Classic \(\d+\)", s["title"]) is not None and "A different console is connected now" in s["text"], (s["title"], s["text"][:300]))
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         s = screen("37-review-snes", primary="Install on Console"); ok("models_snes_review", "The 21 built-in games" in s["text"], s["text"][:500])
         install_from_review(); s = screen("38-installed-snes", back=False, primary="Done")
-        ok("models_snes_installed_and_verified", result_kind() == "installed" and "every file checked" in s["text"] and "Super NES Classic" in s["title"], (result_kind(), s["title"]))
+        ok("models_snes_installed_and_verified", result_kind() == "installed" and "every file checked" in s["text"] and re.fullmatch(r"Install on SNES Classic \(\d+\)", s["title"]) is not None, (result_kind(), s["title"]))
         nxt(); time.sleep(0.4); rig.set_console(system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-NES2")
         # ---- a console that needs preparation first (another Hakchi setup): refused with its one guided action; nothing goes on
         rig.set_console(hakchi="v1.0.3-111"); open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt()
@@ -506,18 +506,19 @@ def main():
             wait("WZ.screen==='console'&&!WZ.target&&!!$('cnStatus')&&$('wzNext').disabled", 20, "the disconnection noticed")
             s = screen(name + "-gone", primary="Next: Options", enabled=False); gone = "No console is connected." in s["text"] and not js("!!$('wzConOk')") and s["title"] == "Install on Console"
             rig.connection(plugged(n)); wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 30, "the console back")
-            s = screen(name + "-back", primary="Next: Options", enabled=True); fresh = len(posts_to("inspect")) > ni and s["title"] == model
+            s = screen(name + "-back", primary="Next: Options", enabled=True); fresh = len(posts_to("inspect")) > ni and re.fullmatch(model, s["title"]) is not None
             nxt(); wait("WZ.screen==='addons'", 30); kept = js("CONSOLE.hakchi") == pick and js("$('cHakchi').checked") == pick; rig.click("#wzBack"); wait("WZ.screen==='console'", 30)
             ok(f"watch_{name}_gone_said_back_identified_freshly_choices_kept", gone and fresh and kept, (gone, fresh, kept, s["text"][:300]))
         def other_console(name, n, model, **ident):
             rig.set_console(**ident); rig.connection(plugged(n))
             wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&WZ.target.label.indexOf(%s)>=0" % json.dumps("(" + ident["system"] + ","), 30, "the other console identified")
             s = screen(name, primary="Next: Options", enabled=True)
-            ok(f"watch_{name}_identified_without_check_again", s["title"] == model and "A different console is connected now" in s["text"], (s["title"], s["text"][:300]))
-        away_and_back("51-watch-nes", 1, "Install on NES Classic Edition")
-        other_console("52-watch-nes-to-snes", 2, "Install on Super NES Classic Edition", system="snes-usa", board="dp-shvc", region="USA", hwid="sim-ROUTE-WSNES")
-        away_and_back("53-watch-snes", 2, "Install on Super NES Classic Edition")
-        other_console("54-watch-snes-to-nes", 1, "Install on NES Classic Edition", system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-WNES")
+            ok(f"watch_{name}_identified_without_check_again", re.fullmatch(model, s["title"]) is not None and "A different console is connected now" in s["text"], (s["title"], s["text"][:300]))
+        # the title names the console as this PC knows it (console_names: its kind and number, or a name the person gave it)
+        away_and_back("51-watch-nes", 1, r"Install on NES Classic \(\d+\)")
+        other_console("52-watch-nes-to-snes", 2, r"Install on SNES Classic \(\d+\)", system="snes-usa", board="dp-shvc", region="USA", hwid="sim-ROUTE-WSNES")
+        away_and_back("53-watch-snes", 2, r"Install on SNES Classic \(\d+\)")
+        other_console("54-watch-snes-to-nes", 1, r"Install on NES Classic \(\d+\)", system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-WNES")
         # a review and its confirmation do not outlast the console they were made for; the old confirmation is refused by the app
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
         install_from_review(confirm=False); old = json.loads(js("JSON.stringify({c:WZ.confirm.confirmation, plan:WZ.confirm.subject.plan_hash, op:WZ.confirm.operation})"))
