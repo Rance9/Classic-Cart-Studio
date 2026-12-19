@@ -13,6 +13,8 @@ installation's own backup prerequisite (backup_admission), never by what this ta
                        waited for in recovery mode (FEL), then the worker started for exactly the console this review was made for (its
                        key and model: any other console is refused by the engine before anything is read)
   status, cancel, driver_setup, confirm, finish, end   the task as it goes on; finish restarts the console through the engine
+  pc_drives, media_check, start("media")   the console's USB drives and SD cards, moved to this PC while the console is off: listed, checked
+                       and backed up by the Workbench's own storage backup (its worker's storage-list, storage-check, storage-backup)
 Only one task at a time; while it runs, the app's other console operations wait (console_home.Dispatcher asks owns_console()).
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
@@ -80,6 +82,17 @@ def _settings() -> dict:
         d = json.loads(raw.decode("utf-8-sig"))
     except (OSError, ValueError, UnicodeDecodeError): return {}
     return d if isinstance(d, dict) else {}
+
+def settings_read() -> tuple[dict, bool]:
+    """the settings for a change: ({...}, True), ({}, True) when there is no file yet, or ({}, False) when a file is there but cannot be read
+    now (the Workbench may be writing it): then nothing is written, so a copy without its other settings never replaces it"""
+    try:
+        with open(settings_path(), "rb") as f: raw = f.read(1 << 20)
+    except FileNotFoundError: return {}, True
+    except OSError: return {}, False
+    try: d = json.loads(raw.decode("utf-8-sig"))
+    except (ValueError, UnicodeDecodeError): return {}, False
+    return (d, True) if isinstance(d, dict) else ({}, False)
 
 def _saved(st: str) -> str:
     """a folder saved in the Workbench's settings that is not there now is never "new": the person chooses it (or another) again"""
@@ -157,7 +170,9 @@ def choose(which: str, path) -> dict:
     full = os.path.abspath(path); now = destination()
     other = now["archive"] if which == "primary" else now["primary"]
     if other and _same(full, other): return {"ok": False, "code": "same-folder", "error": T("studio.backup_task.same_folder"), "destination": now}
-    d = _settings(); d.setdefault("schema", "ccs-console-backup-settings/1")
+    d, readable = settings_read()
+    if not readable: return {"ok": False, "code": "settings", "error": T("studio.backup_task.settings_not_saved", error=T("studio.backup_task.settings_unreadable")), "destination": now}
+    d.setdefault("schema", "ccs-console-backup-settings/1")
     if which == "primary":
         if "archive_folder" not in d: d["archive_folder"] = now["archive"] or ""   # the second copy stays where it was (its default named, not moved with the backup folder)
         d["primary_folder"] = full
@@ -172,10 +187,13 @@ def choose(which: str, path) -> dict:
         except OSError as e: return {"ok": False, "code": "settings", "error": T("studio.backup_task.settings_not_saved", error=str(e)), "destination": now}
     return {"ok": True, "destination": destination(), "saved": which}
 
-def suggested_name(model: str | None, key: str | None) -> str:
-    """the name the engine gives a new backup file (BackupFormat.FileStem) at this minute; the engine's own name is the one used"""
+def suggested_name(model: str | None, key: str | None, friendly: str | None = None) -> str:
+    """the suggested name of a new backup file at this minute: the console's friendly name and the date and time ("NES Classic (1) Backup
+    2026-12-18 1405", as the Workbench suggests it); without one, the name the engine gives it (BackupFormat.FileStem)"""
+    now = time.strftime('%Y-%m-%d %H%M')
+    if friendly: return T("studio.backup_task.console_backup", friendly=friendly, now=now)
     short = SHORT.get(model or "", "NES Classic"); tag = (key or "")[:8]
-    return f"{short} Backup {time.strftime('%Y-%m-%d %H%M')}" + (f" (console {tag})" if tag else "")
+    return f"{short} Backup {now}" + (f" (console {tag})" if tag else "")
 
 # ---- the task ----
 def _workbench() -> str | None:
@@ -199,8 +217,9 @@ def worker_alive() -> bool:
 
 class Task:
     FINAL = ("done", "restarted", "canceled", "failed")
-    def __init__(self, mode: str, key: str | None, model: str | None, one_copy: bool, name: str):
+    def __init__(self, mode: str, key: str | None, model: str | None, one_copy: bool, name: str, sources: list | None = None):
         self.id = secrets.token_hex(8); self.mode = mode; self.key = key or None; self.model = model or None; self.one_copy = one_copy; self.name = name
+        self.sources = sources or []   # mode "media": the USB drives and SD cards chosen on this PC ({"key", "mode"})
         self.state = "driver-check"; self.conn = None; self.driver = None; self.progress = None; self.console = None; self.usual = None
         self.result = None; self.plan = None; self.restart = None; self.error = None; self.proc = None; self.stop = False; self.confirmed = False
         self.at = time.time(); self.cond = threading.Condition(_lock); self.seen = []
@@ -217,7 +236,7 @@ class Task:
                "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
-                                                   "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record")}
+                                                   "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record", "sources", "scope_complete", "protected")}
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
 
@@ -254,6 +273,7 @@ def _run(t: Task, exe: str | None):
     """the task's own thread: the driver, the console in recovery mode, then the worker; every step looks at t.stop first"""
     sim = _sim().get("prepare" if t.mode == "prepare" else "backup") if _sim() else None
     try:
+        if t.mode == "media": _run_media(t, exe); return
         # 1. this PC's USB driver for the console in recovery mode (a simulated console never touches drivers, as in the Workbench)
         if not sim or DRIVER is not None:
             look = True
@@ -290,7 +310,7 @@ def _run(t: Task, exe: str | None):
         # 3. the worker: the Workbench program, headless, for exactly this console
         if not exe:
             with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return
-        args = [exe, "--backup-worker", "--installed", "--settings", settings_path()] + (["--no-second-copy"] if t.one_copy else [])
+        args = _worker_args(exe, t.one_copy)
         try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "wb")
         except OSError: log = subprocess.DEVNULL
         with _lock:
@@ -314,6 +334,90 @@ def _run(t: Task, exe: str | None):
         with _lock:
             if t.stop and t.state not in Task.FINAL: t.state = "canceled"
             t.cond.notify_all()
+
+def _worker_args(exe: str, one_copy: bool) -> list:
+    return [exe, "--backup-worker", "--installed", "--settings", settings_path()] + (["--no-second-copy"] if one_copy else [])
+
+def _run_media(t: Task, exe: str | None):
+    """mode "media": the chosen USB drives and SD cards, now connected to this PC, backed up by the Workbench's own storage backup (its
+    worker's storage-backup: the drives checked again by their identity, the backup verified, the second copy as for console backups). No
+    console takes part: the console is switched off while its storage is connected here"""
+    if not exe:
+        with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return
+    try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "wb")
+    except OSError: log = subprocess.DEVNULL
+    with _lock:
+        if t.stop: return
+        try: t.proc = subprocess.Popen(_worker_args(exe, t.one_copy), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, cwd=os.path.dirname(exe), creationflags=NO_WINDOW)
+        except OSError as e: t.state = "failed"; t.error = T("studio.backup_task.worker_could_not_start", error=str(e)); return
+        finally:
+            if log is not subprocess.DEVNULL: log.close()
+        t.state = "running"; t.progress = None; t.cond.notify_all()
+        t.send({"cmd": "storage-backup", "sources": t.sources, "entry": "studio"})
+    _read(t)
+
+def _ask(req: dict, one_copy: bool = False, timeout: float = 600) -> dict:
+    """one question to the Workbench's worker that ends with its result (storage-list, storage-check): its result event, or why there is none.
+    Its input stays open until the answer (an input that ends is a cancel)"""
+    exe = _workbench()
+    if not exe: return {"state": "failed", "problem": T("studio.backup_task.workbench_missing")}
+    try: p = subprocess.Popen(_worker_args(exe, one_copy), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=os.path.dirname(exe), creationflags=NO_WINDOW)
+    except OSError as e: return {"state": "failed", "problem": T("studio.backup_task.worker_could_not_start", error=str(e))}
+    out = {"state": "failed", "problem": T("studio.backup_task.worker_stopped", detail="no answer")}
+    timer = threading.Timer(timeout, lambda: p.kill()); timer.start()
+    try:
+        p.stdin.write((json.dumps(req, ensure_ascii=False) + "\n").encode("utf-8")); p.stdin.flush()
+        for raw in iter(p.stdout.readline, b""):
+            try: ev = json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError): continue
+            if isinstance(ev, dict) and ev.get("event") == "result": out = ev; break
+            if isinstance(ev, dict) and ev.get("event") == "error": out = {"state": "failed", "problem": str(ev.get("text") or "")}; break
+    except (OSError, ValueError): pass
+    finally:
+        timer.cancel()
+        for h in (p.stdin, p.stdout):
+            try: h and h.close()
+            except (OSError, ValueError): pass
+        try: p.wait(10)
+        except subprocess.TimeoutExpired: p.kill()
+    return out
+
+_KEY24 = re.compile(r"[0-9a-f]{24}")
+
+def media_sources(v) -> list | None:
+    """the chosen drives as the page sends them: [{"key": 24 hex digits (the Workbench's SourceIdentity.Key), "mode": "files" | "image"}],
+    each drive once, at most 8; None when that is not what was sent"""
+    if not isinstance(v, list) or not 1 <= len(v) <= 8: return None
+    out, seen = [], set()
+    for x in v:
+        if not isinstance(x, dict): return None
+        k, m = str(x.get("key") or ""), x.get("mode") or "files"
+        if not _KEY24.fullmatch(k) or m not in ("files", "image") or k in seen: return None
+        seen.add(k); out.append({"key": k, "mode": m})
+    return out
+
+def pc_drives() -> dict:
+    """the USB drives and SD cards connected to this PC now, as the Workbench lists them (removable volumes or volumes on a USB, SD or MMC
+    drive; never the drive Windows runs from), each with what Windows reports about it"""
+    if _busy(): return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy")}
+    r = _ask({"cmd": "storage-list"}, timeout=120)
+    if r.get("state") != "listed": return {"ok": False, "code": "list", "error": str(r.get("problem") or T("studio.backup_task.drives_not_listed"))}
+    keep = ("key", "display", "root", "label", "file_system", "total_bytes", "free_bytes", "removable", "kind", "disk")
+    return {"ok": True, "drives": [{k: d.get(k) for k in keep} for d in (r.get("drives") or []) if isinstance(d, dict)], "image": r.get("image") is True,
+            "destination": destination()}
+
+def media_check(sources: list, one_copy: bool) -> dict:
+    """the chosen drives checked as the backup will check them (they are there, none holds the backup location, enough free space): the
+    Workbench's StorageBackup.Estimate"""
+    if _busy(): return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy")}
+    dest = destination()
+    if not dest["usable"]: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used"), "destination": dest}
+    one_copy = bool(one_copy) and not dest["archive_off"] and not dest["archive_usable"]
+    if not dest["archive_usable"] and not one_copy: return {"ok": False, "code": "archive", "error": T("studio.backup_task.archive_unavailable"), "destination": dest}
+    r = _ask({"cmd": "storage-check", "sources": sources}, one_copy=one_copy)
+    if r.get("state") != "estimated": return {"ok": False, "code": "refused", "error": str(r.get("problem") or T("studio.backup_task.drives_not_listed")), "destination": dest}
+    return {"ok": True, "estimate": {k: r.get(k) for k in ("data_bytes", "image_bytes", "backup_bytes", "copy_bytes", "total_bytes", "free_bytes", "fits", "files", "size_note")},
+            "destination": dest}
 
 def _read(t: Task):
     """the worker's events, one JSON line each, until it ends"""
@@ -352,11 +456,15 @@ def _read(t: Task):
             if t.state == "failed" and not t.error: t.error = T("studio.backup_task.worker_stopped", detail=f"exit {p.returncode}")
         t.cond.notify_all()
 
-def start(mode: str, key: str | None = None, model: str | None = None, one_copy: bool = False, name: str = "") -> dict:
+def start(mode: str, key: str | None = None, model: str | None = None, one_copy: bool = False, name: str = "", sources: list | None = None) -> dict:
     """a new task (mode "backup": Back Up Console for the console this review was made for, by its key and model; "setup-backup": the first
-    backup of a console Classic Cart Studio cannot read yet; "prepare": Prepare Console for the console that backup was made of)"""
+    backup of a console Classic Cart Studio cannot read yet; "prepare": Prepare Console for the console that backup was made of; "media": the
+    console's USB drives and SD cards, chosen on this PC, by their identity)"""
     global _task
-    if mode not in ("backup", "setup-backup", "prepare"): return {"ok": False, "code": "bad-mode", "error": T("studio.backup_task.check_console_first")}
+    if mode not in ("backup", "setup-backup", "prepare", "media"): return {"ok": False, "code": "bad-mode", "error": T("studio.backup_task.check_console_first")}
+    if mode == "media":
+        sources = media_sources(sources)
+        if not sources: return {"ok": False, "code": "bad-sources", "error": T("studio.backup_task.choose_drives")}
     if mode == "backup" and not (key and re.fullmatch(r"[0-9a-f]{64}", key)): return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
     if model is not None and model not in MODELS: model = None
     dest = destination()
@@ -377,7 +485,7 @@ def start(mode: str, key: str | None = None, model: str | None = None, one_copy:
             prev = old if old and old.mode == "setup-backup" and (old.result or {}).get("state") in ("complete", "complete-one-copy") else None
             key = key or (prev.key if prev else None); model = model or (((prev.console or {}).get("model")) if prev else None)
             if not key: return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
-        t = Task(mode, key, model, one_copy, name); _task = t
+        t = Task(mode, key, model, one_copy, name, sources if mode == "media" else None); _task = t
     if old and old.alive():
         try: old.proc.wait(10)
         except subprocess.TimeoutExpired: pass

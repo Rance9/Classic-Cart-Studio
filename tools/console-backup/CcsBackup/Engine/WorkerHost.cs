@@ -36,6 +36,8 @@
 //              "to":"previous"|"defaults"} (+ "console","folder"), then {"cmd":"home-design-confirm","digest":…,"nonce":…} (HOME Designer,
 //              strict policy; DesignApplyEngine)
 //             {"cmd":"community",…} then "community-change" and "community-confirm" (Community Mods: WorkerHostCommunity.cs)
+//             {"cmd":"storage-list"} {"cmd":"storage-check",…} {"cmd":"storage-backup",…} (USB drives and SD cards connected to this PC, without
+//             a console: WorkerHostStorage.cs)
 //             {"cmd":"sega-pictures","op":"remove"} or {"cmd":"sega-pictures","op":"put-back","record":REMOVAL RECORD} then
 //             {"cmd":"sega-pictures-confirm","digest":…,"nonce":…} (the Sega Mini menu pictures clean-up, strict policy; SegaCleanup)
 //   events    {"event":"progress",…} {"event":"plan","plan":{…}} {"event":"prep-plan","plan":{…}} {"event":"addon-state",…} {"event":"method-plan","plan":{…}} {"event":"firmware-plan","plan":{…}} {"event":"home-design-plan","plan":{…}}
@@ -161,6 +163,7 @@ namespace CcsBackup.Engine
             int Dispatch(Dictionary<string, object> req)
             {
                 var cmd = req.S("cmd");
+                if (IsStorageCmd(cmd)) return StorageOp(req);   // USB drives and SD cards on this PC: no console, no console lock (WorkerHostStorage.cs)
                 if (cmd != "backup" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
                 var addons = AddonsOf(req);
                 if ((cmd == "prepare-plan" || cmd == "method-plan") && (cmd == "method-plan" && addons == null && !req.B("choose") || addons != null && (addons.Problem() != null || req.B("choose")) || req.ContainsKey("policy") || req.ContainsKey("mod_start") || req.ContainsKey("op") || req.ContainsKey("method")))

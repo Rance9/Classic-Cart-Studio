@@ -102,6 +102,21 @@ class Destination(unittest.TestCase):
         s = saved()
         self.assertEqual(s["archive_folder"], os.path.join(bt._documents(), "CCS Console Backups", "Second Copy"))   # the second copy stays where it was
 
+    def test_27_settings_that_cannot_be_read_now_are_never_replaced(self):
+        p = os.environ["CCS_WORKBENCH_SETTINGS"]
+        if os.path.exists(p): os.remove(p)
+        self.assertEqual(bt.settings_read(), ({}, True))   # no file yet: a change may make one
+        with open(p, "w", encoding="utf-8") as f: f.write('{"primary_folder": "half wr')   # the Workbench in the middle of writing it
+        self.assertEqual(bt.settings_read(), ({}, False))
+        os.makedirs(os.path.join(T, "main"), exist_ok=True); r = bt.choose("primary", os.path.join(T, "main"))
+        self.assertEqual((r["ok"], r["code"]), (False, "settings"))
+        with open(p, encoding="utf-8") as f: self.assertEqual(f.read(), '{"primary_folder": "half wr')   # left exactly as it was
+
+    def test_28_the_suggested_name_uses_the_console_name(self):
+        n = bt.suggested_name("nes-classic-edition", KEY, "Living Room NES")
+        self.assertRegex(n, r"^Living Room NES Backup \d{4}-\d{2}-\d{2} \d{4}$")
+        self.assertRegex(bt.suggested_name("nes-classic-edition", KEY), r"^NES Classic Backup \d{4}-\d{2}-\d{2} \d{4} \(console " + KEY[:8] + r"\)$")
+
 
 class Task(unittest.TestCase):
     def setUp(self):
@@ -201,6 +216,31 @@ class Task(unittest.TestCase):
 
     def test_70_prepare_needs_a_backup_first(self):
         r = bt.start("prepare"); self.assertEqual((r["ok"], r["code"]), (False, "check-console"))
+
+    def test_80_the_console_usb_drives_chosen_on_this_pc(self):
+        K1, K2 = "a" * 24, "b" * 24
+        self.assertIsNone(bt.media_sources([])); self.assertIsNone(bt.media_sources([{"key": "short"}])); self.assertIsNone(bt.media_sources([{"key": K1, "mode": "raw"}]))
+        self.assertIsNone(bt.media_sources([{"key": K1}, {"key": K1}])); self.assertIsNone(bt.media_sources("x"))   # each drive once, only files or image
+        self.assertEqual(bt.media_sources([{"key": K1}, {"key": K2, "mode": "image"}]), [{"key": K1, "mode": "files"}, {"key": K2, "mode": "image"}])
+        r = bt.start("media", sources=[]); self.assertEqual((r["ok"], r["code"]), (False, "bad-sources")); self.assertEqual(self.worker_log(), [])
+        drive = {"key": K1, "display": "CONSOLEUSB (E:)", "root": "E:\\", "label": "CONSOLEUSB", "file_system": "FAT32", "total_bytes": 8_000_000_000,
+                 "free_bytes": 7_000_000_000, "removable": True, "kind": "usb", "disk": 1, "serial": "never passed on"}
+        self.scenario([{"send": {"event": "result", "operation": "storage-list", "state": "listed", "drives": [drive], "image": False}}])
+        r = bt.pc_drives(); self.assertTrue(r["ok"], r); self.assertEqual(r["drives"], [{k: v for k, v in drive.items() if k != "serial"}]); self.assertFalse(r["image"])
+        self.assertEqual(self.worker_log()[1]["got"], {"cmd": "storage-list"})
+        self.new_log(); self.scenario([{"send": {"event": "result", "operation": "storage-check", "state": "estimated", "files": 2, "fits": True, "total_bytes": 10}}])
+        r = bt.media_check([{"key": K1, "mode": "files"}], False); self.assertTrue(r["ok"], r); self.assertEqual((r["estimate"]["files"], r["estimate"]["fits"]), (2, True))
+        self.assertEqual(self.worker_log()[1]["got"], {"cmd": "storage-check", "sources": [{"key": K1, "mode": "files"}]})
+        self.new_log(); self.scenario([{"send": {"event": "result", "operation": "storage-check", "state": "refused", "problem": "That drive is not connected."}}])
+        r = bt.media_check([{"key": K2, "mode": "files"}], False); self.assertEqual((r["ok"], r["code"], r["error"]), (False, "refused", "That drive is not connected."))
+        self.new_log(); self.scenario([{"send": {"event": "progress", "phase": "read", "done": 1, "total": 2}},
+                                       {"send": {"event": "result", "operation": "storage-backup", "state": "complete", "primary": "P.zip", "archive": "A.zip", "two_copies": True,
+                                                 "sources": [{"key": K1, "state": "complete", "files": 2}]}}])
+        r = bt.start("media", sources=[{"key": K1}]); self.assertTrue(r["ok"], r); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "done"); self.assertEqual((s["mode"], s["result"]["state"], s["result"]["two_copies"]), ("media", "complete", True))
+        self.assertEqual(s["result"]["sources"], [{"key": K1, "state": "complete", "files": 2}]); self.assertEqual(self.looks, ["NotConnected", "Ready", "FelReady"])   # no console looked for
+        self.assertEqual(self.worker_log()[1]["got"], {"cmd": "storage-backup", "sources": [{"key": K1, "mode": "files"}], "entry": "studio"})
+        self.assertEqual(bt.end(tid), {"ok": True}); wait(tid, lambda s: not s["alive"])
 
 
 if __name__ == "__main__":
