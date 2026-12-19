@@ -17654,35 +17654,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_amount": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: progress amounts"
-    }
-   ],
-   "en": "{pct}% · {done} of {total}",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface",
-   "placeholders": {
-    "pct": {
-     "fills": "the percent done, as digits",
-     "type": "number"
-    },
-    "done": {
-     "fills": "decimal size, e.g. 12.4 GB (done so far)",
-     "type": "text"
-    },
-    "total": {
-     "fills": "decimal size, e.g. 12.4 GB (in all)",
-     "type": "text"
-    }
-   }
-  },
   "studio.studio_install.wz_bk_back": {
    "consumers": [
     {
@@ -17743,21 +17714,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_cable": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: above the steps and during the backup"
-    }
-   ],
-   "en": "Leave the USB cable connected.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_bk_canceled": {
    "consumers": [
     {
@@ -17772,6 +17728,27 @@
     "web"
    ],
    "use": "interface"
+  },
+  "studio.studio_install.wz_bk_capacity": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: beside the progress amounts, the console's storage as the review measured it"
+    }
+   ],
+   "en": "Your console's built-in storage: {size}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "size": {
+     "fills": "decimal size, e.g. 12.4 GB (the built-in storage's capacity)",
+     "type": "text"
+    }
+   }
   },
   "studio.studio_install.wz_bk_check_again": {
    "consumers": [
@@ -17854,6 +17831,35 @@
     },
     "tag": {
      "fills": "the console's short tag (8 hex digits)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_bk_copied": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress of the second copy"
+    }
+   ],
+   "en": "{pct}% · {done} of {total} copied",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "pct": {
+     "fills": "the percentage done, written as digits",
+     "type": "count"
+    },
+    "done": {
+     "fills": "decimal size, e.g. 12.4 GB (the part copied)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "decimal size, e.g. 12.4 GB (the whole backup file)",
      "type": "text"
     }
    }
@@ -18272,6 +18278,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_fel_after": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the recovery-mode steps"
+    }
+   ],
+   "en": "The backup software runs only in the console's memory and reads its built-in storage; nothing on the console is changed. When the backup is done, Restart Console returns it to its usual menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_fel_heading": {
    "consumers": [
     {
@@ -18286,6 +18307,57 @@
     "web"
    ],
    "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel_why": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: why recovery mode, above its steps"
+    }
+   ],
+   "en": "Your console is connected and ready. To make a complete backup, Classic Cart Studio needs to start it temporarily in recovery mode.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_fel_why_setup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: why recovery mode, above its steps"
+    }
+   ],
+   "en": "To make this console's first backup, Classic Cart Studio needs to start it temporarily in recovery mode.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_file_size": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the verified backup's size"
+    }
+   ],
+   "en": "Backup file: {size}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "size": {
+     "fills": "decimal size, e.g. 12.4 GB (the backup file's size)",
+     "type": "text"
+    }
+   }
   },
   "studio.studio_install.wz_bk_folder_label": {
    "consumers": [
@@ -18398,16 +18470,16 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_looking_normal": {
+  "studio.studio_install.wz_bk_lost": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: waiting for the console in normal mode"
+     "when": "backup step: several progress questions in a row went unanswered"
     }
    ],
-   "en": "Waiting for the console…",
+   "en": "Classic Cart Studio has not had an answer about the backup for a few moments. It keeps asking; the backup goes on meanwhile.",
    "renderers": [
     "web"
    ],
@@ -18423,21 +18495,6 @@
     }
    ],
    "en": "Backup name",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_bk_not_ready": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the console could not be read after the backup"
-    }
-   ],
-   "en": "The console is not ready to be checked yet. Make sure it shows its menu and is connected, then choose Check the Console Again.",
    "renderers": [
     "web"
    ],
@@ -18623,6 +18680,35 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_processed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress with a total"
+    }
+   ],
+   "en": "{pct}% · {done} of {total} processed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "pct": {
+     "fills": "the percentage done, written as digits",
+     "type": "count"
+    },
+    "done": {
+     "fills": "decimal size, e.g. 12.4 GB (the part done)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "decimal size, e.g. 12.4 GB (the whole amount)",
+     "type": "text"
+    }
+   }
+  },
   "studio.studio_install.wz_bk_q": {
    "consumers": [
     {
@@ -18794,6 +18880,36 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_scope_builtin": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: what the backup covers when the console has no USB or SD storage"
+    }
+   ],
+   "en": "This backup covers your console's built-in storage. No USB drive or SD card was found on the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_size_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: beside the progress amounts and the finished backup's size"
+    }
+   ],
+   "en": "A backup can be larger than your console's storage because it includes a full storage copy and separate parts for restoring and browsing.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_start": {
    "consumers": [
     {
@@ -18804,6 +18920,21 @@
     }
    ],
    "en": "Start Backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_starting_sw": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress before the engine reports an amount (with a moving bar and the time so far)"
+    }
+   ],
+   "en": "Starting the backup software on your console… This can take more than a minute.",
    "renderers": [
     "web"
    ],
@@ -18999,6 +19130,51 @@
     }
    ],
    "en": "Please wait…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cable_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step and Set Up This Console: the amber warning's first words, shown from recovery mode until the console is back on its usual menu"
+    }
+   ],
+   "en": "Keep the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cable_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step and Set Up This Console: the amber warning, after its first words"
+    }
+   ],
+   "en": "Unplugging it now interrupts the backup. Leave it connected until the console is back on its usual menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cable_text_after": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the way back after a backup or Prepare Console (restarting, then the usual menu): the amber warning, after its first words"
+    }
+   ],
+   "en": "Leave it connected until the console is back on its usual menu.",
    "renderers": [
     "web"
    ],
@@ -19225,6 +19401,72 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_name_hint": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the console's card: under the name box"
+    }
+   ],
+   "en": "Leave it empty for the usual name, {usual}. Only this computer uses the name; nothing on the console changes.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "usual": {
+     "fills": "the console's usual name: its type and number, e.g. NES Classic (1)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_con_name_label": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the console's card: the name box's label"
+    }
+   ],
+   "en": "Console name",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_name_reset": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: the console's card, give back the usual name"
+    }
+   ],
+   "en": "Use the Usual Name",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_name_save": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: the console's card, save the name"
+    }
+   ],
+   "en": "Save Name",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_con_new": {
    "consumers": [
     {
@@ -19300,6 +19542,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_rename": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: the console's card (Console, Console Tools), beside its name"
+    }
+   ],
+   "en": "Rename Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_continue": {
    "consumers": [
     {
@@ -19329,6 +19586,27 @@
     "web"
    ],
    "use": "interface"
+  },
+  "studio.studio_install.wz_elapsed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: a wait's time so far, kept current every second"
+    }
+   ],
+   "en": "Time so far: {time}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "time": {
+     "fills": "minutes and seconds, written as m:ss with digits (e.g. 1:05)",
+     "type": "text"
+    }
+   }
   },
   "studio.studio_install.wz_footer_label": {
    "consumers": [
@@ -19584,6 +19862,966 @@
     "web"
    ],
    "use": "interface"
+  },
+  "studio.studio_install.wz_med_also": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: after each USB drive or SD card's checkbox name and size"
+    }
+   ],
+   "en": "(also back it up on this computer)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_canceled": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the USB or SD backup was canceled"
+    }
+   ],
+   "en": "The USB or SD backup was canceled. Nothing was kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_checking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console's storage is still being read"
+    }
+   ],
+   "en": "Checking the console for USB drives and SD cards…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_continue": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, after the console's verified backup"
+    }
+   ],
+   "en": "Continue to USB or SD Backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_continue_return": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, after the USB or SD backup"
+    }
+   ],
+   "en": "Continue",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_done": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the USB or SD backup is verified"
+    }
+   ],
+   "en": "USB or SD backup verified",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_done_partial": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the USB or SD backup is verified, with files that could not be read"
+    }
+   ],
+   "en": "Backed up, but incomplete",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_estimate": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the chosen drive's backup size and the free space"
+    }
+   ],
+   "en": "Backup size: {size} (with the second copy, {total}). Free space: {free}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "size": {
+     "fills": "decimal size, e.g. 12.4 GB (the backup file)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "decimal size, e.g. 12.4 GB (the backup and its second copy)",
+     "type": "text"
+    },
+    "free": {
+     "fills": "decimal size, e.g. 12.4 GB (the free space where the backup is saved)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_estimating": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the chosen drive is checked before the backup"
+    }
+   ],
+   "en": "Checking the drive and the space needed…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the USB or SD backup stopped"
+    }
+   ],
+   "en": "The USB or SD backup did not finish: {problem}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "problem": {
+     "fills": "the reason, in the backup engine's own words",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_failed_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under a USB or SD backup that did not finish"
+    }
+   ],
+   "en": "The console's own backup is still verified. Try again, or skip this drive.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: heading of the console's USB and SD storage choices"
+    }
+   ],
+   "en": "USB drives and SD cards on the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_holds_dest": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: this computer's drive holds the backup folder"
+    }
+   ],
+   "en": "Holds the backup folder, so it cannot be backed up here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_how": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: how the USB or SD backup works, under the choices"
+    }
+   ],
+   "en": "After the console's backup, you switch the console off and connect the drive or card to this computer, where it is backed up and verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the USB and SD heading"
+    }
+   ],
+   "en": "This backup covers the console's built-in storage. A USB drive or SD card is backed up separately, on this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_keep": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the amber note while the USB or SD backup runs"
+    }
+   ],
+   "en": "Keep the drive connected to this computer until the backup is verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_listing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: this computer's drives are being listed"
+    }
+   ],
+   "en": "Looking for drives on this computer…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_look": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, after the drive was connected to this computer"
+    }
+   ],
+   "en": "Look for the Drive",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_look_again": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, list this computer's drives again"
+    }
+   ],
+   "en": "Look Again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_look_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, after the drive is back and the console is on"
+    }
+   ],
+   "en": "Look for the Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_matches": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: this computer's drive has the file system and size the console showed"
+    }
+   ],
+   "en": "Matches the console's {drive}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "drive": {
+     "fills": "the console drive's name (wz_med_usb, wz_med_sd...)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_mode": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the backup mode choice's spoken name"
+    }
+   ],
+   "en": "How to back it up",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_mode_files": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: back up the drive's files"
+    }
+   ],
+   "en": "Files and folders",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_mode_image": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: back up the whole drive as an image"
+    }
+   ],
+   "en": "Whole drive image (Windows asks for permission)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_move1": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: moving the drive, step 1"
+    }
+   ],
+   "en": "Switch the console off. Its own backup is already verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_move2": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: moving the drive, step 2"
+    }
+   ],
+   "en": "Remove {drives} from the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "drives": {
+     "fills": "the drives' names, each in <b>, separated by commas (HTML)",
+     "type": "text"
+    }
+   },
+   "markup": [
+    "b"
+   ]
+  },
+  "studio.studio_install.wz_med_move3": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: moving the drive, step 3"
+    }
+   ],
+   "en": "Connect it to this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_move_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: heading of the steps for moving the USB drive or SD card"
+    }
+   ],
+   "en": "Move the drive to this computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_move_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the steps for moving the drive"
+    }
+   ],
+   "en": "The USB cable between the console and this computer can stay connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_next": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: after the console's verified backup, the drives chosen to back up next"
+    }
+   ],
+   "en": "Next: the USB drive or SD card you chose",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_next_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the drives chosen to back up next"
+    }
+   ],
+   "en": "To back it up, you switch the console off and connect the drive or card to this computer. You can also skip it; the review then says it was not backed up.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_no_match": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: this computer's drive cannot be chosen"
+    }
+   ],
+   "en": "Does not match what the console showed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_no_room": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the chosen drive's backup does not fit"
+    }
+   ],
+   "en": "There is not enough free space for this backup.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_none_found": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: no drive was found on this computer"
+    }
+   ],
+   "en": "No USB drive or SD card is connected to this computer yet. Connect it, then choose Look Again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_outcome_done": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "review note after the backup: the USB or SD backup is verified"
+    }
+   ],
+   "en": "The USB or SD storage was backed up and verified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_outcome_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "review note after the backup: the USB or SD backup did not finish"
+    }
+   ],
+   "en": "The USB or SD storage was not backed up.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_outcome_partial": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "review note after the backup: the USB or SD backup is verified but incomplete"
+    }
+   ],
+   "en": "The USB or SD backup is incomplete: some files could not be read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_outcome_skipped": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "review note after the backup: the USB or SD backup was skipped"
+    }
+   ],
+   "en": "Not backed up: {drives} (skipped).",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "drives": {
+     "fills": "the console's USB drives or SD cards chosen, by their names (wz_med_usb, wz_med_sd...), separated by commas",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_ph_elevate": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: USB or SD backup progress"
+    }
+   ],
+   "en": "Waiting for Windows permission",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_ph_parity": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: USB or SD backup progress"
+    }
+   ],
+   "en": "Checking the second copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_ph_read": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: USB or SD backup progress"
+    }
+   ],
+   "en": "Reading the drive",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_ph_scan": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: USB or SD backup progress"
+    }
+   ],
+   "en": "Listing the drive's files",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_pick_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: heading of this computer's drives"
+    }
+   ],
+   "en": "Choose the drive on this computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_pick_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the heading of this computer's drives"
+    }
+   ],
+   "en": "For: {drives}. Only a drive that matches what the console showed can be chosen.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "drives": {
+     "fills": "the console's USB drives or SD cards chosen, by their names (wz_med_usb, wz_med_sd...), separated by commas",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_ret1": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: putting the drive back, step 1"
+    }
+   ],
+   "en": "Safely remove the drive or card from this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_ret2": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: putting the drive back, step 2"
+    }
+   ],
+   "en": "Put it back in the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_ret3": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: putting the drive back, step 3"
+    }
+   ],
+   "en": "Switch the console on and wait for its usual menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_return_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: heading of the steps after the USB or SD backup"
+    }
+   ],
+   "en": "Put the drive back in the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_sd": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "an SD card on the console (the only one)"
+    }
+   ],
+   "en": "SD card",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_sd_n": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "an SD card on the console, when there are several"
+    }
+   ],
+   "en": "SD card {n}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "n": {
+     "fills": "its number, written as digits",
+     "type": "count"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_size_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a USB drive or SD card whose size the console did not report"
+    }
+   ],
+   "en": "size unknown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_skip": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, skip the USB or SD backup"
+    }
+   ],
+   "en": "Skip",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_src_done": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: one drive's part of the USB or SD backup"
+    }
+   ],
+   "en": "{size}, verified",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "size": {
+     "fills": "decimal size, e.g. 12.4 GB (that drive's backed-up data)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_src_partial": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: one drive's part of the USB or SD backup is incomplete"
+    }
+   ],
+   "en": "incomplete: {unreadable} unreadable, {changed} changed while reading",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "unreadable": {
+     "fills": "how many files could not be read, written as digits",
+     "type": "count"
+    },
+    "changed": {
+     "fills": "how many files changed while they were read, written as digits",
+     "type": "count"
+    }
+   }
+  },
+  "studio.studio_install.wz_med_start": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, back up the chosen drive"
+    }
+   ],
+   "en": "Start USB or SD Backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console's storage read did not answer; Check Again beside it"
+    }
+   ],
+   "en": "Classic Cart Studio could not tell whether a USB drive or SD card is attached to the console. This backup covers the built-in storage.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_unreadable": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a USB drive or SD card the console could not read"
+    }
+   ],
+   "en": "not readable on the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_usb": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a USB drive on the console (the only one)"
+    }
+   ],
+   "en": "USB drive",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_med_usb_n": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a USB drive on the console, when there are several"
+    }
+   ],
+   "en": "USB drive {n}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "n": {
+     "fills": "its number, written as digits",
+     "type": "count"
+    }
+   }
   },
   "studio.studio_install.wz_next_options": {
    "consumers": [
@@ -19916,6 +21154,252 @@
     }
    ],
    "en": "The console keeps a record of this attempt. Recovery in Console Tools reviews it and undoes it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_checking_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button (off): backup step, while the console is checked and its review is made"
+    }
+   ],
+   "en": "Checking the Console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back did not succeed after several tries"
+    }
+   ],
+   "en": "The console could not be checked.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_failed_steps": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under a way back that did not succeed"
+    }
+   ],
+   "en": "Make sure the console shows its usual menu and the USB cable is connected, then choose Try Again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_now_identifying": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, what is happening now (stage 3)"
+    }
+   ],
+   "en": "Checking the console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_now_reconnecting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, what is happening now (stage 2)"
+    }
+   ],
+   "en": "Looking for the console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_now_restarting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, what is happening now (stage 1)"
+    }
+   ],
+   "en": "Restarting the console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_now_reviewing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, what is happening now (stage 4)"
+    }
+   ],
+   "en": "Making the review again…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_restarting_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button (off): backup step, while the console restarts"
+    }
+   ],
+   "en": "Restarting…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_retrying": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, after a check that did not succeed"
+    }
+   ],
+   "en": "(trying again, {n})",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "n": {
+     "fills": "the attempt's number, written as digits",
+     "type": "count"
+    }
+   }
+  },
+  "studio.studio_install.wz_ret_slow": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the console's menu has not appeared for a while"
+    }
+   ],
+   "en": "If the menu does not appear, switch the console off, wait a few seconds, then switch it on again without holding RESET.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_st_back": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back after a USB or SD backup, stage 1"
+    }
+   ],
+   "en": "Drive back and console on",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_st_menu": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, stage 2"
+    }
+   ],
+   "en": "Waiting for its usual menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_st_restart": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, stage 1"
+    }
+   ],
+   "en": "Restarting the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_st_review": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, stage 4"
+    }
+   ],
+   "en": "Reviewing the changes again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_st_same": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the way back, stage 3"
+    }
+   ],
+   "en": "Checking that it is the same console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_ret_try_again": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: backup step, check the console again after the way back did not succeed"
+    }
+   ],
+   "en": "Try Again",
    "renderers": [
     "web"
    ],

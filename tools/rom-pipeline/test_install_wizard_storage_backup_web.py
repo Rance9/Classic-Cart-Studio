@@ -25,17 +25,36 @@ prerequisite is the engine's own Admission over the backups saved. Every step is
              check, no confirmation); no folder, second copy or folder button on the review, also when the saved folder is gone or on a
              missing drive; after a verified backup "Backup verified (date)" (green) and Install on Console
   backup     with no verified backup the one Install click reaches "Back up this console" (Step 5 of 6; the console's name, the required
-             sentence, built-in storage only); a saved backup folder or second copy that is not there now (its parent is), or on a drive
+             sentence, the console's USB drives as choices); a saved backup folder or second copy that is not there now (its parent is), or on a drive
              that is not there, says "This folder is unavailable. Choose another folder." in its own line, is never made, and Start Backup
              waits; each folder has its own Choose Folder (canceled: the choice stays; the other folder refused; a new folder made and
-             saved for later backups); one copy only when said, for this backup; long paths stay inside their line. Start Backup: the
-             recovery-mode steps with "Leave the USB cable connected." while it waits; a different console, a backup that fails and one
-             canceled while waiting each say so, advance nothing and offer Try Again, and the page reads nothing from the console while
-             the task has it; then progress (reading before verifying, Cancel offered), "Backup verified" with where it is saved and the
-             second copy, both files there, the Workbench program running headless (--backup-worker, no window); Restart Console, the same
-             console back in normal mode, the same reviewed plan made again with the verified backup (the engine's Admission), and Install
-             reaches the explicit confirmation (nothing written)
+             saved for later backups); one copy only when said, for this backup; long paths stay inside their line. Start Backup: why
+             recovery mode is needed, the recovery-mode steps (the TV stays dark) and the amber "Keep the USB cable connected." while it
+             waits; a different console, a backup that fails and one canceled while waiting each say so, advance nothing and offer Try
+             Again, and the page reads nothing from the console while the task has it; then progress (reading before verifying, Cancel
+             offered, the cable warning, the time so far, the backup-size note beside the amounts), "Backup verified" with where it is
+             saved and the second copy, both files there, the Workbench program running headless (--backup-worker, no window)
+  progress   while the console's backup software starts (no total yet): a moving bar, the time so far and "Starting the backup software
+             on your console… This can take more than a minute.", the engine's own words only in Technical Details
+  return     Restart Console, then the way back is ONE operation (WZ.bkRet) in stages (restarting, its usual menu, the same console, the
+             review), with the cable warning and the time so far: Check the Console Again while it waits for the menu is the same
+             operation (no second read); three checks that fail are said with Try Again; while the console's read is held across many
+             of the task's poll ticks, a click and a second request start nothing; once it answers, exactly one advance (to the review,
+             the same reviewed plan, the verified backup found again by the engine's Admission), and Install reaches the explicit
+             confirmation (nothing written)
   steps      a new wizard for a console with an eligible backup has five steps (Console 2 of 5, Review Changes 4 of 5)
+  names      the Console step names the console "NES Classic (n)"; Rename Console: Escape cancels, a name is saved (spaces made one) in the
+             Workbench's settings (console_names) and shown with its kind in the window's title, the review and Back Up Console, and in
+             the suggested backup name; Use the Usual Name gives the usual name back; the console's technical identity in its details
+  media      the console's USB drive chosen with a second backup (the admission refused): after the console's verified backup, Next: the
+             USB drive (Skip offered); the console switched off and the drive moved to this PC (a folder that stands in for it, listed by
+             the Workbench's own storage list): only the drive that matches what the console showed can be chosen (another one cannot),
+             its estimate, its backup by the Workbench's StorageBackup (verified, both copies), then back into the console; a console
+             without drives and a storage read that did not answer say so; a DIFFERENT console found on the way back goes to Console
+  picker     the app's own folder dialog: a click chooses a row and fills the Folder field, Ctrl+click and Ctrl+Space let it go, a click
+             on the list's empty space chooses none, the field typed in chooses the row; New Folder asks "Create folder in …" in place
+             of the footer (one footer, nothing chosen, the rest waits), Escape gives the earlier choice back, Enter makes the folder and
+             chooses it; a double-click opens a folder
   setup      a stock console (nothing on USB in normal mode): Set Up This Console from the Console step: its first verified backup, then
              Continue to Prepare Console: the engine's plan with nothing written, its own confirmation, the preparation, Restart Console,
              and the console read in normal mode on the Console step, ready for its options
@@ -49,7 +68,7 @@ prerequisite is the engine's own Admission over the backups saved. Every step is
         --fixtures <engine test fixtures> --kernel <a stock kernel image> [--src <source tree>] [--tmp DIR] [--out result.json] [--shots DIR]
 Needs headless Edge and the private cdp_edge module on PYTHONPATH (as the other *_web.py tests)."""
 from __future__ import annotations
-import argparse, json, os, re, string, subprocess, sys, time
+import argparse, json, os, re, shutil, string, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from install_route_harness import Rig   # noqa: E402
 
@@ -89,7 +108,20 @@ FEL = {"schema": "ccs-connection-assessment/1", "state": "FelReady", "usable": F
        "ignored": [], "wait_and_recheck": False, "console": {"instance_id": "USB\\VID_1F3A&PID_EFE8\\TEST0001", "service": "WinUSB", "provider": "libwdi", "inf": "", "problem_code": 0}}
 OFF = {"schema": "ccs-connection-assessment/1", "state": "NotConnected", "usable": False, "repair": "None", "title": "No console is connected.", "detail": "", "person_steps": [],
        "ignored": [], "wait_and_recheck": True, "console": None}
+STICKS = os.environ.get("CCS_TEST_C_WORK", r"C:\NES\c-work")   # a test folder on another drive than the temporary folders (stand-in USB drives)
 READS = ("/api/console/home/inspect", "/api/console/home/check", "/api/console/home/storage", "/api/console/connection")   # the page's own console reads
+# the way back after Restart Console: the operation's stage, the stage the list marks, the ones done, the cable warning, the time so far
+RET = r"""JSON.stringify((()=>{ const o=WZ.bkRet, t=l=>l.innerText.replace(/^[✓•!]\s*/,'').trim(), n=document.querySelector('#wzRetStages li.now, #wzRetStages li.bad');
+ return {stage:o?o.stage:null, now:n?t(n):null, done:[...document.querySelectorAll('#wzRetStages li.done')].map(t), cable:!!$('wzBkCable'), cableText:$('wzBkCable')?$('wzBkCable').innerText:'', since:!!document.querySelector('#wzBkAfter [data-since]'),
+  fail:$('wzRetFail')?$('wzRetFail').innerText:null, go:(window.__go||[]).slice()}; })())"""
+# the app's own folder dialog as it is now: chosen rows, the focused row, the Folder field, the New Folder question and what waits meanwhile
+FD = r"""JSON.stringify((()=>{ const m=$('ccsfd'); if(!m) return null; const q=s=>m.querySelector(s), rows=[...m.querySelectorAll('.fd-row')], nm=r=>r.querySelector('.fd-nm').textContent, ask=q('.fd-ask');
+ const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0;
+ return {rows:rows.map(nm), sel:rows.filter(r=>r.getAttribute('aria-selected')==='true').map(nm), fx:(rows.find(r=>r.classList.contains('fx'))||{querySelector:()=>({textContent:null})}).querySelector('.fd-nm').textContent,
+  name:$('ccsfdN').value, addr:q('.fd-addr').value, making:m.classList.contains('fd-making'), ask:vis(ask)?ask.innerText:null, askLabel:$('ccsfdNewL')?$('ccsfdNewL').textContent:null,
+  input:$('ccsfdNew')?{value:$('ccsfdNew').value, focus:document.activeElement===$('ccsfdNew'), selected:$('ccsfdNew').selectionStart===0&&$('ccsfdNew').selectionEnd===$('ccsfdNew').value.length}:null,
+  foot:vis(q('.fd-foot')), acts:vis(q('.fd-acts')), inert:['.fd-bar','.fd-mid','.fd-foot','.fd-acts'].every(s=>q(s).inert),
+  buttons:[...m.querySelectorAll('button')].filter(vis).map(b=>b.textContent.trim()).filter(t=>/Create Folder|Cancel|Choose|New Folder/.test(t)), active:document.activeElement&&(document.activeElement.className||document.activeElement.id)}; })())"""
 
 
 def tree_sig(console):
@@ -137,6 +169,16 @@ def main():
     def nxt(): rig.click("#wzNext")
     def view(w, h): rig.ed.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": False}); time.sleep(0.6)
     def count(path): return sum(1 for r in rig.requests() if r.get("path") == path and r.get("method") == "POST")
+    def mouse(x, y, ctrl=False, clicks=1):
+        for t in ("mouseMoved", "mousePressed", "mouseReleased"):
+            rig.ed.call("Input.dispatchMouseEvent", {"type": t, "x": x, "y": y, "button": "left" if t != "mouseMoved" else "none", "clickCount": clicks, "modifiers": 2 if ctrl else 0})
+    def ctrl_click(sel): w = rig.where(sel); mouse(w["x"], w["y"], ctrl=True); return w
+    def double_click(sel):
+        w = rig.where(sel); mouse(w["x"], w["y"]); mouse(w["x"], w["y"], clicks=2); return w
+    def ctrl_key(key, code):
+        for t in ("keyDown", "keyUp"): rig.ed.call("Input.dispatchKeyEvent", {"type": t, "key": key, "code": code, "windowsVirtualKeyCode": 32 if key == " " else 0, "modifiers": 2})
+    def type_text(t): rig.ed.call("Input.insertText", {"text": t})
+    def names_saved(): return (json.load(open(rig.env["CCS_WORKBENCH_SETTINGS"], encoding="utf-8")).get("console_names") or [])
     REVIEW = "WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!WZ.busy&&!WZ.bm&&!$('wzNext').disabled"
     STEADY = "sel.size>=2&&!rdyS().busy&&rdyS().st.size>=2&&[...rdyS().st.values()].every(v=>v==='ready')&&(!CS.starter||CS.starter.state==='done')"
     wb = os.path.abspath(a.workbench)
@@ -146,6 +188,7 @@ def main():
               "$p=Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; [pscustomobject]@{cmd=[string]$_.CommandLine; win=[int64]($(if($p){$p.MainWindowHandle}else{0}))} }) | ConvertTo-Json -Compress -AsArray") % ("'" + wb.replace("'", "''") + "'")
         o = subprocess.run(["pwsh", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=120).stdout.strip()
         return json.loads(o) if o else []
+    stick = other = None
     try:
         cons = os.path.join(rig.t, "consoles"); t0 = time.time()
         con_a, con_b, con_s = (os.path.join(cons, n) for n in ("reviewed", "another", "stock"))
@@ -155,7 +198,14 @@ def main():
             p = subprocess.run([a.engine_tests, "--make-console", kind, "--hwid", hw, "--out", out, "--fixtures", a.fixtures, "--kernel", a.kernel] + (["--small"] if small else []), capture_output=True, text=True)
             if p.returncode: raise RuntimeError(f"--make-console {kind}: {p.returncode} {p.stderr[-600:]}")
         notes["consoles_made_s"] = round(time.time() - t0, 1)
-        rig.start_backend(extra_env={"CCS_WORKBENCH_EXE": wb, "CCS_TEST_ADMIT_EXE": os.path.abspath(a.engine_tests)}); rig.set_console(space=SPACE, hwid=HW_A.replace(" ", ""))
+        # the drives this PC has connected (the Workbench worker's storage list): folders that stand in for them; none yet. The console's
+        # USB drive is a folder on another drive than the backup folders (the C: test folder), as a real one is
+        pc_drives = os.path.join(rig.t, "pc-drives.json"); json.dump({"drives": []}, open(pc_drives, "w", encoding="utf-8"))
+        stick, other = os.path.join(STICKS, "ccs-iwsb-stick-%d" % os.getpid()), os.path.join(STICKS, "ccs-iwsb-other-%d" % os.getpid())
+        for d, files in ((stick, {"SAVES/kid-icarus.sav": b"\x01" * 8192, "hakchi/games/readme.txt": b"stand-in USB drive\n"}), (other, {"photos/a.txt": b"not the console's\n"})):
+            for rel, data in files.items():
+                p = os.path.join(d, *rel.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data)
+        rig.start_backend(extra_env={"CCS_WORKBENCH_EXE": wb, "CCS_TEST_ADMIT_EXE": os.path.abspath(a.engine_tests), "CCS_TEST_STORAGE_DRIVES": pc_drives}); rig.set_console(space=SPACE, hwid=HW_A.replace(" ", ""))
         hwid = json.load(open(os.path.join(rig.standin, "console.json"), encoding="utf-8"))["hwid"]
         rig.start_page(); rig.wait(STEADY, 240, "the Included Games and their first game-file check")
         for _ in range(2): time.sleep(1.5); rig.wait(STEADY, 120, "the open collection settled")
@@ -212,7 +262,8 @@ def main():
         ok("chart_builtin_breakdown_reconciles", b["ok"] and b["breakdown"] and [g["key"] for g in b["segments"]] == ["system", "games", "addons", "ccs", "other", "overhead", "reserved", "free"]
            and ssum(b) == b["total"] and all(g["bytes"] >= 0 for g in b["segments"]) and b["segments"][0]["bytes"] == 37_748_736, b)   # Nintendo's parts outside the data storage (36 MiB)
         ok("chart_usb_drive_once_and_unreadable_said", len(drives) == 2 and ssum(drives[0]) == drives[0]["total"] == (7_800_000 + 4_096) * 1024
-           and [g["key"] for g in drives[0]["segments"]] == ["drive_hakchi", "drive_other", "overhead", "free"] and drives[1] == {"unreadable": True, "total": 31_000_000 * 1024}, drives)
+           and [g["key"] for g in drives[0]["segments"]] == ["drive_hakchi", "drive_other", "overhead", "free"] and (drives[0]["kind"], drives[0]["fs"], drives[0]["disk"]) == ("usb", "vfat", 1)
+           and drives[1] == {"unreadable": True, "total": 31_000_000 * 1024, "kind": "usb", "disk": 2}, drives)
         bars = ch["bars"]
         ok("chart_bars_have_text_labels_and_totals", len(bars) == 3 and bars[0]["name"] == "Built-in storage" and bars[1]["name"] == "USB drive or SD card 1" and bars[2]["name"] == "USB drive or SD card 2"
            and all(SEGS[g["key"]] in bars[0]["aria"] for g in b["segments"]) and len(bars[0]["legend"]) == 8
@@ -256,17 +307,29 @@ def main():
         ok("one_install_click_reaches_the_confirmation", s["screen"] == "review" and s["prim"] == ["Confirm and Install"] and not js("$('wzBusy')&&!$('wzBusy').hidden") and not js("!!WZ.task"), s)
         rig.rules([])
         rig.click("#wzBack"); wait("WZ.screen==='review'&&!WZ.confirm&&WZ.rv&&WZ.rv.state==='ready'&&!WZ.bm", 120, "the review again"); wait(REVIEW, 600)
+        # the storage read Install's rechecks stopped is made again when the confirmation is left (the chart and Back Up Console's choices stand on it)
+        wait("!!WZ.st&&WZ.st.state==='ok'&&!WZ.st.running", 120, "the storage measured again")
+        ok("confirmation_back_measures_the_storage_again", js("!!$('wzStorage')&&!$('wzStAgain')"), js("WZ.st&&WZ.st.state"))
         # ---- backup: no verified backup (the Workbench engine's own Admission over the backups its settings name: none yet), and the
         #      folders saved in the Workbench's settings are gone (their parent is still there)
         retired = os.path.join(rig.t, "retired backups")
         rig.set_admit("engine"); rig.set_backup_folder(retired, os.path.join(retired, "Second Copy"))
         plan0, inputs0, label0 = js("WZ.rv.plan.hash"), js("wzInputs()"), js("WZ.target.label")
-        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace", 240, "Back Up Console"); time.sleep(0.4); s = look(); shot("07a-backup-saved-folder-gone")
-        mname = js("WZ.target.identity.model_name")
+        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace", 240, "Back Up Console")
+        wait("document.querySelectorAll('#wzMed [data-wzmed]').length===2", 120, "the console's USB drives as choices"); time.sleep(0.4); s = look(); shot("07a-backup-saved-folder-gone")
+        mname = js("wzConName()")
+        med = json.loads(js("JSON.stringify({rows:[...document.querySelectorAll('#wzMed label')].map(l=>l.innerText.replace(/\\s+/g,' ').trim()), checked:document.querySelectorAll('#wzMed [data-wzmed]:checked').length})"))
         ok("backup_one_install_click_reaches_back_up_console", s["prim"] == ["Start Backup (off)"] and s["back"] and not js("!!WZ.confirm||!!WZ.task||!!WZ.bt")
            and "Back up this console" in s["text"] and "A verified backup is required before installing. Your installation choices are saved." in s["text"]
-           and "Step 5 of 6 — Back Up Console" in s["text"] and js("$('wzBkConsole').innerText").startswith(mname) and "Backup folder" in s["text"] and "Second backup copy" in s["text"]
-           and "Built-in storage is backed up. Connected USB or SD storage is not included." in s["text"] and js("!$('wzBkFel')"), (mname, s["prim"], s["text"][:900]))
+           and "Step 5 of 6 — Back Up Console" in s["text"] and re.fullmatch(r"NES Classic \(\d+\)", mname or "") is not None and js("$('wzBkConsole').innerText").startswith(mname)
+           and "Backup folder" in s["text"] and "Second backup copy" in s["text"] and "is not included" not in s["text"] and js("!$('wzBkFel')"), (mname, s["prim"], s["text"][:900]))
+        ok("media_detected_drives_offered_each_with_its_size", "USB drives and SD cards on the console" in s["text"] and "This backup covers the console's built-in storage." in s["text"]
+           and med["checked"] == 0 and len(med["rows"]) == 2 and med["rows"][0].startswith("USB drive 1 · ") and "GB" in med["rows"][0] and med["rows"][1].startswith("USB drive 2 · ")
+           and "not readable on the console" in med["rows"][1] and "(also back it up on this computer)" in med["rows"][0], (med, s["text"][:900]))
+        # a console without drives says nothing about storage that is not there; a storage read that did not answer says so, with Check Again
+        rd = json.loads(js("(()=>{ const s=WZ.st, d=s.r.drives; s.r.drives=[]; const none=wzMedChoiceHtml(false); s.r.drives=d; WZ.st={state:'failed', label:s.label, msig:s.msig}; const unk=wzMedChoiceHtml(false); WZ.st=s; return JSON.stringify({none, unk}); })()"))
+        ok("media_none_and_unknown_said", "No USB drive or SD card was found on the console." in rd["none"] and "not included" not in rd["none"] and "wzMedAgain" in rd["unk"]
+           and "could not tell whether a USB drive or SD card is attached" in rd["unk"], rd)
         ok("backup_saved_folder_gone_named_and_never_made", retired in js("$('wzBkP-primary').innerText") and js("$('wzBkS-primary').innerText") == "This folder is unavailable. Choose another folder."
            and js("WZ.bkPlace.primary_state") == "saved-missing" and js("WZ.bkPlace.usable") is False and not os.path.exists(retired), s["text"][:900])
         rig.click("#wzBack"); wait(REVIEW, 600, "the review again")
@@ -291,6 +354,7 @@ def main():
            and js("$('wzBkS-archive').innerText") == "This folder is unavailable. Choose another folder." and s["prim"] == ["Start Backup (off)"], s["text"][:900])
         # ---- the two folders, each with its own Choose Folder (the app's folder dialog, answered as a person choosing would; null = canceled)
         chosen = os.path.join(rig.t, "chosen backups for the console in the family room"); copies = os.path.join(rig.t, "chosen second copies"); was_copy = os.path.join(rig.t, "second copies")
+        js("window.__realFolder=window.__realFolder||CCSF.folder; 1")   # (the app's own folder dialog, kept for the picker checks)
         pick = lambda p: js("CCSF.folder=async o=>(%s); 1" % ("null" if p is None else json.dumps({"path": p})))
         pick(chosen); rig.click("#wzBkC-primary"); wait("!!WZ.bkPlace&&WZ.bkPlace.usable&&!WZ.bkPicking", 60, "the chosen folder"); time.sleep(0.4); s = look(); shot("08-backup-folder-chosen")
         ok("backup_choose_folder_makes_it_usable", js("WZ.bkPlace.primary") == chosen and os.path.isdir(chosen) and js("WZ.bkPlace.archive_state") == "saved-missing" and not os.path.exists(was_copy)
@@ -316,9 +380,14 @@ def main():
         def console_reads(): return sum(1 for r in rig.requests() if r.get("path") in READS)
         rig.set_backup_consoles(backup=con_b); r0 = console_reads()
         nxt(); wait("!!WZ.bt&&WZ.bt.state==='waiting'&&!WZ.bm", 120, "the console in recovery mode"); time.sleep(0.6); s = look(); shot("09-backup-waiting")
+        cab = json.loads(js("JSON.stringify((()=>{ const c=$('wzBkCable'); if(!c) return null; const st=getComputedStyle(c); return {text:c.innerText, icon:!!c.querySelector('.wzcable-i'), bg:st.backgroundColor, border:st.borderLeftColor||st.borderColor, before:!!(c.compareDocumentPosition($('wzBkFel'))&Node.DOCUMENT_POSITION_FOLLOWING)}; })())"))
         ok("backup_waits_for_recovery_mode_with_the_steps", s["prim"] == ["Waiting for the Console (off)"] and js("$('wzQuiet')&&$('wzQuiet').textContent.trim()") == "Cancel"
-           and all(x in s["text"] for x in ("Start the console in recovery mode", "Leave the USB cable connected.", "Switch the NES Classic off.", "Hold down its RESET button.", "Still holding RESET, switch POWER on."))
-           and js("!!$('wzBkLive')"), (s["prim"], s["text"][:900]))
+           and all(x in s["text"] for x in ("Start the console in recovery mode", "Your console is connected and ready. To make a complete backup, Classic Cart Studio needs to start it temporarily in recovery mode.",
+                                            "Switch the NES Classic off.", "Hold down its RESET button.", "Still holding RESET, switch POWER on.", "The TV stays dark.",
+                                            "The backup software runs only in the console's memory and reads its built-in storage; nothing on the console is changed. When the backup is done, Restart Console returns it to its usual menu."))
+           and js("!!$('wzBkLive')"), (s["prim"], s["text"][:1200]))
+        ok("backup_cable_warning_amber_with_its_icon", cab and cab["icon"] and "Keep the USB cable connected. Unplugging it now interrupts the backup." in cab["text"] and cab["before"] and cab["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), cab)
+        notes["cable_warning"] = cab
         rig.connection(FEL); task_end("the different console's end"); s = look(); shot("10-backup-wrong-console")
         ok("backup_wrong_console_said_and_nothing_advanced", "That was a different console, so the backup was stopped." in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]
            and s["prim"] == ["Try Again"] and not js("!!WZ.confirm||!!WZ.task") and js("WZ.screen") == "backup" and js("WZ.bt.result&&WZ.bt.result.state") == "wrong-console", (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
@@ -331,19 +400,31 @@ def main():
            and js("$('hkpanel').classList.contains('open')"), s["text"][:600])
         ok("backup_failures_never_admit_the_change", not any(x.get("admission") and x.get("ok") for x in rig.requests()) and console_reads() == r0, (console_reads() - r0, [x for x in rig.requests() if x.get("admission")][-3:]))
         # ---- Try Again: this console's verified backup, with its progress (reading, saving, verifying), Cancel while it can be honored
+        # (first, the progress while the console's backup software starts, as drawn for a start a minute ago: no total yet)
+        pg = json.loads(js("(()=>{ const h=wzBkProgHtml({mode:'backup', progress:{phase:'connect', text:'Loading the RAM program at 0x43000000'}, runAt:Date.now()-65000}); const d=document.createElement('div'); d.innerHTML=h;"
+                           " return JSON.stringify({ind:!!d.querySelector('#wzBkBar.pbar.ind'), amt:(d.querySelector('#wzBkAmt')||{}).textContent||'', since:(d.querySelector('[data-since]')||{}).textContent||'',"
+                           " tech:(d.querySelector('#wzBkTech')||{}).textContent||'', cable:!!d.querySelector('#wzBkCable .wzcable-i'), size:!!d.querySelector('#wzBkSizeNote'), text:d.innerText}); })()"))
+        ok("progress_starting_moving_bar_time_and_words", pg["ind"] and pg["amt"] == "Starting the backup software on your console… This can take more than a minute." and pg["since"] == "Time so far: 1:05"
+           and "0x43000000" in pg["tech"] and "0x43000000" not in pg["amt"] and pg["cable"] and not pg["size"], pg)
         rig.connection(FEL); r0 = console_reads(); old_task = js("WZ.bt?WZ.bt.task:null"); nxt(); phases, cancel_seen, t0 = [], False, time.time()
+        run_seen = {"cable": False, "since": False, "size": False, "amount": False}
         while time.time() - t0 < 900:
-            st = json.loads(js("JSON.stringify(WZ.bt?{t:WZ.bt.task, s:WZ.bt.state, f:!!WZ.bt.final, p:(WZ.bt.progress||{}).phase||null, prog:!!$('wzBkProg'), c:!!$('wzQuiet')&&!$('wzQuiet').disabled&&$('wzQuiet').textContent.trim()==='Cancel'}:null)"))
+            st = json.loads(js("JSON.stringify(WZ.bt?{t:WZ.bt.task, s:WZ.bt.state, f:!!WZ.bt.final, p:(WZ.bt.progress||{}).phase||null, prog:!!$('wzBkProg'), c:!!$('wzQuiet')&&!$('wzQuiet').disabled&&$('wzQuiet').textContent.trim()==='Cancel',"
+                               " cab:!!$('wzBkCable'), since:!!document.querySelector('#wzBkProg [data-since]'), size:!!$('wzBkSizeNote')&&$('wzBkSizeNote').innerText.indexOf(\"A backup can be larger than your console's storage\")>=0, amt:($('wzBkAmt')||{}).textContent||''}:null)"))
             if st and st["t"] == old_task: st = None   # (the canceled task until the new one has started)
             if st and st["p"] and (not phases or phases[-1] != st["p"]): phases.append(st["p"])
             if st and st["s"] == "running" and st["prog"]:
-                cancel_seen = cancel_seen or st["c"]
+                cancel_seen = cancel_seen or st["c"]; run_seen["cable"] |= st["cab"]; run_seen["since"] |= st["since"]
+                if "%" in st["amt"]: run_seen["amount"] = True; run_seen["size"] |= st["size"]
                 if len(phases) == 1: shot("13-backup-running")
+                if "%" in st["amt"] and st["size"] and not os.path.exists(os.path.join(a.shots or "", "13b-backup-size-note.png")): shot("13b-backup-size-note")
             if st and st["f"]: break
             time.sleep(0.2)
         task_end("the verified backup"); s = look(); shot("14-backup-verified"); r = json.loads(js("JSON.stringify(WZ.bt.result)"))
-        notes["backup_phases"] = phases
+        notes["backup_phases"] = phases; notes["backup_running_seen"] = run_seen
         ok("backup_progress_reading_saving_verifying", "read" in phases and "verify" in phases and phases.index("read") < phases.index("verify") and cancel_seen, (phases, cancel_seen))
+        ok("backup_progress_cable_time_and_size_note", run_seen["cable"] and run_seen["since"] and (run_seen["size"] or not run_seen["amount"]), run_seen)
+        ok("backup_verified_size_note_beside_the_file_size", not js("!!$('wzBkFileSize')") or "A backup can be larger than your console's storage because it includes a full storage copy and separate parts for restoring and browsing." in js("$('wzBkFileSize').innerText"), js("$('wzBkFileSize')&&$('wzBkFileSize').innerText"))
         ok("backup_verified_with_its_location_and_second_copy", r.get("state") == "complete" and r.get("two_copies") is True and "Backup verified" in s["text"]
            and (r.get("primary") or "").startswith(chosen) and (r.get("archive") or "").startswith(copies) and os.path.isfile(r["primary"]) and os.path.isfile(r["archive"])
            and ("Saved in " + r["primary"]) in s["text"] and ("Second copy saved in " + r["archive"]) in s["text"] and s["prim"] == ["Restart Console"]
@@ -352,9 +433,40 @@ def main():
         ok("backup_ran_headless_with_no_workbench_window", len(procs) == 1 and "--backup-worker" in procs[0]["cmd"] and procs[0]["win"] == 0 and console_reads() == r0, (procs, console_reads() - r0))
         # ---- Restart Console: the worker restarts the console and ends; the same console back in normal mode is checked again and the same
         #      review is made again, now with the verified backup (the engine's Admission over the saved backups); Install reaches the confirmation
-        nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm", 120, "the restart"); time.sleep(0.6); s = look(); shot("15-backup-restarting")
-        ok("backup_restart_then_waits_for_normal_mode", "The console is restarting." in s["text"] and js("WZ.screen") == "backup" and s["prim"] == ["Check the Console Again"] and workbench_processes() == [], (s["prim"], s["text"][:600]))
-        rig.connection(None); wait(REVIEW, 600, "the review again"); time.sleep(0.4); s = look(); shot("16-review-after-backup")
+        js("window.__go=[]; if(!window.__wzGo0){ window.__wzGo0=wzGo; wzGo=function(){ window.__go.push(arguments[0]); return window.__wzGo0.apply(this, arguments); }; } 1")   # every move to another step
+        nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm&&!!WZ.bkRet&&WZ.bkRet.stage==='reconnecting'", 120, "the restart"); time.sleep(0.8); s = look(); rt = json.loads(js(RET)); shot("15-backup-restarting")
+        ok("backup_restart_then_waits_for_normal_mode", "The console is restarting. Classic Cart Studio checks it again when its menu appears." in s["text"] and js("WZ.screen") == "backup"
+           and s["prim"] == ["Check the Console Again"] and workbench_processes() == [], (s["prim"], s["text"][:600]))
+        ok("return_stages_cable_and_time_so_far", rt["stage"] == "reconnecting" and rt["now"] == "Waiting for its usual menu" and rt["done"] == ["Restarting the console"] and rt["cable"] and rt["since"]
+           and "Keep the USB cable connected. Leave it connected until the console is back on its usual menu." in rt["cableText"] and "interrupts" not in rt["cableText"]
+           and "Looking for the console…" in s["text"] and "Time so far: " in s["text"] and rt["go"] == [], rt)
+        js("window.__op=WZ.bkRet; 1"); i0, k0 = count("/api/console/home/inspect"), sum(1 for x in rig.requests() if x.get("path") == "/api/console/connection")
+        nxt(); time.sleep(1.2)   # Check the Console Again while it waits for the menu: the same operation looks now
+        k1 = sum(1 for x in rig.requests() if x.get("path") == "/api/console/connection")
+        ok("return_check_again_is_the_same_operation", js("WZ.bkRet===window.__op&&WZ.bkRet.running") and k1 > k0 and count("/api/console/home/inspect") == i0 and js("window.__go.length") == 0, (k1 - k0, count("/api/console/home/inspect") - i0))
+        # three checks of the console that fail (its read answers 503) are said, with Try Again; nothing advances
+        rig.rules([{"id": "ins503", "method": "POST", "path": "/api/console/home/inspect", "status": 503, "json": {"ok": False, "error": "The console did not answer."}, "times": 3}])
+        rig.connection(None); wait("!!WZ.bkRet&&WZ.bkRet.stage==='failed'&&!WZ.bkRet.running", 180, "three failed checks"); time.sleep(0.4); s = look(); rt = json.loads(js(RET)); shot("15b-return-failed")
+        ok("return_failed_checks_said_with_try_again", rt["stage"] == "failed" and s["prim"] == ["Try Again"] and rt["fail"] and rt["fail"].startswith("The console could not be checked.")
+           and "Make sure the console shows its usual menu and the USB cable is connected, then choose Try Again." in rt["fail"] and count("/api/console/home/inspect") == i0 + 3
+           and rt["go"] == [] and js("WZ.screen") == "backup" and js("WZ.bkRet===window.__op"), (rt, s["prim"], count("/api/console/home/inspect") - i0))
+        # Try Again: a new operation; its read of the console held across many poll ticks: the footer waits, a click and a second request
+        # start nothing, then exactly one advance to the review
+        rig.rules([{"id": "insheld", "method": "POST", "path": "/api/console/home/inspect", "hold": "ins", "times": 1}])
+        c0 = count("/api/console/home/check"); nxt(); wait("!!WZ.bkRet&&WZ.bkRet!==window.__op&&WZ.bkRet.stage==='identifying'", 60, "the console identified again")
+        end = time.time() + 30
+        while count("/api/console/home/inspect") < i0 + 4 and time.time() < end: time.sleep(0.1)
+        js("window.__op2=WZ.bkRet; 1"); time.sleep(3.0); s = look(); rt = json.loads(js(RET)); shot("15c-return-identifying"); ttl = js("$('hkTitle').textContent")
+        same = js("wzBkRetStart(true)===window.__op2.p&&WZ.bkRet===window.__op2")
+        rig.ed.call("Input.dispatchMouseEvent", {"type": "mousePressed", "x": rig.where("#wzNext")["x"], "y": rig.where("#wzNext")["y"], "button": "left", "clickCount": 1})
+        rig.ed.call("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": rig.where("#wzNext")["x"], "y": rig.where("#wzNext")["y"], "button": "left", "clickCount": 1}); time.sleep(1.0)
+        ok("return_identifying_held_across_ticks_starts_nothing_more", rt["stage"] == "identifying" and rt["now"] == "Checking that it is the same console" and s["prim"] == ["Checking the Console… (off)"] and same
+           and count("/api/console/home/inspect") == i0 + 4 and js("WZ.bkRet===window.__op2") and rt["go"] == [] and js("WZ.screen") == "backup", (rt, s["prim"], same, count("/api/console/home/inspect") - i0))
+        ok("return_title_keeps_the_consoles_name", re.fullmatch(r"Install on NES Classic \(\d+\)", ttl or "") is not None, ttl)
+        rig.release("ins"); wait(REVIEW, 600, "the review again"); time.sleep(0.6); s = look(); shot("16-review-after-backup")
+        rig.rules([])
+        ok("return_exactly_one_advance", js("JSON.stringify(window.__go)") == '["review"]' and count("/api/console/home/inspect") == i0 + 4 and count("/api/console/home/check") == c0 + 1 and js("WZ.bkRet===null"),
+           (js("JSON.stringify(window.__go)"), count("/api/console/home/inspect") - i0, count("/api/console/home/check") - c0))
         ok("backup_returns_to_the_same_reviewed_plan", js("WZ.rv.plan.hash") == plan0 and js("wzInputs()") == inputs0 and js("WZ.target.label") == label0 and not js("!!WZ.confirm||!!WZ.bt")
            and "The backup is verified. The console was checked again; review the plan, then choose Install." in s["text"] and "Step 4 of 6 — Review Changes" in s["text"], (plan0, js("WZ.rv.plan.hash"), s["text"][:600]))
         wait("!!WZ.bk&&WZ.bk.state==='ok'&&!$('wzNext').disabled", 240, "the backup line"); time.sleep(0.3); s = look(); bl = json.loads(js(BKLINE)); shot("16b-review-backup-verified")
@@ -373,7 +485,65 @@ def main():
         ok("steps_fresh_wizard_with_an_eligible_backup_has_five", "Step 2 of 5 — Console" in s2["text"] and "Step 4 of 5 — Review Changes" in s["text"] and s["prim"] == ["Install on Console"] and js("!WZ.route6"), (s2["text"][:200], s["text"][:300]))
         # ---- Set Up This Console: a stock console (nothing on USB in normal mode): its first backup, then Prepare Console's plan, the
         #      explicit confirmation, the preparation and the restart, all in this window; then its options
+        # ---- names: the Console step names the console; Rename Console (Escape cancels; a name saved, spaces made one); the name in the
+        #      window's title, the review and Back Up Console, and in the suggested backup name; the technical identity in its details
         for back_to in ("startup", "addons", "console"): rig.click("#wzBack"); wait("WZ.screen==='%s'&&!WZ.bm" % back_to, 60)
+        wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&!!$('wzConRename')", 120, "the console named"); s = look(); shot("25-console-named")
+        nm0 = js("$('wzConTitle').innerText.trim()")
+        ok("names_console_step_usual_name_and_identity_in_details", nm0 == mname and re.fullmatch(r"NES Classic \(\d+\)", nm0 or "") is not None and js("$('wzConLabel').textContent") == label0
+           and js("!$('wzConTech').open") and label0 not in js("$('wzConTitle').innerText") and js("$('hkTitle').textContent").endswith(nm0), (nm0, js("$('hkTitle').textContent")))
+        rig.click("#wzConRename"); wait("!!$('wzConName')&&document.activeElement===$('wzConName')", 10, "the name box"); type_text("Den"); rig.key("Escape"); time.sleep(0.4)
+        ok("names_escape_cancels", js("!WZ.conEdit&&!$('wzConName')") and js("$('wzConTitle').innerText.trim()") == nm0 and js("$('hkpanel').classList.contains('open')") and js("document.activeElement===$('wzConRename')")
+           and not any(e.get("name") for e in names_saved()), names_saved())
+        rig.click("#wzConRename"); wait("!!$('wzConName')&&document.activeElement===$('wzConName')", 10, "the name box"); time.sleep(0.2); shot("26-console-rename")
+        js("$('wzConName').select(); 1"); type_text("  Family   Room "); rig.key("Enter")
+        wait("!WZ.conEdit&&$('wzConTitle').innerText.trim()==='Family Room (NES Classic)'", 30, "the name saved"); time.sleep(0.3); shot("27-console-renamed")
+        saved_names = names_saved()
+        ok("names_saved_in_the_workbench_settings_and_title", any(e.get("name") == "Family Room" for e in saved_names) and js("$('hkTitle').textContent").endswith("Family Room (NES Classic)")
+           and js("$('wzConLabel').textContent") == label0 and js("WZ.target.label") == label0, (saved_names, js("$('hkTitle').textContent")))
+        nxt(); wait("WZ.screen==='addons'&&!WZ.bm&&!$('wzNext').disabled", 60); nxt(); wait("WZ.screen==='startup'&&!WZ.bm", 60); nxt(); wait(REVIEW, 600, "the review")
+        ok("names_on_the_review", js("$('hkTitle').textContent").endswith("Family Room (NES Classic)"), js("$('hkTitle').textContent"))
+        # ---- media: a second backup (the admission refused now) with the console's USB drive 1 chosen; after the console's verified backup,
+        #      the drive on this PC: only the matching drive can be chosen, its estimate, its verified backup, then back into the console; a
+        #      DIFFERENT console is found on the way back and goes to Console
+        rig.set_admit(False); js("wzBkStatus(true); 1"); wait("!!WZ.bk&&WZ.bk.state==='needed'&&!WZ.bm&&!$('wzNext').disabled", 120, "the backup needed again")
+        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&WZ.bkPlace.usable&&!!$('wzBkName')&&$('wzBkName').value!==''", 240, "Back Up Console again")
+        wait("document.querySelectorAll('#wzMed [data-wzmed]').length===2&&!!WZ.st&&WZ.st.state==='ok'&&!WZ.st.running", 120, "the console's USB drives as choices")
+        bk2 = json.loads(js("JSON.stringify({con:$('wzBkConsole').innerText, name:$('wzBkName').value, title:$('hkTitle').textContent})"))
+        ok("names_on_back_up_console_and_the_suggested_backup_name", bk2["con"].startswith("Family Room (NES Classic)") and bk2["name"].startswith("Family Room (NES Classic) Backup ")
+           and bk2["title"].endswith("Family Room (NES Classic)"), bk2)
+        rig.click('#wzMed [data-wzmed="d1"]'); wait("!!WZ.bkMedSel&&WZ.bkMedSel.has('d1')", 10); shot("28-backup-with-usb-drive")
+        rig.set_backup_consoles(backup=con_a); rig.connection(FEL); nxt(); task_end("the second verified backup"); s = look(); shot("29-backup-verified-usb-next")
+        ok("media_next_after_the_console_backup", js("WZ.bt.result.state") == "complete" and "Backup verified" in s["text"] and js("!!$('wzMedNext')") and "Next: the USB drive or SD card you chose" in s["text"]
+           and "USB drive 1" in js("$('wzMedNext').innerText") and s["prim"] == ["Continue to USB or SD Backup"] and js("$('wzQuiet')&&$('wzQuiet').textContent.trim()") == "Skip", (s["prim"], s["text"][:900]))
+        nxt(); wait("!!WZ.bkMed&&WZ.bkMed.stage==='move'&&!WZ.bt&&!WZ.bm", 30, "the drive to this PC"); s = look(); shot("30-usb-move")
+        ok("media_move_the_drive_to_this_pc", js("!!$('wzMedMove')") and s["prim"] == ["Look for the Drive"] and js("$('wzQuiet').textContent.trim()") == "Skip" and not s["back"], (s["prim"], s["text"][:700]))
+        rig.connection(OFF); fsb = js("WZ.bkMed.wanted[0].parts[0].fs_bytes")
+        json.dump({"drives": [{"root": stick + "\\", "label": "NESUSB", "file_system": "FAT32", "total_bytes": fsb, "bus": "usb"},
+                              {"root": other + "\\", "label": "Photos", "file_system": "NTFS", "total_bytes": 500_000_000_000, "bus": "usb"}]}, open(pc_drives, "w", encoding="utf-8"))
+        nxt(); wait("WZ.bkMed.stage==='pick'&&!WZ.bkMed.listing&&!!WZ.bkMed.est&&!WZ.bkMed.checking&&!WZ.bm", 180, "the drives on this PC and the estimate"); time.sleep(0.4); s = look(); shot("31-usb-pick")
+        pc = json.loads(js("JSON.stringify([...document.querySelectorAll('#wzMedPick .wzmedpc')].map(r=>({text:r.innerText.replace(/\\s+/g,' ').trim(), on:r.querySelector('[data-wzpc]').checked, off:r.querySelector('[data-wzpc]').disabled})))"))
+        est = json.loads(js("JSON.stringify(WZ.bkMed.est)"))
+        ok("media_only_the_matching_drive_chosen_with_its_estimate", len(pc) == 2 and pc[0]["on"] and not pc[0]["off"] and "Matches the console's USB drive 1." in pc[0]["text"] and pc[1]["off"] and not pc[1]["on"]
+           and "Does not match what the console showed." in pc[1]["text"] and est.get("ok") and est["estimate"]["fits"] and s["prim"] == ["Start USB or SD Backup"], (pc, est, s["prim"]))
+        nxt(); wait("WZ.bkMed.stage==='running'&&!!WZ.bt&&WZ.bt.mode==='media'&&WZ.bt.final&&!WZ.bm", 900, "the USB drive's backup"); time.sleep(0.4); s = look(); shot("32-usb-verified")
+        mr = json.loads(js("JSON.stringify(WZ.bt.result)"))
+        ok("media_backup_verified_on_this_pc", "USB or SD backup verified" in js("$('wzMedResult').innerText") and mr.get("state") == "complete" and (mr.get("primary") or "").startswith(chosen) and os.path.isfile(mr["primary"])
+           and s["prim"] == ["Continue"] and os.path.isfile(os.path.join(stick, "SAVES", "kid-icarus.sav")), (mr, s["prim"], s["text"][:700]))
+        nxt(); wait("WZ.bkMed.stage==='return'&&!WZ.bm", 30, "back into the console"); s = look(); shot("33-usb-return")
+        ok("media_back_into_the_console", js("!!$('wzMedBack')") and s["prim"] == ["Look for the Console"] and "Put the drive back in the console" in s["text"], (s["prim"], s["text"][:600]))
+        js("window.__go=[]; 1"); rig.set_console(hwid=HW_B.replace(" ", "")); rig.connection(None); nxt()
+        wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 240, "another console found"); time.sleep(0.4); s = look(); shot("34-return-another-console")
+        ok("return_another_console_goes_to_console", js("JSON.stringify(window.__go)") == '["console"]' and "A different console is connected now. The choices and the review start again from what this console has." in s["text"]
+           and js("WZ.target.label") != label0 and not js("!!WZ.rv||!!WZ.bt||!!WZ.bkRet||!!WZ.bkMed"), (js("JSON.stringify(window.__go)"), s["text"][:500]))
+        # ---- a new wizard with the reviewed console again: its name; Use the Usual Name gives it back
+        rig.set_console(hwid=HW_A.replace(" ", "")); rig.set_admit("engine")
+        rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
+        rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&WZ.screen==='collection'&&!!$('wzNext')&&!$('wzNext').disabled", 240, "the wizard again")
+        nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled&&!!$('wzConRename')", 120, "the console")
+        ok("names_kept_for_a_new_wizard", js("$('wzConTitle').innerText.trim()") == "Family Room (NES Classic)" and js("WZ.target.label") == label0, js("$('wzConTitle').innerText"))
+        rig.click("#wzConRename"); wait("!!$('wzConNameReset')", 10); rig.click("#wzConNameReset"); wait("!WZ.conEdit&&$('wzConTitle').innerText.trim()===%s" % json.dumps(mname), 30, "the usual name")
+        ok("names_usual_name_given_back", not any(e.get("name") for e in names_saved()) and js("$('hkTitle').textContent").endswith(mname), names_saved())
         rig.connection(OFF); wait("!!$('wzSetupNew')", 60, "a console that is not there"); s = look()
         ok("setup_offered_on_the_console_step", "Step 2 of 5 — Console" in s["text"] and js("$('wzNext').disabled"), s["text"][:400])
         rig.set_backup_consoles(backup=con_s, prepare=con_s); rig.click("#wzSetupNew"); wait("WZ.screen==='setup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&!$('wzNext').disabled", 120, "Set Up This Console"); time.sleep(0.4)
@@ -391,6 +561,40 @@ def main():
         rig.set_console(hwid=HW_S.replace(" ", "")); nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm", 120, "the restart after preparing")
         rig.connection(None); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 600, "the prepared console read"); time.sleep(0.4); s = look(); shot("24-setup-done")
         ok("setup_ends_on_the_console_step_ready_for_options", "The console is set up. Choose Next for its options." in s["text"] and not js("!!WZ.bt") and workbench_processes() == [], s["text"][:500])
+        # ---- picker: the app's own folder dialog (as Choose Folder opens it): choosing and letting go of a row, the Folder field, New Folder
+        pk = os.path.join(rig.t, "picker")
+        for n in ("Alpha", "Beta"): os.makedirs(os.path.join(pk, n), exist_ok=True)
+        fd = lambda: json.loads(js(FD))
+        asked = lambda t: (t or "").rstrip("\\").lower() == ("Create folder in " + pk).rstrip("\\").lower()   # (the open folder as the app names it)
+        js("window.__fdR=undefined; window.__realFolder({title:'Choose a Folder', purpose:'picker-test', newFolder:true, folder:%s}).then(r=>{ window.__fdR=r?r.path:'canceled'; }); 1" % json.dumps(pk))
+        wait("!!$('ccsfd')&&document.querySelectorAll('#ccsfd .fd-row').length===2&&document.activeElement&&document.activeElement.classList.contains('fd-list')", 60, "the folder dialog")
+        rig.click("#ccsfdR0"); time.sleep(0.3); f1 = fd()
+        ctrl_click("#ccsfdR0"); time.sleep(0.3); f2 = fd()
+        ok("picker_click_chooses_ctrl_click_lets_go", f1["rows"] == ["Alpha", "Beta"] and f1["sel"] == ["Alpha"] and f1["name"] == "Alpha" and f2["sel"] == [] and f2["name"] == "", (f1, f2))
+        rig.click("#ccsfdR1"); time.sleep(0.3); f3 = fd()
+        blank = json.loads(js("JSON.stringify((()=>{ const l=document.querySelector('#ccsfd .fd-list').getBoundingClientRect(), rs=[...document.querySelectorAll('#ccsfd .fd-row')], b=rs[rs.length-1].getBoundingClientRect();"
+                              " const x=l.left+60, y=Math.min(l.bottom-8, b.bottom+24), t=document.elementFromPoint(x,y); return {x, y, list:!!t&&!!t.closest('.fd-list')&&!t.closest('.fd-row')}; })())"))
+        mouse(blank["x"], blank["y"]); time.sleep(0.3); f4 = fd()
+        ok("picker_blank_click_chooses_none", f3["sel"] == ["Beta"] and f3["name"] == "Beta" and blank["list"] and f4["sel"] == [] and f4["name"] == "", (f3, blank, f4))
+        rig.key("ArrowUp"); time.sleep(0.2); f5 = fd(); ctrl_key(" ", "Space"); time.sleep(0.2); f6 = fd(); ctrl_key(" ", "Space"); time.sleep(0.2); f7 = fd()
+        ok("picker_keyboard_ctrl_space_toggles", f5["sel"] == ["Alpha"] and f5["fx"] == "Alpha" and f6["sel"] == [] and f6["name"] == "" and f6["fx"] == "Alpha" and f7["sel"] == ["Alpha"] and f7["name"] == "Alpha", (f5, f6, f7))
+        rig.click("#ccsfdN"); js("$('ccsfdN').select(); 1"); type_text("Beta"); time.sleep(0.3); f8 = fd()
+        ok("picker_folder_field_chooses_the_row", f8["sel"] == ["Beta"] and f8["name"] == "Beta", f8)
+        rig.click("#ccsfd [data-a='new']"); wait("!!$('ccsfdNew')&&document.activeElement===$('ccsfdNew')", 10, "New Folder's question"); time.sleep(0.3); f9 = fd(); shot("35-picker-new-folder")
+        ok("picker_new_folder_asks_in_place_of_the_footer", f9["making"] and asked(f9["askLabel"]) and f9["input"] and f9["input"]["focus"] and f9["input"]["selected"]
+           and f9["input"]["value"] == "New folder" and not f9["foot"] and not f9["acts"] and f9["inert"] and f9["sel"] == [] and f9["buttons"] == ["Create Folder", "Cancel"], f9)
+        w = rig.where("#ccsfdR0"); mouse(w["x"], w["y"]); time.sleep(0.3); f10 = fd()
+        ok("picker_new_folder_rest_waits", f10["making"] and f10["sel"] == [] and f10["input"] and asked(f10["askLabel"]), f10)
+        rig.key("Escape"); time.sleep(0.3); f11 = fd()
+        ok("picker_new_folder_escape_gives_the_choice_back", f11 and not f11["making"] and f11["sel"] == ["Beta"] and f11["name"] == "Beta" and f11["foot"] and f11["acts"] and not f11["inert"]
+           and f11["input"] is None and not os.path.exists(os.path.join(pk, "New folder")) and js("window.__fdR===undefined"), f11)
+        rig.click("#ccsfd [data-a='new']"); wait("!!$('ccsfdNew')&&document.activeElement===$('ccsfdNew')", 10, "New Folder's question again")
+        js("$('ccsfdNew').select(); 1"); type_text("Gamma"); rig.key("Enter")
+        wait("document.querySelectorAll('#ccsfd .fd-row').length===3&&!$('ccsfd').classList.contains('fd-making')", 30, "the new folder"); time.sleep(0.3); f12 = fd(); shot("36-picker-folder-made")
+        ok("picker_enter_makes_the_folder_and_chooses_it", os.path.isdir(os.path.join(pk, "Gamma")) and f12["sel"] == ["Gamma"] and f12["name"] == "Gamma" and f12["foot"] and f12["acts"], f12)
+        double_click("#ccsfdR0"); wait("$('ccsfd').querySelector('.fd-addr').value.endsWith('\\\\Alpha')", 30, "Alpha opened"); time.sleep(0.3)
+        rig.key("Escape"); wait("window.__fdR!==undefined&&!$('ccsfd')", 10, "the folder dialog closed")
+        ok("picker_double_click_opens_and_escape_cancels", js("window.__fdR") == "canceled" and js("$('hkpanel').classList.contains('open')"), js("window.__fdR"))
         # ---- shortcut: the status bar's collection name (Change collection) opens the toolbar's own My Collections menu from the bar's corner
         view(1280, 800); rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
         js("window.__posted=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:m=>window.__posted.push(String(m))}; 1")   # the window's message channel
@@ -426,6 +630,8 @@ def main():
         import traceback; traceback.print_exc(); ok("stopped_at", False, repr(e))
     finally:
         rig.close(keep=bool(a.tmp))
+        for d in (stick, other):
+            if d and os.path.basename(d).startswith("ccs-iwsb-"): shutil.rmtree(d, ignore_errors=True)
     fails = [k for k, v in res.items() if not v]
     print(f"RESULT: {'PASS' if res and not fails else 'FAIL'} ({sum(res.values())}/{len(res)})" + (f" failed: {fails}" if fails else ""))
     if a.out: json.dump({"result": res, "notes": notes}, open(a.out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)

@@ -178,13 +178,22 @@ def _drive_root(ms: list) -> str | None:
     return next((r for r in roots if ROOT_RE.match(r)), None)
 
 
+def _kind(name: str) -> str:
+    """"sd" for an SD card (mmcblk), "usb" for a USB drive (sd*)"""
+    return "sd" if name.startswith("mmcblk") else "usb"
+
 def drives(parts: dict, mounts: list, df: dict, du: dict) -> list:
-    """one entry per USB drive or SD card volume: {"total", "breakdown", "segments"} or {"unreadable": True, "total": bytes or None}"""
+    """one entry per USB drive or SD card volume: {"total", "breakdown", "segments", "kind", "fs", "fs_bytes", "disk"} or {"unreadable": True,
+    "total": bytes or None, "kind", "disk"}; kind: usb or sd; fs: its file system as the console mounted it (vfat, exfat, ...); fs_bytes: the
+    file system's own size; disk: which drive or card it is on (the same number for the volumes of one drive, in the console's order)"""
     seen, order = _drive_mounts(mounts)
-    out = []
+    out, disks_n = [], {}
+    def disk_no(n):
+        k = _disk_of(n) if _PART_RE.match(n) else n
+        return disks_n.setdefault(k, len(disks_n) + 1)
     for n in order:
         mnt, fig = _figures(n, mounts, df)
-        if fig is None: out.append({"unreadable": True, "total": parts[n] * KB if n in parts else None}); continue
+        if fig is None: out.append({"unreadable": True, "total": parts[n] * KB if n in parts else None, "kind": _kind(n), "disk": disk_no(n)}); continue
         _fs, t, u, a = fig
         size = parts.get(n)
         total = size if size is not None and size >= t else t
@@ -197,7 +206,9 @@ def drives(parts: dict, mounts: list, df: dict, du: dict) -> list:
         if overhead: segs.append(_seg("overhead", overhead))
         if reserved: segs.append(_seg("reserved", reserved))
         segs.append(_seg("free", a))
-        out.append({"total": total * KB, "breakdown": h is not None and h[root] <= u, "segments": segs})
+        fs = next((ty for d, m, ty in mounts if d == "/dev/" + n and m == mnt), None)
+        out.append({"total": total * KB, "breakdown": h is not None and h[root] <= u, "segments": segs, "kind": _kind(n), "fs": fs if isinstance(fs, str) and re.fullmatch(r"[a-z0-9._-]{1,16}", fs) else None,
+                    "fs_bytes": t * KB, "disk": disk_no(n)})
     # a volume the console lists but has not mounted: a partition (or a whole drive without partitions) on no mount
     disks = {}
     for name in parts:
@@ -207,7 +218,7 @@ def drives(parts: dict, mounts: list, df: dict, du: dict) -> list:
     for k, names in sorted(disks.items()):
         subs = [x for x in names if x != k]
         for x in (subs or [k]):
-            if x not in seen: out.append({"unreadable": True, "total": parts[x] * KB})
+            if x not in seen: out.append({"unreadable": True, "total": parts[x] * KB, "kind": _kind(x), "disk": disk_no(x)})
     return out
 
 

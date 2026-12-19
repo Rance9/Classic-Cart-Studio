@@ -79480,6 +79480,21 @@
    ],
    "use": "interface"
   },
+  "workbench.worker_host_storage.drive_not_connected": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Classic Cart Studio's Install on Console: the console's USB or SD storage, backed up on this PC",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostStorage.cs",
+     "when": "storage-check or storage-backup: a chosen drive is not connected as it was listed"
+    }
+   ],
+   "en": "The chosen drive is not connected as it was listed. Connect it again, then choose Look Again.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.worker_server.another_console_operation_is_running_in": {
    "consumers": [
     {

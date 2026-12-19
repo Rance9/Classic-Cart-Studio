@@ -47,7 +47,8 @@ class Storage(unittest.TestCase):
         self.sums(d0); self.assertTrue(d0["breakdown"]); self.assertEqual(d0["total"], (7_800_000 + 4_096) * KB)   # one bar however many places it is mounted
         k0 = {s["key"]: s["bytes"] for s in d0["segments"]}
         self.assertEqual((k0["drive_hakchi"], k0["drive_other"], k0["free"]), (900_000 * KB, 300_000 * KB, 6_600_000 * KB))
-        self.assertEqual(d1, {"unreadable": True, "total": 31_000_000 * KB})
+        self.assertEqual((d0["kind"], d0["fs"], d0["fs_bytes"], d0["disk"]), ("usb", "vfat", d0["fs_bytes"], 1)); self.assertGreater(d0["fs_bytes"], 0)
+        self.assertEqual(d1, {"unreadable": True, "total": 31_000_000 * KB, "kind": "usb", "disk": 2})   # another drive: its own number
         txt = json.dumps(r)
         self.assertNotIn(c.info["hwid"], txt); self.assertNotIn("sda1", txt); self.assertNotIn("/media", txt)   # no identifier or place names
 

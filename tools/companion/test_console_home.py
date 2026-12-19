@@ -255,6 +255,15 @@ class Routes(unittest.TestCase):
         s, st = req("GET", "/api/console/home/status", headers=self.desk); self.assertIsNone(st["console"]["checked"]); self.assertFalse(st["transport_worker"]["present"])
         self.assertEqual(req("POST", "/api/console/home/format", {}, headers=self.desk)[0], 404)
         self.assertEqual(req("POST", "/api/console/execute", {"plan_hash": h}, headers=self.desk)[0], 404, "the older game sync has no route")
+    def test_26_console_names_and_the_console_usb_drives_through_the_routes(self):
+        for op in ("console-name", "backup-media-list", "backup-media-check", "backup-media-start"):
+            self.assertIn(req("POST", f"/api/console/home/{op}", {}, headers={"Origin": SITE})[0], (401, 403), op)
+        s, j = req("POST", "/api/console/home/console-name", {"name": "Den"}, headers=self.desk); self.assertEqual((s, j.get("code")), (409, "check-console"), j)   # only the checked console
+        for bad in ({}, {"sources": []}, {"sources": [{"key": "E:\\"}]}, {"sources": [{"key": "a" * 24, "mode": "raw"}]}):
+            for op in ("backup-media-check", "backup-media-start"):
+                s, j = req("POST", f"/api/console/home/{op}", bad, headers=self.desk); self.assertEqual((s, j.get("code")), (400, "bad-sources"), (op, bad))
+        s, j = req("POST", "/api/console/home/backup-media-list", {}, headers=self.desk)   # a source checkout has no Workbench program: said in plain words
+        self.assertEqual((s, j.get("ok"), j.get("code")), (409, False, "list"), j); self.assertTrue(j.get("error"))
     def test_23_a_changed_package_makes_the_old_plan_obsolete(self):
         s, j = req("POST", "/api/console/home/plan", {}, headers=self.desk); h = j["result"]["hash"]
         shutil.rmtree(self.pkg); make_package(self.pkg, "changed")

@@ -23830,6 +23830,42 @@
    ],
    "use": "interface"
   },
+  "studio.files.dialog.create_folder": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "the app's own Open, Save and folder dialog (Windows app)",
+     "source": "tools/rom-pipeline/studio/files.js",
+     "when": "button of the New Folder question"
+    }
+   ],
+   "en": "Create Folder",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.files.dialog.create_in": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "the app's own Open, Save and folder dialog (Windows app)",
+     "source": "tools/rom-pipeline/studio/files.js",
+     "when": "label of the name box of the New Folder question"
+    }
+   ],
+   "en": "Create folder in {folder}",
+   "placeholders": {
+    "folder": {
+     "fills": "the folder shown, where the new folder is made, HTML-escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.files.dialog.default_title": {
    "consumers": [
     {
@@ -23977,21 +24013,6 @@
    ],
    "use": "interface"
   },
-  "studio.files.dialog.make_folder": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio (website and Windows app)",
-     "screen": "the app's own Open, Save and folder dialog (Windows app)",
-     "source": "tools/rom-pipeline/studio/files.js",
-     "when": "button of the New Folder question"
-    }
-   ],
-   "en": "Make the Folder",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.files.dialog.matching": {
    "consumers": [
     {
@@ -24053,27 +24074,6 @@
     }
    ],
    "en": "New Folder…",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.files.dialog.new_folder_label": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio (website and Windows app)",
-     "screen": "the app's own Open, Save and folder dialog (Windows app)",
-     "source": "tools/rom-pipeline/studio/files.js",
-     "when": "label of the name box of the New Folder question"
-    }
-   ],
-   "en": "New folder name (made in {folder})",
-   "placeholders": {
-    "folder": {
-     "fills": "the folder shown, where the new folder is made, HTML-escaped",
-     "type": "text"
-    }
-   },
    "renderers": [
     "web"
    ],

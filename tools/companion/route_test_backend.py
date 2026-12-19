@@ -159,5 +159,7 @@ if __name__ == "__main__":
         ctb.install_stand_in(os.environ["CCS_TEST_STANDIN"], os.environ.get("CCS_TEST_ADMIT_FILE"), os.environ.get("CCS_TEST_FAULTS_FILE"))
         import console_home, console_tasks
         console_home.DISPATCH.tasks = console_tasks   # the app's own Task Details records (in the helper's own, temporary, data folder)
+        if os.environ.get("CCS_WORKBENCH_SETTINGS"):   # the friendly console names, in the test's own Workbench settings file (never this PC's)
+            import console_names; console_home.DISPATCH.names = console_names
     install()
     runpy.run_path(os.path.join(SRC, "companion_app.py"), run_name="__main__")
