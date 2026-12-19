@@ -55051,6 +55051,373 @@
     "wpf"
    ]
   },
+  "workbench.workbench.check_up_recovery_mode_usual_menu": {
+   "en": "The check-up and file browsing need the console in recovery mode (the steps below). On its usual menu, Workbench only sees how it is connected; there, Classic Cart Studio's View Connected Console lists its games, saves and storage.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowConsoleBrowser(): the second paragraph of the page's card",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_looking_console": {
+   "en": "Looking for the console",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "StartCheckup() and ShowCheckup(): the title while this PC's USB devices are read (before the check-up starts, or after it identified no console)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_looking_console_text": {
+   "en": "Workbench is checking how your {console} is connected to this PC. Nothing is sent to the console.",
+   "placeholders": {
+    "console": {
+     "type": "product",
+     "fills": "the console family's short name (NES Classic or SNES Classic)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "StartCheckup() and ShowCheckup(): the text under that title",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_console_usual_menu": {
+   "en": "Your console is on its usual menu",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when the check-up did not start because the console is on its usual menu (hakchi's USB network connection)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_usb_devices_not_read": {
+   "en": "This PC's USB devices could not be read",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when Windows' list of devices could not be read before the check-up",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_no_console_found": {
+   "en": "No console found",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when Windows sees no console before the check-up",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_canceled": {
+   "en": "The check-up was canceled",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when the check-up was canceled before a console was identified",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_not_available": {
+   "en": "The check-up is not available",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when this version cannot do the check-up for this console (the reason is shown under it)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_did_not_start": {
+   "en": "The check-up did not start",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when the check-up session was refused before a console was identified (the reason is shown under it)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_reads_recovery_mode_nothing_sent": {
+   "en": "The check-up reads the console in recovery mode. Nothing was sent to the console and nothing changed.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the lead text when the check-up did not start because the console is not in recovery mode",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_no_console_identified": {
+   "en": "No console was identified. Nothing was read from the console and nothing on it changed.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the lead text when a check-up session ended before identifying a console",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_pc_sees_now": {
+   "en": "What this PC sees now",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the heading over how the console is connected now",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_sees_recovery": {
+   "en": "A console is connected in recovery mode, where the check-up can read it.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): under What this PC sees now, when a console is in recovery mode",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_sees_usual_menu": {
+   "en": {
+    "select": "studio",
+    "studio": "Your console is on its usual menu. The check-up does not run there, and Workbench never restarts the console for it. Classic Cart Studio's View Connected Console lists its games, saves and storage while it stays on its menu; for the full check-up, switch it to recovery mode with the steps below.",
+    "alone": "Your console is on its usual menu. The check-up does not run there, and Workbench never restarts the console for it. For the check-up, switch it to recovery mode with the steps below."
+   },
+   "placeholders": {
+    "studio": {
+     "type": "key",
+     "fills": "which form: studio when Classic Cart Studio started this Workbench (its View Connected Console button is shown) / alone otherwise"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): under What this PC sees now, when the console is on its usual menu",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_sees_unread": {
+   "en": "Workbench could not read this PC's list of USB devices, so it cannot tell how the console is connected. Follow the steps below, then choose Check Again.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): under What this PC sees now, when Windows' list of devices could not be read",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_sees_none": {
+   "en": "Windows does not see a console. On its usual menu, a {console} shows up over USB only after Classic Cart Studio or hakchi has set it up; in recovery mode, every {console} shows up. Follow the steps below, then choose Check Again.",
+   "placeholders": {
+    "console": {
+     "type": "product",
+     "fills": "the console family's short name (NES Classic or SNES Classic)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): under What this PC sees now, when Windows sees no console",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_check_again": {
+   "en": "Check Again",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode() and ShowCheckup(): the button that looks for the console again and starts the check-up when it is in recovery mode",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_view_in_studio": {
+   "en": "View in Classic Cart Studio",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the button (only when Classic Cart Studio started this Workbench) that opens Classic Cart Studio's View Connected Console",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_studio_opens_view": {
+   "en": "Classic Cart Studio opens its View Connected Console.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the note after View in Classic Cart Studio started Classic Cart Studio",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_studio_not_opened": {
+   "en": "Classic Cart Studio could not be opened from here. Open it and choose My Collections > View Connected Console.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the note when Classic Cart Studio could not be started",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_not_read": {
+   "en": "not read",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckup(): a storage figure the check-up could not read (in place of the number)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.console_check_up_partly_read": {
+   "en": "Console Check-Up (partly read)",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckup(): the title when the console was identified but some of it could not be read (the reason is shown on the page)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.workbench.check_up_console_not_identified": {
+   "en": "The console could not be identified",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "console task pages (connection steps, check-up, results)",
+     "when": "ShowCheckMode(): the title when the check-up session started but could not read the console's identity (the reason is shown under it)",
+     "source": "tools/console-backup/CcsBackupUi/Workbench.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
   "workbench.worker_range_stream.console_did_not_answer": {
    "en": "the console did not answer",
    "use": "interface",

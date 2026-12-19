@@ -388,7 +388,7 @@ The line at the bottom of the window says what Workbench is doing now: **No task
 
 ## The title bar
 
-The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.14.7 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
+The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.14.8 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
 
 ## The window buttons
 
@@ -1873,6 +1873,12 @@ Open **Console Browser** in the side column, or choose **Check the Console** on 
 2. Choose **Start the Check-Up**. Keep the USB cable connected.
 3. Read the **Console Check-Up**.
 
+Before the check-up starts, Workbench looks at how the console is connected to this PC; nothing is sent to the console. If the console is on its usual menu, or this PC does not see a console, the page says what this PC sees and shows the steps for recovery mode. Follow them, then choose **Check Again**. Workbench never restarts the console for the check-up.
+
+When Workbench was opened from Classic Cart Studio and the console is on its usual menu, **View in Classic Cart Studio** opens Classic Cart Studio's **View Connected Console**, which lists the console's games, saves and storage while it stays on its menu.
+
+If no console was identified, for example because the check-up was canceled or another console task was running, the page says so and gives the reason, with **Check Again** and **Back**. It does not show a check-up then.
+
 **Expert Mode…** opens Expert Mode instead, for changing your own files on the console. See [Expert Mode](#expert).
 
 The check-up and browsing only read the console. Expert Mode changes files on it, each change only after you review and confirm it; see [Expert Mode](#expert).
@@ -1889,6 +1895,8 @@ The check-up and browsing only read the console. Expert Mode changes files on it
 
 These are the file system's own figures, not the size of a backup or of the whole chip.
 
+If some parts of the console could not be read, the page is titled **Console Check-Up (partly read)**. It names the console, says what could not be read, and shows **not read** on those lines.
+
 Condition is only what the file system records in its own header. It is not a complete check of the file system: Workbench does not run one, and it does not repair anything. Other conditions you may see are **File system marked as needing recovery**, **File system not marked clean** and **Not known**.
 
 [shot 32-checkup | The Console Check-Up for a sample console, after its session ended.]
@@ -1902,7 +1910,7 @@ While the session is still open, the check-up offers:
 | Restart the Console | Ends the session and restarts the console normally. |
 | Done | Ends the session and returns to Console Browser. |
 
-After the session has ended, the page says **The console session has ended. Start the check-up again to browse its files.** Choose **Done**.
+After the session has ended, the page says **The console session has ended. Start the check-up again to browse its files.** Choose **Check Again** to start a new check-up, or **Done**.
 
 To look through files, see [Look Through a Backup](#backup-browser). To copy files, see [Copy Files Out](#export).
 

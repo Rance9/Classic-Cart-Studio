@@ -2505,7 +2505,7 @@
      "when": "its text"
     }
    ],
-   "en": "Controllers, HOME Music, the defaults for every game, and the settings of the game you highlighted.",
+   "en": "Theme, HOME Music, controllers, the defaults for every game, and the settings of the game you highlighted.",
    "max_utf8_bytes": 599,
    "renderers": [
     "native"
@@ -6362,6 +6362,45 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.theme_item": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "HOME Settings (Play on PC and the console's game player)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the first item, with the theme in use (A opens the HOME's theme picker; choosing a theme or B comes back here)"
+    }
+   ],
+   "en": "Theme: {theme}",
+   "max_utf8_bytes": 199,
+   "placeholders": {
+    "theme": {
+     "fills": "the name of the theme in use, as the HOME's theme picker names it",
+     "max_utf8_bytes": 95,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.theme_sub": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "HOME Settings (Play on PC and the console's game player)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "under Theme"
+    }
+   ],
+   "en": "Choose one of the HOME's four looks",
+   "max_utf8_bytes": 159,
    "renderers": [
     "native"
    ],

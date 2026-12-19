@@ -6,7 +6,8 @@
 #
 #   launch               the tile: CCS HOME once the console's menu has handed over the screen. Leaving it ("Choose Another Menu"):
 #                        CCS Nucleus's chooser when its chooser is installed, else back to Original Menu
-#   entry add|remove     the tile "CCS HOME" (CLV-H-CCSMD in the menu folder hakchi's findGameStorage names)
+#   entry add|remove     the tile "CCS Home" (CLV-H-CCSMD) on the menu's first page (the folder hakchi's findGameStorage names) and on every
+#                        other page of hakchi's own that holds games, since hakchi opens the page it showed last (lib.sh ccs_menu_dirs)
 #   preinstall FILES     (the package's install script, before hakchi copies anything) every file the package would copy may be
 #                        written: nothing there, or this method's own unchanged file, or already the same bytes
 #   postinstall FILES    (the package's install script, after hakchi's transfer_default) the copies checked, the journal written, the
@@ -20,7 +21,7 @@ ME="$0"
 L="${ME%/bin/ccs-mod}/etc/ccs/mod/lib.sh"
 . "$L" || { echo "result $1 failed library"; exit 90; }
 ccs_paths
-M=mod; CODE=CLV-H-CCSMD; NAME="CCS HOME"; EXE=/var/lib/hakchi/rootfs/bin/ccs-mod
+M=mod; CODE=CLV-H-CCSMD; NAME="CCS Home"; EXE=/var/lib/hakchi/rootfs/bin/ccs-mod
 
 r(){ echo "result $1 $2"; case "$2" in ok*) exit 0 ;; esac; exit 17; }
 

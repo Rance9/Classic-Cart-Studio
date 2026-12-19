@@ -17,17 +17,21 @@ the stand-in console (route_test_backend.py); the page's controller, its request
              while it runs checks the files and opens; the late answer changes nothing; a lost game-file answer is asked again
   files      a missing file, and changed bytes at the same path, size and time, are named on the Collection screen and stop it; put back,
              Check Again lets it go on
-  install    review -> everything checked again -> confirmation -> written, read back and verified by itself -> result with Task Details
+  install    review (the confirmation) -> Install: its checks shown at once -> written, read back and verified by itself -> result with Task
+             Details
   shutdown   the console's own Auto-Shutdown: Off proposed the first time (the person's choice either way), the review names only the
              planned setting, set with the installation, kept as it is afterwards
-  changed    the console swapped, a game file changed, or the console's own Auto-Shutdown changed, between the review and the
-             confirmation: back to that screen (the review again for Auto-Shutdown), no confirmation
-  backup     no verified backup: the Install click leads to Back Up Console in the flow, before any change; Back returns to the review
-  cancel     Cancel while the installation runs (before the switch): the engine's own outcome
+  changed    the console swapped, a game file changed, or the console's own Auto-Shutdown changed, between the review and its Install
+             click: back to that screen (the review again for Auto-Shutdown), nothing asked for or written
+  backup     no verified backup: the review's one button is Back Up Console, in the flow, before any change; Back returns to the review;
+             with a verified one, Create New Backup in its row opens the same step (six steps) and asks for nothing
+  cancel     Cancel while the installation runs (before it takes effect): the engine's own outcome
   interrupt  the connection lost while writing: the engine's outcome and Console Tools' recovery (review, confirm, recover)
   readback   a file damaged on its way: the engine's outcome, never a success
   tools      verify, copy the saves, removal (review, confirm), task history, each from Console Tools; Back returns to where it was opened
   models     the Super NES Classic through the same flow (its title, the review's 21 built-in games); a console change is said
+  view       View Connected Console from My Collections: the console's setup, storage and games (each once, in groups, searchable),
+             no plan, confirmation or write; Refresh reads another console as itself; it fits a narrow window
   practice   every example situation and practice run, separate from the real flow: no real confirmation, write or result, and nothing of
              it carries into the real review
   late       a real console read still on its way when Practice is entered: it finishes in the app and changes nothing (the same clicks
@@ -98,13 +102,12 @@ def main():
     def open_wizard():
         if js("$('hkpanel').classList.contains('open')"): rig.click("#hkClose"); time.sleep(0.4)
         rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&!!$('hkFoot')", 60, "the wizard")
-    def install_from_review(confirm=True):
+    def install_from_review():
+        """the review's Install (or Update): the review is the confirmation, so one click starts the change (its checks first)"""
         wait("WZ.screen!=='review'||!$('wzNext').disabled||(WZ.rv&&WZ.rv.note&&!WZ.busy)", 240, "the review's primary action")   # never while the backup is still being checked
-        nxt(); wait("!!WZ.confirm||WZ.screen!=='review'||(WZ.rv&&WZ.rv.note&&!WZ.busy)", 240, "the confirmation")
-        if not js("!!WZ.confirm"): return False
-        if not confirm: return True
-        nxt(); wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext')", 600, "the result")
-        return True
+        if js("WZ.screen!=='review'||$('wzNext').disabled"): return False
+        nxt(); wait("WZ.screen!=='install'||(!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext'))", 600, "the result")
+        return js("WZ.screen==='install'")
     def music(on):   # from the review: the HOME look's music choice on Options part 1, then back to the review (another package, so another plan)
         rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#wzBack"); wait("WZ.screen==='addons'", 30)
         if js("$('nhMusic').checked") != on: rig.click("#nhMusic"); wait("NHP.music===" + ("true" if on else "false"), 10)
@@ -264,12 +267,15 @@ def main():
         open(files[1], "wb").write(keep[files[1]]); os.utime(files[1], ns=(st1.st_atime_ns, st1.st_mtime_ns))
         rig.click("#wzCollAgain"); wait("WZ.screen==='collection'&&!!$('wzCollOk')&&!$('wzNext').disabled", 60, "the files back")
         ok("files_put_back_go_on", True)
-        # ---- install: review -> checked again -> confirmation -> written, read back, verified -> result
-        to_review(); s = look()
-        if not install_from_review(confirm=False): raise AssertionError("no confirmation: " + look()["text"][:600])
-        s = screen("12-review-confirm", primary="Confirm and Install", enabled=True)
-        ok("install_confirmation_is_visible_in_the_flow", "Confirm" in s["text"] and "Once, within 5 minutes" in s["text"], s["text"][:300])
-        nxt(); wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext')", 600, "the result")
+        # ---- install: the review is the confirmation -> Install shows its checks at once -> written, read back, verified -> result
+        to_review(); s = screen("12-review-ready", primary="Install on Console", enabled=True)
+        ok("review_says_install_is_the_confirmation", "Choosing Install on Console makes these changes on this console." in s["text"] and not js("!!$('wzConfirm')"), s["text"][-600:])
+        js("window.__ck=0; window.__ckMo=new MutationObserver(()=>{ if(document.querySelector('#hkBody .wzchecks')&&WZ.screen==='install') window.__ck++; }); window.__ckMo.observe($('hkBody'),{childList:true,subtree:true})")
+        n_conf = len([r for r in rig.requests() if r["method"] == "POST" and r["path"].endswith("/confirm")])
+        nxt(); at_once = js("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.checks&&!!document.querySelector('#hkBody .wzchecks')")
+        wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext')", 600, "the result"); js("window.__ckMo.disconnect()")
+        confs = len([r for r in rig.requests() if r["method"] == "POST" and r["path"].endswith("/confirm")]) - n_conf
+        ok("install_click_shows_the_install_step_with_its_checks_at_once", at_once and js("window.__ck") >= 1 and confs == 1, (at_once, js("window.__ck"), confs))
         s = screen("13-install-result", back=False, primary="Done", enabled=True)
         ok("auto_shutdown_set_with_the_installation", "Turns Auto-Shutdown off: the console stays on until you switch it off." in s["text"] and not js("!!$('pAsdWarn')"), s["text"][:600])
         ok("install_written_read_back_and_verified", result_kind() == "installed" and "Installed and checked" in s["text"] and "The console has this plan’s games, every file checked" in s["text"] and "starts this plan" not in s["text"] and re.fullmatch(r"Install on NES Classic \(\d+\)", s["title"]) is not None, (result_kind(), s["title"], s["text"][:500]))
@@ -291,48 +297,63 @@ def main():
         # ---- changed between the review and the confirmation: another console; a game file's bytes
         rig.set_console(hwid="sim-ROUTE-OTHER"); nxt(); wait("WZ.screen==='console'&&!WZ.busy&&!!WZ.target", 240, "back to the console")
         s = screen("16-console-changed", primary="Next: Options")
-        ok("changed_console_is_read_again_and_said", "A different console is connected now" in s["text"] and js("!WZ.confirm&&!WZ.rv"), s["text"][:400])
+        ok("changed_console_is_read_again_and_said", "A different console is connected now" in s["text"] and js("!WZ.task&&!WZ.rv"), s["text"][:400])
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         b = bytearray(keep[files[0]]); b[100] ^= 0x01; st0 = os.stat(files[0]); open(files[0], "wb").write(bytes(b)); os.utime(files[0], ns=(st0.st_atime_ns, st0.st_mtime_ns))
         nxt(); wait("WZ.screen==='collection'&&!rdyS().inflight", 240, "back to the files"); s = look(); shot("17-file-changed-before-confirm")
-        ok("changed_file_before_the_confirmation_stops_at_the_files", s["screen"] == "collection" and "need" in s["text"] and js("!WZ.confirm"), s["text"][:300])
+        ok("changed_file_before_the_change_stops_at_the_files", s["screen"] == "collection" and "need" in s["text"] and js("!WZ.task"), s["text"][:300])
         open(files[0], "wb").write(keep[files[0]]); os.utime(files[0], ns=(st0.st_atime_ns, st0.st_mtime_ns)); rig.click("#wzCollAgain"); wait("!!$('wzCollOk')", 60)
-        # ---- the console's own Auto-Shutdown changed between the review and the confirmation (its menu set On): the review again, saying
-        # what changed and planned against the console as it is now (the plan turns it off again), and no confirmation of the review it no
-        # longer matches
+        # ---- the console's own Auto-Shutdown changed between the review and its Install click (its menu set On): the review again, saying
+        # what changed and planned against the console as it is now (the plan turns it off again); nothing asked for or written
         nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 120); nxt(); wait("WZ.screen==='addons'&&!$('wzNext').disabled", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt()
         wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
         af = os.path.join(rig.standin, "var", "lib", "clover", "profiles", "0", "shutdown.txt"); a_keep = open(af, "rb").read() if os.path.isfile(af) else None
         open(af, "wb").write(b"3600")
-        nxt(); wait("!!WZ.confirm||WZ.screen!=='review'||(WZ.rv&&WZ.rv.note&&!WZ.busy&&WZ.rv.state==='ready')", 600, "the review again"); s = look(); shot("17b-auto-shutdown-changed-before-confirm")
-        ok("changed_auto_shutdown_before_the_confirmation_shows_the_review_again", s["screen"] == "review" and js("!WZ.confirm")
+        n_conf = len([r for r in rig.requests() if r["method"] == "POST" and r["path"].endswith("/confirm")])
+        nxt(); wait("WZ.screen==='review'&&!WZ.task&&!!WZ.rv&&!!WZ.rv.note&&!WZ.busy&&WZ.rv.state==='ready'", 600, "the review again"); s = look(); shot("17b-auto-shutdown-changed-before-install")
+        ok("changed_auto_shutdown_before_the_change_shows_the_review_again", s["screen"] == "review" and js("!WZ.task") and len([r for r in rig.requests() if r["method"] == "POST" and r["path"].endswith("/confirm")]) == n_conf
            and "Something changed since this review, so here it is again." in s["text"] and js("$('wzRvNote').innerText").strip().endswith("Auto-Shutdown")
            and "Turns Auto-Shutdown off: the console stays on until you switch it off." in s["text"], (js("$('wzRvNote').innerText"), s["text"][-1200:]))
         if a_keep is None: os.remove(af)
         else: open(af, "wb").write(a_keep)
         for back_to in ("startup", "addons", "console", "collection"): rig.click("#wzBack"); wait("WZ.screen==='%s'" % back_to, 60)
         wait("!!$('wzCollOk')&&!$('wzNext').disabled", 120)
-        # ---- a confirmation withdrawn by Back; a new choice needs a new review and confirmation
+        # ---- Back from a ready review; a new choice needs a new review
         # (each Next only once the screen has finished any read of the console it is doing)
         nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 120); nxt(); wait("WZ.screen==='addons'&&!$('wzNext').disabled", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt()
         wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         # (the setting was changed back on the console after the console was identified: the review stands on what its own check read)
-        ok("review_after_the_setting_changed_back_is_confirmed_without_another_review", install_from_review(confirm=False), look()["text"][:600])
-        rig.click("#wzBack"); time.sleep(0.4); w1 = js("WZ.screen==='review'&&!WZ.confirm"); rig.click("#wzBack"); wait("WZ.screen==='startup'", 30)
+        wait("WZ.screen!=='review'||!$('wzNext').disabled", 240, "the review's primary action")
+        ok("review_after_the_setting_changed_back_can_be_installed_without_another_review", js("WZ.screen==='review'&&!$('wzNext').disabled&&!WZ.rv.note"), look()["text"][:600])
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); w1 = js("!WZ.task")
         rig.click("#cStartNuc"); wait("CONSOLE.addons.nucleus==='direct'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
-        s = look(); ok("changed_choice_needs_a_new_review_and_confirmation", w1 and not js("!!WZ.confirm") and s["prim"][0].startswith("Update on Console") and "CCS Nucleus — open" in s["text"], (w1, s["prim"]))
-        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cStartKeep"); wait("CONSOLE.addons.nucleus==='none'", 10); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
-        # ---- no verified backup: the one Install click leads to Back Up Console in this flow (nothing written); Back returns to the review
-        rig.set_admit(False); nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')", 240, "Back Up Console"); s = screen("18-backup-step", primary="Start Backup")
-        ok("backup_missing_leads_to_back_up_console_before_any_change", not js("!!WZ.confirm||!!WZ.task||!!WZ.bt") and "Back up this console" in s["title"] + s["text"] and s["back"]
+        wait("WZ.screen==='review'&&wzBkState()!=='checking'", 600, "the new review's backup line")   # until then the footer says Checking Backup
+        s = look(); ok("changed_choice_needs_a_new_review", w1 and not js("!!WZ.task") and s["prim"][0].startswith("Update on Console") and "CCS Nucleus — open" in s["text"], (w1, s["prim"]))
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#cStartKeep"); wait("CONSOLE.addons.nucleus==='none'", 10)
+        # ---- no verified backup: the review's one button is Back Up Console, in this flow (nothing written); Back returns to the review
+        rig.set_admit(False); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!!WZ.bk&&WZ.bk.state!=='checking'&&!$('wzNext').disabled", 600, "the review")
+        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')", 240, "Back Up Console"); s = screen("18-backup-step", primary="Start Backup")
+        ok("backup_missing_leads_to_back_up_console_before_any_change", not js("!!WZ.task||!!WZ.bt") and "Back up this console" in s["title"] + s["text"] and s["back"]
            and "A verified backup is required before installing. Your installation choices are saved." in s["text"] and "Step 5 of 6 — Back Up Console" in s["text"]
            and js("!!$('wzBkC-primary')&&!!$('wzBkC-archive')"), s["text"][:600])
         rig.set_admit(True); rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "the review after Back")
+        s = look(); ok("back_from_backup_keeps_the_reviews_own_answer", js("wzBkState()") == "needed" and bool(s["prim"]) and s["prim"][0].startswith("Back Up Console"), (js("wzBkState()"), s["prim"]))
+        # ---- a verified backup (made the review again: its backup line asks again): Create New Backup in its row opens the Back Up Console
+        # step (six steps), asks for nothing; Back keeps the review
+        rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "the review again")
+        wait("WZ.screen==='review'&&wzBkState()==='ok'&&!!$('wzBkNew')&&!$('wzNext').disabled", 600, "the verified backup row")
+        n0 = len([r for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|backup-start|install|update)$", r["path"])])
+        rig.click("#wzBkNew"); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')", 240, "Create New Backup"); s = screen("18b-create-new-backup", primary="Start Backup")
+        n1 = len([r for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|backup-start|install|update)$", r["path"])])
+        ok("create_new_backup_opens_the_backup_step_and_asks_for_nothing", "Step 5 of 6 — Back Up Console" in s["text"] and s["back"] and n1 == n0 and js("!WZ.task&&!WZ.bt"), (n0, n1, s["text"][:400]))
+        ok("create_new_backup_says_it_is_one_more_backup", "This makes a new backup beside your earlier ones." in s["text"] and "A verified backup is required" not in s["text"], s["text"][:400])
+        rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&wzBkState()==='ok'&&!$('wzNext').disabled", 600, "the review after Back")
+        ok("create_new_backup_back_keeps_the_verified_review", look()["prim"][0].startswith("Update on Console"), look()["prim"])
         # ---- Cancel while the installation runs, before the switch (a plan the console does not have yet: without HOME music)
-        music(False); rig.set_delay(0.05); nxt(); wait("!!WZ.confirm", 240); nxt(); wait("WZ.screen==='install'&&!!$('wzQuiet')&&!$('wzQuiet').disabled", 120, "Cancel during the installation")
+        music(False); rig.set_delay(0.05); nxt(); wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.run&&wzCanCancel()&&!!$('wzQuiet')&&!$('wzQuiet').disabled", 240, "Cancel during the installation")
         s = look(); shot("19-installing"); ok("cancel_offered_only_while_it_can_be_honored", s["quiet"] == "Cancel" and s["prim"] == [] and not s["back"], s)
         rig.click("#wzQuiet"); wait("!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel", 600, "the canceled result"); rig.set_delay(0)
-        s = screen("20-canceled", back=False, primary="Done"); ok("cancel_shows_the_engines_outcome", result_kind() == "cancelled" and "Canceled before the switch" in s["text"] and "Recovery in Console Tools" in s["text"], (result_kind(), s["text"][:300]))
+        s = screen("20-canceled", back=False, primary="Done"); ok("cancel_shows_the_engines_outcome", result_kind() == "cancelled" and "Canceled before the new installation took effect" in s["text"] and "Recovery in Console Tools" in s["text"], (result_kind(), s["text"][:300]))
         good, t = recover("20b-canceled-recovered"); ok("cancel_attempt_recovered_through_its_own_confirmation", good, t)
         # ---- interrupted while writing: the engine's outcome, then recovery from Console Tools
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
@@ -372,7 +393,38 @@ def main():
         s = screen("37-review-snes", primary="Install on Console"); ok("models_snes_review", "The 21 built-in games" in s["text"], s["text"][:500])
         install_from_review(); s = screen("38-installed-snes", back=False, primary="Done")
         ok("models_snes_installed_and_verified", result_kind() == "installed" and "every file checked" in s["text"] and re.fullmatch(r"Install on SNES Classic \(\d+\)", s["title"]) is not None, (result_kind(), s["title"]))
-        nxt(); time.sleep(0.4); rig.set_console(system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-NES2")
+        nxt(); time.sleep(0.4)
+        # ---- View Connected Console (My Collections): no collection, plan or backup check; the console's own answers in groups, read only;
+        # Refresh reads another console connected since as itself; the window fits a narrow width
+        if js("$('hkpanel').classList.contains('open')"): rig.click("#hkClose"); time.sleep(0.4)
+        writes = lambda: len([r for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|backup-start|backup-status|install|update|uninstall|recover|plan|check)$", r["path"])])
+        w0 = writes(); js("(window.__cvwTask0=WZ.task, 1)"); rig.click("#collBtn"); wait("!$('collMenu').hidden&&!!$('mConsoleView')&&!$('mConsoleView').hidden", 30, "the menu's View Connected Console")
+        rig.click("#mConsoleView"); wait("$('collm').classList.contains('open')&&!!CVW.s&&CVW.s.phase==='done'", 300, "the console view")
+        cv = lambda: js("$('cvw').innerText"); t = cv(); shot("39-console-view")
+        ok("view_console_reads_the_console_and_its_setup", js("$('collTitle').textContent") == "Connected Console" and "Connected. Read just now." in t and "CCS HOME" in t and "Installed" in t and "Console storage" in t, t[:600])
+        kv = js("(()=>{ const o={}; document.querySelectorAll('#cvwSetup dt').forEach(d=>{ o[d.textContent]=d.nextElementSibling.textContent; }); return JSON.stringify(o); })()")
+        kv = json.loads(kv) if isinstance(kv, str) else {}
+        ok("view_console_says_what_starts_at_power_on_once", kv.get("Add-ons", "").startswith("This console has") and kv.get("At power on") and kv["At power on"] not in kv.get("Add-ons", ""), kv)
+        ok("view_console_lists_the_games_once_in_groups", js("[...document.querySelectorAll('#cvw .cvwgrp')].map(d=>d.dataset.g).join(',')") == "home,other,stock"
+           and js("document.querySelectorAll('#cvw .cvwgrp[data-g=stock] li').length") == 1 and "A built-in game" in t and "A game Hakchi added" in t, t[:900])
+        # the installation that ended before (kept until the wizard opens again) is still the same one: the view started none
+        ok("view_console_changes_nothing_and_needs_no_plan", writes() == w0 and js("WZ.task===window.__cvwTask0"), (w0, writes()))
+        rig.click("#cvwQ"); rig.ed.js("(()=>{ const q=$('cvwQ'); q.value='hakchi'; q.dispatchEvent(new Event('input')); })()"); time.sleep(0.3)
+        ok("view_console_search_filters_the_list", js("[...document.querySelectorAll('#cvw .cvwgrp li')].filter(l=>!l.hidden).every(l=>l.dataset.t.includes('hakchi'))")
+           and js("[...document.querySelectorAll('#cvw .cvwgrp')].filter(d=>!d.hidden).map(d=>d.dataset.g).join(',')") == "other", cv()[:400])
+        rig.set_console(system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-VIEW"); rig.click("#cvwRefresh")
+        wait("!!CVW.s&&CVW.s.phase==='done'", 300, "the console view again"); t = cv()
+        ok("view_console_refresh_reads_another_console_as_itself", "A different console is connected now. This shows what it has." in t and "Connected. Read just now." in t, t[:400])
+        ed.call("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True}); time.sleep(1.2); shot("39b-console-view-narrow")
+        # (a narrow window shows dialogs as bottom sheets whose button row reaches the sheet's edges by design: what counts is that nothing
+        # reaches past the sheet, which itself is inside the window, and that nothing in it scrolls sideways)
+        fit = ("(()=>{ const m=$('collm').querySelector('.mbox'), b=m.getBoundingClientRect(), out=[...m.querySelectorAll('*')].filter(e=>{ const r=e.getBoundingClientRect(); return r.width>0&&(r.left<b.left-1||r.right>b.right+1); });"
+               " const side=[m,...m.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+1&&/auto|scroll/.test(getComputedStyle(e).overflowX));"
+               " return JSON.stringify({w:innerWidth, box:[b.left,b.right], out:out.slice(0,6).map(e=>e.tagName+'#'+e.id+'.'+e.className), side:side.slice(0,6).map(e=>e.tagName+'#'+e.id+'.'+e.className)}); })()")
+        f = json.loads(js(fit))
+        ok("view_console_fits_a_narrow_window", f["box"][0] >= -1 and f["box"][1] <= f["w"] + 1 and not f["out"] and not f["side"], f)
+        ed.call("Emulation.clearDeviceMetricsOverride", {}); time.sleep(0.8); rig.click("#cvwClose"); wait("!$('collm').classList.contains('open')", 30)
+        rig.set_console(system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-NES2")
         # ---- a console that needs preparation first (another Hakchi setup): refused with its one guided action; nothing goes on
         rig.set_console(hakchi="v1.0.3-111"); open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt()
         wait("WZ.screen==='console'&&!!WZ.target&&!WZ.target.ok&&!WZ.reading", 120, "the refused console"); s = screen("38b-console-needs-preparation", primary="Next: Options", enabled=False)
@@ -423,7 +475,7 @@ def main():
         posts = [r["path"] for r in rig.requests() if r["method"] == "POST"][nb:]
         ok("practice_never_writes_or_confirms_a_real_console", not any(p.rsplit("/", 1)[-1] in ("install", "update", "uninstall", "recover", "confirm", "export", "inspect", "check", "verify") for p in posts), posts)
         nxt(); wait("WZ.mode==='real'&&WZ.screen==='console'", 60); s = look()
-        ok("practice_exit_returns_with_nothing_carried", s["title"].startswith("Install on") and js("!WZ.confirm&&!WZ.rv&&!CONSOLE.result&&CONSOLE.theme==='box-art-showcase'"), (s["title"], js("JSON.stringify({c:!!WZ.confirm, rv:!!WZ.rv})")))
+        ok("practice_exit_returns_with_nothing_carried", s["title"].startswith("Install on") and js("!WZ.task&&!WZ.rv&&!CONSOLE.result&&CONSOLE.theme==='box-art-showcase'"), (s["title"], js("JSON.stringify({c:!!WZ.confirm, rv:!!WZ.rv})")))
         wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!!$('wzNext')&&!$('wzNext').disabled", 120, "the real console read again")
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600)
         t9 = look()["text"]; c9 = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
@@ -432,7 +484,7 @@ def main():
         # ---- late: an answer that arrives after its mode, example or request has changed changes nothing (each against the same clicks
         # with the answer on time, which give the example's own add-ons: CCS Nucleus opening straight away for with-nucleus)
         ST = ("JSON.stringify({mode:WZ.mode, screen:WZ.screen, prefilled:CONSOLE.prefilled, addons:CONSOLE.addons, addonsNow:CONSOLE.addonsNow, preflight:!!CONSOLE.preflight,"
-              " target:WZ.target&&{ok:WZ.target.ok, label:WZ.target.label, at:WZ.target.at}, confirm:!!WZ.confirm, busy:WZ.busy})")
+              " target:WZ.target&&{ok:WZ.target.ok, label:WZ.target.label, at:WZ.target.at}, task:!!WZ.task, busy:WZ.busy})")
         st = lambda: json.loads(js(ST))
         shown = lambda: json.loads(js("JSON.stringify({choice:(document.querySelector(\"input[name='cStart']:checked\")||{}).value||null, nucleus:CONSOLE.addons.nucleus})"))
         posts_to = lambda *names: [r["path"] for r in rig.requests() if r["method"] == "POST" and r["path"].rsplit("/", 1)[-1] in names]
@@ -489,7 +541,7 @@ def main():
         rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!WZ.on&&!WZ.bm", 30, "the wizard closed"); rig.release("late-pf2"); time.sleep(3.0); s7 = st()
         ok("late_example_check_after_the_wizard_closed_changes_nothing", h2 and s7["mode"] == "real" and s7["prefilled"] == real0["prefilled"] and s7["addons"] == real0["addons"]
            and s7["addonsNow"] == real0["addonsNow"] and not s7["preflight"] and js("!WZ.on&&!WZ.bm&&!$('hkpanel').classList.contains('open')"), (h2, s7, real0))
-        ok("late_answers_never_reach_real_write_authority", len(posts_to(*WRITE_OPS)) == nw and not js("!!WZ.confirm"), posts_to(*WRITE_OPS)[nw:]); rig.rules([])
+        ok("late_answers_never_reach_real_write_authority", len(posts_to(*WRITE_OPS)) == nw and not js("!!WZ.task"), posts_to(*WRITE_OPS)[nw:]); rig.rules([])
         open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 120, "the real console again")
         # ---- watch: the Console screen keeps the connection current after the console was identified, on its own (no Check Again):
         # gone -> said, Next waits, the choices stay; back -> identified freshly; another device -> that console identified. NES and SNES
@@ -519,17 +571,18 @@ def main():
         other_console("52-watch-nes-to-snes", 2, r"Install on SNES Classic \(\d+\)", system="snes-usa", board="dp-shvc", region="USA", hwid="sim-ROUTE-WSNES")
         away_and_back("53-watch-snes", 2, r"Install on SNES Classic \(\d+\)")
         other_console("54-watch-snes-to-nes", 1, r"Install on NES Classic \(\d+\)", system="nes-usa", board="dp-nes", region="USA", hwid="sim-ROUTE-WNES")
-        # a review and its confirmation do not outlast the console they were made for; the old confirmation is refused by the app
+        # a review and a confirmation made for it do not outlast the console they were made for; the old confirmation is refused by the app
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
-        install_from_review(confirm=False); old = json.loads(js("JSON.stringify({c:WZ.confirm.confirmation, plan:WZ.confirm.subject.plan_hash, op:WZ.confirm.operation})"))
-        rig.connection(NOT_CONNECTED); wait("WZ.screen==='console'&&!WZ.confirm&&!WZ.rv&&!WZ.target&&$('wzNext').disabled", 20, "the review withdrawn")
+        old = json.loads(js("(()=>{ const rv=WZ.rv, st=WZ.target.state||{}, op=st.in_use||(st.games_copies||[]).length?'update':'install'; return hkPost('/api/console/home/confirm',{operation:op, plan_hash:rv.plan.hash,"
+                            " reviewed:rv.check.auto_shutdown.token}).then(r=>JSON.stringify({c:r.confirmation||null, plan:rv.plan.hash, op, ok:!!r.ok})); })()"))
+        rig.connection(NOT_CONNECTED); wait("WZ.screen==='console'&&!WZ.task&&!WZ.rv&&!WZ.target&&$('wzNext').disabled", 20, "the review withdrawn")
         s = screen("55-watch-review-withdrawn", primary="Next: Options", enabled=False)
         rig.connection(plugged(1)); wait("!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 30, "the console back")
         refused = json.loads(js("hkPost('/api/console/home/%s',{plan_hash:%s, confirmation:%s}).then(r=>JSON.stringify({ok:!!r.ok, code:r.code||null, status:r.status||null}))"
                                 % (old["op"], json.dumps(old["plan"]), json.dumps(old["c"]))))
         nxt(); wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt(); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'", 600, "a new review"); s2 = look()
-        ok("watch_stale_review_and_confirmation_not_reused", "No console is connected." in s["text"] and not refused["ok"] and refused["status"] in (403, 409)
-           and not js("!!WZ.confirm") and not s2["prim"][0].startswith("Confirm"), (refused, s2["prim"]))
+        ok("watch_stale_review_and_confirmation_not_reused", old["ok"] and "No console is connected." in s["text"] and not refused["ok"] and refused["status"] in (403, 409)
+           and not js("!!WZ.task") and not s2["prim"][0].startswith("Confirm"), (old["ok"], refused, s2["prim"]))
         # one check at a time every few seconds while the screen is shown; not multiplied by Back/Forward or by closing and opening again;
         # none once it is closed; an answer that arrives after its screen was left changes nothing
         rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); rig.click("#wzBack"); wait("WZ.screen==='addons'", 30); rig.click("#wzBack")

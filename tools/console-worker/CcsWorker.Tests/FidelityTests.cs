@@ -289,6 +289,36 @@ namespace CcsWorker.Tests
                 T.Eq("absent", ((Dictionary<string, object>)r["roots"])["/media/hakchi"] as string, "no USB drive's folder");
             });
 
+            T.Add("fidelity", "menu-list on BusyBox 1.24.1: the menus' entries on the data storage and a USB drive's folder, the system image's own games while it is mounted read-only, the profile's folders with saves; nothing written", () =>
+            {
+                var o = Ops(); const string Games = "$SIM/var/lib/hakchi/games/nes-usa", Sys = "$SIM/var/squashfs/usr/share/games/nes/kachikachi";
+                Raw("rm -rf '$SIM/var/lib/hakchi/games' '$SIM/media' '$SIM/var/squashfs' '$SIM/proc' '$SIM/var/lib/clover'; " +
+                    "mkdir -p '" + Games + "/000/CLV-S-00001' '" + Games + "/001/CLV-P-NAAAE' '" + Games + "/001/CLV-H-CCSMD' '$SIM/media/hakchi/games/nes-usa/000/CLV-H-ZZZZZ' '" + Sys + "/CLV-P-NAAAE' '" + Sys + "/CLV-P-NAABE' " +
+                    "'$SIM/proc' '$SIM/var/lib/clover/profiles/0/CLV-P-NAAAE' '$SIM/var/lib/clover/profiles/0/CLV-H-EMPTY' && " +
+                    "printf '[Desktop Entry]\\nExec=/bin/chmenu 001\\nName=Original games\\n[X-CLOVER Game]\\nCode=CLV-S-00001\\n' > '" + Games + "/000/CLV-S-00001/CLV-S-00001.desktop' && " +
+                    "printf '[Desktop Entry]\\nExec=/bin/clover-kachikachi-wr /usr/share/games/nes/kachikachi/CLV-P-NAAAE/CLV-P-NAAAE.nes\\nName=Super Mario Bros.\\nCode=CLV-P-NAAAE\\nName=Later\\n' > '" + Games + "/001/CLV-P-NAAAE/CLV-P-NAAAE.desktop' && " +
+                    "printf '[Desktop Entry]\\nExec=/var/lib/hakchi/rootfs/bin/ccs-mod home\\nName=CCS Home\\nCode=CLV-H-CCSMD' > '" + Games + "/001/CLV-H-CCSMD/CLV-H-CCSMD.desktop' && " +
+                    "printf '[Desktop Entry]\\nExec=/bin/x\\nName=On the drive\\nCode=CLV-H-ZZZZZ\\n' > '$SIM/media/hakchi/games/nes-usa/000/CLV-H-ZZZZZ/CLV-H-ZZZZZ.desktop' && " +
+                    "printf 'Name=Super Mario Bros.\\nCode=CLV-P-NAAAE\\n' > '" + Sys + "/CLV-P-NAAAE/CLV-P-NAAAE.desktop' && printf 'Name=Balloon Fight\\nCode=CLV-P-NAABE\\n' > '" + Sys + "/CLV-P-NAABE/CLV-P-NAABE.desktop' && " +
+                    "printf 'x' > '$SIM/var/lib/clover/profiles/0/CLV-P-NAAAE/cartridge.sav' && echo made");
+                var before = Raw("ls -lR '$SIM/var/lib/hakchi/games' '$SIM/media' '$SIM/var/squashfs' '$SIM/var/lib/clover' | sha256sum | cut -d' ' -f1");
+                var r = o.MenuList(); var es = ((List<object>)r["entries"]).Cast<Dictionary<string, object>>().ToList();
+                string Of(string code) => string.Join("|", es.Where(x => (string)x["code"] == code).Select(x => x["path"] + "=" + x["name"]).OrderBy(x => x));
+                T.Eq("/var/lib/hakchi/games/nes-usa/001/CLV-P-NAAAE/CLV-P-NAAAE.desktop=Super Mario Bros.", Of("CLV-P-NAAAE"), "a menu entry, its first Name; the system image is not read while it is not mounted read-only");
+                T.Eq("/var/lib/hakchi/games/nes-usa/001/CLV-H-CCSMD/CLV-H-CCSMD.desktop=CCS Home", Of("CLV-H-CCSMD"), "an entry whose last line has no end");
+                T.Eq("/media/hakchi/games/nes-usa/000/CLV-H-ZZZZZ/CLV-H-ZZZZZ.desktop=On the drive", Of("CLV-H-ZZZZZ"), "the USB drive's folder");
+                T.Eq("/bin/chmenu 001", es.First(x => (string)x["code"] == "CLV-S-00001")["exec"] as string, "a folder entry and its launch line");
+                T.Eq("absent", ((Dictionary<string, object>)r["roots"])["system"] as string, "no system image named"); T.True((bool)r["complete"], "complete");
+                T.Eq("CLV-P-NAAAE", string.Join(",", ((List<object>)r["saves"]).Cast<string>()), "only the profile folder that holds something");
+                Raw("printf '/dev/mapper/root-crypt $SIM/var/squashfs squashfs ro,relatime 0 0\\n' > '$SIM/proc/mounts' && echo ro");
+                r = o.MenuList(); es = ((List<object>)r["entries"]).Cast<Dictionary<string, object>>().ToList();
+                T.Eq("/var/squashfs/usr/share/games/nes/kachikachi/CLV-P-NAABE/CLV-P-NAABE.desktop=Balloon Fight", Of("CLV-P-NAABE"), "the system image's own games while it is mounted read-only");
+                T.Eq(2, es.Count(x => (string)x["code"] == "CLV-P-NAAAE"), "a game in the menu and in the system image: both entries reported (the caller counts it once)");
+                T.True((bool)r["complete"] && ((Dictionary<string, object>)r["roots"])["system"] as string == "listed", "complete, the system image listed");
+                T.Eq(before, Raw("ls -lR '$SIM/var/lib/hakchi/games' '$SIM/media' '$SIM/var/squashfs' '$SIM/var/lib/clover' | sha256sum | cut -d' ' -f1"), "nothing changed");
+                Raw("rm -rf '$SIM/var/lib/hakchi/games' '$SIM/media' '$SIM/var/squashfs' '$SIM/proc' '$SIM/var/lib/clover' && echo cleaned");
+            });
+
             T.Add("fidelity", "the console's menu and its Auto-Shutdown setting: read, paused, written once over what was read, resumed only when paused here", () =>
             {
                 var o = Ops(); string Sha(string t) => ConsoleOps.Sha(Encoding.ASCII.GetBytes(t));

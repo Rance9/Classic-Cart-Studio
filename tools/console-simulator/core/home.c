@@ -114,10 +114,18 @@ void home_players(const char *players, char *out, size_t n) {   /* a select on t
     char k[96]; snprintf(k, sizeof k, "home.native_shared.players#%s", strcmp(players, "1") ? "other" : "1"); const char *nm[1] = { "players" }, *vl[1] = { players };
     ccs_l10n_fill(out, n, ccs_l10n(k), nm, vl, 1); }
 void upper(const char *s, char *out, size_t n) { if (n) ccs_l10n_upper(s ? s : "", out, n); }   /* the capitals the package's fonts carry (l10n.native_upper): accented and Cyrillic letters too, never a cut character */
-const image *sprite_scaled(home *h, const char *name, int w, int hh, int nearest, image *tmp) {
-    const tsprite *s = tsp(h, name); memset(tmp, 0, sizeof *tmp); if (!s) return NULL; if (s->im.w == w && s->im.h == hh) return &s->im;
-    if (nearest ? img_scale_nearest(&s->im, tmp, w, hh) : img_scale(&s->im, tmp, w, hh)) return NULL;
-    if (!nearest && !tmp->hpx) img_hi(&s->im, tmp, 0);   /* a redrawn overlay's pixels came with the resize */
+/* The sprites were cut as rectangles from the approved theme pictures, so around their own shapes they carry pixels of the picture they
+   were cut from. Where a sprite is drawn exactly where it was cut (its own box, its own size) those pixels are the picture's own and the
+   approved sprite is drawn. Anywhere else (another place, another size: a sign at another landmark, an icon on another row, a focus frame
+   on another cell) it is drawn from only its own pixels (file_own, native_home/own_sprites.py), so no square of the old picture shows
+   around it. The computer's redrawn high-resolution overlay is already only its shape. */
+const image *tsp_src(const tsprite *s, int at_cut) { return (at_cut && !s->moved) || s->im.hpx || !s->own.px ? &s->im : &s->own; }
+const image *tsp_at(const tsprite *s, int x, int y) { return tsp_src(s, x == s->box.x0 && y == s->box.y0); }
+const image *sprite_scaled(home *h, const char *name, int x, int y, int w, int hh, int nearest, image *tmp) {
+    const tsprite *s = tsp(h, name); memset(tmp, 0, sizeof *tmp); if (!s) return NULL;
+    const image *src = tsp_src(s, x == s->box.x0 && y == s->box.y0 && s->im.w == w && s->im.h == hh); if (src->w == w && src->h == hh) return src;
+    if (nearest ? img_scale_nearest(src, tmp, w, hh) : img_scale(src, tmp, w, hh)) return NULL;
+    if (!nearest && !tmp->hpx) img_hi(src, tmp, 0);   /* a redrawn overlay's pixels came with the resize */
     return tmp;
 }
 
@@ -127,7 +135,7 @@ const image *icon(const home *h, const char *kind, int size) { char k[24]; snpri
 int home_master(const home *h, int gi) { return h->vmap && gi >= 0 && gi < (int)h->n ? h->vmap[gi] : gi; }
 static void theme_unload(home *h) {
     if (h->ops && h->ops->fini) h->ops->fini(h);
-    img_free(&h->scene); for (int i = 0; i < h->nsp; i++) img_free(&h->sp[i].im); h->nsp = 0; h->ops = NULL; h->tj = h->geo = NULL;
+    img_free(&h->scene); for (int i = 0; i < h->nsp; i++) { img_free(&h->sp[i].im); img_free(&h->sp[i].own); } h->nsp = 0; h->ops = NULL; h->tj = h->geo = NULL;
 }
 static int theme_index(const char *id) { for (int i = 0; i < N_THEMES; i++) if (id && !strcmp(id, THEME_IDS[i])) return i; return -1; }
 #define DEFAULT_THEME "featured-shelf"   /* the default theme by its id, never by its place in THEME_IDS (home-model.js HOME_DEFAULT_THEME) */
@@ -231,7 +239,7 @@ int region_fixed(const jval *g, int theme, box4 *o, const char **names, int max)
     else if (theme == TH_SHELF) { const jval *sd = json_get(g, "side"), *hero = json_get(g, "hero");
         if (sd && !gbox(sd, "plate", &a)) { int fy = gnum(sd, "first_y", 112); FIX(((box4){ a.x0, fy, a.x1, fy + 6 * gnum(sd, "pitch", 52) }), "sidebar"); }
         if (hero && !gbox(hero, "frame", &b)) FIX(b, "featured picture"); }
-    else if (theme == TH_MAP) { const jval *card = json_get(g, "card"), *lms = json_get(g, "landmarks"); int k = 0;   /* the signs (widened for long labels, their focus ring), the markers, the card */
+    else if (theme == TH_MAP) { const jval *card = json_get(g, "card"), *lms = json_get(g, "landmarks"); int k = 0;   /* the signs (with room around them for their focus ring), the markers, the card */
         if (card && !gbox(card, "frame", &a)) { k = 1; if (!gbox(card, "pointer", &b)) a = bunion(a, b); }
         for (size_t i = 0; lms && lms->t == J_ARR && i < lms->n; i++) { box4 s; if (gbox(lms->items[i], "sign", &s)) continue; const jval *ce = json_get(lms->items[i], "center");
             int cx = ce && ce->t == J_ARR && ce->n == 2 ? (int)ce->items[0]->num : (s.x0 + s.x1) / 2, cy = ce && ce->t == J_ARR && ce->n == 2 ? (int)ce->items[1]->num : s.y1 + 8;
@@ -285,15 +293,17 @@ static int theme_activate(home *h, int t, char *err, size_t errlen) {
         img_free(&h->scene); h->scene = up; }
     /* the sprites. Over a design's own background each is drawn from its own pixels (file_own: the same sprite with the pixels it was cut
        with from the theme's picture see-through; native_home/own_sprites.py), so no patch of the theme's old picture shows over the
-       design's; a package without them (or a damaged one) gives the approved sprite. The theme's own screens are unchanged. */
+       design's; a package without them (or a damaged one) gives the approved sprite. On the theme's own screens the approved sprite is
+       drawn where it was cut and its own pixels anywhere else (tsp_src). */
     const jval *sps = json_get(tj, "sprites"); int nown = 0;
     if (sps && sps->t == J_OBJ) for (size_t i = 0; i < sps->n && h->nsp < MAX_SPRITES; i++) {
-        const jval *sp = sps->items[i], *f = json_get(sp, "file"), *fo = h->own_sprites ? json_get(sp, "file_own") : NULL; tsprite *s = &h->sp[h->nsp]; int got = 0;
+        const jval *sp = sps->items[i], *f = json_get(sp, "file"), *fo = json_get(sp, "file_own"), *mv = json_get(sp, "moved"); tsprite *s = &h->sp[h->nsp]; int got = 0;
+        memset(&s->own, 0, sizeof s->own); s->moved = mv && mv->t == J_BOOL && mv->b;
         if (!f || f->t != J_STR || !safe_rel(f->s) || gbox(sp, "box", &s->box)) { snprintf(err, errlen, "sprite %s malformed", sps->keys[i]); return -1; }
         snprintf(s->name, sizeof s->name, "%s", sps->keys[i]);
-        if (fo && fo->t == J_STR && safe_rel(fo->s)) { char e2[200]; pjoin(h, fo->s, p, sizeof p); got = !img_load(p, &s->im, 1, e2, sizeof e2);
-            if (got) nown++; else emit_json(h, "{\"ev\":\"design_picture_skipped\",\"what\":\"own sprite\",\"sprite\":\"%s\"}", s->name); }
-        if (!got) { pjoin(h, f->s, p, sizeof p); if (img_load(p, &s->im, 1, err, errlen)) return -1; }
+        if (fo && fo->t == J_STR && safe_rel(fo->s)) { char e2[200]; pjoin(h, fo->s, p, sizeof p); got = !img_load(p, h->own_sprites ? &s->im : &s->own, 1, e2, sizeof e2);
+            if (h->own_sprites) { if (got) nown++; else emit_json(h, "{\"ev\":\"design_picture_skipped\",\"what\":\"own sprite\",\"sprite\":\"%s\"}", s->name); } }
+        if (!got || !h->own_sprites) { pjoin(h, f->s, p, sizeof p); if (img_load(p, &s->im, 1, err, errlen)) return -1; }
         h->nsp++;
         const jval *f2 = ccs_scale == 2 ? json_get(sp, "file_2x") : NULL;   /* the computer: the overlay redrawn at twice its size */
         if (f2 && f2->t == J_STR && safe_rel(f2->s)) { image hi; char e2[200]; pjoin(h, f2->s, p, sizeof p);
@@ -613,10 +623,17 @@ void launch_unavailable(home *h, int gi) {
 }
 void home_set_settings(home *h, home_settings_fn fn, void *ctx) { h->settings = fn; h->settings_ctx = ctx; }
 void home_set_game_settings(home *h, home_game_settings_fn fn, void *ctx) { h->game_settings = fn; h->game_settings_ctx = ctx; }
-void not_yet(home *h, const char *what) {   /* the PC player's own Settings take the place of this notice */
+/* the HOME's own Settings (no player): Theme (the theme picker), HOME Music when the package has it, Back */
+enum { SR_THEME, SR_MUSIC, SR_BACK };
+static int settings_rows(const home *h, int *rows) { int n = 0; rows[n++] = SR_THEME; if (h->music_avail) rows[n++] = SR_MUSIC; rows[n++] = SR_BACK; return n; }
+static void settings_open(home *h, int row) { h->nav.overlay = OV_SETTINGS; h->nav.oindex = row; h->nav.foot_on = 0; h->gen++; }
+static void settings_return(home *h) {   /* back from the theme picker to the Settings it was opened from: the player's, or the HOME's own on Theme */
+    if (h->settings) { emit_json(h, "{\"ev\":\"settings_opened\",\"from\":\"theme\"}"); h->settings(h->settings_ctx); return; }
+    emit_json(h, "{\"ev\":\"settings_opened\",\"own\":true,\"from\":\"theme\"}"); settings_open(h, 0); }
+void not_yet(home *h, const char *what) {   /* Settings: the player's own when it has them, else the HOME's own */
     const char *settings = ccs_l10n("home.native_shared.item_settings");   /* the item as HOME names it (START menu, WHERE TO?, the themes) */
     if (h->settings && !strcmp(what, settings)) { emit_json(h, "{\"ev\":\"settings_opened\"}"); h->settings(h->settings_ctx); return; }
-    if (h->music_avail && !strcmp(what, settings)) { emit_json(h, "{\"ev\":\"settings_opened\",\"own\":true}"); h->nav.overlay = OV_SETTINGS; h->nav.oindex = 0; return; }   /* the console's own Settings: HOME Music */
+    if (!strcmp(what, settings)) { emit_json(h, "{\"ev\":\"settings_opened\",\"own\":true}"); settings_open(h, 0); return; }
     char txt[300]; emit_json(h, "{\"ev\":\"not_available\",\"what\":\"%s\"}", what);
     const char *nm[1] = { "what" }, *vl[1] = { what };
     if (!h->launch) { ccs_l10n_fill(txt, sizeof txt, ccs_l10n("home.notice.preview_opens"), nm, vl, 1); notice(h, ccs_l10n("home.notice.preview_only_title"), txt); return; }   /* a preview without a game player */
@@ -817,7 +834,8 @@ static int legend_item(framebuffer *fb, home *h, int x, int cy, const char *key,
     int x0 = x; char up[80];
     const tsprite *sp = NULL;
     if (style == 3 && !strcmp(key, "dpad")) sp = tsp(h, "badge-dpad");   /* A and B: the same white, centered letter in every theme */
-    if (sp) { if (draw) { image sc; if (sp->im.w == 30 && sp->im.h == 30) gfx_image(fb, FULL, &sp->im, x, cy - 15, 255); else if (!(style == 3 ? img_scale_nearest(&sp->im, &sc, 30, 30) : img_scale(&sp->im, &sc, 30, 30))) { gfx_image(fb, FULL, &sc, x, cy - 15, 255); img_free(&sc); } } x += 30; }
+    if (sp) { if (draw) { image sc; const image *src = tsp_src(sp, x == sp->box.x0 && cy - 15 == sp->box.y0 && sp->im.w == 30 && sp->im.h == 30);
+            if (src->w == 30 && src->h == 30) gfx_image(fb, FULL, src, x, cy - 15, 255); else if (!(style == 3 ? img_scale_nearest(src, &sc, 30, 30) : img_scale(src, &sc, 30, 30))) { gfx_image(fb, FULL, &sc, x, cy - 15, 255); img_free(&sc); } } x += 30; }
     else if (!strcmp(key, "A") || !strcmp(key, "B") || !strcmp(key, "dpad")) {
         if (draw) { gfx_rrect(fb, FULL, x, cy - 15 + 2, 30, 30, 15, RGBA(0, 153)); gfx_rrect(fb, FULL, x, cy - 15, 30, 30, 15, RGBA(RED, 255));
             const font *f = !strcmp(key, "dpad") ? &h->f[F_SYM16] : &h->f[F_S800_15]; const char *t = !strcmp(key, "dpad") ? "\xE2\x9C\x9A" : key; int tw = text_w(f, t, strlen(t), 0);
@@ -1173,6 +1191,9 @@ static void open_start_menu(home *h) {   /* START: the menu, and which game its 
     snprintf(h->mgame_id, sizeof h->mgame_id, "%s", N->mgame >= 0 ? h->g[N->mgame].id : ""); }
 
 /* ---------- theme switching (on the console, offline: everything is in the package) ---------- */
+const char *home_theme_name(const home *h) { return theme_name(h->theme); }
+void home_open_theme(home *h, int from_settings) {   /* the player's Settings > Theme: the HOME's theme picker, back to those Settings afterwards */
+    accent_use(h); h->nav.overlay = OV_THEME; h->nav.oindex = h->theme; h->nav.theme_back = from_settings ? 1 : 0; h->nav.foot_on = 0; h->nav.notice = 0; h->gen++; home_emit_state(h); }
 int home_set_theme(home *h, const char *id, int save) {
     accent_use(h); int t = theme_index(id); if (t < 0) return -1; if (t == h->theme && h->ops) { if (save) prefs_save(h, THEME_IDS[t], h->saved_epoch); return 0; }
     int prev = h->theme; char err[256]; details_close(h);
@@ -1210,22 +1231,25 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
                 else if (!(N->screen == SCR_DETAILS && h->d.open && h->d.game == gi)) { int dz = N->sec == SEC_BROWSE ? Z_BROWSE : Z_GAMES;
                     if (!open_details(h, gi)) { N->screen = SCR_DETAILS; N->dfocus = DF_PLAY; N->dbutton = DF_PLAY; N->dscroll = 0; N->dzone = dz; } } }
             else if (!strcmp(id, "return")) N->overlay = OV_NONE;
-            else if (!strcmp(id, "theme")) { N->overlay = OV_THEME; N->oindex = h->theme; }
+            else if (!strcmp(id, "theme")) { N->overlay = OV_THEME; N->oindex = h->theme; N->theme_back = 0; }   /* the shortcut to the same theme picker as Settings > Theme */
             else if (!strcmp(id, "allgames")) { N->overlay = OV_NONE; home_go_all(h); }
             else if (!strcmp(id, "browse")) { N->overlay = OV_NONE; home_go_browse(h, -1); }
             else { N->overlay = OV_NONE; not_yet(h, start_label(N->oindex)); } }   /* Settings, Sort Games, ...: as before */
         home_emit_state(h); return;
     }
-    if (N->overlay == OV_SETTINGS) {   /* HOME Music On / Off, Back */
+    if (N->overlay == OV_SETTINGS) {   /* Theme, HOME Music On / Off, Back: A chooses, B or START closes */
+        int rows[3], n = settings_rows(h, rows); if (N->oindex >= n) N->oindex = n - 1;
         if (b == B_B || b == B_START) N->overlay = OV_NONE;
-        else if (b == B_UP) { if (N->oindex > 0) N->oindex--; } else if (b == B_DOWN) { if (N->oindex < 1) N->oindex++; }
-        else if (b == B_A) { if (N->oindex == 0) music_toggle(h); else N->overlay = OV_NONE; }
+        else if (b == B_UP) { if (N->oindex > 0) N->oindex--; } else if (b == B_DOWN) { if (N->oindex < n - 1) N->oindex++; }
+        else if (b == B_A) { int r = rows[N->oindex]; if (r == SR_THEME) { N->overlay = OV_THEME; N->oindex = h->theme; N->theme_back = 1; } else if (r == SR_MUSIC) music_toggle(h); else N->overlay = OV_NONE; }
         home_emit_state(h); return;
     }
-    if (N->overlay == OV_THEME) {
-        if (b == B_B || b == B_START) N->overlay = OV_NONE;
+    if (N->overlay == OV_THEME) {   /* A applies and saves the theme, B or START leaves it as it is; opened from Settings, both return there */
+        int done = 0;
+        if (b == B_B || b == B_START) { N->overlay = OV_NONE; done = 1; }
         else if (b == B_LEFT) { if (N->oindex > 0) N->oindex--; } else if (b == B_RIGHT) { if (N->oindex < N_THEMES - 1) N->oindex++; }   /* one row of themes */
-        else if (b == B_A) { N->overlay = OV_NONE; home_set_theme(h, THEME_IDS[N->oindex], 1); }
+        else if (b == B_A) { N->overlay = OV_NONE; home_set_theme(h, THEME_IDS[N->oindex], 1); done = 1; }
+        if (done && N->theme_back) { N->theme_back = 0; settings_return(h); }
         home_emit_state(h); return;
     }
     if (N->overlay == OV_MAPDEST) {
@@ -1286,7 +1310,10 @@ static void render_overlays(home *h, framebuffer *fb) {
     if (h->nav.overlay == OV_START) { const char *lab[N_START]; char b[2][200]; start_labels(h, lab, b); render_menu(h, fb, ccs_l10n("home.home.menu_title"), lab, start_count(), h->nav.oindex); }
     else if (h->nav.overlay == OV_THEME) render_theme_picker(h, fb);
     else if (h->nav.overlay == OV_MAPDEST) { const char *dl[6]; for (int i = 0; i < 6; i++) dl[i] = ccs_l10n(DEST_KEY[i]); render_menu(h, fb, ccs_l10n("home.home.where_to_title"), dl, 6, h->nav.oindex); }
-    else if (h->nav.overlay == OV_SETTINGS) { const char *it[2] = { ccs_l10n(h->music_on ? "home.home.settings_music_on" : "home.home.settings_music_off"), ccs_l10n("home.home.settings_back") }; render_menu(h, fb, ccs_l10n("home.home.settings_title"), it, 2, h->nav.oindex); }
+    else if (h->nav.overlay == OV_SETTINGS) { int rows[3], n = settings_rows(h, rows); const char *it[3]; char tl[200]; const char *nm[1] = { "theme" }, *vl[1] = { theme_name(h->theme) };
+        ccs_l10n_fill(tl, sizeof tl, ccs_l10n("home.home.settings_theme"), nm, vl, 1);   /* each setting with its current value */
+        for (int i = 0; i < n; i++) it[i] = rows[i] == SR_THEME ? tl : rows[i] == SR_MUSIC ? ccs_l10n(h->music_on ? "home.home.settings_music_on" : "home.home.settings_music_off") : ccs_l10n("home.home.settings_back");
+        render_menu(h, fb, ccs_l10n("home.home.settings_title"), it, n, h->nav.oindex); }
     if (h->nav.notice) render_notice(h, fb);
 }
 static void render_frame(home *h, framebuffer *fb, uint64_t now) {

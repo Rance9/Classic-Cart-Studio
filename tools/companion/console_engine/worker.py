@@ -50,8 +50,8 @@ MAX_LINE = 1_000_000
 class PlanObsolete(RuntimeError): pass
 COMMANDS = ("capabilities", "identify", "plan", "preflight", "simulate", "cancel-if-safe", "recover", "verify",
             "home-plan", "home-preflight", "home-simulate", "home-records", "home-inspect", "home-check", "home-execute", "home-verify",
-            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage")
-PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verify": "inspect", "home-uninstall-review": "inspect", "home-recover-review": "inspect", "home-export-console": "inspect", "home-storage": "inspect",
+            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage", "home-games")
+PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verify": "inspect", "home-uninstall-review": "inspect", "home-recover-review": "inspect", "home-export-console": "inspect", "home-storage": "inspect", "home-games": "inspect",
                  "home-execute": "install", "home-uninstall": "install", "home-recover": "install"}   # asked before anything else, whatever the arguments
 TRANSPORT_ORDER = ("ssh", "clovershell")   # hakchi's own links, the order the shipped opener tries them (confirmed by the reviewed activation, G1)
 
@@ -236,8 +236,20 @@ class Worker:
 
     def _write_record(self, name: str, obj: dict):
         os.makedirs(self.records, exist_ok=True); p = os.path.join(self.records, name)
-        with open(p + ".tmp", "w", encoding="utf-8") as f: json.dump(obj, f, indent=1)
-        os.replace(p + ".tmp", p)
+        # each writer's own temporary file: another worker of the same data folder can write the same record at the same moment, and with
+        # one shared temporary name the first rename took the other writer's file away (its rename then failed: file not found)
+        tmp = f"{p}.{os.getpid()}-{threading.get_ident()}.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f: json.dump(obj, f, indent=1)
+            for i in range(40):
+                try: os.replace(tmp, p); break
+                except PermissionError:   # Windows: the record is being read or replaced by another process just then
+                    if i == 39: raise
+                    time.sleep(0.05)
+        finally:
+            if os.path.exists(tmp):
+                try: os.remove(tmp)
+                except OSError: pass
         names = sorted(n for n in os.listdir(self.records) if n.startswith("op-") and n.endswith(".json"))
         for n in names[:-MAX_RECORDS]:
             try: os.remove(os.path.join(self.records, n))
@@ -419,6 +431,11 @@ class Worker:
             if c.identity(fresh=True).get("hwid") != dev: return {"ok": False, "why": "other-console"}
             return console_storage.report(c, cancelled=self.cancel_flag.is_set, layout=layout)
         return self._run_session("inspect", "measure a console's storage", "storage", body, device=dev)
+
+    def cmd_home_games(self, rid, a):
+        """read only: View Connected Console's games and saves (ccs_install.console_overview), from the console checked before (device)"""
+        dev = self._device(a)
+        return self._run_session("inspect", "list a console's games", "games", lambda c: ccs_install.console_overview(c, dev), device=dev)
 
     def cmd_home_check(self, rid, a):
         p = self._home_plan(a); dev = self._device(a)

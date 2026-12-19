@@ -6430,6 +6430,21 @@
    ],
    "use": "interface"
   },
+  "studio.build_html.menu.coll.backup_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "My Collections menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Back Up This Collection…, Restore a Backup… and Go Back to an Earlier Version…"
+    }
+   ],
+   "en": "Backup and Restore",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.build_html.menu.coll.close": {
    "consumers": [
     {
@@ -6440,6 +6455,36 @@
     }
    ],
    "en": "Close My Collections",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.coll.console_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "My Collections menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above View Connected Console… (Windows app only)"
+    }
+   ],
+   "en": "Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.coll.current_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "My Collections menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Rename…, Duplicate and Remove…, which act on the open collection"
+    }
+   ],
+   "en": "This Collection",
    "renderers": [
     "web"
    ],
@@ -6490,6 +6535,21 @@
    ],
    "use": "interface"
   },
+  "studio.build_html.menu.coll.games_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "My Collections menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Included Games…, Import Games on This Computer… and HOME Settings…"
+    }
+   ],
+   "en": "Games and HOME",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.build_html.menu.coll.home_settings": {
    "consumers": [
     {
@@ -6511,10 +6571,10 @@
      "product": "Classic Cart Studio (website and Windows app)",
      "screen": "My Collections menu",
      "source": "tools/rom-pipeline/build_html.py",
-     "when": "menu item that imports the games already on this computer (Windows app)"
+     "when": "menu item (Windows app, and the website when served by the app) that imports the games of a Hakchi2 CE copy on this computer into the open collection"
     }
    ],
-   "en": "Import Games Already on This Computer…",
+   "en": "Import Games on This Computer…",
    "renderers": [
     "web"
    ],
@@ -6687,6 +6747,21 @@
     }
    ],
    "en": "Continue on the Website…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.coll.view_console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "My Collections menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "menu item (Windows app only) that opens a read-only view of what is on the NES Classic or Super NES Classic connected now"
+    }
+   ],
+   "en": "View Connected Console…",
    "renderers": [
     "web"
    ],
