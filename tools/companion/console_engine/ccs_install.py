@@ -1947,11 +1947,12 @@ def hakchi_storage(c, system: str) -> str | None:
 
 def _page_shows(c, d: str) -> bool:
     """d holds an entry the console's menu can show (a CLV-* folder with its own .desktop file), read as the console program reads it; a
-    link counts as one (it is not followed here)"""
+    link counts as one (it is not followed here), and so does a CLV-* folder whose name is not a plain one (a space, say): it is never
+    asked about, so the folder entry that opens its page is never called obsolete"""
     t = c.stat(d)["type"]
     if t == "link": return True
     if t != "dir": return False
-    return any(n.startswith("CLV-") and c.stat(f"{d}/{n}/{n}.desktop")["type"] in ("file", "link") for n in c.listdir(d))
+    return any(n.startswith("CLV-") and (not HP.path_ok(f"{d}/{n}/{n}.desktop") or c.stat(f"{d}/{n}/{n}.desktop")["type"] in ("file", "link")) for n in c.listdir(d))
 
 def obsolete_folders(c, system: str) -> dict:
     """read only: the console's folder entries of hakchi's that lead nowhere. An entry on a numbered page of hakchi's game storage whose

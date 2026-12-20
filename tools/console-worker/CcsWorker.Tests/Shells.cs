@@ -14,6 +14,50 @@ using System.Threading;
 
 namespace CcsWorker.Tests
 {
+    /// <summary>The size of every command the test shells were given, by the console operation that sent it (the public ConsoleOps method on
+    /// the caller's stack): the longest, in UTF-8 bytes as sent, and how many. A run with CCS_COMMAND_SIZES=FILE writes them there.</summary>
+    static class Sent
+    {
+        static readonly Dictionary<string, Tuple<int, int, string>> Longest = new Dictionary<string, Tuple<int, int, string>>();
+        public static void Note(string command)
+        {
+            var op = new StackTrace().GetFrames().Select(f => f.GetMethod()).FirstOrDefault(m => m != null && m.DeclaringType == typeof(Ops.ConsoleOps) && m.IsPublic)?.Name ?? "(direct)";
+            int size = Encoding.UTF8.GetByteCount(command);
+            lock (Longest)
+            {
+                Longest.TryGetValue(op, out var was);
+                Longest[op] = was == null ? Tuple.Create(size, 1, command) : Tuple.Create(Math.Max(size, was.Item1), was.Item2 + 1, size > was.Item1 ? command : was.Item3);
+            }
+        }
+        public static void Write(string file)
+        {
+            lock (Longest)
+                File.WriteAllText(file, Harness.Json.Serialize(Longest.OrderByDescending(kv => kv.Value.Item1).Select(kv => new Dictionary<string, object> { ["op"] = kv.Key, ["longest_bytes"] = kv.Value.Item1, ["commands"] = kv.Value.Item2, ["longest"] = kv.Value.Item3 }).ToList()), new UTF8Encoding(false));
+        }
+    }
+
+    /// <summary>A synthetic installed CCS HOME copy's files as console paths (a player, its settings, game files named by their hash, covers and
+    /// screenshots: the lengths an installed copy's paths have), and a console's answer to a hash command for them.</summary>
+    static class HomeCopyPaths
+    {
+        public const string Copy = "/var/lib/ccs/pkg/4f0c2a9e6b1d8375.0000002a";
+        public static List<string> Make(int n)
+        {
+            var fixedFiles = new[] { "bin/ccs-player-armv7", "session.json", "home/pack.json", "home/music/home.wav", "startup/startup.json", "config/controller-map.txt" };
+            var l = fixedFiles.Select(f => Copy + "/" + f).ToList();
+            for (int i = 0; l.Count < n; i++)
+                l.Add(Copy + "/" + (i % 3 == 0 ? "roms/" + Ops.ConsoleOps.Sha(Encoding.ASCII.GetBytes("game " + i)) + ".nes" : i % 3 == 1 ? "home/covers/cover-" + i.ToString("D4") + ".ccsi" : "home/shots/shot-" + i.ToString("D4") + ".ccsi"));
+            return l.Take(n).ToList();
+        }
+        /// <summary>the hash a test console holds for a path (the path's own SHA-256: every answer can be checked against its path)</summary>
+        public static string HashOf(string p) => Ops.ConsoleOps.Sha(Encoding.UTF8.GetBytes(p));
+        /// <summary>what the console prints for a hash command: one line per quoted path in its order, "- PATH" for a path in missing</summary>
+        public static string Answer(string command, ICollection<string> missing) =>
+            string.Concat(Regex.Matches(command, "'([^']+)'").Cast<Match>().Select(m => m.Groups[1].Value).Select(p => (missing != null && missing.Contains(p) ? "- " : HashOf(p) + "  ") + p + "\n"));
+        public static List<string> Quoted(string command) => Regex.Matches(command, "'([^']+)'").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+        public static int Bytes(string command) => Encoding.UTF8.GetByteCount(command);
+    }
+
     sealed class ScriptedShell : IConsoleShell
     {
         public readonly List<string> Commands = new List<string>();
@@ -24,7 +68,7 @@ namespace CcsWorker.Tests
         public bool IsOnline => true;
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
-            Commands.Add(command);
+            Commands.Add(command); Sent.Note(command);
             var ms = new MemoryStream();
             if (stdin != null) { var b = new byte[65536]; int n; while ((n = stdin.Read(b, 0, b.Length)) > 0) { ms.Write(b, 0, n); if (ReadDelayMs > 0) Thread.Sleep(ReadDelayMs); } }
             Inputs.Add(ms.ToArray());
@@ -47,6 +91,7 @@ namespace CcsWorker.Tests
         public int Run(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
             if (Throw != null) { var t = Throw; Throw = null; throw t; }
+            Sent.Note(command);
             var ms = new MemoryStream(); stdin?.CopyTo(ms); LastInput = ms.ToArray();
             var r = Answer(command, LastInput);
             var o = Encoding.UTF8.GetBytes(r.Item2); stdout?.Write(o, 0, o.Length);
@@ -61,11 +106,14 @@ namespace CcsWorker.Tests
     {
         // the console's paths inside the folder; '/proc' (the menu's process scan) reads the folder's proc/ (none there: nothing runs)
         static readonly Regex ConsolePath = new Regex("'(/var/lib|/tmp/ccs|/etc/init\\.d/S81clover-mcp|/var/version|/var/startmcp\\.flag|/media/hakchi|/var/squashfs|/proc/mounts|/proc(?='))");
-        readonly string scripts, work; int n; volatile bool disposed;
+        readonly string scripts, work; int n; volatile bool disposed, lost;
         public readonly string Sim;
         public readonly List<string> Commands = new List<string>();
+        /// <summary>more than this many bytes of command text ends the connection instead of running, as the console's SSH server does with a
+        /// longer exec request (hakchi's Dropbear 2018.76: 9,000 bytes); every later command then finds it gone. 0: no limit</summary>
+        public int ExecLimit;
         public string Kind => "busybox-fidelity";
-        public bool IsOnline => !disposed;
+        public bool IsOnline => !disposed && !lost;
 
         public static string Wsl(string win) => "/mnt/" + char.ToLowerInvariant(win[0]) + win.Substring(2).Replace('\\', '/');
 
@@ -106,7 +154,11 @@ namespace CcsWorker.Tests
         public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
         {
             if (disposed) throw new ShellLostException("the fidelity folder is gone");
+            if (lost) throw new ShellLostException("the stand-in's connection ended earlier");
+            int size = Encoding.UTF8.GetByteCount(command);
+            if (ExecLimit > 0 && size > ExecLimit) { lost = true; throw new ShellLostException("the stand-in's server ended the connection: a command of " + size + " bytes is past its " + ExecLimit + "-byte limit (An established connection was aborted by the server.)"); }
             lock (Commands) Commands.Add(command);   // (commands may run side by side: a request held on the console while another is tried)
+            Sent.Note(command);
             var text = ConsolePath.Replace(command, m => "'" + Sim + m.Groups[1].Value);
             var file = Path.Combine(work, "cmd-" + System.Threading.Interlocked.Increment(ref n) + ".sh");
             File.WriteAllText(file, text + "\n", new UTF8Encoding(false));
