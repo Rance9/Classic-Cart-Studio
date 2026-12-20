@@ -344,7 +344,8 @@ class Dispatcher:
                 except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
                 except cc.ConfirmationRefused as e: return 403, {"ok": False, "code": e.code, "error": str(e)}
                 if s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_again_before_next_change")}
-                if op in ("install", "update"): args["operation"] = op; args["reviewed"] = self._reviewed(op, body)
+                if op in ("install", "update"):   # (the menu clean-up's choice goes with its own review token: the change refuses any other pair)
+                    args["operation"] = op; args["reviewed"] = self._reviewed(op, body); args["menu_cleanup"] = body.get("menu_cleanup") is True
                 if op == "uninstall": args["review"] = subject
                 if op == "recover": args["attempt"] = subject
                 args["admission"] = {"ticket": ticket, "operation": backup_admission.operation_for(op, body), "subject": subject}

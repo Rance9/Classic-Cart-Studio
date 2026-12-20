@@ -38,7 +38,7 @@ namespace CcsWorker.Ops
         /// the two equal)</summary>
         public static readonly System.Collections.Generic.Dictionary<string, string> CollectionsProgram = new System.Collections.Generic.Dictionary<string, string>
         {
-            { "ccs-collections", "9f17bc6420635f0055ddb431f617e6cf613fbbe0b7ed9cdf6766fcc07f62f047" },
+            { "ccs-collections", "509dc5e41c55f979ae2cbb6a2c353788bfeae088e2bee6c71f83d9692cf24d5a" },
             { "lib.sh", "b78c18adc659b24651bbb6dcd934b5878a2c6693a88d7d345dde78c9a7864710" },
         };
         public static string CollectionsDir => "/var/lib/ccs/integration/program-" + CollectionsProgram["ccs-collections"].Substring(0, 16);

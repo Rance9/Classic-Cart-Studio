@@ -19562,7 +19562,7 @@
      "when": "ConsoleOps.Collections: thrown OpException message"
     }
    ],
-   "en": "command: where, check, apply, remove or status",
+   "en": "command: where, check, apply, remove, status, retire or unretire",
    "renderers": [
     "wpf",
     "web"
@@ -20287,22 +20287,6 @@
     }
    ],
    "en": "The console's menu did not pause in time.",
-   "renderers": [
-    "wpf",
-    "web"
-   ],
-   "use": "interface"
-  },
-  "workbench.console_ops.menu_not_on_the_tv": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio and Workbench",
-     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
-     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOps.cs",
-     "when": "ConsoleOps.MenuPause: thrown OpException message (a game or another program is open)"
-    }
-   ],
-   "en": "A game or another program is open on the console. Go back to the console's menu first (nothing was changed).",
    "renderers": [
     "wpf",
     "web"
@@ -21176,7 +21160,7 @@
      "when": "ConsoleOps.Collections: thrown OpException message"
     }
    ],
-   "en": "stage: a folder under /var/lib/ccs/integration/stage, for check and apply only",
+   "en": "stage: a folder under /var/lib/ccs/integration/stage, for check, apply, retire and unretire only",
    "renderers": [
     "wpf",
     "web"

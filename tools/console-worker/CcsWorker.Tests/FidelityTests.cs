@@ -359,7 +359,7 @@ namespace CcsWorker.Tests
                 T.Eq("absent", Raw("[ -e '$SIM/tmp/ccs/menu-paused' ] && echo present || echo absent"), "the mark removed");
                 // a game on the TV (the manager without its menu): never paused here
                 Raw("rm -rf '$SIM/proc/102' && echo game");
-                T.Eq("menu-not-shown", T.Code(() => o.MenuPause(), "game"), "the menu manager without its menu: refused, nothing ended");
+                var gz = o.MenuPause(); T.True(!(bool)gz["paused"] && (string)gz["state"] == "not-ready", "the menu manager without its menu, nothing on the screen: still starting, not paused, nothing ended");
                 T.Eq("absent", Raw("[ -e '$SIM/tmp/ccs/menu-paused' ] && echo present || echo absent"), "no mark written");
                 // paused: nothing runs; written; then the menu started again only through hakchi's own restart request
                 Raw("rm -rf '$SIM/proc' && echo stopped");

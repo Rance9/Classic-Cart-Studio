@@ -24,7 +24,14 @@ the stand-in console (route_test_backend.py); the page's controller, its request
   changed    the console swapped, a game file changed, or the console's own Auto-Shutdown changed, between the review and its Install
              click: back to that screen (the review again for Auto-Shutdown), nothing asked for or written
   backup     no verified backup: the review's one button is Back Up Console, in the flow, before any change; Back returns to the review;
-             with a verified one, Create New Backup in its row opens the same step (six steps) and asks for nothing
+             with a verified one, Create New Backup in its row opens the same step (six steps) and asks for nothing; a backup that ends
+             verified: Restart Console, the console found and identified again, then Step 6 with the reviewed plan's one button (nothing
+             written or confirmed meanwhile); Back shows the review
+  reading    the console read while it is under way: "Connected — checking your console", what it does now and the time so far; the
+             footer's button says Checking Console… and waits
+  menu       the console's menu not on the TV when the change is chosen: a game open is said while it is checked, then refused with
+             nothing written and the game never ended; Try Again keeps the plan and its backup and checks everything again; a menu still
+             starting is waited for; one confirmation each time
   cancel     Cancel while the installation runs (before it takes effect): the engine's own outcome
   interrupt  the connection lost while writing: the engine's outcome and Console Tools' recovery (review, confirm, recover)
   readback   a file damaged on its way: the engine's outcome, never a success
@@ -122,6 +129,7 @@ def main():
         if shots: screen("24-tools-recover-confirm", primary="Confirm Recovery")
         nxt(); wait("!!(WZ.ts&&WZ.ts.result)&&!PROC.hkpanel", 300, "recovered"); s = screen(tag, back=False, primary="Done")
         good = "Recovered: undone and checked" in s["text"]
+        wait("!WZ.idBusy&&!WZ.reading", 120, "the console's check after the recovery")   # Done once the screen has settled (the console is checked again after a change)
         nxt(); wait("WZ.screen==='tools'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 120, "the console read again"); rig.click("#wzBack"); wait("WZ.mode==='real'&&WZ.screen==='console'", 60); return good, s["text"][:300]
     def result_kind(): return js("(()=>{ const r=WZ.task&&WZ.task.result; if(!r) return null; return r.event==='result'?((r.result||{}).result||(r.result||{}).status):'error:'+(r.code||''); })()")
     STEADY = "sel.size>=2&&!rdyS().busy&&rdyS().st.size>=2&&[...rdyS().st.values()].every(v=>v==='ready')&&(!CS.starter||CS.starter.state==='done')"
@@ -219,6 +227,15 @@ def main():
         s = screen("05-review", primary="Install on Console", enabled=True)
         ok("review_shows_the_choices_and_backup", "CCS Nucleus — show the startup chooser" in s["text"] and "This collection’s games in Original Menu, as Hakchi games" in s["text"] and "Backup verified" in s["text"]
            and "This plan against the checked console: ready" in s["text"] and "SIMULATION" not in s["text"], s["text"][:900])
+        # ---- spacing as drawn: the heading to the first panel and panel to panel 8 to 12 px; the review's lists (Changed and the others)
+        # show every line in the page's own scroll, with no scroll bar of their own
+        sp = json.loads(js(r"""(()=>{ const h=document.querySelector('#hkpanel .wzhead'), c=$('wzC'); const vis=e=>e.getClientRects().length>0&&getComputedStyle(e).display!=='none';
+         const kids=[...c.children].filter(vis); const gaps=[]; let prev=h.getBoundingClientRect().bottom;
+         kids.slice(0,6).forEach(k=>{ const r=k.getBoundingClientRect(); gaps.push(Math.round(r.top-prev)); prev=r.bottom; });
+         const lists=[...c.querySelectorAll('.diff .d ul')].filter(vis).map(u=>({max:getComputedStyle(u).maxHeight, over:getComputedStyle(u).overflowY, extra:u.scrollHeight-u.clientHeight}));
+         return JSON.stringify({gaps, lists}); })()"""))
+        ok("review_spacing_and_lists_without_their_own_scroll_bar", sp["gaps"] and 8 <= sp["gaps"][0] <= 12 and all(0 <= g <= 14 for g in sp["gaps"])
+           and all(l["max"] == "none" and l["extra"] <= 1 for l in sp["lists"]), sp)
         cfg = json.loads(js("JSON.stringify((NHP.result&&NHP.result.manifest&&NHP.result.manifest.configuration)||null)"))
         ok("review_shows_the_chosen_theme_from_its_package", re.search(r"Starting theme\s+" + re.escape(TNAME), s["text"]) is not None and cfg and cfg["theme_default"] == target
            and isinstance(cfg["theme_apply"], int) and cfg["theme_apply"] > 0 and sorted(cfg["themes_installed"]) == sorted(ids) and js("!!WZ.rv&&!!WZ.rv.plan&&WZ.rv.key===wzInputs()")
@@ -349,6 +366,34 @@ def main():
         ok("create_new_backup_says_it_is_one_more_backup", "This makes a new backup beside your earlier ones." in s["text"] and "A verified backup is required" not in s["text"], s["text"][:400])
         rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&wzBkState()==='ok'&&!$('wzNext').disabled", 600, "the review after Back")
         ok("create_new_backup_back_keeps_the_verified_review", look()["prim"][0].startswith("Update on Console"), look()["prim"])
+        # ---- a backup that ends verified (the task's answers made at the helper's boundary: no Workbench runs here): Restart Console, the
+        # console found and identified once in normal mode, then forward to Step 6 with the reviewed plan and its one button; Back shows the
+        # review; nothing written or confirmed meanwhile
+        os.makedirs(os.path.join(rig.t, "backups", "Second Copy"), exist_ok=True)
+        rig.set_admit(False); rig.click("#wzBack"); wait("WZ.screen==='startup'", 30); nxt()
+        wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!!WZ.bk&&WZ.bk.state!=='checking'&&!$('wzNext').disabled", 600, "the review")
+        nxt(); wait("WZ.screen==='backup'&&!WZ.bm&&!!$('wzBkDest')&&wzBkReady(WZ.bkPlace)&&!$('wzNext').disabled", 240, "Back Up Console with its folders")
+        TID = "0f1e2d3c4b5a6978"; done = {"state": "complete", "two_copies": True, "primary": os.path.join(rig.t, "backups"), "archive": os.path.join(rig.t, "backups", "Second Copy"), "bytes": 535_000_000}
+        bk = lambda **k: {"ok": True, "task": TID, "mode": "backup", "one_copy": False, **k}
+        rig.rules([{"id": "bf-start", "method": "POST", "path": "/api/console/home/backup-start", "status": 200, "json": bk(state="waiting", final=False, alive=True), "times": 1},
+                   {"id": "bf-run", "method": "POST", "path": "/api/console/home/backup-state", "status": 200, "json": bk(state="running", final=False, alive=True, progress={"done": 3, "total": 9}), "times": 2},
+                   {"id": "bf-done", "method": "POST", "path": "/api/console/home/backup-state", "status": 200, "json": bk(state="complete", final=True, alive=True, result=done), "times": 100000}])
+        w0 = len([r for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|install|update)$", r["path"])])
+        nxt(); wait("!!$('wzBkResult')&&WZ.bt&&WZ.bt.final", 60, "the verified backup")
+        s = screen("18c-backup-verified", primary="Restart Console", enabled=True)
+        ok("backup_forward_verified_offers_restart", "Backup verified" in s["text"] and "Step 5 of 6" in s["text"], s["text"][:500])
+        rig.set_admit(True)
+        rig.rules([{"id": "bf-fin", "method": "POST", "path": "/api/console/home/backup-finish", "status": 200, "json": {"ok": True}, "times": 1},
+                   {"id": "bf-rst", "method": "POST", "path": "/api/console/home/backup-state", "status": 200, "json": bk(state="complete", final=True, alive=False, restart=True, result=done), "times": 100000},
+                   {"id": "bf-end", "method": "POST", "path": "/api/console/home/backup-end", "status": 200, "json": {"ok": True}, "times": 100}])
+        nxt(); wait("WZ.screen==='ready'&&wzBkState()==='ok'&&!$('wzNext').disabled", 240, "the ready screen after the restart"); rig.rules([])
+        s = screen("18d-ready-after-backup", primary="Update on Console", enabled=True)
+        w1 = len([r for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|install|update)$", r["path"])])
+        ok("backup_forward_goes_to_step6_ready", "Step 6 of 6" in s["text"] and "Ready to update" in s["text"] + s["title"] and "This is the same console, and the plan you reviewed has not changed." in s["text"]
+           and "Choosing Update on Console makes these changes on this console." in s["text"] and w1 == w0 and not js("!!WZ.task||!!WZ.bt"), (w0, w1, s["text"][:700]))
+        ok("backup_forward_heading_is_not_the_restart", "Restart" not in s["title"] and "Restart Console" not in " ".join(s["prim"]), (s["title"], s["prim"]))
+        rig.click("#wzBack"); wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&wzBkState()==='ok'&&!$('wzNext').disabled", 600, "the review after Back")
+        ok("backup_forward_back_shows_the_review", look()["prim"][0].startswith("Update on Console") and "Step 4 of 6" in look()["text"], look()["text"][:300])
         # ---- Cancel while the installation runs, before the switch (a plan the console does not have yet: without HOME music)
         music(False); rig.set_delay(0.05); nxt(); wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.run&&wzCanCancel()&&!!$('wzQuiet')&&!$('wzQuiet').disabled", 240, "Cancel during the installation")
         s = look(); shot("19-installing"); ok("cancel_offered_only_while_it_can_be_honored", s["quiet"] == "Cancel" and s["prim"] == [] and not s["back"], s)
@@ -369,7 +414,43 @@ def main():
         else: nxt(); time.sleep(0.4)
         # ---- Console Tools: verify (after a good installation), copy the saves, removal, task history
         if js("$('hkpanel').classList.contains('open')"): rig.click("#hkClose"); time.sleep(0.4)
-        open_wizard(); to_review(); install_from_review(); ok("tools_setup_installed", result_kind() == "installed", result_kind()); nxt(); time.sleep(0.4)
+        # ---- the console read while it is still under way: said (connected, what it does now, the time so far), its button says why it waits
+        open_wizard(); wait("WZ.screen==='collection'&&!!$('wzNext')&&!$('wzNext').disabled", 240, "the files checked")
+        rig.rules([{"id": "ins-hold", "method": "POST", "path": "/api/console/home/inspect", "hold": "ins", "times": 1}])
+        nxt(); wait("WZ.screen==='console'&&WZ.reading&&!!$('wzConPhase')", 120, "the console check under way"); time.sleep(1.2)
+        s = look(); shot("02b-console-checking")
+        ok("console_check_shows_its_state_and_why_next_waits", "Connected — checking your console" in s["text"] and "can take a minute or two" in s["text"] and re.search(r"\d+ s|\d+:\d\d", s["text"]) is not None
+           and s["prim"] == ["Checking Console… (off)"], (s["prim"], s["text"][:500]))
+        rig.release("ins"); rig.rules([]); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!$('wzNext').disabled", 120, "the console read"); nxt()
+        wait("WZ.screen==='addons'", 30); nxt(); wait("WZ.screen==='startup'", 30); nxt()
+        wait("WZ.screen==='review'&&WZ.rv&&WZ.rv.state==='ready'&&!$('wzNext').disabled", 600, "the review")
+        # ---- the console's menu not on the TV when the change is chosen (the stand-in's menu, kept beside its folder as the console keeps
+        # it in memory): a game open is checked a few times, then said, with nothing written and the game never ended; Try Again keeps the
+        # reviewed plan and its backup, checks everything again and, while the menu is still starting, waits for it; one confirmation each
+        menu_f = rig.standin + ".fake-menu.json"
+        def set_menu(**m):
+            d = json.load(open(menu_f, encoding="utf-8")); d.update(menu=False, manager=True, mark=False, by=None, token=None); d.pop("screen", None); d.pop("starting", None); d.update(m)
+            json.dump(d, open(menu_f, "w", encoding="utf-8"))
+        posts = lambda: [r["path"].rsplit("/", 1)[1] for r in rig.requests() if r["method"] == "POST" and re.search(r"/(confirm|install|update)$", r["path"])]
+        ok("menu_stand_in_kept_beside_its_folder", os.path.isfile(menu_f), menu_f)
+        set_menu(screen="game"); p0 = len(posts())
+        nxt(); wait("!!$('wzMenuWait')||(!!WZ.task&&!!WZ.task.result)", 120, "the wait for the menu"); s = look(); shot("21b-menu-game-open")
+        mw = s["text"]
+        wait("WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel", 240, "the refusal"); s = screen("21c-menu-game-refused", back=False, primary="Try Again", enabled=True)
+        p1 = posts(); mf = json.load(open(menu_f, encoding="utf-8"))
+        ok("menu_game_open_is_said_while_waiting", "A game is open on the console. Close it and go back to the console's menu." in mw, mw[:500])
+        ok("menu_game_open_refused_with_nothing_changed", result_kind() == "refused" and js("WZ.task.result.result.changed===false&&WZ.task.result.result.retry===true")
+           and "A game is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed." in s["text"], (result_kind(), s["text"][:600]))
+        ok("menu_game_never_ended_or_paused", mf.get("screen") == "game" and mf.get("manager") is True and not mf.get("mark"), mf)
+        ok("menu_refusal_one_confirmation", p1[p0:].count("confirm") == 1 and len([x for x in p1[p0:] if x in ("install", "update")]) == 1, p1[p0:])
+        set_menu(starting=4)
+        nxt(); wait("!!$('wzMenuWait')&&/isn.t on the TV yet/.test($('wzMenuWait').textContent)", 120, "the wait for a starting menu"); shot("21d-menu-starting-wait")
+        mw = look()["text"]; install_done = "WZ.screen==='install'&&!!WZ.task&&!!WZ.task.result&&!WZ.task.verifying&&!PROC.hkpanel&&!!$('wzNext')"
+        wait(install_done, 600, "the result"); p2 = posts()
+        ok("menu_starting_is_waited_for", "The console's menu isn't on the TV yet. Classic Cart Studio waits for it." in mw, mw[:500])
+        ok("tools_setup_installed", result_kind() == "installed", result_kind())
+        ok("menu_try_again_one_confirmation_same_plan", p2[len(p1):].count("confirm") == 1 and len([x for x in p2[len(p1):] if x in ("install", "update")]) == 1, p2[len(p1):])
+        nxt(); time.sleep(0.4)
         open_wizard(); wait("WZ.screen==='collection'&&!$('wzNext').disabled", 240); nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok", 120)
         rig.click("#wzTools"); wait("WZ.mode==='tools'&&WZ.screen==='tools'&&!!WZ.target&&WZ.target.ok", 120)
         s = screen("27-tools", primary="Continue", enabled=True); ok("tools_title_and_tasks", s["title"] == "Console Tools" and all(x in s["text"] for x in ("Verify the Installation", "Copy the Console’s Saves", "Remove from Console", "Recover an Interrupted Installation", "Task History")), s["text"][:500])

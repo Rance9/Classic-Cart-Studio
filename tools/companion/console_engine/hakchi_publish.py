@@ -56,6 +56,27 @@ COPY_DIR = "hakchi-copies"   # a larger one: the console package's own copy on t
 
 class PublishError(ValueError): pass
 
+# obsolete folder entries (the console program's retire and unretire): a folder entry of hakchi's whose page holds nothing the console's
+# menu can show, moved whole to RETIRED/<attempt> as a review named it (STAGE/retire), with a record of where it was
+RETIRED = "/var/lib/ccs/retired"; RETIRE_SCHEMA = "ccs-menu-retire/1"; RETIRED_SCHEMA = "ccs-retired/1"
+PAGE_RE = re.compile(r"^[0-9]{3}$")
+
+def first_value(b: bytes, key: str) -> str:
+    """a .desktop file's first non-empty KEY= value, carriage returns dropped (as the console program's awk reads it)"""
+    for line in b.decode("utf-8", "replace").split("\n"):
+        if line.startswith(key + "=") and len(line) > len(key) + 1: return line[len(key) + 1:].replace("\r", "")
+    return ""
+
+def folder_target(b: bytes) -> str | None:
+    """the page a folder entry of hakchi's opens (its Exec: "/bin/chmenu NNN", further words allowed), else None"""
+    w = [x for x in re.split(r"[ \t\n]+", first_value(b, "Exec")) if x]
+    return w[1] if len(w) >= 2 and w[0] in (CHMENU, "chmenu") and PAGE_RE.match(w[1]) else None
+
+def path_ok(v: str) -> bool:
+    """lib.sh ccs_path_ok: absolute, plain names only, no "..", at most 200 characters"""
+    return (v.startswith("/") and len(v) <= 200 and re.fullmatch(r"[A-Za-z0-9._/-]+", v) is not None and "/../" not in v and not v.endswith("/..")
+            and "//" not in v and not v.endswith("/"))
+
 def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
 def _read(p: str) -> bytes:
     with open(p, "rb") as f: return f.read()
@@ -426,6 +447,10 @@ def sealed(lines: list[str]) -> bytes:
 def apply_file(skip: list[str], index_sha: str, previous: str | None, generation: int) -> bytes:
     return sealed([f"schema={APPLY_SCHEMA}", f"generation={generation}", f"index={index_sha}", f"previous={previous or 'none'}"] + [f"skip={s}" for s in sorted(skip)])
 
+def retire_file(store: str, entries: list[tuple[str, str, str]]) -> bytes:
+    """the console program's retire request: hakchi's game storage and each entry (page, code, the SHA-256 of its .desktop file as reviewed)"""
+    return sealed([f"schema={RETIRE_SCHEMA}", f"store={store}"] + [f"entry={p} {c} {s}" for p, c, s in sorted(entries)])
+
 # ---------------------------------------------------------------- the CCS Collection Interface v1 index
 def index_doc(sp: dict, lay: dict | None, where: dict | None, states: dict | None, generation: int, producer: dict | None = None) -> dict:
     """the v1 index for what the console holds after the apply: states {"<menu>/<code>": free|ours|changed|foreign|absent} from the console
@@ -539,7 +564,7 @@ def program() -> dict:
 
 # the program's pins: the transport worker runs only these exact files (tools/console-worker/CcsWorker/Ops/ConsolePath.cs CollectionsProgram;
 # tools/companion/test_hakchi_publish.py keeps the three equal)
-PROGRAM_PINS = {"ccs-collections": "9f17bc6420635f0055ddb431f617e6cf613fbbe0b7ed9cdf6766fcc07f62f047",
+PROGRAM_PINS = {"ccs-collections": "509dc5e41c55f979ae2cbb6a2c353788bfeae088e2bee6c71f83d9692cf24d5a",
                 "lib.sh": "b78c18adc659b24651bbb6dcd934b5878a2c6693a88d7d345dde78c9a7864710"}
 
 # ---------------------------------------------------------------- the console program on a disposable stand-in (ccs_install.FakeConsole)
@@ -625,6 +650,7 @@ def emulate(fc, command: str, stage: str | None = None) -> str:
         if kept: jwrite(kept)
         else: os.remove(p(JOURNAL))
         return res("remove", "ok")
+    if command in ("retire", "unretire"): return _emulate_retire(fc, command, stage, w, journal(), out, res)
     # check and apply: the staged publication
     bad = lambda: res(command, "refused the staged publication is not complete or not well formed")
     if not (isinstance(stage, str) and stage.startswith(STAGE_ROOT + "/") and isdir(stage)): return bad()
@@ -730,6 +756,68 @@ def emulate(fc, command: str, stage: str | None = None) -> str:
     os.replace(p(INDEX_PATH) + ".new", p(INDEX_PATH))
     jwrite(sorted(new) + keep)
     return res("apply", f"ok entries={len(go)} wrote={wrote} removed={removed} generation={gen}")
+
+def _emulate_retire(fc, command: str, stage, w: dict, J: list[str], out: list[str], res) -> str:
+    """the console program's retire and unretire on the stand-in fc (the program's own rules; tools/console-nucleus/test_nucleus.py runs it)"""
+    def p(path): return fc.p(path)
+    def there(path): return fc.stat(path)["type"] != "none"
+    def isdir(path): return fc.stat(path)["type"] == "dir"
+    def isfile(path): return fc.stat(path)["type"] == "file"
+    def shows(d): return isdir(d) and any(n.startswith("CLV-") and isfile(f"{d}/{n}/{n}.desktop") for n in fc.listdir(d))
+    def dead(pg, code):
+        if not PAGE_RE.match(pg) or not CODE_RE.match(code): return None
+        e = f"{w['store']}/{pg}/{code}"; f = f"{e}/{code}.desktop"
+        if not (isdir(e) and isfile(f)) or f"dir={e}" in J: return None
+        t = folder_target(fc.read(f, 64_000_000) or b"")
+        if t is None or shows(f"{w['store']}/{t}") or (t == ROOT_MENU and shows(w["store"])): return None
+        return fc.sha256(f)
+    sid = stage.rsplit("/", 1)[-1] if isinstance(stage, str) else ""
+    staged = isinstance(stage, str) and stage.startswith(STAGE_ROOT + "/") and re.fullmatch(r"[0-9a-f]{8}", sid) is not None
+    D = f"{RETIRED}/{sid}"; store = w.get("store")
+    if command == "retire":
+        bad = res("retire", "refused the clean-up list is not complete or not well formed")
+        if not staged or not isdir(stage): return bad
+        ls = _sealed_lines(fc.read(stage + "/retire", 4_000_000), RETIRE_SCHEMA)
+        if ls is None: return bad
+        rstore, ents = None, []
+        for l in ls:
+            k, _, v = l.partition("="); a = v.split(" ")
+            if k == "store" and rstore is None and len(a) == 1 and path_ok(a[0]): rstore = a[0]
+            elif k == "entry" and len(a) == 3 and PAGE_RE.match(a[0]) and CODE_RE.match(a[1]) and re.fullmatch(r"[0-9a-f]{64}", a[2]) and not any(x[:2] == (a[0], a[1]) for x in ents): ents.append(tuple(a))
+            else: return bad
+        if not rstore or not ents: return bad
+        if w["mode"] != "storage" or rstore != store: return res("retire", "refused the console's game storage is not the one reviewed (nothing was changed)")
+        if there(D): return res("retire", f"refused {D} is there already (nothing was changed)")
+        for pg, code, s in ents:
+            if dead(pg, code) != s: return res("retire", f"refused changed {store}/{pg}/{code} is not the obsolete entry reviewed (nothing was changed)")
+        os.makedirs(p(D), exist_ok=True)
+        with open(p(D + "/record"), "wb") as fh: fh.write(sealed([f"schema={RETIRED_SCHEMA}", f"store={store}"] + [f"entry={a} {b} {c}" for a, b, c in ents]))
+        for pg, code, s in ents:
+            os.makedirs(p(f"{D}/{pg}"), exist_ok=True); os.replace(p(f"{store}/{pg}/{code}"), p(f"{D}/{pg}/{code}")); out.append(f"retired {store}/{pg}/{code}")
+        return res("retire", f"ok retired={len(ents)}")
+    if not staged: return res("unretire", "refused not a stage")
+    if not there(D): return res("unretire", "ok restored=0")
+    nr = f"refused {D}/record is not this program's record (nothing was changed)"
+    ls = _sealed_lines(fc.read(D + "/record", 4_000_000), RETIRED_SCHEMA) if isdir(D) else None
+    if ls is None: return res("unretire", nr)
+    if w["mode"] != "storage" or next((l[6:] for l in ls if l.startswith("store=")), None) != store:
+        return res("unretire", f"refused the console's game storage is not the one the entries came from (they stay in {D})")
+    ents = [l[6:].split(" ", 2) for l in ls if l.startswith("entry=")]
+    for e in ents:
+        if len(e) != 3 or not PAGE_RE.match(e[0]) or not CODE_RE.match(e[1]): return res("unretire", nr)
+        pg, code, s = e; m = f"{D}/{pg}/{code}"
+        if not there(m): continue
+        if not isdir(m) or fc.sha256(f"{m}/{code}.desktop") != s: return res("unretire", f"refused changed {m} (it stays there; nothing was changed)")
+        if there(f"{store}/{pg}/{code}"): return res("unretire", f"refused {store}/{pg}/{code} is in use again (the entry stays in {D}; nothing was changed)")
+        if not isdir(f"{store}/{pg}"): return res("unretire", f"refused {store}/{pg} is not a folder now (the entry stays in {D}; nothing was changed)")
+    n = 0
+    for pg, code, s in ents:
+        if not there(f"{D}/{pg}/{code}"): continue
+        os.replace(p(f"{D}/{pg}/{code}"), p(f"{store}/{pg}/{code}")); out.append(f"restored {store}/{pg}/{code}"); n += 1
+        if isdir(f"{D}/{pg}") and not fc.listdir(f"{D}/{pg}"): os.rmdir(p(f"{D}/{pg}"))
+    os.remove(p(D + "/record")); os.rmdir(p(D))
+    if isdir(RETIRED) and not fc.listdir(RETIRED): os.rmdir(p(RETIRED))
+    return res("unretire", f"ok restored={n}")
 
 def parse_output(text: str) -> dict:
     """the console program's output: {"result": its result line, "ok", "lines": the other lines, "where": the where line's fields, "menus":
