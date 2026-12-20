@@ -47,8 +47,10 @@ class T(unittest.TestCase):
         cls.pg = HPT.make_package(os.path.join(cls.root, "g"), HPT.GAMES[:2]); cls.plan_g = CI.build_plan(cls.pg, {"mod": False})
     @classmethod
     def tearDownClass(cls): shutil.rmtree(cls.t, ignore_errors=True)
-    def host(self, cls=StandIn, seed=(), links=(), **k):   # seed: (console path, file) placed in the stand-in first (another program's file); links: (console path, console target)
-        p = subprocess.Popen([HOST, "--serve-busybox", "--package", self.root] + [x for s in seed for x in ("--seed", s[0], s[1])] + [x for l in links for x in ("--link", l[0], l[1])],
+    def host(self, cls=StandIn, seed=(), links=(), trees=(), limit=0, **k):   # seed: (console path, file) placed in the stand-in first (another program's file); links: (console path, console target)
+        # trees: (console folder, folder) placed whole; limit: a longer worker command ends the connection, as the console's SSH server does
+        p = subprocess.Popen([HOST, "--serve-busybox", "--package", self.root] + [x for t in trees for x in ("--seed-tree", t[0], t[1])] + (["--exec-limit", str(limit)] if limit else [])
+                             + [x for s in seed for x in ("--seed", s[0], s[1])] + [x for l in links for x in ("--link", l[0], l[1])],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         c = cls(p, simulated=True, kind="busybox-stand-in", package_root=self.root, **k)
         try: c.call("capabilities")
@@ -264,6 +266,64 @@ class T(unittest.TestCase):
         r = CI.Installer(c, self.plan_a, self.pa, j).run(); self.assertTrue(r["ok"], r); self.assertTrue(r["auto_shutdown"]["ok"], r["auto_shutdown"])
         self.assertNotIn(c.fence, (w1, w2), "the installation began an operation of its own")
         c.close()
+    def test_11_the_console_check_reads_an_installed_home_copy_of_238_files_within_the_console_server_s_command_limit(self):
+        """Install on Console's check of the console (inspect_console) where an installed CCS HOME copy has 238 files: its hashes go through
+        the worker's own sha256 to the console's BusyBox, behind a server that ends the connection when a command is longer than 9,000
+        bytes (hakchi's Dropbear). Every file is read and verified, and the connection stays up"""
+        base = os.path.join(self.t, "home238"); kinds = ("roms/{h}.nes", "home/covers/cover-{i:04d}.ccsi", "home/shots/shot-{i:04d}.ccsi")
+        extra = {kinds[i % 3].format(h=sha(f"game {i}".encode()), i=i): f"file {i}\n".encode() for i in range(231)}   # with the package's own 7 (its manifest included)
+        pkg = make_package(os.path.join(base, "pkg"), "h", extra=extra); plan = CI.build_plan(pkg); self.assertEqual(len(plan["files"]), 238)
+        standin = os.path.join(base, "console"); CI.make_stand_in(standin, "hakchi-ready"); j = os.path.join(base, "journals"); os.makedirs(j)
+        r = CI.Installer(CI.FakeConsole(standin), plan, pkg, j).run(); self.assertTrue(r["ok"], r)   # installed earlier: its copy, its records, its pointer
+        paths = [f"{CI.PKG_DIR}/{r['copy']}/{f['path']}" for f in plan["files"]]
+        self.assertGreater(len(" ".join(f"'{p}'" for p in paths).encode()), 9000, "one command naming them all is past the server's limit")
+        c = self.host(trees=[(CI.ROOT_DIR, os.path.join(standin, *CI.ROOT_DIR.strip("/").split("/")))], limit=9000)
+        ins = CI.inspect_console(c)
+        self.assertTrue(ins["ok"], ins); self.assertEqual(ins["pointer"], "this program's")
+        self.assertEqual((ins["in_use"]["copy"], ins["in_use"]["files"], ins["in_use"]["changed"], ins["in_use"]["missing"]), (r["copy"], 238, [], []), "every file read and verified")
+        got = CI.hashes_of(c, paths + [CI.PKG_DIR + "/" + r["copy"] + "/no-such-file"])   # the same connection, still up: the files again and one that is not there
+        self.assertEqual({p: got[p] for p in paths}, {f"{CI.PKG_DIR}/{r['copy']}/{f['path']}": f["sha256"] for f in plan["files"]}, "each file's own hash")
+        self.assertIsNone(got[CI.PKG_DIR + "/" + r["copy"] + "/no-such-file"], "a missing file is told apart")
+        c.close()
+    def test_12_original_menu_s_obsolete_folder_entries_are_reviewed_through_the_worker(self):
+        """the review's obsolete Hakchi folder entries, read through the worker from hakchi's game storage on the console's own BusyBox exactly
+        as the PC stand-in reads the same layout (made for this test): an "Original games" folder whose page holds a game and a way back, an
+        "older" folder whose page is gone (the only one offered) and a folder whose page holds an entry with a space in its name (never asked
+        about, so never called obsolete). Unticked, the installation goes ahead and leaves them alone. Ticked, this stand-in's console program
+        cannot find hakchi's game folders (it has no hakchi of its own): the attempt stops there, and its undo, which needs the same folders,
+        says it could not finish. Either way the entries stay as they were"""
+        lay = os.path.join(self.t, "menu-layout"); gs = os.path.join(lay, "nes-usa"); want = {}
+        def entry(page, code, title, exe):
+            b = f"[Desktop Entry]\nType=Application\nExec={exe}\nPath=/var/saves/{code}\nName={title}\n".encode(); q = os.path.join(gs, page, code, code + ".desktop")
+            os.makedirs(os.path.dirname(q), exist_ok=True)
+            with open(q, "wb") as f: f.write(b)
+            if " " not in code: want[f"/var/lib/hakchi/games/nes-usa/{page}/{code}/{code}.desktop"] = sha(b)
+            return sha(b)
+        entry("000", "CLV-S-70001", "Original games", "/bin/chmenu 071 /var/games")
+        entry("071", "CLV-S-00000", "Back", "/bin/chmenu 000 /var/games")
+        entry("071", "CLV-G-AAAAB", "A stand-in game", "/bin/clover-kachikachi-wr /var/games/CLV-G-AAAAB/CLV-G-AAAAB.nes")
+        older = entry("000", "CLV-S-70002", "older", "/bin/chmenu 072 /var/games\r")
+        entry("000", "CLV-S-70003", "Hand-made", "/bin/chmenu 073 /var/games")
+        entry("073", "CLV-X 1", "An entry made by hand", "/bin/true")
+        pc = os.path.join(self.t, "menu-standin"); CI.make_stand_in(pc, "hakchi-ready"); shutil.copytree(lay, os.path.join(pc, "var", "lib", "hakchi", "games"), dirs_exist_ok=True)
+        expected = CI.obsolete_folders(CI.FakeConsole(pc), "nes-usa")
+        self.assertEqual([(e["page"], e["code"], e["target"], e["name"], e["sha256"]) for e in expected["entries"]], [("000", "CLV-S-70002", "072", "older", older)], "the PC stand-in's own reading")
+        c = self.host(trees=[("/var/lib/hakchi/games", lay)]); self.seed(c)
+        self.assertEqual(CI.obsolete_folders(c, "nes-usa"), expected, "the same store, entries and digest through the worker")
+        pf = CI.Installer(c, self.plan_a, self.pa, self.j).preflight(); mc = pf["menu_cleanup"]
+        self.assertEqual((mc["store"], mc["entries"], mc["review"]), (expected["store"], expected["entries"], CI.cleanup_review(pf["auto_shutdown"]["token"], expected["digest"])))
+        from console_engine.hakchi_publish import RETIRED
+        def as_they_were(why):
+            self.assertEqual({p: c.sha256(p) for p in want}, want, why); self.assertEqual(c.stat(RETIRED)["type"], "none", why)
+        r = CI.Installer(c, self.plan_a, self.pa, self.j, reviewed=pf["auto_shutdown"]["token"], menu_cleanup=False).run()
+        self.assertTrue(r["ok"], r); self.assertEqual(r["result"], "installed"); self.assertNotIn("menu_cleanup", r); as_they_were("left as they are when the person unticks it")
+        pointer = self.state(c)["pointer"]; self.assertIsNotNone(pointer, "installed")
+        pf = CI.Installer(c, self.plan_a, self.pa, self.j).preflight(); mc = pf["menu_cleanup"]
+        self.assertEqual((mc["store"], mc["entries"]), (expected["store"], expected["entries"]), "still offered at the next review")
+        r = CI.Installer(c, self.plan_a, self.pa, self.j, reviewed=mc["review"], menu_cleanup=True).run()
+        self.assertEqual((r["ok"], r["result"], r["at"]), (False, "stopped", "menu-cleanup"), r); self.assertIn("could not be read", r["why"])
+        self.assertFalse(r["rolled_back"]["ok"], r); self.assertIn("could not be read", " ".join(r["rolled_back"]["problems"]), r)
+        self.assertEqual(self.state(c)["pointer"], pointer, "the installed copy stays in use"); as_they_were("nothing was moved aside")
     def test_04_the_shipped_path_is_blocked_by_the_test_boundary(self):   # (both tiers open in this version: a test never reaches the shipped worker)
         refused = gate.GateClosed if not gate.allowed("install") else console_test_guard.RealConsoleBlocked
         with self.assertRaises(refused): open_worker_console("ssh")

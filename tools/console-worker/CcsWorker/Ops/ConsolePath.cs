@@ -15,8 +15,10 @@ namespace CcsWorker.Ops
     public static class ConsolePath
     {
         public static readonly string[] WriteRoots = { "/var/lib/ccs", "/tmp/ccs" };
-        // the install method's files in hakchi's overlay are read (CCS Mod / CCS Nucleus: their program, records and start files), never written
-        public static readonly string[] ReadRoots = { "/var/lib/ccs", "/tmp/ccs", "/var/lib/hakchi/hmod", "/var/lib/hakchi/rootfs/etc/ccs" };
+        // the install method's files in hakchi's overlay are read (CCS Mod / CCS Nucleus: their program, records and start files), never written;
+        // so is hakchi's game storage, on the console and on a USB drive or SD card (the review of Original Menu's folder entries reads it; only
+        // the console program moves an obsolete entry aside)
+        public static readonly string[] ReadRoots = { "/var/lib/ccs", "/tmp/ccs", "/var/lib/hakchi/hmod", "/var/lib/hakchi/rootfs/etc/ccs", "/var/lib/hakchi/games", "/media/hakchi/games" };
         public static readonly string[] ReadExact = { "/var/lib/hakchi/rootfs/etc/init.d/S81clover-mcp", "/etc/init.d/S81clover-mcp", "/var/version", "/var/lib",
             "/var/lib/hakchi/rootfs/bin/ccs-mod", "/var/lib/hakchi/rootfs/bin/ccs-nucleus", "/var/lib/hakchi/rootfs/etc/preinit.d/p7060_ccsnucleus",
             "/var/lib/hakchi/rootfs/etc/preinit.d/p7071_ccsnucleus", "/var/lib/hakchi/rootfs/etc/init.d/S81ccs-nucleus", "/var/lib/hakchi/rootfs/etc/init.d/S81ccs-mod" };

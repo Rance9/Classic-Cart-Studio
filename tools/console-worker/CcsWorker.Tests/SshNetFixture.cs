@@ -55,6 +55,9 @@ namespace CcsWorker.Tests
         public Func<string, SshReply> Script = c => new SshReply();
         /// <summary>what the server grants for the client's input: its window and its largest packet</summary>
         public uint Window = 24576, Packet = 32768;
+        /// <summary>more than this many bytes of command text in an exec request ends the whole connection, as the Dropbear in hakchi's image
+        /// (2018.76) does: it reads the command with buf_getstring, which exits on "String too long" past 9,000 bytes. 0: no limit</summary>
+        public int ExecLimit;
         public readonly List<string> Wire = new List<string>();        // every message, in order: "C EXEC", "S DATA 16", "C EOF", ...
         public readonly List<string> Commands = new List<string>();
         public readonly List<string> Violations = new List<string>();  // messages a server would end the connection for
@@ -124,7 +127,9 @@ namespace CcsWorker.Tests
                 {
                     Recipient(r, "REQUEST"); var name = r.Str(); bool reply = r.Bool();
                     if (name != "exec") { Log("C REQUEST " + name); if (reply) ToClient<ChannelFailureMessage>("ChannelFailureReceived", new Wr(100).U32(clientChannel), "S FAILURE"); break; }
-                    var command = r.Str(); Log("C EXEC"); lock (Commands) Commands.Add(command);
+                    var text = r.Bin(); var command = Encoding.UTF8.GetString(text); lock (Commands) Commands.Add(command);
+                    if (ExecLimit > 0 && text.Length > ExecLimit) { Log("C EXEC " + text.Length + " bytes, past the server's limit"); DropConnection(); break; }
+                    Log("C EXEC");
                     plan = Script(command) ?? new SshReply(); settle = plan.EndsFirst;
                     if (reply) ToClient<ChannelSuccessMessage>("ChannelSuccessReceived", new Wr(99).U32(clientChannel), "S SUCCESS");
                     if (plan.EndsFirst) Finish(); else reading = true;
