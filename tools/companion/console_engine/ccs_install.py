@@ -70,7 +70,7 @@ ADDON_LABELS = {"mod": "CCS Mod", "nucleus": "CCS Nucleus", "nucleus-chooser": T
 ADDON_PROGRAMS = {"mod": "/bin/ccs-mod", "nucleus": "/bin/ccs-nucleus", "nucleus-chooser": "/etc/ccs/nucleus/chooser/bin/ccs-home-armv7"}
 ADDON_RECORDS = ("owned", "nucleus")   # what the add-on packages' own scripts keep in /var/lib/ccs (read, never written here)
 OWNED_DIR = ROOT_DIR + "/owned"   # the console programs' own journals (lib.sh OWNED): their files are theirs; a removal takes the folder once it is empty
-KNOWN_ROOT = ("pkg", "data", "install", "integration", "games", "auto-shutdown") + ADDON_RECORDS   # what of /var/lib/ccs this program knows (anything else: kept, reported)
+KNOWN_ROOT = ("pkg", "data", "install", "integration", "games", "auto-shutdown", "retired") + ADDON_RECORDS   # what of /var/lib/ccs this program knows (anything else: kept, reported)
 GAMES_DIR = GO.GAMES_DIR   # without CCS Mod: the game files the Hakchi entries need, one copy per attempt (games_only.py); never a HOME
 COLLECTIONS_RECORD = "ccs-owned-collections/1"   # install/collections-<sha16>.json: the Hakchi-games console program's files this program put there
 # the add-on choice (the CCS Console Workbench's AddonChoice, CcsBackup/Engine/MethodEngine.cs): CCS Mod or not; CCS Nucleus none, direct
@@ -1199,8 +1199,11 @@ class FakeConsole:
             out[r] = [f"{v}\t{k}" for k, v in sorted(d.items(), key=lambda kv: (kv[0] == r, kv[0]))] if d else ["-"]
         return out
     # the console's menu and its own Auto-Shutdown (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set). The
-    # stand-in's menu is as console.json's "menu" says ("running", the default; "game": a game or another program on the TV; "none": neither
-    # runs, as with CCS HOME opened at power-on), kept in MENU_FILE; pausing and starting it are not changes of the storage (the faults do not
+    # stand-in's menu is as console.json's "menu" says ("running", the default; "game", "home", "chooser" or "program": a game, CCS HOME, CCS
+    # Nucleus's chooser or another program holds the screen while the menu manager runs; "starting": the menu manager runs and its menu has
+    # not appeared yet, until that many pause requests ("menu_ready_after"; never without it); "none": neither runs, as with CCS HOME opened
+    # at power-on; "screen_ends": n, the program on the screen ends after n pause requests and the menu comes back), kept in MENU_FILE;
+    # pausing and starting it are not changes of the storage (the faults do not
     # count them). Its Auto-Shutdown counts the stand-in's changes while the menu manager runs with the setting on: {"idle_off_after": n}
     # switches the stand-in off at the n-th such change (a shortened idle interval; from then on every change fails as a lost connection).
     # {"menu_stuck": True}: the menu does not stop; {"menu_no_start": True}: it does not start again; {"menu_state_lost": True}: the first
@@ -1209,8 +1212,13 @@ class FakeConsole:
     def _menu(self) -> dict:
         q = self.root + MENU_FILE
         if os.path.isfile(q): return {"by": None, **json.loads(_read(q))}
-        m = self.info.get("menu", "running")
-        return {"manager": m in ("running", "game"), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0}
+        m = self.info.get("menu", "running"); screen = {"game": "game", "home": "ccs-home", "chooser": "chooser", "program": "program"}
+        d = {"manager": m in ("running", "starting", *screen), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0}
+        if m == "starting": d["starting"] = int(self.info.get("menu_ready_after") or -1)
+        if m in screen:
+            d["screen"] = screen[m]
+            if self.info.get("screen_ends"): d["screen_ends"] = int(self.info["screen_ends"])
+        return d
     def _menu_save(self, m: dict):
         with open(self.root + MENU_FILE, "w", encoding="utf-8") as f: json.dump(m, f)
     @staticmethod
@@ -1294,8 +1302,19 @@ class FakeConsole:
         runs: True, it never ends; a number, it ends after that many reads of the menu's state)"""
         if owner is not None and MENU_OWNER_RE.match(owner) is None or token is not None and MENU_TOKEN_RE.match(token) is None: raise ValueError("bad-args")
         w = self._word(); m = self._menu(); self._guard(m, w)
+        if m.get("starting"):   # the menu still starting: it appears after that many pause requests ({"starting": n}; -1 never)
+            if m["starting"] > 0: m["starting"] -= 1
+            if m["starting"] == 0: m.update(manager=True, menu=True); m.pop("starting", None)
+            self._menu_save(m)
+            if m.get("starting"): return {"paused": False, "already": False, "state": "not-ready", "kind": None, "screen": [], "screen_count": 0, "manager_count": 1, "menu_count": 0, "restart_pending": False, "menu_switch": False}
         if not m["manager"] and not m["menu"]: return {"paused": False, "already": True}
-        if m["manager"] and not m["menu"]: raise self._coded("menu-not-shown", "a game or another program is on the TV")
+        if m["manager"] and not m["menu"]:
+            k = m.get("screen") or "game"; names = {"game": ["clover-kachikac"], "ccs-home": ["ccs-player-armv"], "chooser": ["ccs-home-armv7"], "program": ["some-program"]}[k]
+            if m.get("screen_ends"):   # the program on the screen ends after that many pause requests, and the menu comes back
+                m["screen_ends"] -= 1
+                if m["screen_ends"] == 0: m.update(menu=True); m.pop("screen_ends", None)
+                self._menu_save(m)
+            if not m["menu"]: return {"paused": False, "already": False, "state": "program", "kind": k, "screen": names, "screen_count": 1, "manager_count": 1, "menu_count": 0, "restart_pending": False, "menu_switch": False}
         m["mark"] = True; m["by"] = owner; m["token"] = None
         if self.faults.get("menu_stuck"): self._menu_save(m); raise self._coded("menu-not-paused", "the menu did not stop")
         run = self.faults.get("menu_stop_running")
@@ -1648,9 +1667,10 @@ class FakeConsole:
         """the console program for Hakchi games, as the transport worker runs it (its "collections" command): only the pinned program and
         library in the folder named by the program's pin (else not-installed); a stage only under integration/stage/; its output (its
         lines and its result line, success or not). Its rules are hakchi_publish.emulate's (the program itself runs in
-        tools/console-nucleus/test_nucleus.py); where, check and status read only, apply and remove are one console change each"""
-        if command not in ("where", "check", "apply", "remove", "status"): raise OSError("bad-args: command: where, check, apply, remove or status")
-        if command in ("check", "apply") and not (isinstance(stage, str) and re.match(r"^/var/lib/ccs/integration/stage/[0-9a-f]{8}$", stage)): raise OSError("bad-args: stage: a folder under /var/lib/ccs/integration/stage")
+        tools/console-nucleus/test_nucleus.py); where, check and status read only, apply, remove, retire and unretire are one console change each"""
+        if command not in ("where", "check", "apply", "remove", "status", "retire", "unretire"): raise OSError("bad-args: command: where, check, apply, remove, status, retire or unretire")
+        if (command in ("check", "apply", "retire", "unretire")) != (stage is not None) or stage is not None and not (isinstance(stage, str) and re.match(r"^/var/lib/ccs/integration/stage/[0-9a-f]{8}$", stage)):
+            raise OSError("bad-args: stage: a folder under /var/lib/ccs/integration/stage, for check, apply, retire and unretire only")
         d = f"{HP.INTEGRATION}/program-{HP.PROGRAM_PINS['ccs-collections'][:16]}"
         for n, s in HP.PROGRAM_PINS.items():
             if self.stat(f"{d}/{n}")["type"] != "file" or self.sha256(f"{d}/{n}") != s: raise OSError(f"not-installed: the console program for Hakchi games is not in {d} as pinned")
@@ -1792,11 +1812,23 @@ def record_gone(c, rec: dict) -> bool:
     mf = c.method_files(str(rec.get("name") or "")) if rec.get("name") in ADDONS.values() else None
     return mf is None or mf.get("package") != rec.get("package_id")
 
+SHA_BATCH = 256   # the most paths the console worker hashes in one request
+
+def hashes_of(c, paths) -> dict:
+    """each path's SHA-256 (None: not a regular file), in as few requests to the console as it takes (its sha256_many, SHA_BATCH paths at
+    a time; one at a time where the console has no such request)"""
+    paths = list(dict.fromkeys(paths)); many = getattr(c, "sha256_many", None)
+    if many is None: return {p: c.sha256(p) for p in paths}
+    out: dict = {}
+    for i in range(0, len(paths), SHA_BATCH): out.update(many(paths[i:i + SHA_BATCH]))
+    return out
+
 def copy_state(c, copy: str, rec: dict, where: str = PKG_DIR) -> dict:
     """a copy's files against its record: ours (recorded and unchanged), changed (recorded, bytes differ), missing, unknown (not recorded).
-    where: CCS HOME's copies (pkg) or the games copies"""
+    where: CCS HOME's copies (pkg) or the games copies. The recorded files are hashed together (hashes_of); an entry the walk finds that
+    is one of them and was hashed is a regular file already, so only the others are asked what they are"""
     base = f"{where}/{copy}"; files = rec.get("files") or {}; ours, changed, missing = [], [], []
-    hashes = {rel: c.sha256(f"{base}/{rel}") for rel in files}
+    got = hashes_of(c, [f"{base}/{rel}" for rel in files]); hashes = {rel: got[f"{base}/{rel}"] for rel in files}
     for rel, h in files.items():
         if hashes[rel] == h: ours.append(rel)
         elif hashes[rel] is None and c.stat(f"{base}/{rel}")["type"] == "none": missing.append(rel)
@@ -1804,7 +1836,9 @@ def copy_state(c, copy: str, rec: dict, where: str = PKG_DIR) -> dict:
     unknown = []
     def walk(rel):
         for n in c.listdir(f"{base}/{rel}" if rel else base):
-            r = f"{rel}/{n}" if rel else n; t = c.stat(f"{base}/{r}")["type"]
+            r = f"{rel}/{n}" if rel else n
+            if hashes.get(r) is not None: continue   # recorded, and hashed: a regular file (only those are hashed)
+            t = c.stat(f"{base}/{r}")["type"]
             if t == "dir": walk(r)
             elif r not in files: unknown.append(r + ("" if t == "file" else f" ({t})"))
     if c.stat(base)["type"] == "dir": walk("")
@@ -1894,6 +1928,63 @@ def menu_names(c, names: list[str], rewritten: bool = False) -> dict:
         for n in names:
             if named[n] == "no": named[n] = "unknown"
     return {"named": named, "entries": entries, "why": why}
+
+# ---- obsolete Hakchi folder entries: the review's menu clean-up (the console program's retire; its undo, unretire)
+_PAGE_ENTRY_RE = re.compile(r"^(.+)/([0-9]{3})/(CLV-[A-Z0-9]-[A-Z0-9]{5})/\3\.desktop$")
+
+def hakchi_storage(c, system: str) -> str | None:
+    """hakchi's findGameStorage, read here (reads only): the first of games/<system>, games/<type> and games on a USB drive or SD card
+    (/media/hakchi), then on the data storage (/var/lib/hakchi), that holds a CLV-* entry itself or in its page 000 (b0010_functions
+    checkGamepath). None when there is none, or when a link stands on the way (hakchi follows it; this reading does not)"""
+    fam = system.split("-")[0]
+    for base in ("/media/hakchi/games", "/var/lib/hakchi/games"):
+        for d in dict.fromkeys((f"{base}/{system}", f"{base}/{fam}", base)):
+            for x in (d, f"{d}/{HP.ROOT_MENU}"):
+                t = c.stat(x)["type"]
+                if t == "link": return None
+                if t == "dir" and any(n.startswith("CLV-") for n in c.listdir(x)): return d
+    return None
+
+def _page_shows(c, d: str) -> bool:
+    """d holds an entry the console's menu can show (a CLV-* folder with its own .desktop file), read as the console program reads it; a
+    link counts as one (it is not followed here)"""
+    t = c.stat(d)["type"]
+    if t == "link": return True
+    if t != "dir": return False
+    return any(n.startswith("CLV-") and c.stat(f"{d}/{n}/{n}.desktop")["type"] in ("file", "link") for n in c.listdir(d))
+
+def obsolete_folders(c, system: str) -> dict:
+    """read only: the console's folder entries of hakchi's that lead nowhere. An entry on a numbered page of hakchi's game storage whose
+    .desktop opens another page ("/bin/chmenu NNN", as Hakchi2 CE writes a folder) where nothing the menu can show is (hakchi's chmenu then
+    refuses to switch, or switches to an empty page: the menu stays blank). Found from the console's menu list, then each read again here
+    by the console program's own rules (its folder and .desktop real, not links; not one of the console program's own entries). {"store",
+    "entries": [{"page", "code", "target", "name", "sha256"}], "digest"}; no entries when there is none or nothing can be told"""
+    none = {"store": None, "entries": [], "digest": None}
+    store = hakchi_storage(c, system)
+    own = own_entries(c) if store else None
+    if store is None or own is None: return none
+    try: ml = c.menu_list()
+    except ConnectionError: raise
+    except (OSError, AttributeError): return none   # a session that cannot list the menus: nothing is offered
+    found = []
+    for e in ml.get("entries") or []:
+        m = _PAGE_ENTRY_RE.match(str(e.get("path") or ""))
+        if not m or m.group(1) != store or "chmenu" not in str(e.get("exec") or ""): continue
+        page, code = m.group(2), m.group(3); d = f"{store}/{page}/{code}"; f = f"{d}/{code}.desktop"
+        if any(p.startswith(d + "/") for p in own) or c.stat(d)["type"] != "dir" or c.stat(f)["type"] != "file": continue
+        b = c.read(f, 65536)
+        t = HP.folder_target(b) if b is not None else None
+        if t is None or _page_shows(c, f"{store}/{t}") or (t == HP.ROOT_MENU and _page_shows(c, store)): continue
+        name = re.sub(r"[\x00-\x1f\x7f]", "", HP.first_value(b, "Name")).strip()[:60] or code
+        found.append({"page": page, "code": code, "target": t, "name": name, "sha256": _sha(b)})
+    found.sort(key=lambda x: (x["page"], x["code"]))
+    digest = _sha(_canon({"store": store, "entries": [[x["page"], x["code"], x["sha256"]] for x in found]})) if found else None
+    return {"store": store, "entries": found, "digest": digest}
+
+def cleanup_review(asd_token: str | None, digest: str) -> str:
+    """the review token of an installation that also moves the reviewed obsolete entries aside: the Auto-Shutdown review's token and the
+    entries' digest together (a change of either: the review is made again)"""
+    return _sha(f"ccs-menu-cleanup/1\n{asd_token or ''}\n{digest}\n".encode())
 
 RESTORE_EARLIER_TEXT = (T("studio.install.backup_made_before_installation_keeps_every"))
 
@@ -2100,35 +2191,62 @@ def request_ended(c, wait: float | None = None) -> bool:
             if getattr(e, "code", None) != "request-outstanding" or time.monotonic() >= end: return False
         time.sleep(MENU_PAUSE_POLL)
 
-def menu_quiet(c, owner: str | None = None, device: str | None = None) -> dict:
+MENU_READY_WAIT, MENU_READY_POLL, MENU_SCREEN_CHECKS, MENU_CHECKS_KEPT = 60.0, 1.0, 4, 12
+# seconds a menu that is not on the TV yet is awaited at most; seconds between two checks; checks in a row that find the same kind of
+# program holding the screen before that is the answer (a program that only passes through, as between two screens, is not); the checks
+# kept for the operation's record (the first and the latest)
+
+def menu_quiet(c, owner: str | None = None, device: str | None = None, progress=None, cancelled=None) -> dict:
     """the console's menu paused before the first change, so that its Auto-Shutdown cannot switch the console off in the middle of it
     (whatever the setting is; USB traffic is not controller input), by hakchi's own uistop, and checked gone: {"paused": this call paused
-    it, "already": it was not running (CCS HOME opened at power-on, or paused before)}. owner: the operation, kept in this program's mark
-    in the console's memory (only that operation, or one that finds it finished, starts the menu again); the request's own token is added
-    to the mark once its stop has finished. Refused with the reason before anything is written when it cannot be established: a game or
-    another program on the TV is never ended; a menu this call paused, or began to pause, is started again before the refusal
-    (menu_restart: what is not confirmed is said). A pause whose answer did not come is settled from what the console reads then
-    (_pause_unknown; device: the console it must be)"""
+    it, "already": it was not running (CCS HOME opened at power-on, or paused before), "waited": seconds the menu was awaited, "checks":
+    what each check that did not pause found}. owner: the operation, kept in this program's mark in the console's memory (only that
+    operation, or one that finds it finished, starts the menu again); the request's own token is added to the mark once its stop has
+    finished.
+    The menu not on the TV is told apart by the console (the worker's menu-pause, which then writes and stops nothing): "not-ready", a
+    menu still starting or changing screens, is awaited (at most MENU_READY_WAIT seconds, checked every MENU_READY_POLL; progress(stage,
+    **k) is told "menu-wait" each time); "program", a program holding the screen, is checked again until MENU_SCREEN_CHECKS checks in a
+    row find the same kind, then refused with what it is (a game or another program on the TV is never ended). cancelled(): the wait
+    stops (Cancelled; nothing was written). Refused with the reason before anything is written when the pause cannot be established; a
+    menu this call paused, or began to pause, is started again before the refusal (menu_restart: what is not confirmed is said). A pause
+    whose answer did not come is settled from what the console reads then (_pause_unknown; device: the console it must be). Every refusal
+    carries the checks ("quiet": {"checks", "waited", "state", "kind"}) for the operation's record"""
     pause = getattr(c, "menu_pause", None)
     if pause is None: raise Refused("quiet", T("studio.install.quiet_failed", why="unknown"))
-    token = secrets.token_hex(8)
-    try: r = pause(owner, token)
-    except (ConnectionError, OSError, ValueError) as e:
-        code = getattr(e, "code", None)
-        if code == "request-outstanding": raise Refused("quiet", T("studio.install.request_outstanding")) from None   # an earlier request still runs: this one did nothing
-        if code == "menu-not-shown": raise Refused("quiet", T("studio.install.quiet_failed", why="game")) from None
-        if code == "menu-not-paused": rs = menu_restart(c, True, owner); raise Refused("quiet", _quiet_text("running", rs), menu=rs) from None
-        rs = _pause_unknown(c, owner, token, device)
-        raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", **({"menu": rs} if rs else {})) from None
+    t0 = time.monotonic(); checks: list[dict] = []; row = 0; last_kind = None
+    def diag(r: dict | None = None) -> dict:
+        kept = checks if len(checks) <= MENU_CHECKS_KEPT else checks[:2] + checks[-(MENU_CHECKS_KEPT - 2):]
+        return {"waited": round(time.monotonic() - t0, 1), "count": len(checks), "checks": kept, **({"state": r.get("state"), "kind": r.get("kind")} if r else {})}
+    while True:
+        token = secrets.token_hex(8)
+        try: r = pause(owner, token)
+        except (ConnectionError, OSError, ValueError) as e:
+            code = getattr(e, "code", None)
+            if code == "request-outstanding": raise Refused("quiet", T("studio.install.request_outstanding"), quiet=diag(), retry=True) from None   # an earlier request still runs: this one did nothing
+            if code == "menu-not-paused": rs = menu_restart(c, True, owner); raise Refused("quiet", _quiet_text("running", rs), menu=rs, quiet=diag()) from None
+            rs = _pause_unknown(c, owner, token, device)
+            raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", quiet=diag(), **({"menu": rs} if rs else {})) from None
+        state = r.get("state")
+        if state not in ("not-ready", "program"): break
+        el = round(time.monotonic() - t0, 1)
+        checks.append({"at": el, "state": state, **{k: r[k] for k in ("kind", "screen", "screen_count", "manager_count", "menu_count", "restart_pending", "menu_switch") if r.get(k) not in (None, [], False)}})
+        row = row + 1 if state == "program" and r.get("kind") == last_kind else (1 if state == "program" else 0); last_kind = r.get("kind") if state == "program" else None
+        if row >= MENU_SCREEN_CHECKS or el >= MENU_READY_WAIT:
+            why = {"game": "game", "ccs-home": "home", "chooser": "chooser"}.get(r.get("kind"), "program") if state == "program" else "starting"
+            raise Refused("quiet", T("studio.install.quiet_failed", why=why), quiet=diag(r), retry=True)
+        if cancelled and cancelled(): raise Cancelled(T("studio.install.canceled_waiting_for_menu"))
+        if progress: progress("menu-wait", state=state, elapsed=el, **({"kind": r.get("kind")} if state == "program" else {}))
+        time.sleep(MENU_READY_POLL)
     try: st = c.menu_state()
     except (ConnectionError, OSError, ValueError) as e:
         # the pause was answered and the check that it holds was not: a menu this call paused is started again, nothing was written
         rs = menu_restart(c, True, owner) if r.get("paused") else None
-        raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", **({"menu": rs} if rs else {})) from None
+        raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", quiet=diag(), **({"menu": rs} if rs else {})) from None
     if st.get("manager") or st.get("menu"):
         rs = menu_restart(c, True, owner) if r.get("paused") else None
-        raise Refused("quiet", _quiet_text("running", rs), **({"menu": rs} if rs else {}))
-    return {"paused": r.get("paused") is True, "already": r.get("already") is True}
+        raise Refused("quiet", _quiet_text("running", rs), quiet=diag(), **({"menu": rs} if rs else {}))
+    d = diag()
+    return {"paused": r.get("paused") is True, "already": r.get("already") is True, **({"waited": d["waited"], "checks": d["checks"], "count": d["count"]} if checks else {})}
 
 def _quiet_text(why: str, rs: dict | None) -> str:
     """the refusal's words, with what became of a menu this call started again when that is not confirmed"""
@@ -2205,7 +2323,7 @@ class Installer:
     before each commit point (the switch, each add-on, CCS Nucleus's start, the tidy). policy: "stop" (the app's physical operations and every real console: a
     failure stops all writes; recovery is its own approved operation, G3) or "rollback" (a disposable stand-in in a rehearsal: undone at once)"""
     def __init__(self, console, plan: dict, package_dir: str, journal: str, emit=None, cancel=None, attempt: str | None = None, device: str | None = None, policy: str | None = None,
-                 reviewed: str | None = None):
+                 reviewed: str | None = None, menu_cleanup: bool | None = None):
         if getattr(console, "simulated", False) is not True: gate.require("inspect", "use a real console")   # and run() needs the install tier
         if policy not in (None, "stop", "rollback"): raise ValueError("policy: stop or rollback")
         if policy == "rollback" and getattr(console, "simulated", False) is not True: raise ValueError("only a disposable stand-in is rolled back by itself")
@@ -2219,6 +2337,9 @@ class Installer:
         # reviewed: the review's Auto-Shutdown digest (auto_shutdown_review's token) the person confirmed; the change compares the console's
         # state with it before anything is written (required on a real console: an unreviewed setting is never written)
         self.reviewed = reviewed if isinstance(reviewed, str) and re.match(r"^[0-9a-f]{64}$", reviewed) else None
+        # menu_cleanup: the review's obsolete Hakchi folder entries (obsolete_folders) are moved aside too (True; reviewed is then
+        # cleanup_review's token), or left as they are (False); None: a review, which offers them
+        self.menu_cleanup = menu_cleanup if menu_cleanup in (True, False) else None
         self.wrote = False   # set by the first change (_do): before it, an operation that stops starts the menu it paused again
     def _name(self, attempt: str):
         """this attempt's copy, its folder and the record that makes it this program's"""
@@ -2352,6 +2473,10 @@ class Installer:
         older = [v for v in recs["games"] if v != same] if self.games else [v for v in recs["versions"] if v != cur]
         gch = game_changes(console_games(c, recs, cur, hs), self.plan)   # the review's games: added, replaced, removed, unchanged (reads only)
         asd = auto_shutdown_review(auto_shutdown_state(c, dev["model"]), self.plan.get("auto_shutdown", "default"))   # the console's own Auto-Shutdown (Refused: a choice it cannot take)
+        # Hakchi folder entries of the console's menu that lead nowhere (an earlier layout's folder whose page is gone or empty): offered in
+        # the review, moved aside only when the person keeps them selected (their own token, cleanup_review)
+        mc = obsolete_folders(c, dev["system"])
+        if mc["entries"]: mc["review"] = cleanup_review(asd.get("token"), mc["digest"])
         def _case(names): return "_".join({"mod": "mod", "nucleus": "nucleus", "nucleus-chooser": "chooser"}[a] for a in names)
         words = ([T("studio.install.review_adds", addons=_case([a for a in add if now["packages"].get(a) is None]))] if any(now["packages"].get(a) is None for a in add) else []) \
               + ([T("studio.install.review_updates", addons=_case([a for a in add if now["packages"].get(a) is not None]))] if any(now["packages"].get(a) is not None for a in add) else []) \
@@ -2369,8 +2494,9 @@ class Installer:
             earlier = earlier_review(c, recs, after, None if same else cur, self.plan.get("earlier_home_versions"), rn["named"]) | {"named_why": rn["why"]}
         return {"identity": i, "device": dev, "free_bytes": free, "needs_bytes": need, "in_use": cur, "pointer_sha256": psha, "delivery": "games" if self.games else "home",
                 "hakchi": {"action": hk_action, "publish": hkp["publish"], "program": hs["program"], "index_sha256": hs["index_sha256"], "generation": hs["generation"], "journal": hs["journal"]},
-                "already": bool(same and not add and legacy == "absent" and not (start and start["change"]) and hk_action == "none" and not asd["change"]), "same_copy": bool(same),
-                "auto_shutdown": asd,
+                "already": bool(same and not add and legacy == "absent" and not (start and start["change"]) and hk_action == "none" and not asd["change"]
+                                and not (mc["entries"] and self.menu_cleanup is not False)), "same_copy": bool(same),
+                "auto_shutdown": asd, "menu_cleanup": mc,
                 "games_copy": same if self.games else None, "home_kept": cur if self.games else None,
                 "addons": want, "addons_now": have, "addons_now_text": now["text"], "power_now_text": now.get("power"), "packages_now": now["packages"], "start_now": now["start"].get("line"),
                 "start_now_name": now["start"].get("default_label"), "start_now_kind": now["start"].get("default_kind"),
@@ -2386,6 +2512,7 @@ class Installer:
         try: self._open_journal()
         except Refused as e: return {"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False}
         self.undo: list[dict] = []; self.prior = None
+        self._progress("checking")   # the console read against the plan, told before it begins (it reads every file of the copy in use)
         try:
             pf = self.preflight(); self.log(op="preflight", **{k: v for k, v in pf.items() if k != "identity"}, identity=pf["identity"]); self._progress("preflight", ok=True)
         except Refused as e:
@@ -2393,16 +2520,20 @@ class Installer:
             return {"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False, **e.detail}
         # the console's Auto-Shutdown, its file, this program's note and the menu's own save as the person reviewed them: anything else now
         # is refused before anything is written (the review is made again; never the new state written in its place)
-        tok = (pf.get("auto_shutdown") or {}).get("token")
-        if (self.reviewed or getattr(self.c, "simulated", False) is not True) and tok != self.reviewed:
-            why = T("studio.install.auto_shutdown_review_changed"); self.log(op="end", result="refused", at="auto-shutdown", why=why, reviewed=self.reviewed, now=tok)
-            return {"ok": False, "result": "refused", "at": "auto-shutdown", "why": why, "attempt": self.attempt, "changed": False, "review_again": True}
+        # With the menu clean-up chosen, the same holds for the obsolete entries the review named: each exactly as read then
+        tok = (pf.get("auto_shutdown") or {}).get("token"); mc = pf.get("menu_cleanup") or {}
+        if self.menu_cleanup: tok = mc.get("review") if mc.get("entries") else None
+        if (self.reviewed or self.menu_cleanup or getattr(self.c, "simulated", False) is not True) and (tok != self.reviewed or (self.menu_cleanup and tok is None)):
+            at = "menu-cleanup" if self.menu_cleanup else "auto-shutdown"
+            why = T("studio.install.menu_cleanup_review_changed") if self.menu_cleanup else T("studio.install.auto_shutdown_review_changed")
+            self.log(op="end", result="refused", at=at, why=why, reviewed=self.reviewed, now=tok)
+            return {"ok": False, "result": "refused", "at": at, "why": why, "attempt": self.attempt, "changed": False, "review_again": True}
         # an earlier request to this console whose answer did not come (a pause whose stop still runs, a write of the menu's save) must
         # have ended before anything is paused, written or started again: the console itself tells (request_ended), and this operation's
         # word is the only one it acts on from here
         if not request_ended(self.c):
             why = T("studio.install.request_outstanding"); self.log(op="end", result="refused", at="request", why=why)
-            return {"ok": False, "result": "refused", "at": "request", "why": why, "attempt": self.attempt, "changed": False}
+            return {"ok": False, "result": "refused", "at": "request", "why": why, "attempt": self.attempt, "changed": False, "retry": True}
         if pf["already"]:
             self.log(op="end", result="no-change")
             out = {"ok": True, "result": "no-change", "attempt": self.attempt, "written_bytes": 0, "preflight": pf, "changed": False}
@@ -2410,10 +2541,15 @@ class Installer:
             if m is not None: self.log(op="menu-resume", **m); out["menu"] = m
             return _menu_text(out)
         # the console's menu paused (so that its Auto-Shutdown cannot switch it off in the middle) and checked, before the first change
+        self._progress("menu-check")
         try: self._quiet()
         except Refused as e:
-            self.log(op="end", result="refused", at=e.step, why=e.why, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {}))
-            return _menu_text({"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {})})
+            kept = {k: e.detail[k] for k in ("menu", "quiet", "retry") if e.detail.get(k)}
+            self.log(op="end", result="refused", at=e.step, why=e.why, **kept)
+            return _menu_text({"ok": False, "result": "refused", "at": e.step, "why": e.why, "attempt": self.attempt, "changed": False, **kept})
+        except Cancelled as e:   # stopped while the console's menu was awaited: nothing was paused or written
+            self.log(op="end", result="nothing-changed", at="quiet", why=str(e))
+            return {"ok": False, "result": "cancelled", "at": "quiet", "why": str(e), "attempt": self.attempt, "changed": False, "switched": "no"}
         try:
             self._install(pf)
         except (Refused, InstallStopped, Cancelled, ConnectionError, OSError, PermissionError, ValueError) as e:
@@ -2439,7 +2575,8 @@ class Installer:
 
     def _quiet(self):
         """the console's menu paused before the first change (menu_quiet), with its intent and result in the journal"""
-        self.log(op="menu-pause", state="intent", owner=self.owner); self.quiet = menu_quiet(self.c, self.owner, self.device); self.log(op="menu-pause", state="done", **self.quiet)
+        self.log(op="menu-pause", state="intent", owner=self.owner)
+        self.quiet = menu_quiet(self.c, self.owner, self.device, progress=self._progress, cancelled=self.cancel); self.log(op="menu-pause", state="done", **self.quiet)
 
     def _menu_back(self) -> dict:
         """the console's menu started again once every write is done, only when this program paused it (now, or an earlier attempt that
@@ -2477,16 +2614,21 @@ class Installer:
         c = self.c; plan = self.plan; g = self.games
         cur = pf["in_use"]; same = pf.get("same_copy") is True   # this exact copy already there: only the add-ons, the start and the Hakchi games change
         before = {a: {"state": x["state"], "package": x["package"]} for a, x in (pf.get("packages_now") or {}).items()}
-        self.prior = {"pointer": cur, "pointer_sha256": pf["pointer_sha256"], "addons": before, "start": pf.get("start_now") if "nucleus" in before else None}
+        mc = pf.get("menu_cleanup") or {}; retire = bool(self.menu_cleanup and mc.get("entries"))
+        moved = {"store": mc["store"], "entries": [[e["page"], e["code"], e["sha256"]] for e in mc["entries"]]} if retire else None
+        self.prior = {"pointer": cur, "pointer_sha256": pf["pointer_sha256"], "addons": before, "start": pf.get("start_now") if "nucleus" in before else None, "menu_entries": moved}
         rec = {"schema": "ccs-install-attempt/1", "attempt": self.attempt, "plan": plan["hash"], "version": self.v, "copy": self.copy, "kind": "games" if g else "install",
                "device": {k: pf["device"].get(k) for k in ("hwid", "system", "kernel", "hakchi")}, "started": _now(),
-               "prior": {"pointer": cur, "addons": before, "start": self.prior["start"]}}
+               "prior": {"pointer": cur, "addons": before, "start": self.prior["start"], **({"menu_entries": moved} if moved else {})}}
         rec_b = _record_bytes(rec); self.attempt_path = f"{INST_DIR}/attempt-{self.attempt}.json"
         # 1. this program's folders, then the attempt record (with what was there before), persistent before anything else changes
         for d in (ROOT_DIR, INST_DIR) + (() if g and (same or self.empty_games()) else (self.where,)):
             if c.stat(d)["type"] == "none": self._do("mkdir", lambda d=d: c.mkdir(d), {"op": "rmdir-if-empty", "path": d}, path=d)
         self._do("record-attempt", lambda: c.put(self.attempt_path, rec_b), {"op": "remove", "path": self.attempt_path, "sha256": _sha(rec_b)}, path=self.attempt_path)
         self._sync(why="the attempt record and what it keeps of the earlier state, before anything else changes")
+        # 1b. the obsolete Hakchi folder entries the review named, moved aside whole by the console program (only while each is exactly as
+        # reviewed); their undo moves them back
+        if retire: self._retire(mc)
         # 2. the copy's record, then the copy (a new folder of this attempt, beside the one in use); not when this exact copy is there. Without
         # CCS Mod the copy is a games copy (games_only.py): the game files the Hakchi entries launch and their notices, nothing of CCS HOME
         files = {f["path"]: f["sha256"] for f in plan["files"]}
@@ -2519,7 +2661,7 @@ class Installer:
                     self._do("data-identity", lambda: c.put(f"{DATA_DIR}/IDENTITY.json", ib), {"op": "remove", "path": f"{DATA_DIR}/IDENTITY.json", "sha256": _sha(ib)}, path=f"{DATA_DIR}/IDENTITY.json")
             # 4. persistent, then read back every file from the storage (the page cache dropped), before the switch
             self._sync(drop=True, why="the new copy, before it is read back" + ("" if g else " and switched to"))
-            bad = [rel for rel, h in files.items() if c.sha256(f"{self.target}/{rel}") != h]; self.log(op="readback", mismatches=bad[:20], files=len(files))
+            got = hashes_of(c, [f"{self.target}/{rel}" for rel in files]); bad = [rel for rel, h in files.items() if got[f"{self.target}/{rel}"] != h]; self.log(op="readback", mismatches=bad[:20], files=len(files))
             self._progress("readback", ok=not bad, files=len(files))
             if bad: raise InstallStopped("readback", T("studio.install.file_s_console_differ_from_plan", bad_count=len(bad), bad=', '.join(bad[:3])))
             if self.cancel(): raise Cancelled(T("studio.install.canceled_before_games_were_added") if g else T("studio.install.canceled_before_switch"))
@@ -2558,7 +2700,7 @@ class Installer:
         # installation's package, every file unchanged) and CCS Nucleus's start
         self._sync(drop=True, why="before the final verification")
         vcopy = (pf.get("games_copy") or self.copy) if g else (cur if same else self.copy)
-        bad = [rel for rel, h in files.items() if c.sha256(f"{self.where}/{vcopy}/{rel}") != h]; pb = None if g else c.read(POINTER, 64)
+        got = hashes_of(c, [f"{self.where}/{vcopy}/{rel}" for rel in files]); bad = [rel for rel, h in files.items() if got[f"{self.where}/{vcopy}/{rel}"] != h]; pb = None if g else c.read(POINTER, 64)
         addons_bad = [a for a in choice_addons(plan["addons"]) if not _addon_current(c, a)]
         st = nucleus_start_state(c).get("line") if line else None
         ok = not bad and (g or pb == pointer_bytes(vcopy)) and not addons_bad and st == line
@@ -2591,6 +2733,7 @@ class Installer:
                      "start_text": plan["start_text"], "written_bytes": getattr(c, "written_bytes", None), "preflight": pf,
                      "tidy": tidy, "kept_changed_or_unknown": kept + pf["kept_unknown"], "record_closed": stopped is None, "changed": True, "device": pf["device"]["hwid"],
                      "hakchi": hk, "warnings": [] if hk["ok"] else [hk["text"]], "verified": True}
+        if retire: self.done["menu_cleanup"] = {"retired": len(mc["entries"]), "names": [e["name"] for e in mc["entries"]], "kept_in": f"{HP.RETIRED}/{self.attempt}"}
         if asd is not None or self.asd_open: self.done["auto_shutdown"] = asd or self.asd_open
         if stopped:
             if self.asd_open: self.done["menu_save_open"] = True
@@ -2873,6 +3016,27 @@ class Installer:
         self.log(op="hakchi", **{k: v for k, v in out.items() if k != "not_published"}); self._progress("hakchi", ok=out["ok"])
         return out
 
+    def _retire(self, mc: dict):
+        """the review's obsolete Hakchi folder entries moved aside whole by the console program's retire (its sealed request staged under
+        integration/stage/<attempt>; each entry checked again there against the review), kept under /var/lib/ccs/retired/<attempt>; then read
+        back. Its undo is the program's unretire. Anything else stops the attempt"""
+        c = self.c; stage = f"{HP.STAGE_ROOT}/{self.attempt}"; base = f"{HP.RETIRED}/{self.attempt}"
+        same_console(c, self.device, "menu-cleanup")
+        self._progress("menu-cleanup", count=len(mc["entries"]))
+        req = {"retire": HP.retire_file(mc["store"], [(e["page"], e["code"], e["sha256"]) for e in mc["entries"]])}
+        try:
+            self._program_put(track=True); self._stage_put(stage, req, track=True)
+            self._do("menu-cleanup", lambda: self._run_program("retire", stage), {"op": "unretire", "stage": stage},
+                     store=mc["store"], entries=[f"{e['page']}/{e['code']}" for e in mc["entries"]])
+            self._stage_remove(stage, req)
+        except InstallStopped as e: raise InstallStopped("menu-cleanup", e.why) from None
+        self._sync(why="the obsolete menu entries moved aside")
+        bad = [f"{e['page']}/{e['code']}" for e in mc["entries"]
+               if c.stat(f"{mc['store']}/{e['page']}/{e['code']}")["type"] != "none" or c.sha256(f"{base}/{e['page']}/{e['code']}/{e['code']}.desktop") != e["sha256"]]
+        self.log(op="menu-cleanup", readback=not bad, mismatches=bad)
+        if bad: raise InstallStopped("menu-cleanup", T("studio.install.menu_cleanup_not_as_planned", entries=", ".join(bad[:3])))
+        self._progress("menu-cleanup", ok=True)
+
     def _ref(self, vcopy: str) -> str:
         """the copy the Hakchi entries launch game files from, as the index's producer names it (a games copy: games/<copy>)"""
         return f"games/{vcopy}" if self.games else vcopy
@@ -2885,42 +3049,51 @@ class Installer:
         if not r["ok"]: raise InstallStopped("hakchi", r["result"][len("result " + command + " "):] or T("studio.install.console_program_did_not_answer", command=command))
         return r
 
-    def _program_put(self):
+    def _mk(self, q: str, track: bool):
+        """a folder made when there is none; track: as a change of this attempt that its undo takes back (before its verification)"""
+        if self.c.stat(q)["type"] != "none": return
+        if track: self._do("mkdir", lambda: self.c.mkdir(q), {"op": "rmdir-if-empty", "path": q}, path=q)
+        else: self.log(op="mkdir", state="intent", path=q); self.c.mkdir(q)
+    def _put_own(self, op: str, p: str, b: bytes, track: bool, from_file: str | None = None, **info):
+        """one of this program's own files put (the console program, its record, a staged file); from_file: sent from that file of the
+        package on this computer (info's source names it for the record); track: undone with the attempt"""
+        act = lambda: self.c.put(p, b, "0o644", source=from_file)
+        if track: self._do(op, act, {"op": "remove", "path": p, "sha256": _sha(b)}, path=p, sha256=_sha(b), **info)
+        else: self.log(op="put" if op != "record-program" else op, state="intent", path=p, sha256=_sha(b), **info); act()
+
+    def _program_put(self, track: bool = False):
         """the console program and its library in their folder (named by the program's SHA-256), its record first; nothing when they are
-        already there exactly"""
+        already there exactly. track: put before the installation is verified (the menu clean-up), so undone with the attempt"""
         c = self.c; prog = HP.program()
         if prog["pins"] != HP.PROGRAM_PINS: raise InstallStopped("hakchi", T("studio.install.installation_s_console_program_hakchi_games"))
         d = prog["dir"]; k16 = d.rsplit("-", 1)[1]; want = {f"{d}/{n}": _sha(b) for n, b in prog["files"].items()}
         if all(c.sha256(p) == s for p, s in want.items()) and k16 in read_records(c)["collections"]: return
         rb = _record_bytes({"schema": COLLECTIONS_RECORD, "dir": d, "files": want}); rp = f"{INST_DIR}/collections-{k16}.json"
-        for q in (ROOT_DIR, INST_DIR):
-            if c.stat(q)["type"] == "none": self.log(op="mkdir", state="intent", path=q); c.mkdir(q)
-        if c.stat(rp)["type"] == "none": self.log(op="record-program", state="intent", path=rp); c.put(rp, rb)
+        for q in (ROOT_DIR, INST_DIR): self._mk(q, track)
+        if c.stat(rp)["type"] == "none": self._put_own("record-program", rp, rb, track)
         self._sync(why="the console program's record, before its files")
-        for q in (HP.INTEGRATION, d):
-            if c.stat(q)["type"] == "none": self.log(op="mkdir", state="intent", path=q); c.mkdir(q)
+        for q in (HP.INTEGRATION, d): self._mk(q, track)
         for n, b in prog["files"].items():
             p = f"{d}/{n}"
             if c.sha256(p) == _sha(b): continue
             if c.stat(p)["type"] != "none": raise InstallStopped("hakchi", T("studio.install.there_but_not_program_s_file", path=p))
-            self.log(op="put", state="intent", path=p, sha256=_sha(b)); c.put(p, b, "0o644")
+            self._put_own("program-file", p, b, track)
         self._sync(why="the console program")
 
-    def _stage_put(self, stage: str, files: dict[str, bytes], sources: dict[str, str] | None = None):
+    def _stage_put(self, stage: str, files: dict[str, bytes], sources: dict[str, str] | None = None, track: bool = False):
         """the stage files, each checked against its SHA-256 where it is written; sources: those sent from the package's own file on this
-        computer (hakchi_publish.stage_sources), which the transport worker reads inside the package folder and checks before writing"""
+        computer (hakchi_publish.stage_sources), which the transport worker reads inside the package folder and checks before writing.
+        track: before the installation is verified (the menu clean-up's request), so undone with the attempt"""
         c = self.c; made = set()
         for rel in sorted(files):
             p = f"{stage}/{rel}"; parts = p.split("/")
             for i in range(len(HP.INTEGRATION.split("/")), len(parts)):
                 q = "/".join(parts[:i])
                 if q in made: continue
-                if c.stat(q)["type"] == "none": self.log(op="mkdir", state="intent", path=q); c.mkdir(q)
-                made.add(q)
+                self._mk(q, track); made.add(q)
             if c.sha256(p) == _sha(files[rel]): continue
             src = (sources or {}).get(rel)
-            self.log(op="put", state="intent", path=p, sha256=_sha(files[rel]), **({"source": src} if src else {}))
-            c.put(p, files[rel], "0o644", source=os.path.join(self.pkg, *src.split("/")) if src else None)
+            self._put_own("stage-file", p, files[rel], track, os.path.join(self.pkg, *src.split("/")) if src else None, **({"source": src} if src else {}))
         self._sync(why="the staged publication")
 
     def _stage_remove(self, stage: str, files: dict[str, bytes]):
@@ -3047,6 +3220,9 @@ class Installer:
                     if c.stat(u["path"])["type"] == "dir" and not c.listdir(u["path"]): c.rmdir(u["path"])
                 elif op == "remove-copy":
                     problems += self._remove_attempt_copy()
+                elif op == "unretire":   # the obsolete menu entries this attempt moved aside, moved back by the console program (only while unchanged)
+                    r = HP.parse_output(c.collections("unretire", u["stage"]))
+                    if not r["ok"]: problems.append(T("studio.install.menu_cleanup_undo_failed", reason=r["result"][len("result unretire "):] or "unretire"))
                 if problems: break
                 done.append(u.get("path") or (self.target if op == "remove-copy" else op))
             except (ConnectionError, OSError, PermissionError, ValueError) as e:
@@ -3071,6 +3247,9 @@ class Installer:
             was = (prior.get("addons") or {}).get(a); mf = c.method_files(n)
             checks[f"addon {n}"] = mf is None if was is None else (mf or {}).get("package") == was.get("package")
         if "nucleus" in (prior.get("addons") or {}) and prior.get("start") is not None: checks["start"] = nucleus_start_state(c).get("line") == prior["start"]
+        me = prior.get("menu_entries") or {}
+        for pg, code, s in me.get("entries") or []:   # each obsolete entry back where it was, as it was
+            checks[f"menu entry {pg}/{code}"] = c.sha256(f"{me['store']}/{pg}/{code}/{code}.desktop") == s
         checks["copy_removed"] = c.stat(self.target)["type"] == "none"
         checks["attempt_record_removed"] = c.stat(f"{INST_DIR}/attempt-{self.attempt}.json")["type"] == "none"
         checks["copy_record_removed"] = c.stat(self.copy_record)["type"] == "none"
@@ -3114,7 +3293,8 @@ class Installer:
         # is read to settle it, written, closed or started again until the console establishes that it has ended (request_ended)
         if not request_ended(self.c): return {"ok": False, "result": "refused", "at": "request", "why": T("studio.install.request_outstanding"), "changed": False}
         try: self._quiet()
-        except Refused as e: return {"ok": False, "result": "refused", "why": e.why, **({"menu": e.detail["menu"]} if e.detail.get("menu") else {})}
+        except Refused as e: return {"ok": False, "result": "refused", "why": e.why, **{k: e.detail[k] for k in ("menu", "quiet", "retry") if e.detail.get(k)}}
+        except Cancelled as e: return {"ok": False, "result": "cancelled", "why": str(e), "changed": False}
         if COPY_RE.match(str(begin.get("copy") or "")): self.copy = begin["copy"]; self.target = f"{self.where}/{self.copy}"; self.copy_record = f"{INST_DIR}/{'games' if self.games else 'v'}-{self.copy}.json"
         path = f"{INST_DIR}/attempt-{attempt}.json"; b = self.c.read(path, 1_000_000)
         rec = None
@@ -3151,7 +3331,7 @@ class Installer:
             except (ConnectionError, OSError, InstallStopped) as e: return {"ok": False, "result": "unknown", "why": str(e)}
             self.log(op="end", result="installed", how="finished after an interruption")
             return {"ok": True, "result": "installed", "why": T("studio.install.installation_had_been_verified_record_closed"), **({"auto_shutdown": ms} if ms else {})}
-        pr = rec.get("prior") or {}; prior = {"pointer": pr.get("pointer"), "addons": pr.get("addons") or {}, "start": pr.get("start")}
+        pr = rec.get("prior") or {}; prior = {"pointer": pr.get("pointer"), "addons": pr.get("addons") or {}, "start": pr.get("start"), "menu_entries": pr.get("menu_entries")}
         undo = [e["undo"] for e in es if e.get("state") == "intent" and e.get("undo")]
         rb = self._rollback(undo, prior); self.log(op="end", result="rolled-back" if rb["ok"] else "rollback-incomplete", rolled_back=rb, how="after an interruption")
         return {"ok": rb["ok"], "result": "rolled-back" if rb["ok"] else "rollback-incomplete", "rolled_back": rb, "attempt": attempt}
@@ -3345,7 +3525,7 @@ def verify_installed(c, plan: dict, device: str | None = None) -> dict:
         base = f"{PKG_DIR}/{pv}"; ref = pv
     files = {f["path"]: f["sha256"] for f in plan["files"]}
     free = (plan.get("home_theme") or {}).get("free") or {} if kept else {}
-    bad = [rel for rel, h in files.items() if c.sha256(f"{base}/{rel}") != h and rel not in free]
+    got = hashes_of(c, [f"{base}/{rel}" for rel in files]); bad = [rel for rel, h in files.items() if got[f"{base}/{rel}"] != h and rel not in free]
     try: addons_ok = all(_addon_current(c, a) for a in choice_addons(plan["addons"]))
     except ChooserUnavailable: addons_ok = False
     st = nucleus_start_state(c).get("line") if plan["start_line"] else None
@@ -3444,6 +3624,7 @@ def uninstall_plan(c, keep_data: bool = True, device: str | None = None) -> dict
     keep += [T("studio.install.not_program_s", pkg_dir=PKG_DIR, item=x) for x in c.listdir(PKG_DIR) if x != "current" and x not in recs["versions"]]
     keep += [T("studio.install.not_program_s_2", games_dir=GAMES_DIR, item=x) for x in c.listdir(GAMES_DIR) if x not in recs["games"]]
     keep += [T("studio.install.not_program_s_3", root_dir=ROOT_DIR, item=x) for x in c.listdir(ROOT_DIR) if x not in KNOWN_ROOT]
+    if c.stat(HP.RETIRED)["type"] != "none": keep.append(T("studio.install.retired_entries_kept", path=HP.RETIRED))   # the menu entries an update moved aside: never removed here
     keep += [T("studio.install.add_ons_own_records_settings_kept", root_dir=ROOT_DIR, item=x) if x != "owned" else T("studio.install.records_what_stays_kept_folder_goes", owned_dir=OWNED_DIR)
              for x in c.listdir(ROOT_DIR) if x in ADDON_RECORDS]
     if keep_data: keep.append(T("studio.install.console_s_saves_slots_settings_kept", data_dir=DATA_DIR))
@@ -3495,8 +3676,8 @@ def uninstall(console, keep_data: bool = True, journal: str | None = None, expec
         return {"ok": False, "result": "refused", "why": why, "changed": False}
     try: quiet = menu_quiet(c, None, device)   # the console's menu paused (its Auto-Shutdown cannot switch it off in the middle), before the first change
     except Refused as e:
-        m = e.detail.get("menu"); log(op="end", result="refused", why=e.why, **({"menu": m} if m else {}))
-        return _menu_text({"ok": False, "result": "refused", "why": e.why, "changed": False, **({"menu": m} if m else {})})
+        kept = {k: e.detail[k] for k in ("menu", "quiet", "retry") if e.detail.get(k)}; log(op="end", result="refused", why=e.why, **kept)
+        return _menu_text({"ok": False, "result": "refused", "why": e.why, "changed": False, **kept})
     log(op="menu-pause", **quiet)
     removed, kept, problems = [], [], []
     for a in plan["actions"]:

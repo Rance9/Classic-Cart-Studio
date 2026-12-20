@@ -25,6 +25,12 @@
 #                   "previous"), and the journal names exactly what is there
 #   remove          every file and folder this program wrote that is still unchanged (the index too); changed ones are kept and reported
 #   status          what this program wrote, one line each: ok, changed or missing
+#   retire STAGE    the obsolete folder entries a review named (STAGE/retire, sealed ccs-menu-retire/1: the game storage and each entry as
+#                   "entry=PAGE CODE SHA"), each still exactly that: a folder entry of hakchi's (its CODE.desktop runs chmenu NNN) whose
+#                   page NNN holds nothing the console's menu can show. Each is moved whole to /var/lib/ccs/retired/ID (ID: the stage's
+#                   name) after a record of where it was; nothing else changes
+#   unretire STAGE  the entries retire moved for that ID put back where they were (each only while its place is free and its bytes are
+#                   the ones moved), then the record goes
 # Every command ends with one line "result <command> ok ..." or "result <command> failed|refused <why>".
 # This program's own record is the ownership journal /var/lib/ccs/owned/published.own (lib.sh, ccs-ownership/1). Something is its own only
 # while the journal names it AND its bytes still match. Nothing here writes a kernel, a bootloader, the storage table, the console's own
@@ -167,6 +173,59 @@ mstate(){   # ID: a collection folder (storage folder) free, ours or foreign
   [ -d "$R0$d" ] && [ ! -L "$R0$d" ] && jdir "$d" && echo ours || echo foreign
 }
 
+# ---------------------------------------------------------------- obsolete folder entries (moved aside only as a review names them)
+# A folder entry of hakchi's (Hakchi2 CE writes one per folder: its CODE.desktop runs "/bin/chmenu NNN") leads nowhere when its page NNN
+# holds no entry the console's menu can show: hakchi's chmenu then refuses to switch (containsGames: no CLV-* there) or switches to a page
+# with nothing on it, and the menu stays blank. The PC reads the same rules (ccs_install.obsolete_folders) for its review.
+RET=/var/lib/ccs/retired
+shows(){   # DIR (a console path): it holds an entry the console's menu can show (a folder CLV-* with its own CLV-*.desktop)
+  local d
+  set +f
+  for d in "$R0$1"/CLV-*; do if [ -f "$d/${d##*/}.desktop" ]; then set -f; return 0; fi; done
+  set -f; return 1
+}
+# dead PAGE CODE: STORE/PAGE/CODE (PAGE a numbered page of the game storage) is such an entry and not this program's own: its CODE.desktop's
+# SHA-256 printed
+dead(){
+  local e f x t
+  case "$1" in [0-9][0-9][0-9]) ;; *) return 1 ;; esac
+  code_ok "$2" || return 1
+  e="$STORE/$1/$2"; f="$e/$2.desktop"
+  [ -d "$R0$e" ] && [ ! -L "$R0$e" ] && [ -f "$R0$f" ] && [ ! -L "$R0$f" ] || return 1
+  jdir "$e" && return 1
+  x="$(awk 'index($0, "Exec=") == 1 && length($0) > 5 { print substr($0, 6); exit }' "$R0$f" | tr -d '\r')"
+  set -- $x
+  case "$1" in /bin/chmenu|chmenu) ;; *) return 1 ;; esac
+  case "$2" in [0-9][0-9][0-9]) t="$2" ;; *) return 1 ;; esac
+  shows "$STORE/$t" && return 1
+  [ "$t" = 000 ] && shows "$STORE" && return 1
+  ccs_sha "$R0$f"
+}
+rid_ok(){ case "$1" in ????????) ;; *) return 1 ;; esac; case "$1" in *[!0-9a-f]*) return 1 ;; esac; return 0; }
+# rstage STAGE: the review's list (STAGE/retire, sealed ccs-menu-retire/1: store=DIR, then entry=PAGE CODE SHA): RSTORE, ID and W/retire
+# ("PAGE CODE SHA" per entry, each once)
+rstage(){
+  local line k
+  ST="$1"; ID="${1##*/}"
+  case "$ST" in /var/lib/ccs/integration/stage/*) ;; *) return 1 ;; esac
+  rid_ok "$ID" && ccs_path_ok "$ST" && [ -d "$R0$ST" ] && [ ! -L "$R0$ST" ] || return 1
+  ccs_sealed "$R0$ST/retire" ccs-menu-retire/1 || return 1
+  RSTORE=""; : > "$W/retire"
+  sed '1d;$d' "$R0$ST/retire" > "$W/lines"
+  while read -r line; do
+    k="${line%%=*}"; set -- ${line#*=}
+    case "$k" in
+      store) [ -z "$RSTORE" ] && [ $# -eq 1 ] && ccs_path_ok "$1" || return 1; RSTORE="$1" ;;
+      entry) [ $# -eq 3 ] && code_ok "$2" && ccs_hex64_ok "$3" || return 1
+             case "$1" in [0-9][0-9][0-9]) ;; *) return 1 ;; esac
+             grep -q "^$1 $2 " "$W/retire" && return 1
+             echo "$1 $2 $3" >> "$W/retire" ;;
+      *) return 1 ;;
+    esac
+  done < "$W/lines"
+  [ -n "$RSTORE" ] && [ -s "$W/retire" ]
+}
+
 case "$1" in
   where)
     where || r where "failed hakchi's game folders could not be read"
@@ -280,6 +339,59 @@ case "$1" in
   remove)
     ccs_own_remove "$J" keep
     r remove ok ;;
+
+  retire)
+    where || r retire "failed hakchi's game folders could not be read"
+    rstage "$2" || r retire "refused the clean-up list is not complete or not well formed"
+    [ "$MODE" = storage ] && [ "$RSTORE" = "$STORE" ] || r retire "refused the console's game storage is not the one reviewed (nothing was changed)"
+    D="$RET/$ID"
+    [ ! -e "$R0$D" ] && [ ! -L "$R0$D" ] || r retire "refused $D is there already (nothing was changed)"
+    jload
+    # 1. every entry still the one the review read: its page still shows nothing, its CODE.desktop the same bytes
+    while read -r p c s; do
+      [ "$(dead "$p" "$c")" = "$s" ] || r retire "refused changed $STORE/$p/$c is not the obsolete entry reviewed (nothing was changed)"
+    done < "$W/retire"
+    # 2. the record of where each was (persistent), then each entry's folder moved whole beside it and checked there
+    mkdir -p "$R0$D" || r retire "failed $D"
+    { echo "schema=ccs-retired/1"; echo "store=$STORE"; sed 's/^/entry=/' "$W/retire"; } | ccs_put_sealed "$R0$D/record" || r retire "failed $D/record"
+    n=0
+    while read -r p c s; do
+      mkdir -p "$R0$D/$p" && mv "$R0$STORE/$p/$c" "$R0$D/$p/$c" || r retire "failed $STORE/$p/$c"
+      [ ! -e "$R0$STORE/$p/$c" ] && [ ! -L "$R0$STORE/$p/$c" ] && [ "$(ccs_sha "$R0$D/$p/$c/$c.desktop")" = "$s" ] || r retire "failed $STORE/$p/$c"
+      echo "retired $STORE/$p/$c"; n=$((n + 1))
+    done < "$W/retire"
+    sync
+    r retire "ok retired=$n" ;;
+
+  unretire)
+    where || r unretire "failed hakchi's game folders could not be read"
+    case "$2" in /var/lib/ccs/integration/stage/*) ;; *) r unretire "refused not a stage" ;; esac
+    ID="${2##*/}"; rid_ok "$ID" || r unretire "refused not a stage"
+    D="$RET/$ID"
+    [ -e "$R0$D" ] || [ -L "$R0$D" ] || r unretire "ok restored=0"   # nothing was moved for it
+    [ -d "$R0$D" ] && [ ! -L "$R0$D" ] && ccs_sealed "$R0$D/record" ccs-retired/1 || r unretire "refused $D/record is not this program's record (nothing was changed)"
+    [ "$MODE" = storage ] && [ "$(ccs_get "$R0$D/record" store)" = "$STORE" ] || r unretire "refused the console's game storage is not the one the entries came from (they stay in $D)"
+    sed -n 's/^entry=//p' "$R0$D/record" > "$W/back"
+    # 1. every entry still moved here checked first: its bytes the ones moved, its place free, its page a folder
+    while read -r p c s; do
+      case "$p" in [0-9][0-9][0-9]) ;; *) r unretire "refused $D/record is not this program's record (nothing was changed)" ;; esac
+      code_ok "$c" || r unretire "refused $D/record is not this program's record (nothing was changed)"
+      [ -e "$R0$D/$p/$c" ] || [ -L "$R0$D/$p/$c" ] || continue
+      [ -d "$R0$D/$p/$c" ] && [ ! -L "$R0$D/$p/$c" ] && [ "$(ccs_sha "$R0$D/$p/$c/$c.desktop")" = "$s" ] || r unretire "refused changed $D/$p/$c (it stays there; nothing was changed)"
+      [ ! -e "$R0$STORE/$p/$c" ] && [ ! -L "$R0$STORE/$p/$c" ] || r unretire "refused $STORE/$p/$c is in use again (the entry stays in $D; nothing was changed)"
+      [ -d "$R0$STORE/$p" ] && [ ! -L "$R0$STORE/$p" ] || r unretire "refused $STORE/$p is not a folder now (the entry stays in $D; nothing was changed)"
+    done < "$W/back"
+    # 2. each put back and checked there; then the record and the emptied folders
+    n=0
+    while read -r p c s; do
+      [ -e "$R0$D/$p/$c" ] || continue
+      mv "$R0$D/$p/$c" "$R0$STORE/$p/$c" && [ "$(ccs_sha "$R0$STORE/$p/$c/$c.desktop")" = "$s" ] || r unretire "failed $STORE/$p/$c"
+      echo "restored $STORE/$p/$c"; n=$((n + 1))
+      rmdir "$R0$D/$p" 2>/dev/null
+    done < "$W/back"
+    sync
+    rm -f "$R0$D/record" && rmdir "$R0$D" && { rmdir "$R0$RET" 2>/dev/null; sync; } || r unretire "failed $D"
+    r unretire "ok restored=$n" ;;
 
   status)
     jload

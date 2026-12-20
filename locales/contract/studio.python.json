@@ -8253,6 +8253,21 @@
    ],
    "use": "interface"
   },
+  "studio.install.canceled_waiting_for_menu": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "menu_quiet: the reason shown when the wait for the console's menu was canceled (nothing was paused or written)"
+    }
+   ],
+   "en": "canceled while waiting for the console's menu",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.cannot_made_again_computer_prepare_again": {
    "consumers": [
     {
@@ -11163,6 +11178,63 @@
    ],
    "use": "interface"
   },
+  "studio.install.menu_cleanup_not_as_planned": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "the installation stops: a folder the update moved aside does not read back as moved"
+    }
+   ],
+   "en": "The Original Menu folders that open nothing were not moved aside as planned ({entries}).",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "entries": {
+     "fills": "the folders' places in hakchi's game storage (page/code), separated by commas",
+     "type": "text"
+    }
+   }
+  },
+  "studio.install.menu_cleanup_review_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "install: why of the refusal before anything is written (the Original Menu folders to tidy, or the console's Auto-Shutdown, are not what the review read)"
+    }
+   ],
+   "en": "The console's Original Menu folders or its Auto-Shutdown are not what the review showed. Nothing was changed; check the console again and review the change.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.menu_cleanup_undo_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "undoing a stopped installation: the Original Menu folders it moved aside could not be put back"
+    }
+   ],
+   "en": "The Original Menu folders this attempt moved aside could not be put back: {reason}",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "reason": {
+     "fills": "the console program's answer",
+     "type": "text"
+    }
+   }
+  },
   "studio.install.menu_entries_unreadable": {
    "consumers": [
     {
@@ -12783,13 +12855,17 @@
      "product": "Classic Cart Studio for Windows (Background Helper)",
      "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
      "source": "tools/companion/console_engine/ccs_install.py",
-     "when": "install, recovery and removal: refused before the first change, the console's menu could not be paused"
+     "when": "install, recovery and removal: refused before the first change, the console's menu could not be paused (after waiting for it where it was still starting)"
     }
    ],
    "en": {
-    "game": "A game or another program is open on the console. Go back to the console's menu, then try again. Nothing was changed.",
-    "running": "The console's menu did not pause, so the console could still switch itself off in the middle of the change. Nothing was written.",
     "select": "why",
+    "starting": "The console's menu isn't ready. Wait for its menu to appear, then try again. Nothing was changed.",
+    "game": "A game is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed.",
+    "home": "CCS Home is open on the console. Leave it for the console's menu, then try again. Nothing was changed.",
+    "chooser": "The CCS Nucleus chooser is open on the console. Choose Original Menu there, then try again. Nothing was changed.",
+    "program": "Another program is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed.",
+    "running": "The console's menu did not pause, so the console could still switch itself off in the middle of the change. Nothing was written.",
     "unknown": "Whether the console's menu is paused could not be confirmed. Nothing was written."
    },
    "renderers": [
@@ -12798,7 +12874,7 @@
    "use": "interface",
    "placeholders": {
     "why": {
-     "fills": "game (a game or another program is on the TV), running (the menu did not stop) or unknown",
+     "fills": "starting (the menu is not on the TV yet after the wait), game, home (CCS Home), chooser (the CCS Nucleus chooser) or program (what holds the TV, the same in several checks in a row), running (the menu did not stop) or unknown",
      "type": "key"
     }
    }
@@ -13090,6 +13166,27 @@
     "python"
    ],
    "use": "interface"
+  },
+  "studio.install.retired_entries_kept": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "uninstall_plan: shown in the app (what stays on the console)"
+    }
+   ],
+   "en": "{path}: the Original Menu folders an update moved aside (kept)",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "path": {
+     "fills": "a file or folder path, as written",
+     "type": "path"
+    }
+   }
   },
   "studio.install.review_adds": {
    "consumers": [

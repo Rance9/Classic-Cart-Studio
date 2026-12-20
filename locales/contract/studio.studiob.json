@@ -16342,6 +16342,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.stage_admission": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: this console's backups are checked once more before the first change"
+    }
+   ],
+   "en": "Checking your backups",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.stage_assemble": {
    "consumers": [
     {
@@ -16477,6 +16492,51 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.stage_menu_check": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: the console's menu is paused before the first change"
+    }
+   ],
+   "en": "Pausing the console's menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.stage_menu_cleanup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: the reviewed Original Menu folders are moved aside (Install or Update)"
+    }
+   ],
+   "en": "Removing Original Menu folders that open nothing",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.stage_menu_wait": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: the console's menu is not on the TV yet, or something else holds the TV, and is waited for"
+    }
+   ],
+   "en": "Waiting for the console's menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.stage_module": {
    "consumers": [
     {
@@ -16537,6 +16597,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.stage_session": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: the console session is opening (Install or Update)"
+    }
+   ],
+   "en": "Opening a session with the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.stage_start": {
    "consumers": [
     {
@@ -16547,6 +16622,21 @@
     }
    ],
    "en": "Setting CCS HOME at power-on",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.stage_starting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress label: the operation was asked for and its helper program is starting"
+    }
+   ],
+   "en": "Starting the console helper",
    "renderers": [
     "web"
    ],
@@ -19327,6 +19417,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_returned": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: heading of the way back once the console is connected again in normal mode"
+    }
+   ],
+   "en": "The console is back. Classic Cart Studio checks that it is the same console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_review_note": {
    "consumers": [
     {
@@ -19863,6 +19968,36 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_checking_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button (disabled): Console screen footer while the console is checked"
+    }
+   ],
+   "en": "Checking Console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_checking_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: the console is connected and is being read (not identified yet)"
+    }
+   ],
+   "en": "Connected — checking your console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_con_free": {
    "consumers": [
     {
@@ -19879,6 +20014,21 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_looking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: the console's USB connection is being checked"
+    }
+   ],
+   "en": "Looking for your console…",
    "renderers": [
     "web"
    ],
@@ -19980,6 +20130,34 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_phase": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: what the console check is doing now"
+    }
+   ],
+   "en": {
+    "select": "phase",
+    "starting": "Starting the console helper",
+    "busy": "Waiting for another console task to finish",
+    "session": "Opening a session with the console",
+    "reading": "Reading its software, add-ons and settings",
+    "status": "Finishing the check"
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "phase": {
+     "fills": "starting, busy, session, reading or status",
+     "type": "key"
+    }
+   }
+  },
   "studio.studio_install.wz_con_prepare": {
    "consumers": [
     {
@@ -20035,6 +20213,21 @@
     }
    ],
    "en": "Rename Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_wait_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: under the console check's progress"
+    }
+   ],
+   "en": "Reading a console can take a minute or two. Nothing is changed.",
    "renderers": [
     "web"
    ],
@@ -20206,6 +20399,21 @@
     }
    ],
    "en": "Practicing shows the choices and the changes they would make, runs every step against the example, and shows its result. To install on your own console, exit practice and continue from the Console step.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_help_ready": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Help: Install step after a verified backup"
+    }
+   ],
+   "en": "Your new backup was made, and the console was checked again after it restarted. The button below makes the changes you reviewed, and everything is checked again before anything is written. Back shows the review again.",
    "renderers": [
     "web"
    ],
@@ -20391,6 +20599,49 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_inst_lost": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install on Console: a running console operation whose progress has not been answered for a while (asked again)"
+    }
+   ],
+   "en": "Classic Cart Studio's helper isn't answering right now. Still trying…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_menu_wait": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step: under the progress while the console's menu is waited for, what the console shows now"
+    }
+   ],
+   "en": {
+    "select": "why",
+    "starting": "The console's menu isn't on the TV yet. Classic Cart Studio waits for it.",
+    "game": "A game is open on the console. Close it and go back to the console's menu.",
+    "home": "CCS Home is open on the console. Leave it for the console's menu.",
+    "chooser": "The CCS Nucleus chooser is open on the console. Choose Original Menu there.",
+    "program": "Another program is open on the console. Close it and go back to the console's menu."
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "fills": "starting (no menu on the TV yet), game, home (CCS Home), chooser (the CCS Nucleus chooser) or program",
+     "type": "key"
+    }
+   }
+  },
   "studio.studio_install.wz_inst_nocancel": {
    "consumers": [
     {
@@ -20416,6 +20667,117 @@
     }
    ],
    "en": "Installing on your console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_try_again": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: Install step, after a refusal before anything was written that can go away by itself (the console's menu was not ready, an earlier request had not ended); runs the same reviewed change again, checking everything first"
+    }
+   ],
+   "en": "Try Again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_inst_wait_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step: under the progress while the steps before the first change run (they can take a while)"
+    }
+   ],
+   "en": "Nothing on the console has been changed yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_mc_done": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result of Install or Update: the Original Menu folders moved aside"
+    }
+   ],
+   "en": "Removed from the Original Menu: {names}.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "names": {
+     "fills": "the folders' names, separated by commas",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_mc_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review: heading of the Original Menu clean-up"
+    }
+   ],
+   "en": "Original Menu folders that open nothing",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_mc_label": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review: the Original Menu clean-up's check box (the folders are listed under it)"
+    }
+   ],
+   "en": "Remove these folders from the Original Menu with this update",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_mc_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review: under the Original Menu clean-up's list"
+    }
+   ],
+   "en": "They are left over from an earlier game layout: their page is gone or empty, so choosing them shows nothing. Your games and saves are not touched. The folders are moved aside on the console, not deleted, and are put back if the update stops. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_mc_ready": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step after a verified backup: the reviewed Original Menu clean-up goes with the change"
+    }
+   ],
+   "en": "The Original Menu folders that open nothing are removed with this update, as reviewed.",
    "renderers": [
     "web"
    ],
@@ -21702,6 +22064,46 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_ready_q": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step heading after a verified backup and the console's return, before the one Install (or Update) button"
+    }
+   ],
+   "en": {
+    "select": "op",
+    "install": "Ready to install",
+    "update": "Ready to update"
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "op": {
+     "fills": "install or update",
+     "type": "key"
+    }
+   }
+  },
+  "studio.studio_install.wz_ready_same": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step after a verified backup and the console's return: why the change can go on without another review"
+    }
+   ],
+   "en": "This is the same console, and the plan you reviewed has not changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_res_backup": {
    "consumers": [
     {
@@ -21831,7 +22233,7 @@
      "when": "backup step: the way back, what is happening now (stage 4)"
     }
    ],
-   "en": "Making the review again…",
+   "en": "Checking the plan…",
    "renderers": [
     "web"
    ],
@@ -21942,7 +22344,7 @@
      "when": "backup step: the way back, stage 4"
     }
    ],
-   "en": "Reviewing the changes again",
+   "en": "Checking the plan",
    "renderers": [
     "web"
    ],
@@ -22204,6 +22606,21 @@
     }
    ],
    "en": "Auto-Shutdown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_diff_cleanup": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: one item of what changed since the review"
+    }
+   ],
+   "en": "the Original Menu folders that open nothing",
    "renderers": [
     "web"
    ],
