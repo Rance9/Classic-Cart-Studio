@@ -1483,6 +1483,112 @@ def collections_tests():
     check(exists(f"{ov}/{by['a']['code']}/{by['a']['code']}.desktop") and HP.parse_output(coll("status"))["result"].find("changed=0 missing=0") > 0 and not trips(),
           "collections: hakchi's next start (preinit, script/removed, rcS) keeps the entries unchanged; no tripwire")
 
+def retire_tests():
+    """the console program's retire and unretire on the pinned BusyBox, with hakchi's own functions, on a synthetic earlier Hakchi2 CE
+    folder layout made for this test: its root page holds an "Original games" folder (page 001, a game and a folder back to the root), an
+    "older" folder whose page is gone and an "empty" folder whose page holds no entry. Found read only on the PC (ccs_install.
+    obsolete_folders), moved aside exactly as reviewed and only so (a changed, live, linked or unlisted entry is refused), the root and
+    child pages opening as before, the same files as the PC-side emulation, and moved back"""
+    sys.path.insert(0, os.path.join(TOOLS, "companion"))
+    from console_engine import hakchi_publish as HP, ccs_install as CI
+    import tarfile as _tf
+    def sha(b): return hashlib.sha256(b).hexdigest()
+    def put_dir(local, target): sh(f"mkdir -p '{target}' && cp -r '{wpath(local)}/.' '{target}/' && echo DONE")
+    def tree(sub):
+        out = sh(f"cd '@R@/newroot' && find {sub} -type f 2>/dev/null | sort | xargs -r sha256sum")
+        return dict((l.split()[1].lstrip("./"), l.split()[0]) for l in out.splitlines() if len(l.split()) == 2)
+    def local_tree(root, sub):
+        base = os.path.join(root, *sub.split("/")); out = {}
+        for dd, _, fs in os.walk(base):
+            for f in fs: q = os.path.join(dd, f); out[os.path.relpath(q, root).replace(os.sep, "/")] = hashlib.sha256(open(q, "rb").read()).hexdigest()
+        return out
+    def extract(name):   # the stand-in's hakchi games and this program's folder, as a PC-side stand-in console (the installer's)
+        sh(f"cd '@R@/newroot' && tar -cf '@R@/{name}.tar' var/lib/hakchi/games var/lib/ccs && cp '@R@/{name}.tar' '{wpath(os.path.join(WORK, name + '.tar'))}' && echo DONE")
+        d = os.path.join(WORK, name); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        with _tf.open(os.path.join(WORK, name + ".tar")) as t: t.extractall(d, filter="data")
+        json.dump({"hwid": "sim-retire"}, open(os.path.join(d, "console.json"), "w")); return d
+    fresh(foreign=True)
+    sh("cd '@R@/newroot/var/lib/hakchi/games' && mkdir nes-usa && mv 000 nes-usa/ && echo DONE")
+    S = "/var/lib/hakchi/games/nes-usa"; RS = "@R@/newroot" + S
+    lay = os.path.join(WORK, "rlay"); shutil.rmtree(lay, ignore_errors=True)
+    def entry(page, code, name, exe):
+        d = os.path.join(lay, page, code); os.makedirs(d, exist_ok=True)
+        b = f"[Desktop Entry]\nType=Application\nExec={exe}\nPath=/var/saves/{code}\nName={name}\nIcon=/var/games/{code}/{code}.png\n".encode()
+        open(os.path.join(d, code + ".desktop"), "wb").write(b); open(os.path.join(d, code + ".png"), "wb").write(b"stand-in picture " + code.encode())
+        return sha(b)
+    entry("000", "CLV-S-00001", "Original games", "/bin/chmenu 001 /var/games")
+    s_act = entry("000", "CLV-S-00002", "older", "/bin/chmenu 002 /var/games")
+    s_emp = entry("000", "CLV-S-00003", "empty", "/bin/chmenu 003 /var/games")
+    entry("001", "CLV-S-00000", "Back", "/bin/chmenu 000 /var/games")
+    entry("001", "CLV-G-AAAAB", "A stand-in game", "/bin/clover-kachikachi-wr /var/games/CLV-G-AAAAB/CLV-G-AAAAB.nes")
+    os.makedirs(os.path.join(lay, "003", "CLV-X-XXXXX"))   # a page with a folder and no entry file: hakchi switches to it, the menu shows nothing
+    open(os.path.join(lay, "003", "CLV-X-XXXXX", "note.txt"), "wb").write(b"no entry file here")
+    put_dir(lay, RS)
+    prog = HP.program(); pd = os.path.join(WORK, "rprog"); os.makedirs(pd, exist_ok=True)
+    for n, b in prog["files"].items(): open(os.path.join(pd, n), "wb").write(b)
+    P = "@R@/newroot" + prog["dir"]; put_dir(pd, P)
+    def coll(args): return HP.parse_output(bb(f"sh {P}/ccs-collections {args}"))
+    w = coll("where")
+    check(w["ok"] and w["where"].get("mode") == "storage" and w["where"].get("store") == S, f"retire: hakchi's findGameStorage finds the earlier layout's storage ({w['where']})")
+    # the dead route, by hakchi's own functions: the "older" folder's page is gone (overmount_games falls back to the root page), the
+    # "empty" folder's page holds no entry the menu can show
+    def code(o): return next((l.strip() for l in o.splitlines() if l.startswith("menu code:")), "")
+    o2 = hakchi("overmount_games 002"); o3 = hakchi("overmount_games 003"); o1 = hakchi("overmount_games 001")
+    check(code(o2) == "menu code: 000" and code(o3) == "menu code: 003" and code(o1) == "menu code: 001",
+          f"retire: hakchi's own overmount_games: page 002 is gone (back to 000), page 003 opens with nothing on it, page 001 opens ({code(o2)}; {code(o3)}; {code(o1)})")
+    # read only on the PC, as the review finds them
+    mc = CI.obsolete_folders(CI.FakeConsole(extract("rpre")), "nes-usa")
+    got = [(e["page"], e["code"], e["target"], e["name"], e["sha256"]) for e in mc["entries"]]
+    check(mc["store"] == S and got == [("000", "CLV-S-00002", "002", "older", s_act), ("000", "CLV-S-00003", "003", "empty", s_emp)] and mc["digest"],
+          f"retire: the review finds exactly the folders that open nothing (not Original games, its game or its way back) ({got})")
+    sh(f"mkdir -p '@R@/newroot/var/lib/hakchi/games/elsewhere/CLV-S-00004' && cp '{RS}/000/CLV-S-00002/CLV-S-00002.desktop' '@R@/newroot/var/lib/hakchi/games/elsewhere/CLV-S-00004/CLV-S-00004.desktop' "
+       f"&& ln -s ../../elsewhere/CLV-S-00004 '{RS}/000/CLV-S-00004' && echo DONE")
+    s_link = fsha(f"{RS}/000/CLV-S-00004/CLV-S-00004.desktop")
+    def stage(sid, store, ents):
+        d = os.path.join(WORK, "rst-" + sid); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        open(os.path.join(d, "retire"), "wb").write(HP.retire_file(store, ents)); sp_ = f"/var/lib/ccs/integration/stage/{sid}"; put_dir(d, "@R@/newroot" + sp_); return sp_
+    before = tree("var/lib/hakchi/games")
+    for sid, store, ents, what in (("3a3b3c3d", S, [("000", "CLV-S-00002", "0" * 64)], "a changed entry"),
+                                   ("3b3b3c3d", S, [("000", "CLV-S-00001", fsha(f"{RS}/000/CLV-S-00001/CLV-S-00001.desktop"))], "a folder that opens a page with games"),
+                                   ("3c3b3c3d", S, [("000", "CLV-S-00004", s_link)], "a linked entry"),
+                                   ("3d3b3c3d", "/var/lib/hakchi/games", [("000", "CLV-S-00002", s_act)], "another game storage")):
+        r = coll(f"retire {stage(sid, store, ents)}")
+        check(not r["ok"] and "refused" in r["result"] and tree("var/lib/hakchi/games") == before and not exists(f"@R@/newroot{HP.RETIRED}/{sid}"),
+              f"retire: {what} is refused and nothing changes ({r['result']})")
+    sh(f"rm -rf '{RS}/000/CLV-S-00004' '@R@/newroot/var/lib/hakchi/games/elsewhere' && echo DONE"); before = tree("var/lib/hakchi/games")
+    root0 = sh(f"ls '{RS}/000'").split()
+    sp_ = stage("4a4b4c4d", S, [("000", e["code"], e["sha256"]) for e in mc["entries"]])
+    fpre = extract("rpre2")   # (for the PC-side emulation: the same console, with the request staged)
+    r = coll(f"retire {sp_}"); after = tree("var/lib/hakchi/games"); D = f"var/lib/ccs/retired/4a4b4c4d"
+    moved = {k: v for k, v in before.items() if "/000/CLV-S-00002/" in k or "/000/CLV-S-00003/" in k}
+    kept = {k: v for k, v in before.items() if k not in moved}
+    rec = HP._sealed_lines(sh(f"cat '@R@/newroot/{D}/record'").encode(), HP.RETIRED_SCHEMA)
+    check(r["ok"] and r["result"].endswith("ok retired=2") and after == kept and len(moved) == 4
+          and tree(D) == {k.replace(S.lstrip("/"), D): v for k, v in moved.items()} | {f"{D}/record": fsha(f"@R@/newroot/{D}/record")}
+          and rec == [f"store={S}", f"entry=000 CLV-S-00002 {s_act}", f"entry=000 CLV-S-00003 {s_emp}"],
+          f"retire: the two folders move aside whole, with a sealed record; every other file of the layout stays as it was ({r['result']}; {len(kept)} kept)")
+    o0 = hakchi("overmount_games 000"); o1 = hakchi("overmount_games 001")
+    left = CI.obsolete_folders(CI.FakeConsole(extract("rpost")), "nes-usa")
+    root = sh(f"ls '{RS}/000'").split()
+    check(code(o0) == "menu code: 000" and code(o1) == "menu code: 001" and not left["entries"] and root == [x for x in root0 if x not in ("CLV-S-00002", "CLV-S-00003")] and "CLV-S-00001" in root,
+          f"retire: afterwards the root page and Original games still open, the root keeps everything else, and no folder leads nowhere ({root})")
+    em = HP.parse_output(HP.emulate(CI.FakeConsole(fpre), "retire", sp_))
+    subs = ("var/lib/hakchi/games", "var/lib/ccs/retired")
+    check(em["ok"] and em["result"] == r["result"] and {k: v for s in subs for k, v in tree(s).items()} == {k: v for s in subs for k, v in local_tree(fpre, s).items()},
+          f"retire: the PC-side emulation (the installer's stand-in) gives the same result and the same files ({em['result']})")
+    again = coll(f"retire {sp_}")
+    check(not again["ok"] and "is there already" in again["result"] and tree("var/lib/hakchi/games") == kept, f"retire: the same request again is refused ({again['result']})")
+    u = coll(f"unretire {sp_}")
+    check(u["ok"] and u["result"].endswith("ok restored=2") and tree("var/lib/hakchi/games") == before and not exists("@R@/newroot/var/lib/ccs/retired"),
+          f"unretire: both folders back exactly as they were, the record and its folder gone ({u['result']})")
+    u2 = coll(f"unretire {sp_}")
+    check(u2["ok"] and u2["result"].endswith("ok restored=0"), f"unretire: nothing to put back is a plain success ({u2['result']})")
+    sp5 = stage("5a5b5c5d", S, [("000", e["code"], e["sha256"]) for e in mc["entries"]]); r5 = coll(f"retire {sp5}")
+    sh(f"echo '# changed' >> '@R@/newroot/var/lib/ccs/retired/5a5b5c5d/000/CLV-S-00002/CLV-S-00002.desktop' && echo DONE")
+    snap = tree("var/lib/hakchi/games"); u5 = coll(f"unretire {sp5}")
+    check(r5["ok"] and not u5["ok"] and "refused changed" in u5["result"] and tree("var/lib/hakchi/games") == snap and exists("@R@/newroot/var/lib/ccs/retired/5a5b5c5d/record"),
+          f"unretire: a moved folder changed since is refused, nothing moves ({u5['result']})")
+
 def main() -> int:
     global QEMU, WORK, CHOOSER_BIN, FONTS_DIR
     ap = argparse.ArgumentParser(); ap.add_argument("--hakchi-release", required=True); ap.add_argument("--keep", action="store_true")
@@ -1490,7 +1596,7 @@ def main() -> int:
     ap.add_argument("--fonts", help="the player's menu fonts (silk17, sans600_22, sans400_17 .ccsf) for the chooser part (optional)")
     ap.add_argument("--earlier-nucleus", help="for the update part: an earlier release's ccs-nucleus.hmod (installed first, then this version's over it)")
     ap.add_argument("--chain-data", help="for --only chain: the data storage tar test_recovery_images.py --home-archive --export-data wrote")
-    ap.add_argument("--only", help="comma-separated: syntax,insertion,mod,third-party,nucleus,menus,update,transitions,transfer,chooser,collections,snes,chain (default: all but chain)"); a = ap.parse_args()
+    ap.add_argument("--only", help="comma-separated: syntax,insertion,mod,third-party,nucleus,menus,update,transitions,transfer,chooser,collections,retire,snes,chain (default: all but chain)"); a = ap.parse_args()
     CHOOSER_BIN = os.path.abspath(a.chooser) if a.chooser else None; FONTS_DIR = os.path.abspath(a.fonts) if a.fonts else None
     CHAIN[0] = os.path.abspath(a.chain_data) if a.chain_data else None
     EARLIER[0] = os.path.abspath(a.earlier_nucleus) if a.earlier_nucleus else None
@@ -1509,7 +1615,7 @@ def main() -> int:
     check(not bad, f"stand-in: the test copies of hakchi's preinit, b0000_defines, b0010_functions, b0030_package, rcS and hakchi command differ from the pinned files only in RAM-root paths ({bad or 'mapped back exactly'})")
     try:
         parts = {"syntax": syntax, "insertion": insertion_point, "mod": mod_tests, "third-party": foreign_semantics, "nucleus": nucleus_tests, "menus": community_menus, "update": update_from_earlier, "transitions": transitions, "transfer": transfer_route,
-                 "chooser": chooser_real, "collections": collections_tests, "snes": snes_tests, "chain": chain}
+                 "chooser": chooser_real, "collections": collections_tests, "retire": retire_tests, "snes": snes_tests, "chain": chain}
         for k in (a.only.split(",") if a.only else [x for x in parts if x != "chain" and (x != "update" or EARLIER[0])]): parts[k]()
     finally:
         if not a.keep:

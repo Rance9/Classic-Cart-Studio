@@ -812,13 +812,37 @@ class AutoShutdown(AsdHelpers, Base):
         self.assertEqual(self.f(root), b"3600"); self.assertEqual(self.r(root), b"on\n"); self.assertEqual(c.menu_log, ["pause", "resume"])
 
     def test_97_without_protection_nothing_is_written(self):
-        for name, faults, info, words in (("stuck", {"menu_stuck": True}, None, "did not pause"), ("game", {}, "game", "A game or another program is open")):
+        for name, faults, info, words in (("stuck", {"menu_stuck": True}, None, "did not pause"), ("game", {}, "game", "A game is open on the console. Close it")):
             with self.subTest(name):
                 root = self.fork("q-" + name)
                 if info: wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": info}))
                 before = tree(root); c = self.con(root, **faults); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
                 self.assertEqual(r["result"], "refused", r); self.assertIn(words, r["why"]); self.assertEqual(c.nchanges, 0); self.assertEqual(changes(before, tree(root)), [])
                 self.assertFalse(self.menu(root)["paused_here"], "a menu this program began to pause is started again, a game is never ended")
+                if name == "game":   # the same kind of program found in several checks in a row; Try Again may go on (nothing was written)
+                    q = r.get("quiet") or {}
+                    self.assertTrue(r.get("retry") is True and q.get("state") == "program" and q.get("kind") == "game" and q.get("count") == CI.MENU_SCREEN_CHECKS, r)
+        for name, info, words in (("ccs-home", {"menu": "home"}, "CCS Home is open on the console."), ("chooser", {"menu": "chooser"}, "The CCS Nucleus chooser is open on the console.")):
+            with self.subTest(name):   # each kind said as what it is; nothing written, nothing ended
+                root = self.fork("q-" + name); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | info))
+                before = tree(root); c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+                self.assertEqual(r["result"], "refused", r); self.assertIn(words, r["why"]); self.assertTrue(r.get("retry"), r); self.assertEqual(changes(before, tree(root)), [])
+        # a menu still starting (the menu manager running, nothing on the screen yet) is waited for, then paused: the change goes on
+        root = self.fork("q-starting"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "starting", "menu_ready_after": 3}))
+        seen = []; c = self.con(root)
+        r = CI.menu_quiet(c, "studio-test", progress=lambda stage, **k: seen.append((stage, k.get("state"))))
+        self.assertTrue(r.get("paused"), r); self.assertEqual(seen, [("menu-wait", "not-ready")] * 2, "each check that waited is said, as a menu still starting")
+        self.assertTrue(CI.menu_restart(c, True, "studio-test").get("restarted"), "and started again by the same owner")
+        # a program that only passes through (it ends after two checks) is not a refusal: the menu comes back and is paused
+        root = self.fork("q-passing"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "chooser", "screen_ends": 2}))
+        c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run(); self.assertTrue(r["ok"], r)
+        # a menu that never appears: refused after the bounded wait, said as not ready, Try Again offered; nothing written
+        root = self.fork("q-never"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "starting"}))
+        keep = CI.MENU_READY_WAIT; CI.MENU_READY_WAIT = 2.5
+        try: before = tree(root); c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        finally: CI.MENU_READY_WAIT = keep
+        self.assertEqual(r["result"], "refused", r); self.assertIn("The console's menu isn't ready.", r["why"]); self.assertTrue(r.get("retry"), r)
+        self.assertEqual((r.get("quiet") or {}).get("state"), "not-ready", r); self.assertEqual(c.nchanges, 0); self.assertEqual(changes(before, tree(root)), [])
         root = self.fork("q-home"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "none"}))
         c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()   # CCS HOME opened at power-on: no menu, no timer, nothing to pause
         self.assertTrue(r["ok"], r); self.assertEqual(c.menu_log, [], "a menu that was not running is never started"); self.assertEqual(self.menu(root)["menu"], False)

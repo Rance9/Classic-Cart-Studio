@@ -394,33 +394,44 @@ class Worker:
             "schema": "ccs-console-operation/1", "kind": kind, "simulated": getattr(c, "simulated", False) is True, "started": started, "ended": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "engine": ENGINE_VERSION, "protocol": PROTOCOL_VERSION, **k})
 
-    def _run_session(self, tier: str, what: str, kind: str, body, admission: dict | None = None, **rec):
+    def _run_session(self, tier: str, what: str, kind: str, body, admission: dict | None = None, emit=None, **rec):
         """one console session for one operation: opened (gate first), the backup admission checked by the console worker before any
         write (a real console only: "admit", whose refusal ends the operation before its first change), the body run, a PC-side record
-        kept, the session closed"""
+        kept, the session closed. emit: told each stage as it begins ({"event": "progress", "stage": "session" or "admission"}), before
+        the work that can take long, so that the screen says what is under way. The record keeps how long each part took (timing, seconds)"""
         started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        say = (lambda stage: emit({"event": "progress", "stage": stage})) if emit else (lambda stage: None)
+        t0 = time.monotonic(); timing: dict = {}
+        def lap(part: str): timing[part] = round(time.monotonic() - t0 - sum(timing.values()), 1)
+        say("session")
         try: c = self._session(tier, what)
         except gate.GateClosed: raise
         except Exception as e:   # no session: kept on this computer with its cause (the console was not reached)
-            self._op(kind, None, started, outcome="not-started", why=f"{type(e).__name__}: {e}", **_diagnostics(e), **rec)
+            lap("session"); self._op(kind, None, started, outcome="not-started", why=f"{type(e).__name__}: {e}", timing=timing, **_diagnostics(e), **rec)
             raise
+        lap("session")
         try:
             if tier == "install" and not getattr(c, "simulated", False):
-                adm = admission or {}
+                adm = admission or {}; say("admission")
                 c.call("admit", {"ticket": str(adm.get("ticket") or ""), "operation": str(adm.get("operation") or ""), "subject": str(adm.get("subject") or "")})
-            out = body(c)
-            self._op(kind, c, started, outcome=out.get("result") or out.get("status") or ("ok" if out.get("ok") else "refused"), **rec,
-                     **{k: out.get(k) for k in ("attempt", "why", "verified", "files", "folder") if out.get(k) is not None and k not in rec})
+                lap("admission")
+            out = body(c); lap("work")
+            self._op(kind, c, started, outcome=out.get("result") or out.get("status") or ("ok" if out.get("ok") else "refused"), timing=timing, **rec,
+                     **{k: out.get(k) for k in ("attempt", "why", "verified", "files", "folder", "at", "quiet") if out.get(k) is not None and k not in rec})
             return out | {"simulated": getattr(c, "simulated", False) is True}
         except BaseException as e:
-            if not isinstance(e, (KeyboardInterrupt, SystemExit)): self._op(kind, c, started, outcome="failed", why=f"{type(e).__name__}: {e}", **_diagnostics(e), **rec)
+            if not isinstance(e, (KeyboardInterrupt, SystemExit)): lap("failed"); self._op(kind, c, started, outcome="failed", why=f"{type(e).__name__}: {e}", timing=timing, **_diagnostics(e), **rec)
             raise
         finally:
             try: c.close()
             except Exception: pass
 
     def cmd_home_inspect(self, rid, a):
-        return self._run_session("inspect", "read a console's state", "inspect", lambda c: ccs_install.inspect_console(c))
+        """what is on the console now (inspect_console), its stages told as they begin: "session" (the console session opening), then
+        "reading" (its identity, this program's copy and records, its add-ons and settings)"""
+        emit = lambda ev: self.send({"id": rid, **ev})
+        def body(c): emit({"event": "progress", "stage": "reading"}); return ccs_install.inspect_console(c)
+        return self._run_session("inspect", "read a console's state", "inspect", body, emit=emit)
 
     def cmd_home_storage(self, rid, a):
         """read only: the console's storage for the review's chart (console_storage.py), from the console checked before (device), stopped
@@ -447,10 +458,11 @@ class Worker:
         emit = lambda ev: self.send({"id": rid, **ev})
         def body(c):
             inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set, device=dev, policy="stop",
-                                         reviewed=a.get("reviewed") if isinstance(a.get("reviewed"), str) else None)   # the Auto-Shutdown review the person confirmed
+                                         reviewed=a.get("reviewed") if isinstance(a.get("reviewed"), str) else None,   # the review the person confirmed (Auto-Shutdown, and the menu clean-up when chosen)
+                                         menu_cleanup=a.get("menu_cleanup") is True)
             r = inst.run()   # (the preflight stays here, with the console's identity; only its review of the games goes with the result)
             return {k: v for k, v in r.items() if k != "preflight"} | {"operation": op, "journal": os.path.basename(inst.journal)} | ({"game_changes": r["preflight"]["game_changes"]} if (r.get("preflight") or {}).get("game_changes") else {})
-        return self._run_session("install", "install Classic Cart Studio's HOME on a console", op, body, admission=a.get("admission"), plan=p["hash"], package_manifest_sha256=p["manifest_sha256"], device=dev)
+        return self._run_session("install", "install Classic Cart Studio's HOME on a console", op, body, admission=a.get("admission"), emit=emit, plan=p["hash"], package_manifest_sha256=p["manifest_sha256"], device=dev)
 
     def cmd_home_verify(self, rid, a):
         p = self._home_plan(a); dev = self._device(a)

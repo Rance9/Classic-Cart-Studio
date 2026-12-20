@@ -131,6 +131,11 @@ class WorkerConsole:
         if r.get("error"): _raise(r["error"], r.get("text", ""))
         return sorted(r.get("names") or [])
     def sha256(self, path: str) -> str | None: return (self.call("sha256", {"paths": [path]}).get("hashes") or {}).get(path)
+    def sha256_many(self, paths: list[str]) -> dict:
+        """each path's SHA-256 in one request (None: not a regular file); at most 256 paths, as the worker takes them"""
+        h = self.call("sha256", {"paths": list(paths)}).get("hashes") or {}
+        if any(p not in h for p in paths): raise ValueError("the console did not answer for every file")
+        return {p: h[p] for p in paths}
     def menu_refs(self, names: list[str]) -> dict:
         """read only: the console's menu entries (.desktop files in hakchi's folders on the data storage and on a USB drive or SD card) that
         name one of this program's copies ("pkg/COPY" or "games/COPY"): the worker's menu-refs, {"roots", "refs": [{"name", "sha256",
@@ -201,12 +206,13 @@ class WorkerConsole:
         r = self.call("nucleus-start", {"default": default, "chooser": chooser, "home": home, "selection": selection, "timeout": str(timeout)})
         self.writes.append("ccs-nucleus:start"); return str(r.get("result") or "")
     def collections(self, command: str, stage: str | None = None) -> str:
-        """the console program for Hakchi games (the worker's collections: where, check STAGE, apply STAGE, remove, status), only the exact
-        program and library the worker pins, in the folder named by the program's pin; its output (its lines and its result line, success or
-        not: the caller reads the result line). apply and remove change the console"""
-        if command in ("apply", "remove"): self._write("collections")
+        """the console program for Hakchi games (the worker's collections: where, check STAGE, apply STAGE, remove, status, retire STAGE,
+        unretire STAGE), only the exact program and library the worker pins, in the folder named by the program's pin; its output (its lines
+        and its result line, success or not: the caller reads the result line). apply, remove, retire and unretire change the console"""
+        changes = command in ("apply", "remove", "retire", "unretire")
+        if changes: self._write("collections")
         r = self.call("collections", {"command": command, **({"stage": stage} if stage else {})})
-        if command in ("apply", "remove"): self.writes.append(f"ccs-collections:{command}")
+        if changes: self.writes.append(f"ccs-collections:{command}")
         return str(r.get("output") or "")
     def overlay_sha256(self, path: str) -> str | None: return self.sha256(HOOK_OVERLAY + path)
     def overlay_read(self, path: str) -> bytes | None: return self.read(HOOK_OVERLAY + path, 65536)
@@ -240,12 +246,20 @@ class WorkerConsole:
         return self.fence
     def menu_pause(self, owner: str | None = None, token: str | None = None) -> dict:
         """the console's menu paused by hakchi's own uistop and checked gone, this program's mark naming owner (the operation) and, once
-        both are gone, carrying token (this request's own): {"paused": this call paused it, "already": neither ran}. A menu manager running
-        without its menu (a game on the TV) is refused (the worker's menu-not-shown), nothing ended. Nothing is done while an earlier
-        request still runs (request-outstanding)"""
+        both are gone, carrying token (this request's own): {"paused": this call paused it, "already": neither ran}. When the menu is not
+        on the TV nothing is written or ended, and the answer says why: "state" "not-ready" (the menu is still starting or changing
+        screens) or "program" (a program holds the screen; "kind": game, ccs-home, chooser or program), with what the console showed
+        ("screen": the screen's program names, "screen_count", "restart_pending", "menu_switch", "manager_count", "menu_count"). Nothing is
+        done while an earlier request still runs (request-outstanding)"""
         self._write("menu-pause"); r = self.call("menu-pause", {"fence": self._word(), **({"owner": owner} if owner else {}), **({"token": token} if token else {})})
         if r.get("paused"): self.writes.append("menu:pause")
-        return {"paused": r.get("paused") is True, "already": r.get("already") is True}
+        out = {"paused": r.get("paused") is True, "already": r.get("already") is True}
+        if r.get("state") in ("not-ready", "program"):
+            out |= {"state": r["state"], "kind": r.get("kind") if r.get("kind") in ("game", "ccs-home", "chooser", "program") else None,
+                    "screen": [x for x in (r.get("screen") or []) if isinstance(x, str)][:6],
+                    **{k: int(r[k]) for k in ("screen_count", "manager_count", "menu_count") if isinstance(r.get(k), int) and not isinstance(r.get(k), bool)},
+                    "restart_pending": r.get("restart_pending") is True, "menu_switch": r.get("menu_switch") is True}
+        return out
     def menu_resume(self, owner: str | None = None) -> dict:
         """the console's menu started again by hakchi's own restart request, only when this program's mark names owner (the worker's
         not-paused-here or not-ours otherwise): {"started": it runs now, "already": it already ran}"""

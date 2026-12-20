@@ -216,6 +216,45 @@
    ],
    "use": "interface"
   },
+  "setup.installer.checking_files_progress": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the line under the status while Setup compares the installed program files with this version's (an update)"
+    }
+   ],
+   "en": "Checked {checked} of {total} files ({checked_mb} of {total_mb} MB), {seconds} seconds so far.",
+   "placeholders": {
+    "checked": {
+     "fills": "how many program files were checked so far",
+     "type": "count"
+    },
+    "checked_mb": {
+     "decimals": 1,
+     "fills": "the size of the files checked so far, in megabytes (1 MB = 1,000,000 bytes), one decimal",
+     "type": "number"
+    },
+    "seconds": {
+     "fills": "whole seconds since the check started",
+     "type": "count"
+    },
+    "total": {
+     "fills": "how many program files this version has",
+     "type": "count"
+    },
+    "total_mb": {
+     "decimals": 1,
+     "fills": "the size of this version's program files, in megabytes (1 MB = 1,000,000 bytes), one decimal",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
   "setup.installer.checking_text": {
    "consumers": [
     {
@@ -434,6 +473,45 @@
     }
    ],
    "en": "Windows Components",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.copying_progress": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while an update copies only the program files that are new or changed"
+    }
+   ],
+   "en": "Copying new and changed files: {copied} of {needed} ({copied_mb} of {needed_mb} MB). Already up to date: {kept}.",
+   "placeholders": {
+    "copied": {
+     "fills": "how many new or changed program files were copied so far",
+     "type": "count"
+    },
+    "copied_mb": {
+     "decimals": 1,
+     "fills": "the size of the files copied so far, in megabytes (1 MB = 1,000,000 bytes), one decimal",
+     "type": "number"
+    },
+    "kept": {
+     "fills": "how many installed program files already match this version and stay as they are",
+     "type": "count"
+    },
+    "needed": {
+     "fills": "how many program files are new or changed",
+     "type": "count"
+    },
+    "needed_mb": {
+     "decimals": 1,
+     "fills": "the size of the new or changed files, in megabytes (1 MB = 1,000,000 bytes), one decimal",
+     "type": "number"
+    }
+   },
    "renderers": [
     "inno"
    ],
@@ -1364,6 +1442,21 @@
     }
    ],
    "en": "Waiting for Windows to restart",
+   "renderers": [
+    "inno"
+   ],
+   "use": "interface"
+  },
+  "setup.installer.status_checking_files": {
+   "consumers": [
+    {
+     "product": "Windows Setups (offline, x64 and Arm64)",
+     "screen": "Installing page",
+     "source": "tools/companion/installer.iss",
+     "when": "the status line while an update compares the installed program files with this version's, before copying"
+    }
+   ],
+   "en": "Checking the files already installed...",
    "renderers": [
     "inno"
    ],
