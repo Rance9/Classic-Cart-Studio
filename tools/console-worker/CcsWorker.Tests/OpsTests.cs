@@ -133,7 +133,15 @@ namespace CcsWorker.Tests
                 { s.Answer = (c, i) => R(0, odd); T.True(o.MenuState()["paused_token"] == null, "a token in another form, or none held: none (" + odd.Replace("\n", "|") + ")"); }
                 s.Answer = (c, i) => R(0, "held\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && sb["paused_by"] == null, "a mark without a name");
                 s.Answer = (c, i) => R(0, "held Not;Ours\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && (string)sb["paused_by"] == "unknown", "a mark in another form is unknown, never a name");
-                s.Answer = (c, i) => R(3); T.Eq("menu-not-shown", T.Code(() => o.MenuPause(), "game"), "a game on the TV");
+                s.Answer = (c, i) => R(3, "menu 1 0\nscreen clover-kachikac\nstart 0 0 1\n"); pz = o.MenuPause();
+                T.True(!(bool)pz["paused"] && (string)pz["state"] == "program" && (string)pz["kind"] == "game" && (int)pz["screen_count"] == 1, "a game on the TV: not paused, named, nothing ended");
+                s.Answer = (c, i) => R(3, "menu 1 0\nstart 0 0 0\n"); pz = o.MenuPause();
+                T.True(!(bool)pz["paused"] && (string)pz["state"] == "not-ready" && pz["kind"] == null, "the manager without its menu and nothing on the screen: still starting, never a game");
+                s.Answer = (c, i) => R(3, "menu 1 0\nscreen clover-kachikac\nstart 1 0 1\n"); pz = o.MenuPause();
+                T.True((string)pz["state"] == "not-ready" && (bool)pz["restart_pending"], "hakchi's restart request waiting: still starting");
+                s.Answer = (c, i) => R(3, "menu 1 0\nstart 0 1 0\n"); pz = o.MenuPause();
+                T.True((string)pz["state"] == "not-ready" && (bool)pz["menu_switch"], "a folder switch running: still changing screens");
+                s.Answer = (c, i) => R(3); T.Eq("shell-error", T.Code(() => o.MenuPause(), "no state"), "a refusal without its state: unknown, never a game");
                 s.Answer = (c, i) => R(5, "menu 1 0\n"); T.Eq("menu-not-paused", T.Code(() => o.MenuPause(), "slow"), "not paused in time");
                 s.Answer = (c, i) => R(6); T.Eq("write-failed", T.Code(() => o.MenuPause(), "mark"), "the mark not written");
                 s.Answer = (c, i) => R(0, "paused sometime\n"); T.Eq("shell-error", T.Code(() => o.MenuPause(), "odd"), "another answer");
@@ -224,8 +232,8 @@ namespace CcsWorker.Tests
                     foreach (var (code, want) in new[] { (20, "request-outstanding"), (21, "request-superseded"), (22, "request-guard") }) { s.Answer = (c, i) => R(code); T.Eq(want, T.Code(call, name + " " + code), name + " exit " + code); }
                     var c0 = s.Commands.Last(); int g = c0.IndexOf(Held + Named, StringComparison.Ordinal), scan = c0.IndexOf("'/proc'/[0-9]*/comm", StringComparison.Ordinal), act = c0.IndexOf(first, StringComparison.Ordinal);
                     T.True(c0.StartsWith(Lock) && g > 0 && scan > g && act > scan, name + ": the lock and the word come before the menu is read and before its first step: " + c0);
-                    T.True(Regex.Matches(c0, "exec 9>").Count == 1 && !c0.Contains("9>&-") && !c0.Contains("9<&-") && Regex.Matches(c0, "flock -n 9").Count == 1 && !Regex.IsMatch(c0, "flock[^;|&)]* -[a-z]*u") && !c0.Contains("/fd/"),
-                           name + ": the lock is opened and taken once, never let go before the request ends, and no list of processes decides it");
+                    T.True(Regex.Matches(c0, "exec 9>").Count == 1 && !c0.Contains("9>&-") && !c0.Contains("9<&-") && Regex.Matches(c0, "flock -n 9").Count == 1 && !Regex.IsMatch(c0, "flock[^;|&)]* -[a-z]*u") && !c0.Contains("/fd/9") && (c0.IndexOf("/fd/", StringComparison.Ordinal) < 0 || c0.IndexOf("/fd/", StringComparison.Ordinal) > g),
+                           name + ": the lock is opened and taken once, never let go before the request ends, and no list of processes decides it (a program's open files are read only once the lock is held, to name what holds the screen)");
                 }
             });
 
@@ -479,9 +487,15 @@ namespace CcsWorker.Tests
                 var n = s.Commands.Count;
                 T.Eq("bad-args", T.Code(() => ops.Collections("apply", "/var/lib/ccs/data"), "stage"), "a stage only under integration/stage");
                 T.Eq("bad-args", T.Code(() => ops.Collections("apply", "/var/lib/ccs/integration/stage/0a1b2c3d; reboot"), "text"), "never shell text");
-                T.Eq("bad-args", T.Code(() => ops.Collections("status", "/var/lib/ccs/integration/stage/0a1b2c3d"), "extra"), "a stage only for check and apply");
-                T.Eq("bad-args", T.Code(() => ops.Collections("rm", null), "command"), "only its five commands");
+                T.Eq("bad-args", T.Code(() => ops.Collections("status", "/var/lib/ccs/integration/stage/0a1b2c3d"), "extra"), "a stage only for check, apply, retire and unretire");
+                T.Eq("bad-args", T.Code(() => ops.Collections("retire", null), "no stage"), "retire only with its stage");
+                T.Eq("bad-args", T.Code(() => ops.Collections("unretire", null), "no stage"), "unretire only with its stage");
+                T.Eq("bad-args", T.Code(() => ops.Collections("rm", null), "command"), "only its seven commands");
                 T.Eq(n, s.Commands.Count, "nothing was run for a refused request");
+                code = 0; answer = "result retire ok retired=2\n";
+                r = ops.Collections("retire", "/var/lib/ccs/integration/stage/0a1b2c3d"); T.True(s.Commands[s.Commands.Count - 1].EndsWith(" retire '/var/lib/ccs/integration/stage/0a1b2c3d'") && ((string)r["result"]).StartsWith("result retire ok"), "retire: the stage, quoted; its result line");
+                answer = "result unretire ok restored=2\n";
+                r = ops.Collections("unretire", "/var/lib/ccs/integration/stage/0a1b2c3d"); T.True(s.Commands[s.Commands.Count - 1].EndsWith(" unretire '/var/lib/ccs/integration/stage/0a1b2c3d'") && ((string)r["result"]).StartsWith("result unretire ok"), "unretire: the stage, quoted; its result line");
             });
 
             T.Add("ops", "method package files: hakchi's list, the package's VERSION and FILES, every listed file's hash in hakchi's overlay; the earlier module's list", () =>

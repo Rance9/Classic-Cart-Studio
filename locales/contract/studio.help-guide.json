@@ -6531,7 +6531,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Install on Console</b1> is in the toolbar. On the website it invites you to the Windows app. In the app it has five steps, one task each, with one footer: <b2>Back</b2>, <b3>Cancel</b3> and the step's one action (such as <b4>Next: Options</b4> or <b5>Install on Console</b5>). <b6>Help with this step</b6> explains each one. Back keeps every choice you made.",
+   "en": "<b1>Install on Console</b1> is in the toolbar. On the website it invites you to the Windows app. In the app it has five steps (six when the console needs a new backup first), one task each, with one footer: <b2>Back</b2>, <b3>Cancel</b3> and the step's one action (such as <b4>Next: Options</b4> or <b5>Install on Console</b5>). <b6>Help with this step</b6> explains each one. Back keeps every choice you made.",
    "markup": [
     "b"
    ],
@@ -6605,7 +6605,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. A console that has never been set up is prepared in CCS Console Workbench (<b2>Open CCS Console Workbench</b2>); come back and choose <b3>Check Again</b3>. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME and its NES game player. Adding the collection's NES games to Original Menu is not offered there, because its own software has no NES emulator.",
+   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. While the console is read, the step shows <b2>Connected — checking your console</b2> with what the check is doing and the time so far, and its button shows <b3>Checking Console…</b3> until the check ends; reading a console can take a minute or two, and nothing is changed. A console that has never been set up is prepared in CCS Console Workbench (<b4>Open CCS Console Workbench</b4>); come back and choose <b5>Check Again</b5>. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME and its NES game player. Adding the collection's NES games to Original Menu is not offered there, because its own software has no NES emulator.",
    "markup": [
     "b"
    ],
@@ -6679,7 +6679,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves, and anything the app did not make); how the games open; and the backup the installation needs. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b3>Earlier HOME versions on this console</b3> in four groups: the copy in use now, the update, the copies kept and the ones removed once the new copy is in use, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before it is put into use; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b4>Settings &gt; CCS HOME &gt; Earlier HOME versions</b4> (one, unless you change it); your backups on this computer are kept separately. <b5>Install on Console</b5> (or <b6>Update on Console</b6>) is your confirmation: the review is the last screen before the change. It shows <b7>Backup verified</b7> once this console's backup is verified for this review (<b8>Checking Backup…</b8> until then), and <b9>Create New Backup</b9> makes another backup first, keeping the earlier ones.",
+   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves, and anything the app did not make); how the games open; and the backup the installation needs. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b3>Earlier HOME versions on this console</b3> in four groups: the copy in use now, the update, the copies kept and the ones removed once the new copy is in use, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before it is put into use; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b4>Settings &gt; CCS HOME &gt; Earlier HOME versions</b4> (one, unless you change it); your backups on this computer are kept separately. <b5>Install on Console</b5> (or <b6>Update on Console</b6>) is your confirmation: the review is the last screen before the change. It shows <b7>Backup verified</b7> once this console's backup is verified for this review (<b8>Checking Backup…</b8> until then), and <b9>Create New Backup</b9> makes another backup first, keeping the earlier ones. When the console needs a new backup first, the review says so and its button is <b10>Back Up Console</b10> (the next step). If Original Menu has folders left over from an earlier game layout whose page is gone or empty, so that choosing them shows nothing, the review names them under <b11>Original Menu folders that open nothing</b11>, selected to be removed with the update. They are moved aside on the console, not deleted, and are put back if the update stops; your games and saves are not touched. Clear the checkbox to leave them as they are. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
    "markup": [
     "b"
    ],
@@ -6734,7 +6734,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Install</b1>: the Install step shows at once and checks everything again before anything is written (the game files, the console and the plan against it), each check ticked as it is done, with the time so far; then the backup the review verified (or this console's backups verified again). If anything changed, nothing is written and the review is shown again. Then it writes and reads back every file, with progress and <b2>Cancel</b2> until the new installation takes effect. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b3>Task Details</b3>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
+   "en": "<b1>Back Up Console</b1>, only when the console needs a new backup first: choose where the backup goes and its second copy, then <b2>Start Backup</b2>, and follow the steps on the screen. The backup is verified; after the console restarts, Classic Cart Studio checks that it is the same console. Then the step after it opens at once: <b3>Ready to install</b3> (or <b4>Ready to update</b4>), with the backup verified for the plan you reviewed and the one <b5>Install on Console</b5> (or <b6>Update on Console</b6>) button. <b7>Back</b7> shows the review again. If the collection, your choices or the console changed meanwhile, the review is made again and says what changed.",
    "markup": [
     "b"
    ],
@@ -6745,6 +6745,25 @@
    "use": "help"
   },
   "studio.help.guide.install.p023": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter install",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "<b1>Install</b1>: the Install step shows at once and checks everything again before anything is written (the game files, the console and the plan against it), each check ticked as it is done, with the time so far; then the backup the review verified (or this console's backups verified again). If anything changed, nothing is written and the review is shown again. The console's menu must be on the TV: while it is still starting, the step waits for it; if a game, CCS HOME, the CCS Nucleus chooser or another program is open, the step says which, and that nothing on the console has been changed yet. Close it, then choose <b2>Try Again</b2>: the same review and backup, everything checked again first. Then it writes and reads back every file, with progress and <b3>Cancel</b3> until the new installation takes effect. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b4>Task Details</b4>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.install.p024": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6761,7 +6780,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p024": {
+  "studio.help.guide.install.p025": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6780,7 +6799,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p025": {
+  "studio.help.guide.install.p026": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6797,7 +6816,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p026": {
+  "studio.help.guide.install.p027": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6816,7 +6835,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p027": {
+  "studio.help.guide.install.p028": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6835,7 +6854,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p028": {
+  "studio.help.guide.install.p029": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6852,7 +6871,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p029": {
+  "studio.help.guide.install.p030": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6871,7 +6890,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p030": {
+  "studio.help.guide.install.p031": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6888,7 +6907,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p031": {
+  "studio.help.guide.install.p032": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6907,7 +6926,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p032": {
+  "studio.help.guide.install.p033": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6924,7 +6943,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p033": {
+  "studio.help.guide.install.p034": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6943,7 +6962,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p034": {
+  "studio.help.guide.install.p035": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6960,7 +6979,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p035": {
+  "studio.help.guide.install.p036": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6979,7 +6998,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p036": {
+  "studio.help.guide.install.p037": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6996,7 +7015,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p037": {
+  "studio.help.guide.install.p038": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7015,7 +7034,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p038": {
+  "studio.help.guide.install.p039": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7032,7 +7051,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p039": {
+  "studio.help.guide.install.p040": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7049,7 +7068,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p040": {
+  "studio.help.guide.install.p041": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7066,7 +7085,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p041": {
+  "studio.help.guide.install.p042": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7083,7 +7102,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p042": {
+  "studio.help.guide.install.p043": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7102,7 +7121,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p043": {
+  "studio.help.guide.install.p044": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7119,7 +7138,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p044": {
+  "studio.help.guide.install.p045": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7138,7 +7157,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p045": {
+  "studio.help.guide.install.p046": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7155,7 +7174,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p046": {
+  "studio.help.guide.install.p047": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7172,7 +7191,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p047": {
+  "studio.help.guide.install.p048": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7189,7 +7208,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p048": {
+  "studio.help.guide.install.p049": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7206,7 +7225,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p049": {
+  "studio.help.guide.install.p050": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7223,7 +7242,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p050": {
+  "studio.help.guide.install.p051": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7240,7 +7259,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p051": {
+  "studio.help.guide.install.p052": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7257,7 +7276,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p052": {
+  "studio.help.guide.install.p053": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7274,7 +7293,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p053": {
+  "studio.help.guide.install.p054": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7291,7 +7310,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p054": {
+  "studio.help.guide.install.p055": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7308,7 +7327,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p055": {
+  "studio.help.guide.install.p056": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7325,7 +7344,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p056": {
+  "studio.help.guide.install.p057": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7342,7 +7361,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p057": {
+  "studio.help.guide.install.p058": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7359,7 +7378,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p058": {
+  "studio.help.guide.install.p059": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7376,7 +7395,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p059": {
+  "studio.help.guide.install.p060": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7395,7 +7414,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p060": {
+  "studio.help.guide.install.p061": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7415,7 +7434,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p061": {
+  "studio.help.guide.install.p062": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7432,7 +7451,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.install.p062": {
+  "studio.help.guide.install.p063": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",

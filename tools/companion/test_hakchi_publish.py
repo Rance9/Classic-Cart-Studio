@@ -722,6 +722,74 @@ class GamesOnly(unittest.TestCase):
         self.assertTrue(x["install"]["rolled_back"]["ok"], x); self.assertEqual(x["after_recovery"], "installed")
 
 
+class MenuCleanup(unittest.TestCase):
+    """an earlier Hakchi2 CE layout on the stand-in (made for this test): the first page holds an "Original games" folder (its page holds a
+    game and a folder back) and an "older" folder whose page is gone. The review finds only the folder that opens nothing (reads only);
+    the update moves it aside only when the person kept it selected and with its own review token, keeps it on the console, and an attempt
+    that stops or crashes before it is verified puts it back exactly"""
+    def setUp(self):
+        self.t = tempfile.mkdtemp(prefix="ccs-mc-"); self.pkg = make_package(os.path.join(self.t, "pkg"), GAMES, FOLDERS, ["g1"]); self.p = CI.build_plan(self.pkg, {"mod": False}); self.n = 0
+        self.jd = os.path.join(self.t, "j"); os.makedirs(self.jd)
+    def tearDown(self): shutil.rmtree(self.t, ignore_errors=True)
+    def jnew(self): self.n += 1; return os.path.join(self.jd, f"j{self.n}.jsonl")
+    def console(self, name="c"):
+        d = os.path.join(self.t, name); CI.make_stand_in(d, "hakchi-ready"); gs = os.path.join(d, "var/lib/hakchi/games/nes-usa")
+        def entry(page, code, title, exe):
+            b = f"[Desktop Entry]\nType=Application\nExec={exe}\nPath=/var/saves/{code}\nName={title}\n".encode(); wr(os.path.join(gs, page, code, code + ".desktop"), b); return sha(b)
+        entry("000", "CLV-S-70001", "Original games", "/bin/chmenu 071 /var/games")
+        entry("071", "CLV-S-00000", "Back", "/bin/chmenu 000 /var/games")
+        entry("071", "CLV-G-AAAAB", "A stand-in game", "/bin/clover-kachikachi-wr /var/games/CLV-G-AAAAB/CLV-G-AAAAB.nes")
+        self.s_older = entry("000", "CLV-S-70002", "older", "/bin/chmenu 072 /var/games\r")
+        return d
+    def inst(self, root, faults=None, j=None, **k): return CI.Installer(CI.FakeConsole(root, faults or {}), self.p, self.pkg, j or self.jnew(), **k)
+    @staticmethod
+    def layout(root): return {k: v for k, v in tree(root).items() if "/hakchi/games/nes-usa/" in "/" + k and ("CLV-S-7" in k or "/071/" in k)}
+
+    def test_21_review_choice_token_and_kept_aside(self):
+        root = self.console(); pf = self.inst(root).preflight(); mc = pf["menu_cleanup"]
+        self.assertEqual(mc["store"], "/var/lib/hakchi/games/nes-usa")
+        self.assertEqual([(e["page"], e["code"], e["target"], e["name"], e["sha256"]) for e in mc["entries"]], [("000", "CLV-S-70002", "072", "older", self.s_older)], "only the folder that opens nothing")
+        self.assertEqual(mc["review"], CI.cleanup_review(pf["auto_shutdown"]["token"], mc["digest"]))
+        before = tree(root); lay = self.layout(root)
+        for k, why in (({"reviewed": pf["auto_shutdown"]["token"], "menu_cleanup": True}, "the clean-up chosen with the Auto-Shutdown token only"),
+                       ({"reviewed": mc["review"], "menu_cleanup": False}, "the clean-up's token without the choice"),
+                       ({"reviewed": "0" * 64, "menu_cleanup": True}, "another token")):
+            with self.subTest(why=why):
+                r = self.inst(root, **k).run(); self.assertEqual((r["result"], r["changed"], r.get("review_again")), ("refused", False, True), r)
+                self.assertEqual(changes(before, tree(root)), [], why)
+        r = self.inst(root, reviewed=mc["review"], menu_cleanup=True).run(); self.assertTrue(r["ok"], r); self.assertTrue(r["hakchi"]["ok"], r["hakchi"])
+        self.assertEqual(r["menu_cleanup"], {"retired": 1, "names": ["older"], "kept_in": f"{HP.RETIRED}/{r['attempt']}"})
+        gs = os.path.join(root, "var/lib/hakchi/games/nes-usa"); kept = os.path.join(root, *HP.RETIRED.strip("/").split("/"), r["attempt"], "000", "CLV-S-70002", "CLV-S-70002.desktop")
+        self.assertFalse(os.path.exists(os.path.join(gs, "000", "CLV-S-70002"))); self.assertEqual(sha(rd(kept)), self.s_older, "kept on the console, as it was")
+        self.assertEqual(self.layout(root), {k: v for k, v in lay.items() if "CLV-S-70002" not in k}, "Original games, its page, its game and its way back unchanged")
+        self.assertEqual(CI.obsolete_folders(CI.FakeConsole(root), "nes-usa")["entries"], [], "nothing left that opens nothing")
+        self.assertEqual(self.inst(root).run()["result"], "no-change", "the same plan again changes nothing")
+        self.assertTrue(any(HP.RETIRED in x for x in CI.uninstall_plan(CI.FakeConsole(root))["keep"]), "a removal keeps the folders moved aside")
+        root2 = self.console("off"); before2 = tree(root2); pf2 = self.inst(root2).preflight()
+        r2 = self.inst(root2, reviewed=pf2["auto_shutdown"]["token"], menu_cleanup=False).run(); self.assertTrue(r2["ok"], r2)
+        self.assertNotIn("menu_cleanup", r2); self.assertEqual(self.layout(root2), {k: v for k, v in before2.items() if k in self.layout(root2)}, "left as it is when the person unticks it")
+        self.assertTrue(os.path.exists(os.path.join(root2, "var/lib/hakchi/games/nes-usa/000/CLV-S-70002/CLV-S-70002.desktop")))
+
+    def test_22_a_stop_or_crash_puts_it_back(self):
+        base = self.console("base"); mc = self.inst(base).preflight()["menu_cleanup"]; tok = mc["review"]
+        seen = {"after_retire": 0}
+        for n in range(1, 23):
+            for kind in ("before", "after"):
+                with self.subTest(change=n, kind=kind):
+                    root = os.path.join(self.t, f"{kind}-{n}"); shutil.copytree(base, root); before = tree(root); j = self.jnew()
+                    r = self.inst(root, {kind: n}, j, reviewed=tok, menu_cleanup=True).run(); ops = [e.get("op") for e in CI.Installer.entries(j)]
+                    if "installed" in ops: shutil.rmtree(root, ignore_errors=True); continue
+                    self.assertTrue(r["rolled_back"]["ok"], r); self.assertEqual(changes(before, tree(root)), [], f"change {n} {kind}")
+                    if any(e.get("op") == "menu-cleanup" and e.get("state") == "done" for e in CI.Installer.entries(j)): seen["after_retire"] += 1
+                    shutil.rmtree(root, ignore_errors=True)
+        self.assertGreater(seen["after_retire"], 3, "stops after the folder was moved aside are undone too")
+        for n in range(1, 19):
+            with self.subTest(crash=n):
+                root = os.path.join(self.t, f"crash-{n}"); shutil.copytree(base, root); before = tree(root); j = self.jnew()
+                with self.assertRaises(SystemExit): self.inst(root, {"crash_after": n}, j, reviewed=tok, menu_cleanup=True).run()
+                rr = CI.Installer(CI.FakeConsole(root), self.p, self.pkg, j).resume(); self.assertIn(rr["result"], ("rolled-back", "nothing to resume"), rr)
+                self.assertEqual(changes(before, tree(root)), []); shutil.rmtree(root, ignore_errors=True)
+
 class Pins(unittest.TestCase):
     def test_12_program_pins_equal_everywhere(self):
         prog = HP.program(); self.assertEqual(prog["pins"], HP.PROGRAM_PINS, "hakchi_publish.PROGRAM_PINS: the console program's sources as they are")

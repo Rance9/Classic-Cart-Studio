@@ -1,5 +1,5 @@
 ; Inno Setup script — Classic Cart Studio for Windows (per-user install, no administrator rights).
-;   ISCC.exe /DAppVersion=0.14.8 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
+;   ISCC.exe /DAppVersion=0.14.9 /DEdition=offline|x64|arm64 /DSourceDir=..\..\build\dist\ClassicCartStudioBackend /DOutDir=..\..\build\release
 ;            /DWorkbenchDir=..\..\build\workbench-host /DPrereqDir=..\..\build\prereqs\<edition> installer.iss
 ; One script, three Setups with the same Classic Cart Studio: Edition=offline (ClassicCartStudio-Setup-<version>.exe, one file for x64 and
 ; Arm64 Windows carrying Microsoft's large prerequisite installers too), x64 (ClassicCartStudio-Setup-<version>-x64.exe, Intel/AMD Windows)
@@ -73,6 +73,67 @@
 ; console lock every console task holds, whichever program runs it
 ; (tools/console-backup/CcsBackup/Engine/ConsoleLock.cs). Nothing is ever closed or ended to replace a file while a console task runs.
 #define WorkbenchMutexes "Local\CCS.ConsoleWorkbench.Installed,Local\CCS.ConsoleWorkbench.InstalledFile,Local\CCS.ConsoleOperation"
+; The record of the program files this Setup installs from SourceDir, written here while the script is compiled, from the very files the
+; [Files] entries below pack (after the release workflow signed them): one UTF-8 line per file, "<SHA-256> <bytes> <path under the program
+; folder>". The Setup carries it (ccs-setup-index.txt), and an update compares the installed files with it (PayloadCompare in the code).
+; SourceDir's workbench\ folder (the release build's self-test copy) is not part of it: the Workbench this computer gets is installed on its own.
+#define SourceAbs (Pos(":", SourceDir) > 0 ? SourceDir : AddBackslash(SourcePath) + SourceDir)
+#ifndef PayloadIndexDir
+  #define PayloadIndexDir "..\..\build\setup-payload"
+#endif
+#define PayloadIndexAbs (Pos(":", PayloadIndexDir) > 0 ? PayloadIndexDir : AddBackslash(SourcePath) + PayloadIndexDir)
+#define PayloadIndex AddBackslash(PayloadIndexAbs) + "setup-index-" + Edition + ArchTestSuffix + ".txt"
+#expr ForceDirectories(PayloadIndexAbs)
+#if FileExists(PayloadIndex)
+  #expr DeleteFileNow(PayloadIndex)
+#endif
+; the folders still to list (breadth first) and what was found; in a #sub, #expr changes these (a #define there would make its own)
+#dim PayDirs[1024]
+#define PayDirs[0] ""
+#define PayDirCount 1
+#define PayDirAt 0
+#define PayFiles 0
+#define PayBytes 0
+#define PayFind 0
+#define PayFound 0
+#define PayName ""
+#define PayRel ""
+#define PaySize 0
+#sub PayEntry
+  #expr PayName = FindGetFileName(PayFind)
+  #if PayName != "." && PayName != ".."
+    #expr PayRel = PayDirs[PayDirAt] + PayName
+    #if DirExists(AddBackslash(SourceAbs) + PayRel)
+      #if PayDirAt > 0 || LowerCase(PayName) == "_internal"
+        #if PayDirCount >= DimOf(PayDirs)
+          #error SourceDir has more folders than the program files record allows (PayDirs)
+        #endif
+        #expr PayDirs[PayDirCount] = PayRel + "\"
+        #expr PayDirCount = PayDirCount + 1
+      #elif LowerCase(PayName) != "workbench"
+        #expr Error("SourceDir has a folder the [Files] entries below do not install: " + PayName)
+      #endif
+    #else
+      #expr PaySize = FileSize(AddBackslash(SourceAbs) + PayRel)
+      #expr SaveStringToFile(PayloadIndex, GetSHA256OfFile(AddBackslash(SourceAbs) + PayRel) + " " + Str(PaySize) + " " + PayRel + NewLine, 1, 1)
+      #expr PayFiles = PayFiles + 1
+      #expr PayBytes = PayBytes + PaySize
+    #endif
+  #endif
+#endsub
+#sub PayFolder
+  #for {PayFind = PayFound = FindFirst(AddBackslash(SourceAbs) + PayDirs[PayDirAt] + "*", faAnyFile); PayFound; PayFound = FindNext(PayFind)} PayEntry
+  #if PayFind
+    #expr FindClose(PayFind)
+  #endif
+#endsub
+#for {PayDirAt = 0; PayDirAt < PayDirCount; PayDirAt++} PayFolder
+#if PayFiles == 0
+  #error SourceDir holds no program files
+#endif
+#pragma message "Program files record: " + Str(PayFiles) + " files, " + Str(PayBytes) + " bytes, " + PayloadIndex
+; files of these kinds each get their own blocks in [Files] (pictures and music stored as they are, packages and sound compressed apart)
+#define PayApart "*.jpg,*.jpeg,*.png,*.gif,*.webp,*.m4a,*.mp3,*.wav,*.zip"
 #define AppName "Classic Cart Studio"
 #define AppExe "ClassicCartStudio.exe"
 #define BackendExe "ClassicCartStudioBackend.exe"
@@ -243,6 +304,8 @@ Source: "..\publish\assets\installer\wizard-wordmark-*.png"; Flags: dontcopy
 Source: "..\publish\assets\installer\rance9-logo-*.png"; Flags: dontcopy
 ; the CCS cart (the same app.ico as the program and this Setup file): Setup's own window takes it at this display's sizes (ShowWindowIcons)
 Source: "..\publish\assets\app.ico"; DestName: "ccs-setup.ico"; Flags: dontcopy
+; the record of the program files (PayloadIndex above): an update reads it before anything is installed (PayloadCompare)
+Source: "{#PayloadIndex}"; DestName: "ccs-setup-index.txt"; Flags: dontcopy
 ; the Installation Terms (tools/publish/legal_terms.py writes this copy from the one maintained source) and the licenses: shown by the
 ; Before You Install page (extracted for it, nothing installed yet) and installed beside the program, readable offline
 Source: "..\publish\assets\legal\INSTALLATION-TERMS.txt"; DestName: "ccs-terms.txt"; Flags: dontcopy
@@ -289,8 +352,24 @@ Source: "{#PrereqAbs}\{#NetFxArm}"; Flags: dontcopy
   #endif
 #endif
 Source: "{#PrereqAbs}\setup-prereqs.json"; DestDir: "{app}\legal"; Flags: ignoreversion solidbreak
-; the program (SourceDir's workbench\ folder holds the x64 Workbench only for the release build's self-test: the one for this computer comes next)
-Source: "{#SourceDir}\*"; Excludes: "\workbench\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the program: the files beside ClassicCartStudio.exe and its _internal folder (SourceDir's workbench\ folder holds the x64 Workbench only
+; for the release build's self-test: the one for this computer comes next). Every file is installed unless an update found its very bytes
+; already in place (PayloadNeeded). Each part below starts its own compressed block (solidbreak), so reaching a file never means unpacking a
+; part that has nothing to install; pictures and recorded music are already compressed and stored as they are (nocompression), so
+; passing over them only reads them. The packages still shrink by about a tenth, so they keep their own compressed block. The record above
+; lists exactly these files (an unexpected folder in SourceDir stops the build).
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion solidbreak; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*"; Excludes: "\site\*,{#PayApart}"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\site\*"; Excludes: "{#PayApart}"; DestDir: "{app}\_internal\site"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.wav"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs solidbreak skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.jpg"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression solidbreak skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.png"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression solidbreak skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.jpeg"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.gif"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.webp"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.m4a"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression solidbreak skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.mp3"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs nocompression skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
+Source: "{#SourceDir}\_internal\*.zip"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs solidbreak skipifsourcedoesntexist; Check: PayloadNeeded; AfterInstall: PayloadCopied
 ; CCS Console Workbench, as its own release publishes it: the Arm64 program on Arm64 Windows, the x64 program everywhere else (the x64 and
 ; Arm64 Setups carry only their own; the offline Setup carries both)
 #if Edition == "offline"
@@ -339,9 +418,10 @@ Filename: "{app}\{#AppExe}"; Flags: nowait; Check: UpdateRunQuiet
 Type: files; Name: "{userprograms}\Classic Cart Studio\Classic Cart Studio.lnk"
 Type: files; Name: "{userprograms}\Classic Cart Studio\Classic Cart Studio website.url"
 Type: dirifempty; Name: "{userprograms}\Classic Cart Studio"
-; the bundled program files are replaced as a whole (0.5.0: the interface, library and artwork live here; files an earlier version
-; carried must not linger). User data is not in {app}: it stays in %LOCALAPPDATA%\ClassicCartStudio.
-Type: filesandordirs; Name: "{app}\_internal"
+; (the bundled program files in {app}\_internal, the interface, library and artwork, are no longer removed as a whole here: an update keeps
+; each file whose bytes already match this version, installs the rest, and then removes the files this version does not have, so no
+; file an earlier version carried lingers; PayloadCompare and PayloadSweep in the code. User data is not in {app}: it stays in
+; %LOCALAPPDATA%\ClassicCartStudio.)
 ; the Workbench window and its libraries ran inside Classic Cart Studio until 0.11.3: those files beside the program are gone (the Workbench is
 ; its own program in workbench\ now)
 Type: files; Name: "{app}\CcsBackupUi.dll"
@@ -1303,12 +1383,290 @@ begin
   if PageID = CompPage.ID then Result := WizardSilent or (CompChecked and CompReady);   // shown only when something is missing or not working (a silent setup: PrepareToInstall)
 end;
 
+// ---- The program files on an update: only what is new or changed is copied. The Setup carries the record of its program files
+// (ccs-setup-index.txt: each file's path, size and SHA-256, written from SourceDir while the Setup was built). Just before anything is
+// installed (ssInstall), each of them is compared with the file in the program folder: one of the same size whose SHA-256 matches stays
+// exactly as it is (not copied; its date unchanged); one that is missing, of another size, with other bytes or that cannot be read is
+// installed (PayloadNeeded, the program's [Files] entries' Check). Only the bytes decide: never a name, a date, a version or an earlier
+// record. A first installation finds nothing in place and copies everything. Once everything is installed (ssPostInstall), each file in
+// {app}\_internal that this version's record does not name is removed (PayloadSweep): Setup owns that whole folder (earlier Setups removed it
+// before every installation, and the uninstaller removes it as a whole), so an installation from before the record is handled the
+// same way. Nothing outside {app}\_internal is removed, nothing is followed through a link, and nothing is compared or removed when the
+// record cannot be read (everything is then installed, as before). The log says how many files were kept and copied, and their sizes, the
+// pictures among them, the files removed, and how long checking and installing took.
+const
+  PAY_BUCKETS = 65521;   // the record's lookup table (paths are looked up for every program file several times)
+  PAY_UI_MS = 100;       // the status line and the progress bar change at most this often
+var
+  PayPath, PayLow, PaySha: array of String; PaySize: array of Int64; PayNeed: array of Boolean; PayNext, PayHead: array of Integer;
+  PayCount: Integer; PayLoaded, PayCompared: Boolean; PayApp: String; PayUiAt, PayCheckMs, PayCopyAt: Cardinal;
+  PayKept, PayNeeded, PayCopied, PayPicKept, PayPicNeeded, PayPicCopied, PayGone, PayGoneFailed: Integer;
+  PayTotalBytes, PayKeptBytes, PayNeededBytes, PayCopiedBytes, PayPicKeptBytes, PayPicNeededBytes, PayPicCopiedBytes, PayGoneBytes: Int64;
+
+type
+  TPayMsg = record Wnd: HWND; Message: Cardinal; WParam, LParam: Longint; Time: Cardinal; X, Y: Longint; Priv: Cardinal; end;
+
+function GetTickCount: Cardinal; external 'GetTickCount@kernel32.dll stdcall';
+function PeekMessageW(var Msg: TPayMsg; Wnd: HWND; First, Last, Remove: Cardinal): Boolean; external 'PeekMessageW@user32.dll stdcall';
+function TranslateMessage(var Msg: TPayMsg): Boolean; external 'TranslateMessage@user32.dll stdcall';
+function DispatchMessageW(var Msg: TPayMsg): Longint; external 'DispatchMessageW@user32.dll stdcall';
+
+function PayNum(N: Int64): String;   // 4,566
+begin
+  Result := IntToStr(N);
+  if Length(Result) > 3 then Result := PayNum(N div 1000) + ',' + Copy(IntToStr(1000 + (N mod 1000)), 2, 3);
+end;
+
+function PayMB(Bytes: Int64): String;   // decimal megabytes (1 MB = 1,000,000 bytes), one decimal: 370.5
+var Tenths: Int64;
+begin
+  Tenths := (Bytes + 50000) div 100000;
+  Result := PayNum(Tenths div 10) + '.' + IntToStr(Tenths mod 10);
+end;
+
+function PayPicture(const Rel: String): Boolean;   // the pictures (the catalog's covers and screens, the artwork)
+var E: String;
+begin
+  E := Lowercase(ExtractFileExt(Rel));
+  Result := (E = '.jpg') or (E = '.jpeg') or (E = '.png') or (E = '.gif') or (E = '.webp');
+end;
+
+function PayHash(const Low: String): Integer;
+var I: Integer;
+begin
+  Result := 0;
+  for I := 1 to Length(Low) do Result := (Result * 31 + Ord(Low[I])) mod PAY_BUCKETS;
+end;
+
+function PayFind(const Rel: String): Integer;   // the record's entry for a path under the program folder (any case, as Windows), -1 when none
+var I: Integer; Low: String;
+begin
+  Result := -1;
+  if (not PayLoaded) or (Rel = '') then Exit;
+  Low := AnsiLowercase(Rel);
+  I := PayHead[PayHash(Low)] - 1;
+  while I >= 0 do begin
+    if PayLow[I] = Low then begin Result := I; Exit; end;
+    I := PayNext[I] - 1;
+  end;
+end;
+
+function PayRelOf(const Dest: String): String;   // a path in the program folder as the record names it ('' when it is not in that folder)
+begin
+  Result := '';
+  if (PayApp <> '') and (Length(Dest) > Length(PayApp)) and (CompareText(Copy(Dest, 1, Length(PayApp)), PayApp) = 0) then
+    Result := Copy(Dest, Length(PayApp) + 1, Length(Dest));
+end;
+
+procedure PayloadLoad;   // the record this Setup carries; on any doubt nothing is loaded (everything is then installed and nothing removed)
+var Lines: TArrayOfString; I, N, P, H: Integer; L, Rest: String; Size: Int64;
+begin
+  PayLoaded := False; PayCount := 0; PayTotalBytes := 0;
+  try
+    ExtractTemporaryFile('ccs-setup-index.txt');
+    if not LoadStringsFromFile(ExpandConstant('{tmp}\ccs-setup-index.txt'), Lines) then RaiseException('it could not be read');
+    N := GetArrayLength(Lines);
+    SetArrayLength(PayPath, N); SetArrayLength(PayLow, N); SetArrayLength(PaySha, N); SetArrayLength(PaySize, N);
+    SetArrayLength(PayNeed, N); SetArrayLength(PayNext, N); SetArrayLength(PayHead, PAY_BUCKETS);
+    for I := 0 to N - 1 do begin
+      L := Lines[I];
+      if (Length(L) > 0) and (L[1] = #$FEFF) then Delete(L, 1, 1);
+      if L = '' then Continue;
+      // "<SHA-256> <bytes> <path>"
+      Rest := Copy(L, 66, Length(L)); P := Pos(' ', Rest);
+      if (Length(L) < 68) or (L[65] <> ' ') or (P < 2) then RaiseException('line ' + IntToStr(I + 1) + ' is damaged');
+      Size := StrToInt64Def(Copy(Rest, 1, P - 1), -1);
+      if Size < 0 then RaiseException('line ' + IntToStr(I + 1) + ' is damaged');
+      PaySha[PayCount] := Copy(L, 1, 64); PaySize[PayCount] := Size; PayNeed[PayCount] := True;
+      PayPath[PayCount] := Copy(Rest, P + 1, Length(Rest)); PayLow[PayCount] := AnsiLowercase(PayPath[PayCount]);
+      if PayFind(PayPath[PayCount]) >= 0 then RaiseException('it names ' + PayPath[PayCount] + ' twice');
+      H := PayHash(PayLow[PayCount]); PayNext[PayCount] := PayHead[H]; PayHead[H] := PayCount + 1;
+      PayTotalBytes := PayTotalBytes + Size;
+      PayCount := PayCount + 1;
+      PayLoaded := True;   // (PayFind looks only at the entries already in)
+    end;
+  except
+    Log('Program files: this Setup''s record cannot be used (' + GetExceptionMessage + '): every file is installed and nothing is removed');
+    PayLoaded := False; PayCount := 0;
+    Exit;
+  end;
+  PayLoaded := PayCount > 0;
+  Log('Program files: this version has ' + PayNum(PayCount) + ' files, ' + IntToStr(PayTotalBytes) + ' bytes');
+end;
+
+procedure PayloadPump;   // the window keeps answering and drawing while files are checked (Cancel is unavailable meanwhile)
+var M: TPayMsg;
+begin
+  while PeekMessageW(M, 0, 0, 0, 1) do begin   // PM_REMOVE
+    TranslateMessage(M);
+    DispatchMessageW(M);
+  end;
+end;
+
+// a file standing where this version has a folder, or a folder where it has a file, is not part of this version: it is removed (it
+// would stop that file from being installed)
+function PayloadSweepDir(const Rel: String): Boolean; forward;
+
+procedure PayloadMakeRoom(const Rel: String);
+var I: Integer; Parent: String; F: TFindRec;
+begin
+  if FindFirst(PayApp + Rel, F) then begin   // a folder of that name (a file of that name is compared, not removed)
+    FindClose(F);
+    if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (F.Attributes and FILE_ATTRIBUTE_REPARSE_POINT = 0) then begin
+      Log('Program files: a folder stands where this version has a file; its files are removed: ' + Rel);
+      PayloadSweepDir(Rel); RemoveDir(PayApp + Rel);
+    end;
+    Exit;
+  end;
+  for I := 1 to Length(Rel) do
+    if Rel[I] = '\' then begin
+      Parent := Copy(Rel, 1, I - 1);
+      if FileExists(PayApp + Parent) and (PayFind(Parent) < 0) then begin
+        if DeleteFile(PayApp + Parent) then Log('Program files: removed (a file where this version has a folder): ' + Parent)
+        else Log('Program files: could not remove a file where this version has a folder: ' + Parent);
+      end;
+    end;
+end;
+
+procedure PayloadShowCheck(Done: Integer; DoneBytes: Int64; Started: Cardinal);
+begin
+  WizardForm.FilenameLabel.Caption := FmtMessage(CustomMessage('setup_installer_checking_files_progress'), [PayNum(Done),
+    PayMB(DoneBytes), IntToStr((GetTickCount - Started) div 1000), PayNum(PayCount), PayMB(PayTotalBytes)]);
+  if PayTotalBytes > 0 then WizardForm.ProgressGauge.Position := (DoneBytes * 1000) div PayTotalBytes;
+  WizardForm.StatusLabel.Update; WizardForm.FilenameLabel.Update; WizardForm.ProgressGauge.Update;
+  PayloadPump;
+end;
+
+procedure PayloadCompare;   // ssInstall: which program files must be installed
+var I: Integer; Size, DoneBytes: Int64; Need, CancelWas, Fresh: Boolean; Started: Cardinal;
+begin
+  PayApp := AddBackslash(ExpandConstant('{app}'));
+  PayloadLoad;
+  if not PayLoaded then Exit;
+  Started := GetTickCount; PayUiAt := Started; DoneBytes := 0;
+  Fresh := not DirExists(RemoveBackslash(PayApp));
+  CancelWas := WizardForm.CancelButton.Enabled;
+  WizardForm.CancelButton.Enabled := False;
+  WizardForm.StatusLabel.Caption := CustomMessage('setup_installer_status_checking_files');
+  WizardForm.FilenameLabel.Caption := '';
+  WizardForm.ProgressGauge.Min := 0; WizardForm.ProgressGauge.Max := 1000; WizardForm.ProgressGauge.Position := 0;
+  try
+    for I := 0 to PayCount - 1 do begin
+      Need := True;
+      if not Fresh then begin
+        if FileSize64(PayApp + PayPath[I], Size) and (Size = PaySize[I]) then begin
+          try
+            Need := CompareText(GetSHA256OfFile(PayApp + PayPath[I]), PaySha[I]) <> 0;
+          except
+            Log('Program files: could not read ' + PayPath[I] + ' (' + GetExceptionMessage + '): it is installed again');
+          end;
+        end else if not FileExists(PayApp + PayPath[I]) then PayloadMakeRoom(PayPath[I]);
+      end;
+      PayNeed[I] := Need;
+      if Need then begin
+        PayNeeded := PayNeeded + 1; PayNeededBytes := PayNeededBytes + PaySize[I];
+        if PayPicture(PayPath[I]) then begin PayPicNeeded := PayPicNeeded + 1; PayPicNeededBytes := PayPicNeededBytes + PaySize[I]; end;
+      end else begin
+        PayKept := PayKept + 1; PayKeptBytes := PayKeptBytes + PaySize[I];
+        if PayPicture(PayPath[I]) then begin PayPicKept := PayPicKept + 1; PayPicKeptBytes := PayPicKeptBytes + PaySize[I]; end;
+      end;
+      DoneBytes := DoneBytes + PaySize[I];
+      if (not Fresh) and (GetTickCount - PayUiAt >= PAY_UI_MS) then begin PayUiAt := GetTickCount; PayloadShowCheck(I + 1, DoneBytes, Started); end;
+    end;
+    if not Fresh then PayloadShowCheck(PayCount, DoneBytes, Started);
+    PayCompared := True;
+  finally
+    WizardForm.CancelButton.Enabled := CancelWas;
+    WizardForm.FilenameLabel.Caption := '';
+  end;
+  PayCheckMs := GetTickCount - Started; PayCopyAt := GetTickCount;
+  Log('Program files checked in ' + IntToStr(PayCheckMs) + ' ms: ' + PayNum(PayKept) + ' already match this version and stay (' + IntToStr(PayKeptBytes) + ' bytes; pictures ' + PayNum(PayPicKept) + ', ' + IntToStr(PayPicKeptBytes) + ' bytes); ' + PayNum(PayNeeded) + ' to install (' + IntToStr(PayNeededBytes) + ' bytes; pictures ' + PayNum(PayPicNeeded) + ', ' + IntToStr(PayPicNeededBytes) + ' bytes)');
+end;
+
+function PayloadNeeded: Boolean;   // [Files] Check: install this program file? Yes, unless the comparison found its very bytes in place
+var I: Integer;
+begin
+  Result := True;
+  if not PayCompared then Exit;
+  I := PayFind(PayRelOf(ExpandConstant(CurrentFilename)));
+  if I >= 0 then Result := PayNeed[I];
+end;
+
+procedure PayloadCopied;   // [Files] AfterInstall: what was copied; on an update the status line says how far it is
+var I: Integer;
+begin
+  I := PayFind(PayRelOf(ExpandConstant(CurrentFilename)));
+  if I < 0 then Exit;
+  PayCopied := PayCopied + 1; PayCopiedBytes := PayCopiedBytes + PaySize[I];
+  if PayPicture(PayPath[I]) then begin PayPicCopied := PayPicCopied + 1; PayPicCopiedBytes := PayPicCopiedBytes + PaySize[I]; end;
+  if (PayKept > 0) and ((GetTickCount - PayUiAt >= PAY_UI_MS) or (PayCopied = PayNeeded)) then begin
+    PayUiAt := GetTickCount;
+    WizardForm.StatusLabel.Caption := FmtMessage(CustomMessage('setup_installer_copying_progress'), [PayNum(PayCopied),
+      PayMB(PayCopiedBytes), PayNum(PayKept), PayNum(PayNeeded), PayMB(PayNeededBytes)]);
+  end;
+end;
+
+function PayloadSweepDir(const Rel: String): Boolean;   // removes, under {app}\<Rel>, each file the record does not name; True if any went
+var F: TFindRec; Sub: String; Size: Int64;
+begin
+  Result := False;
+  if not FindFirst(PayApp + Rel + '\*', F) then Exit;
+  try
+    repeat
+      if (F.Name = '.') or (F.Name = '..') then Continue;
+      Sub := Rel + '\' + F.Name;
+      if F.Attributes and FILE_ATTRIBUTE_REPARSE_POINT <> 0 then begin
+        Log('Program files: left as it is (a link, not followed): ' + Sub);
+        Continue;
+      end;
+      if F.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then begin
+        if PayloadSweepDir(Sub) then begin
+          Result := True;
+          RemoveDir(PayApp + Sub);   // only when nothing is left in it
+        end;
+      end else if PayFind(Sub) < 0 then begin
+        if not FileSize64(PayApp + Sub, Size) then Size := 0;
+        if DeleteFile(PayApp + Sub) then begin
+          Result := True; PayGone := PayGone + 1; PayGoneBytes := PayGoneBytes + Size;
+          Log('Program files: removed (not part of this version): ' + Sub);
+        end else begin
+          PayGoneFailed := PayGoneFailed + 1;
+          Log('Program files: could not remove (not part of this version): ' + Sub);
+        end;
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+procedure PayloadSweep;   // ssPostInstall: the files in {app}\_internal this version does not have go
+var F: TFindRec; Ok: Boolean;
+begin
+  if not PayCompared then Exit;
+  Log('Program files installed in ' + IntToStr(GetTickCount - PayCopyAt) + ' ms: ' + PayNum(PayCopied) + ' copied (' + IntToStr(PayCopiedBytes) + ' bytes; pictures ' + PayNum(PayPicCopied) + ', ' + IntToStr(PayPicCopiedBytes) + ' bytes); ' + PayNum(PayKept) + ' kept as they were (' + IntToStr(PayKeptBytes) + ' bytes; pictures ' + PayNum(PayPicKept) + ', ' + IntToStr(PayPicKeptBytes) + ' bytes)');
+  // only this program's own folder: not a drive's top, holding the program just installed, its _internal a real folder (not a link)
+  Ok := (Length(PayApp) > 4) and FileExists(PayApp + '{#AppExe}') and FindFirst(PayApp + '_internal', F);
+  if Ok then begin
+    FindClose(F);
+    Ok := (F.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (F.Attributes and FILE_ATTRIBUTE_REPARSE_POINT = 0);
+  end;
+  if not Ok then begin
+    Log('Program files: ' + PayApp + '_internal is not this program''s own folder; nothing is removed from it');
+    Exit;
+  end;
+  PayloadSweepDir('_internal');
+  Log('Program files not part of this version: ' + PayNum(PayGone) + ' removed (' + IntToStr(PayGoneBytes) + ' bytes), ' + PayNum(PayGoneFailed) + ' could not be removed');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);   // after the program files, before the app can first start ([Run] comes later)
 var Dir: String;
 begin
   // (Getting Ready's Next closes the app; this only catches one opened again since then, before Windows' own closing step)
   if (CurStep = ssInstall) and (not WizardSilent) and WizardForm.PreparingYesRadio.Visible and WizardForm.PreparingYesRadio.Checked and StudioOpen then
     CloseStudioForUpdate(False);
+  if CurStep = ssInstall then PayloadCompare;
+  if CurStep = ssPostInstall then PayloadSweep;
   if (CurStep = ssPostInstall) and (not WizardSilent) and (UsageStored = '') then begin
     Dir := UsageDataDir;
     if FileExists(Dir + '\usage-reporting.json') then Exit;   // never overwrite a choice made meanwhile
@@ -1330,24 +1688,103 @@ begin
 #endif
 end;
 
-var WinIconSmall, WinIconBig: Longint;   // the CCS cart for Setup's own window, at this display's sizes (ShowWindowIcons)
+var
+  WinIconSmall, WinIconBig: Longint;   // the CCS cart for Setup's windows, at this display's sizes (ShowWindowIcons)
+  IconTimer: Longword;                 // SetupWindowIcons' timer: started by ShowWindowIcons, ended by DeinitializeSetup
+  WizardIconWnd: HWND;                 // Setup's own window as ShowWindowIcons last saw it (the timer uses only this handle)
+  WizardIconShown: Boolean;            // that window was given the cart again when it first became visible
+  WaitIconLogged: Boolean;
 
-// the CCS cart on Setup's own window (its title bar, its taskbar button, Alt+Tab), from app.ico at the sizes this display's scale asks for:
-// both of the window's own icons, small and large. Without them the window has only the 32-pixel picture it was created with, and Windows
-// makes every other size from that one; set again on every page, so a window Windows made again keeps them
+const
+  ICON_SET_MSG = $0080; ICON_GET_MSG = $007F;   // WM_SETICON, WM_GETICON
+  CLASS_ICON_BIG = -14; CLASS_ICON_SMALL = -34;  // GCL_HICON, GCL_HICONSM
+  WAIT_WINDOW_CLASS = 'TWindowDisabler-Window';
+  ICON_TIMER_MS = 50;
+
+function FindWindowExW(Parent, After: HWND; ClassName: String; WindowName: Longint): HWND; external 'FindWindowExW@user32.dll stdcall';
+function GetClassLongW(Wnd: HWND; Index: Integer): Longint; external 'GetClassLongW@user32.dll stdcall';
+function SetClassLongW(Wnd: HWND; Index: Integer; Value: Longint): Longint; external 'SetClassLongW@user32.dll stdcall';
+function GetCurrentProcessId: DWORD; external 'GetCurrentProcessId@kernel32.dll stdcall';
+function SetTimer(Wnd: HWND; Id, Elapse, Proc: Longword): Longword; external 'SetTimer@user32.dll stdcall';
+function KillTimer(Wnd: HWND; Id: Longword): Boolean; external 'KillTimer@user32.dll stdcall';
+
+// the CCS cart for one of Setup's windows: the window's own two icons (small and large), and its window class's two. Windows uses the
+// class's icons for the window whenever it does not get the window's own: the taskbar does that for a button it makes while Setup is busy
+// (the window then answers too late), and every later window of that class starts with them
+procedure GiveWindowCart(W: HWND);
+begin
+  if (WinIconBig <> 0) and (GetClassLongW(W, CLASS_ICON_BIG) <> WinIconBig) then SetClassLongW(W, CLASS_ICON_BIG, WinIconBig);
+  if (WinIconSmall <> 0) and (GetClassLongW(W, CLASS_ICON_SMALL) <> WinIconSmall) then SetClassLongW(W, CLASS_ICON_SMALL, WinIconSmall);
+  if WinIconSmall <> 0 then SendMessage(W, ICON_SET_MSG, 0, WinIconSmall);   // ICON_SMALL
+  if WinIconBig <> 0 then SendMessage(W, ICON_SET_MSG, 1, WinIconBig);       // ICON_BIG
+end;
+
+// a window that does not show the cart yet (each of its icons that loaded)
+function LacksCart(W: HWND): Boolean;
+begin
+  Result := ((WinIconSmall <> 0) and (SendMessage(W, ICON_GET_MSG, 0, 0) <> WinIconSmall)) or
+            ((WinIconBig <> 0) and (SendMessage(W, ICON_GET_MSG, 1, 0) <> WinIconBig));
+end;
+
+// runs every few hundredths of a second, also while Setup waits for a program it started (it handles messages while it waits):
+// - Setup's own window, the first time it is visible: its taskbar button is made as it appears, so the window is given the cart again
+//   then and the taskbar draws the button again with it (a quiet update shows the window only once Setup is already at work);
+// - while Setup waits for a program (the Windows components check on the Terms page and on Getting Ready, a component's installer),
+//   Inno Setup disables its own windows and shows a small window of its own named "Setup" that has no picture, which Alt+Tab selects:
+//   it gets the cart as soon as it appears, and its class too, so every later one starts with it.
+// Only window handles are used here (never the wizard object, which Setup frees before it ends)
+procedure SetupWindowIcons(Wnd, Msg, Id, Time: Longword);
+var W: HWND; Pid: DWORD;
+begin
+  if (WinIconSmall = 0) and (WinIconBig = 0) then Exit;
+  if (not WizardIconShown) and (WizardIconWnd <> 0) and IsWindowVisible(WizardIconWnd) then begin
+    GiveWindowCart(WizardIconWnd); WizardIconShown := True;
+    Log('Setup window picture: the CCS cart was given to Setup''s window again as it appeared');
+  end;
+  W := FindWindowExW(0, 0, WAIT_WINDOW_CLASS, 0);
+  while W <> 0 do begin
+    Pid := 0; GetWindowThreadProcessId(W, Pid);
+    if (Pid = GetCurrentProcessId) and LacksCart(W) then begin
+      GiveWindowCart(W);
+      if not WaitIconLogged then begin Log('Setup window picture: the CCS cart was given to the window Setup shows while it waits'); WaitIconLogged := True; end;
+    end;
+    W := FindWindowExW(0, W, WAIT_WINDOW_CLASS, 0);
+  end;
+end;
+
+// the CCS cart on Setup's own window (its title bar, its taskbar button, Alt+Tab), from app.ico at the sizes this display's scale asks for,
+// each loaded on its own (a picture that does not load is named in Setup's log and tried again on the next page). Without them the window
+// has only the 32-pixel picture it was created with and no class picture. Run when the wizard is made and on every page: the window
+// handle the timer watches stays the wizard's current one (a window Windows made again is given the cart and watched again)
 procedure ShowWindowIcons;
 var F: String;
 begin
   try
-    if WinIconSmall = 0 then begin
-      ExtractTemporaryFile('ccs-setup.ico'); F := ExpandConstant('{tmp}\ccs-setup.ico');
-      WinIconSmall := LoadImageW(0, F, 1, ScaleX(16), ScaleY(16), $10);   // IMAGE_ICON, LR_LOADFROMFILE
-      WinIconBig := LoadImageW(0, F, 1, ScaleX(32), ScaleY(32), $10);
+    if (WinIconSmall = 0) or (WinIconBig = 0) then begin
+      F := ExpandConstant('{tmp}\ccs-setup.ico');
+      if not FileExists(F) then ExtractTemporaryFile('ccs-setup.ico');
+      if WinIconSmall = 0 then begin
+        WinIconSmall := LoadImageW(0, F, 1, ScaleX(16), ScaleY(16), $10);   // IMAGE_ICON, LR_LOADFROMFILE
+        if WinIconSmall = 0 then Log('Setup window picture: the small CCS cart did not load (Windows error ' + IntToStr(DLLGetLastError) + ')');
+      end;
+      if WinIconBig = 0 then begin
+        WinIconBig := LoadImageW(0, F, 1, ScaleX(32), ScaleY(32), $10);
+        if WinIconBig = 0 then Log('Setup window picture: the large CCS cart did not load (Windows error ' + IntToStr(DLLGetLastError) + ')');
+      end;
     end;
-    if WinIconSmall <> 0 then SendMessage(WizardForm.Handle, $0080, 0, WinIconSmall);   // WM_SETICON, ICON_SMALL
-    if WinIconBig <> 0 then SendMessage(WizardForm.Handle, $0080, 1, WinIconBig);       // WM_SETICON, ICON_BIG
+    if (WinIconSmall = 0) and (WinIconBig = 0) then Exit;
+    if WizardForm.Handle <> WizardIconWnd then begin WizardIconWnd := WizardForm.Handle; WizardIconShown := False; end;
+    GiveWindowCart(WizardIconWnd);
+    if IconTimer = 0 then IconTimer := SetTimer(0, 0, ICON_TIMER_MS, CreateCallback(@SetupWindowIcons));
   except
+    Log('Setup window picture: ' + GetExceptionMessage);
   end;
+end;
+
+procedure DeinitializeSetup;
+begin
+  if IconTimer <> 0 then KillTimer(0, IconTimer);
+  IconTimer := 0;
 end;
 
 procedure InitializeWizard;

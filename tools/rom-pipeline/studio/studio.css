@@ -54,7 +54,7 @@ select,textarea{color-scheme:dark}
 /* install stepper */
 #hkpanel .stepper{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0 14px}#hkpanel .stp{padding:7px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:11px;color:var(--muted);line-height:1.3;text-align:center}#hkpanel .stp b{display:block;font-family:var(--pixel);font-size:8px;margin-bottom:4px;color:var(--muted)}#hkpanel .stp.done{border-color:rgba(57,211,122,.5);color:var(--ok)}#hkpanel .stp.done b{color:var(--ok)}#hkpanel .stp.cur{border-color:var(--red3);color:#fff;background:rgba(228,0,15,.12)}#hkpanel .stp.cur b{color:var(--red3)}#hkpanel .stp.na{opacity:.55}
 @media (max-width:900px){#hkpanel .stepper{grid-template-columns:repeat(4,1fr)}}
-#hkpanel .diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}#hkpanel .diff .d{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}#hkpanel .diff .d b{display:block;font-family:var(--display);font-size:13px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}#hkpanel .diff .d ul{margin:0;padding-left:16px;max-height:120px;overflow:auto}
+#hkpanel .diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}#hkpanel .diff .d{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}#hkpanel .diff .d b{display:block;font-family:var(--display);font-size:13px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}#hkpanel .diff .d ul{margin:0;padding-left:16px;overflow-wrap:anywhere}   /* (no list of its own to scroll: the step's content scrolls, at its natural height) */
 #hkpanel .msg.na{opacity:.85;border-style:dashed}
 /* Install on Console in the Windows app (install.js, one controller): the step's content scrolls inside the panel and the one footer stays
    at the panel's bottom, at every window size; nothing inside the content is a footer of its own */
@@ -69,7 +69,9 @@ select,textarea{color-scheme:dark}
 #hkFoot .btn:disabled{opacity:.45;filter:saturate(.3);box-shadow:none;cursor:not-allowed;animation:none}
 #hkpanel .wzstep{position:relative;display:flex;align-items:center;gap:8px;padding:0 0 9px;margin:0 0 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
 #hkpanel .wzstep i{position:absolute;left:0;bottom:-1px;height:3px;border-radius:2px;background:var(--red)}
-#hkpanel .wzhead{position:relative;display:flex;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
+#hkpanel .wzhead{position:relative;display:flex;align-items:flex-start;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
+/* one gap between the heading (with its Help button) and the step's first panel, and between panels: the first panel adds none of its own */
+#hkpanel .wzc>:first-child{margin-top:0}
 #hkpanel .wzhead h3{flex:1 1 16em;min-width:0;margin:0;font-size:18px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
 #hkpanel .wzhead h3:focus{outline:none}#hkpanel .wzhead h3:focus-visible{outline:2px solid var(--red3);outline-offset:3px;border-radius:4px}
 #hkpanel .wzhelpbtn{flex:none;border-color:var(--line2)}
@@ -168,7 +170,7 @@ select,textarea{color-scheme:dark}
 #hkFoot .btn.wzact::before{content:"";display:inline-block;box-sizing:border-box;width:12px;height:12px;margin-right:7px;vertical-align:-1px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:currentColor;animation:wzspin .8s linear infinite}
 @media (prefers-reduced-motion:reduce){#hkFoot .btn.wzact::before{animation:none}}
 /* the USB cable warning (and, on this PC, keep the drive connected): one compact amber note with its icon, high contrast on the dark panel */
-#hkpanel .wzcable{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:9px;background:#3a2a00;border:1px solid #f5b300;color:#fff3cc;font-size:13.5px;line-height:1.45}
+#hkpanel .wzcable{display:flex;align-items:flex-start;gap:10px;margin:10px 0;padding:9px 12px;border-radius:9px;background:#3a2a00;border:1px solid #f5b300;color:#fff3cc;font-size:13.5px;line-height:1.45}
 #hkpanel .wzcable b{color:#ffd659}#hkpanel .wzcable-i{flex:none;font-size:17px;line-height:1.2;color:#ffc61a}
 #hkpanel .wzbkwhy{margin:6px 0 4px;line-height:1.5}#hkpanel .wzbkamt{color:var(--muted)}#hkpanel .wzsince{white-space:nowrap}#hkpanel .wzbktech{margin-top:6px;color:var(--muted)}
 /* a wait without a total: a bar that moves (still where motion is reduced) */

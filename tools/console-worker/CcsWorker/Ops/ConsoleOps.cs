@@ -547,15 +547,16 @@ namespace CcsWorker.Ops
             return new Dictionary<string, object> { ["result"] = line, ["output"] = output };
         }
 
-        /// <summary>The console program for Hakchi games (ConsolePath.CollectionsProgram): "where", "check STAGE", "apply STAGE", "remove" or
-        /// "status", STAGE a folder under /var/lib/ccs/integration/stage that the PC wrote. The program and its library run only when both are
-        /// exactly the pinned files (checked in the same shell command that runs them); the program writes only the menu entries and folders
-        /// its own journal records and the index (its header). Its whole output; its last "result" line decides success (the caller
+        /// <summary>The console program for Hakchi games (ConsolePath.CollectionsProgram): "where", "check STAGE", "apply STAGE", "remove",
+        /// "status", "retire STAGE" or "unretire STAGE", STAGE a folder under /var/lib/ccs/integration/stage that the PC wrote. The program and
+        /// its library run only when both are exactly the pinned files (checked in the same shell command that runs them); the program writes
+        /// only the menu entries and folders its own journal records and the index (its header), and moves aside only the obsolete folder
+        /// entries a review named (retire; unretire puts them back). Its whole output; its last "result" line decides success (the caller
         /// reads it)</summary>
         public Dictionary<string, object> Collections(string command, string stage)
         {
-            if (command != "where" && command != "check" && command != "apply" && command != "remove" && command != "status") throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.command_where_check_apply_remove_or"));
-            var staged = command == "check" || command == "apply";
+            if (command != "where" && command != "check" && command != "apply" && command != "remove" && command != "status" && command != "retire" && command != "unretire") throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.command_where_check_apply_remove_or"));
+            var staged = command == "check" || command == "apply" || command == "retire" || command == "unretire";
             if (staged != (stage != null) || staged && !Regex.IsMatch(stage, "^/var/lib/ccs/integration/stage/[0-9a-f]{8}$")) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.stage_a_folder_under_var_lib"));
             var d = ConsolePath.CollectionsDir; var p = d + "/ccs-collections"; var l = d + "/lib.sh";
             CheckCancel();
@@ -577,7 +578,53 @@ namespace CcsWorker.Ops
         // menu switch, chmenu, uses) and checked gone; afterwards hakchi's own restart request (/var/startmcp.flag, which its remote-exec
         // turns into uistart) starts the menu again. The setting is written only while neither runs. Stock BusyBox applets and hakchi only.
         const string ScanMenu = "m=0; u=0; for c in '/proc'/[0-9]*/comm; do n=''; { read -r n < \"$c\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp) m=$((m+1));; ReedPlayer-Clov*) u=$((u+1));; esac; done; ";
-        public const int MenuWaitTenths = 50, MenuStartTenths = 150;
+        public const int MenuWaitTenths = 50, MenuStartTenths = 150, ScreenNamesMax = 6;
+
+        // What is on the TV when the menu is not: hakchi's own definition of the screen's program (its uilist: whoever holds /dev/fb0 open;
+        // the menu manager and the menu are left out), whether hakchi's restart request is waiting (/var/startmcp.flag, or its older
+        // spelling: remote-exec turns it into uistart and removes it after), and whether hakchi's folder switch (chmenu) is under way.
+        // Prints at most ScreenNamesMax lines "screen NAME", then "start R K S" (R: a restart request waits; K: a folder switch runs; S: how
+        // many programs hold the screen). Read only.
+        static readonly string ScanScreen = "r=0; { [ -e " + Q(ConsolePath.MenuRestartFlag) + " ] || [ -e '/var/startmpc.flag' ]; } && r=1; k=0; s=0; " +
+            "for d in '/proc'/[0-9]*; do n=''; { read -r n < \"$d/comm\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp|ReedPlayer-Clov*) continue;; chmenu) k=1; continue;; esac; " +
+            "for x in \"$d\"/fd/*; do if [ \"$x\" -ef '/dev/fb0' ]; then [ $s -lt " + ScreenNamesMax + " ] && echo \"screen $n\"; s=$((s+1)); break; fi; done; done; echo \"start $r $k $s\"; ";
+
+        /// <summary>the kind of program holding the screen, from its /proc name: "game" (Nintendo's emulators and the usual Hakchi ones),
+        /// "ccs-home" (CCS HOME's player, opened from its tile), "chooser" (CCS Nucleus's chooser), otherwise "program"</summary>
+        public static string ScreenKind(IEnumerable<string> names)
+        {
+            var l = (names ?? Enumerable.Empty<string>()).ToList();
+            bool Any(params string[] starts) => l.Any(n => starts.Any(s => n.StartsWith(s, StringComparison.Ordinal)));
+            if (Any("kachikachi", "clover-kachikac", "canoe", "clover-canoe", "retroarch", "m2engage", "nes")) return "game";
+            if (Any("ccs-player")) return "ccs-home";
+            if (Any("ccs-home")) return "chooser";
+            return "program";
+        }
+        static string ScreenName(string s)
+        {
+            var t = new string((s ?? "").Where(ch => ch > ' ' && ch < 127).Take(16).ToArray());
+            return t.Length == 0 ? "?" : t;
+        }
+
+        /// <summary>the answer of a pause that did not pause: why the menu is not on the TV. "not-ready": the menu is still starting or
+        /// changing screens (hakchi's restart request waits, its folder switch runs, or the menu manager runs while nothing holds the
+        /// screen); "program": a program holds the screen (kind: ScreenKind). Never ended here</summary>
+        static Dictionary<string, object> NotShown(Run r)
+        {
+            var lines = r.Text.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            var names = lines.Where(x => x.StartsWith("screen ", StringComparison.Ordinal)).Select(x => ScreenName(x.Substring(7))).Take(ScreenNamesMax).ToList();
+            var st = lines.LastOrDefault(x => x.StartsWith("start ", StringComparison.Ordinal))?.Split(' ');
+            var mc = MenuCounts(lines.LastOrDefault(x => x.StartsWith("menu ", StringComparison.Ordinal)));
+            if (st == null || st.Length != 4 || mc == null || !int.TryParse(st[1], out var rq) || !int.TryParse(st[2], out var sw) || !int.TryParse(st[3], out var held) || held < 0)
+                throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
+            var ready = rq == 0 && sw == 0 && held > 0;
+            return new Dictionary<string, object>
+            {
+                ["paused"] = false, ["already"] = false, ["state"] = ready ? "program" : "not-ready", ["kind"] = ready ? ScreenKind(names) : null,
+                ["screen"] = names, ["screen_count"] = held, ["restart_pending"] = rq > 0, ["menu_switch"] = sw > 0,
+                ["manager_count"] = mc["manager_count"], ["menu_count"] = mc["menu_count"],
+            };
+        }
 
         static Dictionary<string, object> MenuCounts(string line)
         {
@@ -716,22 +763,25 @@ namespace CcsWorker.Ops
             return d;
         }
 
-        /// <summary>the console's menu paused before a change: nothing when neither runs ("already"; a mark already there stays as it is);
-        /// refused when the menu manager runs without its menu (a game or another program is on the TV: never ended here); otherwise this
-        /// program's mark, naming owner, written in the console's memory (paused_here in MenuState: MenuResume starts only a menu this operation
-        /// paused, also one that did not stop in time), then hakchi's uistop and both checked gone; token (this request's own) is then added to
-        /// the mark, so that a request whose answer did not come is known to have finished its stop (MenuState paused_token). One request
-        /// at a time, of the operation that began with fence (Guard): nothing is done while an earlier request still runs</summary>
+        /// <summary>the console's menu paused before a change: nothing when neither runs and no menu start is under way ("already"; a mark
+        /// already there stays as it is). When the menu is not on the TV nothing is written or stopped, and the answer says why (paused
+        /// false, state "not-ready" or "program": NotShown): the menu manager without its menu is a menu still starting or changing screens
+        /// unless a program holds the screen (a game or another program is never ended here); hakchi's waiting restart request or its
+        /// folder switch is a menu about to start. Otherwise this program's mark, naming owner, written in the console's memory (paused_here
+        /// in MenuState: MenuResume starts only a menu this operation paused, also one that did not stop in time), then hakchi's uistop and
+        /// both checked gone; token (this request's own) is then added to the mark, so that a request whose answer did not come is known to
+        /// have finished its stop (MenuState paused_token). One request at a time, of the operation that began with fence (Guard): nothing
+        /// is done while an earlier request still runs</summary>
         public Dictionary<string, object> MenuPause(string owner, string token, string fence)
         {
             var o = Owner(owner); Fence(fence);
             if (token != null && !MenuToken.IsMatch(token)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
             CheckCancel();
-            var r = Exec(Guard(fence, false) + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ]; then echo 'paused already'; exit 0; fi; if [ $m -gt 0 ] && [ $u -eq 0 ]; then exit 3; fi; " +
+            var r = Exec(Guard(fence, false) + ScanMenu + "if [ $u -eq 0 ]; then " + ScanScreen + "echo \"menu $m $u\"; if [ $m -gt 0 ] || [ $r -gt 0 ] || [ $k -gt 0 ]; then exit 3; fi; echo 'paused already'; exit 0; fi; " +
                          "p=" + Q(ConsolePath.MenuPausedMark) + "; mkdir -p \"${p%/*}\" && [ ! -L \"${p%/*}\" ] && [ ! -L \"$p\" ] && printf '%s' '" + o + "' > \"$p\" || exit 6; " +
                          "hakchi uistop >/dev/null 2>&1; i=0; while [ $i -lt " + MenuWaitTenths + " ]; do " + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ]; then " + (token != null ? "printf '\\n%s\\n' '" + token + "' >> \"$p\"; " : "") + "echo 'paused now'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo \"menu $m $u\"; exit 5", null, 4096);
             Guarded(r);
-            if (r.Code == 3) throw new OpException("menu-not-shown", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_not_on_the_tv"));
+            if (r.Code == 3) return NotShown(r);
             if (r.Code == 5) throw new OpException("menu-not-paused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_did_not_pause"));
             if (r.Code == 6) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_paused_mark_not_written"));
             var l = LastLine(r);
