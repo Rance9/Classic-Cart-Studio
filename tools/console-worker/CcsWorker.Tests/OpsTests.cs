@@ -42,6 +42,11 @@ namespace CcsWorker.Tests
                 foreach (var bad in new[] { "/var/lib/hakchi/rootfs/bin/ccs-mod", "/var/lib/hakchi/rootfs/etc/ccs/mod/FILES" }) T.Eq("path-refused", T.Code(() => ConsolePath.Write(bad), "write " + bad), "the method's files are read, never written: " + bad);
                 foreach (var bad in new[] { "/var/lib/hakchi/rootfs/etc/passwd", "/etc/shadow", "/var/lib/clover", "/var/saves", "/" }) T.Eq("path-refused", T.Code(() => ConsolePath.Read(bad), "read " + bad), "read " + bad);
                 T.Eq("path-refused", T.Code(() => ConsolePath.Write("/var/lib/hakchi/hmod/uninstall-ccs-home"), "hakchi's list is read only"), "hakchi's list");
+                // hakchi's game storage (the review of Original Menu's folder entries): read, never written, and nothing beside it
+                foreach (var ok in new[] { "/var/lib/hakchi/games", "/var/lib/hakchi/games/nes-usa", "/var/lib/hakchi/games/nes-usa/000/CLV-S-70002/CLV-S-70002.desktop", "/media/hakchi/games",
+                                           "/media/hakchi/games/nes-usa/071/CLV-G-AAAAB" }) { T.Eq(ok, ConsolePath.Read(ok), "read " + ok); T.Eq("path-refused", T.Code(() => ConsolePath.Write(ok), "write " + ok), "game storage is read only: " + ok); }
+                foreach (var bad in new[] { "/var/lib/hakchi", "/var/lib/hakchi/gamesx", "/var/lib/hakchi/games/../x", "/var/lib/hakchi/games/nes-usa/000/CLV-X Y", "/media/hakchi", "/media/hakchi/x", "/media/hakchi/gamesx", "/media/hakchi/games/./x" })
+                    T.Eq("path-refused", T.Code(() => ConsolePath.Read(bad), "read " + bad), "read " + bad);
             });
 
             T.Add("ops", "stat, list, sha256, read, df: exact command text and the parse of the console's output", () =>
@@ -311,13 +316,94 @@ namespace CcsWorker.Tests
                 T.True(((List<object>)r["entries"]).Count == ConsoleOps.MenuListMax && (long)r["more"] == 3 && !(bool)r["complete"], "past the bound: counted, not listed, not complete");
             });
 
-            T.Add("ops", "sha256: long lists are split so every command stays well inside one clovershell frame", () =>
+            T.Add("ops", "sha256: every command, counted whole in UTF-8 bytes as it is sent, stays within MaxCommandBytes (under the 9,000 bytes the console's SSH server takes); 256 of the longest paths, each answered once, in order", () =>
             {
-                var s = new ScriptedShell(); s.Answer = (c, i) => R(0, string.Concat(Regex.Matches(c, "'([^']+)'").Cast<Match>().Select(m => H2 + "  " + m.Groups[1].Value + "\n")));
-                var paths = Enumerable.Range(0, 256).Select(i => (object)("/var/lib/ccs/pkg/0123456789abcdef.00112233/roms/" + new string('r', 150) + i)).ToList();
-                var hs = (Dictionary<string, object>)new ConsoleOps(s, null).Sha256(paths)["hashes"];
-                T.Eq(256, hs.Count, "every path answered"); T.True(s.Commands.Count >= 2 && s.Commands.All(c => c.Length < 33000), "split into " + s.Commands.Count + " commands under 33,000 characters");
+                T.True(ConsoleOps.MaxCommandBytes <= 8192, "the bound is well under the server's 9,000 bytes");
+                var s = new ScriptedShell(); s.Answer = (c, i) => R(0, HomeCopyPaths.Answer(c, null));
+                const string pre = "/var/lib/ccs/pkg/0123456789abcdef.00112233/roms/";
+                var paths = Enumerable.Range(0, 256).Select(i => pre + i.ToString("D3") + new string('r', 512 - pre.Length - 3)).ToList();
+                T.True(paths.All(p => p.Length == 512 && ConsolePath.Read(p) == p), "the longest paths the worker takes");
+                var hs = (Dictionary<string, object>)new ConsoleOps(s, null).Sha256(paths.Cast<object>().ToList())["hashes"];
+                T.Eq(256, hs.Count, "every path answered"); foreach (var p in paths) T.Eq(HomeCopyPaths.HashOf(p), hs[p] as string, "its own hash");
+                T.True(s.Commands.All(c => HomeCopyPaths.Bytes(c) <= ConsoleOps.MaxCommandBytes), "every command within the bound: " + string.Join(", ", s.Commands.Select(HomeCopyPaths.Bytes)));
+                T.True(s.Commands.SelectMany(HomeCopyPaths.Quoted).SequenceEqual(paths), "the commands together ask for every path once, in order");
+                int per = (ConsoleOps.MaxCommandBytes - HomeCopyPaths.Bytes(ConsoleOps.HashCommand(new string[0])) + 1) / 515;   // a quoted 512-character path and its space
+                T.Eq((256 + per - 1) / per, s.Commands.Count, "as few commands as the bound allows (" + per + " paths each)");
                 T.Eq("bad-args", T.Code(() => new ConsoleOps(s, null).Sha256(Enumerable.Range(0, 257).Select(i => (object)"/var/lib/ccs/a").ToList()), "257"), "more than 256");
+                T.Eq("bad-args", T.Code(() => new ConsoleOps(s, null).Sha256(new List<object>()), "none"), "none");
+            });
+
+            T.Add("ops", "sha256: the bound is exact: a command of exactly MaxCommandBytes goes as one, one byte more makes two", () =>
+            {
+                int fixedBytes = HomeCopyPaths.Bytes(ConsoleOps.HashCommand(new string[0])), n = 20, room = ConsoleOps.MaxCommandBytes - fixedBytes - (n - 1);   // the quoted paths' bytes
+                const string pre = "/var/lib/ccs/pkg/0123456789abcdef.00112233/";
+                List<string> Paths(int extra) => Enumerable.Range(0, n).Select(i => { int len = (i < n - 1 ? room / n : room - (n - 1) * (room / n)) - 2 + (i == n - 1 ? extra : 0); return pre + i.ToString("D2") + new string('f', len - pre.Length - 2); }).ToList();
+                foreach (var extra in new[] { 0, 1 })
+                {
+                    var s = new ScriptedShell(); s.Answer = (c, i) => R(0, HomeCopyPaths.Answer(c, null)); var paths = Paths(extra);
+                    var hs = (Dictionary<string, object>)new ConsoleOps(s, null).Sha256(paths.Cast<object>().ToList())["hashes"];
+                    T.Eq(n, hs.Count, "every path answered (+" + extra + ")");
+                    T.Eq(extra == 0 ? 1 : 2, s.Commands.Count, "commands (+" + extra + ")");
+                    if (extra == 0) T.Eq(ConsoleOps.MaxCommandBytes, HomeCopyPaths.Bytes(s.Commands[0]), "exactly the bound");
+                    T.True(s.Commands.All(c => HomeCopyPaths.Bytes(c) <= ConsoleOps.MaxCommandBytes), "within the bound");
+                }
+            });
+
+            T.Add("ops", "sha256: an installed CCS HOME copy's 238 files: present and missing answered exactly as the console says; an answer that leaves a path out is never taken as whole", () =>
+            {
+                var paths = HomeCopyPaths.Make(238); var missing = new HashSet<string>(paths.Where((p, i) => i % 7 == 3));
+                T.True(HomeCopyPaths.Bytes(ConsoleOps.HashCommand(paths)) > 9000, "one command for them all would be past the console's SSH server's limit");
+                var s = new ScriptedShell(); s.Answer = (c, i) => R(0, HomeCopyPaths.Answer(c, missing));
+                var hs = (Dictionary<string, object>)new ConsoleOps(s, null).Sha256(paths.Cast<object>().ToList())["hashes"];
+                T.Eq(238, hs.Count, "every file answered");
+                foreach (var p in paths) T.Eq(missing.Contains(p) ? null : HomeCopyPaths.HashOf(p), hs[p] as string, p);
+                T.True(s.Commands.Count >= 3 && s.Commands.All(c => HomeCopyPaths.Bytes(c) <= ConsoleOps.MaxCommandBytes), "split under the bound: " + string.Join(", ", s.Commands.Select(HomeCopyPaths.Bytes)));
+                // the second command's answer leaves out one of its paths: no answer, whatever the others said
+                int k = 0; string left = null;
+                s = new ScriptedShell(); s.Answer = (c, i) => { var a = HomeCopyPaths.Answer(c, missing); if (++k == 2) { left = HomeCopyPaths.Quoted(c)[5]; a = string.Concat(a.Split('\n').Where(x => x.Length > 0 && !x.EndsWith(" " + left)).Select(x => x + "\n")); } return R(0, a); };
+                var ex = T.Throws<OpException>(() => new ConsoleOps(s, null).Sha256(paths.Cast<object>().ToList()), "a path left out");
+                T.Eq("shell-error", ex.Code, "code"); T.True(ex.Message.Contains(left), "names the path: " + ex.Message); T.Eq(2, s.Commands.Count, "no command after it");
+            });
+
+            T.Add("ops", "sha256: cancellation is checked before each command: once cancelled nothing more is sent and no answer is given", () =>
+            {
+                var paths = HomeCopyPaths.Make(238).Cast<object>().ToList(); bool stop = false;
+                var s = new ScriptedShell(); s.Answer = (c, i) => { stop = true; return R(0, HomeCopyPaths.Answer(c, null)); };
+                T.Throws<OperationCanceledException>(() => new ConsoleOps(s, null, () => stop).Sha256(paths), "cancelled after the first command");
+                T.Eq(1, s.Commands.Count, "the first command only");
+                s = new ScriptedShell(); s.Answer = (c, i) => R(0, HomeCopyPaths.Answer(c, null));
+                T.Throws<OperationCanceledException>(() => new ConsoleOps(s, null, () => true).Sha256(paths), "cancelled before");
+                T.Eq(0, s.Commands.Count, "nothing sent");
+            });
+
+            T.Add("ops", "sha256: a command that fails ends the request with its error: no part of the answer is kept and no later command is sent", () =>
+            {
+                var paths = HomeCopyPaths.Make(238).Cast<object>().ToList(); int k = 0;
+                var s = new ScriptedShell(); s.Answer = (c, i) => ++k == 2 ? R(1, "", "sh: out of memory") : R(0, HomeCopyPaths.Answer(c, null));
+                var ex = T.Throws<OpException>(() => new ConsoleOps(s, null).Sha256(paths), "the second command fails");
+                T.Eq("shell-error", ex.Code, "code"); T.True(ex.Message.Contains("out of memory"), "the console's own error: " + ex.Message); T.Eq(2, s.Commands.Count, "no command after it");
+                var lost = new ScriptedShell(); int j = 0; lost.Answer = (c, i) => { if (++j == 2) throw new CcsWorker.Shell.ShellLostException("the SSH connection ended (stand-in)"); return R(0, HomeCopyPaths.Answer(c, null)); };
+                T.Throws<CcsWorker.Shell.ShellLostException>(() => new ConsoleOps(lost, null).Sha256(paths), "a lost connection stays a lost connection");
+            });
+
+            T.Add("ops", "menu-refs at its most (64 copies, each named in the one command) stays within MaxCommandBytes", () =>
+            {
+                var s = new ScriptedShell(); s.Answer = (c, i) => R(0, "done\n");
+                var names = Enumerable.Range(0, 64).Select(i => (object)("games/" + i.ToString("x16") + ".0000002a")).ToList();   // the longer of the two forms
+                try { new ConsoleOps(s, null).MenuRefs(names); } catch (OpException) { }
+                T.Eq(1, s.Commands.Count, "sent as one command"); T.True(HomeCopyPaths.Bytes(s.Commands[0]) <= ConsoleOps.MaxCommandBytes, "within the bound: " + HomeCopyPaths.Bytes(s.Commands[0]) + " bytes");
+                T.True(names.All(n => s.Commands[0].Contains("'ccs/" + n + "'")), "every copy named");
+            });
+
+            T.Add("ops", "every command is measured whole before it is sent: one past MaxCommandBytes is refused and never reaches the console", () =>
+            {
+                var exec = typeof(ConsoleOps).GetMethod("Exec", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var s = new ScriptedShell(); var o = new ConsoleOps(s, null);
+                object Run(string c) { try { return exec.Invoke(o, new object[] { c, null, 4096, 2000 }); } catch (System.Reflection.TargetInvocationException e) { throw e.InnerException; } }
+                Run("echo " + new string('x', ConsoleOps.MaxCommandBytes - 5)); T.Eq(1, s.Commands.Count, "exactly the bound: sent");
+                var ex = T.Throws<InvalidOperationException>(() => Run("echo " + new string('x', ConsoleOps.MaxCommandBytes - 4)), "one byte more");
+                T.True(ex.Message.Contains((ConsoleOps.MaxCommandBytes + 1).ToString()), "says its size: " + ex.Message); T.Eq(1, s.Commands.Count, "not sent");
+                T.Throws<InvalidOperationException>(() => Run("echo " + new string('é', ConsoleOps.MaxCommandBytes / 2)), "counted in UTF-8 bytes, not characters"); T.Eq(1, s.Commands.Count, "not sent");
             });
 
             T.Add("ops", "put: a check, then the guarded write (noclobber, real folders on the way), the mode and the hash read back", () =>
