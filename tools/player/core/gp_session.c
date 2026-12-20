@@ -52,7 +52,7 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
        A_LEGACY, A_RETRY_SLOT, A_GSET, A_GSET_SAVE, A_GSET_RESET, A_GSET_RESET_YES, A_GSET_CANCEL, A_GSET_PAGE, A_GSET_FIELD /* + the field (0..15) */,
        A_GSET_FIELD_END = A_GSET_FIELD + 16, A_HSET, A_HSET_PADS, A_HSET_DEFAULTS, A_HSET_GAME, A_GDEF_SAVE, A_GDEF_BUILTIN, A_GDEF_CANCEL, A_HSET_MUSIC,
        A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES, A_PANEL_INFO, A_PANEL_PICTURES, A_PANEL_SAVES, A_PANEL_LICENSES,
-       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST, A_HSET_THEME };   /* numbered as before: tests read the chosen action numbers */
+       A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST, A_HSET_THEME, A_HSET_MENU };   /* numbered as before: tests read the chosen action numbers */
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
@@ -599,7 +599,10 @@ static void open_hset(void) {   /* the HOME's Settings (the computer and the con
     m_add(TT("defaults_item"), TT("defaults_sub"), A_HSET_DEFAULTS, 1);
     if (P.gs_game) snprintf(sub, sizeof sub, "%s", P.gs_game->title); else ccs_l10n_copy(sub, sizeof sub, TT("selected_game_none"));
     m_add(TT("selected_game_item"), sub, A_HSET_GAME, P.gs_game != NULL);
-    m_add(TT("back_to_home"), "", A_KEEP_BROWSING, 1); m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(P.hm ? A_HSET_THEME : A_HSET_PADS); go(ST_HSET); }
+    m_add(P.hm ? TT("back_to_home_menu") : TT("back_to_home"), "", P.hm ? A_HSET_MENU : A_KEEP_BROWSING, 1);   /* its parent: the HOME Menu (START) */
+    m_add(leave_label(), P.c.leave_label[0] ? P.c.leave_sub : TX_LEAVE_SET_SUB, A_CLOSE_HOME, 1); m_focus(P.hm ? A_HSET_THEME : A_HSET_PADS);
+    if (P.hm) { ccs_l10n_copy(P.m.hint, sizeof P.m.hint, TT("hint_settings")); prompts(P.m.prompt, sizeof P.m.prompt, TT("prompt_select"), TT("prompt_home_menu")); }   /* B and START: the HOME Menu */
+    go(ST_HSET); }
 static void mu_pref_reload(void) {   /* in front again: the saved choice may have changed meanwhile (the Preview's toggle saves the same file) */
     if (!MU.avail || MU.session) return; int on = MU.on, src = MU.source; mu_pref_load(); if (MU.on == on && MU.source == src) return;
     mu_trace("music_pref_changed"); mu_offer(); if (P.st == ST_HSET) { int fa = P.m.it[P.m.focus].act; open_hset(); m_focus(fa); } }   /* its Settings and the badge show it at once */
@@ -969,7 +972,7 @@ static void act(int a) {
         if (P.st == ST_PICK) { open_pads(); return; }
         if (P.st == ST_PADS && P.pads_from_settings && !P.game_on) { P.pads_from_settings = 0; open_hset(); return; }   /* opened from HOME Settings */
         if (P.st == ST_GSET) { if (P.gs_page != GP_TOP) gset_field(15, 1); else act(A_GSET_CANCEL); return; }
-        if (P.st == ST_HSET) { go(ST_HOME); return; }
+        if (P.st == ST_HSET) { act(P.hm ? A_HSET_MENU : A_KEEP_BROWSING); return; }   /* to its parent, the HOME Menu */
         if (P.st == ST_GDEF) { act(A_GDEF_CANCEL); return; }
         if (P.st == ST_START) { stop_game("closed_at_start"); leave_game(); return; }
         if (P.st == ST_SLOTS && P.slot_mode == 3) { open_slots(X.name_ret_mode); return; }   /* Name a Slot: back to the list it came from */
@@ -1015,6 +1018,7 @@ static void act(int a) {
     case A_NAME_SAVED: open_name(P.pending_slot, 1); return;
     case A_HSET: open_hset(); return;
     case A_HSET_THEME: if (!P.hm) return; go(ST_HOME); home_open_theme(P.hm, 1); return;   /* the HOME's theme picker; choosing a theme or B comes back here (on_settings) */
+    case A_HSET_MENU: go(ST_HOME); if (P.hm) home_open_menu_settings(P.hm); return;   /* Back to HOME Menu: the HOME's START menu at its Settings row, over the place the person was */
     case A_HSET_PADS: P.pads_from_settings = 1; open_pads(); return;
     case A_HSET_DEFAULTS: if (gp_defaults_load(P.c.gset, &P.gd_draft)) gp_defaults_builtin(&P.gd_draft); X.gd_orig = P.gd_draft; open_gdef(); return;
     case A_HSET_GAME: if (P.gs_game) gset_begin(P.gs_game, GS_FROM_HSET); return;
@@ -1093,7 +1097,8 @@ static void menu_input(void) {
     if ((P.st == ST_GSET || P.st == ST_GDEF) && (any_pressed(GA_LEFT) || any_pressed(GA_RIGHT))) {   /* a choice changes in place */
         int a = m->it[m->focus].act, f = a - A_GSET_FIELD, dir = any_pressed(GA_LEFT) ? -1 : 1;
         if (a >= A_GSET_FIELD && a < A_GSET_FIELD_END && f >= 3 && f <= 10) { if (P.st == ST_GDEF) gdef_field(f, dir); else gset_field(f, dir); } return; }
-    if (any_pressed(GA_A) || any_pressed(GA_START)) menu_choose(m->focus);
+    if (P.st == ST_HSET && P.hm && any_pressed(GA_START) && !any_pressed(GA_A)) { host_trace(P.H, "{\"ev\":\"back\",\"state\":%d,\"via\":\"start\"}", P.st); act(A_HSET_MENU); }   /* HOME Settings: START goes to the HOME Menu, as B does */
+    else if (any_pressed(GA_A) || any_pressed(GA_START)) menu_choose(m->focus);
     else if (any_pressed(GA_B)) menu_back(); }
 /* the mouse in the player's menus (the computer): an item highlights under the pointer and a click chooses it; a click outside the menu
    and the back button do what B does there; the wheel moves; a double-click is ignored (its first click already chose) */

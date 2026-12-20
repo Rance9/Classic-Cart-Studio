@@ -3,13 +3,20 @@
  * .hm-adventure-map, geometry measured on the master (home-art.json adventure-map: landmarks, card, panel, shelf).
  *
  * Two zones: the shelf (Left / Right through the games, Up onto the map) and the map (Left / Right along the path between the
- * landmarks, Down back to the shelf, A enters a landmark, SELECT lists the destinations). Covers are shown whole (N1.1); the
- * Windows map shortcuts (two folders) label their signs. */
+ * stops, Down back to the shelf, A enters a landmark, SELECT lists the destinations). The game card on the path is a stop of its own,
+ * between Browse and Favorites where it stands (MAP_CARD): A there starts that game as the shelf does, SELECT opens its Game Details.
+ * Without a game to show (Browse, an empty listing) the path goes past it. Covers are shown whole (N1.1); the Windows map shortcuts
+ * (two folders) label their signs. */
 #include "home_int.h"
 #include "l10n_table.h"   /* the theme's words, from the one message source (locales/contract) */
 
 #define NLM 6
 static const char *LM_ID[NLM] = { "allgames", "browse", "favorites", "folder1", "folder2", "settings" };
+#define NPATH (NLM + 1)
+static const int PATH[NPATH] = { 0, 1, MAP_CARD, 2, 3, 4, 5 };   /* home-themes.js HOME_MAP_PATH: left to right as drawn */
+static int path_pos(int lm) { for (int i = 0; i < NPATH; i++) if (PATH[i] == lm) return i; return 0; }
+static int map_focus(const home *h) {   /* the stop that has the focus (the card only while it shows a game) */
+    int k = h->nav.landmark; if (k == MAP_CARD && !home_map_card_ok(h)) return 1; return k >= 0 && k < NLM ? k : k == MAP_CARD ? k : 0; }
 typedef struct { box4 sign; int cx, cy, sx, sy; } landmark;
 typedef struct {
     landmark lm[NLM]; box4 card_cover, pframe, pcover, ptitle, ptags, ptext, prule, cells[12], legend; int ncells;
@@ -59,7 +66,7 @@ static void mp_draw(home *h, framebuffer *fb) {
         box4 pl = k == 0 ? (box4){ bb.x0 + 3 * bw / 59, bb.y0 + 2 * bh / 31, bb.x0 + 58 * bw / 59, bb.y0 + 17 * bh / 31 }   /* the board (own_sprites.py's shapes) */
                          : (box4){ bb.x0, bb.y0 + 2 * bh / 32, bb.x0 + 106 * bw / 115, bb.y0 + 28 * bh / 32 };
         box4 ring = k == 0 ? bb : pl;   /* the focus: the signpost, or the plate */
-        int foc = h->nav.zone == Z_MAP && h->nav.landmark == k, act = home_landmark_active(h, k);
+        int foc = h->nav.zone == Z_MAP && map_focus(h) == k, act = home_landmark_active(h, k);
         sprite_box(h, fb, k == 0 ? "sign-start" : "sign", bb, 255, 1);
         if (foc) { gfx_shadow(fb, FULL, ring.x0, ring.y0, ring.x1 - ring.x0, ring.y1 - ring.y0, 11, RGBA(RED, 230)); gfx_rrect_ring(fb, FULL, ring.x0 - 3, ring.y0 - 3, ring.x1 - ring.x0 + 6, ring.y1 - ring.y0 + 6, 9, 3, RGBA(RED2, 217)); }
         static const int FS[6] = { F_PX9, F_PX8, F_PX8, F_PX7, F_PX7, F_SILK9 }; static const double SP[6] = { .3, .3, .12, .12, 0, 0 };   /* the last: the narrower pixel face */
@@ -74,13 +81,31 @@ static void mp_draw(home *h, framebuffer *fb) {
         text_draw(fb, NULL, clip, f, x, base, fit, strlen(fit), RGBA(act ? 0xFFB3B7 : foc ? 0xFFD166 : 0xF6EFE2, 255), sp, 0);
         LR(h, foc ? "sign-focus" : "sign", ring.x0, ring.y0, ring.x1, ring.y1); LT(h, HT_LANDMARK, k, ring.x0, ring.y0, ring.x1, ring.y1);
     }
-    landmark *cur = &a->lm[h->nav.landmark];
-    sprite_box(h, fb, "marker", (box4){ cur->cx - 21, cur->cy - 12, cur->cx + 21, cur->cy + 12 }, 255, 1);
-    { const tsprite *w = tsp(h, "hero"); if (w) { gfx_image(fb, FULL, tsp_at(w, cur->sx, cur->sy), cur->sx, cur->sy, 255); LR(h, "walker", cur->sx, cur->sy, cur->sx + w->im.w, cur->sy + w->im.h); } }
+    int fk = map_focus(h);
+    if (fk == MAP_CARD) {   /* the card's own marker, where the picture has it, with the walker beside it on the path */
+        const tsprite *m = tsp(h, "marker"); box4 mb = m ? m->box : (box4){ 423, 275, 464, 300 }; int cx = (mb.x0 + mb.x1) / 2, cy = (mb.y0 + mb.y1) / 2, sx = cx - 104, sy = cy - 14;
+        sprite_box(h, fb, "marker", mb, 255, 1);
+        const tsprite *w = tsp(h, "hero"); if (w) { gfx_image(fb, FULL, tsp_at(w, sx, sy), sx, sy, 255); LR(h, "walker", sx, sy, sx + w->im.w, sy + w->im.h); }
+    } else {
+        landmark *cur = &a->lm[fk];
+        sprite_box(h, fb, "marker", (box4){ cur->cx - 21, cur->cy - 12, cur->cx + 21, cur->cy + 12 }, 255, 1);
+        { const tsprite *w = tsp(h, "hero"); if (w) { gfx_image(fb, FULL, tsp_at(w, cur->sx, cur->sy), cur->sx, cur->sy, 255); LR(h, "walker", cur->sx, cur->sy, cur->sx + w->im.w, cur->sy + w->im.h); } }
+    }
     if (!h->n) return;
     int sel = h->nav.sel; hgame *g = &h->g[sel];
-    { box4 art; draw_cover(h, fb, sel, a->card_cover, 1, &art); LR(h, "card-art", art.x0, art.y0, art.x1, art.y1); LT(h, HT_GAME, sel, art.x0, art.y0, art.x1, art.y1); }
-    { const tsprite *s = tsp(h, "card-frame"); if (s) gfx_image(fb, FULL, &s->im, s->box.x0, s->box.y0, 255); s = tsp(h, "card-pointer"); if (s) gfx_image(fb, FULL, &s->im, s->box.x0, s->box.y0, 255); }
+    {   /* the card: the selected game. Its stop focused: the HOME's focus glow around its frame (A starts this game). Another stop
+           focused on the path: a quieter preview, so it never looks like what A acts on */
+        int cfoc = h->nav.zone == Z_MAP && fk == MAP_CARD, quiet = h->nav.zone == Z_MAP && !cfoc;
+        const tsprite *fr = tsp(h, "card-frame"), *pt = tsp(h, "card-pointer"); box4 fb4 = fr ? fr->box : (box4){ a->card_cover.x0 - 13, a->card_cover.y0 - 14, a->card_cover.x1 + 13, a->card_cover.y1 + 13 };
+        if (cfoc) { const int E = 1 << 20; rect band[4] = { { 0, 0, E, fb4.y0 }, { 0, fb4.y1, E, E }, { 0, fb4.y0, fb4.x0, fb4.y1 }, { fb4.x1, fb4.y0, E, fb4.y1 } };
+            for (int k = 0; k < 4; k++) gfx_shadow(fb, band[k], fb4.x0, fb4.y0, fb4.x1 - fb4.x0, fb4.y1 - fb4.y0, 14, RGBA(RED, 230)); }   /* outside the frame only: beside the cover the scene shows, as unfocused */
+        box4 art; draw_cover(h, fb, sel, a->card_cover, 1, &art);
+        if (quiet) gfx_fill(fb, FULL, art.x0, art.y0, art.x1 - art.x0, art.y1 - art.y0, RGBA(0x0A0808, 120));
+        LR(h, "card-art", art.x0, art.y0, art.x1, art.y1); LT(h, HT_CARD, sel, art.x0, art.y0, art.x1, art.y1);
+        if (fr) gfx_image(fb, FULL, &fr->im, fr->box.x0, fr->box.y0, 255); if (pt) gfx_image(fb, FULL, &pt->im, pt->box.x0, pt->box.y0, quiet ? 110 : 255);
+        if (cfoc) { gfx_rrect_ring(fb, FULL, fb4.x0 - 4, fb4.y0 - 4, fb4.x1 - fb4.x0 + 8, fb4.y1 - fb4.y0 + 8, 9, 3, RGBA(RED2, 230)); LR(h, "card-focus", fb4.x0 - 4, fb4.y0 - 4, fb4.x1 + 4, fb4.y1 + 4); }
+        else if (quiet) LR(h, "card-quiet", fb4.x0, fb4.y0, fb4.x1, fb4.y1);
+    }
     gfx_fill(fb, FULL, a->pframe.x0, a->pframe.y0, a->pframe.x1 - a->pframe.x0, a->pframe.y1 - a->pframe.y0, RGBA(0x0A0808, 230));
     { const tsprite *s = tsp(h, "panel-frame"); if (s) gfx_image(fb, FULL, &s->im, s->box.x0, s->box.y0, 255); }
     { box4 art; draw_cover(h, fb, sel, a->pcover, 1, &art); LR(h, "panel-art", art.x0, art.y0, art.x1, art.y1); LT(h, HT_GAME, sel, art.x0, art.y0, art.x1, art.y1); }
@@ -117,9 +142,15 @@ static void mp_render(home *h, framebuffer *fb, uint64_t now) {
     memcpy(fb->rgb, a->frame.rgb, (size_t)fb->w * fb->h * 3);
 }
 static void mp_input(home *h, button b) {
-    if (h->nav.zone == Z_MAP) {   /* HOME_MAP_NEIGHBORS: the path runs left to right through the six landmarks */
-        if (b == B_LEFT && h->nav.landmark > 0) h->nav.landmark--; else if (b == B_RIGHT && h->nav.landmark < NLM - 1) h->nav.landmark++;
+    if (h->nav.zone == Z_MAP) {   /* HOME_MAP_NEIGHBORS: the path runs left to right through the six signs and the game card */
+        h->nav.landmark = map_focus(h);
+        if (b == B_LEFT || b == B_RIGHT) { int d = b == B_LEFT ? -1 : 1, p = path_pos(h->nav.landmark) + d;
+            if (p >= 0 && p < NPATH && PATH[p] == MAP_CARD && !home_map_card_ok(h)) p += d;   /* no game shown: past the card */
+            if (p >= 0 && p < NPATH) h->nav.landmark = PATH[p]; }
         else if (b == B_DOWN || b == B_B) h->nav.zone = home_section_zone(h);
+        else if (h->nav.landmark == MAP_CARD) {   /* the card: the selected game, exactly as on the shelf */
+            if (b == B_A) launch_unavailable(h, h->nav.sel);
+            else if (b == B_SELECT) { extern int home_open_details_sel(home *h); if (!home_open_details_sel(h)) h->nav.dzone = Z_MAP; } }
         else if (b == B_SELECT) { extern void home_open_mapdest(home *h); home_open_mapdest(h); }
         else if (b == B_A) { int k = h->nav.landmark;
             if (k == 0) home_go_all(h);

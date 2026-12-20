@@ -90,13 +90,13 @@ static int setup(home *h, int theme, int st) {
     case ST_DETAILS_LONG: home_select(h, index_of(h, g_long)); tap(h, B_SELECT); return h->nav.screen == SCR_DETAILS;
     case ST_MENU: tap(h, B_START); return 1;
     case ST_MENU_FOCUS: tap(h, B_START); tap(h, B_DOWN); tap(h, B_DOWN); tap(h, B_DOWN); return 1;
-    case ST_THEME: tap(h, B_START); tap(h, B_DOWN); tap(h, B_DOWN); tap(h, B_A); return h->nav.overlay == OV_THEME;
+    case ST_THEME: tap(h, B_START); for (int i = 0; i < 8; i++) tap(h, B_DOWN); tap(h, B_A); tap(h, B_A); return h->nav.overlay == OV_THEME;   /* HOME Menu › Settings › Theme */
     case ST_BROWSE: home_go(h, "browse", -1); return 1;
     case ST_BROWSE_FOCUS: home_go(h, "browse", -1); tap(h, B_RIGHT); return 1;
     case ST_FOLDER: { int f = first_folder(h); if (f < 0) return 0; home_go(h, "folder", f); return 1; }
     case ST_FOLDER_EMPTY: { int f = empty_folder(h); if (f < 0) return 0; home_go(h, "folder", f); return 1; }
     case ST_NAV: tap(h, B_UP); return 1;
-    case ST_NOTICE: tap(h, B_START); for (int i = 0; i < 9; i++) tap(h, B_DOWN); tap(h, B_A); return h->nav.notice;
+    case ST_NOTICE: tap(h, B_START); for (int i = 0; i < 4; i++) tap(h, B_DOWN); tap(h, B_A); return h->nav.notice;   /* HOME Menu › Search: its notice */
     }
     return 0;
 }

@@ -1226,6 +1226,15 @@ img.px{image-rendering:pixelated}
 #collMenu .mtx{flex:1 1 auto;min-width:0}
 #collMenu .mtx b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 #collMenu .mpill{padding-left:6px}
+/* the Studio menu: My Collections' plain rows and short gray group headings (build_html.py _mgrp), as wide as its longest command and
+   never wider than the window; a long command wraps. A group without a row to show hides whole, its heading and divider with it. The
+   Workbench's row keeps the Workbench's own small mark, where a check would sit */
+.menu .mgrp{display:flex;flex-direction:column}.menu .mgrp[hidden]{display:none}
+#appMenu.menu.wide{width:max-content;min-width:280px;max-width:min(380px,calc(100vw - 24px))}
+#appMenu .mtx{flex:1 1 auto;min-width:0}
+#appMenu .mtx b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#appMenu #mConsoleBackup .mic{display:grid;position:absolute;left:7px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:0;background:none}
+#appMenu #mConsoleBackup .mic img.wbmark{width:18px;height:18px}
 /* View Connected Console (install.js cvw*): the Review's look, centered on the console connected now; read only */
 #cvw .cvwhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#cvw .cvwhead b{font-size:15px;overflow-wrap:anywhere}
 #cvw .cvwkv{margin:10px 0}#cvw .cvwkv dd{overflow-wrap:anywhere}

@@ -3575,6 +3575,29 @@
    ],
    "use": "interface"
   },
+  "home.home.legend_home_menu": {
+   "consumers": [
+    {
+     "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
+     "screen": "the controller hints at the bottom of every HOME screen",
+     "source": "tools/console-simulator/core/home.c",
+     "when": "B's hint in Settings: it goes to the HOME Menu"
+    },
+    {
+     "product": "CCS HOME package builder",
+     "reads": "prefix",
+     "screen": "the HOME fonts' characters",
+     "source": "tools/companion/native_home/derive.py",
+     "when": "a HOME package is built (every character HOME may draw)"
+    }
+   ],
+   "en": "HOME Menu",
+   "max_utf8_bytes": 79,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "home.home.legend_launch": {
    "consumers": [
     {
@@ -4067,28 +4090,6 @@
    ],
    "use": "interface"
   },
-  "home.home.menu_change_theme": {
-   "consumers": [
-    {
-     "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
-     "screen": "the START menu",
-     "source": "tools/console-simulator/core/home.c",
-     "when": "an item"
-    },
-    {
-     "product": "CCS HOME package builder",
-     "reads": "prefix",
-     "screen": "the HOME fonts' characters",
-     "source": "tools/companion/native_home/derive.py",
-     "when": "a HOME package is built (every character HOME may draw)"
-    }
-   ],
-   "en": "Change Theme",
-   "renderers": [
-    "native"
-   ],
-   "use": "interface"
-  },
   "home.home.menu_details_game": {
    "consumers": [
     {
@@ -4256,7 +4257,7 @@
      "when": "a HOME package is built (every character HOME may draw)"
     }
    ],
-   "en": "MENU",
+   "en": "HOME MENU",
    "renderers": [
     "native"
    ],
@@ -4381,7 +4382,7 @@
      "product": "CCS HOME (NES Classic and SNES Classic; also Play on PC and Preview on TV)",
      "screen": "the HOME's own Settings (Theme, HOME Music)",
      "source": "tools/console-simulator/core/home.c",
-     "when": "the item that closes the menu"
+     "when": "the item that returns to the HOME Menu (its parent)"
     },
     {
      "product": "CCS HOME package builder",
@@ -4391,7 +4392,7 @@
      "when": "a HOME package is built (every character HOME may draw)"
     }
    ],
-   "en": "Back",
+   "en": "Back to HOME Menu",
    "renderers": [
     "native"
    ],
@@ -4487,7 +4488,7 @@
      "when": "a HOME package is built (every character HOME may draw)"
     }
    ],
-   "en": "SETTINGS",
+   "en": "HOME SETTINGS",
    "renderers": [
     "native"
    ],

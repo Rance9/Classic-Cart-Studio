@@ -945,7 +945,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Studio menu</b1>: Home, this guide, Back Up All Collections…, Restore a Backup…, Export Game Saves…, Import Game Saves…, Replaced Game Saves…, Legal & Privacy and Usage Reporting…; in the Windows app also Play on PC Settings… and updates.",
+   "en": "<b1>Studio menu</b1>: Home, then short groups: <b2>Console and Play</b2> (in the Windows app: CCS Console Workbench… and Play on PC Settings…); <b3>Backups and Saves</b3> (Back Up All Collections…, Restore a Backup…, Export Game Saves…, Import Game Saves…, Replaced Game Saves…); <b4>App and Updates</b4> (installing the website app, or in the Windows app the update checks); <b5>Help and Information</b5> (this guide, For Homebrew Developers, Credits, Legal & Privacy, Usage Reporting…); and <b6>Shop</b6>. A group with nothing that applies here is not shown.",
    "markup": [
     "b"
    ],
@@ -9642,7 +9642,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "On a HOME in the game window, <b1>START › Settings</b1> has <b2>Controllers & Keyboard</b2>, <b3>Gameplay Defaults</b3>, <b4>Selected Game Settings</b4> for the game you highlighted, and <b5>HOME Music</b5> (On or Off, for this computer).",
+   "en": "On a HOME in the game window, <b1>START › Settings</b1> has <b2>Theme</b2>, <b3>HOME Music</b3> (On or Off, for this computer), <b4>Controllers & Keyboard</b4>, <b5>Gameplay Defaults</b5> and <b6>Selected Game Settings</b6> for the game you highlighted; <b7>Back to HOME Menu</b7>, B or START returns to the HOME Menu.",
    "markup": [
     "b"
    ],
@@ -13808,7 +13808,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>D-pad</b1> (arrow keys): move. Hold a direction to repeat. A move goes where you see: Left and Right along a row (the Game Details buttons, the themes in Change Theme, the two answers of a question), Up and Down between rows and through lists; in a grid, to the game drawn above, below or beside. A controller's left stick works the same way (a diagonal counts as its stronger direction).",
+   "en": "<b1>D-pad</b1> (arrow keys): move. Hold a direction to repeat. A move goes where you see: Left and Right along a row (the Game Details buttons, the themes in the theme picker, the two answers of a question), Up and Down between rows and through lists; in a grid, to the game drawn above, below or beside. A controller's left stick works the same way (a diagonal counts as its stronger direction).",
    "markup": [
     "b"
    ],
@@ -13902,7 +13902,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>START</b1> (M): the menu: <b2>Game Details</b2> and <b3>Play</b3> for the highlighted game, Change Theme, Sort Games, Favorites, Recently Played, Settings, All Games, Browse, Search, and <b4>Return to Games</b4>.",
+   "en": "<b1>START</b1> (M): the <b2>HOME Menu</b2>: <b3>Game Details</b3> and <b4>Play</b4> for the highlighted game, All Games, Browse, Search, Favorites, Recently Played, Sort Games, <b5>Settings</b5>, and <b6>Return to Games</b6>, which goes back to the game you were on. <b7>Settings</b7> holds <b8>Theme</b8>, <b9>HOME Music</b9> and the HOME's other choices, each with its current value; its <b10>Back to HOME Menu</b10>, B or START returns to the HOME Menu.",
    "markup": [
     "b"
    ],
@@ -14124,7 +14124,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Adventure Map</b1>: an illustrated overworld whose landmarks are the destinations.",
+   "en": "<b1>Adventure Map</b1>: an illustrated overworld whose landmarks are the destinations. The game card on the trail is a stop too, between Browse and Favorites: Left and Right walk along the trail, and on the card A plays the game it shows, SELECT opens its details and Down goes to the shelf. With a mouse, click the card for its details and double-click it to play.",
    "markup": [
     "b"
    ],
@@ -14143,7 +14143,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Settings › Change Theme shows all four (on the NES Classic: Settings › <b1>Theme</b1>, with the theme in use beside it); START › Change Theme is a shortcut to the same choice. A applies one and keeps your place; B keeps the theme you have. From Settings, you return to Settings. The <b2>Theme</b2> menu above the screen is a shortcut.",
+   "en": "START › Settings › <b1>Theme</b1>, with the theme in use beside it, shows all four, here and on the NES Classic. A applies one and keeps your place; B keeps the theme you have; either way you return to Settings. The <b2>Theme</b2> menu above the screen is a shortcut.",
    "markup": [
     "b"
    ],

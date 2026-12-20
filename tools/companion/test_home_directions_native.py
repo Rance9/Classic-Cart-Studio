@@ -6,8 +6,8 @@ the frame reports (home-layout) before and after the press.
             mostly along that axis), or nothing moved (an edge); a row that scrolls under a fixed highlight (the Box Art carousel, a
             shelf at its end) moves the selection one step that way; the Arcade Grid's page turn keeps the column
   screens   the games (grid, carousel, shelf, map), the tabs/sidebar/signs, Game Details (buttons in a row, then the description),
-            the START menu (a list), the theme picker (one row: Up and Down do nothing), Browse (folders, then the categories on
-            their own rows)
+            the START menu (a list), the theme picker from its Settings (one row: Up and Down do nothing), Browse (folders, then
+            the categories on their own rows)
   python test_home_directions_native.py [--core ccs-sim-core.exe] [--out results.json]      Exit 0 = PASS."""
 from __future__ import annotations
 import argparse, json, os, sys, tempfile
@@ -114,11 +114,13 @@ def main() -> int:
                 if not step(t, "details", d): bad.append(d)
             ok(f"{t}: Game Details: Left/Right along the buttons, Down to the description and Up back", not bad, bad)
             s = state(); press("b"); state()
-            # the START menu (a list) and the theme picker (one row)
+            # the HOME Menu (START, a list), then its Settings and the theme picker from Settings' Theme row (one row)
             press("start"); bad = []
             for d in ["down", "down", "up", "down"]:
                 if not step(t, "start menu", d): bad.append(d)
             s = state(); ok(f"{t}: the START menu moves Up/Down", not bad and s["overlay"] == "start" and s["oindex"] == 2, (bad, s["oindex"]))
+            for _ in range(6): press("down")
+            press("a"); s = state(); ok(f"{t}: Settings opened from the HOME Menu", s["overlay"] == "settings", s["overlay"])
             press("a"); s = state(); before = s["oindex"]; bad = []
             for d in ["up", "down"]:
                 step(t, "theme picker", d)
@@ -126,17 +128,18 @@ def main() -> int:
             for d in ["left", "right", "right", "left"]:
                 if not step(t, "theme picker", d): bad.append(d)
             ok(f"{t}: the theme picker moves Left/Right to the card drawn beside it", not bad, bad)
-            press("b"); state()
+            press("b"); s = state(); ok(f"{t}: B in the theme picker returns to Settings", s["overlay"] == "settings", s["overlay"])
+            press("b"); press("b"); state()   # Settings' B: the HOME Menu; its B: the games
             # Browse: five folders (a row of four, then one), the categories from a new row
             press("start"); s = state()
-            for _ in range(8): press("down")
+            for _ in range(3): press("down")
             press("a"); s = state(); ok(f"{t}: Browse opened from the START menu", s.get("section") == "browse" and s["zone"] == "browse", {k: s.get(k) for k in ("section", "zone", "tiles")})
             bad = []
             for d in ["right", "right", "down", "down", "right", "up", "up", "left", "down", "down", "down", "up", "up", "up", "up"]:
                 if not step(t, "browse", d): bad.append(d)
             ok(f"{t}: Browse moves along the rows as drawn (folders, then the categories' own rows)", not bad, bad)
             press("start"); state()
-            for _ in range(7): press("down")
+            for _ in range(2): press("down")
             press("a"); state()   # All Games again for the next theme
     finally:
         c.close()
