@@ -6,6 +6,10 @@ profile; the Windows app and the installed web app show the same page):
   menu      its groups in order (choose, make or manage a collection; the open collection's actions; games and HOME; backups; the
             console in the Windows app only; the other platform last), and every name and command, the long name too, wraps inside the
             menu with nothing cut off, at a wide and a narrow window
+  studio    the Studio menu: Home, then its groups in order, each a gray heading over its rows, as the website shows it and with the
+            Windows app's rows shown; a group whose rows are all hidden hides whole with its divider, also while the menu is open; the
+            arrows walk only the rows shown, Home/End reach the ends, Escape closes it and returns to the Studio button; its help rows
+            and merch still do what they did and the Workbench row keeps its mark; nothing cut off at a wide and a narrow window
   footer    the paragraph sits below the whole legal, merch and support link group, never beside one of its links, at a wide, a narrow and
             a short window and at twice the scale; its words and the three links' destinations are unchanged
   python test_menu_footer_web.py <built site folder> [--out results.json] [--shots DIR]      Exit 0 = PASS."""
@@ -33,6 +37,22 @@ MENU_GEO = """(()=>{ const m=$('collMenu'); if(m.hidden) $('collBtn').click(); c
  const order=items.map(e=>e.classList.contains('mlabel')?(heads[e.textContent.trim()]||'#?'+e.textContent.trim()):(e.id||(e.dataset.csCur?'cur':e.dataset.cs?'cs':e.dataset.csAll?'more':'?')));
  const cut=items.filter(e=>e.classList.contains('mi')).filter(e=>{ const b=e.querySelector('.mtx b')||e, q=e.getBoundingClientRect(); return b.scrollWidth>b.clientWidth+1||q.right>r.right+1||q.left<r.left-1; }).map(e=>e.id||e.innerText.slice(0,40));
  return {open:!m.hidden, order, cut, texts:items.map(e=>e.innerText.replace(/\\s+/g,' ').trim()), box:[Math.round(r.left),Math.round(r.right)], vw:innerWidth}; })()"""
+# the Studio menu (build_html.py M_APP): each visible row and group heading in order, the dividers shown, rows cut off, and whether a
+# heading stands without a row or a divider without a heading
+APP_HEADS = {ENGLISH[f"studio.build_html.menu.app.{k}_heading"]["en"]: "#" + k for k in ("console", "backups", "app", "help", "shop")}
+APP_GEO = """(()=>{ const m=$('appMenu'); if(m.hidden) $('appBtn').click(); const r=m.getBoundingClientRect();
+ const vis=e=>!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=='none', heads=HEADS;""".replace("HEADS", json.dumps(APP_HEADS)) + """
+ const items=[...m.querySelectorAll('.sep,.mlabel,.mi')].filter(vis);
+ const order=items.filter(e=>!e.classList.contains('sep')).map(e=>e.classList.contains('mlabel')?(heads[e.textContent.trim()]||'#?'+e.textContent.trim()):e.id);
+ const lone=items.some((e,i)=>e.classList.contains('mlabel')&&!(items[i+1]&&items[i+1].classList.contains('mi')))||items.some((e,i)=>e.classList.contains('sep')&&!(items[i+1]&&items[i+1].classList.contains('mlabel')));
+ const cut=items.filter(e=>e.classList.contains('mi')).filter(e=>{ const b=e.querySelector('.mtx b')||e, q=e.getBoundingClientRect(); return b.scrollWidth>b.clientWidth+1||q.right>r.right+1||q.left<r.left-1; }).map(e=>e.id);
+ const g=[...m.querySelectorAll('.mgrp')].map(x=>({id:x.id, hidden:x.hidden, role:x.getAttribute('role'), named:!!(x.getAttribute('aria-labelledby')&&$(x.getAttribute('aria-labelledby')))}));
+ return {open:!m.hidden, order, lone, cut, seps:items.filter(e=>e.classList.contains('sep')).length, groups:g, box:[Math.round(r.left),Math.round(r.right)], vw:innerWidth}; })()"""
+APP_ORDER = ["mGoHome", "#console", "mConsoleBackup", "mPlaySet", "#backups", "mBackupAll", "sdImport", "mSavesOut", "mSavesIn", "mSavesKept",
+             "#app", "mInstall", "mUpdate", "mUpdChk", "mUpdAuto", "#help", "howBtn", "mDevs", "mCredits", "mLegal", "mUsage", "#shop", "mMerch", "mStore"]
+CLOSE = "(()=>{ document.querySelectorAll('.menu').forEach(x=>x.hidden=true); return 1; })()"
+APP_SHOW = "(r=>{ r.forEach(k=>{ const e=$(k); if(e) e.hidden=false; }); return 1; })"
+APP_HIDE = "(r=>{ r.forEach(k=>{ const e=$(k); if(e) e.hidden=true; }); return 1; })"
 MENU_ORDER = ["cur", "cs", "more", "mNew", "mManage", "mRename", "mDup", "mDel", "mIncluded", "mLoadLocal", "mHomeSet", "mShare", "mImport", "mRestore", "mConsoleView", "mDesktop", "mToWeb"]
 MENU_NEEDED = ["cur", "cs", "mNew", "mManage", "mRename", "mDup", "mDel", "mIncluded", "mHomeSet", "mShare", "mImport", "mRestore"]
 
@@ -76,6 +96,46 @@ def main() -> int:
                 ok(f"menu_long_names_and_commands_wrap_nothing_cut_off ({tag})", m["open"] and not m["cut"] and m["box"][0] >= -1 and m["box"][1] <= m["vw"] + 1 and any(stored in t for t in m["texts"]), m)
                 ed.js("(()=>{ if(!$('collMenu').hidden) $('collBtn').click(); return 1; })()"); time.sleep(0.3)
             ed.call("Emulation.clearDeviceMetricsOverride", {}); time.sleep(0.6)
+            # the Studio menu as the website shows it: Home, then groups each with its heading, no heading or divider alone
+            ed.js(CLOSE); m = ed.js(APP_GEO)
+            sub = [x for x in m["order"]]
+            ok("studio_menu_website_groups_in_order", m["open"] and sub == sorted(sub, key=APP_ORDER.index) and sub[0] == "mGoHome" and not m["lone"]
+               and all(x in sub for x in ("#backups", "mBackupAll", "sdImport", "mSavesOut", "mSavesIn", "mSavesKept", "#help", "howBtn", "mCredits", "mLegal", "#shop", "mMerch"))
+               and "#console" not in sub and "mConsoleBackup" not in sub and all(g["role"] == "group" and g["named"] for g in m["groups"]), m)
+            # with the Windows app's rows shown (and a Store with listings), every group, while open; then a whole group hidden and
+            # shown again while the menu stays open
+            ed.js(APP_SHOW + '(["mConsoleBackup","mPlaySet","mInstall","mUpdate","mUpdChk","mUpdAuto","mStore"])'); time.sleep(0.2)
+            for w, h, tag in ((1440, 950, "wide"), (390, 844, "narrow")):
+                ed.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": w < 600}); time.sleep(0.8)
+                ed.js(CLOSE); m = ed.js(APP_GEO); shot(ed, "studio-menu-" + tag)
+                ok(f"studio_menu_every_group_in_order ({tag})", m["open"] and m["order"] == APP_ORDER and not m["lone"] and m["seps"] == 5, m)
+                ok(f"studio_menu_nothing_cut_off ({tag})", m["open"] and not m["cut"] and m["box"][0] >= -1 and m["box"][1] <= m["vw"] + 1, m)
+            ed.call("Emulation.clearDeviceMetricsOverride", {}); time.sleep(0.6)
+            ed.js(CLOSE); ed.js(APP_GEO)
+            ed.js(APP_HIDE + '(["mConsoleBackup","mPlaySet"])'); time.sleep(0.2); m1 = ed.js(APP_GEO)
+            ed.js(APP_SHOW + '(["mPlaySet"])'); time.sleep(0.2); m2 = ed.js(APP_GEO)
+            ok("studio_menu_a_group_hides_and_returns_while_open", m1["open"] and "#console" not in m1["order"] and m1["seps"] == 4 and not m1["lone"]
+               and m2["open"] and m2["order"][:3] == ["mGoHome", "#console", "mPlaySet"] and m2["seps"] == 5 and not m2["lone"], [m1, m2])
+            # the keyboard: opening focuses Home; Down walks only the rows shown, in order; End and Home reach the ends; Escape closes
+            # the menu and returns to the Studio button
+            def key(k, code):
+                for t in ("keyDown", "keyUp"): ed.call("Input.dispatchKeyEvent", {"type": t, "key": k, "code": k, "windowsVirtualKeyCode": code})
+                time.sleep(0.08)
+            ed.js(CLOSE); ed.js("$('appBtn').focus(); $('appBtn').click()"); time.sleep(0.3)
+            rows = [x for x in ed.js(APP_GEO)["order"] if not x.startswith("#")]; seen = [ed.js("document.activeElement.id")]
+            for _ in range(len(rows) - 1): key("ArrowDown", 40); seen.append(ed.js("document.activeElement.id"))
+            key("ArrowDown", 40); wrap = ed.js("document.activeElement.id"); key("End", 35); end = ed.js("document.activeElement.id"); key("Home", 36); home = ed.js("document.activeElement.id")
+            key("Escape", 27); esc = ed.js("({open:!$('appMenu').hidden, focus:document.activeElement.id, expanded:$('appBtn').getAttribute('aria-expanded')})")
+            ok("studio_menu_keyboard_walks_rows_shown_and_escape_returns", seen == rows and wrap == rows[0] and end == rows[-1] and home == rows[0]
+               and esc == {"open": False, "focus": "appBtn", "expanded": "false"}, {"rows": rows, "seen": seen, "wrap": wrap, "end": end, "home": home, "esc": esc})
+            # its rows still do what they did: Help, Homebrew, Credits and Legal open their Help chapters; Merch opens its shop outside;
+            # the Workbench row keeps the Workbench's mark
+            ed.js("(()=>{ window.__R=[]; window.openGuide=s=>__R.push('guide:'+s); window.open=(u)=>{ __R.push('open:'+u); return null; }; return 1; })()")
+            for rid in ("howBtn", "mDevs", "mCredits", "mLegal", "mMerch"):
+                ed.js(CLOSE); ed.js("$('appBtn').click()"); time.sleep(0.2); ed.js(f"$('{rid}').click()"); time.sleep(0.2)
+            rec = ed.js("__R"); mark = ed.js("(()=>{ const i=document.querySelector('#mConsoleBackup .mic img.wbmark'); return !!i&&getComputedStyle(i.parentNode).display!=='none'; })()")
+            ok("studio_menu_rows_keep_their_actions", rec == ["guide:start", "guide:homebrew", "guide:credits", "guide:legal", "open:https://classic-cart-studio.printful.me/"] and mark, {"rec": rec, "mark": mark})
+            ed.js(CLOSE)
             exp = ed.js(f"JSON.stringify(csFileFor(CS.items['{aid}']))")
             ed.js(f"csImportObject({exp}, 'restore.json')"); time.sleep(1.5); state("a collection restored from a file")
             ed.js(f"csDelete('{bid}')"); time.sleep(0.5); state("a collection deleted")

@@ -4,8 +4,8 @@
 // never shows either entry: a browser cannot read or restore a console, so it offers no button that could not work.
 (function(){
  const can=!!(window.__CCS_DESKTOP&&window.chrome&&window.chrome.webview&&typeof window.chrome.webview.postMessage==='function');
- const w=$('cbrWrap'), m=$('mConsoleBackup'), l=$('mCbrL');
- if(w) w.hidden=!can; if(m) m.hidden=!can; if(l) l.hidden=!can;
+ const w=$('cbrWrap'), m=$('mConsoleBackup');
+ if(w) w.hidden=!can; if(m) m.hidden=!can;
  if(!can) return;
  const open=e=>{ if(e) e.preventDefault(); try{ window.chrome.webview.postMessage('console-backup-open'); }catch(err){} };
  const b=$('consoleBackupBtn'); if(b) b.addEventListener('click', open);

@@ -49,7 +49,8 @@ enum { OV_NONE, OV_START, OV_THEME, OV_MAPDEST, OV_SETTINGS };   /* OV_SETTINGS:
 enum { DF_PLAY, DF_FAV, DF_DESC, DF_GSET };   /* DF_GSET: the PC player's Game Settings button (only with its hook) */
 enum { DK_TWO, DK_ONE, DK_NONE };
 enum { D_UP, D_DOWN, D_LEFT, D_RIGHT };
-enum { HT_NONE, HT_GAME, HT_NAV, HT_LANDMARK, HT_TILE, HT_MENU, HT_THEME, HT_PANEL, HT_DBUTTON, HT_DESC, HT_PREV, HT_NEXT, HT_LEGEND, HT_MUSIC };
+enum { HT_NONE, HT_GAME, HT_NAV, HT_LANDMARK, HT_TILE, HT_MENU, HT_THEME, HT_PANEL, HT_DBUTTON, HT_DESC, HT_PREV, HT_NEXT, HT_LEGEND, HT_MUSIC, HT_CARD };   /* HT_CARD: the Adventure Map's game card */
+#define MAP_CARD 6   /* Adventure Map: the game card on the trail, a stop between Browse (1) and Favorites (2); the six signs keep 0..5 */
 
 typedef struct { int x0, y0, x1, y1; } box4;
 typedef struct { char *id, *title, *version_label, *year, *players, *genre, *publisher, *developer, *cover, *cover_kind, *hero, *hero_kind, *text, *blurb, *mblurb, *ftext, *snap; } hgame;   /* snap: the game's screen (Featured Shelf) */
@@ -202,6 +203,7 @@ int dir_of(button b);
 int home_master(const home *h, int gi);                       /* package index of listing index gi */
 int home_active_nav(const home *h);                           /* the active entry of a theme's navigation: 0 All Games, 1 Browse (folders, categories) */
 int home_landmark_active(const home *h, int k);               /* Adventure Map: is landmark k the current section? */
+int home_map_card_ok(const home *h);                          /* Adventure Map: the game card is a stop (a game is shown: not Browse, not an empty listing) */
 const char *home_section_title(const home *h);                /* "All Games", the folder's name, the category's label */
 int home_section_zone(const home *h);                         /* Z_BROWSE in Browse, else Z_GAMES */
 void home_go_all(home *h);
