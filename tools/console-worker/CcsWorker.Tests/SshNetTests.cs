@@ -210,6 +210,30 @@ namespace CcsWorker.Tests
                 }
             });
 
+            T.Add("ssh", "SSH.NET's own command code and a server that ends the connection past 9,000 bytes of command (hakchi's Dropbear): one hash command for an installed CCS HOME copy's 238 files ends it; the worker's own stay under it and every file is answered", () =>
+            {
+                var paths = HomeCopyPaths.Make(238); var one = ConsoleOps.HashCommand(paths); int oneBytes = HomeCopyPaths.Bytes(one);
+                T.True(oneBytes > 9000, "one command for all 238 files: " + oneBytes + " bytes");
+                using (var end = new SshServerEnd { ExecLimit = 9000 }) using (var sh = new SshShell(end.Session))
+                {
+                    var ex = T.Throws<ShellLostException>(() => sh.Execute(one, null, new BoundedStream(1 << 20), new BoundedStream(8192), 20000), "the one long command");
+                    T.True(ex.Message.Contains("An established connection was aborted by the server."), "the lost connection the console's server makes: " + ex.Message);
+                    T.True(!sh.IsOnline, "offline"); T.Eq(1, end.Count("C EXEC"), "the request was sent once");
+                }
+                using (var end = new SshServerEnd { ExecLimit = 9000 }) using (var sh = new SshShell(end.Session))
+                {
+                    var missing = new HashSet<string>(paths.Where((p, i) => i % 9 == 4));
+                    end.Script = c => SshReply.Text(HomeCopyPaths.Answer(c, missing));
+                    var hs = (Dictionary<string, object>)new ConsoleOps(sh, null).Sha256(paths.Cast<object>().ToList())["hashes"];
+                    T.Eq(238, hs.Count, "every file answered");
+                    foreach (var p in paths) T.Eq(missing.Contains(p) ? null : HomeCopyPaths.HashOf(p), hs[p] as string, p);
+                    List<string> sent; lock (end.Commands) sent = end.Commands.ToList();
+                    T.True(sent.Count >= 3 && sent.All(c => HomeCopyPaths.Bytes(c) <= ConsoleOps.MaxCommandBytes), "each command within the bound: " + string.Join(", ", sent.Select(HomeCopyPaths.Bytes)));
+                    T.True(sent.SelectMany(HomeCopyPaths.Quoted).SequenceEqual(paths), "every file asked once, in order");
+                    T.True(sh.IsOnline, "still connected"); Clean(end);
+                }
+            });
+
             T.Add("ssh", "SSH.NET's own command code: a stream that fails while output arrives fails the command (the output is not kept as if whole)", () =>
             {
                 using (var end = new SshServerEnd()) using (var sh = new SshShell(end.Session))

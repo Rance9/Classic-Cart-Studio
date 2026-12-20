@@ -24,7 +24,10 @@ namespace CcsWorker.Ops
         public const int ModuleTimeoutMs = 60000;
         public const int CollectionsTimeoutMs = 600000;   // a collection's entries written and checked one by one
         public const int ProgressStep = 256 * 1000;
-        const int MaxCommand = 32000;
+        // The longest command text one request sends, in UTF-8 bytes as it goes out. The Dropbear in hakchi's image (2018.76) ends the
+        // whole connection when a command is longer than 9,000 bytes (it reads it with buf_getstring, which exits on "String too long"),
+        // so every command stays well under that; a clovershell frame (64 KB) is larger still.
+        public const int MaxCommandBytes = 8192;
 
         readonly IConsoleShell sh;
         readonly string packageRoot;
@@ -49,6 +52,9 @@ namespace CcsWorker.Ops
 
         Run Exec(string command, Stream stdin = null, int maxOut = 1 << 20, int timeoutMs = CommandTimeoutMs)
         {
+            // never sent: on the console a longer command would end the connection rather than fail alone
+            int size = Encoding.UTF8.GetByteCount(command);
+            if (size > MaxCommandBytes) throw new InvalidOperationException("a console command of " + size + " bytes is longer than the " + MaxCommandBytes + "-byte limit; it was not sent");
             var o = new BoundedStream(maxOut); var e = new BoundedStream(8192);
             int code = sh.Execute(command, stdin, o, e, timeoutMs);
             return new Run { Code = code, Out = o.ToArray(), Err = Encoding.UTF8.GetString(e.ToArray()).Trim(), Overflow = o.Overflow };
@@ -197,11 +203,13 @@ namespace CcsWorker.Ops
             if (paths == null || paths.Count == 0 || paths.Count > 256) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.paths_1_to_256_console_paths"));
             var list = paths.Select(ConsolePath.Read).ToList();
             var hashes = new Dictionary<string, object>();
-            var batch = new List<string>(); int len = 0;
+            // as many paths in one command as its whole text allows (MaxCommandBytes, counted as sent: the fixed text, each quoted path and
+            // the spaces between them); the answers of all the commands together are the one answer
+            var batch = new List<string>(); int bytes = HashCommandFixed;
             void Flush()
             {
                 if (batch.Count == 0) return; CheckCancel();
-                var r = Exec("for p in " + string.Join(" ", batch.Select(Q)) + "; do if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then sha256sum \"$p\" || echo \"- $p\"; else echo \"- $p\"; fi; done", null, 1 << 20, 120000);
+                var r = Exec(HashCommand(batch), null, 1 << 20, 120000);
                 if (r.Code != 0) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.sha256sum_failed", "err", ((r).Err.Length > 0 ? "yes" : "no"), "error", ((r).Err.Length > 0) ? (object)((r).Err) : null));
                 foreach (var line in r.Text.Split('\n'))
                 {
@@ -211,12 +219,21 @@ namespace CcsWorker.Ops
                     if (batch.Contains(p)) hashes[p] = Hex64(t[0]) ? t[0] : null;
                 }
                 foreach (var p in batch) if (!hashes.ContainsKey(p)) throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.no_answer_for", "value", p));
-                batch.Clear(); len = 0;
+                batch.Clear(); bytes = HashCommandFixed;
             }
-            foreach (var p in list) { if (len + p.Length + 3 > MaxCommand) Flush(); batch.Add(p); len += p.Length + 3; }
+            foreach (var p in list)
+            {
+                if (batch.Count > 0 && bytes + 1 + Encoding.UTF8.GetByteCount(Q(p)) > MaxCommandBytes) Flush();
+                bytes += (batch.Count > 0 ? 1 : 0) + Encoding.UTF8.GetByteCount(Q(p)); batch.Add(p);
+            }
             Flush();
             return new Dictionary<string, object> { ["hashes"] = hashes };
         }
+
+        /// <summary>the one command that hashes these paths (a missing path, a folder or a link answers "- PATH")</summary>
+        internal static string HashCommand(IEnumerable<string> batch) => HashHead + string.Join(" ", batch.Select(Q)) + HashTail;
+        const string HashHead = "for p in ", HashTail = "; do if [ -f \"$p\" ] && [ ! -L \"$p\" ]; then sha256sum \"$p\" || echo \"- $p\"; else echo \"- $p\"; fi; done";
+        static readonly int HashCommandFixed = Encoding.UTF8.GetByteCount(HashHead + HashTail);
 
         /// <summary>the places the console's menus list games: hakchi's folders on the data storage (its game storage and its overlay of
         /// the system's own games folder) and hakchi's folder on a USB drive or SD card (its findGameStorage looks there first)</summary>
