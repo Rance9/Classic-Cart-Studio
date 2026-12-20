@@ -129,6 +129,9 @@ void home_set_launch(home *h, home_launch_fn fn, void *ctx);
 typedef void (*home_settings_fn)(void *ctx);
 void home_set_settings(home *h, home_settings_fn fn, void *ctx);
 void home_open_theme(home *h, int from_settings);
+/* the HOME Menu (START) is the Settings page's parent: Settings' Back to HOME Menu (and its B and START) open it again with its
+   Settings row focused, over the place the person was browsing; its Return to Games goes back there */
+void home_open_menu_settings(home *h);
 const char *home_theme_name(const home *h);   /* the theme in use, as the theme picker names it */
 /* the PC player: Game Details gets a Game Settings button that calls fn with the game's id (without it, as on the console, no button) */
 typedef void (*home_game_settings_fn)(void *ctx, const char *game_id);

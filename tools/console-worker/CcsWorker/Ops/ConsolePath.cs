@@ -32,7 +32,7 @@ namespace CcsWorker.Ops
         {
             { "ccs-mod", "1dc5363919f5c37292aa3ad2fd4b8c4c5bbc8b5d312b96675a67350f848d6a58" },
             { "ccs-nucleus", "0c804dd7d2ec53420d2cc147c17759605732d850e3cf313ff2ce5de9c7cdd6e6" },
-            { "ccs-nucleus-chooser", "5b28ed4ce271586b1c6ea5bc49927ad0d8d3fc8d30b1720d0c2d03b08209233b" },
+            { "ccs-nucleus-chooser", "e0ac6130316585fb85cf08ba1729ecf62f4f6e5f90fb610a0a8ccacadd8e8536" },
         };
         /// <summary>the console program that adds a Classic Cart Studio collection to the console's menu as ordinary Hakchi games, and its
         /// library (tools/console-nucleus/console/collections/ccs-collections, lib.sh): run only as these exact files, from the folder named

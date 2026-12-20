@@ -1956,21 +1956,6 @@
    ],
    "use": "interface"
   },
-  "studio.home_state.menu_theme": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "HOME (the browser HOME in Preview Your Lineup)",
-     "source": "tools/rom-pipeline/studio/home-state.js",
-     "when": "item in the HOME's START menu"
-    }
-   ],
-   "en": "Change Theme",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.home_state.music_switched": {
    "consumers": [
     {
@@ -2146,16 +2131,31 @@
    ],
    "use": "interface"
   },
+  "studio.home_state.set_back_to_menu": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "HOME (the browser HOME in Preview Your Lineup)",
+     "source": "tools/rom-pipeline/studio/home-state.js",
+     "when": "last Settings item: returns to the HOME Menu (START), which opened Settings"
+    }
+   ],
+   "en": "Back to HOME Menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.home_state.set_change_theme": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "HOME (the browser HOME in Preview Your Lineup)",
      "source": "tools/rom-pipeline/studio/home-state.js",
-     "when": "Settings item"
+     "when": "Settings item that opens the theme picker; the theme in use is shown beside it"
     }
    ],
-   "en": "Change Theme",
+   "en": "Theme",
    "renderers": [
     "web"
    ],
@@ -2974,6 +2974,21 @@
    ],
    "use": "interface"
   },
+  "studio.home_themes.legend_home_menu": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "HOME (the browser HOME in Preview Your Lineup)",
+     "source": "tools/rom-pipeline/studio/home-themes.js",
+     "when": "controller hint in the HOME's legend on Settings: B returns to the HOME Menu"
+    }
+   ],
+   "en": "HOME Menu",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.home_themes.legend_keyboard": {
    "consumers": [
     {
@@ -3130,10 +3145,10 @@
      "product": "Studio",
      "screen": "HOME (the browser HOME in Preview Your Lineup)",
      "source": "tools/rom-pipeline/studio/home-themes.js",
-     "when": "heading of the START menu"
+     "when": "heading of the HOME Menu (START)"
     }
    ],
-   "en": "MENU",
+   "en": "HOME MENU",
    "renderers": [
     "web"
    ],
@@ -3545,10 +3560,10 @@
      "product": "Studio",
      "screen": "HOME (the browser HOME in Preview Your Lineup)",
      "source": "tools/rom-pipeline/studio/home-themes.js",
-     "when": "heading of Settings"
+     "when": "heading of Settings (HOME Settings)"
     }
    ],
-   "en": "SETTINGS",
+   "en": "HOME SETTINGS",
    "renderers": [
     "web"
    ],
@@ -12784,7 +12799,7 @@
      "when": "the step's Help: the starting theme"
     }
    ],
-   "en": "The starting theme opens the first time CCS HOME runs after this installation or update, even if the console had another theme before. All four themes stay installed: players switch with START › Change Theme, and their own choice stays after that. On an update, Keep current theme leaves the console’s own choice as it is.",
+   "en": "The starting theme opens the first time CCS HOME runs after this installation or update, even if the console had another theme before. All four themes stay installed: players switch with START › Settings › Theme, and their own choice stays after that. On an update, Keep current theme leaves the console’s own choice as it is.",
    "renderers": [
     "web"
    ],
@@ -36002,8 +36017,8 @@
     "other": "HOME menu open",
     "select": "overlay",
     "sort": "Sort Games open",
-    "start": "Menu open",
-    "theme": "Change Theme open"
+    "start": "HOME Menu open",
+    "theme": "Theme picker open"
    },
    "placeholders": {
     "overlay": {
@@ -36614,7 +36629,7 @@
      "when": "note in the HOME part of the side panel"
     }
    ],
-   "en": "Folders come from HOME Settings; favorites and play history are kept with this collection. START → Change Theme switches themes; the Theme menu above is a shortcut.",
+   "en": "Folders come from HOME Settings; favorites and play history are kept with this collection. START → Settings → Theme switches themes; the Theme menu above is a shortcut.",
    "renderers": [
     "web"
    ],
@@ -36784,7 +36799,7 @@
      "when": "accessible name of the Theme menu"
     }
    ],
-   "en": "Theme (on the console: START, then Change Theme)",
+   "en": "Theme (on the console: START, then Settings, then Theme)",
    "renderers": [
     "web"
    ],
