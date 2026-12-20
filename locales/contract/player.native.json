@@ -912,12 +912,28 @@
    "consumers": [
     {
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
-     "screen": "the start choices, HOME Settings, The Cartridge Save Cannot Be Used",
+     "screen": "the start choices, The Cartridge Save Cannot Be Used",
      "source": "tools/player/core/gp_session.c",
      "when": "the item that returns to the HOME"
     }
    ],
    "en": "Back to HOME",
+   "max_utf8_bytes": 95,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.back_to_home_menu": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "HOME Settings",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the item that returns to the HOME Menu (Settings is part of it)"
+    }
+   ],
+   "en": "Back to HOME Menu",
    "max_utf8_bytes": 95,
    "renderers": [
     "native"
@@ -2330,6 +2346,22 @@
    ],
    "use": "interface"
   },
+  "player.gp_session.hint_settings": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "HOME Settings",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the line at the bottom: B and START go to the HOME Menu"
+    }
+   ],
+   "en": "D-pad: choose  ·  A: select  ·  B or START: HOME Menu",
+   "max_utf8_bytes": 159,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "player.gp_session.hold_game_gets_buttons": {
    "consumers": [
     {
@@ -2365,7 +2397,7 @@
    "consumers": [
     {
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
-     "screen": "HOME Menu (SELECT + START held on the HOME) (the console)",
+     "screen": "Quick Menu (SELECT + START held on the HOME) (the console)",
      "source": "tools/player/core/gp_session.c",
      "when": "the line under its title"
     }
@@ -2381,7 +2413,7 @@
    "consumers": [
     {
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
-     "screen": "HOME Menu (SELECT + START held on the HOME) (Play on PC and the browser)",
+     "screen": "Quick Menu (SELECT + START held on the HOME) (Play on PC and the browser)",
      "source": "tools/player/core/gp_session.c",
      "when": "the line under its title"
     }
@@ -2397,12 +2429,12 @@
    "consumers": [
     {
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
-     "screen": "HOME Menu (SELECT + START held on the HOME)",
+     "screen": "Quick Menu (SELECT + START held on the HOME)",
      "source": "tools/player/core/gp_session.c",
      "when": "its title"
     }
    ],
-   "en": "HOME Menu",
+   "en": "Quick Menu",
    "max_utf8_bytes": 95,
    "renderers": [
     "native"
@@ -4675,6 +4707,22 @@
     }
    ],
    "en": "Discard changes",
+   "max_utf8_bytes": 40,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.prompt_home_menu": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "HOME Settings (button pictures under it, in hosts that draw the actual controls)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the word beside B's picture: it goes to the HOME Menu (never ';' or '=': they separate the pictures)"
+    }
+   ],
+   "en": "HOME Menu",
    "max_utf8_bytes": 40,
    "renderers": [
     "native"

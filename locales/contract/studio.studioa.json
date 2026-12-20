@@ -6070,6 +6070,21 @@
    ],
    "use": "interface"
   },
+  "studio.build_html.menu.app.app_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Install the Website App…, the update that is ready, Check for Updates… and Check for Updates Automatically"
+    }
+   ],
+   "en": "App and Updates",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.build_html.menu.app.back_up_all": {
    "consumers": [
     {
@@ -6080,6 +6095,21 @@
     }
    ],
    "en": "Back Up All Collections…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.app.backups_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Back Up All Collections…, Restore a Backup…, Export Game Saves…, Import Game Saves… and Replaced Game Saves…"
+    }
+   ],
+   "en": "Backups and Saves",
    "renderers": [
     "web"
    ],
@@ -6130,6 +6160,21 @@
    ],
    "use": "interface"
   },
+  "studio.build_html.menu.app.console_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above CCS Console Workbench… (Windows app) and Play on PC Settings…"
+    }
+   ],
+   "en": "Console and Play",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.build_html.menu.app.credits": {
    "consumers": [
     {
@@ -6170,6 +6215,21 @@
     }
    ],
    "en": "Help & User Guide",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.app.help_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Help & User Guide, For Homebrew Developers, Credits, Legal & Privacy and Usage Reporting…"
+    }
+   ],
+   "en": "Help and Information",
    "renderers": [
     "web"
    ],
@@ -6320,6 +6380,21 @@
     }
    ],
    "en": "Restore a Backup…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.build_html.menu.app.shop_heading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "short gray group heading above Classic Cart Studio Merch and Classic Cart Studio Store"
+    }
+   ],
+   "en": "Shop",
    "renderers": [
     "web"
    ],

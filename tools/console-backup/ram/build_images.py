@@ -48,7 +48,7 @@ CCSBOOT_SHA = "6c67045275ba7c19857540149b23f70419f23109825c032db88955a7f62ab5b4"
 # fails here until the pins are deliberately updated (and the C# engine reads them back from this image's MANIFEST.json "methods")
 METHOD_SHAS = {"ccs-mod": "1dc5363919f5c37292aa3ad2fd4b8c4c5bbc8b5d312b96675a67350f848d6a58",
                "ccs-nucleus": "0c804dd7d2ec53420d2cc147c17759605732d850e3cf313ff2ce5de9c7cdd6e6",
-               "ccs-nucleus-chooser": "5b28ed4ce271586b1c6ea5bc49927ad0d8d3fc8d30b1720d0c2d03b08209233b"}
+               "ccs-nucleus-chooser": "e0ac6130316585fb85cf08ba1729ecf62f4f6e5f90fb610a0a8ccacadd8e8536"}
 FEL_MAX = 0x2000000; FEL_SECTOR = 0x20000
 MTIME = 1763078400                       # 2025-11-14 00:00 UTC: fixed, so the same sources give the same image
 VARIANTS = ("ccs-backup", "ccs-restore", "ccs-prepare", "ccs-rescue", "ccs-files")

@@ -56,13 +56,15 @@ static const char *THEME_NAME_KEY[N_THEMES] = { "home.home.theme_arcade_grid", "
 static const char *theme_name(int t) { return ccs_l10n(THEME_NAME_KEY[t]); }
 static const theme_ops *THEME_OPS[N_THEMES] = { &THEME_ARCADE, &THEME_BOXART, &THEME_SHELF, &THEME_MAP };
 #define NODESC ccs_l10n("home.home.no_description")
-/* home-state.js HOME_START_MENU (Sort Games applies to All Games); HOME_NAV for the Adventure Map destinations. F20: the selected
-   game's Game Details and Play come first (their labels name that game, shortened to fit), Return to Games last */
-#define N_START 11
-static const char *START_ID[N_START] = { "details", "play", "theme", "sort", "favorites", "recent", "settings", "allgames", "browse", "search", "return" };
-static const char *START_KEY[N_START] = { NULL, NULL, "home.home.menu_change_theme", "home.home.menu_sort_games", "home.native_shared.item_favorites", "home.native_shared.item_recently_played",
-                                          "home.native_shared.item_settings", "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.home.menu_return_to_games" };   /* the first two rows always name the game (start_labels) */
+/* the HOME Menu (START; home-state.js HOME_START_MENU): the selected game's Game Details and Play first (their labels name that game,
+   shortened to fit), then where to go (Sort Games applies to All Games), then the one Settings page (Theme and HOME Music are there),
+   Return to Games last. HOME_NAV for the Adventure Map destinations */
+#define N_START 10
+static const char *START_ID[N_START] = { "details", "play", "allgames", "browse", "search", "favorites", "recent", "sort", "settings", "return" };
+static const char *START_KEY[N_START] = { NULL, NULL, "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites",
+                                          "home.native_shared.item_recently_played", "home.home.menu_sort_games", "home.native_shared.item_settings", "home.home.menu_return_to_games" };   /* the first two rows always name the game (start_labels) */
 static const char *start_label(int i) { return START_KEY[i] ? ccs_l10n(START_KEY[i]) : ""; }
+static int start_row(const char *id) { for (int i = 0; i < N_START; i++) if (!strcmp(START_ID[i], id)) return i; return 0; }
 static const char *DEST_KEY[6] = { "home.native_shared.item_all_games", "home.native_shared.item_browse", "home.native_shared.item_search", "home.native_shared.item_favorites", "home.native_shared.item_recently_played", "home.native_shared.item_settings" };
 
 /* ---------- small helpers ---------- */
@@ -623,7 +625,7 @@ void launch_unavailable(home *h, int gi) {
 }
 void home_set_settings(home *h, home_settings_fn fn, void *ctx) { h->settings = fn; h->settings_ctx = ctx; }
 void home_set_game_settings(home *h, home_game_settings_fn fn, void *ctx) { h->game_settings = fn; h->game_settings_ctx = ctx; }
-/* the HOME's own Settings (no player): Theme (the theme picker), HOME Music when the package has it, Back */
+/* the HOME's own Settings (no player): Theme (the theme picker), HOME Music when the package has it, Back to HOME Menu */
 enum { SR_THEME, SR_MUSIC, SR_BACK };
 static int settings_rows(const home *h, int *rows) { int n = 0; rows[n++] = SR_THEME; if (h->music_avail) rows[n++] = SR_MUSIC; rows[n++] = SR_BACK; return n; }
 static void settings_open(home *h, int row) { h->nav.overlay = OV_SETTINGS; h->nav.oindex = row; h->nav.foot_on = 0; h->gen++; }
@@ -811,6 +813,7 @@ typedef struct { const char *key, *label; } litem;
 static int legend_list(home *h, litem *it) {
     int n = 0;
     #define L(k, t) do { it[n].key = k; it[n].label = ccs_l10n("home.home.legend_" t); n++; } while (0)
+    if (h->nav.overlay == OV_SETTINGS) { L("dpad", "move"); L("A", "choose"); L("B", "home_menu"); return n; }   /* Settings' parent: the HOME Menu */
     if (h->nav.overlay != OV_NONE) { L("dpad", "move"); L("A", "choose"); L("B", "close"); return n; }
     if (h->nav.screen == SCR_DETAILS) {
         if (h->nav.dfocus == DF_DESC) { L("dpad", "scroll"); L("B", "back"); } else { L("dpad", "move"); if (h->nav.dfocus == DF_PLAY) L("A", "play_game"); else if (h->nav.dfocus == DF_GSET) L("A", "game_settings"); else L("A", "add_favorite"); L("B", "back"); }
@@ -821,6 +824,7 @@ static int legend_list(home *h, litem *it) {
         if (bt && bt->kind == BI_GAME) { L("A", "launch"); L("SELECT", "details"); L("B", "back"); L("START", "menu"); } else { L("dpad", "move"); L("A", "open"); L("B", "back"); L("START", "menu"); }
         return n;
     }
+    if (h->nav.zone == Z_MAP && h->nav.landmark == MAP_CARD && home_map_card_ok(h)) { L("dpad", "travel"); L("A", "launch"); L("SELECT", "details"); L("START", "menu"); return n; }   /* the game card: that game */
     if (h->nav.zone == Z_MAP) { L("dpad", "travel"); L("A", "enter"); L("SELECT", "destinations"); L("START", "menu"); return n; }
     if (h->nav.zone == Z_NAV) { L("dpad", "move"); L("A", "open"); L("B", "back_to_games"); L("START", "menu"); return n; }
     if (h->theme == TH_MAP) L("dpad", "navigate");
@@ -908,6 +912,9 @@ int home_landmark_active(const home *h, int k) {
     if (k == 3 || k == 4) return h->nav.sec == SEC_FOLDER && h->map_folder[k - 3] >= 0 && h->nav.sec_id == h->map_folder[k - 3];
     return 0;
 }
+int home_map_card_ok(const home *h) { return h->n > 0 && h->nav.sec != SEC_BROWSE; }
+static int map_entry_landmark(const home *h) {   /* onto the trail from an empty listing: the sign of where the person is (the card has no game) */
+    for (int k = 0; k < 6; k++) if (home_landmark_active(h, k)) return k; return 1; }
 const char *home_section_title(const home *h) {
     if (h->nav.sec == SEC_FOLDER && h->nav.sec_id >= 0 && h->nav.sec_id < h->nfold) return h->fold[h->nav.sec_id].name;
     if (h->nav.sec == SEC_CAT && h->nav.sec_id >= 0 && h->nav.sec_id < h->ncat) return h->cats[h->nav.sec_id].label;
@@ -1189,6 +1196,9 @@ static void open_start_menu(home *h) {   /* START: the menu, and which game its 
     else if (N->sec == SEC_BROWSE) { if (N->zone == Z_BROWSE && N->browse < h->nbi && h->bi[N->browse].kind == BI_GAME) N->mgame = h->bi[N->browse].idx; }
     else if (h->n) N->mgame = N->sel;
     snprintf(h->mgame_id, sizeof h->mgame_id, "%s", N->mgame >= 0 ? h->g[N->mgame].id : ""); }
+void home_open_menu_settings(home *h) {   /* Settings' Back to HOME Menu: its parent, at its Settings row, over the same place */
+    accent_use(h); open_start_menu(h); h->nav.oindex = start_row("settings"); h->nav.theme_back = 0; h->nav.notice = 0; h->gen++;
+    emit_json(h, "{\"ev\":\"home_menu_opened\",\"from\":\"settings\"}"); home_emit_state(h); }
 
 /* ---------- theme switching (on the console, offline: everything is in the package) ---------- */
 const char *home_theme_name(const home *h) { return theme_name(h->theme); }
@@ -1228,20 +1238,19 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
                 int gi = N->mgame; N->overlay = OV_NONE;
                 if (gi < 0 || (size_t)gi >= h->n || strcmp(h->g[gi].id, h->mgame_id)) notice(h, ccs_l10n("home.home.no_game_title"), ccs_l10n("home.home.no_game_text"));
                 else if (!strcmp(id, "play")) launch_unavailable(h, gi);   /* the game's own start choices follow (Load Last Used Save, Load a Save Slot, Start New Game) */
-                else if (!(N->screen == SCR_DETAILS && h->d.open && h->d.game == gi)) { int dz = N->sec == SEC_BROWSE ? Z_BROWSE : Z_GAMES;
+                else if (!(N->screen == SCR_DETAILS && h->d.open && h->d.game == gi)) { int dz = N->sec == SEC_BROWSE ? Z_BROWSE : N->zone == Z_MAP ? Z_MAP : Z_GAMES;   /* B returns to where it was opened */
                     if (!open_details(h, gi)) { N->screen = SCR_DETAILS; N->dfocus = DF_PLAY; N->dbutton = DF_PLAY; N->dscroll = 0; N->dzone = dz; } } }
-            else if (!strcmp(id, "return")) N->overlay = OV_NONE;
-            else if (!strcmp(id, "theme")) { N->overlay = OV_THEME; N->oindex = h->theme; N->theme_back = 0; }   /* the shortcut to the same theme picker as Settings > Theme */
+            else if (!strcmp(id, "return")) N->overlay = OV_NONE;   /* back to the place the menu was opened over: its section, game, card or tile */
             else if (!strcmp(id, "allgames")) { N->overlay = OV_NONE; home_go_all(h); }
             else if (!strcmp(id, "browse")) { N->overlay = OV_NONE; home_go_browse(h, -1); }
             else { N->overlay = OV_NONE; not_yet(h, start_label(N->oindex)); } }   /* Settings, Sort Games, ...: as before */
         home_emit_state(h); return;
     }
-    if (N->overlay == OV_SETTINGS) {   /* Theme, HOME Music On / Off, Back: A chooses, B or START closes */
+    if (N->overlay == OV_SETTINGS) {   /* Theme, HOME Music On / Off, Back to HOME Menu: A chooses; B or START goes to the HOME Menu (its parent) */
         int rows[3], n = settings_rows(h, rows); if (N->oindex >= n) N->oindex = n - 1;
-        if (b == B_B || b == B_START) N->overlay = OV_NONE;
+        if (b == B_B || b == B_START) { home_open_menu_settings(h); return; }
         else if (b == B_UP) { if (N->oindex > 0) N->oindex--; } else if (b == B_DOWN) { if (N->oindex < n - 1) N->oindex++; }
-        else if (b == B_A) { int r = rows[N->oindex]; if (r == SR_THEME) { N->overlay = OV_THEME; N->oindex = h->theme; N->theme_back = 1; } else if (r == SR_MUSIC) music_toggle(h); else N->overlay = OV_NONE; }
+        else if (b == B_A) { int r = rows[N->oindex]; if (r == SR_THEME) { N->overlay = OV_THEME; N->oindex = h->theme; N->theme_back = 1; } else if (r == SR_MUSIC) music_toggle(h); else { home_open_menu_settings(h); return; } }
         home_emit_state(h); return;
     }
     if (N->overlay == OV_THEME) {   /* A applies and saves the theme, B or START leaves it as it is; opened from Settings, both return there */
@@ -1271,7 +1280,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
     if (N->screen == SCR_DETAILS) {
         int max = desc_max(h), *f = &N->dfocus;
         if (b == B_DOWN && (max <= 0 || *f == DF_DESC && N->dscroll >= max)) { N->foot_on = 1; N->foot = 0; home_emit_state(h); return; }   /* below the last thing: the hints */
-        if (b == B_B) { details_close(h); N->screen = SCR_GRID; N->zone = N->dzone == Z_BROWSE && N->sec == SEC_BROWSE ? Z_BROWSE : home_section_zone(h); }
+        if (b == B_B) { details_close(h); N->screen = SCR_GRID; N->zone = N->dzone == Z_BROWSE && N->sec == SEC_BROWSE ? Z_BROWSE : N->dzone == Z_MAP && h->theme == TH_MAP ? Z_MAP : home_section_zone(h); }   /* the map: back on its stop (the card) */
         else if (b == B_START) open_start_menu(h);
         else if (b == B_LEFT) { if (*f == DF_FAV) *f = DF_PLAY; else if (*f == DF_GSET) *f = DF_FAV; }
         else if (b == B_RIGHT) { if (*f == DF_PLAY) *f = DF_FAV; else if (*f == DF_FAV && h->game_settings) *f = DF_GSET; }
@@ -1290,7 +1299,7 @@ void home_input(home *h, button b, in_kind k, uint64_t clock_ms) {
     if (N->zone == Z_BROWSE) { browse_input(h, b); home_emit_state(h); return; }
     if (N->zone == Z_GAMES && N->sec != SEC_ALL && b == B_B) { home_back(h); home_emit_state(h); return; }
     if (N->zone == Z_GAMES && !h->n) {   /* an empty folder or category: only the way out (the theme's navigation) */
-        if (b == B_UP || (b == B_LEFT && h->theme == TH_SHELF)) { N->zone = h->theme == TH_MAP ? Z_MAP : Z_NAV; N->nav = home_active_nav(h); }
+        if (b == B_UP || (b == B_LEFT && h->theme == TH_SHELF)) { N->zone = h->theme == TH_MAP ? Z_MAP : Z_NAV; N->nav = home_active_nav(h); if (h->theme == TH_MAP && N->landmark == MAP_CARD) N->landmark = map_entry_landmark(h); }
         home_emit_state(h); return;
     }
     h->ops->input(h, b);
@@ -1324,7 +1333,7 @@ static void render_frame(home *h, framebuffer *fb, uint64_t now) {
     render_overlays(h, fb);
 }
 /* ---------- the computer's mouse (home_pointer): resolved against what was just drawn, with the controller's own presses ---------- */
-static const char *HT_NAME[] = { "none", "game", "nav", "landmark", "tile", "menu-item", "theme", "panel", "details-button", "description", "previous", "next", "hint", "music" };
+static const char *HT_NAME[] = { "none", "game", "nav", "landmark", "tile", "menu-item", "theme", "panel", "details-button", "description", "previous", "next", "hint", "music", "card" };
 static const char *HP_NAME[] = { "move", "click", "double", "back", "wheel" };
 static int hit_at(const home *h, int x, int y, int *idx) {   /* the topmost target under the pointer: the last one drawn */
     for (int i = h->ntg - 1; i >= 0; i--) { box4 b = h->tg[i].b; if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) { *idx = h->tg[i].idx; return h->tg[i].kind; } }
@@ -1337,6 +1346,7 @@ static void pointer_one(home *h, const ptev *e) {
     else if (e->kind == HP_DOUBLE) {   /* only a game plays on a double-click: anything else already acted on the first click */
         if (N->overlay == OV_NONE && N->screen == SCR_DETAILS && h->d.open && h->pt_click == h->d.game + 1) { N->dfocus = DF_PLAY; tap_button(h, B_A, e->t); act = "play"; }   /* its first click opened the Details */
         else if (N->overlay == OV_NONE && N->screen == SCR_GRID && k == HT_GAME) { N->zone = Z_GAMES; N->sel = idx; tap_button(h, B_A, e->t); act = "play"; }
+        else if (N->overlay == OV_NONE && N->screen == SCR_GRID && k == HT_CARD && idx >= 0 && idx < (int)h->n) { N->zone = Z_MAP; N->landmark = MAP_CARD; N->sel = idx; tap_button(h, B_A, e->t); act = "play"; }
         else if (N->overlay == OV_NONE && N->screen == SCR_GRID && k == HT_TILE && idx < h->nbi && h->bi[idx].kind == BI_GAME) { N->zone = Z_BROWSE; N->browse = idx; tap_button(h, B_A, e->t); act = "play"; }
         h->pt_click = 0; }
     else if (N->overlay != OV_NONE) {
@@ -1360,6 +1370,7 @@ static void pointer_one(home *h, const ptev *e) {
     else if (e->kind == HP_CLICK) {
         h->pt_click = 0;
         if (k == HT_GAME && idx >= 0 && idx < (int)h->n) { N->zone = Z_GAMES; N->sel = idx; h->pt_click = idx + 1; tap_button(h, B_SELECT, e->t); act = "details"; }
+        else if (k == HT_CARD && idx >= 0 && idx < (int)h->n) { N->zone = Z_MAP; N->landmark = MAP_CARD; N->sel = idx; h->pt_click = idx + 1; tap_button(h, B_SELECT, e->t); act = "details"; }   /* the map's card: its stop, as SELECT there */
         else if (k == HT_TILE && idx >= 0 && idx < h->nbi) { N->zone = Z_BROWSE; N->browse = idx;
             if (h->bi[idx].kind == BI_GAME) { h->pt_click = h->bi[idx].idx + 1; tap_button(h, B_SELECT, e->t); act = "details"; } else { tap_button(h, B_A, e->t); act = "open"; } }
         else if (k == HT_NAV) { N->zone = Z_NAV; N->nav = idx; tap_button(h, B_A, e->t); act = "open"; }

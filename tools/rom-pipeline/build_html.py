@@ -1033,18 +1033,30 @@ M_COLL = ('<div class="menu wide" id="collMenu" role="menu" aria-label="{{a:stud
     + _mi("mConsoleView", "", "{{t:studio.build_html.menu.coll.view_console}}", hidden=True)
     + '<div class="sep" id="mDesktopSep"></div>' + _mi("mDesktop", "", "{{t:studio.build_html.menu.coll.windows_app}}", hidden=True)
     + _mi("mToWeb", "", "{{t:studio.build_html.menu.coll.to_website}}", hidden=True) + "</div>")
+def _mgrp(gid, heading, *rows):
+    """one group of a menu: a quiet divider, its short gray heading and its rows. A group whose rows are all hidden hides whole, heading
+    and divider with it (studio.js menuGroups follows rows shown or hidden later); one that starts with every row hidden starts hidden"""
+    shut = all(r.split(">", 1)[0].endswith(" hidden") for r in rows)   # each row's opening tag (_mi)
+    return (f'<div class="mgrp" id="{gid}" role="group" aria-labelledby="{gid}L"' + (" hidden" if shut else "") + '><div class="sep"></div>'
+            + f'<div class="mlabel" id="{gid}L">{heading}</div>' + "".join(rows) + "</div>")
+# the Studio menu: Home, then short groups like My Collections' (text rows, gray headings, a quiet divider between groups): the console and
+# play on PC (Windows app); backups and game saves; the app and its updates; help and information; the shop last. Rows the window cannot
+# use are hidden by their own code (console-backup.js, play.js, pwa.js, update.js, navigation.js), and a group with none left hides
 M_APP = ('<div class="menu wide" id="appMenu" role="menu" aria-label="{{a:studio.build_html.menu.app.label}}" hidden>' + _mhead('<img src="icon-192.png" alt="" width="26" height="26" onerror="this.remove()">', "{{t:studio.build_html.menu.app.title}}", close="{{a:studio.build_html.menu.app.close}}")
-    + _mi("mGoHome", "🏠", "{{t:studio.build_html.menu.app.home}}") + _mi("howBtn", "📖", "{{t:studio.build_html.menu.app.help}}")
-    + '<div class="sep" id="mCbrL" hidden></div>' + _mi("mConsoleBackup", _wrench(), "{{t:studio.build_html.menu.app.workbench}}", hidden=True)
-    + '<div class="sep" id="mPlayL" hidden></div>' + _mi("mPlaySet", "🎮", "{{t:studio.build_html.menu.app.play_settings}}", hidden=True)
-    + '<div class="sep" id="mDevL" hidden></div>' + _mi("mInstall", "📲", "{{t:studio.build_html.menu.app.install_web_app}}", hidden=True) + _mi("mUpdate", "⬆️", "{{t:studio.build_html.menu.app.update_ready}}", hidden=True)
-    + '<div class="sep" id="mUpdL" hidden></div>' + _mi("mUpdChk", "⬆️", "{{t:studio.build_html.menu.app.check_updates}}", hidden=True) + _mi("mUpdAuto", "🔄", "{{t:studio.build_html.menu.app.check_updates_auto}}", hidden=True, role="menuitemcheckbox")
-    + '<div class="sep"></div>' + _mi("mBackupAll", "🗄️", "{{t:studio.build_html.menu.app.back_up_all}}") + _mi("sdImport", "🛟", "{{t:studio.build_html.menu.app.restore}}")
-    + _mi("mSavesOut", "💾", "{{t:studio.build_html.menu.app.export_saves}}") + _mi("mSavesIn", "📥", "{{t:studio.build_html.menu.app.import_saves}}") + _mi("mSavesKept", "🗂️", "{{t:studio.build_html.menu.app.replaced_saves}}")
-    + '<div class="sep"></div>' + _mi("mDevs", "🛠️", "{{t:studio.build_html.menu.app.homebrew}}") + _mi("mCredits", "⭐", "{{t:studio.build_html.menu.app.credits}}") + _mi("mLegal", "⚖️", "{{t:studio.build_html.menu.app.legal}}")
-    + _mi("mUsage", "📊", "{{t:studio.build_html.menu.app.usage}}")
-    + _mi("mMerch", "👕", "{{t:studio.build_html.menu.app.merch}}", trail="↗")
-    + _mi("mStore", "🛒", "{{t:studio.build_html.menu.app.store}}", hidden=True, trail="↗") + "</div>")
+    + _mi("mGoHome", "", "{{t:studio.build_html.menu.app.home}}")
+    + _mgrp("mgConsole", "{{t:studio.build_html.menu.app.console_heading}}",
+            _mi("mConsoleBackup", _wrench(), "{{t:studio.build_html.menu.app.workbench}}", hidden=True), _mi("mPlaySet", "", "{{t:studio.build_html.menu.app.play_settings}}", hidden=True))
+    + _mgrp("mgBackups", "{{t:studio.build_html.menu.app.backups_heading}}",
+            _mi("mBackupAll", "", "{{t:studio.build_html.menu.app.back_up_all}}"), _mi("sdImport", "", "{{t:studio.build_html.menu.app.restore}}"),
+            _mi("mSavesOut", "", "{{t:studio.build_html.menu.app.export_saves}}"), _mi("mSavesIn", "", "{{t:studio.build_html.menu.app.import_saves}}"), _mi("mSavesKept", "", "{{t:studio.build_html.menu.app.replaced_saves}}"))
+    + _mgrp("mgApp", "{{t:studio.build_html.menu.app.app_heading}}",
+            _mi("mInstall", "", "{{t:studio.build_html.menu.app.install_web_app}}", hidden=True), _mi("mUpdate", "", "{{t:studio.build_html.menu.app.update_ready}}", hidden=True),
+            _mi("mUpdChk", "", "{{t:studio.build_html.menu.app.check_updates}}", hidden=True), _mi("mUpdAuto", "", "{{t:studio.build_html.menu.app.check_updates_auto}}", hidden=True, role="menuitemcheckbox"))
+    + _mgrp("mgHelp", "{{t:studio.build_html.menu.app.help_heading}}",
+            _mi("howBtn", "", "{{t:studio.build_html.menu.app.help}}"), _mi("mDevs", "", "{{t:studio.build_html.menu.app.homebrew}}"), _mi("mCredits", "", "{{t:studio.build_html.menu.app.credits}}"),
+            _mi("mLegal", "", "{{t:studio.build_html.menu.app.legal}}"), _mi("mUsage", "", "{{t:studio.build_html.menu.app.usage}}"))
+    + _mgrp("mgShop", "{{t:studio.build_html.menu.app.shop_heading}}",
+            _mi("mMerch", "", "{{t:studio.build_html.menu.app.merch}}", trail="↗"), _mi("mStore", "", "{{t:studio.build_html.menu.app.store}}", hidden=True, trail="↗")) + "</div>")
 # (group, id, icon, label, where: both | phone, class)
 LIB_ACTIONS = [("view", "favView", "⭐", "{{t:studio.build_html.menu.view.show_favorites}}", "both", "fav"), ("view", "vToggle", "▦", "{{t:studio.build_html.menu.view.grid_view}}", "phone", ""),
     ("view", "hvPref", "🖼️", "{{t:studio.build_html.menu.view.hover_previews}}", "desktop", "check"), ("own", "catBtn", "🔎", "{{t:studio.build_html.menu.view.catalog}}", "phone", "")]
