@@ -29,7 +29,7 @@ namespace CcsBackup.Ui
         /// family (cmd: the task's worker request): available (a task that only reads, or one that changes the console after its review and
         /// your confirmation), not available for this console model, or behind a closed boundary. operation: the console model operation when
         /// the request alone does not say it (a file session: Expert Mode's "files" or Developer Mode's "developer")</summary>
-        UIElement ConnectSteps(string what, string cmd, string operation = null)
+        UIElement ConnectSteps(string what, string cmd, string operation = null, string heading = null)
         {
             if (!profile.ConsoleTasks || profile.RecoveryStep == null) return FamilyNotYetNote();
             var steps = new StackPanel();
@@ -39,7 +39,7 @@ namespace CcsBackup.Ui
                 : closed != null ? Note(L10n.Msg.T("workbench.window_shared.page_starts_nothing", "closed", closed), "warn")
                 : ReadOnlyRequest(cmd) ? Note(L10n.Msg.T("workbench.workbench.available_real_task_only_reads_console_nothing", "console", Con), "ok")
                 : Note(L10n.Msg.T("workbench.workbench.available_real_task_changes_console_only_after", "console", Con), "ok"));
-            steps.Children.Add(T(L10n.Msg.T("workbench.window_shared.connect_console"), 15, true, false, new Thickness(0, 0, 0, 10)));
+            steps.Children.Add(T(heading ?? L10n.Msg.T("workbench.window_shared.connect_console"), 15, true, false, new Thickness(0, 0, 0, 10)));
             steps.Children.Add(Numbered(L10n.Msg.T("workbench.workbench.turn_off_connect_pc_usb_cable", "console", Con), profile.RecoveryStep, L10n.Msg.T("workbench.workbench.tv_stays_dark_until_start_task_below_shows", "what", what)));
             steps.Children.Add(T(DriverStepNote, 12.5, false, true, new Thickness(0, 6, 0, 0)));
             return Card(steps);

@@ -198,6 +198,8 @@ Choose **Dashboard** at the top of the side column at any time, also while a con
 
 Every console task (a backup, a check-up, a restore or a change) talks to the console over its USB cable while the console is in its recovery mode. In recovery mode, a small program runs from the console's memory. Connecting does not install anything on the console.
 
+**Back Up Console** can start the console in recovery mode by itself: in the Workbench installed with Classic Cart Studio, a console that already has hakchi and is on its usual menu is restarted into it by **Start Backup**, with nothing to press. See [Back Up Your Console](#backup). The steps below are for every other console task, and for a backup when that automatic start cannot run.
+
 ! Backing up and checking only read the console. A task that changes the console shows exactly what it changes and asks you to confirm before anything is written. If this PC has no USB driver for the console, Workbench offers to set one up first and asks before it changes anything on this PC. See [Start Here](#start).
 
 ## What you need
@@ -388,7 +390,7 @@ The line at the bottom of the window says what Workbench is doing now: **No task
 
 ## The title bar
 
-The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.14.11 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
+The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.14.12 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
 
 ## The window buttons
 
@@ -534,11 +536,19 @@ The states in the list are the same as on the Dashboard: **Verified** (or **Veri
 
 1. Choose **Back Up Console** on the Console Backup page or on the Dashboard.
 2. Read **What is backed up** and **Where it is saved**. To change the folder, choose **Edit in Settings** beside it: Settings opens at **Backup locations**, ready for typing in the backup location's box. **Back to Back Up Console**, at the top of Settings, brings you back here, where the new folder shows.
-3. Start the console in recovery mode, as the **Connect the console** steps show. See [Connect Your Console](#connect).
+3. If this Workbench was installed with Classic Cart Studio and the console already has hakchi, leave the console on its usual menu, connected to this PC with its USB cable: **Start Backup** restarts it into recovery mode by itself. Otherwise, start the console in recovery mode, as the steps on the page show. See [Connect Your Console](#connect).
 4. Choose **Start Backup**.
 5. Workbench identifies the console, and the console line shows its name. Before anything is read, **Name the Backup** suggests a name for the backup file: the console's friendly name with the date and time, such as NES Classic (1) Backup 2026-11-24 1405. Press Enter or choose **Start Backup** to use it, or type your own first. **Cancel** stops here: nothing was read and no file is made.
 6. Keep the USB cable connected while the progress page shows what is being read. See [Progress and Messages](#progress).
 7. When it finishes, read the result.
+
+## When the backup starts by itself
+
+- Workbench checks that it is the same console, then pauses the console's menu. If the console is playing its automatic demo, the demo is ended first; the console's Demo setting stays as it is.
+- A game you started, CCS Home or another program on the TV is never closed: the page says what is open and asks you to go back to the console's menu and try again. Nothing was changed.
+- The backup program is put into the console's memory and the console restarts into it. Nothing is written to the console's storage to get there. The console disconnects from this PC for a moment while it restarts; this is expected.
+- The progress page shows each step and the time so far. The backup then runs exactly as after the manual steps, and its result page is the same.
+- If the automatic start cannot run, the page says why, shows the recovery-mode steps and offers **Start Backup in Recovery Mode**. If the console was restarted but did not connect again within 120 seconds, nothing on its storage was changed: turn it off, then use the recovery-mode steps.
 
 The backup's name is only its file's name, used for the additional copy too. Characters Windows does not allow in a file name become a dash, and if a file with that name is already in the folder, Workbench adds a number such as (2): it never replaces a file. The backup's own record of the console is the same whatever it is called, and renaming the console later does not rename backups you already have.
 

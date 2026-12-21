@@ -10,9 +10,13 @@ each changing command ("write-tier"); every change also needs the backup admissi
 serves the same protocol with the console's own BusyBox running in a disposable folder: a stand-in, constructed with simulated=True by the
 tests, never by the application. Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
-import base64, hashlib, json, os, secrets, subprocess, threading
+import base64, hashlib, json, os, re, secrets, subprocess, threading
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from . import gate
+
+# the console's automatic demo as the worker names it ("PID START SHA-256": its process number, start time in clock ticks and the SHA-256
+# of its arguments; DemoCheck.Identity)
+DEMO_ID_RE = re.compile(r"\A[1-9][0-9]{0,9} [0-9]{1,20} [0-9a-f]{64}\Z")
 
 PROTOCOL = 1
 MAX_B64 = 600_000   # a file sent inline (the worker's line limit is 1,000,000 bytes); larger files go by their place in the package
@@ -244,21 +248,29 @@ class WorkerConsole:
     def _word(self) -> str:
         if self.fence is None: self.request_begin()
         return self.fence
-    def menu_pause(self, owner: str | None = None, token: str | None = None) -> dict:
+    def menu_pause(self, owner: str | None = None, token: str | None = None, demo: str | None = None) -> dict:
         """the console's menu paused by hakchi's own uistop and checked gone, this program's mark naming owner (the operation) and, once
         both are gone, carrying token (this request's own): {"paused": this call paused it, "already": neither ran}. When the menu is not
         on the TV nothing is written or ended, and the answer says why: "state" "not-ready" (the menu is still starting or changing
-        screens) or "program" (a program holds the screen; "kind": game, ccs-home, chooser or program), with what the console showed
-        ("screen": the screen's program names, "screen_count", "restart_pending", "menu_switch", "manager_count", "menu_count"). Nothing is
-        done while an earlier request still runs (request-outstanding)"""
-        self._write("menu-pause"); r = self.call("menu-pause", {"fence": self._word(), **({"owner": owner} if owner else {}), **({"token": token} if token else {})})
+        screens), "demo" (the console's automatic demo alone holds the screen; "demo": its identity, for the demo pause) or "program" (a
+        program holds the screen; "kind": game, ccs-home, chooser, program, or unclear: a Nintendo emulator whose launch could not be
+        told), with what the console showed ("screen": the screen's program names, "screen_count", "restart_pending", "menu_switch",
+        "manager_count", "menu_count", "screen_modes": each emulator's mode as booleans, never its arguments). demo: the identity an
+        earlier answer gave; that same demo, checked again in the same command, is ended for the pause (the menu's own stop), anything
+        different is "not-ready" ("demo_changed"). Nothing is done while an earlier request still runs (request-outstanding)"""
+        if demo is not None and DEMO_ID_RE.match(demo) is None: raise ValueError("bad-args")
+        self._write("menu-pause"); r = self.call("menu-pause", {"fence": self._word(), **({"owner": owner} if owner else {}), **({"token": token} if token else {}), **({"demo": demo} if demo else {})})
         if r.get("paused"): self.writes.append("menu:pause")
-        out = {"paused": r.get("paused") is True, "already": r.get("already") is True}
-        if r.get("state") in ("not-ready", "program"):
-            out |= {"state": r["state"], "kind": r.get("kind") if r.get("kind") in ("game", "ccs-home", "chooser", "program") else None,
+        out = {"paused": r.get("paused") is True, "already": r.get("already") is True, **({"demo_ended": True} if r.get("paused") is True and r.get("demo") is True else {})}
+        if r.get("state") in ("not-ready", "program", "demo"):
+            dm = r.get("demo") if r.get("state") == "demo" and isinstance(r.get("demo"), str) and DEMO_ID_RE.match(r["demo"]) else None
+            if r["state"] == "demo" and dm is None: raise ValueError("bad-answer: the demo's identity")
+            out |= {"state": r["state"], "kind": r.get("kind") if r.get("kind") in ("game", "ccs-home", "chooser", "program", "unclear") else None,
                     "screen": [x for x in (r.get("screen") or []) if isinstance(x, str)][:6],
                     **{k: int(r[k]) for k in ("screen_count", "manager_count", "menu_count") if isinstance(r.get(k), int) and not isinstance(r.get(k), bool)},
-                    "restart_pending": r.get("restart_pending") is True, "menu_switch": r.get("menu_switch") is True}
+                    "restart_pending": r.get("restart_pending") is True, "menu_switch": r.get("menu_switch") is True,
+                    "screen_modes": [{k: v for k, v in x.items() if isinstance(v, bool) or k == "mode" and v in ("game", "demo", "unknown", "other")} for x in (r.get("screen_modes") or []) if isinstance(x, dict)][:6],
+                    **({"demo": dm} if dm else {}), **({"demo_changed": True} if r.get("demo_changed") is True else {})}
         return out
     def menu_resume(self, owner: str | None = None) -> dict:
         """the console's menu started again by hakchi's own restart request, only when this program's mark names owner (the worker's

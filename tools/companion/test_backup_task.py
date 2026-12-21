@@ -191,12 +191,47 @@ class Task(unittest.TestCase):
 
     def test_50_cancel_while_waiting_starts_nothing_and_a_worker_that_ends_is_never_verified(self):
         self.looks = ["NotConnected"]; self.scenario(self.ok_backup())
-        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]; wait(tid, lambda s: s["state"] == "waiting")
+        r = bt.start("backup", key=KEY, model="nes-classic-edition", manual=True); tid = r["task"]; wait(tid, lambda s: s["state"] == "waiting")
         s = bt.cancel(tid); s = wait(tid, lambda s: s["state"] == "canceled"); self.assertFalse(bt.owns_console()); self.assertEqual(self.worker_log(), [])
         self.looks = ["FelReady"]; self.scenario([{"send": {"event": "progress", "phase": "read", "done": 1, "total": 9}}, {"exit": 3}])
         r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
         s = wait(tid, lambda s: s["final"] and not s["alive"]); self.assertEqual(s["state"], "failed"); self.assertIsNone(s.get("result")); self.assertTrue(s["error"])
         self.assertFalse(bt.status("0" * 16)["ok"]); self.assertFalse(bt.start("backup", key="not a key")["ok"])
+
+    def test_55_the_automatic_start_and_its_manual_fallback(self):
+        # a prepared console in its normal mode: the worker is asked for the automatic start first and makes the backup; no recovery-mode wait
+        self.looks = ["NotConnected"]; self.scenario([{"send": {"event": "progress", "phase": "entry", "stage": "connect", "text": "Connecting", "done": 0, "total": 0}}] + self.ok_backup())
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "done"); self.assertEqual(s["result"]["state"], "complete"); self.assertIsNone(s["entry"])
+        req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["entry"], req["expect_console"], req["expect_model"]), ("backup", "auto", KEY, "nes-classic-edition"))
+        bt.end(tid); wait(tid, lambda s: not s["alive"])
+        # the automatic start cannot run (the worker says why; nothing on the console was changed): the recovery-mode steps, then the same backup
+        self.new_log(); first = self.log; self.looks = ["NotConnected"]
+        self.scenario([{"send": {"event": "result", "operation": "backup", "state": "entry-manual", "reason": "not-prepared", "problem": "Use the steps below."}}, {"exit": 0}])
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["state"] == "waiting"); self.assertEqual(s["entry"]["reason"], "not-prepared"); self.assertIsNone(s.get("result")); self.assertTrue(s["can_cancel"])
+        self.new_log(); self.scenario(self.ok_backup()); self.looks = ["FelReady"]
+        s = wait(tid, lambda s: s["state"] == "done"); self.assertEqual(s["result"]["state"], "complete"); self.assertEqual(s["entry"]["reason"], "not-prepared")
+        with open(first, encoding="utf-8") as f: self.assertEqual(json.loads(f.readlines()[1])["got"]["entry"], "auto")
+        self.assertNotIn("entry", self.worker_log()[1]["got"], "the manual start's worker is asked for the backup in recovery mode only")
+        bt.end(tid); wait(tid, lambda s: not s["alive"])
+        # a game on the TV: refused as the worker says, never the recovery-mode steps (the game is not ended by them either)
+        self.new_log(); self.looks = ["NotConnected"]
+        self.scenario([{"send": {"event": "result", "operation": "backup", "state": "entry-refused", "why": "game", "problem": "A game is open."}}, {"exit": 4}])
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        s = wait(tid, lambda s: s["final"] and not s["alive"]); self.assertEqual((s["state"], s["result"]["state"], s["result"]["why"]), ("done", "entry-refused", "game"))
+        self.assertEqual(len([x for x in self.worker_log() if "args" in x]), 1, "one worker: no second start")
+        # the person chose the recovery-mode steps, or the console is already in recovery mode: no automatic start
+        self.new_log(); self.looks = ["NotConnected"]; self.scenario(self.ok_backup())
+        r = bt.start("backup", key=KEY, model="nes-classic-edition", manual=True); tid = r["task"]
+        wait(tid, lambda s: s["state"] == "waiting"); self.assertEqual(self.worker_log(), []); bt.cancel(tid); wait(tid, lambda s: s["state"] == "canceled")
+        self.new_log(); self.looks = ["FelReady"]; self.scenario(self.ok_backup())
+        r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        wait(tid, lambda s: s["state"] == "done"); self.assertNotIn("entry", self.worker_log()[1]["got"])
+        # Set Up This Console's first backup (a console Classic Cart Studio cannot read yet) keeps its recovery-mode start
+        self.new_log(); self.looks = ["NotConnected"]; self.scenario(self.ok_backup())
+        r = bt.start("setup-backup"); self.assertTrue(r["ok"], r); tid = r["task"]
+        wait(tid, lambda s: s["state"] == "waiting"); self.assertEqual(self.worker_log(), []); bt.cancel(tid); wait(tid, lambda s: s["state"] == "canceled")
 
     def test_60_set_up_this_console_backup_then_prepare_confirmed(self):
         self.scenario(self.ok_backup())

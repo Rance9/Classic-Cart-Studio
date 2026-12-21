@@ -10,6 +10,9 @@
 //              FEL mode, the image loaded into its RAM by the first-party FEL loader (CcsConsole.RamBoot, Hakchi2 CE's memboot sequence),
 //              the clovershell link the image starts (the same USB identity and Windows driver as FEL), and the image's own id checked.
 //              The physical step (USB in with POWER off, hold RESET, POWER on, hold about 5 s) is the owner's; nothing here can do it.
+//   OpenHandoff  Back Up Console's automatic start: the backup image was already sent to the console in its normal mode by hakchi's own
+//              memory boot (the console worker's backup-entry, WorkerHostEntry.cs); no FEL step. The clovershell link the image starts and the
+//              image's own id checked, as OpenReal.
 //   OpenSimulated   a SimulatedConsole folder "loaded" with the same image id and profile.
 using CcsConsole.RamBoot;
 using CcsConsole.Usb;
@@ -64,6 +67,17 @@ namespace CcsBackup.Device
         /// no layout names, so they are never sent to a console); null when this build does not carry it</summary>
         public static byte[] HomeResource(string name) => System.Text.RegularExpressions.Regex.IsMatch(name ?? "", "^((mod|nucleus)\\.MANIFEST\\.json|[0-9a-f]{64}\\.blob|HOME\\.json|sample\\.json)$") ? Resource("ram/ccs-home/" + name) : null;
 
+        /// <summary>the image file itself (its own bytes, not padded for FEL), after every check Load makes: Back Up Console's automatic start
+        /// sends exactly these bytes to hakchi's memory boot on the console (sntool checks them there, kexec loads them)</summary>
+        public static (byte[] bytes, string sha256) ImageFile(ImageKind k)
+        {
+            var img = Load(k); var v = Variant(k);
+            var name = Json.Parse(Encoding.UTF8.GetString(Resource("ram/" + v + "/MANIFEST.json"))).S("image");
+            var raw = name == null ? null : Resource("ram/" + v + "/" + name);
+            if (raw == null || RamImage.Sha256(raw) != img.ImageSha256) throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.embedded_console_program_is_not", "value", v));
+            return (raw, img.ImageSha256);
+        }
+
         /// <summary>the image's id (MANIFEST.json image_id), which the console reports back once the image runs</summary>
         public static (string id, string sha256) IdOf(ImageKind k)
         {
@@ -78,6 +92,8 @@ namespace CcsBackup.Device
     public static class RecoverySessions
     {
         public const int ClovershellWaitMs = 150000;
+        /// <summary>how long Back Up Console's automatic start waits for the console to restart into the backup image</summary>
+        public const int HandoffWaitMs = 120000;
 
         public static RecoveryConsole OpenSimulated(string folder, ImageKind kind)
         {
@@ -121,7 +137,24 @@ namespace CcsBackup.Device
             var res = loader.Boot(img);
             if (res.Error != null) throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_could_not_be_sent", "error", res.Error));
             say?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.sessions.waiting_for_the_console_program_to"));
-            var until = DateTime.UtcNow.AddMilliseconds(ClovershellWaitMs); Exception last = null;
+            return Link(kind, want, cancelled, ClovershellWaitMs);
+        }
+
+        /// <summary>Back Up Console's automatic start: the backup image already on its way (hakchi's memory boot in the console's normal mode),
+        /// so only the clovershell link it starts is awaited (at most waitMs) and its id checked; nothing is sent over FEL. Only the backup image</summary>
+        public static RecoveryConsole OpenHandoff(ImageKind kind, Action<string> say, Func<bool> cancelled, int waitMs = HandoffWaitMs)
+        {
+            if (kind != ImageKind.Backup) throw new GateClosedException(CcsBackup.Gate.SessionsText, "an automatic start of " + RecoveryImages.Variant(kind));
+            var closed = Refusal(kind);
+            if (closed != null) throw closed;
+            var want = RecoveryImages.IdOf(kind).id;
+            say?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_waiting_for_restart"));
+            return Link(kind, want, cancelled, waitMs);
+        }
+
+        static RecoveryConsole Link(ImageKind kind, string want, Func<bool> cancelled, int waitMs)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(waitMs); Exception last = null;
             while (DateTime.UtcNow < until)
             {
                 if (cancelled != null && cancelled()) throw new OperationCanceledException();
@@ -133,7 +166,7 @@ namespace CcsBackup.Device
                     if (id.Image != want) { con.Disconnect(); throw new ConsoleRefusedException("wrong-image", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_is_running_a_different_program")); }
                     return con;
                 }
-                catch (ShellException ex) { last = ex; Thread.Sleep(2000); }
+                catch (ShellException ex) { last = ex; for (int i = 0; i < 20 && (cancelled == null || !cancelled()); i++) Thread.Sleep(100); }
             }
             throw new ConsoleRefusedException("no-link", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_did_not_answer_after_its", "error", last?.Message ?? global::CcsBackup.L10n.Msg.T("workbench.sessions.no_connection")));
         }

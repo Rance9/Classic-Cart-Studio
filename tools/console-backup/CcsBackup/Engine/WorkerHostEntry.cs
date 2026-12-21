@@ -1,0 +1,286 @@
+// Classic Cart Studio console backup and restore engine. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
+// Back Up Console's automatic start ({"cmd":"backup","entry":"auto",…}; WorkerHost.cs has the rest of the worker).
+// A console prepared with hakchi that answers in its normal mode (on its menu, over the USB network link Classic Cart Studio uses) is
+// sent the same read-only backup program the manual start loads through the console's boot ROM, by hakchi's own memory boot: Classic
+// Cart Studio's console worker (ccs-console-worker.exe, installed beside this program; its "backup-entry" command, ConsoleOps.EntryRun)
+// checks the console, pauses its menu (ending the console's automatic demo, never a game), copies the program into the console's memory
+// and starts hakchi's memboot, which restarts the console into it. Nothing is written to the console's storage to get there. This
+// session then waits for the program's own USB link (RecoverySessions.OpenHandoff: its id checked) and makes the backup exactly as after
+// the manual start, on the console the check identified (or the one the request names: any other is refused before anything is read).
+// What cannot start this way says so and changes nothing (state "entry-manual": the manual start's steps follow; "entry-refused": a
+// game or another program on the TV, or a menu that did not come; "wrong-console"); a restart that began and did not reach the program
+// in time is "handoff-failed" (turning the console off, then the manual start, is safe: nothing on its storage was changed).
+//   events    {"event":"progress","phase":"entry","stage":…,"text":…} for each step; then the backup's own events
+//   results   {"event":"result","operation":"backup","state":"entry-manual"|"entry-refused"|"handoff-failed","reason"|"why":…,"problem":…,
+//             "menu":… (the console's menu started again after a pause, when this request paused it)}
+using CcsBackup.Device;
+using CcsBackup.Library;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+namespace CcsBackup.Engine
+{
+    /// <summary>one connection to the console transport worker's protocol (version 1: a request per line, its progress events, then one
+    /// result or error), over the worker's standard input and output</summary>
+    public sealed class EntryLink : IDisposable
+    {
+        readonly Stream toWorker; readonly Action dispose;
+        readonly BlockingCollection<Dictionary<string, object>> lines = new BlockingCollection<Dictionary<string, object>>();
+        int next;
+        public EntryLink(Stream toWorker, Stream fromWorker, Action dispose)
+        {
+            this.toWorker = toWorker; this.dispose = dispose;
+            new Thread(() =>
+            {
+                try
+                {
+                    var r = new StreamReader(fromWorker, new UTF8Encoding(false)); string l;
+                    while ((l = r.ReadLine()) != null)
+                    {
+                        if (l.Length > 4 * 1000 * 1000) continue;
+                        try { var d = Json.Parse(l); if (d != null) lines.Add(d); } catch { }
+                    }
+                }
+                catch { }
+                try { lines.Add(null); } catch { }
+            }) { IsBackground = true, Name = "console worker answers" }.Start();
+        }
+
+        public sealed class Failed : Exception { public readonly string Code; public Failed(string code, string text) : base(text) { Code = code; } }
+
+        /// <summary>one request: its result, or Failed (the worker's error code and text; "worker-ended" when it ended, "timeout" when it
+        /// did not answer in timeoutMs). progress: each progress event of this request. stop: when it turns true the worker is asked once to
+        /// cancel the request (it does so where it may; its answer to the request still ends this call)</summary>
+        public Dictionary<string, object> Call(string cmd, JObj args, Action<Dictionary<string, object>> progress, int timeoutMs, Func<bool> stop = null)
+        {
+            var id = ++next;
+            Write(new JObj { { "v", 1 }, { "id", id }, { "cmd", cmd }, { "args", args ?? new JObj() } });
+            var until = DateTime.UtcNow.AddMilliseconds(timeoutMs); bool asked = false;
+            while (true)
+            {
+                var left = (int)Math.Max(0, (until - DateTime.UtcNow).TotalMilliseconds);
+                if (stop != null && !asked && stop()) { asked = true; try { Write(new JObj { { "v", 1 }, { "id", ++next }, { "cmd", "cancel" } }); } catch (Failed) { } }
+                if (!lines.TryTake(out var d, stop != null && !asked ? Math.Min(left, 200) : left))
+                {
+                    if (DateTime.UtcNow < until) continue;
+                    throw new Failed("timeout", cmd);
+                }
+                if (d == null) { try { lines.Add(null); } catch { } throw new Failed("worker-ended", cmd); }
+                if (!(d.TryGetValue("id", out var did) && did is int di && di == id)) continue;
+                var ev = d.S("event");
+                if (ev == "progress") { progress?.Invoke(d); continue; }
+                if (ev == "result") return d.O("result") ?? new Dictionary<string, object>();
+                if (ev == "error") throw new Failed(d.S("code") ?? "error", d.S("text") ?? "");
+            }
+        }
+
+        void Write(JObj req)
+        {
+            var b = new UTF8Encoding(false).GetBytes(Json.Write(req).Replace("\n", " ").Trim() + "\n");
+            try { toWorker.Write(b, 0, b.Length); toWorker.Flush(); } catch (Exception ex) { throw new Failed("worker-ended", ex.Message); }
+        }
+
+        public void Dispose() { try { toWorker.Dispose(); } catch { } dispose?.Invoke(); }
+
+        /// <summary>Classic Cart Studio's console worker of the installation this program belongs to: &lt;installation&gt;\workbench\this program,
+        /// &lt;installation&gt;\ClassicCartStudio.exe and &lt;installation&gt;\_internal\console-worker\ccs-console-worker.exe; null otherwise</summary>
+        public static string InstalledWorker(string self)
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(self));
+                if (!string.Equals(Path.GetFileName(dir), "workbench", StringComparison.OrdinalIgnoreCase)) return null;
+                var app = Path.GetDirectoryName(dir);
+                var exe = Path.Combine(app, "_internal", "console-worker", "ccs-console-worker.exe");
+                return File.Exists(Path.Combine(app, "ClassicCartStudio.exe")) && File.Exists(exe) ? exe : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>the console worker started with no window, its protocol on its standard input and output</summary>
+        public static EntryLink Start(string exe)
+        {
+            var p = new Process { StartInfo = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Path.GetDirectoryName(exe) } };
+            p.Start();
+            p.ErrorDataReceived += (s, e) => { }; p.BeginErrorReadLine();
+            return new EntryLink(p.StandardInput.BaseStream, p.StandardOutput.BaseStream, () =>
+            {
+                try { if (!p.WaitForExit(5000)) p.Kill(); } catch { }
+                try { p.Dispose(); } catch { }
+            });
+        }
+    }
+
+    public static partial class WorkerHost
+    {
+        /// <summary>tests only: the console worker's connection (an in-process worker on a stand-in console) instead of the installed one</summary>
+        internal static Func<EntryLink> EntryLinkFactory;
+        /// <summary>this worker's own file (the installed Workbench in Classic Cart Studio's installation); set by Run</summary>
+        static string selfExe;
+        static bool installed;
+
+        public const string EntryOwner = "backup-entry";
+        public const int EntryConnectMs = 30000, EntryCheckMs = 30000, EntryStartMs = 300000;
+
+        sealed partial class Session
+        {
+            /// <summary>the outcome of an automatic start: a result already sent (Done, with the exit code), or the console on its way into the
+            /// backup program (Key, Model: the console the check identified)</summary>
+            sealed class EntryOutcome { public bool Done; public int Code; public string Key, Model; }
+
+            void EntryStage(string stage, Dictionary<string, object> facts = null)
+            {
+                string text;
+                switch (stage)
+                {
+                    case "connect": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.connecting"); break;
+                    case "check": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.checking"); break;
+                    case "menu-wait":
+                        text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.menu_wait", "state", facts.S("state") == "program" ? "program" : "starting", "seconds", (long)Math.Round(Convert.ToDouble(facts != null && facts.TryGetValue("elapsed", out var e) ? e : 0)));
+                        break;
+                    case "demo-end": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.demo_end"); break;
+                    case "stage": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.staging"); break;
+                    case "go": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.restarting"); break;
+                    case "begin": text = global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.pausing"); break;
+                    default: return;
+                }
+                Send(new JObj { { "event", "progress" }, { "phase", "entry" }, { "stage", stage }, { "text", text }, { "done", 0 }, { "total", 0 } });
+            }
+
+            int EntryResult(string state, string reason, string problem, Dictionary<string, object> menu = null)
+            {
+                var ev = new JObj { { "event", "result" }, { "operation", "backup" }, { "state", state } };
+                ev.Add(state == "entry-refused" ? "why" : "reason", reason);
+                ev.Add("problem", problem);
+                if (menu != null) ev.Add("menu", menu);
+                Send(ev);
+                return state == "entry-manual" || state == "canceled" ? 0 : 4;
+            }
+
+            /// <summary>the automatic start, before this session takes the console lock (the console worker holds it while it runs)</summary>
+            EntryOutcome AutoEntry(string expectKey, string expectModel, bool simulated)
+            {
+                string Text(string reason)
+                {
+                    switch (reason)
+                    {
+                        case "portable": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_portable");
+                        case "no-worker": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_no_worker");
+                        case "not-reachable": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_not_reachable");
+                        case "not-prepared": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_not_prepared");
+                        case "not-ready": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_not_ready");
+                        case "failed": return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_failed");
+                        default: return global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.manual_connection");
+                    }
+                }
+                EntryOutcome Manual(string reason, Dictionary<string, object> menu = null) => new EntryOutcome { Done = true, Code = EntryResult("entry-manual", reason, Text(reason), menu) };
+                EntryOutcome Refused(string why, Dictionary<string, object> menu = null) => new EntryOutcome { Done = true, Code = EntryResult("entry-refused", why, global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.refused", "why", why), menu) };
+                var factory = EntryLinkFactory;
+                string exe = null;
+                if (factory == null)
+                {
+                    if (simulated || !installed) return Manual("portable");
+                    exe = EntryLink.InstalledWorker(selfExe);
+                    if (exe == null) return Manual("no-worker");
+                }
+                byte[] image; string sha;
+                try { (image, sha) = RecoveryImages.ImageFile(ImageKind.Backup); }
+                catch (Exception) { return Manual("no-worker"); }
+                bool wentGo = false;
+                EntryLink link = null;
+                try
+                {
+                    try { link = factory != null ? factory() : EntryLink.Start(exe); }
+                    catch (Exception) { return Manual("no-worker"); }
+                    var caps = link.Call("capabilities", null, null, EntryCheckMs);
+                    var features = caps.A("features")?.OfType<string>().ToList() ?? new List<string>();
+                    if (!features.Contains("backup-entry") || !features.Contains("demo-pause")) return Manual("no-worker");
+                    if (cancel) return new EntryOutcome { Done = true, Code = EntryResult("canceled", null, global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing")) };
+                    EntryStage("connect");
+                    try { link.Call("connect", new JObj { { "transport", "ssh" } }, null, EntryConnectMs); }
+                    catch (EntryLink.Failed ex) when (ex.Code == "busy") { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", ex.Message } }); return new EntryOutcome { Done = true, Code = 3 }; }
+                    catch (EntryLink.Failed) { return Manual("not-reachable"); }
+                    EntryStage("check");
+                    var chk = link.Call("backup-entry", new JObj { { "step", "check" }, { "expect_console", expectKey }, { "expect_model", expectModel } }, null, EntryCheckMs);
+                    if (chk.S("state") == "wrong-console")
+                    {
+                        Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "wrong-console" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.wrong_console") } });
+                        return new EntryOutcome { Done = true, Code = 4 };
+                    }
+                    if (chk.S("state") != "ready") return Manual(chk.O("facts") == null ? "not-prepared" : "not-ready");
+                    var key = chk.S("console_key"); var model = chk.S("model");
+                    if (!ConsoleNameBook.IsKey(key) || ConsoleModels.ById(model) == null) return Manual("not-prepared");
+                    for (int off = 0; off < image.Length; off += WorkerPiece)
+                    {
+                        var n = Math.Min(WorkerPiece, image.Length - off); var piece = new byte[n]; Array.Copy(image, off, piece, 0, n);
+                        link.Call("backup-entry", new JObj { { "step", "image" }, { "offset", (long)off }, { "total", (long)image.Length }, { "sha256", sha }, { "data", Convert.ToBase64String(piece) } }, null, EntryCheckMs);
+                    }
+                    if (cancel) return new EntryOutcome { Done = true, Code = EntryResult("canceled", null, global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing")) };
+                    var fence = Hex16();
+                    Dictionary<string, object> r;
+                    try
+                    {
+                        r = link.Call("backup-entry", new JObj { { "step", "start" }, { "owner", EntryOwner }, { "fence", fence }, { "sha256", sha } }, p =>
+                        {
+                            var st = p.S("stage"); if (st == null) return;
+                            if (st == "go") wentGo = true;
+                            EntryStage(st, p);
+                        }, EntryStartMs, () => cancel && !wentGo);
+                    }
+                    catch (EntryLink.Failed ex) when (wentGo && ex.Code != "request-outstanding")
+                    {
+                        // the go step's answer is lost when hakchi's memory boot ends its network shell first: the restart is under way
+                        r = new Dictionary<string, object> { ["state"] = "unknown" };
+                    }
+                    var state = r.S("state");
+                    if (state == "refused") return Refused(r.S("why") ?? "unclear", r.O("menu"));
+                    if (state == "failed") return Manual("failed", r.O("menu"));
+                    if (state != "loaded" && state != "unknown") return Manual("not-ready");
+                    return new EntryOutcome { Key = key, Model = model };
+                }
+                catch (EntryLink.Failed ex) when (ex.Code == "request-outstanding") { return Refused("request"); }
+                catch (EntryLink.Failed ex) when (ex.Code == "cancelled") { return new EntryOutcome { Done = true, Code = EntryResult("canceled", null, global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing")) }; }
+                catch (EntryLink.Failed)
+                {
+                    // the connection ended or the worker refused before the restart began: nothing was started (the menu may be paused by this
+                    // request: turning the console off, the manual start's first step, clears that)
+                    return Manual("connection");
+                }
+                finally
+                {
+                    if (link != null)
+                    {
+                        // the console worker gives the console lock back (its disconnect), then ends
+                        try { link.Call("disconnect", null, null, 5000); } catch { }
+                        try { link.Call("shutdown", null, null, 5000); } catch { }
+                        link.Dispose();
+                    }
+                }
+            }
+
+            const int WorkerPiece = 512 * 1024;
+            static string Hex16() { var b = new byte[8]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(b); return string.Concat(b.Select(x => x.ToString("x2"))); }
+
+            /// <summary>the backup program's own link after the automatic start: the simulated console's folder in tests, the clovershell link otherwise</summary>
+            RecoveryConsole Handoff(Dictionary<string, object> req)
+            {
+                if (req.S("console") == "simulated")
+                {
+                    // a simulated console that is not there answers as a real one that never comes back as the backup program
+                    var f = req.S("folder");
+                    if (string.IsNullOrEmpty(f) || !File.Exists(Path.Combine(f, "console.json")))
+                        throw new ConsoleRefusedException("no-link", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_did_not_answer_after_its", "error", global::CcsBackup.L10n.Msg.T("workbench.sessions.no_connection")));
+                    return RecoverySessions.OpenSimulated(f, ImageKind.Backup);
+                }
+                return RecoverySessions.OpenHandoff(ImageKind.Backup, t => Send(new JObj { { "event", "progress" }, { "phase", "entry" }, { "stage", "wait" }, { "text", t } }), () => cancel);
+            }
+        }
+    }
+}

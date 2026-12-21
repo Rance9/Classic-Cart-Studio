@@ -16432,6 +16432,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.stage_demo_end": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step: progress label while the console's automatic demo is ended for the menu's pause"
+    }
+   ],
+   "en": "Ending the automatic demo",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.stage_done": {
    "consumers": [
     {
@@ -18749,6 +18764,66 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_entry_manual_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: result, the automatic start refused or not reached; button"
+    }
+   ],
+   "en": "Use Recovery Mode Instead",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_entry_manual_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: above the recovery-mode steps, the automatic start did not run (followed by why)"
+    }
+   ],
+   "en": "This backup needs recovery mode.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_entry_menu": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: the automatic start paused the console's menu and it did not start again"
+    }
+   ],
+   "en": "The console's menu did not start again by itself. Turn the console off and on to get it back.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_entry_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: under the progress while the console is restarted into its backup program"
+    }
+   ],
+   "en": "Classic Cart Studio restarts the console into its backup program by itself; there's nothing to press. The console disconnects from the PC for a moment while it restarts.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_failed": {
    "consumers": [
     {
@@ -19218,6 +19293,21 @@
     }
    ],
    "en": "Saving the second copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_ph_entry": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step: progress (the console restarted into its backup program)"
+    }
+   ],
+   "en": "Starting the backup",
    "renderers": [
     "web"
    ],
@@ -20599,6 +20689,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_inst_demo_end": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Install step: under the progress while the console's automatic demo is ended"
+    }
+   ],
+   "en": "The console is playing its automatic demo. Classic Cart Studio ends it and pauses the menu; the console's Demo setting stays as it is.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_inst_done_q": {
    "consumers": [
     {
@@ -20644,7 +20749,8 @@
     "game": "A game is open on the console. Close it and go back to the console's menu.",
     "home": "CCS Home is open on the console. Leave it for the console's menu.",
     "chooser": "The CCS Nucleus chooser is open on the console. Choose Original Menu there.",
-    "program": "Another program is open on the console. Close it and go back to the console's menu."
+    "program": "Another program is open on the console. Close it and go back to the console's menu.",
+    "unclear": "Something is playing on the console that could not be confirmed as its automatic demo. Go back to the console's menu."
    },
    "renderers": [
     "web"
@@ -20652,7 +20758,7 @@
    "use": "interface",
    "placeholders": {
     "why": {
-     "fills": "starting (no menu on the TV yet), game, home (CCS Home), chooser (the CCS Nucleus chooser) or program",
+     "fills": "starting (no menu on the TV yet), game, home (CCS Home), chooser (the CCS Nucleus chooser), unclear (a Nintendo emulator whose launch could not be told apart) or program",
      "type": "key"
     }
    }
