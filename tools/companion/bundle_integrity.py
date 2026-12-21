@@ -32,6 +32,7 @@ COMPONENTS = {
     "scripts": (T("studio.bundle_integrity.hakchi_helper_scripts"), ["Read-HakchiSelection.ps1", "Get-ProcessWindows.ps1", "Close-Hakchi.ps1"]),
     "notices": (T("studio.bundle_integrity.license_notices"), ["THIRD_PARTY_NOTICES.md", "notices/"]),
     "console-worker": (T("studio.bundle_integrity.console_transport_worker"), ["console-worker/"]),
+    "archive-reader": (T("studio.bundle_integrity.archive_reader_rom_discovery"), ["archive-reader/"]),
 }
 # files that must be in every release build (companion.spec refuses to build without them)
 REQUIRED_FILES = ["packages/hakchi2-ce-3.9.3-portable.zip", "native/ccs-home-armv7", "native/ccs-player-armv7", "startup/startup-images.json", "native/ccs-sim-core.exe", "site/index.html", "site/catalog.json",
@@ -39,7 +40,7 @@ REQUIRED_FILES = ["packages/hakchi2-ce-3.9.3-portable.zip", "native/ccs-home-arm
                   "Close-Hakchi.ps1", "THIRD_PARTY_NOTICES.md", "notices/THIRD_PARTY_NOTICES.md", "notices/tools/console-worker/licenses/GPL-3.0.txt",
                   "notices/tools/player/third_party/fceumm/LICENSE.pic16c5x.txt", "player/ccs-player.exe", "player/fonts/sans400_17.ccsf",
                   "console-worker/ccs-console-worker.exe", "console-worker/CcsWorker.dll", "console-worker/CcsBackup.dll", "console-worker/BUILD-INFO.json", "console-worker/NOTICE",
-                  "console-worker/SOURCE.md"]
+                  "console-worker/SOURCE.md", "archive-reader/ccs-archive-reader.exe", "archive-reader/licenses/libarchive/COPYING"]
 
 
 def sha256(path: str) -> str:

@@ -36,6 +36,10 @@ with the API, and exposes three JSON endpoints that only the served page can cal
   POST /api/library/locate    body {version_id, path} -> accepted only when the chosen file's content hash is that version
   POST /api/files/*           the app's own Open, Save and folder dialog (local_files.py): places, list, mkdir, stat, grant, write;
                               GET /api/files/read?token=: a file the person chose (desktop principal only)
+  /api/discovery/*            deep ROM discovery (discovery_api.py): start, status, pause, resume, cancel, results, revalidate, roots,
+                              jobs: a search reads files and reports what is in them and changes nothing; add, add-status, add-cancel:
+                              the person's final Add (discovery_add.py: a verified copy, or a link to where the game was found)
+                              (desktop principal only)
 Security: binds 127.0.0.1 only and refuses any Host header other than 127.0.0.1/localhost (DNS rebinding). Two callers exist:
   * the page served by the companion itself (same origin): POSTs carry X-CCS-Token = the per-process token embedded in the page;
   * Classic Cart Studio for Windows (its window shows the bundled site under an allow-listed origin): CORS with an exact-origin
@@ -75,7 +79,7 @@ ALLOWED: set = set()
 #      an exact-origin, authenticated caller (the only one besides this server's own page). The token never appears in URLs, logs or pages of other origins.
 HOST_TOKEN = os.environ.pop("CCS_HOST_TOKEN", "") or ""
 HOST_PID = int(os.environ.pop("CCS_HOST_PID", "0") or 0)
-CAPABILITIES = ["library", "personal", "import", "locate", "prepare", "handoff", "ccs-package", "ccs-package-2", "package-save", "package-jobs", "studio-backup", "game-saves", "desktop-state", "shutdown", "console-sim", "native-home-package", "native-preview", "content-overrides", "play-on-pc", "play-embedded", "included-games", "file-dialog"]
+CAPABILITIES = ["library", "personal", "import", "locate", "prepare", "handoff", "ccs-package", "ccs-package-2", "package-save", "package-jobs", "studio-backup", "game-saves", "desktop-state", "shutdown", "console-sim", "native-home-package", "native-preview", "content-overrides", "play-on-pc", "play-embedded", "included-games", "file-dialog", "rom-discovery"]
 SERVER_REF: dict = {"srv": None}
 def _desktop_principal(auth: str, origin: str) -> dict | None:
     if not HOST_TOKEN or not auth.startswith("Bearer "): return None
@@ -120,6 +124,9 @@ def handoff_validate(body: dict) -> tuple[dict | None, str]:
     import platform_ids
     tgt = platform_ids.resolve_target(man, "collection", man.get("selections"), man.get("games"), man.get("personal_library"))
     if not tgt["ok"]: return None, tgt["text"]
+    import rom_identity   # a game listed for one game system whose game file is another system's: the collection is not used
+    if rom_identity.system_conflicts(man.get("selections"), man.get("games"), personal_entries=rom_identity.personal_entries(man.get("personal_library"))):
+        return None, T("studio.snes_files.collection_other_system")
     games = man.get("selections") if isinstance(man.get("selections"), list) else man.get("games")   # schema 4 uses "selections"; older files "games"
     if not isinstance(games, list) or len(games) > 2000: return None, T("studio.backend.collection_has_more_than_2000_games")
     for g in games:
@@ -497,6 +504,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if path.startswith(("/api/overrides", "/overrides/")): import overrides as ov; return ov.handle_get(self, path, qs)   # N3 content customization (desktop principal; images like personal art)
         if path.startswith("/api/preview/"): import native_preview as npv; return npv.handle_get(self, path, qs)   # N3: TV Preview drawn by the native HOME renderer (desktop principal)
         if path.startswith("/api/play/"): import play as pl; return pl.handle_get(self, path, qs)   # M3: Play on PC, the game player (desktop principal)
+        if path.startswith("/api/discovery/"): import discovery_api as dapi; return dapi.handle_get(self, path, qs)   # deep ROM discovery: reads only (desktop principal)
         if path == "/api/install-hakchi/status":   # the setup's stage and outcome, and the installation as it is now (a lost answer is checked here, never guessed)
             with SETUP_LOCK: j = dict(SETUP["job"]) if SETUP["job"] else None
             try: inst = hb.hakchi_install_status(CFG); now = {"state": inst["state"], "version": inst.get("version"), "root": inst.get("root")}
@@ -514,7 +522,8 @@ class H(http.server.BaseHTTPRequestHandler):
             q = dict(p.split("=", 1) for p in qs.split("&") if "=" in p); j = ps.job_status(q.get("job", ""))
             return self._json(200 if j else 404, {"ok": bool(j), "job": j, "error": None if j else T("studio.backend.import_no_longer_running_start_again")})
         if path == "/api/library/store":
-            st = ps.load_store(); return self._json(200, {"ok": True, "store": {k: {"version_id": k, "present": os.path.exists(v["path"]), "format": v.get("format"), "file_size": v.get("file_size"), "source_name": v.get("source_name"), "added": v.get("added")} for k, v in st.items()}})
+            import discovery_add as DA   # a game used where a search found it is present while its file is there (Install on Console reads it again)
+            st = ps.load_store(); return self._json(200, {"ok": True, "store": {k: {"version_id": k, "present": os.path.exists(v["path"]) or bool(DA.link_of(v) and os.path.isfile(v["link"]["path"])), "linked": bool(DA.link_of(v)), "format": v.get("format"), "file_size": v.get("file_size"), "source_name": v.get("source_name"), "added": v.get("added")} for k, v in st.items()}})
         if path == "/api/library/local":
             try: return self._json(200, {"ok": True, "library": ps.read_local_library(os.path.dirname(CFG["hakchi_exe"]))})
             except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_read_games_set_up", error=e)})
@@ -651,6 +660,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": T("studio.backend.request_could_not_read", error=e)})
         if path.startswith("/api/preview/"): import native_preview as npv; return npv.handle_post(self, path, body)   # N3: TV Preview (desktop principal)
         if path.startswith("/api/play/"): import play as pl; return pl.handle_post(self, path, body)   # M3: Play on PC (desktop principal)
+        if path.startswith("/api/discovery/"): import discovery_api as dapi; return dapi.handle_post(self, path, body)   # deep ROM discovery: a search reads only; the final Add keeps the chosen games (desktop principal)
         if path.startswith("/api/metrics/"): import metrics_relay as mr; return mr.handle(self, "POST", path, body, data_path, VERSION)   # optional usage counts: desktop principal
         if path.startswith("/api/update/"):   # the update check and the in-place update (app_update.py): desktop principal only
             b = self._bearer()
@@ -781,7 +791,8 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not ps.version_known(vid): return self._json(409, {"ok": False, "error": T("studio.backend.game_version_not_game_library")})
                     f = self._chosen(body)
                     if not f: return self._json(200, {"ok": False, "canceled": True})
-                    return self._json(200, {"ok": True, **ps.locate_version(vid, f)})
+                    import discovery_add as DA; r = DA.relocate("library", vid, f)   # a linked game: the link follows the same file, else a copy is kept
+                    return self._json(200, {"ok": True, **(r if r is not None else ps.locate_version(vid, f))})
             except ValueError as e: return self._json(409, {"ok": False, "error": str(e)})
             except Exception as e: return self._json(500, {"ok": False, "error": T("studio.backend.could_not_complete_action_try_again", error=e)})
             return self._json(404, {"ok": False, "error": T("studio.backend.unknown_endpoint")})
@@ -841,7 +852,8 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not f: return self._json(200, {"ok": False, "canceled": True})
                     want = str(body.get("content_sha256") or "")   # a game a collection names by its content, with no record here yet (Codex v1p4 F2)
                     if want and eid not in (ps.load_index().get("entries") or {}): return self._json(200, {"ok": True, **ps.locate_exact(eid, f, want)})
-                    return self._json(200, {"ok": True, **ps.relink(eid, f)})
+                    import discovery_add as DA; r = DA.relocate("personal", eid, f)   # a linked game: the link follows the same file, else a copy is kept
+                    return self._json(200, {"ok": True, **(r if r is not None else ps.relink(eid, f))})
                 if path == "/api/personal/replace-review":   # Replace with Rebuilt File: the chosen file read now and compared (nothing changed yet)
                     f = self._chosen(body)
                     if not f: return self._json(200, {"ok": False, "canceled": True})

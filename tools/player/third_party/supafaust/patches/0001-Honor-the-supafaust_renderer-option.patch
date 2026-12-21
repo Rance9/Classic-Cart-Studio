@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rance9 <rance9@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 22:45:33 -0600
+Subject: [PATCH] Honor the supafaust_renderer option
+
+retro_load_game set snes_faust.renderer to "mt" after the frontend option supafaust_renderer had been applied, so the option README.md documents ("st" disables multithreaded PPU rendering) had no effect. The value from the option is now kept; its default stays "mt".
+---
+ libretro.cpp | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/libretro.cpp b/libretro.cpp
+index f8bca7a..aa57493 100644
+--- a/libretro.cpp
++++ b/libretro.cpp
+@@ -690,8 +690,6 @@ MDFN_COLD RETRO_API bool retro_load_game(const retro_game_info* game)
+   pipe_option("supafaust_cx4_clock_rate", "snes_faust.cx4.clock_rate");
+   pipe_option("supafaust_superfx_clock_rate", "snes_faust.superfx.clock_rate");
+   pipe_option_bool("supafaust_superfx_icache", "snes_faust.superfx.icache");
+-
+-  MDFNI_SetSetting("snes_faust.renderer", "mt");
+   //
+   //
+   //
+-- 
+2.53.0
+

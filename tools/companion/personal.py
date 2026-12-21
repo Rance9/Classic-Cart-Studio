@@ -19,10 +19,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); PIPE = os.path.normpath(os.pa
 from common import PROJECT, REPORTS, DB_PATH, detect_format, SITE_ROOT, DATA_ROOT, site_path, data_path
 from catalog import compat
 import hakchi_inspect as hi
+import rom_identity
 
 PERSONAL_DIR = os.environ.get("CCS_PERSONAL_DIR") or data_path("personal"); FILES_DIR = os.path.join(PERSONAL_DIR, "files"); ART_DIR = os.path.join(PERSONAL_DIR, "art"); INDEX = os.path.join(PERSONAL_DIR, "index.json")
 LIB_FILES_DIR = os.path.join(PERSONAL_DIR, "library"); LIB_STORE = os.path.join(PERSONAL_DIR, "library-store.json")   # managed copies of files whose bytes are known versions
-ROM_EXT = (".nes", ".unh", ".unif", ".bin", ".rom", ".fds"); INCOMING = os.path.join(PERSONAL_DIR, "incoming")   # files being copied in
+ROM_EXT = (".nes", ".unh", ".unif", ".bin", ".rom", ".fds", ".sfc", ".smc", ".swc", ".fig"); INCOMING = os.path.join(PERSONAL_DIR, "incoming")   # files being copied in
 MAX_RATIO = 400                  # per ZIP member: refuses decompression bombs (the rule .ccs packages use); not a size limit
 CHUNK = 1 << 20; SPACE_MARGIN = 64 * 1024 * 1024
 NES_MAGIC = b"NES\x1a"
@@ -69,7 +70,7 @@ def _retire(idx: dict, old_path, new_path: str):
 def _new_revision(eid: str, ident: dict, tmp: str, old: dict, commit):
     """Write an entry's new file to a path of its own, recorded in the journal first; commit(new_path) changes and saves the index. Any
     failure settles back to the earlier revision (recover_replacements); the earlier copy goes only after the commit."""
-    ext = ".nes" if ident["format"] != "headerless" else ".unh"
+    ext = _ext(ident)
     new_path = os.path.join(FILES_DIR, f"{eid}.{ident['file_sha256'][:16]}{ext}"); os.makedirs(FILES_DIR, exist_ok=True)
     _journal_write({"schema": "ccs-personal-revision/1", "entry": eid, "old_path": old.get("managed_copy") or "", "old_sha256": old.get("file_sha256") or "",
                     "new_path": new_path, "new_sha256": ident["file_sha256"], "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
@@ -185,15 +186,35 @@ def spool(open_fn, declared: int, fname: str, cancel=lambda: False) -> tuple[str
                 if n > declared: raise ValueError(T("studio.personal.holds_more_data_than_archive_declares", fname=fname))
                 h.update(b); out.write(b)
         if n != declared: raise ValueError(T("studio.personal.ended_early_file_damaged_changed_while", fname=fname))
-        got = h.finish()
-        if got["size"] - (16 if got["magic"] else 0) < MIN_CONTENT: raise ValueError(T("studio.personal.file_too_small_nes_game_file"))
+        got = h.finish(); _size_check(got)
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
         _rm(tmp); raise ValueError(T("studio.personal.damaged_uses_unsupported_compression_so_not", fname=fname))
     except BaseException:
         _rm(tmp); raise
+    return tmp, _ident_of(got)
+
+def _size_check(got: dict):
+    """a game file of its system's size: NES at least one 8 KB program bank of content; SNES a cartridge image the game player loads"""
+    if got.get("system") == "snes":
+        if not rom_identity.MIN_SNES_PAYLOAD <= got["content_size"] <= rom_identity.MAX_SNES_PAYLOAD: raise ValueError(T("studio.snes_files.file_not_snes_size"))
+    elif got["size"] - (16 if got["magic"] else 0) < MIN_CONTENT: raise ValueError(T("studio.personal.file_too_small_nes_game_file"))
+
+def _ident_of(got: dict) -> dict:
+    """a file's identity as this module records it (ccs_package.IdentityHasher's result): NES its iNES header fields; SNES its system, the
+    library ids its bytes are and what its cartridge header says (game_system "snes"; an NES identity names no system, as before)"""
+    if got.get("system") == "snes":
+        sn = dict(got.get("snes") or {})
+        return {"format": "SNES", "game_system": "snes", "system": "snes", "file_sha256": got["sha256"], "file_size": got["size"], "content_sha256": got["content_sha256"],
+                "content_size": got["content_size"], "content_crc32": f"{got['content_crc32']:08X}", "header": {}, "snes": sn}
     hdr = parse_header(got["head"]) if got["magic"] else {}
-    return tmp, {"format": "NES2.0" if hdr.get("format") == "NES 2.0" else ("iNES" if hdr else "headerless"), "file_sha256": got["sha256"], "file_size": got["size"],
-                 "content_sha256": got["content_sha256"], "content_size": got["content_size"], "content_crc32": f"{got['content_crc32']:08X}", "header": hdr}
+    return {"format": "NES2.0" if hdr.get("format") == "NES 2.0" else ("iNES" if hdr else "headerless"), "file_sha256": got["sha256"], "file_size": got["size"],
+            "content_sha256": got["content_sha256"], "content_size": got["content_size"], "content_crc32": f"{got['content_crc32']:08X}", "header": hdr}
+
+def _snes(ident: dict) -> bool: return isinstance(ident, dict) and ident.get("game_system") == "snes"
+def _ext(ident: dict) -> str:
+    """a managed copy's extension: .nes / .unh (NES with or without its header), .smc / .sfc (SNES with or without a copier header)"""
+    if _snes(ident): return ".smc" if (ident.get("snes") or {}).get("copier") else ".sfc"
+    return ".nes" if ident["format"] != "headerless" else ".unh"
 
 def _file_sha(p: str) -> str:
     h = hashlib.sha256()
@@ -225,15 +246,14 @@ def known_header(content_sha256: str) -> str:
     return ""
 def version_known(version_id: str) -> bool: return version_id in _lib()["by_id"]
 def identify_bytes(data: bytes) -> dict:
-    if len(data) - (16 if data[:4] == NES_MAGIC else 0) < MIN_CONTENT: raise ValueError(T("studio.personal.file_too_small_nes_game_file"))
-    fmt = detect_format(data)
-    if fmt == "unknown":
-        fmt = "iNES" if data[:4] == NES_MAGIC else "headerless"
-    hdr = parse_header(data) if data[:4] == NES_MAGIC else {}
-    content = data[16:] if hdr else data
-    if hdr and hdr.get("trainer"): content = data[16 + 512:]
-    return {"format": "NES2.0" if hdr.get("format") == "NES 2.0" else ("iNES" if hdr else "headerless"), "file_sha256": sha256(data), "file_size": len(data), "content_sha256": sha256(content), "content_size": len(content),
-            "content_crc32": f"{zlib.crc32(content) & 0xFFFFFFFF:08X}", "header": hdr}
+    """the identity of a game file's bytes (as spool records it): NES or SNES by content (rom_identity), never by its name"""
+    from ccs_package import IdentityHasher
+    h = IdentityHasher(); h.update(data); got = h.finish(); _size_check(got); return _ident_of(got)
+
+def known_for(ident: dict) -> dict | None:
+    """the Game Library version a file's bytes are: NES by its exact content (match_known), SNES by the reference SHA-1 its bytes are"""
+    if _snes(ident): return rom_identity.snes_known(rom_identity.snes_version((ident.get("snes") or {}).get("known_id")))
+    return match_known(ident["content_sha256"])
 
 def match_known(content_sha256: str) -> dict | None:
     """Exact content match in the Studio's inventory → the known version (never a title-string guess)."""
@@ -268,29 +288,35 @@ def adopt(tmp: str, ident: dict, fname: str, src: str, note: str, origin: str = 
     """Keep a spooled ROM: an exact content match becomes the known version's library copy, anything else a personal entry. The temporary
     file is always consumed (moved into place or removed)."""
     try:
-        known = match_known(ident["content_sha256"])
+        known = known_for(ident)
         if known: return {"known": known, "identity": ident, "file_name": fname, "note": note, "library_copy": keep_known_copy(known["version_id"], tmp, ident, fname, src, note), "content_sha256": ident["content_sha256"]}
         return _personal_entry(tmp, ident, fname, src, note, origin, local_code, local_name)
     finally: _rm(tmp)
 
 def _personal_entry(tmp: str, ident: dict, fname: str, src: str, note: str, origin: str, local_code: str, local_name: str) -> dict:
-    hdr = ident["header"]
-    if not hdr:   # F2: a headerless file is usable only when its exact content's header is known
+    hdr = ident["header"]; snes = _snes(ident)
+    if snes:   # a Super NES game: its cartridge header (structure only, never a title) and its system; no iNES header is involved
+        sh = (ident.get("snes") or {}).get("header") or {}
+        det = {"title": re.sub(r"\s*\(.*?\)|\s*\[.*?\]", "", os.path.splitext(fname)[0]).strip() or fname, "game_system": "snes", "core": "supafaust",
+               "chip": sh.get("chip") or "", "battery": bool(sh.get("battery")), "map_mode": sh.get("map_mode"), "region_code": sh.get("region"),
+               "copier_header": bool((ident.get("snes") or {}).get("copier"))}
+    elif not hdr:   # F2: a headerless file is usable only when its exact content's header is known
         kh = known_header(ident["content_sha256"])
         if kh: hdr = parse_header(bytes.fromhex(kh)); hdr["header_hex"] = kh
         elif origin == "file": raise ValueError(T("studio.personal.no_header_unknown", file_name=fname))   # Add ROM Files and Locate; a restore keeps a backup's exact files as before
-    det = {"title": re.sub(r"\s*\(.*?\)|\s*\[.*?\]", "", os.path.splitext(fname)[0]).strip() or fname, **{k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")}}
-    if hdr:
+    if not snes: det = {"title": re.sub(r"\s*\(.*?\)|\s*\[.*?\]", "", os.path.splitext(fname)[0]).strip() or fname, **{k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")}}
+    if snes: pass
+    elif hdr:
         cp = compat({"title": det["title"], "mapper": hdr["mapper"], "four_screen": hdr["mirroring"] == "four-screen", "licensed": "unknown", "cart_system": "", "mesen_system": "", "mesen_mapper": None, "cart_board": ""})
         det.update(emulator=cp["recommended_emulator"], core=cp["core"], launch_command=cp["launch_command"], compat_notes=cp["compat_notes"], compat_confidence=cp["compat_confidence"])
     else: det.update(emulator="unknown", core="", launch_command="", compat_notes=english("studio.personal.no_header_game_file_s_mapper"), compat_confidence="none")   # the record keeps English; the page shows it in the person's language
     with _REV_LOCK:
         idx = load_index(); eid = "p_" + ident["content_sha256"][:16]; os.makedirs(FILES_DIR, exist_ok=True)
-        ext = ".nes" if ident["format"] != "headerless" else ".unh"; old = idx["entries"].get(eid, {})
+        ext = _ext(ident); old = idx["entries"].get(eid, {})
         def entry(managed: str) -> dict:
             return {"id": eid, "origin": old.get("origin") or origin, "added": old.get("added") or time.strftime("%Y-%m-%dT%H:%M:%S"), "file_name": fname, "source_path": src, "note": note, "format": ident["format"], "file_sha256": ident["file_sha256"], "file_size": ident["file_size"],
                     "content_sha256": ident["content_sha256"], "content_size": ident["content_size"], "content_crc32": ident["content_crc32"], "managed_copy": managed, "detected": det, "user": old.get("user") or {"title": local_name or det["title"], "version_label": "", "description": "", "year": "", "publisher": "", "art": _kept_art(eid)},
-                    "local_code": local_code or old.get("local_code", ""), "relatives": probable_relatives(fname), "identity": "personal"}
+                    "local_code": local_code or old.get("local_code", ""), "relatives": [] if snes else probable_relatives(fname), "identity": "personal", **({"game_system": "snes"} if snes else {})}
         if old.get("file_sha256") and old["file_sha256"] != ident["file_sha256"]:   # the same game with another file: a new revision, never written over the kept one
             def commit(np: str):
                 idx["entries"][eid] = entry(np); _retire(idx, old.get("managed_copy"), np); save_index(idx)
@@ -312,15 +338,20 @@ def keep_known_copy(version_id: str, tmp: str, ident: dict, fname: str, src: str
     st = load_store(); rec = st.get(version_id)
     if rec and os.path.isfile(rec["path"]) and rec.get("content_sha256") == ident["content_sha256"] and rec.get("file_sha256") and _file_sha(rec["path"]) == rec["file_sha256"]:   # the kept copy is still the file it was (a changed one is replaced)
         rec["seen"] = rec.get("seen", 1) + 1; st[version_id] = rec; save_store(st); return dict(rec, reused=True)
-    os.makedirs(LIB_FILES_DIR, exist_ok=True); ext = ".nes" if ident["format"] != "headerless" else ".unh"; managed = os.path.join(LIB_FILES_DIR, version_id + ext)
+    os.makedirs(LIB_FILES_DIR, exist_ok=True); ext = _ext(ident); managed = os.path.join(LIB_FILES_DIR, version_id + ext)
     _place(tmp, managed, ident["file_sha256"], replace=True)
     rec = {"version_id": version_id, "path": managed, "format": ident["format"], "file_sha256": ident["file_sha256"], "content_sha256": ident["content_sha256"], "file_size": ident["file_size"], "source_name": fname, "source_archive": os.path.basename(src) if note else "", "added": time.strftime("%Y-%m-%dT%H:%M:%S"), "seen": 1}
+    if _snes(ident): rec["game_system"] = "snes"
     st[version_id] = rec; save_store(st); return dict(rec, reused=False)
 
 def public(e: dict) -> dict:
     """What the page sees (no absolute paths beyond the managed copy's existence)."""
     out = {k: v for k, v in e.items() if k not in ("managed_copy", "source_path")}
-    out["file_present"] = bool(e.get("managed_copy") and os.path.exists(e["managed_copy"])); out["source_folder"] = os.path.basename(os.path.dirname(e.get("source_path") or "")); return out
+    out["file_present"] = bool(e.get("managed_copy") and os.path.exists(e["managed_copy"])); out["source_folder"] = os.path.basename(os.path.dirname(e.get("source_path") or ""))
+    if isinstance(out.pop("link", None), dict):   # a game used where a search found it (discovery_add.py): its file's name and folder, never its path
+        import discovery_add as DA; lk = DA.link_of(e)
+        if lk: out.update(DA.public(lk, out["file_present"]))
+    return out
 
 def relink(entry_id: str, path: str) -> dict:
     idx = load_index(); e = idx["entries"].get(entry_id)
@@ -330,7 +361,8 @@ def relink(entry_id: str, path: str) -> dict:
         if ident["content_sha256"] != e["content_sha256"]: raise ValueError(T("studio.personal.different_game_file_than_one_game"))
         if e.get("file_sha256") and ident["file_sha256"] != e["file_sha256"]:   # the same game with another header: a replacement, reviewed as one
             raise ValueError(T("studio.personal.file_has_same_game_different_header"))
-        os.makedirs(FILES_DIR, exist_ok=True); managed = e.get("managed_copy") or os.path.join(FILES_DIR, entry_id + (".nes" if ident["format"] != "headerless" else ".unh"))
+        if (e.get("game_system") or "nes") != (ident.get("game_system") or "nes"): raise ValueError(T("studio.personal.different_game_file_than_one_game"))
+        os.makedirs(FILES_DIR, exist_ok=True); managed = e.get("managed_copy") or os.path.join(FILES_DIR, entry_id + _ext(ident))
         _place(tmp, managed, ident["file_sha256"], replace=True)
     finally: _rm(tmp)
     e["managed_copy"] = managed; e["source_path"] = path; e["file_name"] = fname; save_index(idx); return {"entry": public(e)}
@@ -492,7 +524,7 @@ def add_copy(tmp: str, ident: dict, fname: str, src: str, note: str) -> dict:
     this computer's own folders); a new game gets a new record (automatic details; the restore's transaction applies the backup's).
     The temporary file is always consumed. {"known" | "entry", "state": "added" | "present" | "file_added" | "different"}"""
     try:
-        known = match_known(ident["content_sha256"])
+        known = known_for(ident)
         if known:
             rec = load_store().get(known["version_id"])
             if not isinstance(rec, dict): return {"known": known, "state": "added", "library_copy": keep_known_copy(known["version_id"], tmp, ident, fname, src, note)}
@@ -537,15 +569,16 @@ def replace_review(entry_id: str, path: str) -> dict:
     if e.get("replaced_by"): raise ValueError(T("studio.personal.game_already_replaced_rebuilt_file_use"))
     tmp, ident, fname, note = _spool_one(path)
     try:
+        if (e.get("game_system") or "nes") != (ident.get("game_system") or "nes"): raise ValueError(T("studio.snes_files.replace_other_system"))
         old_hdr = parse_header(bytes.fromhex(e["detected"]["header_hex"])) if (e.get("detected") or {}).get("header_hex") else {}
         old = _side(e.get("file_name") or "", e.get("file_size") or 0, e.get("file_sha256") or "", e.get("content_sha256") or "", e.get("content_size") or 0, old_hdr)
         new = _side(fname, ident["file_size"], ident["file_sha256"], ident["content_sha256"], ident["content_size"], ident["header"])
-        known = match_known(ident["content_sha256"])
+        known = known_for(ident)
         if ident["file_sha256"] == e.get("file_sha256"): kind = "same"
         elif known: kind = "known"
         elif ident["content_sha256"] == e.get("content_sha256"): kind = "header"
         else: kind = "payload"
-        if kind == "payload" and not ident["header"] and not known_header(ident["content_sha256"]): raise ValueError(T("studio.personal.no_header_unknown", file_name=fname))
+        if kind == "payload" and not _snes(ident) and not ident["header"] and not known_header(ident["content_sha256"]): raise ValueError(T("studio.personal.no_header_unknown", file_name=fname))
         new_id = entry_id if kind in ("same", "header") else (known["version_id"] if known else "p_" + ident["content_sha256"][:16])
         title = (e.get("user") or {}).get("title") or (e.get("detected") or {}).get("title") or fname
         changes = []
@@ -598,7 +631,8 @@ def replace_apply(token: str) -> dict:
         step = {"at": now, "kind": kind, "from_file_sha256": e.get("file_sha256"), "from_file_bytes": e.get("file_size"), "to_file_sha256": ident["file_sha256"], "to_file_bytes": ident["file_size"]}
         if kind == "header":   # a new revision under the journal: the kept file stays until the index names the new one
             hdr = ident["header"]; det = dict(e.get("detected") or {})
-            det.update({k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")})
+            if _snes(ident): det["copier_header"] = bool((ident.get("snes") or {}).get("copier"))   # an SNES file with or without a copier header
+            else: det.update({k: hdr.get(k) for k in ("mapper", "submapper", "prg", "chr", "mirroring", "battery", "header_hex")})
             if hdr:
                 cp = compat({"title": det.get("title") or "", "mapper": hdr["mapper"], "four_screen": hdr["mirroring"] == "four-screen", "licensed": "unknown", "cart_system": "", "mesen_system": "", "mesen_mapper": None, "cart_board": ""})
                 det.update(emulator=cp["recommended_emulator"], core=cp["core"], launch_command=cp["launch_command"], compat_notes=cp["compat_notes"], compat_confidence=cp["compat_confidence"])
@@ -743,14 +777,16 @@ def cancel_job(jid: str) -> bool:
 def locate_version(version_id: str, path: str) -> dict:
     """Locate Game File for a known version that has no file on this computer: accept the chosen file only when its content hash IS that
     version (exact identity; never a substitute), then keep a managed copy."""
-    lib = _lib(); v = lib["by_id"].get(version_id)
-    if not v: raise ValueError(T("studio.personal.game_version_not_game_library"))
+    lib = _lib(); v = lib["by_id"].get(version_id); sv = None if v else rom_identity.snes_version(version_id)
+    if not v and not sv: raise ValueError(T("studio.personal.game_version_not_game_library"))
+    if sv: v = {"name": sv.get("name"), "sha256": "", "content_sha256": ""}   # an SNES version: its bytes are known by their reference SHA-1
     for open_fn, declared, fname, note in _candidates(path):
         try: tmp, ident = spool(open_fn, declared, fname)
         except NoSpace: raise
         except ValueError: continue   # a member that is not a ROM; the others are still checked
         try:
-            if ident["content_sha256"] == v.get("content_sha256", v["sha256"]) or ident["file_sha256"] == v["sha256"]:
+            if (version_id in ((ident.get("snes") or {}).get("ids") or []) and _snes(ident)) if sv else \
+               (not _snes(ident) and (ident["content_sha256"] == v.get("content_sha256", v["sha256"]) or ident["file_sha256"] == v["sha256"])):
                 return {"version_id": version_id, "name": v.get("name"), "library_copy": keep_known_copy(version_id, tmp, ident, fname, path, note)}
         finally: _rm(tmp)
     raise ValueError(T("studio.personal.chosen_file_not_version_so_not", name=v.get('name', version_id)))

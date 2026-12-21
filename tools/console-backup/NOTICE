@@ -15,7 +15,11 @@ Classic Cart Studio's own code includes or is derived from:
 - Hakchi2 CE 3.9.3 (github.com/TeamShinkansen/Hakchi2-CE, tag v3.9.3, commit 25bfcfd; GPL-3.0): the clovershell connection
   (Clovershell/ClovershellConnection.cs, ExecConnection.cs) and the FEL RAM-boot sequence (Tasks/MembootTasks.cs). Hakchi2 CE is the work
   of Team Shinkansen and its contributors; hakchi2 by ClusterM; hakchi by madmonkey.
-- FelLib (github.com/TeamShinkansen/FelLib, commit e28ddfe; GPL-3.0), modified; each changed file carries a dated notice.
+- FelLib (github.com/TeamShinkansen/FelLib, commit e28ddfe; GPL-3.0), modified; each changed file carries a dated notice. The USB update
+  mode's two questions (tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs) and its endpoints (Usb/LibUsbFelUsb.cs) are adapted from
+  FelLib commit 3f118ca2881537215f0bd9a011aa8b1c0a0eeea7 (Fel.cs and UMassBbb; GPL-3.0); the rest of the folder stays at e28ddfe.
+- Hakchi2 CE commit 643d35df60c805603d89c6ec02bdaf59a98ba9ec (hakchi_gui/WaitingFelForm.cs; GPL-3.0): the order of the switch from the USB
+  update mode to FEL (tools/console-loader/CcsConsole/RamBoot/FelEntry.cs), with a bounded wait and its own checks; the file lists the changes.
 - ccsboot (tools/console-backup/ram/ccsboot), derived from hakchi's sntool source (github.com/madmonkey1907/hakchi, sntool/sntool.c at
   fd525ac; Copyright madmonkey; GPL-3.0), statically linked by the zig 0.17.0 toolchain with musl libc (MIT license; notice below) and
   compiler-rt (Apache-2.0 with LLVM Exceptions).
@@ -66,6 +70,12 @@ tinysvcmdns, e2fsprogs, sunxi-fexc, sunxi-nand-part, the libraries only those lo
   (Copyright Joshua MacDonald; Apache License 2.0, below), statically linked with liblzma 5.2.2 (public domain) and packed with UPX 3.94,
   whose decompressor is under the GNU GPL version 2 or later with the UPX exception for compressed programs (below); and Realtek's
   rtl8188fu firmware (Realtek's redistribution license, below).
+
+Back Up Console's automatic start also sends two files of the Hakchi2 CE 3.9.3 package itself, unmodified, into the memory (never the
+storage) of a console prepared with hakchi, beside the backup program, as Hakchi2 CE 3.9.3's own memory boot does (Tasks/MembootTasks.cs):
+tools/arm/detached-fallback (hakchi's script; GNU GPL version 3) and tools/arm/kexec.static (kexec-tools 2.0.15, statically linked with the
+GNU C Library by Buildroot 2015.11.1; GNU GPL version 2, the GNU C Library under the GNU LGPL version 2.1 or later). Its build options and
+the exact GNU C Library build have not been identified.
 
 Their sources, where identified: Nintendo's NES Classic Edition open-source archive (data.nintendo.co.jp/oss, with the r16-uboot source,
 the GNU C Library 2.22, util-linux 2.27.1, cryptsetup 1.6.8, LVM2 2.02.132 and popt 1.16); github.com/madmonkey1907/hakchi (fd525ac:

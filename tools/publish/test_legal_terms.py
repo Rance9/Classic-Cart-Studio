@@ -94,7 +94,7 @@ class T(unittest.TestCase):
         self.assertIn("under Studio \u2192 Usage Reporting", USAGE_DESC)   # where the choice really is (build_html.py's Studio menu)
         for claim in ("no personal identifiers", "never used for advertising or marketing"): self.assertIn(claim, USAGE_DESC); self.assertIn(claim, rd(USAGE_TXT)); self.assertIn(claim, rd(os.path.join(REPO, "PRIVACY.md")))
         # the Studio menu's item (build_html.py) reads its words from the message contract: the key it names says Usage Reporting
-        m = re.search(r'_mi\("mUsage", "📊", "\{\{t:([a-z0-9_.]+)\}\}"', rd(os.path.join(REPO, "tools", "rom-pipeline", "build_html.py"))); self.assertTrue(m, "the Studio menu's Usage Reporting item")
+        m = re.search(r'_mi\("mUsage", "[^"]*", "\{\{t:([a-z0-9_.]+)\}\}"', rd(os.path.join(REPO, "tools", "rom-pipeline", "build_html.py"))); self.assertTrue(m, "the Studio menu's Usage Reporting item")
         sys.path.insert(0, os.path.join(REPO, "tools", "l10n")); import l10n
         self.assertEqual(l10n.T(m.group(1)), "Usage Reporting…")
         # unchecked when the Windows region OR the time zone is in the EU, the EEA, the UK or Switzerland, or the region is unknown

@@ -1,0 +1,3447 @@
+{
+ "messages": {
+  "studio.bundle_integrity.archive_reader_rom_discovery": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "the start-up check of the installed files (an installation to repair)",
+     "source": "tools/companion/bundle_integrity.py",
+     "when": "module: shown in the app"
+    }
+   ],
+   "en": "Archive reader for finding games on this computer (7-Zip and RAR)",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.add_failed_start": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the Add could not start"
+    }
+   ],
+   "en": "Nothing was added: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.add_folder": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: opens the folder dialog"
+    }
+   ],
+   "en": "Add a Folder…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.add_n": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the one Add button"
+    }
+   ],
+   "en": {
+    "one": "Add {count} Game",
+    "other": "Add {count} Games",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games will be added, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.add_stopped_problem": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the Add failed"
+    }
+   ],
+   "en": "Adding stopped because of a problem: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.added_none": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the result"
+    }
+   ],
+   "en": "No game was added to <b>{name}</b>.",
+   "markup": [
+    "b"
+   ],
+   "placeholders": {
+    "name": {
+     "fills": "the open collection's name, HTML-escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.added_to": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the result"
+    }
+   ],
+   "en": {
+    "one": "Added {count} game to <b>{name}</b>.",
+    "other": "Added {count} games to <b>{name}</b>.",
+    "plural": "count"
+   },
+   "markup": [
+    "b"
+   ],
+   "placeholders": {
+    "count": {
+     "fills": "how many games joined the open collection, digits",
+     "type": "count"
+    },
+    "name": {
+     "fills": "the open collection's name, HTML-escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.adding_progress": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "how far the Add is"
+    }
+   ],
+   "en": {
+    "one": "{done} of {total} game",
+    "other": "{done} of {total} games",
+    "plural": "total"
+   },
+   "placeholders": {
+    "done": {
+     "fills": "games done so far, digits",
+     "type": "number"
+    },
+    "total": {
+     "fills": "games to add, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.adding_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the dialog title"
+    }
+   ],
+   "en": "Adding Games",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.all_add": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: every game shown is added (website)"
+    }
+   ],
+   "en": "Add All",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.all_copy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: every game shown is copied (Windows app)"
+    }
+   ],
+   "en": "Copy All",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.all_link": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: every game shown is linked (Windows app)"
+    }
+   ],
+   "en": "Link All",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.all_skip": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: no game shown is added"
+    }
+   ],
+   "en": "Skip All",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.ambiguous_help": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "under the More than one possible game heading"
+    }
+   ],
+   "en": "Each of these files matches more than one game or version in the game library, so which one it is cannot be told for certain.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.ambiguous_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the name shown for a file that matches several games"
+    }
+   ],
+   "en": {
+    "one": "One of {count} games",
+    "other": "One of {count} games",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games it could be, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.by_region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a check box"
+    }
+   ],
+   "en": "Group by Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.cancel": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: closes the dialog; nothing changes"
+    }
+   ],
+   "en": "Cancel",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.choice_app": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog: the choice that starts Find Games",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the button's name (Windows app)"
+    }
+   ],
+   "en": "Find Games on This Computer…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.choice_note_app": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog: the choice that starts Find Games",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "under the button's name (Windows app)"
+    }
+   ],
+   "en": "Look through folders, drives or this whole computer for game files, also inside ZIP, 7-Zip and RAR archives. Nothing changes until you choose Add.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.choice_note_web": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog: the choice that starts Find Games",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "under the button's name (website)"
+    }
+   ],
+   "en": "Look through files or a folder you choose for NES and Super NES game files, also inside ZIP archives. Nothing changes until you choose Add.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.choice_web": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Add Games dialog: the choice that starts Find Games",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the button's name (website)"
+    }
+   ],
+   "en": "Find Games in Files or a Folder…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.close": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: closes the dialog (a running search goes on)"
+    }
+   ],
+   "en": "Close",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.copy_link_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "above the list (Windows app)"
+    }
+   ],
+   "en": "Copy keeps a copy of each game file in Classic Cart Studio, so the game keeps working if you move or delete your file. Link uses your file where it is and takes no extra space; if that file is moved or changed, the game needs its file again. Backups include the game files either way.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.could_be": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "under a file that matches several games"
+    }
+   ],
+   "en": "Could be: {titles}",
+   "placeholders": {
+    "titles": {
+     "fills": "the names of the games it could be, separated by commas",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.done": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button"
+    }
+   ],
+   "en": "Done",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.drive_kind": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "beside a drive's letter: what kind of drive it is"
+    }
+   ],
+   "en": {
+    "cdrom": "Disc drive",
+    "fixed": "Drive",
+    "network": "Network drive",
+    "other": "Drive",
+    "ramdisk": "Memory drive",
+    "removable": "Removable drive",
+    "select": "kind"
+   },
+   "placeholders": {
+    "kind": {
+     "fills": "the kind of drive: fixed, removable, network, cdrom, ramdisk or other",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.drive_not_ready": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "beside a drive with no disc or card in it"
+    }
+   ],
+   "en": "Not ready",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.elapsed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "how long the search has run"
+    }
+   ],
+   "en": "Time so far: {time}",
+   "placeholders": {
+    "time": {
+     "fills": "hours, minutes and seconds as digits, such as 1:05:09 or 4:12",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.eta": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "shown only once the time left can be measured"
+    }
+   ],
+   "en": "About {time} left",
+   "placeholders": {
+    "time": {
+     "fills": "hours, minutes and seconds as digits, such as 1:05:09 or 4:12",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.failed_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading of the games that could not be added"
+    }
+   ],
+   "en": "<b>Not added ({count}):</b>",
+   "markup": [
+    "b"
+   ],
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.failed_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a search that failed"
+    }
+   ],
+   "en": "The search stopped because of a problem: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.fast_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "before Start Search, while Fast is chosen"
+    }
+   ],
+   "en": "A fast search does not open archives that are inside other archives. It counts them, so you can look again with a thorough search.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.files_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "how far the reading is"
+    }
+   ],
+   "en": {
+    "one": "{done} of {total} file read",
+    "other": "{done} of {total} files read",
+    "plural": "total"
+   },
+   "placeholders": {
+    "done": {
+     "fills": "files read so far, digits",
+     "type": "number"
+    },
+    "total": {
+     "fills": "files to read, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.filter_region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the region filter's accessible name"
+    }
+   ],
+   "en": "Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.filter_system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the system filter's accessible name"
+    }
+   ],
+   "en": "System",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.finding": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "while files are still being found"
+    }
+   ],
+   "en": {
+    "one": "{count} file found so far",
+    "other": "{count} files found so far",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many files, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.folder_dialog": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the title of the folder dialog"
+    }
+   ],
+   "en": "Choose a folder to look in",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.found_places": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "above the places one game was found"
+    }
+   ],
+   "en": {
+    "one": "Found in {count} place:",
+    "other": "Found in {count} places. Choose the file to use:",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many places, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.how_search": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading of the search choices"
+    }
+   ],
+   "en": "How to look",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.include_network": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a check box under This whole computer"
+    }
+   ],
+   "en": "Also look on network drives",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.job_line": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a search in the list: when it started, where it looked and how"
+    }
+   ],
+   "en": "{when} · {where} · {mode}",
+   "placeholders": {
+    "mode": {
+     "fills": "Fast or Thorough, as translated",
+     "type": "text"
+    },
+    "when": {
+     "fills": "the date and time the search started, in the person's format",
+     "type": "text"
+    },
+    "where": {
+     "fills": "where it looked: a folder's path, a number of folders, the drives, or This whole computer",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.left_out_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a list that opens: places the search left out, and why"
+    }
+   ],
+   "en": "Places not searched ({count})",
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.linked_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "after the summary, when games were linked"
+    }
+   ],
+   "en": "Linked games use your game file where it was found. Keep it there: if it is moved or changed, the game needs its file again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.loading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "while the dialog's content is being loaded"
+    }
+   ],
+   "en": "Getting ready…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.lost": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the app's own service did not answer"
+    }
+   ],
+   "en": "Classic Cart Studio did not answer: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_add": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game's choice (website)"
+    }
+   ],
+   "en": "Add",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_copy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game's choice (Windows app)"
+    }
+   ],
+   "en": "Copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_fast": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a search choice; also names a search in the list of earlier searches"
+    }
+   ],
+   "en": "Fast",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_fast_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "beside the Fast choice"
+    }
+   ],
+   "en": "Reads every file, and the files inside each archive. Archives inside other archives stay closed and are counted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_label": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the accessible name of a game's Copy, Link or Skip choice"
+    }
+   ],
+   "en": "How to add {title}",
+   "placeholders": {
+    "title": {
+     "fills": "the game's name as shown",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_link": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game's choice (Windows app)"
+    }
+   ],
+   "en": "Link",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_skip": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game's choice: not added"
+    }
+   ],
+   "en": "Skip",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_thorough": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a search choice; also names a search in the list of earlier searches"
+    }
+   ],
+   "en": "Thorough",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.mode_thorough_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "beside the Thorough choice"
+    }
+   ],
+   "en": "Also opens archives inside other archives, up to {depth} levels deep. It takes longer.",
+   "placeholders": {
+    "depth": {
+     "fills": "the deepest level a thorough search opens (a small whole number)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.more": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "after the first lines of a long list"
+    }
+   ],
+   "en": "…and {count} more",
+   "placeholders": {
+    "count": {
+     "fills": "how many more, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.no_folders": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the list of chosen folders is empty"
+    }
+   ],
+   "en": "No folder chosen yet.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.none_found": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the search found nothing"
+    }
+   ],
+   "en": "No game files were found.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.none_shown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the filters hide every game"
+    }
+   ],
+   "en": "No game matches the system and region chosen.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.not_shown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "after the result: games this page cannot show yet"
+    }
+   ],
+   "en": {
+    "one": "{count} game was added to your library but cannot be shown in this collection yet.",
+    "other": "{count} games were added to your library but cannot be shown in this collection yet.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.not_started": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the search could not start"
+    }
+   ],
+   "en": "The search did not start: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.now": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the file being read"
+    }
+   ],
+   "en": "Now reading: {path}",
+   "placeholders": {
+    "path": {
+     "fills": "a file's path on this computer (or in the chosen folder)",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.pause": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button"
+    }
+   ],
+   "en": "Pause",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.pick_files": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button; also the file dialog's title"
+    }
+   ],
+   "en": "Choose Files…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.pick_folder": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button"
+    }
+   ],
+   "en": "Choose a Folder…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.problems_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading of the list of problems"
+    }
+   ],
+   "en": "Problems ({count})",
+   "placeholders": {
+    "count": {
+     "fills": "how many problems, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.reg_all": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a region filter choice"
+    }
+   ],
+   "en": "All Regions",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a region group: a region filter choice, a heading when grouped by region, or a game whose region is not known"
+    }
+   ],
+   "en": {
+    "europe": "Europe",
+    "japan": "Japan",
+    "multiple": "More than one region",
+    "other": "Other regions",
+    "select": "group",
+    "unknown": "Region not known",
+    "usa": "USA",
+    "world": "World"
+   },
+   "placeholders": {
+    "group": {
+     "fills": "the region group: usa, europe, japan, world, multiple, other or unknown",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.region_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a heading when the list is grouped by region"
+    }
+   ],
+   "en": "{region} ({count})",
+   "placeholders": {
+    "count": {
+     "fills": "how many games, digits",
+     "type": "count"
+    },
+    "region": {
+     "fills": "the region group's name, as translated",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.remove": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button beside a chosen folder"
+    }
+   ],
+   "en": "Remove",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.remove_aria": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the Remove button's accessible name"
+    }
+   ],
+   "en": "Remove {path}",
+   "placeholders": {
+    "path": {
+     "fills": "the chosen folder's full path on this computer",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.results_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the search's results could not be loaded"
+    }
+   ],
+   "en": "The results could not be read: {reason}",
+   "placeholders": {
+    "reason": {
+     "fills": "the reason, as Classic Cart Studio or the browser gives it (plain text, may be empty)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.resume": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: goes on with a paused or unfinished search"
+    }
+   ],
+   "en": "Resume",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.review_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the dialog title"
+    }
+   ],
+   "en": "Games Found",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.row": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "one problem, or one game that was not added"
+    }
+   ],
+   "en": "{name}: {reason}",
+   "placeholders": {
+    "name": {
+     "fills": "a file's place or a game's name",
+     "type": "text"
+    },
+    "reason": {
+     "fills": "why, in plain words",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.running_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading above a search that is still running"
+    }
+   ],
+   "en": "A search is running",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.scope_computer": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a place choice: every drive of this computer"
+    }
+   ],
+   "en": "This whole computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.scope_drives": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a place choice: drives ticked below it"
+    }
+   ],
+   "en": "Drives",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.scope_folders": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a place choice"
+    }
+   ],
+   "en": "Folders you choose",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.search_again": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: back to where and how to look"
+    }
+   ],
+   "en": "Search Again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.searches_head": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading of the list of earlier searches"
+    }
+   ],
+   "en": "Earlier searches",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sec": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a section heading"
+    }
+   ],
+   "en": {
+    "ambiguous": "More than one possible game ({count})",
+    "identified": "Recognized ({count})",
+    "select": "kind",
+    "unknown": "Not recognized ({count})"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games, digits",
+     "type": "count"
+    },
+    "kind": {
+     "fills": "the section: identified, unknown or ambiguous",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.see_results": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: the review of what a search found"
+    }
+   ],
+   "en": "See Results",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.show_progress": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button beside a running search"
+    }
+   ],
+   "en": "Show Progress",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.size_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "how much of the files' size is read"
+    }
+   ],
+   "en": "{done} of {total}",
+   "placeholders": {
+    "done": {
+     "fills": "a size with its decimal unit (1 KB = 1,000 bytes)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "a size with its decimal unit (1 KB = 1,000 bytes)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sort": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the sort choice's accessible name"
+    }
+   ],
+   "en": "Sort",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sort_region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a sort choice"
+    }
+   ],
+   "en": "Sort by Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sort_system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a sort choice (Windows app)"
+    }
+   ],
+   "en": "Sort by System",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sort_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a sort choice"
+    }
+   ],
+   "en": "Sort by Title",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sources_label": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the accessible name of the choice of file"
+    }
+   ],
+   "en": "Where {title} was found",
+   "placeholders": {
+    "title": {
+     "fills": "the game's name as shown",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.start": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button"
+    }
+   ],
+   "en": "Start Search",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.start_again": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button: the same search again from the beginning"
+    }
+   ],
+   "en": "Start Again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stat_ambiguous": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count: files that match several games or versions"
+    }
+   ],
+   "en": "More than one possible game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stat_identified": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count: games recognized"
+    }
+   ],
+   "en": "Recognized",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stat_problems": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count: files or folders that could not be read"
+    }
+   ],
+   "en": "Problems",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stat_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count: game files no game in the game library matches"
+    }
+   ],
+   "en": "Not recognized",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stop": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "button"
+    }
+   ],
+   "en": "Stop",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stopped_add": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the Add was stopped"
+    }
+   ],
+   "en": "Adding was stopped. The games added before that are kept.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stopped_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a stopped search"
+    }
+   ],
+   "en": "The search was stopped before it finished. You can see what it found so far, resume it, or start it again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.stopping": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): the search's progress",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the Stop button after it was pressed"
+    }
+   ],
+   "en": "Stopping…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sum_added": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count"
+    }
+   ],
+   "en": "Added",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sum_already": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count"
+    }
+   ],
+   "en": "Already in your library",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sum_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count"
+    }
+   ],
+   "en": "Not added",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sum_skipped": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a count"
+    }
+   ],
+   "en": "Skipped",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.summary_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the dialog title"
+    }
+   ],
+   "en": "Games Added",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sys": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game's system, and a system filter choice"
+    }
+   ],
+   "en": {
+    "nes": "NES",
+    "other": "Unknown system",
+    "select": "system",
+    "snes": "Super NES"
+   },
+   "placeholders": {
+    "system": {
+     "fills": "the system: nes, snes or other",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.sys_all": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a system filter choice"
+    }
+   ],
+   "en": "All Systems",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the dialog title"
+    }
+   ],
+   "en": "Find Games on This Computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.title_web": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the dialog title"
+    }
+   ],
+   "en": "Find Games in Files or a Folder",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.unknown_help": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "under the Not recognized heading"
+    }
+   ],
+   "en": "These files look like game files, but no game in the game library matches them. Any you add are added as your own games.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.unknown_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "the name shown for a game file no game in the library matches (never its file name)"
+    }
+   ],
+   "en": {
+    "nes": "Unknown NES game",
+    "other": "Unknown game",
+    "select": "system",
+    "snes": "Unknown Super NES game"
+   },
+   "placeholders": {
+    "system": {
+     "fills": "the system: nes, snes or other",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_7z": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a problem: a file this browser cannot open"
+    }
+   ],
+   "en": "7-Zip, RAR and other compressed files cannot be opened in a browser. Classic Cart Studio for Windows can look inside them.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game not added (website)"
+    }
+   ],
+   "en": "This file changed after it was read, so it was not added. Look again to add it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_how": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "how games are recognized"
+    }
+   ],
+   "en": "Games are recognized by what is in their files, not by their names. Nothing is kept until you choose Add.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_keep_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a game not added (website)"
+    }
+   ],
+   "en": "This browser could not keep the game file ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the browser's reason, as it gives it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_limits": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "what the website can look in"
+    }
+   ],
+   "en": "This browser can look only in the files or the folder you choose. It finds NES and Super NES game files, also inside ZIP archives. 7-Zip, RAR and other compressed files cannot be opened in a browser. To look through a whole computer, use Classic Cart Studio for Windows.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_locked": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a problem"
+    }
+   ],
+   "en": "This file inside the archive is protected by a password, so it was not read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_nested": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a problem: an archive inside a ZIP archive"
+    }
+   ],
+   "en": "An archive inside a ZIP archive is not opened in a browser.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Games Found: the review of what a search found, and how each game is added",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "above the list (website)"
+    }
+   ],
+   "en": "A copy of each game file you add is kept in this browser for playing, the same way as Add Game Files.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a problem: a file or folder could not be read"
+    }
+   ],
+   "en": "This could not be read ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the browser's reason, as it gives it",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_unsafe": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a problem"
+    }
+   ],
+   "en": "This file inside the archive is stored in a way that cannot be read safely here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.web_unsupported": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games in Files or a Folder (website): reading the files the person picks",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "a browser that cannot keep games"
+    }
+   ],
+   "en": "This browser cannot keep games for playing here. Use a current Edge, Chrome, Firefox or Safari, or Classic Cart Studio for Windows.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.were_in": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Adding Games and Games Added: the Add and its summary",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "after the result"
+    }
+   ],
+   "en": {
+    "one": "{count} was already in it.",
+    "other": "{count} were already in it.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.where": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "heading of the place choices"
+    }
+   ],
+   "en": "Where to look",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.where_computer": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "where an earlier search looked"
+    }
+   ],
+   "en": "This whole computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.where_drives": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "where an earlier search looked"
+    }
+   ],
+   "en": "Drives {list}",
+   "placeholders": {
+    "list": {
+     "fills": "the drive letters, separated by commas",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discover.where_folders": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Find Games on This Computer (Windows app): where and how to look",
+     "source": "tools/rom-pipeline/studio/discover.js",
+     "when": "where an earlier search looked"
+    }
+   ],
+   "en": {
+    "one": "{count} folder",
+    "other": "{count} folders",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many folders, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.access_denied": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "Windows did not allow this file or folder to be read.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_already": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "the summary of the Add: why one game was not added, or that it was already there"
+    }
+   ],
+   "en": "Already in your library.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_busy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_api.py",
+     "when": "the request for the Add is refused: the error the page shows"
+    }
+   ],
+   "en": "Games are already being added. Wait for that to finish first.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "the summary of the Add: why one game was not added, or that it was already there"
+    }
+   ],
+   "en": "It could not be added ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_gone": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "Locate Game File for a linked game: the game was removed meanwhile"
+    }
+   ],
+   "en": "This game is no longer in your library.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_not_in_search": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "the summary of the Add: why one game was not added, or that it was already there"
+    }
+   ],
+   "en": "This file is no longer in the search's results. Search again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_nothing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_api.py",
+     "when": "the request for the Add is refused: the error the page shows"
+    }
+   ],
+   "en": "Choose at least one game to add.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_snes_not_here": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "the summary of the Add: why one game was not added, or that it was already there"
+    }
+   ],
+   "en": "Super NES games cannot be added by this version of Classic Cart Studio.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.add_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_api.py",
+     "when": "the request for the Add is refused: the error the page shows"
+    }
+   ],
+   "en": "That Add is no longer running. Open Find Games again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.ambiguous": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a game file whose bytes several library versions have"
+    }
+   ],
+   "en": "These bytes are {count} different games or versions in the game library, so which one it is cannot be told for certain.",
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_busy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "A search is already running. Stop it or let it finish first.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_desktop_only": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "Finding games on this computer works only in Classic Cart Studio for Windows.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_mode": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "Choose a fast or a thorough search.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_no_job": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "That search is not known. Start a new search.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_no_source": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "That file is not in this search's results.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_scope": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "Choose at least one folder or drive to search.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.api_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "a search request is refused: the error the page shows"
+    }
+   ],
+   "en": "Unknown request.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.changed_during": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This file changed while it was being read, so nothing found in it was kept. Search again to read it.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.cloud_skipped": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": {
+    "one": "{count} file or folder stored only online was not downloaded or searched. Make it available on this device to include it.",
+    "other": "{count} files or folders stored only online were not downloaded or searched. Make them available on this device to include them.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.damaged_archive": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This archive is damaged or incomplete, so it could not be read to the end ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.damaged_entry": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This file inside an archive is damaged or incomplete ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.encrypted_archive": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This archive is protected by a password, so what is inside it could not be read. No password is ever asked for.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.encrypted_entry": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This file inside an archive is protected by a password, so it could not be read. No password is ever asked for.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_app_data": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "Classic Cart Studio's own data folder ({path}) is not searched.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_chosen": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "You chose to leave out {path}.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_discovery": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "The search's own working folder ({path}) is not searched.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_network": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "The network drive {path} is not searched. Choose it to include it.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_not_ready": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "The drive {path} is not ready (no disc or card in it), so it was not searched.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "Windows system files at the top of a drive, such as its page file, are not searched.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.excluded_windows": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "The Windows folder ({path}) is not searched.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.folder_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This folder could not be opened ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.how": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery_api.py",
+     "when": "before a search starts: how games are recognized"
+    }
+   ],
+   "en": "Games are recognized only by their bytes: file names and extensions do not matter. Nothing is copied or changed until you choose Add.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.in_use": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "Another program is using this file, so it could not be read.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.limit_depth": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "Archives are inside other archives here more than {depth} levels deep. The deeper levels were not opened.",
+   "placeholders": {
+    "depth": {
+     "fills": "the deepest level a thorough search opens (a small whole number)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.limit_expansion": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "Unpacking stopped after {size}: this file unpacks to far more data than any collection of games does.",
+   "placeholders": {
+    "size": {
+     "fills": "a size written with its unit in the person's format (decimal units: 1 KB = 1,000 bytes)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.limit_nested_size": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "An archive inside this one is larger than {size}, so it was not unpacked.",
+   "placeholders": {
+    "size": {
+     "fills": "a size written with its unit in the person's format (decimal units: 1 KB = 1,000 bytes)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.limit_reader": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "The archive reader stopped because this archive needed more memory or time than it is allowed. It was not read to the end.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.limit_space": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "The drive does not have enough free space to unpack an archive found inside another one, so it was not opened.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.link_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "a linked game's file is checked before it is used (playing, Install on Console, backups): why it cannot be used"
+    }
+   ],
+   "en": "The game file {path} has changed since the game was added, so it is not used. Locate the right file, or add the game again.",
+   "placeholders": {
+    "path": {
+     "fills": "where the game file was found: a full file path on this computer, or a file inside an archive written as the archive's path, then › and the file's name inside it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.link_member_missing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "a linked game's file is checked before it is used (playing, Install on Console, backups): why it cannot be used"
+    }
+   ],
+   "en": "The archive no longer holds the game file {path}. Locate it, or add the game again.",
+   "placeholders": {
+    "path": {
+     "fills": "where the game file was found: a full file path on this computer, or a file inside an archive written as the archive's path, then › and the file's name inside it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.link_missing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "a linked game's file is checked before it is used (playing, Install on Console, backups): why it cannot be used"
+    }
+   ],
+   "en": "The game file {path} is no longer there. Locate it, or add the game again.",
+   "placeholders": {
+    "path": {
+     "fills": "where the game file was found: a full file path on this computer, or a file inside an archive written as the archive's path, then › and the file's name inside it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.link_not_opened": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "a linked game's file is checked before it is used (playing, Install on Console, backups): why it cannot be used"
+    }
+   ],
+   "en": "Windows did not allow the file to be opened.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.link_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: adding the chosen games, and games used where a search found them",
+     "source": "tools/companion/discovery_add.py",
+     "when": "a linked game's file is checked before it is used (playing, Install on Console, backups): why it cannot be used"
+    }
+   ],
+   "en": "The game file {path} could not be read ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    },
+    "path": {
+     "fills": "where the game file was found: a full file path on this computer, or a file inside an archive written as the archive's path, then › and the file's name inside it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.links_skipped": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": {
+    "one": "{count} folder link (a junction, symbolic link or mount point) was not followed, so no place is searched twice or without end.",
+    "other": "{count} folder links (junctions, symbolic links or mount points) were not followed, so no place is searched twice or without end.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.merged_root": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "{path} is inside {outer}, so it is searched once, with {outer}.",
+   "placeholders": {
+    "outer": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    },
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.missing_root": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a place the search left out, and why"
+    }
+   ],
+   "en": "{path} could not be found, so it was not searched.",
+   "placeholders": {
+    "path": {
+     "fills": "a full folder or drive path on this computer, as Windows writes it",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.mode_fast": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "before a search starts: what the fast search reads"
+    }
+   ],
+   "en": "Fast: reads every file, and the files inside ZIP, 7-Zip, RAR and tar archives and inside a gzip, bzip2 or xz compressed file. An archive inside an archive is not opened; the results count each one.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.mode_thorough": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "before a search starts: what the thorough search reads"
+    }
+   ],
+   "en": "Thorough: also opens archives inside archives, up to {depth} levels deep. It takes longer, and the results name every limit it reaches.",
+   "placeholders": {
+    "depth": {
+     "fills": "the deepest level a thorough search opens (a small whole number)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.nested_fast": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "An archive or compressed file inside another one. A fast search does not open it; a thorough search does.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.nested_fast_count": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results of a fast search: what it did not open"
+    }
+   ],
+   "en": {
+    "one": "{count} archive or compressed file inside another one was not opened. A thorough search opens it.",
+    "other": "{count} archives or compressed files inside other ones were not opened. A thorough search opens them.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many, digits",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.no_reader": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This 7-Zip or RAR archive could not be opened: the archive reader installed with Classic Cart Studio is missing or did not start. Installing Classic Cart Studio again puts it back.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.reval_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a found file checked again before it is used: the outcome"
+    }
+   ],
+   "en": "The file has changed since the search. Search again to see what it holds now.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.reval_member_missing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a found file checked again before it is used: the outcome"
+    }
+   ],
+   "en": "The archive no longer holds this file.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.reval_missing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a found file checked again before it is used: the outcome"
+    }
+   ],
+   "en": "The file is no longer there.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.reval_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a found file checked again before it is used: the outcome"
+    }
+   ],
+   "en": "The file could not be read again ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.reval_verified": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a found file checked again before it is used: the outcome"
+    }
+   ],
+   "en": "The file is still the same.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_canceled": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Stopped",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_done": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Finished",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_failed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Stopped by a problem",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_interrupted": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Stopped before it finished",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_listing": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Finding files",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_paused": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Paused",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.stage_reading": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the search's progress: what it is doing"
+    }
+   ],
+   "en": "Reading files",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.unknown_nes": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a game file found that no library version has"
+    }
+   ],
+   "en": "An NES game file that is not in the game library.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.unknown_snes": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "the results: a game file found that no library version has"
+    }
+   ],
+   "en": "This looks like a Super NES game file, but it is not in the game library.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This file could not be read ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.discovery.unsupported": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Find Games on This Computer: the search and its results",
+     "source": "tools/companion/discovery.py",
+     "when": "a result or a problem in the search's results: why"
+    }
+   ],
+   "en": "This file inside an archive is stored in a way that cannot be read here ({error}).",
+   "placeholders": {
+    "error": {
+     "fills": "the technical reason: the error's own text (from Windows, Python or the archive reader), as written",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "discovery",
+ "schema": "ccs-messages-contract/1"
+}

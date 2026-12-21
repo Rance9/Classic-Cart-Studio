@@ -45,25 +45,29 @@ REGISTRY_TEXT = r'''{
   },
   "entries": [
     {"kind": "game-system", "id": "nes", "status": "supported", "input": "nes-pad", "cores": ["fceumm"]},
-    {"kind": "game-system", "id": "snes", "status": "reserved", "input": "snes-pad", "cores": [], "reason": "No core is selected, licensed, built or qualified for this system."},
+    {"kind": "game-system", "id": "snes", "status": "supported", "input": "snes-pad", "cores": ["supafaust"]},
 
     {"kind": "core", "id": "fceumm", "status": "supported", "game_system": "nes", "bundled": true, "license": "GPL-2.0-or-later",
      "upstream": "https://github.com/libretro/libretro-fceumm", "pin": "ac0d00a7fc01166f84c7bac01d1084ebfd2b865e", "build": "ac0d00a7+patches.6dcff395",
      "source": "tools/player/third_party/fceumm", "notices": ["tools/player/third_party/fceumm/VENDORED.md", "THIRD_PARTY_NOTICES.md"]},
+    {"kind": "core", "id": "supafaust", "status": "supported", "game_system": "snes", "bundled": true, "license": "GPL-2.0-or-later",
+     "upstream": "https://github.com/libretro/supafaust", "pin": "642d1d1b6684aa7e306a02a89885f3f5456a5157", "build": "642d1d1b+patches.8eee8d29",
+     "source": "tools/player/third_party/supafaust", "notices": ["tools/player/third_party/supafaust/VENDORED.md", "THIRD_PARTY_NOTICES.md"],
+     "note": "Beetle Supafaust. Cartridges with a coprocessor that needs its own chip program (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, the Super Game Boy and the Satellaview) are refused by name; no chip program or system file is used or shipped."},
     {"kind": "core", "id": "snes-unselected", "status": "reserved", "game_system": "snes", "bundled": false, "license": null, "upstream": null, "pin": null,
-     "source": null, "notices": [], "reason": "A placeholder for a core that has not been chosen. Nothing is bundled for it."},
+     "source": null, "notices": [], "reason": "A name kept for files written before a core was chosen; Super NES games use supafaust. Nothing is bundled for it."},
 
     {"kind": "physical-model", "id": "nes-classic-edition", "status": "supported", "boards": ["dp-nes"], "layouts": ["nes-classic-nand-512m"]},
     {"kind": "physical-model", "id": "snes-classic-edition", "status": "supported", "boards": ["dp-shvc"], "regions": ["USA", "EUR"], "layouts": ["snes-classic-nand-512m"],
-     "note": "The Super NES Classic Edition of North America and Europe (board dp-shvc with REGION USA or EUR; the Super Famicom Classic Mini, REGION JPN, is not this model). The console hardware only: its games still need a core this version does not have. Each operation it allows is listed as its own capability."},
+     "note": "The Super NES Classic Edition of North America and Europe (board dp-shvc with REGION USA or EUR; the Super Famicom Classic Mini, REGION JPN, is not this model). The console hardware; each operation it allows is listed as its own capability."},
 
     {"kind": "firmware", "id": "nintendo-nes-classic", "status": "supported", "physical_model": "nes-classic-edition",
      "note": "The console's own software, as Nintendo shipped it or with hakchi added."},
     {"kind": "firmware", "id": "nintendo-snes-classic", "status": "supported", "physical_model": "snes-classic-edition",
      "note": "The console's own software on Super NES Classic hardware, as Nintendo shipped it or with hakchi added. A copy of it is a console software environment, never a Classic Cart Studio core, on any hardware."},
 
-    {"kind": "method", "id": "ccs-home-autostart", "status": "supported", "physical_model": "nes-classic-edition",
-     "note": "Classic Cart Studio HOME started by the console's startup under the pinned hakchi (the current installation)."},
+    {"kind": "method", "id": "ccs-home-autostart", "status": "supported", "physical_models": ["nes-classic-edition", "snes-classic-edition"],
+     "note": "Classic Cart Studio HOME started by the console's startup under the pinned hakchi (the current installation), on the NES Classic and on the Super NES Classic; its games' Original Menu entries follow each console's own software (ccs_install.py)."},
 
     {"kind": "layout", "id": "nes-classic-nand-512m", "status": "supported", "physical_model": "nes-classic-edition", "nandinfo": "2048 64 4096",
      "labels": ["boot", "rootfs", "data", "private", "UDISK", "rootfs_data"]},
@@ -75,7 +79,7 @@ REGISTRY_TEXT = r'''{
 
     {"kind": "input", "id": "nes-pad", "status": "supported", "game_system": "nes", "players": 2,
      "actions": ["up", "down", "left", "right", "a", "b", "select", "start"]},
-    {"kind": "input", "id": "snes-pad", "status": "reserved", "game_system": "snes", "players": 2,
+    {"kind": "input", "id": "snes-pad", "status": "supported", "game_system": "snes", "players": 2,
      "actions": ["up", "down", "left", "right", "a", "b", "x", "y", "l", "r", "select", "start"]},
 
     {"kind": "boot-option", "id": "ccs-home", "status": "supported", "game_system": "nes", "visible": true},
@@ -85,6 +89,8 @@ REGISTRY_TEXT = r'''{
 
     {"kind": "save-adapter", "id": "ccs-fceumm-battery", "status": "supported", "game_system": "nes", "core": "fceumm",
      "note": "cart.sav: the core's battery memory, exact bytes, no header."},
+    {"kind": "save-adapter", "id": "ccs-supafaust-battery", "status": "supported", "game_system": "snes", "core": "supafaust",
+     "note": "cart.sav: the core's battery memory, exact bytes, no header."},
     {"kind": "save-adapter", "id": "nes-classic-stock-battery", "status": "supported", "game_system": "nes", "firmware": "nintendo-nes-classic",
      "note": "Inspection, and conversion only for the exact games and sizes this version recognizes."},
     {"kind": "save-adapter", "id": "snes-classic-stock-battery", "status": "reserved", "game_system": "snes", "firmware": "nintendo-snes-classic",
@@ -93,7 +99,7 @@ REGISTRY_TEXT = r'''{
     {"kind": "driver", "id": "clovershell-usb", "status": "supported", "physical_models": ["nes-classic-edition", "snes-classic-edition"], "gate": "ConsoleSessions"},
 
     {"kind": "capability", "id": "nes-gameplay", "status": "supported", "game_system": "nes", "core": "fceumm"},
-    {"kind": "capability", "id": "snes-gameplay", "status": "reserved", "game_system": "snes"},
+    {"kind": "capability", "id": "snes-gameplay", "status": "supported", "game_system": "snes", "core": "supafaust"},
     {"kind": "capability", "id": "nes-classic-backup", "status": "supported", "physical_model": "nes-classic-edition", "gate": "ConsoleSessions"},
     {"kind": "capability", "id": "nes-classic-restore", "status": "supported", "physical_model": "nes-classic-edition", "gate": "RestoreWrites"},
     {"kind": "capability", "id": "nes-classic-preparation", "status": "supported", "physical_model": "nes-classic-edition", "gate": "PreparationWrites"},
@@ -153,6 +159,9 @@ def model_for(board, region) -> str | None:
     if not isinstance(board, str) or not board: return None
     return next((e["id"] for e in _REG["entries"] if e["kind"] == "physical-model" and e.get("status") == "supported" and board in (e.get("boards") or [])
                  and (not e.get("regions") or (isinstance(region, str) and region in e["regions"]))), None)
+def fits(e: dict, model) -> bool:
+    """an entry belongs to this console model: its physical_model is the model, or its physical_models list names it (an entry for both consoles)"""
+    return e.get("physical_model") == model or (isinstance(e.get("physical_models"), list) and model in e["physical_models"])
 def defaults(doc_kind: str) -> dict:
     if doc_kind not in _DEFAULTS: raise ValueError(f"no defaults for document kind {doc_kind!r}")
     return dict(_DEFAULTS[doc_kind])
@@ -167,6 +176,7 @@ def resolve_target(doc, doc_kind: str, *entry_lists) -> dict:
     reserved | inconsistent. Nothing is assumed to be NES except a document with no ccs_target at all."""
     if doc_kind not in _DEFAULTS: raise ValueError(f"no defaults for document kind {doc_kind!r}")
     d = {"ok": False, "code": None, "text": None, "field": None, "value": None, "legacy": False, "target": dict(_DEFAULTS[doc_kind])}
+    named = set()   # the fields the document's own ccs_target names (a default never constrains a document's entries)
     if not isinstance(doc, dict): return _deny(d, "damaged")
     if TARGET_KEY not in doc: d["legacy"] = True
     else:
@@ -178,17 +188,19 @@ def resolve_target(doc, doc_kind: str, *entry_lists) -> dict:
         for f, _ in FIELDS:
             if f not in t: continue
             if not _nonempty(t[f]): return _deny(d, "damaged", f)
-            d["target"][f] = t[f]
+            d["target"][f] = t[f]; named.add(f)
     for f, kind in FIELDS:
         if f not in d["target"]: continue
         e = _ENTRIES.get((kind, d["target"][f]))
         if e is None: return _deny(d, "unknown-id", f, d["target"][f])
         if e.get("status") != "supported": return _deny(d, "reserved", f, d["target"][f])
     tg = d["target"]
+    if "game_system" in named and "core" not in named and "core" in tg and _ENTRIES[("core", tg["core"])].get("game_system") != tg["game_system"]: del tg["core"]
+    if "core" in named and "game_system" not in named and "game_system" in tg: tg["game_system"] = _ENTRIES[("core", tg["core"])].get("game_system")
     if "core" in tg and "game_system" in tg and _ENTRIES[("core", tg["core"])].get("game_system") != tg["game_system"]: return _deny(d, "inconsistent", "core", tg["core"])
     if "physical_model" in tg:
         for f in ("firmware", "method", "layout"):
-            if f in tg and _ENTRIES[(f, tg[f])].get("physical_model") != tg["physical_model"]: return _deny(d, "inconsistent", f, tg[f])
+            if f in tg and not fits(_ENTRIES[(f, tg[f])], tg["physical_model"]): return _deny(d, "inconsistent", f, tg[f])
     for lst in entry_lists:
         if not isinstance(lst, list): continue
         for it in lst:
@@ -198,7 +210,7 @@ def resolve_target(doc, doc_kind: str, *entry_lists) -> dict:
             e = _ENTRIES.get(("game-system", v))
             if e is None: return _deny(d, "unknown-id", ENTRY_KEY, v)
             if e.get("status") != "supported": return _deny(d, "reserved", ENTRY_KEY, v)
-            if "game_system" in tg and tg["game_system"] != v: return _deny(d, "inconsistent", ENTRY_KEY, v)
+            if "game_system" in named and tg["game_system"] != v: return _deny(d, "inconsistent", ENTRY_KEY, v)
     d.update(ok=True, code="ok"); return d
 
 def check_request(req) -> dict:

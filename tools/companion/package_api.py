@@ -150,6 +150,8 @@ def _rom_candidates(vid: str, ctx: dict | None = None) -> list[str]:
                 finally: con.close()
                 if r: out.append(r[0])
         except Exception: pass
+    lk = ((ctx["index"] if vid.startswith("p_") else ctx["store"]).get(vid) or {}).get("link")
+    if lk: import discovery_add as DA; out.append(DA.linked_path(vid, lk, ctx))   # a game used where a search found it: its bytes, checked now
     seen, res = set(), []
     for p in out:
         if p and isinstance(p, str) and p not in seen and os.path.isfile(p) and not os.path.islink(p): seen.add(p); res.append(p)
@@ -190,11 +192,14 @@ def classify(vid: str, title: str, ctx: dict | None = None) -> tuple[str, dict, 
     for p in cands:
         try: ident = _identity(p, ctx.get("cancel") or (lambda: False), ctx.get("tick"), fresh=bool(ctx.get("fresh"))) if ctx else _identity(p)
         except OSError as e: unread = unread or str(e)[:160]; continue
-        if cp.id_matches(vid, ident["content_sha256"]): return "available", {"version_id": vid, "title": title, "size": ident["size"], "content_sha256": ident["content_sha256"]}, p, ident
+        if cp.ident_matches(vid, ident):   # NES by its content; SNES by its content or the Super NES Game Library id its bytes are
+            rec = {"version_id": vid, "title": title, "size": ident["size"], "content_sha256": ident["content_sha256"]}
+            if ident.get("system") == "snes": rec["game_system"] = "snes"
+            return "available", rec, p, ident
         wrong = wrong or ident
     if wrong: return "mismatched", {"version_id": vid, "title": title, "reason": "different_version", "found_content_sha256": wrong["content_sha256"]}, None, None
     if unread: return "missing", {"version_id": vid, "title": title, "reason": "unreadable", "error": unread}, None, None
-    return "missing", {"version_id": vid, "title": title, "reason": "not_found"}, None, None
+    return "missing", {"version_id": vid, "title": title, "reason": "not_found", **(((ctx or {}).get("linked") or {}).get(vid) or {})}, None, None
 
 def full_inventory(contents: list) -> list:
     """(Codex v1p4 F2) Where each exact build (its content SHA-256) is held on this computer, across BOTH of the app's game stores: the
@@ -205,8 +210,11 @@ def full_inventory(contents: list) -> list:
     store). A store that cannot be read raises (OSError / ValueError): the caller says so, never "none"."""
     import personal as ps
     ctx = {"index": ps.load_index().get("entries") or {}, "store": ps.load_store()}; out = []
+    snes_ids = {}   # a Super NES Game Library copy is kept under its library id (its reference SHA-1), not its content: found by its record's content
+    for k, rec in ctx["store"].items():
+        if isinstance(rec, dict) and rec.get("game_system") == "snes" and isinstance(rec.get("content_sha256"), str): snes_ids.setdefault(rec["content_sha256"], k)
     for c in contents:
-        cat, per = c[:16], "p_" + c[:16]
+        cat, per = snes_ids.get(c, c[:16]), "p_" + c[:16]
         recorded = [i for i, rec in ((per, ctx["index"].get(per)), (cat, ctx["store"].get(cat))) if isinstance(rec, dict) and rec.get("content_sha256", c) == c]
         state, held, unread = "none", None, False
         for vid in (per, cat):

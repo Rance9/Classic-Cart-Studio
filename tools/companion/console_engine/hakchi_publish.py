@@ -26,7 +26,18 @@ data, prefix H: NesApplication.cs lines 1236-1245, NesGame.cs lines 15 and 41), 
 present; a folder's code and menu are made from the collection's and folder's own ids. Games Nintendo's built-in NES emulator cannot run
 (Hakchi's supported cartridge types: NesGame.cs line 21; four-screen boards: lines 70-81) are left out with the reason, never substituted.
 Hakchi2 CE's own game sync replaces everything in its game storage (Tasks/SyncTask.cs lines 293-311): entries this program adds there are
-removed by a later sync with Hakchi2 CE, and installing the collection again adds them back."""
+removed by a later sync with Hakchi2 CE, and installing the collection again adds them back.
+Which program runs each game (its "route"), by the console model the plan is made for:
+  nes-emulator  an NES game on the NES Classic: Nintendo's own NES emulator through Hakchi's launcher (above); a game it cannot run is left
+                out with the reason, as before
+  player        every Super NES game on either console, and every NES game on the Super NES Classic (whose own software has no NES
+                emulator): the entry's launch line starts Classic Cart Studio's game player from the collection's installed copy for that one
+                game ("/bin/sh <copy>/bin/ccs-play <game id>": console_package.py's launcher and the game's own session, play/<id>.json),
+                with the same saves as CCS HOME. Hakchi2 CE's own Super NES launcher (canoe) is not used and no .sfrom file is made. Such an
+                entry carries no game file; its code is Hakchi's form (Super NES: prefix U from the CRC-32 of the cartridge image), not a
+                claim that Hakchi2 CE would name the game the same way
+  (a built-in NES game of the NES Classic is a reference to the console's own entry; on the Super NES Classic it is not there, so its file
+  goes the player's way when the package carries it, otherwise it is left out with the reason)"""
 from __future__ import annotations
 import hashlib, io, json, os, re, zlib
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
@@ -45,6 +56,10 @@ CHMENU = "/bin/chmenu"   # NesMenuFolder.cs line 233: a folder entry switches th
 ROOT_MENU = "000"   # the console menu's first page (hakchi's chmenu and overmount_games)
 COVER_BOX = (228, 204); THUMB_BOX = (40, 40)   # NesMenuElementBase.cs lines 236-271
 FOLDER_SORT = "Э"; BACK_SORT = "Я"   # NesMenuFolder.cs lines 224-238: the sort prefixes of a folder (Right) and of Back
+MODEL_NES = "nes-classic-edition"; NES_EMULATOR_MODELS = (MODEL_NES,)   # the console models whose own software has the NES emulator (ccs_install.MODELS nes_emulator)
+PLAYER_LAUNCHER = "bin/ccs-play"   # console_package.py PLAY_LAUNCHER: one game of the copy in the CCS game player
+PLAY_ID = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$")   # a game id the launcher accepts (console_package.py PLAY_ID)
+SNES_PREFIX = "U"   # the letter of a Super NES game's code (Hakchi2 CE's form for Super NES games)
 CODE_RE = re.compile(r"^CLV-[A-Z0-9]-[A-Z0-9]{5}$"); MENU_RE = re.compile(r"^(root|ccs-[0-9a-f]{10})$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 REL_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,119}(/[A-Za-z0-9_][A-Za-z0-9._-]{0,119}){0,7}$")
@@ -147,6 +162,16 @@ def desktop_game(g: dict, rom_path: str) -> bytes:
     return _desktop(f"{HAKCHI_NES_EXEC} {rom_path} {HAKCHI_NES_ARGS}", f"{PROFILE_PATH}/{g['code']}", g["name"], g["code"], 0, g["players"], g["players"] > 1,
                     g["release"], g["save_count"], sort_title(g["name"]), g["publisher"])
 
+def desktop_player(g: dict, base: str) -> bytes:
+    """a game's entry that starts Classic Cart Studio's game player for this one game from the installed copy at base (the "player" route):
+    its saves are the player's own (CCS HOME's), so Hakchi's profile folder holds none (SaveCount=0)"""
+    return _desktop(f"/bin/sh {base}/{PLAYER_LAUNCHER} {g['ccs_id']}", f"{PROFILE_PATH}/{g['code']}", g["name"], g["code"], 0, g["players"], g["players"] > 1,
+                    g["release"], 0, sort_title(g["name"]), g["publisher"])
+
+def snes_crc32(data: bytes) -> int:
+    """the CRC-32 of a Super NES file's cartridge image (without a copier's 512-byte header)"""
+    return zlib.crc32(data[512:] if len(data) % 1024 == 512 else data) & 0xFFFFFFFF
+
 def desktop_folder(code: str, name: str, menu: str, back: bool = False) -> bytes:
     """a Hakchi folder entry (NesMenuFolder.getAdjustedDesktopFile, lines 220-239, saved without the code in its profile path): it switches
     the console's menu to the folder's storage folder (chmenu). A new folder sorts to the right (Priority.Right); Back after it"""
@@ -223,14 +248,17 @@ def _release(v) -> str:
 
 def _menu_id(*parts: str) -> str: return "ccs-" + _sha(("/".join(parts)).encode())[:10]
 
-def spec(package_dir: str, files: dict | None = None) -> dict:
-    """the collection's Hakchi projection, from its console package (MANIFEST.json, session.json, home/games.json, home/config.json):
+def spec(package_dir: str, files: dict | None = None, model: str = MODEL_NES) -> dict:
+    """the collection's Hakchi projection for a console of this model, from its console package (MANIFEST.json, session.json, home/games.json, home/config.json):
     every game with its interface id, Hakchi code, game file (used where it is, or the Hakchi-ready copy), pictures (made from the picture
     PC.json names for the game, this computer's own copy of its cover as CCS HOME carried it before console covers became smaller; a
     package without PC.json: CCS HOME's cover) and why it is left out
     when it is; the collection's folders in their order and nesting, each game placed in the first folder that has it; favorites. files:
-    the package's {path: SHA-256} (build_plan's checked list), so only listed files are read. Deterministic: the same package always gives
-    the same projection"""
+    the package's {path: SHA-256} (build_plan's checked list), so only listed files are read. model: the console model the plan is made for
+    (which program runs each game: the module's notes above). Deterministic: the same package and model always give the same projection.
+    A game's "route" ("player") and "system" ("snes") are named only when they are not the NES Classic's NES emulator and NES, so an NES
+    collection's projection for the NES Classic is the one earlier versions made"""
+    nes_emu = model in NES_EMULATOR_MODELS
     def rd(rel):
         if files is not None and rel not in files: return None
         p = os.path.join(package_dir, *rel.split("/"))
@@ -256,18 +284,33 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
         raw = m.get("title") or s.get("title") or vid; title = plain_name(raw)
         g = {"ccs_id": vid, "title": title, "name": clean_name(raw), "players": _players(m.get("players")), "release": _release(m.get("year")), "publisher": clean_name(m.get("publisher") or "UNKNOWN", "UNKNOWN"),
              "save_count": 0, "status": "publish", "reason": ""}
+        snes = s.get("system") == "snes" or m.get("system") == "snes"
+        if snes: g["system"] = "snes"
         code = str(m.get("builtin_code") or "")
-        if code and m.get("home_kind") == "factory":   # the console's own installed game: a reference, never a copy
+        builtin = bool(code) and m.get("home_kind") == "factory" and not snes
+        if builtin and nes_emu:   # the console's own installed game: a reference, never a copy
             if not CODE_RE.match(code): continue
             g.update(id="nes-builtin-" + code.lower(), kind="builtin", code=code)
         else:
             cs = str(s.get("content_sha256") or ""); rom = str(s.get("rom") or "")
-            rel = rom[len(pkg_prefix):] if rom.startswith(pkg_prefix) else ""
-            if not re.match(r"^[0-9a-f]{64}$", cs): g.update(id="nes-" + _sha(vid.encode())[:32], kind="file", status="skip", reason=str(s.get("unavailable") or T("studio.hakchi_publish.game_file_not_console_package")), code="")
+            rel = rom[len(pkg_prefix):] if rom.startswith(pkg_prefix) else ""; idp = "snes-" if snes else "nes-"
+            if not re.match(r"^[0-9a-f]{64}$", cs):
+                why = T("studio.hakchi_publish.builtin_not_on_this_console") if builtin else str(s.get("unavailable") or T("studio.hakchi_publish.game_file_not_console_package"))
+                g.update(id=idp + _sha(vid.encode())[:32], kind="file", status="skip", reason=why, code="")
             else:
-                g.update(id="nes-" + cs[:32], kind="file", content_sha256=cs)
+                g.update(id=idp + cs[:32], kind="file", content_sha256=cs)
                 data = rd(rel) if REL_RE.match(rel or "") and rel.startswith("roms/") else None
                 if data is None: g.update(status="skip", reason=T("studio.hakchi_publish.game_file_not_console_package"), code="")
+                elif snes or not nes_emu:   # Classic Cart Studio's game player, from the installed copy (the module's notes)
+                    if not PLAY_ID.match(vid) or rd(f"play/{vid}.json") is None or rd(PLAYER_LAUNCHER) is None:
+                        g.update(status="skip", reason=T("studio.hakchi_publish.package_has_no_player_entry"), code="")
+                    else:
+                        if snes: crc = snes_crc32(data); pre = SNES_PREFIX
+                        else:
+                            try: crc = nes_rom(data, str(s.get("header_hex") or "")).get("crc32")
+                            except ValueError: crc = None
+                            pre = "H"
+                        g.update(route="player", code=hakchi_code(crc, pre) if crc is not None else letters_code(g["id"], pre), rom=rel, rom_sha256=_sha(data), copy=None)
                 else:
                     try: r = nes_rom(data, str(s.get("header_hex") or ""))
                     except ValueError: r = {"ok": False, "why": T("studio.hakchi_publish.file_not_complete_nes_game_file")}
@@ -289,7 +332,7 @@ def spec(package_dir: str, files: dict | None = None) -> dict:
         c, k = g["code"], 0
         while c in used_codes and used_codes[c] != g["id"]:
             if g["kind"] == "builtin": g.update(status="skip", reason=T("studio.hakchi_publish.another_game_collection_has_code")); break
-            k += 1; c = letters_code(f"{g['id']}/{k}", "H")
+            k += 1; c = letters_code(f"{g['id']}/{k}", SNES_PREFIX if g.get("system") == "snes" else "H")
         if g["status"] == "publish": g["code"] = c; used_codes[c] = g["id"]
     for g in games:
         if g["status"] == "publish" and g["kind"] == "file":
@@ -354,7 +397,8 @@ def review(sp: dict) -> dict:
         notes.append(T("studio.hakchi_publish.if_you_later_sync_games_hakchi2"))
     if out: notes.append(T("studio.hakchi_publish.games_cannot_be_added_more" if len(out) > 5 else "studio.hakchi_publish.games_cannot_be_added", count=str(len(out)),
                            games="; ".join(f"{g['title']} ({g['reason']})" for g in out[:5])))
-    return {"games": n, "builtin": sum(1 for g in pub if g["kind"] == "builtin"), "left_out": [{"title": g["title"], "why": g["reason"]} for g in out], "folders": len(sp["folders"]), "text": text, "notes": notes}
+    return {"games": n, "builtin": sum(1 for g in pub if g["kind"] == "builtin"), "player": sum(1 for g in pub if g.get("route") == "player"),
+            "left_out": [{"title": g["title"], "why": g["reason"]} for g in out], "folders": len(sp["folders"]), "text": text, "notes": notes}
 
 # ---------------------------------------------------------------- the console-time layout (the mode the console program reports)
 COPY_ROOTS = ("/var/lib/ccs/pkg", "/var/lib/ccs/games")   # CCS HOME's package copies, and the games copies made without CCS Mod (games_only.py)
@@ -384,6 +428,7 @@ def layout(sp: dict, mode: str, copy: str, root: str = COPY_ROOTS[0]) -> dict:
         code = g["code"]
         if g["kind"] == "builtin": return {"kind": "builtin", "menu": menu, "code": code, "files": {}, "game": g["id"]}
         files = {f"{code}.png": g["art"]["png"], f"{code}_small.png": g["art"]["small"]}
+        if g.get("route") == "player": files[f"{code}.desktop"] = desktop_player(g, base); return {"kind": "game", "menu": menu, "code": code, "files": files, "game": g["id"]}
         if g.get("copy") is not None: files[f"{code}.nes"] = g["copy"]; rom = f"{GAMES_PATH}/{code}/{code}.nes"   # Hakchi's own place (NesApplication.cs line 546)
         else: rom = f"{base}/{g['rom']}"
         files[f"{code}.desktop"] = desktop_game(g, rom)
@@ -470,7 +515,7 @@ def index_doc(sp: dict, lay: dict | None, where: dict | None, states: dict | Non
             if st in ok: entry_of[(e["kind"], e.get("game") or e.get("folder"))] = (e, ref_dir(e["menu"]) + e["code"])
     games = {}
     for g in sp["games"]:
-        rec = {"title": g["title"], "system": "nes", "kind": g["kind"]}
+        rec = {"title": g["title"], "system": g.get("system") or "nes", "kind": g["kind"]}
         if g.get("content_sha256"): rec["content_sha256"] = g["content_sha256"]
         hit = entry_of.get(("builtin" if g["kind"] == "builtin" else "game", g["id"])) if g["status"] == "publish" else None
         if hit:
@@ -602,13 +647,14 @@ def emulate(fc, command: str, stage: str | None = None) -> str:
     def contains(d): return isdir(d) and any(n.startswith("CLV-") for n in fc.listdir(d))
     def where():
         gs = None
-        t = fc.console_type() if hasattr(fc, "console_type") else "nes-usa"; t = t if t.startswith("nes-") else "nes-usa"
+        t = fc.console_type() if hasattr(fc, "console_type") else "nes-usa"; t = t if t.startswith(("nes-", "snes-")) else "nes-usa"
+        sft = t.split("-")[0]; gp = GAMEPATH if sft == "nes" else "/usr/share/games"   # the console program's gamepath (Super NES: hakchi's /usr/share/games)
         for base in ("/media/hakchi/games", "/var/lib/hakchi/games"):
-            for sub in ("/" + t, "/nes", ""):
+            for sub in ("/" + t, "/" + sft, ""):
                 if contains(base + sub) or contains(base + sub + "/000"): gs = base + sub; break
             if gs: break
-        if gs: return {"mode": "storage", "store": gs, "menu": gs + "/000" if isdir(gs + "/000") else gs, "system": SQUASHFS + GAMEPATH}
-        return {"mode": "overlay", "store": None, "menu": OVERLAY_ROOT + GAMEPATH, "system": SQUASHFS + GAMEPATH}
+        if gs: return {"mode": "storage", "store": gs, "menu": gs + "/000" if isdir(gs + "/000") else gs, "system": SQUASHFS + gp}
+        return {"mode": "overlay", "store": None, "menu": OVERLAY_ROOT + gp, "system": SQUASHFS + gp}
     def journal() -> list[str]:
         ls = _sealed_lines(fc.read(JOURNAL, 4_000_000), "ccs-ownership/1")
         if not ls or "method=published" not in ls: return []

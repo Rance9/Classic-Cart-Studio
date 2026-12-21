@@ -12,7 +12,8 @@ add-on packages (CCS Mod, CCS Nucleus and CCS Nucleus's chooser: tools/console-n
 and, for the chooser, the console build of the native HOME program and the player's menu fonts given with --chooser-program and
 --chooser-fonts; pinned by METHOD_SHAS) at ccs/prep/methods/<name>.hmod, which ccsprep's "method" step places in hakchi's transfer folder.
 For each variant a NEW folder <out>/<variant>/ with the image (ccs-<variant>-boot.img), fes1.bin and uboot-sd.bin (hakchi 3.9.3's,
-pinned), MANIFEST.json (schema ccs-h1-ram-image/2, which the first-party FEL loader CcsConsole.RamBoot accepts, plus image_id and the
+pinned), for ccs-backup also detached-fallback and kexec.static (the release's own tools/arm files, pinned, unchanged: Back Up Console's
+automatic start sends them with the image to a console in its normal mode, as Hakchi2 CE 3.9.3's own memory boot does), MANIFEST.json (schema ccs-h1-ram-image/2, which the first-party FEL loader CcsConsole.RamBoot accepts, plus image_id and the
 audit of every ramdisk change) and SHA256SUMS. Building authorizes nothing: loading an image on a console is a separately approved session.
 
 Ramdisk changes (everything else byte-identical, in order):
@@ -40,6 +41,11 @@ BOOTIMG_SHA = "9e921c326be65aa4a3100270e86fdb15fe4b8563d586941b9f6c640eef064e4c"
 HAKCHI_EXE_SHA = "8e1fe79585ae2aceacab21157d10a74e0b3e64456e1efdd750c1eb61e3391a2b"
 FES1_SHA = "d78688b70e022c53e6a49a18994f59946fda7791d22bc0e6409ff630553b491c"; FES1_LEN = 12656
 UBOOT_SD_SHA = "3bfc4a56417aade7d3fa3afcf3d2344b07ea38d9f42de504eda3014844f86b5b"
+# Hakchi2 CE 3.9.3's online memory-boot tools (Tasks/MembootTasks.cs Memboot uploads tools/arm/kexec.static as /tmp/kexec/kexec and
+# tools/arm/detached-fallback beside the image, then runs the helper): the helper script (GPL-3.0) and the static kexec-tools 2.0.15 loader
+# (GPL-2.0) of the pinned release, carried beside the backup image byte for byte. name in the image folder: (release file, SHA-256, size)
+ONLINE_TOOLS = {"detached-fallback": ("tools/arm/detached-fallback", "c6d3d498fa400f1dc0f0ab021d1465347f5b9d9756c95a3b37c68363f644ed2f", 1873),
+                "kexec.static": ("tools/arm/kexec.static", "b38abcb593cf397cfb444faf81c9b0c991026b5187366dcc6802a10942df7bda", 722876)}
 # ccsboot (ram/ccsboot): Classic Cart Studio's boot-stage reader/writer, built from ccsboot.c by ccsboot/build.sh (zig 0.17.0, static
 # armv7). Both hashes are pinned: a changed source or a different build fails here until the pins are deliberately updated.
 CCSBOOT_SRC_SHA = "6b18c2ea41ab576b05fbd3df90dd388abced95f3b22bf60b230262bc7a60df9c"
@@ -139,7 +145,10 @@ def read_inputs(rel: str) -> dict:
     def member(name: str) -> bytes:
         if not rel.lower().endswith(".zip"): return open(os.path.join(rel, name), "rb").read()
         import zipfile
-        with zipfile.ZipFile(rel) as z: return z.read(name)
+        with zipfile.ZipFile(rel) as z:   # the package names its files with backslashes (tools\arm\...); only Windows' zipfile turns them into "/"
+            found = [i for i in z.infolist() if i.filename.replace("\\", "/") == name]
+            if len(found) != 1: raise SystemExit(f"{name} is not exactly once in the Hakchi2 CE 3.9.3 package")
+            return z.read(found[0])
     tb = member("basehmods.tar")
     if sha(tb) != BASEHMODS_SHA: raise SystemExit("basehmods.tar is not the pinned Hakchi2 CE 3.9.3 file")
     with tarfile.open(fileobj=io.BytesIO(tb)) as t: hm = t.extractfile("./hakchi.hmod").read()
@@ -155,7 +164,12 @@ def read_inputs(rel: str) -> dict:
     if len(hits) != 1: raise SystemExit("fes1 was not found exactly once in hakchi.exe")
     ub_sd = ub[:-8] + ub[-4:] + ub[-8:-4]          # Hmod.Uboot(UbootType.SD): the last two 32-bit words swapped (as hakchi's memboot)
     if sha(ub_sd) != UBOOT_SD_SHA: raise SystemExit("u-boot (SD variant) differs from the pinned file")
-    return {"basehmods": tb, "hmod": hm, "bootimg": bi, "fes1": exe[hits[0]:hits[0] + FES1_LEN], "uboot_sd": ub_sd}
+    online = {}
+    for n, (rel_name, want, size) in ONLINE_TOOLS.items():
+        b = member(rel_name)
+        if sha(b) != want or len(b) != size: raise SystemExit(f"{rel_name} is not the pinned Hakchi2 CE 3.9.3 file")
+        online[n] = b
+    return {"basehmods": tb, "hmod": hm, "bootimg": bi, "fes1": exe[hits[0]:hits[0] + FES1_LEN], "uboot_sd": ub_sd, "online": online}
 
 # ---------------------------------------------------------------- TV status pictures (1280x720 palette PNG, like hakchi.png)
 def cards(variant: str) -> dict:
@@ -272,6 +286,7 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
     d = os.path.join(out, variant); os.makedirs(d)
     name = f"{variant}-boot.img"
     outs = {name: img, "fes1.bin": inp["fes1"], "uboot-sd.bin": inp["uboot_sd"]}
+    if variant == "ccs-backup": outs.update(inp["online"])   # the automatic start's tools, unchanged (ONLINE_TOOLS)
     for n, b in outs.items(): open(os.path.join(d, n), "wb").write(b)
     man = {"schema": "ccs-h1-ram-image/2", "image": name, "variant": variant, "image_id": image_id, "profile": profile,
            "purpose": "Classic Cart Studio Console Backup & Restore: " + {"ccs-backup": "reads the console's built-in storage for a backup; contains no code that writes it",
@@ -282,7 +297,11 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
            "fel": {"vid": "1F3A", "pid": "EFE8", "board_id": "0x00166700", "fes1_base": "0x2000", "uboot_base": "0x47000000", "image_base": "0x47400000",
                    "image_max_bytes": FEL_MAX, "sector_bytes": FEL_SECTOR, "boot_command": "boota 47400000", "fes1": "fes1.bin", "uboot": "uboot-sd.bin"},
            "inputs": {"basehmods.tar": BASEHMODS_SHA, "hakchi.hmod": HMOD_SHA, "boot.img": BOOTIMG_SHA, "hakchi.exe": HAKCHI_EXE_SHA,
-                      **({"ccsboot.c": CCSBOOT_SRC_SHA, "ccsboot": CCSBOOT_SHA} if variant in ("ccs-prepare", "ccs-rescue") else {})},
+                      **({"ccsboot.c": CCSBOOT_SRC_SHA, "ccsboot": CCSBOOT_SHA} if variant in ("ccs-prepare", "ccs-rescue") else {}),
+                      **({ONLINE_TOOLS[n][0]: ONLINE_TOOLS[n][1] for n in ONLINE_TOOLS} if variant == "ccs-backup" else {})},
+           **({"online_start": {"helper": "detached-fallback", "loader": "kexec.static", "image": name,
+                                "source": "Hakchi2 CE 3.9.3 tools/arm, as its Tasks/MembootTasks.cs Memboot uploads them beside the image (helper GPL-3.0; loader kexec-tools 2.0.15, static, GPL-2.0)"}}
+              if variant == "ccs-backup" else {}),
            **({"methods": {n: {"file": f"ccs/prep/methods/{n}.hmod", "sha256": sha(b), "size": len(b)} for n, b in method_packages().items()}} if variant == "ccs-prepare" else {}),
            "outputs": {n: {"sha256": sha(b), "size": len(b)} for n, b in outs.items()},
            "boot_image": {"kernel_bytes": len(orig["kernel"]), "ramdisk_xz_bytes": len(rd), "ramdisk_cpio_bytes": len(new_cpio), "fel_padded_bytes": padded, "cmdline": orig["cmdline"]},

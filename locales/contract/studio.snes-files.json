@@ -1,0 +1,128 @@
+{
+ "messages": {
+  "studio.snes_files.collection_other_system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Open a collection from the website, and Preview on TV / Install on Console",
+     "source": "tools/companion/ccs_backend.py",
+     "when": "a collection sent from the website lists a game as one game system while its game is another system's"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Preview on TV and Install on Console",
+     "source": "tools/companion/native_home/config.py",
+     "when": "the collection lists a game as one game system while its game is another system's"
+    },
+    {
+     "product": "Studio",
+     "screen": "Restore from a .ccs package",
+     "source": "tools/rom-pipeline/studio/ccs.js",
+     "when": "a package's collection lists a game as one game system while its game file is another system's"
+    },
+    {
+     "product": "Studio",
+     "screen": "Open a collection file",
+     "source": "tools/rom-pipeline/studio/collections.js",
+     "when": "the collection lists a game as one game system while its game is another system's"
+    },
+    {
+     "product": "Studio",
+     "screen": "Open a collection file",
+     "source": "tools/rom-pipeline/studio/studio.js",
+     "when": "the collection lists a game as one game system while its game is another system's"
+    }
+   ],
+   "en": "A game in this collection is listed for a different game system than its game file, so the collection was not used. Nothing was changed.",
+   "renderers": [
+    "python",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.snes_files.file_not_snes_size": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Add Your Own Game and the Game Library on this computer",
+     "source": "tools/companion/personal.py",
+     "when": "a Super NES game file whose game data is smaller or larger than any Super NES cartridge: the reason shown when this step stops"
+    }
+   ],
+   "en": "The file is too small or too large to be a Super NES game file.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.snes_files.play_not_snes_size": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Play on PC",
+     "source": "tools/companion/play.py",
+     "when": "_identify_file: a Super NES game file whose game data is smaller or larger than any Super NES cartridge"
+    }
+   ],
+   "en": "{path} is too small or too large to be a Super NES game file.",
+   "placeholders": {
+    "path": {
+     "fills": "a file or folder path on this computer, as written",
+     "type": "path"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.snes_files.replace_other_system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Replace with Rebuilt File",
+     "source": "tools/companion/personal.py",
+     "when": "replace_review: the chosen file is a Super NES game and this game is an NES game, or the other way around"
+    }
+   ],
+   "en": "The chosen file is a game for another game system, so it cannot replace this game. Nothing was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.snes_files.states_not_imported": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Studio menu › Import Game Saves…",
+     "source": "tools/rom-pipeline/studio/saves-transfer.js",
+     "when": "the file holds save states of Super NES games, which are left out (cartridge saves are imported)"
+    }
+   ],
+   "en": "Save states for Super NES games are not imported from Game Saves files.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.snes_files.states_not_imported_nothing_changed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Studio menu › Import Game Saves…",
+     "source": "tools/rom-pipeline/studio/saves-transfer.js",
+     "when": "the file holds nothing else to import than save states of Super NES games"
+    }
+   ],
+   "en": "Save states for Super NES games are not imported from Game Saves files, so nothing was changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "snes-files",
+ "schema": "ccs-messages-contract/1"
+}

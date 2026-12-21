@@ -38,8 +38,10 @@ namespace CcsWorker.Protocol
         // automatic demo apart, state "demo" with its identity, and with "demo": that identity, ends it for the pause: ConsoleOps.DemoPause)
         // and backup-entry (Back Up Console's automatic start: "check" reads the console's identity and whether hakchi's memory boot can run,
         // "image" takes the backup program in pieces into this worker's memory, "start" runs ConsoleOps.EntryRun under the write tier; it
-        // needs no backup admission, since it is how a backup begins, and writes nothing to the console's storage)
-        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry" };
+        // needs no backup admission, since it is how a backup begins, and writes nothing to the console's storage) and entry-tools (its
+        // "image" step also takes the pinned Hakchi2 CE 3.9.3 helper and loader, "file": helper, loader, and "start" stages all three and runs
+        // the helper's own memory boot, as Hakchi2 CE's Memboot does: RecoveryImages.EntryTools)
+        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry", "entry-tools" };
         // the commands that change the console: each asks the write tier, whatever the session was opened for ("write-tier" above), so an
         // inspect session never writes. sync is not one: it writes no file (it makes earlier writes persistent and, for a read-back, may
         // drop the clean page cache), and the verification after an installation, a read, asks for it
@@ -62,8 +64,12 @@ namespace CcsWorker.Protocol
         readonly BlockingCollection<Line> queue = new BlockingCollection<Line>();
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 64 };
         IConsoleShell shell; string brokenWhy;
-        // Back Up Console's automatic start: the backup program received in pieces ("backup-entry" "image"), held only in this worker's memory
-        MemoryStream entryImage; long entryTotal; string entrySha; string entryKey;
+        // Back Up Console's automatic start: the backup program, the helper and the loader received in pieces ("backup-entry" "image", "file"),
+        // held only in this worker's memory
+        sealed class EntryFile { public MemoryStream Data; public long Total; public string Sha; public bool Whole => Data != null && Data.Length == Total; }
+        readonly Dictionary<string, EntryFile> entryFiles = new Dictionary<string, EntryFile>(); string entryKey;
+        /// <summary>tests only: the helper's and loader's pins (the shipped worker always takes the pinned Hakchi2 CE 3.9.3 files)</summary>
+        internal string EntryHelperPin = CcsBackup.Device.RecoveryImages.EntryHelperSha256, EntryLoaderPin = CcsBackup.Device.RecoveryImages.EntryLoaderSha256;
         public const int EntryImageMax = 16 * 1000 * 1000, EntryPieceMax = 600 * 1000;
         volatile bool busy, cancelRequested;
 
@@ -194,6 +200,7 @@ namespace CcsWorker.Protocol
                 if (shell == null) throw new OpException("not-connected", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_console_is_connected"));
                 if (brokenWhy != null || !shell.IsOnline) throw new OpException("connection-lost", brokenWhy ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.console_connection_ended"));
                 var ops = new ConsoleOps(shell, packageRoot, () => cancelRequested, (done, total) => Send(new Dictionary<string, object> { ["id"] = id, ["event"] = "progress", ["bytes"] = done, ["total"] = total }));
+                ops.EntryHelperPin = EntryHelperPin; ops.EntryLoaderPin = EntryLoaderPin;
                 Dictionary<string, object> r;
                 switch (cmd)
                 {
@@ -258,8 +265,9 @@ namespace CcsWorker.Protocol
         /// <summary>Back Up Console's automatic start (Feature backup-entry). "check": this console's identity read now (its key, as
         /// ConsoleNameBook.KeyOf, compared with expect_console when the client names one: another console is refused, "wrong-console") and
         /// ConsoleOps.EntryFacts. "image": offset, data (base64, at most EntryPieceMax bytes), total and sha256: the pieces in order, kept in
-        /// memory and checked whole. "start": owner and fence; only on the console "check" identified in this connection (read again), with the
-        /// whole image, under the write tier; progress events name each step ("stage")</summary>
+        /// memory and checked whole; "file" helper or loader: the pinned Hakchi2 CE 3.9.3 files, nothing else. "start": owner and fence; only on the
+        /// console "check" identified in this connection (read again), with all three files whole, under the write tier; progress events name
+        /// each step ("stage")</summary>
         Dictionary<string, object> BackupEntry(object id, Dictionary<string, object> a, ConsoleOps ops)
         {
             var step = Str(a, "step");
@@ -279,26 +287,33 @@ namespace CcsWorker.Protocol
             }
             if (step == "image")
             {
+                // "file": image (the backup program, named by its sha256), helper or loader (only the pinned Hakchi2 CE 3.9.3 files)
+                var name = Str(a, "file") ?? "image";
+                if (name != "image" && name != "helper" && name != "loader") throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command_or_arguments"));
                 long off = Long(a, "offset"), total = Long(a, "total"); var sha = Str(a, "sha256"); var data = Str(a, "data");
                 byte[] piece; try { piece = Convert.FromBase64String(data ?? ""); } catch (FormatException) { piece = null; }
-                if (off == 0) { entryImage = new MemoryStream(); entryTotal = total; entrySha = sha; }
-                if (piece == null || piece.Length == 0 || piece.Length > EntryPieceMax || entryImage == null || total != entryTotal || sha != entrySha || total <= 0 || total > EntryImageMax || off != entryImage.Length || off + piece.Length > total)
-                { entryImage = null; throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
-                entryImage.Write(piece, 0, piece.Length);
-                var whole = entryImage.Length == entryTotal;
-                if (whole && ConsoleOps.Sha(entryImage.ToArray()) != entrySha) { entryImage = null; throw new OpException("source-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
-                return new Dictionary<string, object> { ["received"] = entryImage.Length, ["total"] = entryTotal, ["complete"] = whole };
+                var pin = name == "helper" ? EntryHelperPin : name == "loader" ? EntryLoaderPin : null;
+                if (off == 0) entryFiles[name] = new EntryFile { Data = new MemoryStream(), Total = total, Sha = sha };
+                entryFiles.TryGetValue(name, out var ef);
+                if (piece == null || piece.Length == 0 || piece.Length > EntryPieceMax || ef == null || ef.Data == null || total != ef.Total || sha != ef.Sha || total <= 0 || total > EntryImageMax || off != ef.Data.Length || off + piece.Length > total
+                    || pin != null && sha != pin)
+                { entryFiles.Remove(name); throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
+                ef.Data.Write(piece, 0, piece.Length);
+                if (ef.Whole && ConsoleOps.Sha(ef.Data.ToArray()) != ef.Sha) { entryFiles.Remove(name); throw new OpException("source-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
+                return new Dictionary<string, object> { ["file"] = name, ["received"] = ef.Data.Length, ["total"] = ef.Total, ["complete"] = ef.Whole };
             }
             if (step == "start")
             {
-                if (entryImage == null || entryImage.Length != entryTotal || Str(a, "sha256") != entrySha) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch"));
+                entryFiles.TryGetValue("image", out var im); entryFiles.TryGetValue("helper", out var he); entryFiles.TryGetValue("loader", out var lo);
+                if (im == null || !im.Whole || Str(a, "sha256") != im.Sha || he == null || !he.Whole || lo == null || !lo.Whole) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch"));
                 var owner = Str(a, "owner");
                 if (owner == null || !ConsoleOps.MenuOwner.IsMatch(owner)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
                 // the console "check" found ready, in this same connection, is still the one here
                 var hw = ops.Identify().TryGetValue("hwid", out var hv2) ? hv2 as string : null;
                 if (entryKey == null || CcsBackup.Library.ConsoleNameBook.KeyOf(hw) != entryKey) throw new OpException("wrong-console", global::CcsBackup.L10n.Msg.T("workbench.worker_server.entry_not_checked"));
-                var image = entryImage.ToArray(); entryImage = null;
-                return ops.EntryRun(owner, Str(a, "fence"), image, entrySha, (stage, facts) =>
+                var p = new EntryPayload { Image = im.Data.ToArray(), ImageSha = im.Sha, Helper = he.Data.ToArray(), Loader = lo.Data.ToArray() };
+                entryFiles.Clear();
+                return ops.EntryRun(owner, Str(a, "fence"), p, (stage, facts) =>
                 {
                     var ev = new Dictionary<string, object> { ["id"] = id, ["event"] = "progress", ["stage"] = stage };
                     if (facts != null) foreach (var kv in facts) ev[kv.Key] = kv.Value;

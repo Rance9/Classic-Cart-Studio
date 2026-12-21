@@ -72,6 +72,8 @@ EXP("web_close") int web_close(void) { return gp_close(); }
 EXP("web_view") int web_view(void) { return gp_view(); }
 EXP("web_redraw") void web_redraw(void) { gp_redraw(); }   /* the picture moved to another surface: the menu is drawn again */
 EXP("web_routed") const uint8_t *web_routed(void) { return &ROUTED[0][0]; }
+EXP("web_snes_pad") int web_snes_pad(void) { return gp_snes_pad; }   /* an SNES game plays: a standard controller's X and Y are their own buttons (no A and B alternates) */
+EXP("web_actions") int web_actions(void) { return GA_COUNT; }      /* the actions per player in web_in (the runtime checks its layout) */
 
 void host_trace(host *H, const char *fmt, ...) { (void)H; char b[2048]; va_list a; va_start(a, fmt); int n = vsnprintf(b, sizeof b, fmt, a); va_end(a); if (n > 0) js_trace(b, n < (int)sizeof b ? n : (int)sizeof b - 1); }
 uint64_t host_now(host *H) { (void)H; return gp_ms(); }
@@ -107,9 +109,9 @@ void host_poll(host *H, gp_pad *pad, host_events *ev) {
         if (d->kind == 1) memcpy(act, d->act, sizeof act);
         else { gp_raw r; memset(&r, 0, sizeof r); memcpy(r.btn, d->btn, 32); r.pov = d->pov; memcpy(r.axis, d->axis, sizeof r.axis);
             int map[GA_COUNT]; for (int a = 0; a < GA_COUNT; a++) map[a] = d->map[a]; gp_raw_actions(&r, map, act);
-            if (!d->configured) { act[GA_A] = act[GA_B] = act[GA_SELECT] = act[GA_START] = 0; } }   /* an unknown layout: directions only; its buttons open setup (gp_session) */
+            if (!d->configured) { act[GA_A] = act[GA_B] = act[GA_SELECT] = act[GA_START] = act[GA_X] = act[GA_Y] = act[GA_L] = act[GA_R] = 0; } }   /* an unknown layout: directions only; its buttons open setup (gp_session) */
         for (int a = 0; a < GA_COUNT; a++) { if (act[a] && !H->pact[i][a] && !H->hit[i]) H->hit[i] = a + 1; H->pact[i][a] = act[a]; }
-        for (int k = 0; k < 32; k++) { if (d->btn[k] && !H->pbtn[i][k] && !H->hit[i]) H->hit[i] = 9; H->pbtn[i][k] = d->btn[k]; }
+        for (int k = 0; k < 32; k++) { if (d->btn[k] && !H->pbtn[i][k] && !H->hit[i]) H->hit[i] = GA_COUNT + 1; H->pbtn[i][k] = d->btn[k]; }
         if (who[i] >= 0) { has[who[i]] = 1; if (IN.focused) for (int a = 0; a < GA_COUNT; a++) if (act[a]) pad->down[who[i]][a] = 1; } }
     gp_keyboard_players(has, &mp, &sp);
     for (int a = 0; a < GA_COUNT; a++) { if (IN.keys[0][a]) pad->down[mp][a] = 1; if (sp >= 0 && IN.keys[1][a]) pad->down[sp][a] = 1; }

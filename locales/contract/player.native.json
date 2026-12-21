@@ -29,7 +29,7 @@
    "max_utf8_bytes": 299,
    "placeholders": {
     "detail": {
-     "fills": "the emulator's own words (FCEUmm's log), as it wrote them",
+     "fills": "the emulator's own words (the log of FCEUmm, or of Supafaust for an SNES game), as it wrote them",
      "max_utf8_bytes": 200,
      "type": "text"
     }
@@ -946,7 +946,7 @@
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
      "screen": "Set Up a Controller",
      "source": "tools/player/core/gp_session.c",
-     "when": "the direction a step asks for (A, B, SELECT and START are the controller's printed names)"
+     "when": "the direction a step asks for (A, B, X, Y, L, R, SELECT and START are the controller's printed names)"
     }
    ],
    "en": "Down",
@@ -962,7 +962,7 @@
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
      "screen": "Set Up a Controller",
      "source": "tools/player/core/gp_session.c",
-     "when": "the direction a step asks for (A, B, SELECT and START are the controller's printed names)"
+     "when": "the direction a step asks for (A, B, X, Y, L, R, SELECT and START are the controller's printed names)"
     }
    ],
    "en": "Left",
@@ -1010,7 +1010,7 @@
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
      "screen": "Set Up a Controller",
      "source": "tools/player/core/gp_session.c",
-     "when": "the direction a step asks for (A, B, SELECT and START are the controller's printed names)"
+     "when": "the direction a step asks for (A, B, X, Y, L, R, SELECT and START are the controller's printed names)"
     }
    ],
    "en": "Right",
@@ -1026,7 +1026,7 @@
      "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
      "screen": "Set Up a Controller",
      "source": "tools/player/core/gp_session.c",
-     "when": "the direction a step asks for (A, B, SELECT and START are the controller's printed names)"
+     "when": "the direction a step asks for (A, B, X, Y, L, R, SELECT and START are the controller's printed names)"
     }
    ],
    "en": "Up",
@@ -2951,7 +2951,7 @@
    "max_utf8_bytes": 119,
    "placeholders": {
     "button": {
-     "fills": "the controller button (button_* or A, B, SELECT, START)",
+     "fills": "the controller button (button_* or A, B, X, Y, L, R, SELECT, START)",
      "type": "text"
     },
     "input": {
@@ -3000,7 +3000,7 @@
    "max_utf8_bytes": 299,
    "placeholders": {
     "button": {
-     "fills": "the button to press (button_* or A, B, SELECT, START)",
+     "fills": "the button to press (button_* or A, B, X, Y, L, R, SELECT, START)",
      "max_utf8_bytes": 20,
      "type": "text"
     },

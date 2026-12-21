@@ -8,8 +8,9 @@ The file ("Classic Cart Studio Game Saves <date>.zip"), schema ccs-game-saves/1:
                         slot's name and the time the save was made (from the save itself, not a file date; "modified" is the file's own date)
   saves/<sha>/<file>    the game's saved-games files exactly as the game player wrote them: cart.sav (the cartridge's battery save),
                         slot1..4.ccsstate (the four save slots), slot-names.json, last-used.json, game.json
-Saves made in a browser and in the Windows app load in either (the same pinned game player; gp_save.c gp_platform_ok). The NES Classic's own
-saves are not part of this. A save can hold bytes of the game's own memory, so "no ROM files" means no ROM file is included, not that a save
+Saves made in a browser and in the Windows app load in either (the same pinned game player; gp_save.c gp_platform_ok); a Super NES game's
+save states load only where they were made, and a Game Saves file never brings Super NES save states in (studio_backup.own_only: only this
+person's own full backups restore them), while its cartridge saves are imported as any other. The NES Classic's own saves are not part of this. A save can hold bytes of the game's own memory, so "no ROM files" means no ROM file is included, not that a save
 holds nothing from the game.
 
 Import checks everything before anything is written: an ordinary ZIP (no folders, links, encryption, unusual compression or oversized
@@ -195,13 +196,15 @@ def _current(d: str) -> dict:
 
 def plan(data_path, path: str, rom_state=None) -> dict:
     """{ok, token, made, platform, games: [{sha, title, rom, free_slots, files: [{name, kind, slot, slot_name, saved_at, bytes, status
-    ("add" | "same" | "conflict"), current}]}], rejected: [{sha, title, name, why}]}"""
-    r = read(path); man = r["manifest"]; members = r["members"]; root = data_path("saves"); games, rejected = [], []
+    ("add" | "same" | "conflict"), current}]}], rejected: [{sha, title, name, why}], not_imported: [{sha, title, name}] (Super NES save
+    states, which a Game Saves file never brings in: the page says so once)}"""
+    r = read(path); man = r["manifest"]; members = r["members"]; root = data_path("saves"); games, rejected, held = [], [], []
     for g in man["games"]:
         sha = g["content_sha256"]; title = str(g.get("title") or "")[:120]
         got = {f["name"]: members[f"saves/{sha}/{f['name']}"] for f in g["files"]}
         ok = {}
         for name, b in got.items():
+            if sb.own_only(name, b): held.append({"sha": sha, "title": title, "name": name}); continue
             st, why, _ = sb.file_check(name, b, sha)
             if st != "ok": rejected.append({"sha": sha, "title": title, "name": name, "why": why, "status": st})
             else: ok[name] = b
@@ -219,7 +222,8 @@ def plan(data_path, path: str, rom_state=None) -> dict:
         if not items: continue
         games.append({"sha": sha, "title": title or _title(ok.get("game.json")), "rom": rom_state(sha) if rom_state else "unknown", "files": items,
                       "free_slots": [n for n in range(1, 5) if f"slot{n}.ccsstate" not in cur]})
-    return {"ok": True, "token": r["token"], "made": str(man.get("made") or "")[:40], "platform": str(man.get("platform") or "")[:40], "games": games, "rejected": rejected}
+    return {"ok": True, "token": r["token"], "made": str(man.get("made") or "")[:40], "platform": str(man.get("platform") or "")[:40], "games": games, "rejected": rejected,
+            "not_imported": held}
 
 # ---------------- the import ----------------
 def _decide(sha: str, ok: dict, cur: dict, choice: dict) -> tuple[list, list]:
@@ -274,7 +278,7 @@ def apply(data_path, path: str, token: str, choices: dict, player_open: bool = F
                 ok = {}
                 for f in g["files"]:
                     b = r["members"][f"saves/{sha}/{f['name']}"]
-                    if sb.file_check(f["name"], b, sha)[0] == "ok": ok[f["name"]] = b
+                    if not sb.own_only(f["name"], b) and sb.file_check(f["name"], b, sha)[0] == "ok": ok[f["name"]] = b
                 cur = _current(d)
                 files, _ = _decide(sha, ok, cur, (choices or {}).get(sha) or {})
                 for name, b in files:

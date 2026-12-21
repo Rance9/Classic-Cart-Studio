@@ -6,13 +6,18 @@ needed) containing
                        "summary": {...}, "files": [{"path", "sha256", "size", "kind", ...}], "roms": {"included": [...]}}
   collection.json     the schema-4 collection with the Studio record in "ccs_collection" (every game id in "sel", exact versions,
                       personal entries, loadouts, HOME settings)
-  roms/<id>.nes|.unh  exactly one ROM file per game in ccs_collection.sel (exact bytes; .nes with an iNES header, .unh without)
+  roms/<id>.nes|.unh|.sfc|.smc  exactly one ROM file per game in ccs_collection.sel (exact bytes; NES: .nes with an iNES header,
+                      .unh without; Super NES: .smc with a copier's 512-byte header, .sfc without)
   art/<id>.jpg|.png   thumbnails of the collection's own artwork (personal games, replaced covers)
   README.txt          what the file is and how to open it
 Every packaged file is listed in the manifest with its SHA-256 and size; nothing else may be in the archive.
 
-Game identity: a ROM's content is the file without its 16-byte iNES header (and without a 512-byte trainer when the header declares
-one); content_sha256 = SHA-256 of the content. A library version id is content_sha256[:16]; a personal id is "p_" + content_sha256[:16].
+Game identity (a file's system is recognized by its content, never its name): NES: a ROM's content is the file without its 16-byte
+iNES header (and without a 512-byte trainer when the header declares one); content_sha256 = SHA-256 of the content. A library version
+id is content_sha256[:16]; a personal id is "p_" + content_sha256[:16]. Super NES: the content is the cartridge image (the file without
+a copier's 512-byte header); a Super NES Game Library version id is the first 16 hex digits of its reference SHA-1 (whole file or image),
+a personal id "p_" + content_sha256[:16]; its records say "game_system": "snes" and carry the image's SHA-1 (payload_sha1). An NES
+game's records name no system, as before.
 A package is complete and exact: every game has its ROM and every ROM is the exact version its id names. Placeholder ids (games whose
 file is unknown) cannot be packaged. There is no package size, ROM size or game count limit; ROM entries are streamed (hashing while
 copying), so multi-gigabyte packages never sit in memory. Only the two JSON files are parsed in memory (bounded at 1 GB each).
@@ -27,7 +32,7 @@ This module never uses the network."""
 from __future__ import annotations
 import hashlib, json, os, re, stat, time, zipfile, zlib
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
-import startup_picture, platform_ids
+import startup_picture, platform_ids, rom_identity
 
 FORMAT = "classic-cart-studio-package"; SCHEMA = "ccs-package/2"; MANIFEST = "ccs-manifest.json"; KIND = "collection"
 MEDIA_TYPE = "application/vnd.classiccartstudio.collection+zip"
@@ -36,7 +41,7 @@ MAX_RATIO = 400               # decompression-bomb guard (per entry)
 CHUNK = 1 << 20
 NES_MAGIC = b"NES\x1a"
 LIB_ID = re.compile(r"^[0-9a-f]{16}$"); PERSONAL_ID = re.compile(r"^p_[0-9a-f]{16}$")
-ROM_RE = re.compile(r"^roms/((?:p_)?[0-9a-f]{16})\.(nes|unh)$"); ART_RE = re.compile(r"^art/[A-Za-z0-9_.-]{1,96}\.(jpg|png)$")
+ROM_RE = re.compile(r"^roms/((?:p_)?[0-9a-f]{16})\.(nes|unh|sfc|smc)$"); SNES_EXT = ("sfc", "smc"); HEX40 = re.compile(r"^[0-9a-f]{40}$"); ART_RE = re.compile(r"^art/[A-Za-z0-9_.-]{1,96}\.(jpg|png)$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 FIXED = {MANIFEST: "manifest", "collection.json": "collection", "README.txt": "readme"}
 # Full Studio Backup (kind "studio", the same format): studio.json instead of collection.json, every listed game's ROM as above, and the
@@ -63,30 +68,68 @@ def id_matches(gid: str, content_sha256: str) -> bool:
     return gid == content_sha256[:16] or gid == "p_" + content_sha256[:16]
 
 class IdentityHasher:
-    """Streams a ROM file's bytes; computes the file SHA-256 and the content SHA-256 (the bytes after the iNES header and trainer),
-    exactly as personal.identify_bytes does: a header is present when the file starts with NES<1A> and is at least 16 bytes long."""
+    """Streams a ROM file's bytes; computes the file SHA-256 and the content SHA-256 the game player checks, for the game system the bytes
+    are (rom_identity): a file with an iNES header is NES, its content the bytes after the header and trainer, exactly as
+    personal.identify_bytes does (a header is present when the file starts with NES<1A> and is at least 16 bytes long). Any other file is
+    SNES only when its bytes are a Super NES Game Library version or carry a structurally plausible Super NES cartridge header; its content
+    is the cartridge image without a copier's 512-byte header (a file 512 bytes longer than a multiple of 1,024), the player's own rule
+    (gp_util.c gp_rom_load). Every other file is NES without a header, as before. finish() also gives "system" ("nes" | "snes") and, for
+    SNES, "snes": {payload_sha1 (the reference SHA-1 it matched, else the image's), ids (the library ids its bytes are), known_id, title,
+    copier, header}."""
     def __init__(self):
         self.file = hashlib.sha256(); self.content = hashlib.sha256(); self.size = 0; self.content_size = 0; self.crc = 0; self.head = b""
-        self._pre = bytearray(); self._skip = None; self._pos = 0; self.magic = False
+        self._pre = bytearray(); self._skip = None; self._pos = 0; self.magic = False; self._id = None
     def update(self, b: bytes):
         if not b: return
-        self.file.update(b); self.size += len(b)
         if self._skip is None:
             self._pre += b
             if len(self._pre) < 16: return
-            head = self.head = bytes(self._pre[:16]); self.magic = head[:4] == NES_MAGIC
-            self._skip = (16 + (512 if head[6] & 0x04 else 0)) if self.magic else 0
-            b = bytes(self._pre); self._pre = bytearray()
-        self._feed(b)
+            self._start(bytes(self._pre[:16])); b = bytes(self._pre); self._pre = bytearray()
+        if self._id is not None: self._id.update(b); return
+        self.file.update(b); self.size += len(b); self._feed(b)
+    def _start(self, head: bytes):
+        self.head = head; self.magic = head[:4] == NES_MAGIC
+        self._skip = (16 + (512 if len(head) >= 16 and head[6] & 0x04 else 0)) if self.magic and len(head) >= 16 else 0
+        if not self.magic: self._id = rom_identity.Identifier()   # no iNES header: which system the bytes are is decided at the end
     def _feed(self, b: bytes):   # b starts at file offset self._pos
         start = self._pos; self._pos += len(b)
         if self._pos > self._skip:
             part = b[max(0, self._skip - start):]; self.content.update(part); self.content_size += len(part); self.crc = zlib.crc32(part, self.crc)
     def finish(self) -> dict:
         if self._skip is None:   # shorter than 16 bytes: never a header (identify_bytes needs 16 bytes)
-            self.head = bytes(self._pre[:16]); self.magic = self.head[:4] == NES_MAGIC; self._skip = 0; b = bytes(self._pre); self._pre = bytearray(); self._feed(b)
-        return {"sha256": self.file.hexdigest(), "content_sha256": self.content.hexdigest(), "size": self.size, "content_size": self.content_size,
-                "headered": self._skip > 0, "magic": self.magic, "content_crc32": self.crc & 0xFFFFFFFF, "head": self.head}
+            b = bytes(self._pre); self._pre = bytearray(); self._start(b[:16])
+            if self._id is not None: self._id.update(b)
+            else: self.file.update(b); self.size += len(b); self._feed(b)
+        if self._id is None:
+            return {"sha256": self.file.hexdigest(), "content_sha256": self.content.hexdigest(), "size": self.size, "content_size": self.content_size,
+                    "headered": self._skip > 0, "magic": self.magic, "content_crc32": self.crc & 0xFFFFFFFF, "head": self.head, "system": "nes"}
+        h = self._id.finish(); r = rom_identity.identify(h)
+        out = {"sha256": h["file_sha256"], "size": h["size"], "headered": False, "magic": False, "head": self.head}
+        if r["system"] != "snes":
+            out.update(content_sha256=h["nes_content_sha256"], content_size=h["nes_content_size"], content_crc32=int(h["nes_content_crc32"], 16), system="nes"); return out
+        cop = h["size"] % 1024 == rom_identity.COPIER and "copier_sha1" in h   # the player's image: without a copier's 512 bytes
+        sha, size, crc, sha1 = (h["copier_sha256"], h["copier_size"], h["copier_crc32"], h["copier_sha1"]) if cop else (h["file_sha256"], h["size"], h["file_crc32"], h["file_sha1"])
+        known = rom_identity.snes_known(r["known"]); hd = r.get("header") or {}
+        out.update(content_sha256=sha, content_size=size, content_crc32=int(crc, 16), system="snes",
+                   snes={"payload_sha1": (r.get("payload") or {}).get("sha1") if known else sha1, "ids": sorted({h["file_sha1"][:16]} | ({h["copier_sha1"][:16]} if cop else set())),
+                         "known_id": known["version_id"] if known else None, "title": known["title"] if known else "", "copier": bool(cop),
+                         "header": {k: hd.get(k) for k in ("offset", "map_mode", "cart_type", "rom_size", "sram_size", "region", "chip", "battery", "checksum_pair")} if hd else {}})
+        return out
+
+def ident_matches(gid: str, ident: dict) -> bool:
+    """True when a file's identity (IdentityHasher.finish) IS the game id: NES as id_matches; SNES a Game Library id its bytes are (the
+    first 16 hex digits of the reference SHA-1, whole or after a copier header) or "p_" + its content SHA-256[:16]"""
+    if not isinstance(ident, dict): return False
+    if ident.get("system") == "snes":
+        c = ident.get("content_sha256")
+        if not isinstance(c, str) or not HEX64.match(c) or not isinstance(gid, str): return False
+        return gid == "p_" + c[:16] or (bool(LIB_ID.match(gid)) and gid in ((ident.get("snes") or {}).get("ids") or []))
+    return id_matches(gid, ident.get("content_sha256"))
+
+def rom_ext(ident: dict) -> str:
+    """a package's file name extension for a ROM: .nes (iNES header) or .unh (none) for NES; .smc (a copier header) or .sfc for SNES"""
+    if ident.get("system") == "snes": return ".smc" if (ident.get("snes") or {}).get("copier") else ".sfc"
+    return ".nes" if ident.get("magic", ident.get("headered")) else ".unh"
 
 def fmt_size(n: int) -> str:
     """Sizes for people: decimal units from the exact byte count (1 KB = 1,000 B), the same rule as the page's fmt(): bytes below 1,000,
@@ -164,9 +207,10 @@ def check_complete(collection: dict, roms: list, *, cancel=lambda: False, progre
             p = by[i]["path"]; ident = (identities or {}).get(p)
             if ident and progress: progress(ident["size"])
             ident = ident or identify_file(p, cancel, progress)
-            if not id_matches(i, ident["content_sha256"]): mismatched.append(i); continue
+            if not ident_matches(i, ident): mismatched.append(i); continue
             plan.append({"version_id": i, "title": str(by[i].get("title") or titles.get(i) or "")[:120], "path": p, "sha256": ident["sha256"], "size": ident["size"],
-                         "content_sha256": ident["content_sha256"], "ext": ".nes" if ident.get("magic", ident["headered"]) else ".unh"})
+                         "content_sha256": ident["content_sha256"], "ext": rom_ext(ident),
+                         **({"game_system": "snes", "payload_sha1": (ident.get("snes") or {}).get("payload_sha1")} if ident.get("system") == "snes" else {})})
     det = {"missing": missing, "mismatched": mismatched, "unidentified": unidentified}
     if unidentified: raise PackageError(T("studio.package.these_games_don_t_have_known", names=_names(unidentified, titles)), **det)
     if missing: raise PackageError(T("studio.package.game_files_these_games_aren_t", names=_names(missing, titles)), **det)
@@ -218,7 +262,8 @@ def write(out_path: str, *, collection: dict, roms: list | None = None, art: dic
                     got = _write_rom(z, n, now, zipfile.ZIP_STORED, r, cancel, lambda k: None)
                 if got["sha256"] != r["sha256"] or got["size"] != r["size"]: raise PackageError(T("studio.package.game_file_changed_while_package_being", title=r['title'] or r['version_id']))
                 rec = {"path": n, "sha256": r["sha256"], "size": r["size"], "kind": "rom", "version_id": r["version_id"], "title": r["title"], "content_sha256": r["content_sha256"]}
-                files.append(rec); included.append({k: rec[k] for k in ("version_id", "title", "path", "sha256", "size", "content_sha256")}); rom_done(len(included), len(plan))
+                if r.get("game_system") == "snes": rec.update(game_system="snes", payload_sha1=r["payload_sha1"])   # (an NES record names no system, as before)
+                files.append(rec); included.append({k: rec[k] for k in ROM_KEYS if k in rec}); rom_done(len(included), len(plan))
             readme = (README_STUDIO if kind == KIND_STUDIO else README).encode("utf-8")
             z.writestr(_zi("README.txt", now, zipfile.ZIP_DEFLATED), readme); files.append({"path": "README.txt", "sha256": _sha(readme), "size": len(readme), "kind": "readme"})
             summ = dict(summary or {}); summ.update(games=len(plan), roms=len(included), rom_bytes=sum(r["size"] for r in included))
@@ -232,6 +277,27 @@ def write(out_path: str, *, collection: dict, roms: list | None = None, art: dic
         try: os.remove(tmp)
         except OSError: pass
         raise
+
+ROM_KEYS = ("version_id", "title", "path", "sha256", "size", "content_sha256", "game_system", "payload_sha1")
+
+def rom_record_ok(r: dict) -> bool:
+    """a package's ROM record names its game by the identity its system gives (before any byte is read): NES (no game_system) the content
+    SHA-256 prefix; SNES ("game_system": "snes") an .sfc/.smc file whose id is "p_" + the content SHA-256 prefix or the prefix of the
+    reference SHA-1 it records (payload_sha1)"""
+    vid, c, mm = r.get("version_id"), r.get("content_sha256"), ROM_RE.match(r.get("path") or "") if isinstance(r.get("path"), str) else None
+    if not mm: return False
+    if r.get("game_system", "nes") == "snes":
+        ps1 = r.get("payload_sha1")
+        if mm.group(2) not in SNES_EXT or not isinstance(c, str) or not HEX64.match(c) or not isinstance(vid, str): return False
+        return vid == "p_" + c[:16] or (bool(LIB_ID.match(vid)) and isinstance(ps1, str) and bool(HEX40.match(ps1)) and vid == ps1[:16])
+    return mm.group(2) not in SNES_EXT and "payload_sha1" not in r and id_matches(vid, c)
+
+def rom_bytes_ok(r: dict, got: dict) -> bool:
+    """the bytes read (IdentityHasher.finish) are the record's game: SNES its system, content and id; NES its content by the NES rule (a
+    file without an iNES header is its own content, also one whose bytes look like a Super NES cartridge)"""
+    if r.get("game_system", "nes") == "snes":
+        return got.get("system") == "snes" and got.get("content_sha256") == r.get("content_sha256") and ident_matches(r.get("version_id"), got)
+    return (got.get("sha256") if got.get("system") == "snes" else got.get("content_sha256")) == r.get("content_sha256")
 
 def _write_rom(z: zipfile.ZipFile, name: str, now, method: int, r: dict, cancel, tick) -> dict:
     """One ROM entry, streamed 1 MB at a time and hashed as it is written; returns its identity."""
@@ -347,7 +413,8 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
         if man.get("kind") == "backup": raise PackageError(T("studio.package.ccs_file_old_studio_backup_not"))
         if man.get("kind") not in KINDS: raise PackageError(T("studio.package.ccs_file_not_collection_package_so"))
         kind = man["kind"]; main_name = "studio.json" if kind == KIND_STUDIO else "collection.json"
-        tgt = platform_ids.resolve_target(man, "ccs-package")   # a package for a game system this version does not support
+        rl0 = man.get("roms").get("included") if isinstance(man.get("roms"), dict) else None
+        tgt = platform_ids.resolve_target(man, "ccs-package", rl0)   # a package (or a game file in it) for a game system this version does not support
         if not tgt["ok"]: raise PackageError(tgt["text"])
         for i in infos:
             if not safe_name(i.filename, kind): raise PackageError(T("studio.package.package_contains_unsafe_unexpected_entry", filename=i.filename[:60]))
@@ -371,8 +438,9 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
             vid, p = r.get("version_id"), r.get("path"); mm = ROM_RE.match(p) if isinstance(p, str) else None
             if not mm or mm.group(1) != vid: raise PackageError(T("studio.package.package_contents_list_damaged_game_file"))
             f = lmap.get(p)
-            if not f or f.get("sha256") != r.get("sha256") or f.get("size") != r.get("size") or (f.get("content_sha256") not in (None, r.get("content_sha256"))): raise PackageError(T("studio.package.package_contents_list_damaged_list_game"))
-            if not id_matches(vid, r.get("content_sha256")): raise PackageError(T("studio.package.package_lists_game_file_not_version", title=str(r.get('title') or vid)[:60]))
+            if not f or f.get("sha256") != r.get("sha256") or f.get("size") != r.get("size") or (f.get("content_sha256") not in (None, r.get("content_sha256"))) \
+               or f.get("game_system") != r.get("game_system") or f.get("payload_sha1") != r.get("payload_sha1"): raise PackageError(T("studio.package.package_contents_list_damaged_list_game"))
+            if not rom_record_ok(r): raise PackageError(T("studio.package.package_lists_game_file_not_version", title=str(r.get('title') or vid)[:60]))
             inc_ids.append(vid); rom_recs.append(r)
         if len(set(inc_ids)) != len(inc_ids): raise PackageError(T("studio.package.package_contents_list_names_game_file"))
         listed_roms = {f["path"] for f in listed if f["path"].startswith("roms/")}
@@ -401,6 +469,12 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
         if isinstance(main, dict):   # (anything else is refused below for having no game list)
             tgt = platform_ids.resolve_target(main, "collection", *[main.get(k) for k in ("selections", "games", "personal_library")])
             if not tgt["ok"]: raise PackageError(tgt["text"])
+            sysof = {r.get("version_id"): r.get("game_system", "nes") for r in rom_recs}   # a game listed for another system than its game file
+            for lst in (main.get("selections"), main.get("games"), main.get("personal_library")):
+                for it in lst if isinstance(lst, list) else []:
+                    gid = (it.get("version_id") or it.get("game_id") or it.get("id")) if isinstance(it, dict) else None
+                    if isinstance(it, dict) and isinstance(it.get("game_system"), str) and gid in sysof and sysof[gid] != it["game_system"]:
+                        raise PackageError(T("studio.package.package_lists_game_file_not_version", title=str(it.get("title") or gid)[:60]))
         ids = _game_ids(main)
         if ids is None: raise PackageError(T("studio.package.collection_inside_package_has_no_game"))
         unidentified = [i for i in ids if not is_identity_id(i)]
@@ -409,6 +483,7 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
         done = 0
         for r in rom_recs:
             rec = {k: r.get(k) for k in ("version_id", "title", "path", "sha256", "size", "content_sha256")}
+            rec.update({k: r[k] for k in ("game_system", "payload_sha1") if k in r})
             if r["path"] not in by or by[r["path"]].file_size != r["size"]: roms.append(dict(rec, verified=False)); continue
             if not verify_roms: roms.append(dict(rec, verified=None)); continue
             try: got = _verify_rom(z, by[r["path"]], cancel)
@@ -416,7 +491,7 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
             done += r["size"]
             if progress: progress(done, total_rom)
             if got["sha256"] != r["sha256"]: problems.append({"path": r["path"], "problem": T("studio.package.checksum_does_not_match_damaged_altered")}); roms.append(dict(rec, verified=False)); continue
-            if got["content_sha256"] != r["content_sha256"]: problems.append({"path": r["path"], "problem": T("studio.package.game_file_not_version_game_names")}); roms.append(dict(rec, verified=False)); continue
+            if not rom_bytes_ok(r, got): problems.append({"path": r["path"], "problem": T("studio.package.game_file_not_version_game_names")}); roms.append(dict(rec, verified=False)); continue
             roms.append(dict(rec, verified=True))
         order = {v: n for n, v in enumerate(ids)}; roms.sort(key=lambda r: order.get(r["version_id"], 0))
         return {"manifest": man, "kind": kind, "data": main, "roms": roms, "problems": problems, "size": size, "ok": not problems,
@@ -425,10 +500,10 @@ def inspect(path: str, *, verify_roms: bool = True, cancel=lambda: False, progre
 
 MAX_ART = 1 << 20      # art entries are thumbnails; larger ones are left unused (the website reader's limit too)
 PERSONAL_RE = re.compile(r"^p_[0-9a-f]{16}$")
-_ROM_NAME = re.compile(r"^(p_)?[0-9a-f]{16}(\.(nes|unh|bin|fds|zip))?$", re.I)
+_ROM_NAME = re.compile(r"^(p_)?[0-9a-f]{16}(\.(nes|unh|sfc|smc|bin|fds|zip))?$", re.I)
 def generic_text(v: str) -> bool:
     """an automatic value, not a description: blank, a game id, a package ROM file name, a ROM file name, 'Personal game'"""
-    s = str(v or "").strip(); return not s or bool(_ROM_NAME.match(s)) or s.lower() in ("personal game", "unknown") or bool(re.search(r"\.(nes|unh|bin|fds|zip)$", s, re.I))
+    s = str(v or "").strip(); return not s or bool(_ROM_NAME.match(s)) or s.lower() in ("personal game", "unknown") or bool(re.search(r"\.(nes|unh|sfc|smc|swc|fig|bin|fds|zip)$", s, re.I))
 
 def package_metadata(data: dict, manifest: dict | None = None) -> dict:
     """The descriptive details a package carries for each personal game (untrusted text; personal.merge_metadata cleans and bounds it),
@@ -515,7 +590,7 @@ def _import_each(path, info, want, ps, ingest, cancel, progress, merge, meta, sr
                 except ps.NoSpace as e: raise PackageError(str(e))   # not enough free space ends the import; the message says so
                 except ps.SpoolCanceled: raise PackageError(T("studio.package.canceled_nothing_more_imported"))
                 except ValueError as e: bad(str(e)[:200]); continue
-                if ident["file_sha256"] != r["sha256"] or not id_matches(vid, ident["content_sha256"]): ps._rm(tmp); bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
+                if ident["file_sha256"] != r["sha256"] or not ident_matches(vid, ident): ps._rm(tmp); bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
                 try: res = ps.add_copy(tmp, ident, fname, src, note) if info["kind"] == KIND_STUDIO else ps.adopt(tmp, ident, fname, src, note, "package")
                 except ValueError as e: bad(str(e)[:200]); continue
             else:
@@ -524,7 +599,7 @@ def _import_each(path, info, want, ps, ingest, cancel, progress, merge, meta, sr
                 try: _stream(z, z.getinfo(r["path"]), sink, cancel)
                 except _DAMAGE: bad(T("studio.package.file_damaged_could_not_read")); continue
                 got = h.finish()
-                if got["sha256"] != r["sha256"] or not id_matches(vid, got["content_sha256"]): bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
+                if got["sha256"] != r["sha256"] or not rom_bytes_ok(r, got): bad(T("studio.package.file_damaged_altered_checksum_does_not")); continue
                 try: res = ingest(bytes(buf), fname, src, note, "package")
                 except ValueError as e: bad(str(e)[:200]); continue
             got_id = (res.get("known") or {}).get("version_id") or (res.get("entry") or {}).get("id") or ""

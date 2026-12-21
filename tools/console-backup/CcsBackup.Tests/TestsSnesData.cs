@@ -54,9 +54,9 @@ namespace CcsBackup.Tests
             Part("the operations available for the Super NES Classic, and the data storage they write", () =>
             {
                 var ops = new[] { "files", "composition", "addons", "firmware", "community" };
-                Check(ops.All(o => ConsoleModels.Snes.Refusal(o) == null) && ops.All(o => Capabilities.Allowed("capability", "snes-classic-" + o)) && !Capabilities.Allowed("game-system", "snes")
+                Check(ops.All(o => ConsoleModels.Snes.Refusal(o) == null) && ops.All(o => Capabilities.Allowed("capability", "snes-classic-" + o)) && Capabilities.Allowed("game-system", "snes")
                       && !Capabilities.Allowed("save-adapter", "snes-classic-stock-battery") && !Capabilities.Allowed("capability", "snes-stock-save-conversion"),
-                      "file changes, Console Composer, the add-ons, system images and community mods are available for the Super NES Classic; its games stay unplayable on the PC and its saves are never converted");
+                      "file changes, Console Composer, the add-ons, system images and community mods are available for the Super NES Classic; Super NES games are a supported game system, and the console's own saves are never converted");
                 var jpn = ConsoleIdentity.Parse("ccsbr=1\nboard=dp-shvc\nregion=JPN\nend=1\n");
                 Check(ops.All(o => ConsoleModels.RefusalFor(jpn, o) != null), "a dp-shvc console of the Super Famicom's region (JPN) is refused for each of them");
                 ConsoleIdentity Table(string t) => ConsoleIdentity.Parse("ccsbr=1\nboard=dp-shvc\nregion=USA\nparttable=" + t + "\nend=1\n");
