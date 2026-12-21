@@ -14,7 +14,7 @@ namespace CcsWorker.Tests
     static class FidelityTests
     {
         static BusyboxShell shell; static string skip;
-        static BusyboxShell Sh()
+        internal static BusyboxShell Sh()
         {
             if (skip != null) throw new SkipException(skip);
             if (shell == null) { try { shell = BusyboxShell.Create(); } catch (SkipException e) { skip = e.Message; throw; } }

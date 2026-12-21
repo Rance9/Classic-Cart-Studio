@@ -63,6 +63,8 @@ namespace CcsWorker.Tests
                 var ws = Regex.Replace(src["src/Protocol/WorkerServer.cs"], @"//[^\n]*", "");
                 T.True(ws.Contains("if (WriteCommands.Contains(cmd) && !writesOpen()) throw new GateClosedException(") && ws.IndexOf("WriteCommands.Contains(cmd)", StringComparison.Ordinal) < ws.IndexOf("if (shell == null)", StringComparison.Ordinal),
                        "each write command asks the write tier before the session is used");
+                T.True(ws.Contains("if (cmd == \"backup-entry\" && Str(a, \"step\") == \"start\" && !writesOpen()) throw new GateClosedException(") && ws.IndexOf("cmd == \"backup-entry\" && Str(a, \"step\") == \"start\"", StringComparison.Ordinal) < ws.IndexOf("if (shell == null)", StringComparison.Ordinal),
+                       "the automatic start (backup-entry's start) asks the write tier before the session is used");
                 T.True(ws.Contains("RealTransports.Open, null, () => Gate.PhysicalWriteEnabled,"), "the production server's write tier is the gate constant");
             });
 
