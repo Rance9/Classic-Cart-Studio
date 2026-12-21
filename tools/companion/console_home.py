@@ -291,7 +291,7 @@ class Dispatcher:
                 key, model = backup_task.console_key(s["device"]), (s.get("identity") or {}).get("model")
             if mode == "prepare" and self.console: self.conf.invalidate(device=self.console["device"]); self.console = None   # a change may follow: checked again afterwards
             self.held = None   # a review made after this backup asks again
-        return self._backup_begin(lambda: backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or "")))
+        return self._backup_begin(lambda: backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or ""), manual=b.get("manual") is True))
 
     def _yield_storage(self) -> bool:
         """the review's storage read gives way to every other console operation: asked to stop (it stops between its short, bounded answers)

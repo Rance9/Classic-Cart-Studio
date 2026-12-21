@@ -138,8 +138,10 @@ namespace CcsWorker.Tests
                 { s.Answer = (c, i) => R(0, odd); T.True(o.MenuState()["paused_token"] == null, "a token in another form, or none held: none (" + odd.Replace("\n", "|") + ")"); }
                 s.Answer = (c, i) => R(0, "held\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && sb["paused_by"] == null, "a mark without a name");
                 s.Answer = (c, i) => R(0, "held Not;Ours\nstop\nmenu 0 0\n"); sb = o.MenuState(); T.True((bool)sb["paused_here"] && (string)sb["paused_by"] == "unknown", "a mark in another form is unknown, never a name");
-                s.Answer = (c, i) => R(3, "menu 1 0\nscreen clover-kachikac\nstart 0 0 1\n"); pz = o.MenuPause();
+                s.Answer = (c, i) => R(3, "menu 1 0\n" + EntryTests.Holder("kachikachi", 4242, 1234, true, EntryTests.Cmd(EntryTests.NesGame)) + "start 0 0 1\n"); pz = o.MenuPause();
                 T.True(!(bool)pz["paused"] && (string)pz["state"] == "program" && (string)pz["kind"] == "game" && (int)pz["screen_count"] == 1, "a game on the TV: not paused, named, nothing ended");
+                s.Answer = (c, i) => R(3, "menu 1 0\nscreen clover-kachikac\nstart 0 0 1\n"); pz = o.MenuPause();
+                T.True(!(bool)pz["paused"] && (string)pz["state"] == "program" && (string)pz["kind"] == "unclear" && pz["demo"] == null, "an emulator whose launch could not be read: unclear, never called a game someone started, nothing ended");
                 s.Answer = (c, i) => R(3, "menu 1 0\nstart 0 0 0\n"); pz = o.MenuPause();
                 T.True(!(bool)pz["paused"] && (string)pz["state"] == "not-ready" && pz["kind"] == null, "the manager without its menu and nothing on the screen: still starting, never a game");
                 s.Answer = (c, i) => R(3, "menu 1 0\nscreen clover-kachikac\nstart 1 0 1\n"); pz = o.MenuPause();

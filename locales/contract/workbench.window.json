@@ -55687,6 +55687,117 @@
    "renderers": [
     "wpf"
    ]
+  },
+  "workbench.backup_workspace.entry_automatic_note": {
+   "en": "If the {console} is on its usual menu and already has hakchi, Start Backup restarts it into the backup program by itself, with nothing to press on the console. Otherwise, use the steps below.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowBackup(): page text",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ],
+   "placeholders": {
+    "console": {
+     "type": "text",
+     "fills": "the console family's name (Con)"
+    }
+   }
+  },
+  "workbench.backup_workspace.entry_manual_heading": {
+   "en": "Start in recovery mode",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowBackup() and BackupResult(): heading of the recovery-mode steps",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.entry_manual_title": {
+   "en": "This backup needs recovery mode",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "BackupResult(): page title (the automatic start did not run)",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.entry_handoff_title": {
+   "en": "The console did not reconnect",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "BackupResult(): page title (the restart for the backup was not reached)",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.entry_menu_not_restarted": {
+   "en": "The console's menu did not start again by itself. Turn the console off and on to get it back.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "BackupResult(): note",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.entry_try_again": {
+   "en": "Try Again",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "BackupResult(): button",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.entry_start_manual": {
+   "en": "Start Backup in Recovery Mode",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "BackupResult(): button",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
   }
  }
 }

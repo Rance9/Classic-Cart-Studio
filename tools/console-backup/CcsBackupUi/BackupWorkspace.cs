@@ -381,10 +381,16 @@ namespace CcsBackup.Ui
             what.Children.Add(Details(TechNes, L10n.Msg.T("workbench.backup_workspace.file_zip_startup_software_each_part_built"),
                 L10n.Msg.T("workbench.backup_workspace.while_made_file_written_under_temporary_name")));
             sp.Children.Add(Card(what));
-            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.backup_only_reads_consoles_storage"), "backup"));
+            // installed with Classic Cart Studio: a prepared console on its usual menu starts the backup by itself; the manual start follows
+            if (AutoEntry && profile.ConsoleTasks) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.entry_automatic_note", "console", Con), "info"));
+            if (string.IsNullOrEmpty(opt.SimulatedConsole) || !profile.ConsoleTasks) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.backup_only_reads_consoles_storage"), "backup", null, AutoEntry ? L10n.Msg.T("workbench.backup_workspace.entry_manual_heading") : null));
             sp.Children.Add(Buttons(B(string.IsNullOrEmpty(opt.SimulatedConsole) ? L10n.Msg.T("workbench.window_shared.start_backup") : L10n.Msg.T("workbench.backup_workspace.start_backup_simulated_console"), "Btn.Primary", () => StartBackup()), B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", BackToSection)));
             Show(sp, "backup");
         }
+
+        /// <summary>Back Up Console's automatic start (WorkerHostEntry.cs): only the Workbench installed with Classic Cart Studio, which has its
+        /// console worker beside it, and only with a real console</summary>
+        bool AutoEntry => opt.WorkerArgs.Contains(WorkerHost.InstalledFlag) && string.IsNullOrEmpty(opt.SimulatedConsole);
 
         List<string> Args()
         {
@@ -399,16 +405,17 @@ namespace CcsBackup.Ui
 
         ProgressView progress;
 
-        void StartBackup()
+        void StartBackup(bool manual = false)
         {
             if (!FamilyHasTasks("backup") || !BoundaryOpen("backup")) return;
             if (!OwnTaskAllows(L10n.Msg.T("workbench.backup_workspace.back_up_console"))) return;
-            if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartBackup()); return; }
+            if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartBackup(manual)); return; }
             if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.window_shared.another_console_task_running"), L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console"), "bad"), "msg"); return; }
             progress = new ProgressView(this, L10n.Msg.T("workbench.window_shared.backing_up_console"), L10n.Msg.T("workbench.backup_workspace.keep_usb_cable_connected_cancel_stops_once"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
             Show(progress.Panel, "progress");
             NewSession("backup");
             var req = ConsoleReq("backup"); req.Add("name", "ask");   // the backup's name, asked once the console is identified (WorkbenchNav.cs)
+            if (AutoEntry && !manual) req.Add("entry", "auto");   // a prepared console in its normal mode starts by itself; otherwise the answer says why
             worker.Send(req);
         }
 
@@ -470,6 +477,22 @@ namespace CcsBackup.Ui
                 sp.Children.Add(Card(c));
                 sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_still_running_workbenchs_program_memory"), Ty.Small, false, true));
                 sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.open_backup_folder"), "Btn", () => OpenFolder(r.S("primary"))), B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            }
+            else if (st == "entry-manual" || st == "entry-refused" || st == "handoff-failed")
+            {
+                // the automatic start did not run, or did not reach the backup program: why, and the manual start only where turning the console
+                // off (its first step) cannot end a game: nothing ran but the menu or CCS Nucleus's chooser, or the console restarted for the backup
+                sp.Children.Add(PageTitle(st == "entry-manual" ? L10n.Msg.T("workbench.backup_workspace.entry_manual_title") : st == "entry-refused" ? L10n.Msg.T("workbench.backup_workspace.backup_could_not_start") : L10n.Msg.T("workbench.backup_workspace.entry_handoff_title")));
+                sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "entry-manual" ? "info" : st == "entry-refused" ? "warn" : "bad"));
+                var menu = r.O("menu");
+                if (menu != null && !menu.B("restarted") && !menu.B("already")) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.entry_menu_not_restarted"), "warn"));
+                bool manualOffered = st != "entry-refused" || r.S("why") == "chooser" || r.S("why") == "starting" || r.S("why") == "running";
+                if (manualOffered) sp.Children.Add(ConnectSteps(L10n.Msg.T("workbench.backup_workspace.backup_only_reads_consoles_storage"), "backup", null, L10n.Msg.T("workbench.backup_workspace.entry_manual_heading")));
+                var buttons = new List<UIElement>();
+                if (st == "entry-refused") buttons.Add(B(L10n.Msg.T("workbench.backup_workspace.entry_try_again"), "Btn.Primary", () => { worker?.Send(new JObj { { "cmd", "quit" } }); StartBackup(); }));
+                if (manualOffered) buttons.Add(B(L10n.Msg.T("workbench.backup_workspace.entry_start_manual"), st == "entry-refused" ? "Btn" : "Btn.Primary", () => { worker?.Send(new JObj { { "cmd", "quit" } }); StartBackup(true); }));
+                buttons.Add(B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); }));
+                sp.Children.Add(Buttons(buttons.ToArray()));
             }
             else
             {

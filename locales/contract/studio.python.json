@@ -12866,7 +12866,8 @@
     "chooser": "The CCS Nucleus chooser is open on the console. Choose Original Menu there, then try again. Nothing was changed.",
     "program": "Another program is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed.",
     "running": "The console's menu did not pause, so the console could still switch itself off in the middle of the change. Nothing was written.",
-    "unknown": "Whether the console's menu is paused could not be confirmed. Nothing was written."
+    "unknown": "Whether the console's menu is paused could not be confirmed. Nothing was written.",
+    "unclear": "Something is playing on the console that could not be confirmed as its automatic demo. Go back to the console's menu, then try again. Nothing was changed."
    },
    "renderers": [
     "python"
@@ -12874,7 +12875,7 @@
    "use": "interface",
    "placeholders": {
     "why": {
-     "fills": "starting (the menu is not on the TV yet after the wait), game, home (CCS Home), chooser (the CCS Nucleus chooser) or program (what holds the TV, the same in several checks in a row), running (the menu did not stop) or unknown",
+     "fills": "starting (the menu is not on the TV yet after the wait), game, home (CCS Home), chooser (the CCS Nucleus chooser), unclear (a Nintendo emulator whose launch could not be told apart) or program (what holds the TV, the same in several checks in a row), running (the menu did not stop) or unknown",
      "type": "key"
     }
    }

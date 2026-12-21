@@ -1200,7 +1200,8 @@ class FakeConsole:
         return out
     # the console's menu and its own Auto-Shutdown (the worker's menu-state, menu-pause, menu-resume, auto-shutdown, auto-shutdown-set). The
     # stand-in's menu is as console.json's "menu" says ("running", the default; "game", "home", "chooser" or "program": a game, CCS HOME, CCS
-    # Nucleus's chooser or another program holds the screen while the menu manager runs; "starting": the menu manager runs and its menu has
+    # Nucleus's chooser or another program holds the screen while the menu manager runs; "demo": the menu's automatic demo does ("demo_changes":
+    # n, the demo is a new one at each of the next n demo pauses); "unclear": a Nintendo emulator whose launch could not be told apart; "starting": the menu manager runs and its menu has
     # not appeared yet, until that many pause requests ("menu_ready_after"; never without it); "none": neither runs, as with CCS HOME opened
     # at power-on; "screen_ends": n, the program on the screen ends after n pause requests and the menu comes back), kept in MENU_FILE;
     # pausing and starting it are not changes of the storage (the faults do not
@@ -1212,12 +1213,13 @@ class FakeConsole:
     def _menu(self) -> dict:
         q = self.root + MENU_FILE
         if os.path.isfile(q): return {"by": None, **json.loads(_read(q))}
-        m = self.info.get("menu", "running"); screen = {"game": "game", "home": "ccs-home", "chooser": "chooser", "program": "program"}
+        m = self.info.get("menu", "running"); screen = {"game": "game", "home": "ccs-home", "chooser": "chooser", "program": "program", "demo": "demo", "unclear": "unclear"}
         d = {"manager": m in ("running", "starting", *screen), "menu": m == "running", "mark": False, "by": None, "off": False, "idle": 0}
         if m == "starting": d["starting"] = int(self.info.get("menu_ready_after") or -1)
         if m in screen:
             d["screen"] = screen[m]
             if self.info.get("screen_ends"): d["screen_ends"] = int(self.info["screen_ends"])
+            if m == "demo" and self.info.get("demo_changes"): d["demo_changes"] = int(self.info["demo_changes"])
         return d
     def _menu_save(self, m: dict):
         with open(self.root + MENU_FILE, "w", encoding="utf-8") as f: json.dump(m, f)
@@ -1296,12 +1298,26 @@ class FakeConsole:
         if m["mark"] and not m["manager"] and self._lost_once("menu_state_lost"): raise ConnectionError("connection-lost: the answer to menu-state was lost")
         self._stop_tick(m)
         return {"manager": m["manager"], "menu": m["menu"], "paused_here": m["mark"], "paused_by": m["by"] if m["mark"] else None, "paused_token": m.get("token") if m["mark"] else None}
-    def menu_pause(self, owner: str | None = None, token: str | None = None) -> dict:
-        """as the worker's menu-pause: the mark names owner, and carries token once the menu and its manager are both gone. Tests only:
+    def menu_pause(self, owner: str | None = None, token: str | None = None, demo: str | None = None) -> dict:
+        """as the worker's menu-pause: the mark names owner, and carries token once the menu and its manager are both gone; demo: the demo
+        pause of the automatic demo an earlier answer named (anything else on the screen now: not-ready, "demo_changed"). Tests only:
         faults "menu_pause_lost" (the stop ends, then the answer is lost), "menu_stop_running" (the answer is lost while the stop still
         runs: True, it never ends; a number, it ends after that many reads of the menu's state)"""
-        if owner is not None and MENU_OWNER_RE.match(owner) is None or token is not None and MENU_TOKEN_RE.match(token) is None: raise ValueError("bad-args")
+        if owner is not None and MENU_OWNER_RE.match(owner) is None or token is not None and MENU_TOKEN_RE.match(token) is None or demo is not None and DEMO_ID_RE.match(demo) is None: raise ValueError("bad-args")
         w = self._word(); m = self._menu(); self._guard(m, w)
+        counts = {"screen_count": 0, "manager_count": 1 if m["manager"] else 0, "menu_count": 1 if m["menu"] else 0, "restart_pending": False, "menu_switch": False}
+        did = f"{4100 + int(m.get('demo_gen', 0))} {77000 + int(m.get('demo_gen', 0))} {hashlib.sha256(b'demo-' + str(m.get('demo_gen', 0)).encode()).hexdigest()}"
+        is_demo = m["manager"] and not m["menu"] and m.get("screen") == "demo" and not m.get("starting")
+        if demo is not None:
+            # the demo pause: the same demo alone on the screen, checked again (a demo that changed: checked again from the start)
+            if not is_demo or demo != did or m.get("demo_changes"):
+                if is_demo and m.get("demo_changes"): m["demo_changes"] -= 1; m["demo_gen"] = int(m.get("demo_gen", 0)) + 1; self._menu_save(m)
+                return {"paused": False, "already": False, "state": "not-ready", "kind": None, "screen": [], **counts, "demo_changed": True}
+            m["mark"] = True; m["by"] = owner; m.update(manager=False, menu=False, token=token); m.pop("screen", None); self._menu_save(m); self.menu_log.append("pause-demo")
+            return {"paused": True, "already": False, "demo_ended": True}
+        if is_demo:
+            return {"paused": False, "already": False, "state": "demo", "kind": None, "demo": did, "screen": ["kachikachi"], **counts, "screen_count": 1,
+                    "screen_modes": [{"mode": "demo", "readable": True, "replay": True, "save_options": False, "started_by_menu": True}]}
         if m.get("starting"):   # the menu still starting: it appears after that many pause requests ({"starting": n}; -1 never)
             if m["starting"] > 0: m["starting"] -= 1
             if m["starting"] == 0: m.update(manager=True, menu=True); m.pop("starting", None)
@@ -1309,7 +1325,7 @@ class FakeConsole:
             if m.get("starting"): return {"paused": False, "already": False, "state": "not-ready", "kind": None, "screen": [], "screen_count": 0, "manager_count": 1, "menu_count": 0, "restart_pending": False, "menu_switch": False}
         if not m["manager"] and not m["menu"]: return {"paused": False, "already": True}
         if m["manager"] and not m["menu"]:
-            k = m.get("screen") or "game"; names = {"game": ["clover-kachikac"], "ccs-home": ["ccs-player-armv"], "chooser": ["ccs-home-armv7"], "program": ["some-program"]}[k]
+            k = m.get("screen") or "game"; names = {"game": ["clover-kachikac"], "ccs-home": ["ccs-player-armv"], "chooser": ["ccs-home-armv7"], "program": ["some-program"], "unclear": ["kachikachi"]}[k]
             if m.get("screen_ends"):   # the program on the screen ends after that many pause requests, and the menu comes back
                 m["screen_ends"] -= 1
                 if m["screen_ends"] == 0: m.update(menu=True); m.pop("screen_ends", None)
@@ -2175,6 +2191,7 @@ def auto_shutdown_review(st: dict, choice: str) -> dict:
 
 MENU_OWNER_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")   # this program's mark that it paused the menu names the operation that did (studio-ATTEMPT)
 MENU_TOKEN_RE = re.compile(r"^[0-9a-f]{16}$")   # one pause request's own token: its mark carries it once that request's stop has finished
+DEMO_ID_RE = re.compile(r"\A[1-9][0-9]{0,9} [0-9]{1,20} [0-9a-f]{64}\Z")   # the console's automatic demo as the worker names it (PID START SHA-256)
 MENU_PAUSE_WAIT, MENU_PAUSE_POLL = 8.0, 0.5   # seconds a pause whose answer did not come is awaited at most (the worker's own wait is 5 s after hakchi's uistop)
 
 def request_ended(c, wait: float | None = None) -> bool:
@@ -2206,8 +2223,12 @@ def menu_quiet(c, owner: str | None = None, device: str | None = None, progress=
     finished.
     The menu not on the TV is told apart by the console (the worker's menu-pause, which then writes and stops nothing): "not-ready", a
     menu still starting or changing screens, is awaited (at most MENU_READY_WAIT seconds, checked every MENU_READY_POLL; progress(stage,
-    **k) is told "menu-wait" each time); "program", a program holding the screen, is checked again until MENU_SCREEN_CHECKS checks in a
-    row find the same kind, then refused with what it is (a game or another program on the TV is never ended). cancelled(): the wait
+    **k) is told "menu-wait" each time); "demo", the console's automatic demo alone on the screen (told apart by the worker from how the
+    menu started it, never from a name or a time), is ended for the pause by the demo pause, which checks again in the same command that
+    the same demo still alone holds the screen (progress "demo-end"; a demo that changed is checked again from the start; the console's
+    Demo setting is never changed); "program", a program holding the screen, is checked again until MENU_SCREEN_CHECKS checks in a
+    row find the same kind, then refused with what it is (a game or another program on the TV is never ended; "unclear", a Nintendo
+    emulator whose launch could not be told apart, is refused the same way, never called a game someone started). cancelled(): the wait
     stops (Cancelled; nothing was written). Refused with the reason before anything is written when the pause cannot be established; a
     menu this call paused, or began to pause, is started again before the refusal (menu_restart: what is not confirmed is said). A pause
     whose answer did not come is settled from what the console reads then (_pause_unknown; device: the console it must be). Every refusal
@@ -2218,22 +2239,32 @@ def menu_quiet(c, owner: str | None = None, device: str | None = None, progress=
     def diag(r: dict | None = None) -> dict:
         kept = checks if len(checks) <= MENU_CHECKS_KEPT else checks[:2] + checks[-(MENU_CHECKS_KEPT - 2):]
         return {"waited": round(time.monotonic() - t0, 1), "count": len(checks), "checks": kept, **({"state": r.get("state"), "kind": r.get("kind")} if r else {})}
-    while True:
+    def ask(demo: str | None = None) -> dict:
         token = secrets.token_hex(8)
-        try: r = pause(owner, token)
+        try: return pause(owner, token, demo=demo) if demo else pause(owner, token)
         except (ConnectionError, OSError, ValueError) as e:
             code = getattr(e, "code", None)
             if code == "request-outstanding": raise Refused("quiet", T("studio.install.request_outstanding"), quiet=diag(), retry=True) from None   # an earlier request still runs: this one did nothing
             if code == "menu-not-paused": rs = menu_restart(c, True, owner); raise Refused("quiet", _quiet_text("running", rs), menu=rs, quiet=diag()) from None
             rs = _pause_unknown(c, owner, token, device)
             raise Refused("quiet", _quiet_text("unknown", rs) + f" ({e})", quiet=diag(), **({"menu": rs} if rs else {})) from None
-        state = r.get("state")
+    def seen(el: float, r: dict, state: str):
+        checks.append({"at": el, "state": state, **{k: r[k] for k in ("kind", "screen", "screen_count", "manager_count", "menu_count", "restart_pending", "menu_switch", "screen_modes", "demo_changed") if r.get(k) not in (None, [], False)}})
+    while True:
+        r = ask(); state = r.get("state")
+        if state == "demo":
+            # the console's automatic demo alone on the screen: ended for the pause, that same demo checked again first (the worker's demo pause)
+            el = round(time.monotonic() - t0, 1); seen(el, r, state)
+            if cancelled and cancelled(): raise Cancelled(T("studio.install.canceled_waiting_for_menu"))
+            if progress: progress("demo-end", elapsed=el)
+            r = ask(r["demo"]); state = r.get("state")
+            if state == "demo": state = "not-ready"   # never a second demo pause on one answer: checked again from the start
         if state not in ("not-ready", "program"): break
         el = round(time.monotonic() - t0, 1)
-        checks.append({"at": el, "state": state, **{k: r[k] for k in ("kind", "screen", "screen_count", "manager_count", "menu_count", "restart_pending", "menu_switch") if r.get(k) not in (None, [], False)}})
+        seen(el, r, state)
         row = row + 1 if state == "program" and r.get("kind") == last_kind else (1 if state == "program" else 0); last_kind = r.get("kind") if state == "program" else None
         if row >= MENU_SCREEN_CHECKS or el >= MENU_READY_WAIT:
-            why = {"game": "game", "ccs-home": "home", "chooser": "chooser"}.get(r.get("kind"), "program") if state == "program" else "starting"
+            why = {"game": "game", "ccs-home": "home", "chooser": "chooser", "unclear": "unclear"}.get(r.get("kind"), "program") if state == "program" else "starting"
             raise Refused("quiet", T("studio.install.quiet_failed", why=why), quiet=diag(r), retry=True)
         if cancelled and cancelled(): raise Cancelled(T("studio.install.canceled_waiting_for_menu"))
         if progress: progress("menu-wait", state=state, elapsed=el, **({"kind": r.get("kind")} if state == "program" else {}))
@@ -2247,7 +2278,8 @@ def menu_quiet(c, owner: str | None = None, device: str | None = None, progress=
         rs = menu_restart(c, True, owner) if r.get("paused") else None
         raise Refused("quiet", _quiet_text("running", rs), quiet=diag(), **({"menu": rs} if rs else {}))
     d = diag()
-    return {"paused": r.get("paused") is True, "already": r.get("already") is True, **({"waited": d["waited"], "checks": d["checks"], "count": d["count"]} if checks else {})}
+    return {"paused": r.get("paused") is True, "already": r.get("already") is True, **({"demo_ended": True} if r.get("demo_ended") else {}),
+            **({"waited": d["waited"], "checks": d["checks"], "count": d["count"]} if checks else {})}
 
 def _quiet_text(why: str, rs: dict | None) -> str:
     """the refusal's words, with what became of a menu this call started again when that is not confirmed"""

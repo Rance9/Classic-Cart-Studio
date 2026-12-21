@@ -12,6 +12,8 @@
 //             {"cmd":"restore-confirm","digest":…,"nonce":…}   {"cmd":"cancel"}   {"cmd":"finish"} (restart the console)   {"cmd":"quit"}
 //             "backup" and "prepare-plan" also take "expect_console" (a console key, ConsoleNameBook.KeyOf) and "expect_model" (a model ID):
 //             the console the window already checked; any other console is refused before anything is made or read (state "wrong-console").
+//             "backup" also takes "entry":"auto": Back Up Console's automatic start on a prepared console in its normal mode, before the
+//             backup (WorkerHostEntry.cs); without it the console is expected in its boot ROM's USB mode (the manual start)
 //             --no-second-copy on the command line: this operation saves no additional copy (the saved settings are not changed)
 //             {"cmd":"prepare-plan","mod":true|false,"nucleus":"none"|"direct"|"chooser","start":"native"|"ccs-home",…} then "prepare-confirm";
 //             with "choose":true instead of the add-ons, the worker first reports the console's own ({"event":"addon-state",…}: what it has and
@@ -60,6 +62,8 @@ namespace CcsBackup.Engine
     public static partial class WorkerHost   // (Community Mods' request: WorkerHostCommunity.cs)
     {
         public const string Flag = "--backup-worker";
+        /// <summary>the installed Workbench's workers carry this (InstalledLaunch.WorkerFlag, the same text)</summary>
+        public const string InstalledFlag = "--installed";
 
         /// <summary>how a window writes its requests to the worker: UTF-8 without a byte-order mark, one "\n" line per request, whatever the
         /// window's console or ANSI code page (Process.StandardInput would use that code page, which cannot carry every folder name)</summary>
@@ -74,6 +78,8 @@ namespace CcsBackup.Engine
             Func<Settings> load = args.Contains("--primary-folder") ? (Func<Settings>)(() => Settings.Portable(Arg(args, "--primary-folder"), Arg(args, "--archive-folder"))) : () => Settings.Load(settingsPath);
             if (args.Contains("--portable")) ConsoleLock.WriteInfo = false;
             if (args.Contains("--no-second-copy")) load = WithoutSecondCopy(load);
+            installed = args.Contains(InstalledFlag);   // Classic Cart Studio's installation (its own console worker beside it: the automatic start)
+            try { selfExe = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName; } catch { selfExe = null; }
             return new Session(input, output, entry, toolName, toolVersion, load).Run();
         }
 
@@ -180,16 +186,34 @@ namespace CcsBackup.Engine
                 var expectKey = req.S("expect_console"); var expectModel = req.S("expect_model");
                 if ((expectKey != null || expectModel != null) && (cmd != "backup" && cmd != "prepare-plan" || !ConsoleNameBook.IsKey(expectKey) || expectModel != null && ConsoleModels.ById(expectModel) == null))
                 { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
+                // Back Up Console's automatic start (WorkerHostEntry.cs): before the console lock, which the console worker holds while it runs
+                var entry = req.S("entry");
+                if (entry != null && (entry != "auto" || cmd != "backup")) { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
+                bool handedOff = false;
+                if (entry == "auto")
+                {
+                    if (!ConsoleLockFree()) { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console") } }); return 3; }
+                    var eo = AutoEntry(expectKey, expectModel, req.S("console") == "simulated");
+                    if (eo.Done) return eo.Code;
+                    handedOff = true; expectKey = expectKey ?? eo.Key; expectModel = expectModel ?? eo.Model;
+                }
                 using (var lk = ConsoleLock.TryAcquire(toolName, cmd, out var busy))
                 {
                     if (lk == null) { Send(new JObj { { "event", "result" }, { "state", "busy" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.another_console_operation_is_running_in", "busy", busy) } }); return 3; }
                     if (cmd == "test-boot") return TestBootOp(req);   // no console program runs: the console stays in its boot ROM's USB mode
                     var kind = RecoverySessions.KindOf(cmd);
                     RecoveryConsole con;
-                    try { con = Open(req, kind, out var folder0); }
+                    try { con = handedOff ? Handoff(req) : Open(req, kind, out var folder0); }
                     catch (GateClosedException ex) { Send(new JObj { { "event", "result" }, { "state", "unavailable" }, { "problem", ex.Message } }); return 4; }
+                    catch (ConsoleRefusedException ex) when (handedOff)
+                    {
+                        // the console was restarting into the backup program and did not come back as it in time (or came back as another): turning
+                        // it off is safe, nothing on its storage was changed
+                        Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "handoff-failed" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.handoff_failed", "seconds", RecoverySessions.HandoffWaitMs / 1000) }, { "detail", ex.Message } });
+                        return 4;
+                    }
                     catch (ConsoleRefusedException ex) { Send(new JObj { { "event", "result" }, { "state", "refused" }, { "problem", ex.Message } }); return 4; }
-                    catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
+                    catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", handedOff ? global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.canceled_after_restart") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
                     var ctx = Ctx(con, kind, folder);
                     ctx.ExpectedConsoleKey = expectKey; ctx.ExpectedModel = expectModel;
@@ -582,6 +606,9 @@ namespace CcsBackup.Engine
                     Send(Result(o.State, o.Problem, o.RecordFile)); return o.Ok ? 0 : 1;
                 }
             }
+
+            /// <summary>no other console operation holds the console lock now (an answer that cannot be read: held)</summary>
+            static bool ConsoleLockFree() { try { return !ConsoleLock.IsBusy(); } catch { return false; } }
 
             /// <summary>the window may ask to restart the console into its normal start; nothing else follows an operation</summary>
             void AfterOperation(RecoveryConsole con)
