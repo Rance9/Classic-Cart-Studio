@@ -77,18 +77,21 @@ namespace CcsWorker.Tests
                 }
             });
 
-            T.Add("protocol", "a request naming the reserved SNES system, model, provider or capability is unsupported-target, before any shell command", () =>
+            T.Add("protocol", "a request naming a reserved SNES provider, capability, boot option or save adapter is unsupported-target, before any shell command; the supported Super NES game system runs", () =>
             {
                 var sh = new ScriptedShell(); int calls = 0; sh.Answer = (c, i) => { calls++; return Tuple.Create(0, "dir\n", ""); }; var h = new Harness(sh);
-                foreach (var extra in new[] { "\"capability\":\"snes-gameplay\"", "\"game_system\":\"snes\"", "\"capability\":\"snes-stock-save-conversion\"", "\"provider\":{\"kind\":\"core\",\"id\":\"snes-unselected\"}",
-                                              "\"ccs_target\":{\"schema\":\"ccs-target/1\",\"game_system\":\"snes\"}", "\"boot_option\":\"ccs-snes\"" })
+                foreach (var extra in new[] { "\"capability\":\"snes-stock-save-conversion\"", "\"provider\":{\"kind\":\"core\",\"id\":\"snes-unselected\"}",
+                                              "\"boot_option\":\"ccs-snes\"", "\"save_adapter\":\"snes-classic-stock-battery\"" })
                 {
                     h.SendRaw("{\"v\":1,\"id\":\"s\",\"cmd\":\"stat\",\"args\":{\"path\":\"/var/lib/ccs\"," + extra + "}}");
-                    var e = h.Next(); T.Eq("unsupported-target", e["code"] as string, extra); T.Eq("s", e["id"] as string, "id echoed");
+                    var e = h.Next(); T.Eq("error", e["event"] as string, extra); T.Eq("unsupported-target", e["code"] as string, extra); T.Eq("s", e["id"] as string, "id echoed");
                 }
                 T.Eq(0, calls, "no shell command ran for any of them");
-                h.SendRaw("{\"v\":1,\"id\":\"n\",\"cmd\":\"stat\",\"args\":{\"path\":\"/var/lib/ccs\",\"game_system\":\"nes\"}}");
-                T.Eq("result", h.Next()["event"] as string, "the same request for NES runs as before");
+                foreach (var extra in new[] { "\"game_system\":\"nes\"", "\"game_system\":\"snes\"", "\"capability\":\"snes-gameplay\"", "\"ccs_target\":{\"schema\":\"ccs-target/1\",\"game_system\":\"snes\"}" })
+                {
+                    h.SendRaw("{\"v\":1,\"id\":\"n\",\"cmd\":\"stat\",\"args\":{\"path\":\"/var/lib/ccs\"," + extra + "}}");
+                    T.Eq("result", h.Next()["event"] as string, "runs: " + extra);
+                }
             });
 
             T.Add("protocol", "cancel while idle is not accepted; disconnect then an operation is not-connected; shutdown answers then exits", () =>
@@ -161,7 +164,7 @@ namespace CcsWorker.Tests
                 using (var h = new Harness(sh))
                 {
                     var caps = Harness.Res(h.Call("capabilities"));
-                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry" }), "features");
+                    T.True(((object[])caps["features"]).SequenceEqual(new object[] { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry", "entry-tools" }), "features");
                     var lim = (Dictionary<string, object>)caps["limits"]; T.Eq(262144, (int)lim["chunk_max"], "chunk max"); T.Eq(1000000, (int)lim["read_max_bytes"], "whole-file read limit unchanged");
                     var r = Harness.Res(h.Call("read", A("path", "/var/lib/ccs/data/f", "offset", 0, "length", 4096)));
                     T.Eq(4096, (int)r["size"], "piece size"); T.Eq(5000, (int)r["file_size"], "file size"); T.Eq(false, (bool)r["eof"], "not the end");

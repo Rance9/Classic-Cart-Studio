@@ -2,6 +2,9 @@
 // A simulated Allwinner FEL device speaking the protocol FelLib uses (AWUC/AWUS USB wrapper; FEL_VERIFY_DEVICE,
 // FEL_DOWNLOAD, FEL_RUN, FEL_UPLOAD). It is a PC-side model of the protocol, not of the console: it proves what the loader
 // sends, in which order and to which addresses, and how it reacts to refusals and errors.
+// It can also start in the boot ROM's USB update mode (the same USB identity, endpoints IN 0x81 / OUT 0x02): there it answers the update
+// mode's questions (probe 0, enter FEL 2; FelLib/UsbUpdate.cs) with chosen faults, and once released after the enter-FEL question it
+// leaves this PC's USB list for a few looks and comes back in FEL mode (SimulatedBus lists it), or never comes back, or stays.
 using CcsConsole.Usb;
 using System;
 using System.Collections.Generic;
@@ -13,7 +16,7 @@ namespace CcsConsole.Tests
     public sealed class SimulatedFelDevice : IFelUsb
     {
         public uint Board = 0x00166700;
-        public bool OpenSucceeds = true; public string OpenRefusal = "unexpected endpoints in 0x81 / out 0x02 (FEL uses 0x82 / 0x01)";
+        public bool OpenSucceeds = true; public string OpenRefusal = "unexpected endpoints in 0x83 / out 0x04 (FEL uses 0x82 / 0x01)";
         public int FailDownloadAtChunk = -1;          // FEL_DOWNLOAD number (0-based) that returns an error status
         public bool DramReady;                        // set when fes1 (0x2000) is executed, or preset by a test
         public bool Gone;                             // after u-boot runs the device leaves FEL
@@ -23,6 +26,26 @@ namespace CcsConsole.Tests
         public readonly List<string> Violations = new List<string>();
         public string BootCommand;
         public int Opens;
+
+        // ---- the USB update mode ----
+        public FelUsbMode Found { get; private set; }
+        public string Location { get; private set; }
+        /// <summary>its USB port as this PC names it (SimulatedBus lists the same); null: Windows does not say</summary>
+        public string Port = "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2) | Port_#0002.Hub_#0001";
+        public bool UpdateMode;                       // the boot ROM shows its USB update mode instead of FEL
+        public string UpdateRefusal = "the console is in its USB update mode (simulated)";
+        public string ProbeReply = "usb_update_probe_ok", EnterReply = "usb_update_efex";
+        /// <summary>a fault in the answer to the probe (0) or the enter-FEL question (2): null, "signature", "tag", "status", "short" (the
+        /// status block ends early), "silent" (no answer: the read times out), "unwritable" (the question cannot be written)</summary>
+        public string ProbeFault, EnterFault;
+        public bool SwitchOnEnter = true;             // released after the enter-FEL question, it switches (whatever its answer said)
+        public int AbsentAfterSwitch = 2;             // looks at the USB list during which it is not listed after the switch
+        public bool NeverReturns;                     // after the switch it is never listed again
+        public bool StaysInUpdate;                    // after the switch it is listed in the update mode again
+        public uint? BoardAfterSwitch; public string PortAfterSwitch;
+        public readonly List<byte> UpdateQuestions = new List<byte>();
+        public int Switches, UpdateOpens;
+        bool updateOpen, switchPending, unplugged, shortReads; int absent;
 
         readonly Dictionary<uint, byte[]> pages = new Dictionary<uint, byte[]>();   // 64 KiB pages
         readonly Queue<byte> outQ = new Queue<byte>();
@@ -37,15 +60,50 @@ namespace CcsConsole.Tests
 
         public bool Open(ushort vid, ushort pid, out string why)
         {
-            Opens++;
+            Opens++; Close(); Found = FelUsbMode.None; Location = null;
+            if (unplugged || absent > 0) { why = "no USB device 1F3A:EFE8 (simulated)"; return false; }
+            Location = Port;
+            if (!Gone && UpdateMode && vid == 0x1F3A && pid == 0xEFE8) { Found = FelUsbMode.Update; why = UpdateRefusal; Log.Add("open refused: update mode"); return false; }
             if (Gone || !OpenSucceeds || vid != 0x1F3A || pid != 0xEFE8) { why = Gone ? "device gone" : OpenRefusal; return false; }
-            open = true; why = null; Log.Add("open"); return true;
+            Found = FelUsbMode.Fel; open = true; why = null; Log.Add("open"); return true;
         }
-        public void Close() { if (open) Log.Add("close"); open = false; }
+        public bool OpenUpdate(ushort vid, ushort pid, out string why)
+        {
+            UpdateOpens++; Close(); Found = FelUsbMode.None; Location = null;
+            if (unplugged || absent > 0 || Gone || vid != 0x1F3A || pid != 0xEFE8) { why = "no USB device 1F3A:EFE8 (simulated)"; return false; }
+            Location = Port;
+            if (!UpdateMode) { Found = FelUsbMode.Fel; why = "the console is in FEL mode (simulated)"; return false; }
+            Found = FelUsbMode.Update; updateOpen = true; shortReads = false; outQ.Clear(); why = null; Log.Add("open update"); return true;
+        }
+        public void Close()
+        {
+            if (open) Log.Add("close");
+            if (updateOpen)
+            {
+                Log.Add("close update"); updateOpen = false;
+                if (switchPending)
+                {   // the boot ROM switches once this PC lets go of it: it leaves the USB list, then comes back in FEL mode
+                    switchPending = false; Switches++; outQ.Clear();
+                    if (NeverReturns) unplugged = true; else absent = AbsentAfterSwitch;
+                    if (!StaysInUpdate) UpdateMode = false;
+                    if (BoardAfterSwitch.HasValue) Board = BoardAfterSwitch.Value;
+                    if (PortAfterSwitch != null) Port = PortAfterSwitch;
+                }
+            }
+            open = false;
+        }
+        /// <summary>one look at this PC's USB list (SimulatedBus): whether the device is listed now</summary>
+        public bool ListedNow()
+        {
+            if (unplugged) return false;
+            if (absent > 0) { absent--; return false; }
+            return true;
+        }
         public void Dispose() => Close();
 
         public int Write(byte[] buffer, int offset, int count, int timeoutMs)
         {
+            if (updateOpen) return OnUpdateQuestion(buffer.Skip(offset).Take(count).ToArray());
             if (!open || Gone) return 0;
             var data = buffer.Skip(offset).Take(count).ToArray();
             if (pendingWrite >= 0)
@@ -64,9 +122,37 @@ namespace CcsConsole.Tests
 
         public int Read(byte[] buffer, int offset, int count, int timeoutMs)
         {
-            if (!open) throw new Exception("USB read error: not open");
+            if (updateOpen && outQ.Count == 0 && shortReads) return 0;
+            if (!open && !updateOpen) throw new Exception("USB read error: not open");
             if (outQ.Count == 0) throw new Exception("USB read error: IoTimedOut");
             int n = Math.Min(count, outQ.Count); for (int i = 0; i < n; i++) buffer[offset + i] = outQ.Dequeue(); return n;
+        }
+
+        /// <summary>the update mode's question (31 bytes): checked field by field as the boot ROM's answer expects it, then answered with
+        /// its 32-byte text and 13-byte status block (with the chosen fault)</summary>
+        int OnUpdateQuestion(byte[] q)
+        {
+            if (q.Length != 31) { Violations.Add("update question of " + q.Length + " bytes"); return q.Length; }
+            uint sig = BitConverter.ToUInt32(q, 0), tag = BitConverter.ToUInt32(q, 4), len = BitConverter.ToUInt32(q, 8); byte op = q[16];
+            if (sig != 0x43425355) Violations.Add("update question signature " + sig.ToString("X8"));
+            if (tag != 0x4b485348u + op) Violations.Add("update question tag " + tag.ToString("X8"));
+            if (len != 32 || q[12] != 0x80 || q[13] != 0 || q[14] != 2 || q[15] != 0xF8) Violations.Add("update question fields");
+            if (op != 0 && op != 2) Violations.Add("update question " + op + " (only probe 0 and enter FEL 2 are expected)");
+            if (op == 2 && !UpdateQuestions.Contains(0)) Violations.Add("enter FEL asked before the probe");
+            var fault = op == 0 ? ProbeFault : EnterFault;
+            if (fault == "unwritable") return 0;
+            UpdateQuestions.Add(op); Log.Add("update question " + op);
+            if (op == 2 && SwitchOnEnter) switchPending = true;
+            if (fault == "silent") return q.Length;
+            var reply = new byte[32]; var text = Encoding.ASCII.GetBytes(op == 0 ? ProbeReply : EnterReply); Array.Copy(text, reply, Math.Min(32, text.Length));
+            var csw = new byte[13];
+            BitConverter.GetBytes(fault == "signature" ? 0x12345678u : 0x53425355u).CopyTo(csw, 0);
+            BitConverter.GetBytes(fault == "tag" ? tag + 1 : tag).CopyTo(csw, 4);
+            csw[12] = (byte)(fault == "status" ? 1 : 0);
+            foreach (var b in reply) outQ.Enqueue(b);
+            foreach (var b in fault == "short" ? csw.Take(5) : csw) outQ.Enqueue(b);
+            shortReads = fault == "short";
+            return q.Length;
         }
 
         void Respond(byte csw) { var r = new byte[13]; Encoding.ASCII.GetBytes("AWUS").CopyTo(r, 0); r[12] = csw; foreach (var b in r) outQ.Enqueue(b); }
@@ -120,6 +206,26 @@ namespace CcsConsole.Tests
                 default:
                     Violations.Add("read with nothing pending"); Respond(1); return;
             }
+        }
+    }
+
+    /// <summary>this PC's USB list with one simulated console on it (listed only while it is; SimulatedFelDevice.ListedNow), other devices,
+    /// and from one look on a second device with the console's USB identity</summary>
+    public sealed class SimulatedBus : IUsbDeviceList
+    {
+        public SimulatedFelDevice Device;
+        public readonly List<UsbDeviceEntry> Others = new List<UsbDeviceEntry>();
+        public int Looks;
+        /// <summary>the look (1-based) from which a second 1F3A:EFE8 device is listed; 0: never</summary>
+        public int SecondFromLook;
+        public Action<int> OnLook;
+        public IEnumerable<UsbDeviceEntry> Devices()
+        {
+            Looks++; OnLook?.Invoke(Looks);
+            var l = new List<UsbDeviceEntry>(Others);
+            if (Device != null && Device.ListedNow()) l.Add(new UsbDeviceEntry { Vid = 0x1F3A, Pid = 0xEFE8, Name = "Nintendo Classic (simulated)", Path = "usb#1f3aefe8#sim", Location = Device.Port });
+            if (SecondFromLook > 0 && Looks >= SecondFromLook) l.Add(new UsbDeviceEntry { Vid = 0x1F3A, Pid = 0xEFE8, Name = "second device (simulated)", Path = "usb#1f3aefe8#second", Location = "PCIROOT(0)#USB(7)" });
+            return l;
         }
     }
 

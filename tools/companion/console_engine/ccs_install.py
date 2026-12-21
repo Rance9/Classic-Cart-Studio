@@ -207,6 +207,7 @@ MODELS = {
     "nes-classic-edition": {"name": "NES Classic Edition", "short": "NES Classic", "capability": "nes-classic", "systems": ("nes-usa", "nes-eur"), "stock_games": 30, "nes_emulator": True},
     "snes-classic-edition": {"name": "Super NES Classic Edition", "short": "SNES Classic", "capability": "snes-classic", "systems": ("snes-usa", "snes-eur"), "stock_games": 21, "nes_emulator": False},
 }
+MODEL_DEFAULT = "nes-classic-edition"   # the model a plan is made for when its review names none (a plan of an earlier version)
 DATA_MOUNT = "/dev/nandc ext4"   # where both models keep their data storage (/var/lib): the console's NAND part nandc, an ext4 file system
 HWID_RE = re.compile(r"^[0-9A-Za-z-]{4,64}$")
 PROTECTED =("/usr", "/var/saves", "/etc", "/var/lib/hakchi", "/var/lib/clover", "/bin", "/sbin", "/lib", "/boot", "/dev", "/proc", "/sys", "/newroot")
@@ -539,8 +540,9 @@ def model_refusal(model: str, operation: str = "addons") -> str | None:
     why = reason((platform_ids.entry("capability", cap) or {}).get("reason") or "")   # the platform registry's own words, in this program's language
     return T("studio.install.addons_not_available_why", model=m['name'], reason=why.rstrip('.')) if why else T("studio.install.addons_not_available", model=m['name'])
 
-def no_nes_emulator_text(model: str) -> str:
-    return (T("studio.install.s_own_software_has_no_nes", model=MODELS[model]['name']))
+def other_model_text(planned: str, model: str) -> str:
+    """a plan made for one console model on a console of another: its Original Menu entries would be the other model's"""
+    return T("studio.install.plan_other_model", planned=MODELS.get(planned, {}).get("name", planned), model=MODELS[model]["name"])
 
 def check_device(ident: dict | None, step: str = "device") -> dict:
     """the console this session reads now, against the supported consoles: its hardware id; hakchi's kernel; its model from the board and
@@ -578,13 +580,14 @@ def check_rel(rel: str) -> str:
     if not isinstance(rel, str) or not REL_RE.match(rel) or any(p in (".", "..") or p.startswith("..") for p in rel.split("/")): raise PlanError(T("studio.install.package_path_not_allowed", file=repr(rel)))
     return rel
 
-def hakchi_plan(package_dir: str, files: list[dict], publish: bool, base: str = PKG_DIR) -> dict:
+def hakchi_plan(package_dir: str, files: list[dict], publish: bool, base: str = PKG_DIR, model: str = MODEL_DEFAULT) -> dict:
     """the plan's Hakchi games: {"publish": False}, or the collection's Hakchi projection (hakchi_publish.summary: no picture or file bytes),
     its review in plain words, the console program's pins and the room it needs (its entries staged and then written, the index twice).
-    base: the folder of copies whose game files the entries launch (CCS HOME's pkg, or the games copies without CCS Mod)"""
+    base: the folder of copies whose game files the entries launch (CCS HOME's pkg, or the games copies without CCS Mod). model: the console
+    model the plan is made for (which program runs each game in Original Menu: hakchi_publish.spec)"""
     if not publish: return {"publish": False}
     try:
-        sp = HP.spec(package_dir, {f["path"]: f["sha256"] for f in files})
+        sp = HP.spec(package_dir, {f["path"]: f["sha256"] for f in files}, model)
         lay = HP.layout(sp, "storage", "0" * 16 + "." + "0" * 8, base)
     except HP.PublishError as e: raise PlanError(str(e)) from None
     prog = HP.program(); ent = sum(len(b) for e in lay["entries"] for b in e["files"].values())
@@ -600,6 +603,9 @@ def hakchi_where_text(hk: dict, games_only: dict | None) -> str:
     if games_only is None: return T("studio.install.games_use_home_copy", entries=ent)
     n = len([f for f in games_only["files"] if f["path"].startswith("roms/")])
     if not n: return T("studio.install.games_travel_in_entries", entries=ent)
+    if games_only.get("player_bytes"):   # with Classic Cart Studio's game player for the games Original Menu starts with it
+        return T("studio.install.games_own_folder_player", count=str(n), size=GO.size_text(games_only['rom_bytes']), player_size=GO.size_text(games_only['player_bytes']),
+                 notices_size=GO.size_text(games_only['bytes'] - games_only['rom_bytes'] - games_only['player_bytes']), entries=ent)
     return T("studio.install.games_own_folder", count=str(n), size=GO.size_text(games_only['rom_bytes']), notices_size=GO.size_text(games_only['bytes'] - games_only['rom_bytes']), entries=ent)
 
 earlier_setting = SM.earlier_setting   # Settings > CCS HOME > Earlier HOME versions, as CCS Console Workbench saves it (storage_model.py)
@@ -607,10 +613,13 @@ earlier_setting = SM.earlier_setting   # Settings > CCS HOME > Earlier HOME vers
 # ---------------------------------------------------------------- the review's games: what the console has now and what this plan sends
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-def plan_games(package_dir: str, files: list[dict]) -> list[dict]:
+def plan_games(package_dir: str, files: list[dict], model: str = MODEL_DEFAULT) -> list[dict]:
     """every game of the package, from its session.json and home/games.json (both checked against the manifest by build_plan): its
     collection id, title, kind (the console's own built-in game, or a game file sent with the package), and for a game file the exact
-    file sent (its path, bytes and SHA-256), its game content SHA-256 and header; a game whose file is not in the package says why"""
+    file sent (its path, bytes and SHA-256), its game content SHA-256 and header; a game whose file is not in the package says why. A
+    Super NES game says so ("system": "snes"). model: on a console without the NES Classic's own games (the Super NES Classic) one of them is
+    a game file like any other, sent when the package carries it"""
+    own = MODELS[model]["nes_emulator"]
     by = {f["path"]: f for f in files}
     def rd(rel):
         f = by.get(rel)
@@ -623,12 +632,47 @@ def plan_games(package_dir: str, files: list[dict]) -> list[dict]:
         if not isinstance(g, dict): continue
         gid = str(g.get("id") or ""); m = meta.get(gid) or {}; cs = str(g.get("content_sha256") or "")
         row = {"id": gid, "title": str(g.get("title") or gid)[:200], "version_label": str(g.get("version_label") or "")[:200]}
-        if m.get("home_kind") == "factory" and m.get("builtin_code"): row.update(kind="builtin", code=str(m["builtin_code"])[:32])
-        elif SHA_RE.match(cs) and f"roms/{cs}.nes" in by:
-            f = by[f"roms/{cs}.nes"]; row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom={"path": f["path"], "bytes": f["size"], "sha256": f["sha256"]})
+        ext = ".sfc" if g.get("system") == "snes" else ".nes"   # (a Super NES game's file: its cartridge image's SHA-256, .sfc)
+        if g.get("system") == "snes": row["system"] = "snes"
+        if m.get("home_kind") == "factory" and m.get("builtin_code") and g.get("system") != "snes" and own: row.update(kind="builtin", code=str(m["builtin_code"])[:32])
+        elif SHA_RE.match(cs) and f"roms/{cs}{ext}" in by:
+            f = by[f"roms/{cs}{ext}"]; row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom={"path": f["path"], "bytes": f["size"], "sha256": f["sha256"]})
         else: row.update(kind="file", unavailable=str(g.get("unavailable") or T("studio.install.game_file_not_package"))[:300])
         out.append(row)
     return out
+
+def placement(package_dir: str, files: list[dict], gl: list[dict], sp: dict | None, home: bool, publish: bool, model: str) -> dict:
+    """where each game of the plan runs on a console of this model, for the review before anything is confirmed: {"model", "rows": [{"id",
+    "title", "system", "home" (CCS HOME plays it), "menu" (Original Menu's entry runs it with: "nes-emulator" Nintendo's own NES emulator,
+    "builtin" the console's own game, "player" Classic Cart Studio's game player; None: no entry), "why" (why it is not in CCS HOME or has
+    no Original Menu entry)}], "unsupported": the games that cannot be played on this console at all, with why (nothing of theirs is sent),
+    "text": one paragraph in plain words}"""
+    by = {f["path"]: f for f in files}
+    try: sess = json.loads(_read(os.path.join(package_dir, "session.json"))) if "session.json" in by else {}
+    except (OSError, ValueError): sess = {}
+    ok = {str(g.get("id")): not g.get("unavailable") and bool(g.get("rom")) for g in sess.get("games") or [] if isinstance(g, dict)}
+    st = {str(g.get("ccs_id")): g for g in (sp or {}).get("games") or []}
+    rows, unsupported = [], []
+    for w in gl:
+        g = st.get(w["id"]) if publish else None; menu = None; why = ""
+        if g is not None:
+            if g.get("status") == "publish": menu = "player" if g.get("route") == "player" else ("builtin" if g.get("kind") == "builtin" else "nes-emulator")
+            else: why = str(g.get("reason") or "")
+        in_home = home and ok.get(w["id"], False)
+        if not in_home and not why and w.get("unavailable"): why = w["unavailable"]
+        r = {"id": w["id"], "title": w["title"], "system": w.get("system") or "nes", "home": in_home, "menu": menu, "why": why[:300]}
+        rows.append(r)
+        if not in_home and menu is None: unsupported.append({"id": w["id"], "title": w["title"], "system": r["system"], "why": why[:300] or T("studio.install.placement_not_chosen")})
+    name = MODELS[model]["name"]; parts = []
+    if home: parts.append(T("studio.install.placement_home", count=str(sum(1 for r in rows if r["home"])), model=name))
+    if publish:
+        emu = sum(1 for r in rows if r["menu"] in ("nes-emulator", "builtin")); ply = sum(1 for r in rows if r["menu"] == "player")
+        if emu: parts.append(T("studio.install.placement_menu_emulator", count=str(emu)))
+        if ply: parts.append(T("studio.install.placement_menu_player", count=str(ply)))
+    if unsupported:
+        parts.append(T("studio.install.placement_unsupported_more" if len(unsupported) > 5 else "studio.install.placement_unsupported", count=str(len(unsupported)),
+                       games="; ".join(f"{u['title']} ({u['why']})" for u in unsupported[:5])))
+    return {"model": model, "rows": rows, "unsupported": unsupported, "text": " ".join(parts)}
 
 def _lineage(lineage, ids: set) -> dict:
     """{new id: [the ids it replaces]} for this plan's games only (from the app's own records of Replace with Rebuilt File)"""
@@ -658,7 +702,7 @@ def console_games(c, recs: dict, cur: str | None, hs: dict) -> dict:
             row = {"id": gid, "title": str(g.get("title") or gid)[:200]}
             if m.get("home_kind") == "factory" and m.get("builtin_code"): row.update(kind="builtin", code=str(m["builtin_code"])[:32])
             elif SHA_RE.match(cs):
-                fs = files.get(f"roms/{cs}.nes") if isinstance(files, dict) else None
+                fs = (files.get(f"roms/{cs}.nes") or files.get(f"roms/{cs}.sfc")) if isinstance(files, dict) else None
                 row.update(kind="file", content_sha256=cs, header_hex=str(g.get("header_hex") or "")[:32], rom_sha256=fs if isinstance(fs, str) else None)
             else: continue
             out.append(row)
@@ -668,7 +712,7 @@ def console_games(c, recs: dict, cur: str | None, hs: dict) -> dict:
         roms = {}
         for r in recs["games"].values():
             for p, h in (r.get("files") or {}).items():
-                mm = re.match(r"^roms/([0-9a-f]{64})\.nes$", str(p))
+                mm = re.match(r"^roms/([0-9a-f]{64})\.(?:nes|sfc)$", str(p))
                 if mm and isinstance(h, str): roms.setdefault(mm.group(1), h)
         owned = {}   # the console program's own record of the files it wrote (lib.sh ccs-ownership/1, method published): {path: SHA-256}
         for l in HP._sealed_lines(c.read(HP.JOURNAL, 4_000_000) if c.stat(HP.JOURNAL)["type"] == "file" else None, "ccs-ownership/1") or []:
@@ -742,7 +786,7 @@ def game_changes(now: dict, plan: dict) -> dict:
             "builtin_shown": sum(1 for r in rows if r.get("kind") == "builtin" and r["state"] != "removed")}
 
 def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool | None = None, earlier: int | None = None, lineage: dict | None = None,
-               auto_shutdown: str | None = None) -> dict:
+               auto_shutdown: str | None = None, model: str | None = None) -> dict:
     """the immutable plan for one console package (CCS HOME's layout, "mod") and one add-on choice: the files the console gets with their
     SHA-256 and modes (validated), the add-ons the console should have afterwards (addon_choice: what is not given is Studio's default) with
     each one's pinned package, CCS Nucleus's start for that choice, the room it needs and the identity its saves will carry; named by the
@@ -751,8 +795,12 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
     default, which the review works out from the console: auto_shutdown_review). delivery: "home" with CCS Mod (the whole package becomes CCS HOME's copy under pkg/),
     "games" without it (games_only.py: only the game files the Hakchi entries need, and their notices, under games/; nothing of CCS HOME).
     Without CCS Mod and without Hakchi games nothing of the collection would reach the console: refused, as is a collection none of whose
-    games can be a Hakchi game. A choice that cannot be made raises Refused (its reason in plain words); a package that cannot be used,
-    PlanError"""
+    games can be a Hakchi game. model: the console model the plan is made for (the console the review read; None: the NES Classic, as a plan
+    of an earlier version): which program runs each game in Original Menu (hakchi_publish.spec) and the review's placement of every game
+    (placement); the installer refuses the plan on a console of another model. A choice that cannot be made raises Refused (its reason in
+    plain words); a package that cannot be used, PlanError"""
+    model = model or MODEL_DEFAULT
+    if model not in MODELS: raise Refused("device", T("studio.install.plan_model_unknown"))
     ch = addon_choice(choice)
     if hakchi_games is not None and not isinstance(hakchi_games, bool): raise Refused("addons", T("studio.install.choose_whether_collection_s_games_added"))
     asd = "default" if auto_shutdown is None else auto_shutdown
@@ -803,17 +851,18 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
             pcf.append({"path": rel, "size": len(b), "sha256": info["sha256"]})
     names = choice_addons(ch); home = ch["mod"]
     pk = {a: addon_package(a) for a in names}   # the chooser's package needs its own inputs (ChooserUnavailable: refused in plain words)
-    line = start_line(ch); hk = hakchi_plan(package_dir, files + pcf, publish, PKG_DIR if home else GO.GAMES_DIR); sp = hk.pop("_spec", None)
+    line = start_line(ch); hk = hakchi_plan(package_dir, files + pcf, publish, PKG_DIR if home else GO.GAMES_DIR, model); sp = hk.pop("_spec", None)
     go = None
     if not home:   # without CCS Mod: only what the Hakchi entries need, never CCS HOME (games_only.py)
         if not hk["review"]["games"]: raise Refused("addons", NO_HAKCHI_GAMES_TEXT)
         try: gfiles, _made = GO.files_for(package_dir, {f["path"]: f["sha256"] for f in files}, sp, str(man.get("label") or "Classic Cart Studio")[:80])
         except (ValueError, KeyError, OSError) as e: raise PlanError(T("studio.install.game_files_hakchi_games_cannot_prepared", error=e)) from None
-        go = {"files": gfiles, "bytes": sum(f["size"] for f in gfiles), "rom_bytes": sum(f["size"] for f in gfiles if f["path"].startswith("roms/"))}
+        go = {"files": gfiles, "bytes": sum(f["size"] for f in gfiles), "rom_bytes": sum(f["size"] for f in gfiles if f["path"].startswith("roms/")),
+              "player_bytes": sum(f["size"] for f in gfiles if GO.is_player_file(f["path"]))}
     version = _sha(man_b)[:16] if home else GO.version(go["files"])[:16]
     pfiles = {f["path"]: f["sha256"] for f in files + pcf}; out = files if home else go["files"]; total = sum(f["size"] for f in out)
     games_note = (T("studio.install.without_ccs_mod_ccs_home_not"))
-    gl = plan_games(package_dir, files)
+    gl = plan_games(package_dir, files, model)
     if sp:   # the Hakchi games: a game Hakchi stores in its own form is sent as that copy (its bytes and SHA-256); without CCS Mod a game reaches
         #     the console only as a Hakchi game, so one that cannot be is not sent, and the review says why
         st = {str(g.get("ccs_id")): g for g in sp["games"]}
@@ -822,7 +871,7 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
             if g is None: continue
             if g.get("status") == "publish" and isinstance(g.get("copy"), (bytes, bytearray)): row["hakchi_copy"] = {"bytes": len(g["copy"]), "sha256": _sha(bytes(g["copy"]))}
             if not home and g.get("status") != "publish" and not row.get("unavailable"): row["unavailable"] = T("studio.install.not_added_hakchi_game", reason=str(g.get("reason") or ""))[:300]
-    plan = {"schema": PLAN_SCHEMA, "delivery": "home" if home else "games", "version": version, "label": man.get("label"), "games": man.get("games"),
+    plan = {"schema": PLAN_SCHEMA, "delivery": "home" if home else "games", "model": model, "version": version, "label": man.get("label"), "games": man.get("games"),
             "game_list": gl, "lineage": _lineage(lineage, {g["id"] for g in gl}), "playable": man.get("playable") if home else hk["review"]["games"],
             "startup": man.get("startup") if home else None, "player": man.get("player") if home else None, "manifest_sha256": _sha(man_b), "state_identity": dict(STATE_IDENTITY), "layout": HOME_LAYOUT,
             "paths": ({"root": ROOT_DIR, "package": f"{PKG_DIR}/{version}.<attempt>", "pointer": POINTER, "data": DATA_DIR, "records": INST_DIR, "nucleus_settings": REGISTRY} if home else
@@ -831,7 +880,9 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
             "addons": ch, "auto_shutdown": asd, "addons_text": T("studio.install.afterwards_console_has", addons=addons_case(ch)), "start_line": line, "start_text": start_text(ch),
             "notes": ([] if home else [games_note]) + hk.get("review", {}).get("notes", []),
             "hakchi": hk, "hakchi_text": (hk["review"]["text"] + " " + hakchi_where_text(hk, go)) if hk["publish"] else T("studio.install.collection_s_games_not_added_original"),
-            "games_only": None if home else {"files": len(go["files"]), "bytes": go["bytes"], "game_files": len([f for f in go["files"] if f["path"].startswith("roms/")]), "rom_bytes": go["rom_bytes"]},
+            "games_only": None if home else {"files": len(go["files"]), "bytes": go["bytes"], "game_files": len([f for f in go["files"] if f["path"].startswith("roms/")]), "rom_bytes": go["rom_bytes"],
+                                             **({"player_bytes": go["player_bytes"]} if go["player_bytes"] else {})},
+            "placement": placement(package_dir, files, gl, sp, home, bool(hk["publish"]), model),
             "packages": {a: {"name": p["name"], "label": ADDON_LABELS[a], "sha256": p["sha256"], "package_id": p["package_id"], "files": p["files"], "overlay_bytes": p["overlay_bytes"], "overlay_sizes": p["overlay_sizes"]} for a, p in pk.items()},
             # what the plan writes, as clauses joined by "; " (each clause is its own message)
             "where": (T("studio.install.where_home_copy", copy=f"{PKG_DIR}/{version}.<attempt>", pointer=POINTER) if home else
@@ -851,6 +902,7 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
                              + ([] if home else [T("studio.install.ccs_home_s_copies_their_pointer", pointer=POINTER, data_dir=DATA_DIR)]),
             "steps": ["preflight", "quiet", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else [])
                      + ["retire", "tidy", "finish", "auto-shutdown", "menu"]}
+    if not home and go["player_bytes"]: plan["player_saves"] = True   # the games copy carries the game player: its saves go where CCS HOME's do (DATA_DIR, with its identity)
     if home:
         plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
         plan["home_theme"] = home_theme_terms(package_dir, entries)   # whether it keeps the console's own theme (verify_installed)
@@ -2384,7 +2436,7 @@ class Installer:
         this program's records, exactly as the plan was made (games_only.files_for)"""
         if f.get("from") == "made":
             if self._made is None:
-                sp = HP.spec(self.pkg, self.plan["package_files"])
+                sp = HP.spec(self.pkg, self.plan["package_files"], self.plan.get("model") or MODEL_DEFAULT)
                 _files, self._made = GO.files_for(self.pkg, self.plan["package_files"], sp, str(self.plan.get("label") or "Classic Cart Studio")[:80])
             if f["path"] not in self._made: raise InstallStopped("stage", T("studio.install.cannot_made_again_computer_prepare_again", path=f['path']))
             return self._made[f["path"]]
@@ -2471,7 +2523,7 @@ class Installer:
                      "text": start_text(want, now["start"].get("default_label")) if want["start"] not in STARTS else self.plan["start_text"]}
         legacy = legacy_state(c, recs)
         if legacy == "foreign": raise Refused("preflight", T("studio.install.module_installed_program_did_not_make", legacy_name=LEGACY_NAME))
-        ident = c.read(f"{DATA_DIR}/IDENTITY.json", 65536) if not self.games else None; data = {"state": "new"}   # (CCS HOME's saves: a games copy has none)
+        ident = c.read(f"{DATA_DIR}/IDENTITY.json", 65536) if not self.games or self.plan.get("player_saves") else None; data = {"state": "new"}   # (CCS HOME's saves: a games copy has none unless it carries the game player)
         if ident is not None:
             try: d = json.loads(ident)
             except ValueError: d = None
@@ -2494,7 +2546,8 @@ class Installer:
         if hkp["publish"] and (hkp["review"]["games"] or published):   # (none of the collection's games can be a Hakchi game, none were: nothing to do)
             up = bool(ref) and hs["program"] and hs["index"] is not None and (hs["index"].get("producer") or {}).get("projection") == projection_id(hkp["projection"], ref)
             hk_action = "none" if up else "publish"
-            if hk_action == "publish" and not MODELS[dev["model"]]["nes_emulator"]: raise Refused("hakchi", no_nes_emulator_text(dev["model"]))
+            pm = self.plan.get("model") or MODEL_DEFAULT   # the entries depend on the model the review was made for (which program runs each game)
+            if hk_action == "publish" and pm != dev["model"]: raise Refused("hakchi", other_model_text(pm, dev["model"]))
         else: hk_action = "unpublish" if published and not hkp["publish"] else "none"
         free = c.free_bytes(ROOT_DIR)
         room = space_account(self.plan, add, hk_action == "publish", bool(same), {"source": "simulated" if getattr(c, "simulated", False) is True else "measured", "available_bytes": free}, dev["model"])
@@ -2687,7 +2740,7 @@ class Installer:
                 self._do("put", lambda f=f, data=data, src=src: c.put(f"{self.target}/{f['path']}", data, f["mode"], source=src), None, path=f"{self.target}/{f['path']}", sha256=f["sha256"], size=f["size"])
                 sent += f["size"]; self._progress(stage, done=k + 1, total=len(plan["files"]), bytes=sent, total_bytes=plan["bytes"])
             # 3. the data folder and its identity (CCS HOME's saves; only when there is none: existing saves are kept as they are)
-            if not g:
+            if not g or plan.get("player_saves"):
                 if c.stat(DATA_DIR)["type"] == "none": self._do("mkdir", lambda: c.mkdir(DATA_DIR), {"op": "rmdir-if-empty", "path": DATA_DIR}, path=DATA_DIR)
                 if c.stat(f"{DATA_DIR}/IDENTITY.json")["type"] == "none":
                     ib = _record_bytes({"schema": "ccs-console-data/1", "state_identity": plan["state_identity"], "created": _now(), "note": T("studio.install.saves_slots_settings_made_console_classic")})
@@ -3011,7 +3064,7 @@ class Installer:
                            text=T("studio.install.hakchi_games_classic_cart_studio_added"))
                 return out
             hkp = self.plan["hakchi"]; files = self.plan.get("package_files") or {f["path"]: f["sha256"] for f in self.plan["files"]}
-            sp = HP.spec(self.pkg, files)
+            sp = HP.spec(self.pkg, files, self.plan.get("model") or MODEL_DEFAULT)
             if HP.summary(sp) != hkp["projection"]: raise InstallStopped("hakchi", T("studio.install.collection_s_games_computer_not_ones"))
             w = self._run_program("where")["where"]
             if w.get("mode") not in HP.MODES or not w.get("menu"): raise InstallStopped("hakchi", T("studio.install.console_program_could_not_say_where"))

@@ -256,11 +256,11 @@ class Worker:
             except OSError: pass
 
     def cmd_home_plan(self, rid, a):
-        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage", "auto_shutdown"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games, auto_shutdown and lineage: the package is the one the app staged")
-        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage", "auto_shutdown")})   # Refused (its reason in plain words) when the choice cannot be made
+        if set(a) - set(ccs_install.STUDIO_CHOICE) - {"hakchi_games", "lineage", "auto_shutdown", "model"}: raise ValueError("home-plan takes only the add-on choice (mod, nucleus, start, auto, countdown, at_start), hakchi_games, auto_shutdown, model and lineage: the package is the one the app staged")
+        choice = ccs_install.addon_choice({k: v for k, v in a.items() if k not in ("hakchi_games", "lineage", "auto_shutdown", "model")})   # Refused (its reason in plain words) when the choice cannot be made
         d = ccs_install.staged_package(self.console_package)
         if not d: raise KeyError(T("studio.worker.no_console_package_has_been_staged"))
-        p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage"), auto_shutdown=a.get("auto_shutdown")); ccs_install.save_plan(p, self.home_plans)
+        p = ccs_install.build_plan(d, choice, a.get("hakchi_games"), lineage=a.get("lineage"), auto_shutdown=a.get("auto_shutdown"), model=a.get("model")); ccs_install.save_plan(p, self.home_plans)   # model: the console the review read
         summary = self._summary(p)
         self._write_record("last-plan.json", {"schema": "ccs-console-last-plan/1", "saved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "plan": summary})
         return summary

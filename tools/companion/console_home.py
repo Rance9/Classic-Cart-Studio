@@ -62,7 +62,7 @@ BACKUP_OPS = {"backup-state": backup_task.status, "backup-cancel": backup_task.c
               "backup-driver": None, "backup-confirm": None}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
 STORAGE_YIELD = 20   # seconds another operation waits for the review's storage read to end once asked to stop (it ends after its current short answer)
-CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games and the console's Auto-Shutdown
+CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str, "model": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games, the console's Auto-Shutdown and the console model it is for
 
 def _hex(v, n: int) -> str: s = re.sub(r"[^0-9a-f]", "", str(v or ""))[:n]; return s if len(s) == n else ""
 
@@ -129,6 +129,10 @@ class Dispatcher:
             choice = {k: body[k] for k in CHOICE if body.get(k) is not None}
             if any(type(v) is not CHOICE[k] or (isinstance(v, str) and not re.fullmatch(r"[a-z0-9-]{1,31}", v)) for k, v in choice.items()):
                 return 400, {"ok": False, "code": "bad-choice", "error": T("studio.console_home.choose_add_ons_again_then_make")}
+            if "model" not in choice:   # the console model the page's review is for; else the console this app checked (the install compares it with the console it reads)
+                with self.lock: s = self._session()
+                m = ((s or {}).get("identity") or {}).get("model")
+                if isinstance(m, str) and m: choice["model"] = m
             lin = self.lineage()   # what this app's Replace with Rebuilt File records (the review shows a rebuilt game as replaced, not removed and added)
             return self._res(self.runs.call("home-plan", {**choice, **({"lineage": lin} if lin else {})}, timeout=300, spawn=self.spawn))
         if op == "preflight":

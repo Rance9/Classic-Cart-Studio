@@ -1,0 +1,725 @@
+{
+ "messages": {
+  "studio.systems.art.other_version": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "caption under a Super NES game's picture when the picture came with another version of the game (the same region and kind)"
+    }
+   ],
+   "en": "Box, cartridge and game screens of another version of this game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.art.own": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "caption under a Super NES game's picture when the picture came with this version"
+    }
+   ],
+   "en": "Box, cartridge and game screens of this version",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.badge.accessory": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "mark on a card or list row of an accessory or test cartridge (not a game)"
+    }
+   ],
+   "en": "Accessory",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.chips.region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "active filters row under the toolbar",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the Region filter's name in its chip (before the chosen option)"
+    }
+   ],
+   "en": "Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.chips.system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "active filters row under the toolbar",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the System filter's name in its chip (before the chosen option)"
+    }
+   ],
+   "en": "System",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.compat.accessory_line": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details and the compatibility button's tooltip",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the note on an accessory or test cartridge"
+    }
+   ],
+   "en": "This is an accessory or test cartridge, not a game.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.compat.accessory_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details and the compatibility button's tooltip",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "heading of the note on an accessory or test cartridge"
+    }
+   ],
+   "en": "Accessory cartridge",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.compat.evidence": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details and the compatibility button's tooltip",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "where the cannot-be-played note comes from"
+    }
+   ],
+   "en": "Based on the cartridge chips the Super NES emulator in Classic Cart Studio's player supports.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.compat.refused_line": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details, its More details and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "why the game cannot be played here"
+    }
+   ],
+   "en": "This game uses the {chip} chip in its cartridge, which Classic Cart Studio's player cannot run, so it cannot be played here.",
+   "placeholders": {
+    "chip": {
+     "fills": "the cartridge hardware the game needs, as named in the catalog (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, Super Game Boy, Satellaview (BS-X)); a product or chip name, not translated",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.compat.refused_title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details, the compatibility button's tooltip and the list's notes",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "heading of the note on a Super NES game whose cartridge hardware the player cannot run"
+    }
+   ],
+   "en": "Cannot be played here",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.facts.chip": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label of the extra chip a Super NES cartridge carries"
+    }
+   ],
+   "en": "Enhancement chip",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.facts.region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label of the version's region (from its reference record)"
+    }
+   ],
+   "en": "Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.facts.system": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label of the game's system"
+    }
+   ],
+   "en": "System",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.filter.region_any": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "Region choice: no filter"
+    }
+   ],
+   "en": "Any",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.filter.region_label": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "label of the Region list"
+    }
+   ],
+   "en": "Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.filter.system_all": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "System choice: no filter"
+    },
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio toolbar",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "System choice beside Filter & Sort: no filter"
+    }
+   ],
+   "en": "NES and Super NES",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.filter.system_label": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "label of the System list"
+    }
+   ],
+   "en": "System",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.folder.name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "name of a HOME folder made by grouping the games by region (shown on the console's HOME)"
+    }
+   ],
+   "en": {
+    "europe": "Europe",
+    "japan": "Japan",
+    "other": "Other Regions",
+    "select": "group",
+    "several": "World and Several Regions",
+    "unknown": "Unknown Region",
+    "usa": "USA"
+   },
+   "placeholders": {
+    "group": {
+     "fills": "usa, europe, japan, several (World or more than one region), other or unknown",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.apply": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "button: make the folders shown"
+    }
+   ],
+   "en": "Group Games by Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.back": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "button: back to the folders without changing anything"
+    }
+   ],
+   "en": "Back",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.button": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme)",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "button: preview HOME folders by region"
+    }
+   ],
+   "en": "Group by Region…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.button_tip": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme)",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "tooltip of Group by Region"
+    }
+   ],
+   "en": "See the folders by region first; nothing changes until you confirm",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.count": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "how many games a region's folder will hold"
+    }
+   ],
+   "en": {
+    "one": "{count} game",
+    "other": "{count} games",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "the number of games, written as digits without grouping",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.done": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "notice after grouping"
+    }
+   ],
+   "en": "Games grouped into folders by region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.empty": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the collection has no games"
+    }
+   ],
+   "en": "This collection has no games to group.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.note": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "what grouping does"
+    }
+   ],
+   "en": "Each region gets a folder of its games, taken from each version's catalog record (a game whose region is not known goes in Unknown Region). Folders you made stay as they are. Nothing changes until you choose Group Games by Region.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.state": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "what happens to the region's folder"
+    }
+   ],
+   "en": {
+    "keep": "No change",
+    "new": "New folder",
+    "remove": "Folder removed (no games)",
+    "select": "state",
+    "update": "Folder updated"
+   },
+   "placeholders": {
+    "state": {
+     "fills": "new, update, keep or remove",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.group.title": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "HOME Settings (folders, map shortcuts and theme): Group by Region",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "heading of the preview"
+    }
+   ],
+   "en": "Group games into folders by region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.kind.aftermarket": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list and Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "kind of version: a cartridge made after the system's commercial life"
+    }
+   ],
+   "en": "Aftermarket",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.kind.demo": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list and Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "kind of version: a demo"
+    }
+   ],
+   "en": "Demo",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.kind.homebrew": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list and Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "kind of version: a game made by hobbyists"
+    }
+   ],
+   "en": "Homebrew",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.kind.other": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list and Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "kind of version: none of the other kinds"
+    }
+   ],
+   "en": "Other",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.more.chip_none": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (More details) and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the cartridge carries no enhancement chip"
+    }
+   ],
+   "en": "None",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.more.player": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (More details) and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label: whether the game player can run this game"
+    }
+   ],
+   "en": "Classic Cart Studio's player",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.more.player_runs": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (More details) and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the game player can run this Super NES game"
+    }
+   ],
+   "en": "Can run this game",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.more.reference": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Details (More details) and Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label of the database whose record identifies this version (No-Intro, TOSEC or libretro)"
+    }
+   ],
+   "en": "Identified by",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.name": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Game Catalog and collection list, Game Details and Filter & Sort",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "a game system's name: its mark on Super NES games, the System choices and the System line of Game Details"
+    }
+   ],
+   "en": {
+    "nes": "NES",
+    "select": "system",
+    "snes": "Super NES"
+   },
+   "placeholders": {
+    "system": {
+     "fills": "nes or snes: the game's system (sysOf)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.region.group": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog and Game Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "a region group: the Region choices, and Game Details' Region line when the version's region is not known"
+    }
+   ],
+   "en": {
+    "europe": "Europe",
+    "japan": "Japan",
+    "multiple": "Several regions",
+    "other": "Other regions",
+    "select": "group",
+    "unknown": "Unknown",
+    "usa": "USA",
+    "world": "World"
+   },
+   "placeholders": {
+    "group": {
+     "fills": "usa, europe, japan, world, multiple, other or unknown: the region group (tools/rom-pipeline/regions.py)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.sort.region": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Filter & Sort dialog",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "Sort by choice: region group (USA, Europe, Japan, World, several, other, unknown), then title"
+    }
+   ],
+   "en": "Region",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.tech.file_size": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "label of the Super NES game file's size"
+    }
+   ],
+   "en": "File size",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.tech.not_available": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Technical Details",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "a hash the page cannot read (the full Super NES record is not served beside this page)"
+    }
+   ],
+   "en": "Not available here",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.toolbar.system_label": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio toolbar",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "the System choice's accessible name and tooltip"
+    }
+   ],
+   "en": "Game system",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.systems.tv.here_supafaust": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Preview on TV: the selected game's side panel",
+     "source": "tools/rom-pipeline/studio/systems.js",
+     "when": "the emulator that plays a Super NES game here"
+    }
+   ],
+   "en": "Beetle Supafaust, the Super NES emulator built into Classic Cart Studio",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "studio",
+ "part": "systems",
+ "schema": "ccs-messages-contract/1"
+}

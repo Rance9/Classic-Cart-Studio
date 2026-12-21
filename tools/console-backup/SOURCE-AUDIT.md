@@ -268,6 +268,13 @@ them (`NOTICE`).
 
 - **FelLib** (`tools/console-loader/CcsConsole/FelLib/*.cs`): derived from `TeamShinkansen/FelLib` `e28ddfed0e2dea29279fb37fa379329329fa6cca`
   (the Hakchi2 CE `v3.9.3` submodule pin), GPL-3.0. Modified files carry a dated notice. **verified**.
+- **The USB update mode** (2026-12-20): `FelLib/UsbUpdate.cs` (the probe and enter-FEL questions and their answers) and the update-mode
+  endpoints in `Usb/LibUsbFelUsb.cs` are adapted from FelLib `3f118ca2881537215f0bd9a011aa8b1c0a0eeea7` (`Fel.cs` `SendBurnHandshake`,
+  `UsbUpdateProbe`, `UsbUpdateEnterFel`, `OpenBurn`; `UMassBbb/CommandBlockWrapper.cs`, `CommandStatusWrapper.cs`), GPL-3.0; the rest of
+  the folder stays at `e28ddfe`. `RamBoot/FelEntry.cs` follows the order of Hakchi2 CE `643d35df60c805603d89c6ec02bdaf59a98ba9ec`
+  (`hakchi_gui/WaitingFelForm.cs` `AttemptUpdateHandshake`, `timer_Tick`; the commit's FelLib submodule is `3f118ca2`), GPL-3.0, with a
+  bounded wait, a failure for an unconfirmed switch and single-device, same-port and board checks. Both upstream commits were read from
+  the object stores of local clones (not fetched for this change); each derived file names its source and lists the changes. **verified**.
 - **LibUsbDotNet 2.2.29** (`LibUsbDotNet.LibUsbDotNet.dll`, `b6de87ff6fdde6d0a245ef37fe81fac49523c35115c61bc002e4935d99875508`): the NuGet
   package's `lib/net45` DLL; Hakchi2 CE 3.9.3 uses the same package (`hakchi_gui.csproj` `PackageReference LibUsbDotNet 2.2.29`; FelLib's
   `HintPath` `packages\LibUsbDotNet.2.2.29\lib\net45`), not a build of its submodule. **verified**. The package's `.nuspec` names
@@ -302,7 +309,8 @@ Besides `basehmods.tar` (sections 2-3.15) and Hakchi2 CE's own program, the port
 
 | File | Identity | License (believed from upstream) | Notes |
 |---|---|---|---|
-| `tools/arm/kexec.static` `b38abcb5…df7bda` | kexec-tools 2.0.15, Buildroot GCC 4.9.3, static | GPL-2.0 | used by Hakchi2 CE's memboot (`MembootTasks.cs`) |
+| `tools/arm/kexec.static` `b38abcb5…df7bda` (722,876 bytes) | kexec-tools 2.0.15, Buildroot 2015.11.1 GCC 4.9.3, statically linked with glibc (its strings: `GLIBC_PRIVATE`, `glibc-ld.so.cache1.1`) | GPL-2.0; glibc LGPL-2.1+ | used by Hakchi2 CE's memboot (`MembootTasks.cs`). Also carried unchanged beside `ccs-backup-boot.img` (`build_images.py` `ONLINE_TOOLS`, `MANIFEST.json` `online_start`) and sent into the console's memory, never its storage, by Back Up Console's automatic start, as `MembootTasks.cs` does |
+| `tools/arm/detached-fallback` `c6d3d498…44ed2f` (1,873 bytes) | hakchi shell script; the same bytes as the hmod's `bin/detached-fallback` (3.14) | GPL-3.0 (hakchi), **believed** | its own source. Carried and sent like `kexec.static` above; Back Up Console's automatic start runs its `memboot` |
 | `tools/arm/mke2fs.static` `a44c8a48…bb8523` | UPX-packed; version not read | GPL-2.0 (e2fsprogs) | |
 | `tools/arm/sfdisk.static` `91ac7020…24bd25` | util-linux 2.31.1, Ubuntu/Linaro GCC 7.3.0 | GPL-2.0+ | |
 | `tools/arm/unpackbootimg.static` `87da1e7f…0dad4` | Ubuntu/Linaro GCC 5.4.1 | Apache-2.0 (Android mkbootimg tools, **believed**) | |
@@ -313,7 +321,9 @@ Besides `basehmods.tar` (sections 2-3.15) and Hakchi2 CE's own program, the port
 | `data/original_art.tar` | 347 cover images of the Sega Mega Drive Mini's built-in games (`CLV-M2-*_mdmini.png`) | no license in the package | non-software content |
 | `data/desktop_entries.tar` | 403 `.desktop` entries for the built-in games of the NES, Famicom, SNES and Mega Drive mini consoles | no license in the package | non-software content |
 
-These are carried by the app only. Their exact sources were not part of this audit's G1-G9 scope and are **not identified** here.
+These are carried by the app only, except `kexec.static` and `detached-fallback`, which the Workbench also carries beside its backup program
+(both in the standalone Workbench and in the app). Their exact sources were not part of this audit's G1-G9 scope and are **not identified** here
+(for `kexec.static`: the kexec-tools v2.0.15 tag; its build options and the exact glibc build are **not identified**).
 
 ## 4. Summary table
 
@@ -333,7 +343,7 @@ These are carried by the app only. Their exact sources were not part of this aud
 | 12 | cryptsetup (all) | 1.6.8, static libs | GPL-2.0+ with exception / LGPL-2.1+ | upstream; Nintendo OSS same versions | partial |
 | 13 | dropbear (prepare only) | 2018.76 | MIT-style + public domain | upstream tag | notice reproduced |
 | 14 | rsync (prepare only) | 3.1.3 | GPL-3.0+ | upstream tag; build unknown | partial |
-| 15 | kexec (prepare only) | 2.0.15 | GPL-2.0 | upstream tag; build unknown | partial |
+| 15 | kexec (prepare only); `kexec.static` (beside the backup program, sent to memory by the automatic start) | 2.0.15 | GPL-2.0 | upstream tag; build unknown | partial |
 | 16 | llmnrd (prepare only) | v0.5-4-g4dc24d0 | GPL-2.0 | commit `4dc24d0` | identified |
 | 17 | tinysvcmdns (prepare only) | no version | BSD-3-Clause | version unknown | notice reproduced |
 | 18 | sunxi-fexc, sunxi-nand-part (prepare only), sunxi-pio (prepare) | 5c19710-dirty, 1e219c0-dirty | GPL-2.0+ | commits public; diffs partly unknown | partial |
@@ -343,7 +353,7 @@ These are carried by the app only. Their exact sources were not part of this aud
 | 22 | xdelta3 (prepare) | **xdelta 3.1.1**, UPX 3.94, liblzma 5.2.2 | **Apache-2.0**; UPX stub GPL-2.0+ with exception | branch `release3_1_apl`, commit range known | **identified (G9 identity closed)**; notices reproduced |
 | 23 | hakchi scripts/data (all; prepare) | v1.0.4-126 | GPL-3.0 | scripts are source | notices |
 | 24 | ccsboot (prepare, rescue) | CCS build | GPL-3.0+; musl MIT; compiler-rt Apache-2.0 + LLVM | CCS repository | musl notice reproduced |
-| 25 | FelLib (Windows) | from `e28ddfe`, modified | GPL-3.0 | CCS repository | identified |
+| 25 | FelLib (Windows) | from `e28ddfe`, modified; the USB update mode's questions from `3f118ca` and the switch's order from Hakchi2 CE `643d35d` | GPL-3.0 | CCS repository | identified |
 | 26 | LibUsbDotNet DLL (Windows) | NuGet 2.2.29 | LGPL-3.0 (LICENSE) / GPL-2.0+ (file headers) | `LibUsbDotNet/LibUsbDotNet@5dd91a2` | **records corrected** |
 | 27 | CCS Mod / CCS Nucleus | CCS only | GPL-3.0+ | CCS repository | no third-party binaries |
 | 28 | app's Hakchi2 CE package **Z** (app only) | `46520c8b…f122` | GPL-3.0 (Hakchi2 CE) and each file's own | **A** for Hakchi2 CE's program; section 3.21 for the rest | **Z1** open |

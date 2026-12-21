@@ -1,0 +1,78 @@
+{
+ "messages": {
+  "player.gp_emu.snes_chip_unsupported": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "This Game Cannot Start",
+     "source": "tools/player/core/gp_emu.c",
+     "when": "an SNES game needs a cartridge chip the SNES emulator does not run"
+    }
+   ],
+   "en": "This game uses the {chip} chip in its cartridge, which this player cannot run, so it cannot be played here.",
+   "max_utf8_bytes": 299,
+   "placeholders": {
+    "chip": {
+     "fills": "the chip's name as the industry writes it (DSP-3, DSP-4, OBC1, SPC7110, ST010/ST011, ST018, Super Game Boy / BS-X)",
+     "max_utf8_bytes": 40,
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.game_stopped_text": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "This Game Stopped",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the emulator stopped with an error while the game played"
+    }
+   ],
+   "en": "The emulator stopped this game because of an error. Saves made before this are kept.",
+   "max_utf8_bytes": 399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.game_stopped_title": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "This Game Stopped",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the emulator stopped with an error while the game played"
+    }
+   ],
+   "en": "This Game Stopped",
+   "max_utf8_bytes": 95,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.system_not_supported": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "This Game Cannot Start (also a HOME notice)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "the session names a game system this player does not have"
+    }
+   ],
+   "en": "This player cannot play games for this game system.",
+   "max_utf8_bytes": 399,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "snes",
+ "schema": "ccs-messages-contract/1"
+}

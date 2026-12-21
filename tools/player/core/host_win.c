@@ -31,7 +31,7 @@
 #define MAXDEV 8
 typedef DWORD (WINAPI *xget_fn)(DWORD, XINPUT_STATE *);
 typedef struct { int kind; int xi; LPDIRECTINPUTDEVICE8W dev; GUID guid; wchar_t name[128]; char bus[12]; int map[GA_COUNT]; int connected; uint8_t btn[32]; uint8_t prevbtn[32]; uint8_t act[GA_COUNT];
-                 int uid; gp_raw raw; char rawsig[96]; uint8_t pact[GA_COUNT]; int hit, configured; int vid, pid; const char *known; } pad_dev;   /* hit: a button went down in the last read (its action + 1, or 9) */   /* kind 1 XInput, 2 DirectInput (raw: its state for gp_pads.c; uid: stable while connected) */
+                 int uid; gp_raw raw; char rawsig[96]; uint8_t pact[GA_COUNT]; int hit, configured; int vid, pid; const char *known; } pad_dev;   /* hit: a button went down in the last read (its action + 1, or GA_COUNT + 1) */   /* kind 1 XInput, 2 DirectInput (raw: its state for gp_pads.c; uid: stable while connected) */
 #define SHM_HDR 4096
 #define SHM_SLOT (2560 * 1440 * 4)
 struct host {
@@ -380,7 +380,10 @@ static void read_pads(host *H) {
         if (H->trace) { char sig[96]; snprintf(sig, sizeof sig, "%04x %d %d", b, lx / 8192, ly / 8192); if (strcmp(sig, d->rawsig)) { strcpy(d->rawsig, sig); host_trace(H, "{\"ev\":\"pad_raw\",\"id\":%d,\"kind\":\"xinput\",\"buttons\":\"%04x\",\"lx\":%d,\"ly\":%d}", d->uid, b, lx, ly); } }
         d->act[GA_UP] = (b & XINPUT_GAMEPAD_DPAD_UP) || ly > DZ; d->act[GA_DOWN] = (b & XINPUT_GAMEPAD_DPAD_DOWN) || ly < -DZ;
         d->act[GA_LEFT] = (b & XINPUT_GAMEPAD_DPAD_LEFT) || lx < -DZ; d->act[GA_RIGHT] = (b & XINPUT_GAMEPAD_DPAD_RIGHT) || lx > DZ;
-        d->act[GA_A] = (b & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_Y)) != 0; d->act[GA_B] = (b & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_X)) != 0;   /* Xbox A = NES A, Xbox B = NES B (X and Y as the turbo-free alternates) */
+        if (gp_snes_pad) {   /* an SNES game: each button as labeled (Xbox A, B, X, Y = SNES A, B, X, Y; the bumpers L and R) */
+            d->act[GA_A] = (b & XINPUT_GAMEPAD_A) != 0; d->act[GA_B] = (b & XINPUT_GAMEPAD_B) != 0; d->act[GA_X] = (b & XINPUT_GAMEPAD_X) != 0; d->act[GA_Y] = (b & XINPUT_GAMEPAD_Y) != 0;
+            d->act[GA_L] = (b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0; d->act[GA_R] = (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0; }
+        else { d->act[GA_A] = (b & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_Y)) != 0; d->act[GA_B] = (b & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_X)) != 0; }   /* Xbox A = NES A, Xbox B = NES B (X and Y as the turbo-free alternates) */
         d->act[GA_SELECT] = (b & XINPUT_GAMEPAD_BACK) != 0; d->act[GA_START] = (b & XINPUT_GAMEPAD_START) != 0; }
     for (int i = 0; i < H->ndev; i++) { pad_dev *d = &H->dev[i]; if (d->kind != 1) continue; d->hit = 0; for (int a = 0; a < GA_COUNT; a++) { if (d->act[a] && !d->pact[a] && !d->hit) d->hit = a + 1; d->pact[a] = d->act[a]; } }
     for (int i = 0; i < H->ndev; i++) { pad_dev *d = &H->dev[i]; if (d->kind != 2) continue; d->hit = 0; DIJOYSTATE2 js;
@@ -390,9 +393,9 @@ static void read_pads(host *H) {
         d->raw.pov = LOWORD(js.rgdwPOV[0]) == 0xFFFF ? -1 : (int)js.rgdwPOV[0];
         const LONG ax[GP_AXES] = { js.lX, js.lY, js.lZ, js.lRx, js.lRy, js.lRz }; for (int a = 0; a < GP_AXES; a++) d->raw.axis[a] = (int)ax[a];
         gp_raw_actions(&d->raw, d->map, d->act);   /* gp_pads.c: the controller's mapping; directions also from the hat and the stick */
-        if (!d->configured) d->act[GA_A] = d->act[GA_B] = d->act[GA_SELECT] = d->act[GA_START] = 0;   /* F17: no guessed buttons; a press opens its setup */
+        if (!d->configured) d->act[GA_A] = d->act[GA_B] = d->act[GA_SELECT] = d->act[GA_START] = d->act[GA_X] = d->act[GA_Y] = d->act[GA_L] = d->act[GA_R] = 0;   /* F17: no guessed buttons; a press opens its setup */
         d->hit = 0; for (int a = 0; a < GA_COUNT; a++) { if (d->act[a] && !d->pact[a] && !d->hit) d->hit = a + 1; d->pact[a] = d->act[a]; }
-        if (!d->hit) for (int k = 0; k < 32; k++) if (d->btn[k] && !d->prevbtn[k]) { d->hit = 9; break; }   /* a button with no NES action still finds the controller */
+        if (!d->hit) for (int k = 0; k < 32; k++) if (d->btn[k] && !d->prevbtn[k]) { d->hit = GA_COUNT + 1; break; }   /* a button with no action still finds the controller */
         if (H->trace) {   /* tests and the controller session: each change of what the controller reports */
             char sig[96]; unsigned long bits = 0; for (int k = 0; k < 32; k++) if (d->raw.btn[k]) bits |= 1ul << k; int q[GP_AXES]; for (int a = 0; a < GP_AXES; a++) q[a] = d->raw.axis[a] / 250;
             snprintf(sig, sizeof sig, "%08lx %d %d %d %d %d %d %d", bits, d->raw.pov, q[0], q[1], q[2], q[3], q[4], q[5]);

@@ -1,0 +1,28 @@
+{
+ "messages": {
+  "player.snes_saves.import_states_not_imported": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Play on PC window)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/play-file.js",
+     "when": "after the result: the file held save states of a Super NES game, which were left out"
+    },
+    {
+     "product": "fixed-game apps (Windows, Steam, web and phones)",
+     "screen": "Import Saved Progress",
+     "source": "tools/game-app/host/page/game-app.js",
+     "when": "after the result: the file held save states of a Super NES game, which were left out"
+    }
+   ],
+   "en": "Save states for Super NES games are not imported from saved progress files.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "player",
+ "part": "snes-saves",
+ "schema": "ccs-messages-contract/1"
+}

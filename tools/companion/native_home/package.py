@@ -282,6 +282,7 @@ class Builder:
         for g in games:
             rec = {k: g.get(k) for k in ("id", "title", "version_label", "year", "players", "genre", "publisher", "developer")}
             rec["home_kind"] = g.get("home_kind"); rec["source"] = g.get("source"); rec["builtin_code"] = g.get("builtin_code")
+            if g.get("system") == "snes": rec["system"] = "snes"   # a Super NES game (absent: NES): the console package's player starts it with its own core
             rec["cover"], kind, rec["cover_source"] = self.game_cover(g); rec["cover_kind"] = kind; n_kind[kind] += 1
             hs = CF._art_path(g.get("hero"))
             if not hs: raise CF.ConfigError(f"the shared scene image {g.get('hero')!r} is missing (tools/publish/make_scenes.py)")

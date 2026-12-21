@@ -439,7 +439,7 @@ class SuperNes(Base):
             self.assertEqual(listed(root), ["ccs-mod", "ccs-nucleus"]); self.assertTrue(CI.verify_installed(CI.FakeConsole(root), self.plan({"mod": True, "nucleus": "direct", "start": "ccs-home"}))["verified"])
             self.assertEqual(CI.stock_digest(root), stock, "the built-in games, their saves and suspend points as they were")
             self.assertFalse(any(k.startswith(("usr/", "var/lib/clover/", "var/squashfs/")) for k in changes(before, tree(root))), "nothing of Nintendo's own")
-            hk = CI.build_plan(self.pkg(), {"mod": True, "nucleus": "direct", "start": "ccs-home"}, True); x = self.run_inst(root, hk); self.assertEqual(x["result"], "refused", x); self.assertIn("has no NES emulator", x["why"])
+            hk = CI.build_plan(self.pkg(), {"mod": True, "nucleus": "direct", "start": "ccs-home"}, True); x = self.run_inst(root, hk); self.assertEqual(x["result"], "refused", x); self.assertIn("made for the NES Classic Edition, but the console connected now is the Super NES Classic Edition", x["why"])   # a review made for the NES Classic (its Original Menu entries are that console's)
             rv = CI.uninstall_plan(CI.FakeConsole(root)); self.assertTrue(rv["ok"], rv); u = CI.uninstall(CI.FakeConsole(root), expect=rv["hash"]); self.assertTrue(u["ok"], u)
             self.assertEqual([k for k in self.rest(before, root) if not k.startswith("var/lib/ccs/data")], [], prof)
             self.assertEqual(CI.stock_digest(root), stock)

@@ -47,8 +47,8 @@ namespace CcsBackup.Tests
                 var on = ops.Where(o => Capabilities.Allowed("capability", "snes-classic-" + o)).ToArray(); var off = ops.Except(on).ToArray();
                 Check(ops.All(on.Contains) && on.All(o => ConsoleModels.Snes.Refusal(o) == null)
                       && off.All(o => (ConsoleModels.Snes.Refusal(o) ?? "").StartsWith("This operation is not available for the Super NES Classic Edition in this version: ", StringComparison.Ordinal))
-                      && ops.All(o => ConsoleModels.Nes.Refusal(o) == null) && Capabilities.Allowed("capability", "snes-classic-browse") && !Capabilities.Allowed("game-system", "snes"),
-                      "the Super NES Classic's operations follow the registry (available: " + string.Join(", ", on) + "; any other refused with its own reason); the NES Classic's operations are as before; its games stay unplayable");
+                      && ops.All(o => ConsoleModels.Nes.Refusal(o) == null) && Capabilities.Allowed("capability", "snes-classic-browse") && Capabilities.Allowed("game-system", "snes"),
+                      "the Super NES Classic's operations follow the registry (available: " + string.Join(", ", on) + "; any other refused with its own reason); the NES Classic's operations are as before; Super NES games are a supported game system");
                 var jpn = ConsoleIdentity.Parse("ccsbr=1\nboard=dp-shvc\nregion=JPN\nend=1\n"); var nob = ConsoleIdentity.Parse("ccsbr=1\nend=1\n");
                 Check(ConsoleModels.RefusalFor(jpn, "rescue") != null && ConsoleModels.RefusalFor(nob, "rescue") == null, "a dp-shvc console of another region is refused even where its model cannot be read; an unreadable board keeps the NES Classic's handling (Console Rescue)");
             });

@@ -79,9 +79,9 @@ void host_poll(host *H, gp_pad *pad, host_events *ev) {
     *pad = H->pad;
     { int who[4]; who_plays(H, who);
       for (int i = 0; i < H->nfp; i++) { uint8_t act[GA_COUNT]; gp_raw_actions(&H->fp[i].raw, H->fp[i].map, act); fake_pad *d = &H->fp[i]; d->hit = 0;
-          if (!d->configured) act[GA_A] = act[GA_B] = act[GA_SELECT] = act[GA_START] = 0;   /* as the Windows host (F17) */
+          if (!d->configured) act[GA_A] = act[GA_B] = act[GA_SELECT] = act[GA_START] = act[GA_X] = act[GA_Y] = act[GA_L] = act[GA_R] = 0;   /* as the Windows host (F17) */
           for (int a = 0; a < GA_COUNT; a++) { if (act[a] && !d->pact[a] && !d->hit) d->hit = a + 1; d->pact[a] = act[a]; }
-          for (int k = 0; k < 32; k++) { if (d->raw.btn[k] && !d->pbtn[k] && !d->hit) d->hit = 9; d->pbtn[k] = d->raw.btn[k]; }   /* a button with no NES action still finds it */
+          for (int k = 0; k < 32; k++) { if (d->raw.btn[k] && !d->pbtn[k] && !d->hit) d->hit = GA_COUNT + 1; d->pbtn[k] = d->raw.btn[k]; }   /* a button with no action still finds it */
           if (who[i] >= 0) for (int a = 0; a < GA_COUNT; a++) if (act[a]) pad->down[who[i]][a] = 1; } }
     memset(ev, 0, sizeof *ev);
     ev->close_requested = H->pending_close; ev->menu_key = H->pending_esc; ev->focus_lost = H->pending_lost; ev->focus_gained = H->pending_gained;
@@ -152,7 +152,7 @@ int host_pad_configured(host *H, int id) { fake_pad *d = fp_by_uid(H, id); retur
 void host_pad_name(host *H, int id, char *out, size_t n) { fake_pad *d = fp_by_uid(H, id); snprintf(out, n, "%s", d ? d->name : "controller"); }
 int host_pad_set_map(host *H, int id, const int map[GA_COUNT]) {
     fake_pad *d = fp_by_uid(H, id); if (!d) return -1; memcpy(d->map, map, sizeof d->map); d->configured = 1; char key[96]; snprintf(key, sizeof key, "headless-%s", d->name);
-    int r = gp_pads_save(H->pads_path, key, d->map); host_trace(H, "{\"ev\":\"pad_map\",\"id\":%d,\"map\":[%d,%d,%d,%d,%d,%d,%d,%d],\"saved\":%d}", id, map[0], map[1], map[2], map[3], map[4], map[5], map[6], map[7], r == 0); return r; }
+    int r = gp_pads_save(H->pads_path, key, d->map); host_trace(H, "{\"ev\":\"pad_map\",\"id\":%d,\"map\":[%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d],\"saved\":%d}", id, map[0], map[1], map[2], map[3], map[4], map[5], map[6], map[7], map[8], map[9], map[10], map[11], r == 0); return r; }
 uint64_t host_now(host *H) { (void)H; return gp_ms(); }
 void host_trace(host *H, const char *fmt, ...) { if (!H || !H->trace) return; char b[2048]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof b, fmt, a); va_end(a);
     fprintf(H->trace, "{\"t\":%llu,%s\n", (unsigned long long)gp_ms(), b[0] == '{' ? b + 1 : b); fflush(H->trace); }

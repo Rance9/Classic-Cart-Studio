@@ -14,9 +14,11 @@ def engine_info(wasm: str) -> dict:
     gh = open(os.path.join(REPO, "tools", "player", "core", "gp.h"), encoding="utf-8").read()
     core = " ".join(re.search(rf'#define {k} "([^"]+)"', gh).group(1) for k in ("GP_CORE_ID", "GP_CORE_VERSION"))
     core_build = re.search(r'#define GP_CORE_BUILD "([^"]+)"', gh).group(1)   # the built core: the pin with its recorded patches (VENDORED.md)
+    # every game system's core and its save-state version (core: the NES one, as before): {id: version}
+    cores = {re.search(rf'#define {p}CORE_ID "([^"]+)"', gh).group(1): re.search(rf'#define {p}CORE_VERSION "([^"]+)"', gh).group(1) for p in ("GP_", "GP_SNES_")}
     zig = json.load(open(os.path.join(REPO, "tools", "console-simulator", "toolchain.lock.json"), encoding="utf-8"))["zig"]["version"]   # the pinned toolchain that built it
     h = hashlib.sha256(open(wasm, "rb").read()).hexdigest()
-    return {"schema": "ccs-web-player/1", "engine_sha256": h, "core": core, "core_build": core_build, "toolchain": f"zig {zig} wasm32-wasi"}
+    return {"schema": "ccs-web-player/1", "engine_sha256": h, "core": core, "core_build": core_build, "cores": cores, "toolchain": f"zig {zig} wasm32-wasi"}
 
 def write(pd: str, wasm: str) -> dict:
     """Write the player's files into pd (created if missing); returns engine.json's content."""

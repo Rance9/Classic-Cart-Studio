@@ -14613,6 +14613,146 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.place_home": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: where a game runs"
+    }
+   ],
+   "en": "CCS HOME",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_menu_emulator": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: where a game runs"
+    }
+   ],
+   "en": "Original Menu, with the console's own NES emulator",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_menu_player": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: where a game runs"
+    }
+   ],
+   "en": "Original Menu, with Classic Cart Studio's game player",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_nes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: a game's system, in parentheses after its title"
+    }
+   ],
+   "en": "NES",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_nowhere": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: where a game runs (nowhere)"
+    }
+   ],
+   "en": "Not on this console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_snes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: a game's system, in parentheses after its title"
+    }
+   ],
+   "en": "Super NES",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_summary": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: the list of every game and where it runs (opens on request)"
+    }
+   ],
+   "en": {
+    "one": "Where its {count} game runs",
+    "other": "Where its {count} games run",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games the collection has",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.place_unsupported_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the review: the heading over the games that cannot run on this console"
+    }
+   ],
+   "en": {
+    "one": "This game cannot run on this console and is not sent",
+    "other": "These games cannot run on this console and are not sent",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many such games",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.plan_blocked_checked": {
    "consumers": [
     {

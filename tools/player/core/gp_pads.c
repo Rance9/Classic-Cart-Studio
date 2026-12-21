@@ -1,5 +1,5 @@
 /* gp_pads.c: generic (DirectInput-style) controllers, the same on every host. A host reports each controller's raw state (32 buttons,
- * the D-pad hat (POV) and six axes); this file turns it into NES actions with the controller's mapping, learns a mapping from what the
+ * the D-pad hat (POV) and six axes); this file turns it into the game's actions (NES, and the SNES pad's X, Y, L and R) with the controller's mapping, learns a mapping from what the
  * person presses (a button, a hat direction or an axis direction), names inputs for the screen, and keeps each controller's mapping in
  * player-pads.json. Xbox-compatible controllers are read through XInput by the Windows host and never pass through here. */
 #include "gp.h"
@@ -14,11 +14,11 @@
 
 /* controllers that play without setup (F17), by USB vendor and product id. First the ones checked on real hardware here, then the
    SDL_GameControllerDB table (gp_pad_db.h). A setup the person saved always wins over both. */
-static const struct { unsigned short vid, pid; signed char map[8]; const char *what; } VERIFIED[] = {
+static const struct { unsigned short vid, pid; signed char map[GA_COUNT]; const char *what; } VERIFIED[] = {
     /* a Nintendo NES Classic Edition controller (CLV-002) through its USB adapter (Elecom JC-W01U, Windows' built-in HID driver):
        A = button 4, B = button 3, SELECT = 9, START = 10, the D-pad as the hat (final8 physical session, MILESTONES-2-3-FINAL16-CORRECTIONS.md;
        the same mapping set up and verified in hm4 qualification) */
-    { 0x056e, 0x2007, { 100, 102, 103, 101, 3, 2, 8, 9 }, "verified" },
+    { 0x056e, 0x2007, { 100, 102, 103, 101, 3, 2, 8, 9, -1, -1, -1, -1 }, "verified" },   /* the NES pad has no X, Y, L or R */
 };
 int gp_known_map(int vid, int pid, int map[GA_COUNT], const char **source) {
     for (size_t i = 0; i < sizeof VERIFIED / sizeof VERIFIED[0]; i++) if (VERIFIED[i].vid == vid && VERIFIED[i].pid == pid) {
@@ -37,8 +37,8 @@ int gp_input_active(const gp_raw *r, int code) {
     if (code >= GP_IN_POV && code < GP_IN_POV + 4) return pov_dir(r->pov, code - GP_IN_POV);
     if (code >= GP_IN_AXIS && code < GP_IN_AXIS + 2 * GP_AXES) { int a = (code - GP_IN_AXIS) / 2, pos = (code - GP_IN_AXIS) % 2; return pos ? r->axis[a] > AXIS_ON : r->axis[a] < -AXIS_ON; }
     return 0; }
-void gp_map_default(int map[GA_COUNT]) {   /* the common generic layout: 1 = A, 0 = B, 8 = SELECT, 9 = START; directions from the hat and the stick */
-    static const int DEF[GA_COUNT] = { -1, -1, -1, -1, 1, 0, 8, 9 }; memcpy(map, DEF, sizeof DEF); }
+void gp_map_default(int map[GA_COUNT]) {   /* the common generic layout: 1 = A, 0 = B, 8 = SELECT, 9 = START, 3 = X, 2 = Y, 4 = L, 5 = R; directions from the hat and the stick */
+    static const int DEF[GA_COUNT] = { -1, -1, -1, -1, 1, 0, 8, 9, 3, 2, 4, 5 }; memcpy(map, DEF, sizeof DEF); }
 void gp_raw_actions(const gp_raw *r, const int map[GA_COUNT], uint8_t act[GA_COUNT]) {
     static const int HAT[4] = { GP_IN_POV + 0, GP_IN_POV + 2, GP_IN_POV + 3, GP_IN_POV + 1 };   /* GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT */
     static const int STICK[4] = { GP_IN_AXIS + 2, GP_IN_AXIS + 3, GP_IN_AXIS + 0, GP_IN_AXIS + 1 };   /* Y-, Y+, X-, X+ */
@@ -63,24 +63,26 @@ int gp_learn_poll(gp_learn *l, const gp_raw *r) {
         else if (l->armed[e] && found < 0) { found = elem_code(e); l->armed[e] = 0; } }   /* a press: one at a time, then it must be released */
     return found; }
 
-/* player-pads.json: { "<controller id>": [up, down, left, right, A, B, SELECT, START], ... } with input codes; other entries are kept */
+/* player-pads.json: { "<controller id>": [up, down, left, right, A, B, SELECT, START, X, Y, L, R], ... } with input codes; other entries are
+   kept. An entry written before the SNES pad's buttons existed has the first eight only: it is read as it is, X, Y, L and R keeping the
+   values the caller gave (its default or known mapping), and kept as it is while another controller is saved */
 int gp_pads_load(const char *path, const char *key, int map[GA_COUNT]) {
     uint8_t *b; size_t n; if (!path || !path[0] || gp_read_file(path, &b, &n, 1u << 20)) return 0;
     char err[80]; jval *j = json_parse((const char *)b, n, err, sizeof err); free(b); if (!j) return 0;
     int found = 0; const jval *e = j->t == J_OBJ ? json_get(j, key) : NULL;
-    if (e && e->t == J_ARR && e->n == GA_COUNT) { found = 1; for (int a = 0; a < GA_COUNT; a++) if (e->items[a]->t == J_NUM) map[a] = (int)e->items[a]->num; }
+    if (e && e->t == J_ARR && (e->n == GA_COUNT || e->n == GA_NES_COUNT)) { found = 1; for (int a = 0; a < (int)e->n; a++) if (e->items[a]->t == J_NUM) map[a] = (int)e->items[a]->num; }
     json_free(j); return found; }
 int gp_pads_save(const char *path, const char *key, const int map[GA_COUNT]) {
     if (!path || !path[0]) return -1;
     char *buf = malloc(65536); if (!buf) return -1; size_t o = 0; o += (size_t)snprintf(buf + o, 65536 - o, "{");
     char ek[200]; json_escape(key, ek, sizeof ek);
-    o += (size_t)snprintf(buf + o, 65536 - o, "%s:[%d,%d,%d,%d,%d,%d,%d,%d]", ek, map[0], map[1], map[2], map[3], map[4], map[5], map[6], map[7]);
+    o += (size_t)snprintf(buf + o, 65536 - o, "%s:[", ek); for (int a = 0; a < GA_COUNT; a++) o += (size_t)snprintf(buf + o, 65536 - o, "%s%d", a ? "," : "", map[a]); o += (size_t)snprintf(buf + o, 65536 - o, "]");
     uint8_t *b; size_t n;
     if (!gp_read_file(path, &b, &n, 1u << 20)) { char err[80]; jval *j = json_parse((const char *)b, n, err, sizeof err); free(b);   /* the other controllers' entries stay */
         if (j && j->t == J_OBJ) for (size_t i = 0; i < j->n && o < 60000; i++) { const jval *e = j->items[i];
-            if (!strcmp(j->keys[i], key) || e->t != J_ARR || e->n != GA_COUNT) continue; char k2[200]; json_escape(j->keys[i], k2, sizeof k2);
+            if (!strcmp(j->keys[i], key) || e->t != J_ARR || (e->n != GA_COUNT && e->n != GA_NES_COUNT)) continue; char k2[200]; json_escape(j->keys[i], k2, sizeof k2);
             o += (size_t)snprintf(buf + o, 65536 - o, ",%s:[", k2);
-            for (int a = 0; a < GA_COUNT; a++) o += (size_t)snprintf(buf + o, 65536 - o, "%s%d", a ? "," : "", e->items[a]->t == J_NUM ? (int)e->items[a]->num : -1);
+            for (int a = 0; a < (int)e->n; a++) o += (size_t)snprintf(buf + o, 65536 - o, "%s%d", a ? "," : "", e->items[a]->t == J_NUM ? (int)e->items[a]->num : -1);
             o += (size_t)snprintf(buf + o, 65536 - o, "]"); }
         json_free(j); }
     o += (size_t)snprintf(buf + o, 65536 - o, "}\n"); int r = gp_write_atomic(path, buf, o); free(buf); return r; }
