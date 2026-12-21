@@ -31,6 +31,8 @@ namespace CcsBackup.Compose
         public string Get(string key) => Raw.S(key);
         public IReadOnlyList<string> List(string key) => (Raw.A(key) ?? new List<object>()).OfType<string>().ToList();
         public bool Flag(string key) => Raw.B(key);
+        /// <summary>The entry belongs to this console model: its physical_model is the model, or its physical_models list names it (an entry for both consoles).</summary>
+        public bool Fits(string model) => Get("physical_model") == model || List("physical_models").Contains(model);
     }
 
     /// <summary>One decision: Ok, or a refusal Code (damaged | target-schema | unknown-field | unknown-id | reserved | inconsistent) with a
@@ -115,6 +117,7 @@ namespace CcsBackup.Compose
             if (!defaults.ContainsKey(documentKind ?? "")) throw new ArgumentException("no defaults for document kind " + documentKind);
             if (doc == null) return Deny(d, "damaged");
             foreach (var kv in Defaults(documentKind)) d.Target[kv.Key] = kv.Value;
+            var named = new HashSet<string>();   // the fields the document's own ccs_target names (a default never constrains a document's entries)
             if (!doc.TryGetValue(TargetKey, out var tv)) d.Legacy = true;
             else
             {
@@ -125,7 +128,7 @@ namespace CcsBackup.Compose
                 {
                     if (!t.TryGetValue(field, out var v)) continue;
                     if (!(v is string sv) || sv.Length == 0) return Deny(d, "damaged", field);
-                    d.Target[field] = sv;
+                    d.Target[field] = sv; named.Add(field);
                 }
             }
             foreach (var (field, kind) in Fields)
@@ -135,10 +138,12 @@ namespace CcsBackup.Compose
                 if (e == null) return Deny(d, "unknown-id", field, id);
                 if (!e.Supported) return Deny(d, "reserved", field, id);
             }
+            if (named.Contains("game_system") && !named.Contains("core") && d.Target.TryGetValue("core", out var dc) && Entry("core", dc).Get("game_system") != d.Target["game_system"]) d.Target.Remove("core");
+            if (named.Contains("core") && !named.Contains("game_system") && d.Target.ContainsKey("game_system")) d.Target["game_system"] = Entry("core", d.Target["core"]).Get("game_system");
             if (d.Target.TryGetValue("core", out var core) && d.Target.TryGetValue("game_system", out var gs) && Entry("core", core).Get("game_system") != gs) return Deny(d, "inconsistent", "core", core);
             if (d.Target.TryGetValue("physical_model", out var pm))
                 foreach (var f in new[] { ("firmware", "firmware"), ("method", "method"), ("layout", "layout") })
-                    if (d.Target.TryGetValue(f.Item1, out var x) && Entry(f.Item2, x).Get("physical_model") != pm) return Deny(d, "inconsistent", f.Item1, x);
+                    if (d.Target.TryGetValue(f.Item1, out var x) && !Entry(f.Item2, x).Fits(pm)) return Deny(d, "inconsistent", f.Item1, x);
             foreach (var list in entryLists)
             {
                 if (list == null) continue;
@@ -149,7 +154,7 @@ namespace CcsBackup.Compose
                     var e = Entry("game-system", sv);
                     if (e == null) return Deny(d, "unknown-id", EntryKey, sv);
                     if (!e.Supported) return Deny(d, "reserved", EntryKey, sv);
-                    if (d.Target.TryGetValue("game_system", out var own) && own != sv) return Deny(d, "inconsistent", EntryKey, sv);
+                    if (named.Contains("game_system") && d.Target["game_system"] != sv) return Deny(d, "inconsistent", EntryKey, sv);
                 }
             }
             d.Ok = true; d.Code = "ok"; return d;

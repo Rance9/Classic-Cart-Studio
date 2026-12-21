@@ -36,7 +36,7 @@ function mockWrap(ctx,title,maxw){ const measure=(t,size)=>{ ctx.font=size+'px '
  for(const size of [18,16,14,12,10]){ const lines=wrap(size); if(lines.length<=3&&lines.every(l=>measure(l,size)<=maxw)) return [lines,size]; }
  let lines=wrap(10); if(lines.length>3){ let last=lines.slice(2).join(' '); while(last&&measure(last+'...',10)>maxw) last=last.slice(0,-1); lines=lines.slice(0,2).concat([last.trimEnd()+'...']); } return [lines,10]; }
 // draws the cover on a 300 x 420 canvas: the exact order of mock_cover.cover() (PIL rectangles are inclusive of both corners: +1)
-function mockDraw(title,publisher,year,id){ const W=MOCK.W,H=MOCK.H; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.imageSmoothingEnabled=false;
+function mockDraw(title,publisher,year,id,system){ const snes=system==='snes';   /* a Super NES game's cover names its system (an NES cover is mock_cover.cover()'s, unchanged) */ const W=MOCK.W,H=MOCK.H; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.imageSmoothingEnabled=false;
  const [pi,seed]=mockSeed(id); const pal=MOCK.PAL[pi], plate=pal[5], ink=pal[6]; const rnd=mockRng(seed); const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
  const rect=(x0,y0,x1,y1,c)=>{ x.fillStyle=rgb(c); x.fillRect(x0,y0,Math.min(x1,W-1)-x0+1,Math.min(y1,H-1)-y0+1); };
  const outline=(x0,y0,x1,y1,c,wd)=>{ rect(x0,y0,x1,y0+wd-1,c); rect(x0,y1-wd+1,x1,y1,c); rect(x0,y0,x0+wd-1,y1,c); rect(x1-wd+1,y0,x1,y1,c); };
@@ -50,10 +50,10 @@ function mockDraw(title,publisher,year,id){ const W=MOCK.W,H=MOCK.H; const cv=do
  rect(12,y0,W-12,y0+ph,plate); outline(12,y0,W-12,y0+ph,[0,0,0],2); outline(16,y0+4,W-16,y0+ph-4,plate.map(c=>Math.min(255,c+60)),1);
  let y=y0+11; for(const ln of lines){ text(ln,24,y+2,size,[0,0,0]); text(ln,22,y,size,ink); y+=lhh; }
  rect(0,288,W,H,[10,10,13]); rect(0,288,W,291,plate);
- let sub=[publisher,year].filter(Boolean).join(' · ')||'Nintendo Entertainment System'; x.font='15px '+MOCK.UI; while(x.measureText(sub).width>W-32&&sub.length>4) sub=sub.slice(0,-2).trimEnd()+'…';
+ let sub=[publisher,year].filter(Boolean).join(' · ')||(snes?'Super Nintendo Entertainment System':'Nintendo Entertainment System'); x.font='15px '+MOCK.UI; while(x.measureText(sub).width>W-32&&sub.length>4) sub=sub.slice(0,-2).trimEnd()+'…';
  x.textBaseline='alphabetic'; x.fillStyle='rgb(205,205,212)'; x.fillText(sub,16,319);
  x.beginPath(); if(x.roundRect) x.roundRect(16.5,334.5,70,22,4); else x.rect(16.5,334.5,70,22); x.fillStyle='rgb(40,40,48)'; x.fill(); x.lineWidth=1; x.strokeStyle='rgb(120,120,130)'; x.stroke();
- text('NES',23,341,8,[230,230,236]);
+ text(snes?'SNES':'NES',23,341,8,[230,230,236]);
  const cx=W-44, cy=345; x.beginPath(); x.arc(cx+0.5,cy+0.5,22.5,0,Math.PI*2); x.fillStyle='rgb(200,200,206)'; x.fill(); x.beginPath(); x.arc(cx+0.5,cy+0.5,21.5,0,Math.PI*2); x.lineWidth=2; x.strokeStyle='rgb(120,120,130)'; x.stroke();
  x.beginPath(); x.arc(cx+0.5,cy+0.5,16,0,Math.PI*2); x.lineWidth=1; x.strokeStyle='rgb(110,110,118)'; x.stroke();
  text('CCS',cx-11,cy-4,7,[50,50,60]); text('GENERATED COVER',100,342,7,[214,182,96]);
@@ -64,9 +64,9 @@ function mockDraw(title,publisher,year,id){ const W=MOCK.W,H=MOCK.H; const cv=do
 function mockFontsReady(){ if(MOCK.ready||MOCK.loading) return MOCK.ready; MOCK.loading=true;
  const done=()=>{ MOCK.ready=true; MOCK.loading=false; MOCK.cache.clear(); try{ if(typeof render==='function') render(); }catch(e){} try{ if(window.ovRefreshDetails) ovRefreshDetails(); }catch(e){} };
  try{ Promise.all([document.fonts.load('18px "Press Start 2P"'),document.fonts.load('8px "Press Start 2P"')]).then(done,done); }catch(e){ setTimeout(done,0); } return false; }
-function mockCanvas(g){ return mockDraw(g.display_title||g.title||'', g.publisher||'', g.year||'', g.game_id||g.id||''); }
+function mockCanvas(g){ return mockDraw(g.display_title||g.title||'', g.publisher||'', g.year||'', g.game_id||g.id||'', typeof sysOf==='function'?sysOf(g):g.system); }
 function mockCoverUrl(g){ if(!g||typeof MOCK==='undefined'||!MOCK) return '';   /* var-hoisted: rows painted before this part runs get the plain placeholder */ const id=g.game_id||g.id; if(!id) return ''; if(!mockFontsReady()) return '';
- const key=id+'|'+(g.display_title||'')+'|'+(g.publisher||'')+'|'+(g.year||''); const hit=MOCK.cache.get(key); if(hit){ MOCK.cache.delete(key); MOCK.cache.set(key,hit); return hit; }
+ const key=id+'|'+(g.system||'')+'|'+(g.display_title||'')+'|'+(g.publisher||'')+'|'+(g.year||''); const hit=MOCK.cache.get(key); if(hit){ MOCK.cache.delete(key); MOCK.cache.set(key,hit); return hit; }
  let url=''; try{ url=mockCanvas(g).toDataURL('image/png'); }catch(e){ url=''; }
  if(url){ MOCK.cache.set(key,url); if(MOCK.cache.size>MOCK.max) MOCK.cache.delete(MOCK.cache.keys().next().value); } return url; }
 // ---- a missing box-art file (a fresh installation without the locally acquired scans, a file removed later) shows the generated

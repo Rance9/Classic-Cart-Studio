@@ -25,7 +25,16 @@
  .cpsurf .cpdpad[data-on~=up] i.u,.cpsurf .cpdpad[data-on~=down] i.d,.cpsurf .cpdpad[data-on~=left] i.l,.cpsurf .cpdpad[data-on~=right] i.r{background:#e4000f}
  .cpsurf .cpab{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:14px;pointer-events:auto;touch-action:none}
  .cpsurf .cpab b{display:grid;place-content:center;width:min(66px,15vh);height:min(66px,15vh);border-radius:50%;background:#b0000c;color:#fff;font-size:22px;font-weight:800;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
- .cpsurf .cpab b:first-child{margin-top:22px}
+ .cpsurf .cpab b[data-k=b]{margin-top:22px}
+ .cpsurf .cpab b[data-k=x],.cpsurf .cpab b[data-k=y],.cpsurf .cplr{display:none}
+ /* an SNES game: Y X over B A (the SNES diamond turned a quarter), L and R above the D-pad and the buttons */
+ .cpsurf .cptouch.snes .cpab{display:grid;grid-template-columns:auto auto;gap:10px}
+ .cpsurf .cptouch.snes .cpab b{width:min(54px,12vh);height:min(54px,12vh);font-size:18px;margin-top:0}
+ .cpsurf .cptouch.snes .cpab b[data-k=x],.cpsurf .cptouch.snes .cpab b[data-k=y]{display:grid}
+ .cpsurf .cptouch.snes .cplr{display:block}
+ .cpsurf .cplr b{position:absolute;display:grid;place-content:center;width:72px;height:36px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:14px;font-weight:800;pointer-events:auto;touch-action:none}
+ .cpsurf .cplr b[data-k=l]{left:max(14px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + min(150px,34vh) + 10px)}
+ .cpsurf .cplr b[data-k=r]{right:max(14px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 2 * min(54px,12vh) + 20px)}
  .cpsurf .cpss{position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;touch-action:none}
  .cpsurf .cpss b{display:grid;place-content:center;min-width:72px;height:44px;padding:0 10px;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;font-size:11px;letter-spacing:1px}
  .cpsurf .cptouch b.on{background:#e4000f}
@@ -44,12 +53,20 @@
  .cpsurf.cpfull .cpss b{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));pointer-events:auto}
  .cpsurf.cpfull .cpss b[data-k=select]{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - 72px) / 2)}
  .cpsurf.cpfull .cpss b[data-k=start]{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 72px) / 2)}
+ .cpsurf.cpfull .cptouch.snes .cpab{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 2 * min(54px,12vh) - 10px) / 2)}
+ .cpsurf.cpfull .cplr b{bottom:auto;top:calc(50% - min(150px,34vh) / 2 - 46px)}
+ .cpsurf.cpfull .cplr b[data-k=l]{left:calc(env(safe-area-inset-left) + (var(--cp-col,176px) - 72px) / 2)}
+ .cpsurf.cpfull .cplr b[data-k=r]{right:calc(env(safe-area-inset-right) + (var(--cp-col,176px) - 72px) / 2)}
  /* held upright: the picture at the top (below the CCS mark and X), the controls in the band under it, SELECT and START at the bottom */
  .cpsurf.cpfull.cpport{align-items:flex-start;padding-top:var(--cp-ptop,68px)}
  .cpsurf.cpfull.cpport .cpdpad{left:max(14px,env(safe-area-inset-left));top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px);transform:none}
  .cpsurf.cpfull.cpport .cpab{right:max(14px,env(safe-area-inset-right));top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px + (min(150px,34vh) - min(66px,15vh) - 22px) / 2);transform:none}
  .cpsurf.cpfull.cpport .cpss b[data-k=select]{left:calc(max(14px,env(safe-area-inset-left)) + (min(150px,34vh) - 72px) / 2)}
  .cpsurf.cpfull.cpport .cpss b[data-k=start]{right:calc(max(14px,env(safe-area-inset-right)) + (2 * min(66px,15vh) + 14px - 72px) / 2)}
+ .cpsurf.cpfull.cpport .cptouch.snes .cpab{right:max(14px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px + (min(150px,34vh) - 2 * min(54px,12vh) - 10px) / 2)}
+ .cpsurf.cpfull.cpport .cplr b{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px + min(150px,34vh) + 10px)}
+ .cpsurf.cpfull.cpport .cplr b[data-k=l]{left:max(14px,env(safe-area-inset-left))}
+ .cpsurf.cpfull.cpport .cplr b[data-k=r]{right:max(14px,env(safe-area-inset-right))}
  .cpsurf.cpfull.cpport canvas.cpover{top:calc(var(--cp-ptop,68px) + var(--cp-ph,0px) / 2)}
  .cpsurf.cpfull.cpport .cpsound{top:calc(var(--cp-ptop,68px) + var(--cp-ph,0px) + 12px);bottom:auto}
 }

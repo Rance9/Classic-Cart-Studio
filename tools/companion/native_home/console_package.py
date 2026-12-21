@@ -6,14 +6,19 @@ the same configuration as the native HOME package (package.py, deployment mode):
 The package (one folder, every file listed with its size and SHA-256 in MANIFEST.json and SHA256SUMS):
   home/          the native HOME package of this configuration: games in the HOME's order, covers, texts, the four themes, fonts, the HOME
                  song, the HOME runtime (bin/ccs-home-armv7, whose read-only tools the console scripts use)
-  bin/           ccs-player-armv7: the game player for the console (the same session engine and pinned FCEUmm as Windows and the browser)
+  bin/           ccs-player-armv7: the game player for the console (the same session engine, pinned FCEUmm and pinned Supafaust as Windows and
+                 the browser); ccs-play: the launcher an Original Menu entry runs to play one game of this package with that player
   fonts/         the player's menu fonts (and fonts/pages, their shared fallback pages, when the player's fonts carry them)
-  roms/          each game's exact ROM file, named by its content SHA-256 (the bytes after any iNES header): a game whose file is missing or
-                 is another version is in the package as unavailable (the HOME says so; nothing is substituted)
+  roms/          each game's exact ROM file, named by its content SHA-256: NES <sha>.nes (the bytes after any iNES header), Super NES
+                 <sha>.sfc (the cartridge image without a copier header, snes_cart.py). A game whose file is missing or is another version, or
+                 a Super NES game the player cannot run (a cartridge chip its core does not have, or a size it does not read), is in the
+                 package as unavailable (the HOME says so; nothing is substituted and no such file is carried)
   startup/       the five startup images and startup.json: Random (the default) or one fixed image, independent of the HOME theme; when the
                  collection's own picture is the choice, it too (startup-custom-<16 hex>.jpg, listed first)
   config/        player-settings.json (the picture: TV proportions), controller-map.txt (the console controllers' codes)
   session.json   the player's session for this package's place on the console (layout): where it reads and where it writes
+  play/          <game id>.json for each game the package can play: the same session for that one game alone (mode "direct"), which
+                 bin/ccs-play gives the player when the game is chosen in Original Menu (console_engine/hakchi_publish.py)
   licenses/      NOTICE.txt (each part of the package, its terms and its exact source) and the license texts those parts require, made
                  from Classic Cart Studio's records by notices.py; a file no part covers stops the build
   native-covers/ this computer's only, with PC.json (its list, named in MANIFEST.json by pc_sha256; neither is sent to a console): each
@@ -33,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.normpath(os.p
 for _p in (os.path.dirname(HERE), os.path.join(TOOLS, "rom-pipeline")):
     if _p not in sys.path: sys.path.insert(0, _p)
 from common import FROZEN, BUNDLE, site_path, WORK   # noqa: E402
-import startup_picture   # noqa: E402
+import startup_picture, snes_cart   # noqa: E402
 from ccs_l10n import T   # noqa: E402  (the messages, from the one message source: locales/contract)
 
 SCHEMA = "ccs-console-package/1"; STARTUP_SCHEMA = "ccs-startup/1"
@@ -53,6 +58,45 @@ key 705 right
 key 706 up
 key 707 down
 """
+# bin/ccs-play GAME-ID: one game of this package in the console's game player, started from an Original Menu entry (hakchi_publish.py: the
+# entry's Exec is "/bin/sh <this package's copy>/bin/ccs-play <game id>"). The same steps as CCS Mod's tile (tools/console-nucleus lib.sh
+# ccs_run_home "menu"): the menu hands over the screen first (nothing is stopped by force), the copy is linked in RAM as /tmp/ccs/pkg (the
+# paths every session of the package names), the player runs that game's own session (play/<id>.json) with the package's controller map,
+# hakchi's game-hang watch is fed while it runs, and everything is synced before the menu gets the screen back. Only a copy in
+# /var/lib/ccs/pkg or /var/lib/ccs/games (as named by its own path) and only a game id of plain letters are accepted. The console's BusyBox
+# has no sed and no "command": only the shell's own words, test, mkdir, rm, ln, lsof, grep, usleep, touch, sleep, kill and sync are used.
+# CCS_ROOT: a test's folder standing in for the console's root (as lib.sh ccs_paths); never set on a console.
+PLAY_LAUNCHER = """#!/bin/sh
+# ccs-play GAME-ID: one game of this Classic Cart Studio package in its game player (an Original Menu entry runs it).
+# Copyright (C) 2026 Rance9. GPL-3.0-or-later.
+R0="${CCS_ROOT:-}"
+ME="$0"; D="${ME%/bin/ccs-play}"; ID="$1"
+case "$ID" in ""|.*|*[!A-Za-z0-9_.-]*) echo "ccs-play: not a game id" >&2; exit 2 ;; esac
+[ ${#ID} -le 64 ] || { echo "ccs-play: not a game id" >&2; exit 2; }
+C="${D##*/}"
+case "$C" in ????????????????.????????) ;; *) echo "ccs-play: not a package copy" >&2; exit 3 ;; esac
+case "$C" in *[!0-9a-f.]*) echo "ccs-play: not a package copy" >&2; exit 3 ;; esac
+case "$D" in "$R0/var/lib/ccs/pkg/$C"|"$R0/var/lib/ccs/games/$C") ;; *) echo "ccs-play: not a package copy" >&2; exit 3 ;; esac
+[ -d "$D" ] && [ ! -L "$D" ] && [ -f "$D/play/$ID.json" ] && [ -x "$D/bin/ccs-player-armv7" ] || { echo "ccs-play: this game is not in the package" >&2; exit 4; }
+T="$R0/tmp/ccs"; S="$R0/var/lib/ccs/data"
+mkdir -p "$T/scratch" "$T/logs" "$S/saves" "$S/state" "$S/game-settings" || exit 5
+n=0
+while lsof -n 2>/dev/null | grep -qF /dev/fb0; do
+  [ $n -ge 50 ] && { echo "ccs-play: the screen is still in use" >&2; exit 6; }
+  usleep 100000; n=$((n + 1))
+done
+rm -rf "$T/pkg" && ln -s "$D" "$T/pkg" || exit 5
+"$T/pkg/bin/ccs-player-armv7" --session "$T/pkg/play/$ID.json" --trace "$T/logs/trace.jsonl" --report "$T/logs/report.json" --map "$T/pkg/config/controller-map.txt" > "$T/logs/player.txt" 2>&1 &
+pid=$!
+( while kill -0 "$pid" 2>/dev/null; do touch "$R0/tmp/.heartbeat" 2>/dev/null; sleep 1; done ) &
+hb=$!
+wait "$pid"; rc=$?
+kill "$hb" 2>/dev/null
+sync
+exit $rc
+"""
+PLAY_ID = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$")   # a game id the launcher accepts (and so a file name in play/)
+SNES_CORE = {"core": "supafaust 642d1d1b", "core_build": "642d1d1b+patches.8eee8d29"}   # tools/player/core/gp.h GP_SNES_CORE_VERSION, GP_SNES_CORE_BUILD
 LAYOUTS = {
     "ram-test": {"pkg": "/hakchi/ccs/pkg", "data": "/tmp/ccs", "scratch": "/tmp/ccs/scratch", "logs": "/tmp/ccs/logs",
                  "leave": "ram_test"},
@@ -70,8 +114,10 @@ def leave_words(kind: str) -> dict:
 for _l in LAYOUTS.values(): _l["leave"] = leave_words(_l["leave"])
 
 def _sha(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
-def content_sha256(b: bytes) -> str:
-    """the game identity: SHA-256 of the bytes after an iNES header and trainer (what gp_rom_load verifies)"""
+def content_sha256(b: bytes, system: str = "nes") -> str:
+    """the game identity: NES the SHA-256 of the bytes after an iNES header and trainer, Super NES the SHA-256 of the cartridge image
+    without a copier header (what gp_rom_load verifies)"""
+    if system == "snes": return snes_cart.content_sha256(b)
     skip = (16 + (512 if len(b) > 6 and b[6] & 4 else 0)) if b[:4] == b"NES\x1a" else 0
     return _sha(b[skip:])
 
@@ -189,9 +235,17 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
         for e in pg:
             vid = str(e.get("id") or ""); title = str(e.get("title") or vid)[:200]
             r = resolver(vid, title, ctx); g = {"id": vid, "title": title, "version_label": str(e.get("version_label") or "")[:200], "rom": "", "header_hex": "", "content_sha256": "", "unavailable": ""}
+            snes = r.get("system") == "snes" or e.get("system") == "snes"   # a Super NES game: the player starts it with its own core
+            if snes: g["system"] = "snes"
             if r.get("playable"):
-                b = open(r["rom"], "rb").read(); cs = content_sha256(b)
+                b = open(r["rom"], "rb").read(); cs = content_sha256(b, "snes" if snes else "nes"); why = snes_cart.refusal(b) if snes else None
                 if cs != r.get("content_sha256"): r = {"playable": False, "code": "mismatched", "reason": T("home.console_package.rom_changed")}
+                elif why:   # never a game the console's player would refuse: the HOME lists it with the reason, and no file is carried
+                    r = {"playable": False, "code": "snes-" + why[0], "reason": T("home.console_package.snes_chip", chip=why[1]) if why[0] == "chip" else T("home.console_package.snes_size")}
+                elif snes:
+                    rel = f"roms/{cs}.sfc"
+                    if rel not in st.files: st.put(rel, b, "rom")
+                    g.update(rom=f"{L['pkg']}/{rel}", content_sha256=cs)
                 else:
                     rel = f"roms/{cs}.nes"
                     if rel not in st.files: st.put(rel, b, "rom")
@@ -219,6 +273,13 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
                 "home": {"pack": f"{L['pkg']}/home", "state_dir": f"{L['data']}/state", "design_root": f"{L['data']}/home-design", "music": {"asset": f"{L['pkg']}/home/{mus}" if mus else "", "pref": f"{L['data']}/state/home-music.json"},
                          "leave": leave_words({"ram-test": "ram_test"}.get(layout, layout))}}
         st.put("session.json", (json.dumps(sess, indent=1, ensure_ascii=False) + "\n").encode("utf-8"), "configuration")
+        # each playable game's own session (that game alone, mode "direct") and the launcher an Original Menu entry runs (bin/ccs-play):
+        # the same player, saves and settings as CCS HOME, so a game's progress is the same whichever menu starts it
+        one = {k: v for k, v in sess.items() if k != "home"}
+        for g in games:
+            if g["unavailable"] or not PLAY_ID.match(g["id"]): continue
+            st.put(f"play/{g['id']}.json", (json.dumps(one | {"mode": "direct", "direct_id": g["id"], "games": [g]}, indent=1, ensure_ascii=False) + "\n").encode("utf-8"), "configuration")
+        st.put("bin/ccs-play", PLAY_LAUNCHER.encode(), "executable", 0o755)
         # Original Menu's covers are made from these (hakchi_publish.spec): each game's cover as CCS HOME carried it before console covers
         # became smaller, from the same source, so those covers stay exactly as they were. This computer's only: PC.json lists them (the
         # manifest names PC.json by its SHA-256) and neither is ever sent to a console
@@ -238,7 +299,9 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
         man = {"schema": SCHEMA, "label": label or (manifest.get("name") or "HOME"), "layout": layout, "console_paths": {k: L[k] for k in ("pkg", "data", "scratch", "logs")},
                "created_utc": created_utc or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "games": len(games), "playable": len(games) - len(unavailable), "unavailable": unavailable,
                "startup": {"choice": choice, "min_visible_ms": MIN_VISIBLE_MS, **({"custom": {"name": custom["name"], "sha256": custom["sha256"], "source_sha256": custom["source_sha256"]}} if custom else {})}, "home_package": {"fingerprint": (res.get("manifest") or {}).get("configuration", {}).get("fingerprint"), "files": res.get("files")},
-               "player": {"file": "bin/ccs-player-armv7", "sha256": _sha(pb), "size": len(pb), "core": "fceumm ac0d00a7", "core_build": "ac0d00a7+patches.6dcff395"},
+               "player": {"file": "bin/ccs-player-armv7", "sha256": _sha(pb), "size": len(pb), "core": "fceumm ac0d00a7", "core_build": "ac0d00a7+patches.6dcff395",
+                          "cores": {"nes": {"core": "fceumm ac0d00a7", "core_build": "ac0d00a7+patches.6dcff395"}, "snes": SNES_CORE}, "launcher": "bin/ccs-play"},
+               "systems": {k: sum(1 for g in games if g.get("system", "nes") == k) for k in ("nes", "snes")},
                "sizes": {k: sum(f["size"] for f in st.files.values() if f["kind"] == k) for k in sorted({f["kind"] for f in st.files.values()})},
                "total_bytes": sum(f["size"] for f in st.files.values()), "files": dict(sorted(st.files.items())), "pc_sha256": _sha(pcb)}
         mb = (json.dumps(man, indent=1, ensure_ascii=False) + "\n").encode("utf-8")

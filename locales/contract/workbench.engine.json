@@ -79639,6 +79639,36 @@
    ],
    "use": "interface"
   },
+  "workbench.worker_host_entry.manual_failed_at": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual) when the step that failed is known"
+    }
+   ],
+   "en": {
+    "select": "stage",
+    "stage": "The backup program could not be copied into the console's memory, so the console was not restarted. Nothing was changed.",
+    "verify": "The copy in the console's memory did not match the backup program, so the console was not restarted. Nothing was changed.",
+    "already": "The console already had another program waiting to start, so it was not restarted. Nothing was changed.",
+    "loader": "The console could not run the program that starts the backup, so it was not restarted. Nothing was changed.",
+    "init": "The console stopped before it checked the backup program, so it was not restarted. Nothing was changed.",
+    "validate": "The console did not accept the backup program, so it was not restarted. Nothing was changed.",
+    "load": "The console checked the backup program but could not load it, so it was not restarted. Nothing was changed."
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "stage": {
+     "type": "key",
+     "fills": "stage (copying into the console's memory), verify (the copies checked again), already (a program already loaded), loader (the loader's start), init (the console's helper before its image check), validate (the image check), load (loading the image)"
+    }
+   }
+  },
   "workbench.worker_host_entry.manual_no_worker": {
    "consumers": [
     {
@@ -79818,6 +79848,264 @@
     "wpf"
    ],
    "use": "interface"
+  },
+  "workbench.worker_host_entry.tech_checks": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryChecks: a Technical Details line (the console's checks)"
+    }
+   ],
+   "en": {
+    "select": "all",
+    "met": "Console checks: all met ({free} MB free in the console's memory)",
+    "unmet": "Console checks not met: {list}"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "all": {
+     "type": "key",
+     "fills": "met (every check passed) or unmet"
+    },
+    "free": {
+     "type": "number",
+     "fills": "megabytes free in the console's memory file system, one decimal (decimal megabytes)",
+     "decimals": 1
+    },
+    "list": {
+     "type": "text",
+     "fills": "the checks not met, as technical names (/proc/atags, sntool, /etc/preinit, usb device mode, kexec_loaded 0, /tmp tmpfs, /tmp free), comma separated"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_copy": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line for each file copied into the console's memory"
+    }
+   ],
+   "en": {
+    "select": "check",
+    "ok": "Copied {file}: {bytes} of {expected} bytes, checksum matches",
+    "bad": "Copied {file}: {bytes} of {expected} bytes, checksum does not match",
+    "unread": "Copied {file}: could not be read back (exit code {code})"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "check": {
+     "type": "key",
+     "fills": "ok, bad (the checksum read back differs) or unread"
+    },
+    "file": {
+     "type": "text",
+     "fills": "the staged file's name (kexec, detached-fallback, boot.img)"
+    },
+    "bytes": {
+     "type": "number",
+     "fills": "bytes read back on the console"
+    },
+    "expected": {
+     "type": "number",
+     "fills": "bytes sent"
+    },
+    "code": {
+     "type": "number",
+     "fills": "the console command's exit code, digits as written"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_helper": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line (the memory boot's exit code)"
+    }
+   ],
+   "en": "The memory boot ended with exit code {code}",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "code": {
+     "type": "number",
+     "fills": "the console helper's exit code, digits as written"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_loader": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line (the staged loader's start)"
+    }
+   ],
+   "en": "Loader start: exit code {code} ({version})",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "code": {
+     "type": "number",
+     "fills": "the loader's exit code, digits as written"
+    },
+    "version": {
+     "type": "text",
+     "fills": "the first words the loader printed (its version, or its error), as the console wrote them"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_menu": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line (the console's menu after the pause)"
+    }
+   ],
+   "en": {
+    "select": "menu",
+    "restarted": "The console's menu was started again",
+    "already": "The console's menu was already running",
+    "failed": "The console's menu could not be started again ({why})",
+    "none": "The console's menu was not paused"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "menu": {
+     "type": "key",
+     "fills": "restarted, already, failed or none"
+    },
+    "why": {
+     "type": "text",
+     "fills": "the error's code as the program writes it"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_message": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line for each of the memory boot's last messages"
+    }
+   ],
+   "en": "Console message: {text}",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "text": {
+     "type": "text",
+     "fills": "one line the console helper wrote, as the console wrote it (its command line left out)"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_problem": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line (the problem's own words)"
+    },
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "Session.Dispatch: a Technical Details line (state handoff-failed)"
+    }
+   ],
+   "en": "Problem: {text}",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "text": {
+     "type": "text",
+     "fills": "the problem's own words, or its code as the program writes it"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_removed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line"
+    }
+   ],
+   "en": "The copies in the console's memory were removed",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.tech_restart": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "Session.Dispatch: a Technical Details line (state handoff-failed)"
+    }
+   ],
+   "en": "The backup program did not answer within {seconds} seconds of the restart",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "seconds": {
+     "type": "number",
+     "fills": "whole seconds waited, digits as written, without grouping"
+    }
+   }
+  },
+  "workbench.worker_host_entry.tech_step": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryDetails: a Technical Details line"
+    }
+   ],
+   "en": "Step reached: {step}",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "step": {
+     "type": "text",
+     "fills": "the automatic start's step code as the program writes it (check, menu, stage, verify, already, loader, init, validate, load, go, slow, unknown)"
+    }
+   }
   },
   "workbench.worker_host_entry.wrong_console": {
    "consumers": [

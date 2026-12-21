@@ -33,12 +33,13 @@
 static const char MAGIC[8] = { 'C', 'C', 'S', 'S', 'T', 'A', 'T', 'E' };
 #define MAX_STATE (8u << 20)
 
-/* a state made by another build of the same pinned core loads when that build is one whose states were PROVEN identical to this one's: the
-   Windows and the browser (WebAssembly) builds write byte-identical emulator states and play on identically from each other's (ws12
-   t_wasm_parity P3/P6). Any other platform stays "made by another player version or platform" until such a check covers it */
-int gp_platform_ok(const char *p) {
+/* a state made by another build of the same pinned core loads when that build is one whose states were PROVEN identical to this one's: for
+   NES games the Windows and the browser (WebAssembly) builds write byte-identical emulator states and play on identically from each other's
+   (ws12 t_wasm_parity P3/P6). SNES states (Supafaust) load only on the platform that made them: its upstream does not keep them compatible
+   across processor types, and no check covers it here. Any other platform stays "made by another player version or platform" */
+int gp_platform_ok(const char *p, int system) {
     static const char *SAME[] = { "windows-x86_64", "web-wasm32" };
-    if (!strcmp(p, GP_PLATFORM)) return 1; int me = 0, it = 0;
+    if (!strcmp(p, GP_PLATFORM)) return 1; if (system != GP_SYS_NES) return 0; int me = 0, it = 0;
     for (size_t i = 0; i < sizeof SAME / sizeof SAME[0]; i++) { me |= !strcmp(GP_PLATFORM, SAME[i]); it |= !strcmp(p, SAME[i]); }
     return me && it; }
 static int valid_sha(const char *s) { if (!s || strlen(s) != 64) return 0; for (int i = 0; i < 64; i++) if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0; return 1; }
@@ -100,7 +101,7 @@ static gp_state_status check(gp_library *L, const char *name, gp_state_info *inf
     snprintf(info->crc32, sizeof info->crc32, "%s", jstr(h, "crc32"));
     gp_state_status st = GS_OK;
     if (strcmp(jstr(h, "rom_content_sha256"), L->rom_sha)) { st = GS_INVALID; ccs_l10n_copy(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_other_game")); }
-    else if (strcmp(jstr(h, "core"), GP_CORE_ID) || strcmp(info->core_version, GP_CORE_VERSION) || !gp_platform_ok(info->platform)) {
+    else if (strcmp(jstr(h, "core"), gp_core_for(L->system)->core) || strcmp(info->core_version, gp_core_for(L->system)->version) || !gp_platform_ok(info->platform, L->system)) {
         st = GS_INCOMPATIBLE; { const char *nm[2] = { "platform", "version" }, *vl[2] = { info->platform, info->core_version }; ccs_l10n_fill(info->why, sizeof info->why, ccs_l10n("player.gp_save.state_other_player"), nm, vl, 2); } }
     else {
         size_t pl = n - 12 - hl; char crc[16]; snprintf(crc, sizeof crc, "%08x", gp_crc32(b + 12 + hl, pl));
@@ -124,7 +125,7 @@ static int state_write(gp_library *L, const char *name, const void *data, size_t
     char hdr[1200], t[400], now[32], og[64] = ""; if (created && created[0]) snprintf(now, sizeof now, "%s", created); else gp_now_iso(now); jstr_into(L->title, t, sizeof t);
     if (origin) snprintf(og, sizeof og, ",\"origin\":\"%s\"", origin);
     int hl = snprintf(hdr, sizeof hdr, "{\"schema\":\"ccs-save-state/1\",\"kind\":\"manual\",\"rom_content_sha256\":\"%s\",\"title\":%s,\"core\":\"%s\",\"core_version\":\"%s\",\"core_build\":\"%s\",\"platform\":\"%s\",\"size\":%zu,\"crc32\":\"%08x\",\"frames\":%llu,\"created\":\"%s\"%s}",
-                      L->rom_sha, t, GP_CORE_ID, GP_CORE_VERSION, GP_CORE_BUILD, GP_PLATFORM, len, gp_crc32(data, len), (unsigned long long)frames, now, og);
+                      L->rom_sha, t, gp_core_for(L->system)->core, gp_core_for(L->system)->version, gp_core_for(L->system)->build, GP_PLATFORM, len, gp_crc32(data, len), (unsigned long long)frames, now, og);
     size_t tot = 12 + (size_t)hl + len; uint8_t *b = malloc(tot); if (!b) { ccs_l10n_copy(why, whylen, ccs_l10n("player.native_shared.out_of_memory")); return -1; }
     memcpy(b, MAGIC, 8); b[8] = (uint8_t)hl; b[9] = (uint8_t)(hl >> 8); b[10] = (uint8_t)(hl >> 16); b[11] = (uint8_t)(hl >> 24);
     memcpy(b + 12, hdr, (size_t)hl); memcpy(b + 12 + hl, data, len);

@@ -55,10 +55,15 @@ def main(dist: str) -> int:
     pl = os.path.join(internal, "player", "ccs-player.exe"); pf = os.path.join(internal, "player", "fonts")   # M3: the game player and its menu fonts
     ok("game_player_bundled", os.path.isfile(pl) and open(pl, "rb").read(2) == b"MZ", pl)
     ok("game_player_fonts_bundled", all(os.path.isfile(os.path.join(pf, f + ".ccsf")) for f in ("silk17", "sans700_30", "sans600_22", "sans400_17")), pf)
+    ar = os.path.join(internal, "archive-reader")   # Find Games on This Computer's 7-Zip and RAR reader, with its license texts
+    ok("archive_reader_bundled", os.path.isfile(os.path.join(ar, "ccs-archive-reader.exe")) and open(os.path.join(ar, "ccs-archive-reader.exe"), "rb").read(2) == b"MZ"
+       and all(os.path.isfile(os.path.join(ar, "licenses", f)) for f in ("libarchive/COPYING", "libarchive/LICENSE.libarchive-adapted.txt", "zlib/LICENSE", "bzip2/LICENSE", "xz/COPYING.0BSD")), ar)
     pw = os.path.join(internal, "player", "web")   # the shared game player's page for ClassicCartStudio.exe --play and Play on PC
     ok("shared_player_page_bundled", all(os.path.isfile(os.path.join(pw, f)) for f in ("play-file.html", "play-file.js", "ccs-play.js", "ccs-play-ui.js", "ccs-saves.js", "ccs-player.wasm", "engine.json"))
        and open(os.path.join(pw, "ccs-player.wasm"), "rb").read(4) == b"\0asm", pw)
     ok("site_ships_extended_descriptions", os.path.isfile(os.path.join(site, "descriptions-library.json")), site)   # M2-2
+    # the Super NES data: game-file identification reads snes/library.json (rom_identity.snes_library); the curated set and the cover index beside it
+    ok("site_ships_snes_data", all(os.path.isfile(os.path.join(site, "snes", n)) for n in ("library.json", "catalog.json", "art-index.json")), site)
     from hakchi_bridge import HAKCHI_PACKAGE, HAKCHI_REQUIRED
     hk = os.path.join(internal, "packages", HAKCHI_PACKAGE["name"])
     ok("hakchi_package_bundled_and_verified", os.path.isfile(hk) and os.path.getsize(hk) == HAKCHI_PACKAGE["size"] and BI.sha256(hk) == HAKCHI_PACKAGE["sha256"], hk)

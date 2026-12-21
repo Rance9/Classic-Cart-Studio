@@ -38,6 +38,14 @@ jobs:
           echo shutdown | "$HOME/.cache/ccs-sim/toolchain/deb/usr/bin/qemu-arm" build/native/arm-musl-device/ccs-home-armv7 | tee arm.log; grep -q '"ev":"ready"' arm.log
           echo shutdown | build/native/linux-x86_64/ccs-sim-core | grep -q '"ev":"ready"'
           file build/native/arm-musl-device/ccs-player-armv7 | tee player.txt; grep -q "ELF 32-bit LSB executable, ARM" player.txt; grep -q "statically linked" player.txt
+      - name: Archive reader (Find Games on This Computer's 7-Zip and RAR reader; vendored sources checked byte for byte, two builds identical)
+        run: |
+          set -euo pipefail
+          python3 tools/archive-reader/check_vendor.py
+          bash tools/archive-reader/build_reader.sh "$GITHUB_WORKSPACE/build/native/archive-reader" windows
+          CCS_READER_WORK="$HOME/.cache/ccs-reader-build-2" bash tools/archive-reader/build_reader.sh "$GITHUB_WORKSPACE/build/reader-repro" windows
+          cmp build/native/archive-reader/ccs-archive-reader.exe build/reader-repro/ccs-archive-reader.exe
+          file build/native/archive-reader/ccs-archive-reader.exe | tee reader.txt; grep -q "PE32+ executable" reader.txt; grep -q "x86-64" reader.txt
       - uses: actions/setup-python@v5
         with: { python-version: "3.13.17" }
       - name: Browser player from the same pinned source
@@ -63,6 +71,7 @@ jobs:
             build/native/windows-x86_64/ccs-sim-core.exe
             build/native/windows-x86_64/ccs-player.exe
             build/native/windows-x86_64/build-info.json
+            build/native/archive-reader/ccs-archive-reader.exe
           if-no-files-found: error
 
   build-recovery-images:
@@ -312,15 +321,21 @@ jobs:
       - name: Sign Classic Cart Studio's own native programs before they are bundled (an unsigned build leaves them as built)
         shell: pwsh
         run: |
-          python tools/publish/signing.py sign build/native/windows-x86_64/ccs-sim-core.exe build/native/windows-x86_64/ccs-player.exe
+          python tools/publish/signing.py sign build/native/windows-x86_64/ccs-sim-core.exe build/native/windows-x86_64/ccs-player.exe build/native/archive-reader/ccs-archive-reader.exe
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3) { exit $LASTEXITCODE }
           exit 0
+      - name: Find Games on This Computer (its tests on synthetic files, 7-Zip and RAR archives read through the archive reader being bundled)
+        env:
+          CCS_ARCHIVE_READER: ${{ github.workspace }}\build\native\archive-reader\ccs-archive-reader.exe
+          CCS_REQUIRE_ARCHIVE_READER: "1"
+        run: python tools/companion/test_discovery.py
       - name: Freeze the companion (PyInstaller, one-folder; bundles every required component and fails without one)
         env:
           CCS_SITE_DIR: ${{ github.workspace }}\build\site
           CCS_NATIVE_HOME_RUNTIME: ${{ github.workspace }}\build\native\arm-musl-device\ccs-home-armv7
           CCS_NATIVE_PREVIEW_CORE: ${{ github.workspace }}\build\native\windows-x86_64\ccs-sim-core.exe
           CCS_PLAYER_WEB_WASM: ${{ github.workspace }}\build\web-player\ccs-player.wasm
+          CCS_ARCHIVE_READER_EXE: ${{ github.workspace }}\build\native\archive-reader\ccs-archive-reader.exe
           CCS_REQUIRE_NATIVE: "1"
           CCS_RELEASE_BUILD: "1"
         run: python tools/publish/write_version_info.py tools/companion/version_info.txt; pyinstaller tools/companion/companion.spec --distpath build/dist --workpath build/work --noconfirm

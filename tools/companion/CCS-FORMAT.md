@@ -44,7 +44,7 @@ copyrighted game files." Creating a backup does not grant permission to distribu
 |---|---|---|
 | `ccs-manifest.json` | yes | Identifies the package and lists every other file |
 | `collection.json` | yes | The collection: the schema-4 collection file with the Studio record in `ccs_collection` (every game id in order, exact versions, decisions, personal entries, favorites, folders and HOME settings; files from earlier versions may also carry `loadouts`, read as described above). A collection's own console startup picture travels inside its HOME settings: `home.startup_image` is `custom-<first 16 hex digits of its SHA-256>` and `home.startup_custom` holds `id`, `sha256`, `name`, `fit` (`fit` or `fill`), `bytes`, `width` 1280, `height` 720, `mime` `image/jpeg` and `data` (the JPEG, Base64, at most 450,000 bytes). A reader checks the bytes (their SHA-256, a 1280 × 720 JPEG) before keeping them; a picture that fails is kept as a reference with its reason, never silently replaced by Random. A HOME design made in CCS Console Workbench's HOME Designer travels the same way as `home.design`: `format` `ccs-home-design-embed/1`, `sha256` (of the `.ccshome` file), what the Workbench wrote about it (`id`, `revision`, `name`, `theme`, `content_sha256`, `bytes`) and `data` (the `.ccshome` file, Base64, at most 64,000,000 bytes before encoding). Readers and writers keep every member of it, and every HOME member they do not know, exactly; they never change the design |
-| `roms/<game id>.nes` or `.unh` | one per game | The game's ROM file, exact bytes (`.nes` with an iNES header, `.unh` without) |
+| `roms/<game id>.nes`, `.unh`, `.sfc` or `.smc` | one per game | The game's ROM file, exact bytes (NES: `.nes` with an iNES header, `.unh` without; Super NES: `.smc` with a copier's 512-byte header, `.sfc` without) |
 | `art/<id>.jpg` or `.png` | no | Thumbnails of the collection's own artwork (personal games, replaced covers) |
 | `README.txt` | yes | What the file is and how to open it |
 
@@ -64,6 +64,7 @@ Nothing else may be in the archive: no folders, links or executables.
             {"path": "roms/0123456789abcdef.unh", "sha256": "…", "size": 40960, "kind": "rom",
              "version_id": "0123456789abcdef", "title": "…", "content_sha256": "…"}],
   "roms": {"included": [{"version_id": "…", "title": "…", "path": "roms/…", "sha256": "…", "size": 0, "content_sha256": "…"}]}
+  (a Super NES game's file and roms.included records also carry "game_system": "snes" and "payload_sha1": the SHA-1 of its image)
 }
 ```
 
@@ -76,15 +77,27 @@ Nothing else may be in the archive: no folders, links or executables.
 - `roms.included` has exactly one entry per game in `ccs_collection.sel`, and every game has one. There is no "missing" list.
 - `ccs_target` (optional, in the manifest and in the collection; a selection may carry `game_system`): the game system and core the
   package is for (`ccs-target/1`). Packages are written without it, which means NES; a package
-  that names anything this version does not support is refused by both readers, never read as NES.
+  that names anything this version does not support is refused by both readers, never read as NES. A package may hold NES and Super
+  NES games together: each game's ROM record says its system (`game_system` `snes`; none for NES), and a selection whose
+  `game_system` is not the system of its ROM file is refused.
 
 ## Game identity (exact versions)
 
-A ROM's **content** is the file without its 16-byte iNES header (and without a 512-byte trainer when the header declares one);
+A ROM's system is recognized by its content, never by its name or extension: an iNES header or a known NES version is NES; a
+file that is a Super NES Game Library version (by the SHA-1 of the whole file, or of the file after a copier's 512-byte header),
+or one with a structurally plausible Super NES cartridge header, is Super NES.
+
+NES: a ROM's **content** is the file without its 16-byte iNES header (and without a 512-byte trainer when the header declares one);
 a file without a header is all content. `content_sha256` is the SHA-256 of the content.
 
 - A Game Library version's id is the first 16 hex digits of its content SHA-256 (the library stores every version headerless).
 - A personal game's id is `p_` followed by the first 16 hex digits of its content SHA-256.
+
+Super NES: the **content** is the cartridge image: the file without a copier's 512-byte header (present when the file's size is
+512 bytes more than a multiple of 1,024). `content_sha256` is the SHA-256 of the image and `payload_sha1` its SHA-1.
+
+- A Super NES Game Library version's id is the first 16 hex digits of its reference SHA-1 (of the whole file or of the image).
+- A personal game's id is `p_` followed by the first 16 hex digits of its content SHA-256, as for NES.
 
 A package is valid only when, for every game id, the ROM's content hash matches the id this way. A different revision or region
 has a different content hash, so it can never stand in for another version. Ids without a content identity (placeholders for games
@@ -168,7 +181,7 @@ Everything needed to rebuild a Studio, in the same container with the same readi
 |---|---|---|
 | `ccs-manifest.json` | yes | As above, with `kind: "studio"` and a summary of collections, games, ROM files, saved games and settings |
 | `studio.json` | yes | `{"schema": "ccs-studio-archive/1", "games": [every listed game id], "titles": {id: title}, "studio_data": {the Studio's lists: "collections" (ccs-collection/1 records with their HOME settings; earlier versions' records may carry `loadouts`), "active", "favorites", "view", "extended", "welcomed", "snapshots"}, "personal": {<p_ id>: personal-game record}, "app": {"game_settings": {"defaults", "games": {<content sha256>: record}}, "player_settings", "controllers", "progress": [{"sha", "title", "files", "orphaned"}], "custom"} (Windows app), "web": {"game_settings": {"defaults", "games"}} (website), "platform": "windows" or "web", "created"}` |
-| `roms/<game id>.nes` or `.unh` | one per distinct game listed by any collection | As in a collection package (verified by content identity on write and on read) |
+| `roms/<game id>.nes`, `.unh`, `.sfc` or `.smc` | one per distinct game listed by any collection | As in a collection package (verified by content identity on write and on read) |
 | `art/<id>.jpg` or `.png` | no | The artwork of listed personal games (in the Windows app from its own games; on the website a collection's kept cover) |
 | `progress/<content sha256>/<file>` | no | Saved games (Windows app): `cart.sav`, `slot1`–`slot4.ccsstate`, `last-used.json`, `game.json`, set-aside cartridge saves `cart-set-aside-*.sav`, the person's slot names `slot-names.json`, and an earlier test version's automatic save `continue.ccsstate` (kept for recovery only; the player never loads it by itself) |
 | `custom/...` | no | Custom artwork and text (Windows app) |

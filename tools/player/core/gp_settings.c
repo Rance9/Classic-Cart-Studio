@@ -11,7 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *DEF[GP_PLAYERS][GA_COUNT] = { { "Up", "Down", "Left", "Right", "Z|Enter", "X|Backspace", "S", "M" }, { "I", "K", "J", "L", "H", "G", "T", "Y" } };
+/* then the SNES pad's X, Y, L and R: V, C, Q, E (Player 2: U, N, O, P) */
+static const char *DEF[GP_PLAYERS][GA_COUNT] = { { "Up", "Down", "Left", "Right", "Z|Enter", "X|Backspace", "S", "M", "V", "C", "Q", "E" }, { "I", "K", "J", "L", "H", "G", "T", "Y", "U", "N", "O", "P" } };
 void gp_settings_default(gp_settings *s) {
     memset(s, 0, sizeof *s);
     for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) snprintf(s->key[p][a], sizeof s->key[p][a], "%s", DEF[p][a]);

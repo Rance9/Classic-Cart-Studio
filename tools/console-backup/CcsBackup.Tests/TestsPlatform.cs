@@ -60,12 +60,12 @@ namespace CcsBackup.Tests
             // ---- the registry's invariants
             var all = Capabilities.Entries;
             Check(all.GroupBy(e => e.Kind + "/" + e.Id).All(g => g.Count() == 1) && all.All(e => e.Status == "supported" || e.Status == "reserved"), "every entry is unique and either supported or reserved");
-            Check(all.Where(e => !e.Supported).All(e => !Capabilities.Allowed(e.Kind, e.Id)) && !Capabilities.Allowed("game-system", "snes") && !Capabilities.Allowed("capability", "snes-gameplay"), "no reserved entry is ever allowed");
-            Check(Capabilities.SupportedIds("game-system").SequenceEqual(new[] { "nes" }) && Capabilities.SupportedIds("core").SequenceEqual(new[] { "fceumm" }) && Capabilities.SupportedIds("physical-model").SequenceEqual(new[] { "nes-classic-edition", "snes-classic-edition" }), "the only supported game system, core and console model are NES, FCEUmm and the NES Classic Edition");
-            Check(all.Where(e => e.Kind == "core").All(e => e.Supported == e.Flag("bundled")) && Capabilities.Entry("core", "snes-unselected").Get("license") == null, "only the supported core is bundled; the reserved core has no license, pin or source (nothing is shipped for it)");
+            Check(all.Where(e => !e.Supported).All(e => !Capabilities.Allowed(e.Kind, e.Id)) && !Capabilities.Allowed("boot-option", "ccs-snes") && !Capabilities.Allowed("capability", "snes-stock-save-conversion"), "no reserved entry is ever allowed");
+            Check(Capabilities.SupportedIds("game-system").SequenceEqual(new[] { "nes", "snes" }) && Capabilities.SupportedIds("core").SequenceEqual(new[] { "fceumm", "supafaust" }) && Capabilities.SupportedIds("physical-model").SequenceEqual(new[] { "nes-classic-edition", "snes-classic-edition" }), "the supported game systems, cores and console models are NES and Super NES, FCEUmm and Supafaust, the NES and SNES Classic Editions");
+            Check(all.Where(e => e.Kind == "core").All(e => e.Supported == e.Flag("bundled")) && Capabilities.Entry("core", "snes-unselected").Get("license") == null, "only the supported cores are bundled; the reserved core has no license, pin or source (nothing is shipped for it)");
             Check(Capabilities.InputActions("nes-pad").SequenceEqual(new[] { "up", "down", "left", "right", "a", "b", "select", "start" }), "the NES controller definition is the eight existing actions, in the existing order");
             var snesPad = Capabilities.InputActions("snes-pad");
-            Check(snesPad.Count == 12 && new[] { "x", "y", "l", "r" }.All(snesPad.Contains) && Capabilities.InputActions("nes-pad").All(snesPad.Contains) && !Capabilities.Allowed("input", "snes-pad"), "the reserved SNES controller definition adds X, Y, L and R to the same actions, and is not allowed");
+            Check(snesPad.Count == 12 && new[] { "x", "y", "l", "r" }.All(snesPad.Contains) && Capabilities.InputActions("nes-pad").All(snesPad.Contains) && Capabilities.Allowed("input", "snes-pad"), "the Super NES controller definition adds X, Y, L and R to the same actions");
             Check(!Capabilities.Entry("boot-option", "ccs-snes").Flag("visible") && !Capabilities.Allowed("boot-option", "ccs-snes"), "the reserved SNES boot option is never visible and never allowed");
             Check(Capabilities.ModelForBoard("dp-nes") == "nes-classic-edition" && new[] { "dp-hvc", "dp-shvc", "", null, "DP-NES" }.All(b => Capabilities.ModelForBoard(b) == null), "a board alone names only the NES Classic (the Super NES Classic is told apart by its region too)");
             Check(Capabilities.ModelFor("dp-shvc", "USA") == "snes-classic-edition" && Capabilities.ModelFor("dp-shvc", "EUR") == "snes-classic-edition" && new[] { "JPN", "usa", "", null, "EUR_USA" }.All(r => Capabilities.ModelFor("dp-shvc", r) == null)
@@ -87,8 +87,8 @@ namespace CcsBackup.Tests
                 }
             }
             var missing = Path.Combine(Work, "no-such-console-" + Guid.NewGuid().ToString("N").Substring(0, 6));
-            foreach (var (what, extra) in new[] { ("SNES gameplay", "\"capability\":\"snes-gameplay\""), ("converting a SNES Classic's stock saves", "\"capability\":\"snes-stock-save-conversion\""), ("the reserved core provider", "\"provider\":{\"kind\":\"core\",\"id\":\"snes-unselected\"}"),
-                                                ("a SNES target", "\"ccs_target\":{\"schema\":\"ccs-target/1\",\"game_system\":\"snes\"}") })
+            foreach (var (what, extra) in new[] { ("converting a SNES Classic's stock saves", "\"capability\":\"snes-stock-save-conversion\""), ("the reserved core provider", "\"provider\":{\"kind\":\"core\",\"id\":\"snes-unselected\"}"),
+                                                ("the hidden SNES boot option", "\"boot_option\":\"ccs-snes\"") })
             {
                 var r = Ask("{\"cmd\":\"backup\",\"console\":\"simulated\",\"folder\":" + Json.Write(missing).Trim() + "," + extra + "}");
                 Check(r["state"] as string == "unavailable" && r["code"] as string == "reserved" && !Directory.Exists(missing), "worker: a backup request for " + what + " is refused before anything (" + r["problem"] + ")");

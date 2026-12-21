@@ -72,6 +72,14 @@ def main(out: str, public: str | None = None):
     os.makedirs(os.path.join(out, "brand", "public"), exist_ok=True); shutil.copy2(os.path.join(REPO, "tools", "publish", "assets", "app.ico"), os.path.join(out, "brand", "public", "app.ico"))   # companion icon at the path the installer expects
     for n in ("catalog.json", "builtin.json", "library.json", "rankings.json", "descriptions.json", "descriptions-library.json"):   # descriptions-library.json: the extended games' overview and official texts (customize.js, native HOME)
         if os.path.exists(os.path.join(sd, n)): shutil.copy2(os.path.join(sd, n), out)
+    # the Super NES data (tools/rom-pipeline/snes_catalog.py), copied unchanged: library.json (names, regions and hashes of reference versions
+    # only) gives the app's game-file identification (tools/companion/rom_identity.py, common.site_path) its fingerprints and Technical Details
+    # the full hashes; catalog.json is the curated set and art-index.json the cover files. The page carries its own compact catalog
+    # (build_html.py _snes_data); the covers come with site-data/art.
+    os.makedirs(os.path.join(out, "snes"), exist_ok=True)
+    for n in ("library.json", "catalog.json", "art-index.json"):
+        if not os.path.exists(os.path.join(sd, "snes", n)): raise SystemExit(f"the Super NES data is missing: site-data/snes/{n}")
+        shutil.copy2(os.path.join(sd, "snes", n), os.path.join(out, "snes", n))
     shutil.copytree(os.path.join(sd, "brand", "fonts"), os.path.join(out, "brand", "fonts"), dirs_exist_ok=True)
     # the console HOME (Preview on TV) runtime: theme scenes, thumbnails, sprites and HOME fonts (the shared scenes come with
     # site-data/art/scenes). a theme's reference picture or the old universal fallback is never published, even if one reappears.

@@ -512,6 +512,46 @@
    ],
    "use": "interface"
   },
+  "home.console_package.snes_chip": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (Background Helper: the HOME package builder)",
+     "screen": "the console's game player: This Game Cannot Start (and a HOME notice); Install on Console's review",
+     "source": "tools/companion/native_home/console_package.py",
+     "when": "a Super NES game needs a chip the player does not have"
+    }
+   ],
+   "en": "This Super NES game needs the {chip} chip, which Classic Cart Studio's game player does not have, so its file is not sent to the console.",
+   "max_utf8_bytes": 399,
+   "placeholders": {
+    "chip": {
+     "fills": "the chip's name, from the game's own header (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, Super Game Boy or Satellaview)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python",
+    "native"
+   ],
+   "use": "interface"
+  },
+  "home.console_package.snes_size": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (Background Helper: the HOME package builder)",
+     "screen": "the console's game player: This Game Cannot Start (and a HOME notice); Install on Console's review",
+     "source": "tools/companion/native_home/console_package.py",
+     "when": "a Super NES game file has a size the player does not take"
+    }
+   ],
+   "en": "This Super NES game file is smaller or larger than a Super NES game can be, so it is not sent to the console.",
+   "max_utf8_bytes": 399,
+   "renderers": [
+    "python",
+    "native"
+   ],
+   "use": "interface"
+  },
   "home.console_package.startup_cannot_use": {
    "consumers": [
     {

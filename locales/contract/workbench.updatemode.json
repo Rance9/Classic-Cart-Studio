@@ -1,0 +1,559 @@
+{
+ "messages": {
+  "workbench.updatemode.another_device": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when a second device with the identity was listed"
+    }
+   ],
+   "en": "more than one device with the console's USB identity (1F3A:EFE8) is connected; connect only the NES Classic",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.answer_short": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.ReadExactly: Problem, when the console sent fewer bytes than its answer needs"
+    }
+   ],
+   "en": "the answer ended early ({got} of {total} bytes)",
+   "placeholders": {
+    "got": {
+     "fills": "the bytes that arrived (pos), digits as written, without grouping",
+     "type": "number"
+    },
+    "total": {
+     "fills": "the bytes the answer needs (n), digits as written, without grouping",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.canceled": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Cancel: Error, when the person canceled"
+    }
+   ],
+   "en": "canceled before anything was sent",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.detail_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: a Technical details line, when the console came back"
+    }
+   ],
+   "en": "update mode: the console was back in recovery mode after {ms} milliseconds",
+   "placeholders": {
+    "ms": {
+     "fills": "the wait in milliseconds (sw.ElapsedMilliseconds), digits as written, without grouping",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.detail_enter": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: a Technical details line after the switch question"
+    }
+   ],
+   "en": "update mode: the console confirmed the switch to recovery mode (\"{reply}\")",
+   "placeholders": {
+    "reply": {
+     "fills": "the console's answer as it sent it (enter.Reply)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.detail_left": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: a Technical details line, when the device was not listed for a while during the wait"
+    }
+   ],
+   "en": "update mode: the console left this PC's USB list and came back",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.detail_probe": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: a Technical details line after the probe"
+    }
+   ],
+   "en": "update mode: the console answered the first question (\"{reply}\")",
+   "placeholders": {
+    "reply": {
+     "fills": "the console's answer as it sent it (probe.Reply)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.enter_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the switch question failed after the probe succeeded"
+    }
+   ],
+   "en": "the console answered the first question but did not confirm the switch to recovery mode: {problem}",
+   "placeholders": {
+    "problem": {
+     "fills": "what was wrong with the answer (enter.Problem)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.gone_before_switch": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when no device was listed just before the questions"
+    }
+   ],
+   "en": "the console left this PC's USB list before it could be asked to switch",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.no_answer": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the USB transfer failed"
+    }
+   ],
+   "en": "no answer over USB ({error})",
+   "placeholders": {
+    "error": {
+     "fills": "the error text as the system or library wrote it (ex.Message)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.not_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the wait ended without a console in recovery mode"
+    }
+   ],
+   "en": {
+    "one": "the console did not come back in recovery mode within {seconds} second",
+    "other": "the console did not come back in recovery mode within {seconds} seconds",
+    "plural": "seconds"
+   },
+   "placeholders": {
+    "seconds": {
+     "fills": "the longest wait in seconds (seconds)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.not_opened": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the update mode could not be opened"
+    }
+   ],
+   "en": "the console in its USB update mode could not be opened ({why})",
+   "placeholders": {
+    "why": {
+     "fills": "the transport's reason (why)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.other_port": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the device's USB port changed"
+    }
+   ],
+   "en": "the console that answered is on another USB port than the one asked to switch, so it may not be the same console",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.probe_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the probe question failed"
+    }
+   ],
+   "en": "the console did not answer the update mode's first question correctly: {problem}",
+   "placeholders": {
+    "problem": {
+     "fills": "what was wrong with the answer (probe.Problem)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.progress_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: progress, when the console came back in recovery mode and passed the board check"
+    }
+   ],
+   "en": "The console is now in recovery mode.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.progress_found": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: progress, when the console was found in its USB update mode"
+    }
+   ],
+   "en": "The console started in its USB update mode instead of recovery mode. Asking it to switch to recovery mode.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.progress_waiting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: progress, after the console confirmed the switch"
+    }
+   ],
+   "en": {
+    "one": "Waiting up to {seconds} second for the console to come back in recovery mode.",
+    "other": "Waiting up to {seconds} seconds for the console to come back in recovery mode.",
+    "plural": "seconds"
+   },
+   "placeholders": {
+    "seconds": {
+     "fills": "the longest wait in seconds (seconds)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.question_not_sent": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the question could not be written"
+    }
+   ],
+   "en": "the question could not be sent over USB",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.reply_wrong": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the answer's text is not the expected one"
+    }
+   ],
+   "en": "the console answered \"{reply}\" instead of \"{expected}\"",
+   "placeholders": {
+    "expected": {
+     "fills": "the answer the question expects, exactly as the console's boot ROM sends it (Expected(q))",
+     "type": "text"
+    },
+    "reply": {
+     "fills": "the console's answer as it sent it, characters that cannot be shown as ? (a.Reply)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.session_refused": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.SendImage: thrown ConsoleRefusedException message, when the console's switch from its USB update mode did not work"
+    }
+   ],
+   "en": "The console started in its USB update mode instead of recovery mode, and it could not be switched ({reason}). Nothing was read or written. Turn the console off, then start it in recovery mode again: hold RESET, switch POWER on and keep holding RESET for about 5 seconds. Then try again.",
+   "placeholders": {
+    "reason": {
+     "fills": "why the switch did not work, one of this part's reasons (res.Error)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.status_error": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the status block's status is not 0"
+    }
+   ],
+   "en": "the console reported an error (status {value})",
+   "placeholders": {
+    "value": {
+     "fills": "the status the console sent, digits as written (status[12])",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.status_signature": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the status block's signature is wrong"
+    }
+   ],
+   "en": "the answer's status block is not one (signature 0x{value})",
+   "placeholders": {
+    "value": {
+     "fills": "the signature the console sent, eight hexadecimal digits (sig)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.status_tag": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/FelLib/UsbUpdate.cs",
+     "when": "UsbUpdate.Ask: Problem, when the status block's tag is not the question's"
+    }
+   ],
+   "en": "the answer belongs to another question (tag 0x{value}, expected 0x{expected})",
+   "placeholders": {
+    "expected": {
+     "fills": "the question's own tag, eight hexadecimal digits (Tag(q))",
+     "type": "text"
+    },
+    "value": {
+     "fills": "the tag the console sent, eight hexadecimal digits (tag)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.still_update": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when the wait ended with the console still in its USB update mode"
+    }
+   ],
+   "en": {
+    "one": "the console was still in its USB update mode after {seconds} second",
+    "other": "the console was still in its USB update mode after {seconds} seconds",
+    "plural": "seconds"
+   },
+   "placeholders": {
+    "seconds": {
+     "fills": "the longest wait in seconds (seconds)",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.switch_error": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/RamBoot/FelEntry.cs",
+     "when": "FelEntry.Open: the refusal, when an unexpected error stopped the switch"
+    }
+   ],
+   "en": "the switch to recovery mode stopped ({error})",
+   "placeholders": {
+    "error": {
+     "fills": "the error text as the system or library wrote it (ex.Message)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.test_boot_refused": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Test a startup: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/TestBoot.cs",
+     "when": "DeveloperTestBoot.OpenOver: thrown ConsoleRefusedException message, when the console's switch from its USB update mode did not work"
+    }
+   ],
+   "en": "The console started in its USB update mode instead of recovery mode, and it could not be switched ({reason}). Nothing was sent. Turn the console off, then start it in recovery mode again: hold RESET, switch POWER on and keep holding RESET for about 5 seconds. Then try again.",
+   "placeholders": {
+    "reason": {
+     "fills": "why the switch did not work, one of this part's reasons (why)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.transport_fel_not_update": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/Usb/LibUsbFelUsb.cs",
+     "when": "LibUsbFelUsb.OpenAs: why, when the update mode was wanted and the device showed recovery mode's endpoints"
+    }
+   ],
+   "en": "the console is in recovery mode (FEL), not in its USB update mode",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.updatemode.transport_update_endpoints": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/Usb/LibUsbFelUsb.cs",
+     "when": "LibUsbFelUsb.OpenAs: why, when recovery mode was wanted and the device showed the update mode's endpoints"
+    }
+   ],
+   "en": "the console is in its USB update mode (endpoints in 0x81 / out 0x02), not in recovery mode (FEL)",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  }
+ },
+ "namespace": "workbench",
+ "part": "updatemode",
+ "schema": "ccs-messages-contract/1"
+}

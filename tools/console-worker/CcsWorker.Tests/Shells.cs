@@ -1,7 +1,8 @@
 // Classic Cart Studio console transport worker tests. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
 // Test shells: ScriptedShell (records each command and its input; answers from a script), FakeSshSession (an ISshSession), and
 // BusyboxShell (the console's own stock BusyBox 1.24.1 and hakchi's module functions under qemu-arm in WSL, in a disposable folder:
-// console paths in a command are moved into the folder and moved back in what it prints). None of them can reach a device.
+// console paths in a command are moved into the folder and moved back in what it prints) and EntryRootShell (a disposable stand-in for a
+// prepared console's whole root, entered with chroot: the console's own programs at their own paths). None of them can reach a device.
 using CcsWorker.Shell;
 using System;
 using System.Collections.Generic;
@@ -132,7 +133,7 @@ namespace CcsWorker.Tests
             return new BusyboxShell(scripts, work, sim);
         }
 
-        static Tuple<int, string, string> Wsl(string[] args, Stream stdin, int timeoutMs, Stream stdout = null)
+        internal static Tuple<int, string, string> Wsl(string[] args, Stream stdin, int timeoutMs, Stream stdout = null)
         {
             var psi = new ProcessStartInfo("wsl.exe") { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
             psi.Arguments = "-d Ubuntu -- " + string.Join(" ", args.Select(a => a.Contains(" ") ? "\"" + a + "\"" : a));
@@ -189,6 +190,63 @@ namespace CcsWorker.Tests
         {
             if (disposed) return; disposed = true;
             Wsl(new[] { "bash", Wsl(Path.Combine(scripts, "teardown.sh")), Sim }, null, 60000);
+            try { Directory.Delete(work, true); } catch { }
+        }
+    }
+
+    /// <summary>A disposable stand-in for the root of a console prepared with hakchi (fidelity/entry-root.sh): the stock root, hakchi's root
+    /// files, console functions and pinned hakchi.hmod, each command run by the console's own /bin/sh after chroot, in a private user,
+    /// mount and PID namespace, its ARM programs through qemu-arm. The console's own paths stay as they are. SkipException when WSL, user
+    /// namespaces or the console's files (CCS_H0_ROOTFS, CCS_H0_INITRAMFS, CCS_HAKCHI_BASEHMODS) are not here.</summary>
+    sealed class EntryRootShell : IConsoleShell
+    {
+        readonly string script, work; int n; volatile bool disposed;
+        public readonly string Root;
+        public readonly List<string> Commands = new List<string>();
+        public string Kind => "entry-root";
+        public bool IsOnline => !disposed;
+        EntryRootShell(string script, string work, string root) { this.script = script; this.work = work; Root = root; }
+
+        public static EntryRootShell Create()
+        {
+            var script = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fidelity", "entry-root.sh");
+            if (!File.Exists(script)) throw new SkipException("entry-root.sh is missing");
+            var r = BusyboxShell.Wsl(new[] { "bash", BusyboxShell.Wsl(script), "setup" }, null, 600000);
+            var root = r.Item2.Trim().Split('\n').LastOrDefault()?.Trim();
+            if (r.Item1 != 0 || root == null || !root.StartsWith("/tmp/ccsent-", StringComparison.Ordinal)) throw new SkipException("the console root stand-in is unavailable (" + r.Item3.Trim() + ")");
+            var work = Path.Combine(Environment.GetEnvironmentVariable("CCS_FIDELITY_WORK") ?? Path.Combine(Path.GetTempPath(), "ccs-fidelity-work"), "root-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(work);
+            return new EntryRootShell(script, work, root);
+        }
+
+        public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
+        {
+            if (disposed) throw new ShellLostException("the console root stand-in is gone");
+            lock (Commands) Commands.Add(command);
+            Sent.Note(command);
+            var file = Path.Combine(work, "cmd-" + Interlocked.Increment(ref n) + ".sh");
+            File.WriteAllText(file, command + "\n", new UTF8Encoding(false));
+            var raw = new MemoryStream();
+            var r = BusyboxShell.Wsl(new[] { "bash", BusyboxShell.Wsl(script), "run", Root, BusyboxShell.Wsl(file) }, stdin, Math.Max(timeoutMs, 120000), raw);
+            var o = raw.ToArray(); stdout?.Write(o, 0, o.Length);
+            var e = Encoding.UTF8.GetBytes(r.Item3); stderr?.Write(e, 0, e.Length);
+            if (r.Item1 == 124) throw new SkipException("the console root stand-in could not start its namespace (" + r.Item3.Trim() + ")");
+            return r.Item1;
+        }
+
+        /// <summary>a test's own look inside the root (the host's bash, the root's folder as $ROOT)</summary>
+        public string Host(string bash)
+        {
+            var file = Path.Combine(work, "host-" + Interlocked.Increment(ref n) + ".sh");
+            File.WriteAllText(file, "ROOT='" + Root + "'\n" + bash + "\n", new UTF8Encoding(false));
+            return BusyboxShell.Wsl(new[] { "bash", BusyboxShell.Wsl(file) }, null, 120000).Item2.Trim();
+        }
+
+        public void Disconnect() { }
+        public void Dispose()
+        {
+            if (disposed) return; disposed = true;
+            BusyboxShell.Wsl(new[] { "bash", BusyboxShell.Wsl(script), "teardown", Root }, null, 60000);
             try { Directory.Delete(work, true); } catch { }
         }
     }

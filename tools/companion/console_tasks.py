@@ -65,6 +65,7 @@ def _plan_games(plan: dict | None) -> list[dict]:
     out = []
     for g in (plan or {}).get("game_list") or []:
         row = {"id": g.get("id"), "title": g.get("title"), "kind": g.get("kind")}
+        if g.get("system") == "snes": row["system"] = "snes"   # a Super NES game (an NES game names no system, as before)
         if g.get("kind") == "builtin": row["note"] = T("studio.console_tasks.console_s_own_built_game_never")
         elif g.get("unavailable"): row["not_sent"] = g["unavailable"]
         else:

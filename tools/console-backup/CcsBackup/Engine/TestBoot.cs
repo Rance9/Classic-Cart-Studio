@@ -58,15 +58,27 @@ namespace CcsBackup.Engine
 
         /// <summary>a real console: Gate.ConsoleSessions and Gate.DeveloperTestBoot first, as constants. Then exactly one console in FEL mode
         /// (an NES Classic or a Super NES Classic: the same chip answers there), its SID read; which model it is comes from the restore
-        /// point's backup, whose model must allow Developer Mode (Point).</summary>
-        public static ITestBootTarget OpenReal()
+        /// point's backup, whose model must allow Developer Mode (Point). A console whose boot ROM shows its USB update mode is asked to
+        /// switch to FEL inside this task (CcsConsole.RamBoot.FelEntry); say: progress, cancelled: the person's cancel.</summary>
+        public static ITestBootTarget OpenReal(Action<string> say = null, Func<bool> cancelled = null)
         {
             if (!Gate.ConsoleSessions) throw new GateClosedException(Gate.SessionsText, "open a test-boot connection");
             if (!Gate.DeveloperTestBoot) throw new GateClosedException(Gate.DeveloperTestBootText, "test boot");
+            return OpenOver(new LibUsbDeviceList(), () => new LibUsbFelUsb(), new FelEntryOptions { Say = say, Cancelled = cancelled });
+        }
+
+        /// <summary>OpenReal's connection over this USB list and transport (OpenReal gives it this PC's USB; tests give it a simulated
+        /// console). Throws OperationCanceledException when the person canceled before anything was sent, and ConsoleRefusedException with
+        /// the reason otherwise ("update-mode" when the console was found in its USB update mode).</summary>
+        internal static ITestBootTarget OpenOver(IUsbDeviceList devices, Func<IFelUsb> transport, FelEntryOptions options)
+        {
             var boot = RecoveryImages.Load(ImageKind.Files);   // only its pinned fes1 and u-boot (hakchi 3.9.3's, the same in every console program)
-            var s = TestBootSession.Open(new LibUsbDeviceList(), () => new LibUsbFelUsb(), boot.Fes1, boot.UbootSd, out var why);
-            if (s == null) throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.test_boot.console_could_not_be_reached_in", "why", why));
-            return new FelTarget(s);
+            var s = TestBootSession.Open(devices, transport, boot.Fes1, boot.UbootSd, options, out var why, out var entry);
+            if (entry != null && entry.UpdateMode) foreach (var d in entry.Details) options?.Say?.Invoke(d);   // what each step of the switch found, for Technical details
+            if (s != null) return new FelTarget(s);
+            if (entry != null && entry.Canceled) throw new OperationCanceledException();
+            if (entry != null && entry.UpdateMode && !entry.Ok) throw new ConsoleRefusedException("update-mode", global::CcsBackup.L10n.Msg.T("workbench.updatemode.test_boot_refused", "reason", why));
+            throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.test_boot.console_could_not_be_reached_in", "why", why));
         }
 
         public static ITestBootTarget OpenSimulated(string folder) => new SimulatedTarget(folder);

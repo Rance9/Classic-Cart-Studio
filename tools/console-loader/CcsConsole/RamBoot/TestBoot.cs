@@ -6,6 +6,8 @@
 //     kernel and hakchi's kernel use, instead of a Classic Cart Studio manifest; and
 //   - the console's SID (its hardware id) is read with FEL_UPLOAD (reads only) when the connection opens, so the engine can refuse a
 //     console that is not the one the reviewed plan names before anything is written to its memory (TestBootSession).
+// The FEL connection is opened through FelEntry (2026-12-20): a console whose boot ROM shows its USB update mode is asked to switch to FEL
+// within a bounded wait that can be canceled, and the same checks follow (board id, then the SID).
 // Putting an image into RAM writes nothing to the console's storage. The image's own code, once it starts, controls the console and can
 // write anything; that limit is stated by the engine and the window, never hidden by this loader.
 using CcsConsole.Usb;
@@ -117,6 +119,8 @@ namespace CcsConsole.RamBoot
         public string Device { get; private set; }
         /// <summary>the console's hardware id as the console itself prints it (four 32-bit words, as "sntool devmem 0x01c23800 32 | hexdump")</summary>
         public string Sid { get; private set; }
+        /// <summary>how the connection was opened (UpdateMode: the console was switched from its USB update mode; Details: what each step found)</summary>
+        public FelEntryResult Entry { get; private set; }
         public int DramInitSleepMs { get => fel.DramInitSleepMs; set => fel.DramInitSleepMs = value; }
 
         TestBootSession(IFelUsb usb, Fel fel) { this.usb = usb; this.fel = fel; }
@@ -125,16 +129,23 @@ namespace CcsConsole.RamBoot
 
         /// <summary>null with why when there is not exactly one console in FEL mode, it is not an NES Classic or its SID cannot be read</summary>
         public static TestBootSession Open(IUsbDeviceList devices, Func<IFelUsb> transport, byte[] fes1, byte[] ubootSd, out string why)
+            => Open(devices, transport, fes1, ubootSd, null, out why, out _);
+
+        /// <summary>the same, with the bounded wait, progress and cancellation of a console found in its USB update mode (options; null: the
+        /// defaults, no progress, no cancellation); entry says how the connection was opened, or why not (entry.Canceled: the person canceled)</summary>
+        public static TestBootSession Open(IUsbDeviceList devices, Func<IFelUsb> transport, byte[] fes1, byte[] ubootSd, FelEntryOptions options, out string why, out FelEntryResult entry)
         {
+            entry = null;
             var found = FelDiscovery.FindFel(devices);
             if (found.Count == 0) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.no_console_in_fel_mode_was"); return null; }
             if (found.Count > 1) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.more_than_one_device_in_fel"); return null; }
             var usb = transport(); var fel = new Fel(usb) { Fes1Bin = fes1, UBootBin = ubootSd };
             try
             {
-                if (!fel.Open(out why)) { usb.Dispose(); return null; }
+                entry = FelEntry.Open(devices, found[0], usb, fel, options);
+                if (!entry.Ok) { why = entry.Error; usb.Dispose(); return null; }
                 if (fel.UbootCommandOffset < 0) { why = global::CcsConsole.L10n.Msg.T("workbench.engine_shared.u_boot_has_no_bootcmd_variable"); fel.Dispose(); return null; }
-                var s = new TestBootSession(usb, fel) { Device = found[0].ToString(), Sid = SidText(fel.ReadSid()) };
+                var s = new TestBootSession(usb, fel) { Device = (entry.Device ?? found[0]).ToString(), Entry = entry, Sid = SidText(fel.ReadSid()) };
                 if (s.Sid == null) { why = global::CcsConsole.L10n.Msg.T("workbench.ram_boot_test_boot.console_s_hardware_id_could_not"); s.Dispose(); return null; }
                 why = null; return s;
             }

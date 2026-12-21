@@ -29,7 +29,7 @@ for p in (os.path.join(TOOLS, "rom-pipeline"), os.path.join(TOOLS, "companion"))
     if p not in sys.path: sys.path.insert(0, p)
 import library_lookup as LL   # noqa: E402
 from native_home import scenes as SC   # noqa: E402
-from common import site_path, data_path, art_alias, REPORTS   # noqa: E402
+from common import site_path, data_path, art_alias, REPORTS, PROJECT   # noqa: E402
 from ccs_l10n import T   # noqa: E402  (the messages, from the one message source: locales/contract)
 
 CONFIG_SCHEMA = "ccs-native-home-config/1"
@@ -94,7 +94,8 @@ def _art_path(rel: str | None) -> str | None:
         if os.path.isfile(p): return p
     alias = art_alias(rel.split("?")[0])   # the installed site keeps one copy of byte-identical covers (art/aliases.json)
     if alias != rel.split("?")[0] and os.path.isfile(site_path(*alias.split("/"))): return site_path(*alias.split("/"))
-    return None
+    p = os.path.join(PROJECT, "site-data", rel.replace("/", os.sep))   # last: the development checkout's own site data (its Super NES covers)
+    return p if os.path.isfile(p) else None
 
 _INCL_COVERS = None
 _INCL_GENRES = None
@@ -175,6 +176,38 @@ def resolve_game(gid: str, descriptions: dict, library_overviews: dict | None = 
         x["texts"] = {"official": off, "overview": ov} if (ov or off) else None; x["overview_source"] = "curated-title" if sib else ("library" if ov else None)
     return x
 
+# Super NES games: the curated SNES catalog (site-data/snes/catalog.json) and the SNES reference library (site-data/snes/library.json), by
+# the exact version id (the first 16 hex of the cartridge image's SHA-1). Their records name the game; nothing of a game file is read here
+_SNES = None
+def _snes_data() -> tuple[dict, dict, dict]:
+    """(catalog games by id, library versions by id, library titles by id); empty when this build has no SNES data"""
+    global _SNES
+    if _SNES is None:
+        def load(name):
+            for p in (site_path("snes", name), site_path("site-data", "snes", name), os.path.join(PROJECT, "site-data", "snes", name)):
+                if os.path.isfile(p):
+                    try: return _jload(p)
+                    except (OSError, ValueError): return {}
+            return {}
+        cat, lib = load("catalog.json"), load("library.json")
+        _SNES = ({g["game_id"]: g for g in cat.get("games") or [] if isinstance(g, dict) and g.get("game_id")},
+                 {v["id"]: v for v in lib.get("versions") or [] if isinstance(v, dict) and v.get("id")},
+                 {t["id"]: t for t in lib.get("titles") or [] if isinstance(t, dict) and t.get("id")})
+    return _SNES
+
+def resolve_snes(gid: str) -> dict | None:
+    """the native record of one Super NES version id (catalog row, else library version with its title); None when the id is unknown"""
+    cat, vers, titles = _snes_data(); v = vers.get(gid); g = cat.get(gid)
+    if not g and not v: return None
+    t = titles.get((v or {}).get("title_id")) or {}
+    pick = lambda *xs: next((str(x) for x in xs if x not in (None, "")), None)
+    src = g or {}
+    return {"source": "snes-catalog" if g else "snes-library", "system": "snes", "title": pick(src.get("display_title"), (v or {}).get("title"), t.get("title"), gid),
+            "version_label": pick(src.get("nointro_name"), (v or {}).get("name")), "year": pick(src.get("year"), (v or {}).get("year"), t.get("year")),
+            "players": pick(src.get("players"), (v or {}).get("players"), t.get("players")), "genre": pick(src.get("genre"), (v or {}).get("genre"), t.get("genre")),
+            "publisher": pick(src.get("publisher"), (v or {}).get("publisher"), t.get("publisher")), "developer": pick(src.get("developer"), (v or {}).get("developer"), t.get("developer")),
+            "art": pick(src.get("art"), (v or {}).get("art"), t.get("art")), "hero": None, "texts": None, "builtin_code": None, "title_id": (v or {}).get("title_id") or None}
+
 def with_scene(g: dict) -> dict:
     """a game's background is the shared scene of its genre, for every game whatever its source (native_home/scenes.py)"""
     sc = SC.scene_for(g.get("genre")); g["hero"] = sc["file"]; g["hero_title"] = sc["title"]; g["scene"] = sc["id"]; return g
@@ -223,6 +256,9 @@ def resolve(manifest: dict, home: dict) -> dict:
     import platform_ids   # a collection for a game system this version does not support is never configured as NES
     tgt = platform_ids.resolve_target(manifest, "collection", manifest.get("selections"), manifest.get("personal_library"))
     if not tgt["ok"]: raise ConfigError(tgt["text"])
+    import rom_identity   # a game listed for one game system whose game file is another system's is never configured
+    if rom_identity.system_conflicts(manifest.get("selections"), personal_entries=rom_identity.personal_entries(manifest.get("personal_library"))):
+        raise ConfigError(T("studio.snes_files.collection_other_system"))
     if not isinstance(home, dict): raise ConfigError(T("home.config.no_home"))
     if home.get("sample"): raise ConfigError(T("home.config.tray_empty"))
     theme = home.get("theme")
@@ -237,13 +273,15 @@ def resolve(manifest: dict, home: dict) -> dict:
     hg = {g.get("id"): g for g in home.get("games") or [] if isinstance(g, dict)}
     by_sel = {(s.get("game_id") or s.get("version_id")): s for s in sels}; D = _descriptions(); LO = _library_overviews(); games = []; unknown = []
     for gid in order:
-        rec = resolve_game(gid, D, LO); h = hg.get(gid) or {}
+        snes = by_sel[gid].get("game_system") == "snes" or tgt["target"].get("game_system") == "snes"   # a Super NES game: its own catalog and library
+        rec = (resolve_snes(gid) if snes and not gid.startswith("p_") else resolve_game(gid, D, LO)); h = hg.get(gid) or {}
         if rec is None and (by_sel[gid].get("source") == "kept"): rec = kept_game(h)   # an imported game this computer cannot resolve
         if rec is None: unknown.append(gid); continue
         s = by_sel[gid]
         rec["id"] = gid; rec["title"] = h.get("title") or s.get("display_title") or rec["title"]; rec["version_label"] = h.get("version_label") if h.get("version_label") is not None else rec.get("version_label")
         rec["home_kind"] = h.get("kind") or ("factory" if s.get("builtin_code") and not s.get("install_required") else ("personal" if s.get("source") == "personal" else "added"))
         rec["builtin_code"] = s.get("builtin_code") or rec.get("builtin_code"); rec["install_required"] = bool(s.get("install_required"))
+        if snes: rec["system"] = "snes"; rec["builtin_code"] = None   # (a Super NES game is never one of the NES Classic's own games)
         g = rec if rec.get("source") == "kept" else effective(gid, rec)
         games.append(with_scene(g))
     if unknown: raise ConfigError(T("home.config.unknown_games", count=len(unknown), games=", ".join(unknown[:5])))

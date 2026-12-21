@@ -71,6 +71,8 @@ def rom_for(vid: str, title: str = "", ctx: dict | None = None) -> dict:
     if not cp.is_identity_id(vid): return {"playable": False, "code": "no_identity", "reason": REASONS["no_identity"]}
     status, rec, path, ident = PA.classify(vid, title, ctx if ctx is not None else {})
     if status != "available" or not path or not ident: return {"playable": False, "code": status if status in REASONS else "missing", "reason": REASONS.get(status, REASONS["missing"])}
+    if ident.get("system") == "snes":   # a Super NES game file has no iNES header: the player reads its own header from the file
+        return {"playable": True, "rom": path, "header_hex": "", "content_sha256": ident["content_sha256"], "system": "snes"}
     hdr = "" if ident.get("headered") else _header_for(vid, ident["content_sha256"])
     if not ident.get("headered") and not hdr: return {"playable": False, "code": "no_header", "reason": REASONS["no_header"]}
     return {"playable": True, "rom": path, "header_hex": hdr, "content_sha256": ident["content_sha256"]}
@@ -268,6 +270,7 @@ def _identify_file(path: str):
         with open(p, "rb") as f: data = f.read()
     except OSError as e: return PLAY_FILE, T("studio.play.could_not_read", path=os.path.basename(p), error=e.strerror or e), None, None
     ident = cp.identify_bytes(data); cs = ident["content_sha256"]
+    if ident.get("system") == "snes": return _identify_snes(p, ident, data)
     if ident["content_size"] < ps.MIN_CONTENT: return PLAY_FILE, T("studio.play.too_small_nes_game_file", path=os.path.basename(p)), None, None
     hdr = ""
     if not ident["headered"]:   # the header a record holds for exactly this content: the Game Library's, this computer's own games', or a known one
@@ -282,6 +285,21 @@ def _identify_file(path: str):
             own = LL.resolve(vid) or {}; title = (own.get("display_title") or title)[:120]
     except Exception: vid = "p_" + cs[:16]
     game = {"id": vid, "title": title, "version_label": os.path.basename(p)[:200], "header_hex": hdr, "content_sha256": cs, "headered": bool(ident["headered"])}
+    return PLAY_OK, "", game, data
+def _identify_snes(p: str, ident: dict, data: bytes):
+    """a Super NES game file (recognized by its content): its Super NES Game Library version when its bytes are one, else this computer's
+    own game "p_" + its content; the player reads the file's own header (none is looked up)"""
+    import rom_identity as RI
+    cs = ident["content_sha256"]
+    if not RI.MIN_SNES_PAYLOAD <= ident["content_size"] <= RI.MAX_SNES_PAYLOAD: return PLAY_FILE, T("studio.snes_files.play_not_snes_size", path=os.path.basename(p)), None, None
+    sn = ident.get("snes") or {}; vid = sn.get("known_id") or "p_" + cs[:16]
+    title = (sn.get("title") or os.path.splitext(os.path.basename(p))[0])[:120] or T("studio.play.game")
+    if not sn.get("known_id"):
+        try:
+            sys.path.insert(0, os.path.join(HERE, "..", "rom-pipeline")); import library_lookup as LL
+            title = ((LL.resolve(vid) or {}).get("display_title") or title)[:120]
+        except Exception: pass
+    game = {"id": vid, "title": title, "version_label": os.path.basename(p)[:200], "header_hex": "", "content_sha256": cs, "headered": False, "system": "snes"}
     return PLAY_OK, "", game, data
 
 # Saved Progress exports and imports of --play: one fixed folder per game, Documents\Classic Cart Studio\Saved Progress\<title> (<content>),
@@ -418,6 +436,7 @@ def start_home(manifest: dict, home: dict, embed: str = "", select: str = "") ->
         r = rom_for(vid, title, ctx)
         g = {"id": vid, "title": title, "version_label": str(e.get("version_label") or "")[:200], "rom": r.get("rom", ""), "header_hex": r.get("header_hex", ""),
              "content_sha256": r.get("content_sha256", ""), "unavailable": "" if r["playable"] else r["reason"]}
+        if r.get("system") == "snes": g["system"] = "snes"   # the player starts the game's own system (absent: NES)
         games.append(g); ready += 1 if r["playable"] else 0
         if not r["playable"]: missing.append({"id": vid, "title": title, "code": r["code"]})
     if not games: return {"ok": False, "error": T("studio.play.home_has_no_games")}

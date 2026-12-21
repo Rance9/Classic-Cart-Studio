@@ -1,6 +1,6 @@
 # CCS Console Workbench (formerly Console Backup & Restore)
 
-Copyright (C) 2026 Rance9 (Rance9 LLC). GPL-3.0-or-later. Parts are derived from Hakchi2 CE 3.9.3 and FelLib (GPL-3.0): see `NOTICE`.
+Copyright (C) 2026 Rance9 (Rance9 LLC). GPL-3.0-or-later. Parts are derived from Hakchi2 CE 3.9.3 (and, for the switch out of the USB update mode, commit 643d35d) and FelLib (GPL-3.0): see `NOTICE`.
 
 One implementation behind two entry points, with the same sections and the same console programs in both:
 

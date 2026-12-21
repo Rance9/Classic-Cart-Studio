@@ -241,7 +241,8 @@ class Task:
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
                                                    "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record", "sources", "scope_complete", "protected",
-                                                   "why", "reason", "menu")}
+                                                   "why", "reason", "menu", "stage")}
+            out["result"]["details"] = _lines(r.get("details"))
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
 
@@ -449,6 +450,10 @@ def media_check(sources: list, one_copy: bool) -> dict:
     return {"ok": True, "estimate": {k: r.get(k) for k in ("data_bytes", "image_bytes", "backup_bytes", "copy_bytes", "total_bytes", "free_bytes", "fits", "files", "size_note")},
             "destination": dest}
 
+def _lines(v) -> list:
+    """the engine's Technical Details lines (what the automatic start found), bounded: text lines only"""
+    return [str(x)[:300] for x in v[:40] if isinstance(x, str)] if isinstance(v, list) else []
+
 def _read(t: Task):
     """the worker's events, one JSON line each, until it ends"""
     p = t.proc
@@ -468,7 +473,9 @@ def _read(t: Task):
             elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
             elif k == "result" and ev.get("state") == "entry-manual":
                 # the automatic start did not run (nothing on the console was changed): why, then the manual start (2b)
-                t.entry = {"reason": ev.get("reason"), "problem": ev.get("problem"), "menu": ev.get("menu") if isinstance(ev.get("menu"), dict) else None}
+                # its Technical Details (the step reached and what each step found) stay with the task through the manual start
+                t.entry = {"reason": ev.get("reason"), "problem": ev.get("problem"), "menu": ev.get("menu") if isinstance(ev.get("menu"), dict) else None,
+                           "stage": ev.get("stage") if isinstance(ev.get("stage"), str) else None, "details": _lines(ev.get("details"))}
                 t.fallback = True
             elif k == "result":
                 r = dict(ev)

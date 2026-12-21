@@ -8,6 +8,8 @@ Windows app's own module (tools/companion/saves_transfer.py, in a throwaway data
                   get it (an Included Game: from the Included Games)
   refusals        a changed member, a save of another game: refused before anything is written; an open game and another tab's game
                   (the player's lock) refuse the import; nothing is written
+  Super NES       a Super NES game's cartridge save is imported, its save states never are (the dialog says so once, the file is left as
+                  it was); a file with only such states changes nothing and says why
   python test_game_saves_web.py <built site folder> [--out results.json] [--shots DIR]      Exit 0 = PASS."""
 from __future__ import annotations
 import argparse, base64, hashlib, io, json, os, shutil, sys, tempfile, threading, time, types, zipfile, zlib
@@ -16,8 +18,8 @@ PLAY = types.ModuleType("play"); PLAY.RUN = types.SimpleNamespace(lock=threading
 import saves_transfer as ST
 from studio_harness import EdgeSession, READY, CALM, serve
 
-def state(sha, payload, platform, created):
-    h = json.dumps({"schema": "ccs-save-state/1", "kind": "manual", "rom_content_sha256": sha, "title": "T", "core": "fceumm", "core_version": "ac0d00a7", "platform": platform,
+def state(sha, payload, platform, created, core=("fceumm", "ac0d00a7")):
+    h = json.dumps({"schema": "ccs-save-state/1", "kind": "manual", "rom_content_sha256": sha, "title": "T", "core": core[0], "core_version": core[1], "platform": platform,
                     "size": len(payload), "crc32": f"{zlib.crc32(payload) & 0xFFFFFFFF:08x}", "frames": 1, "created": created}).encode()
     return b"CCSSTATE" + len(h).to_bytes(4, "little") + h + payload
 def names(sha, n): return json.dumps({"schema": "ccs-slot-names/1", "rom_content_sha256": sha, "names": n}).encode()
@@ -118,6 +120,26 @@ def main() -> int:
             ok("an Included Game's saves without its build: the result offers Get Thwaite", "Get Thwaite" in d.get("text", ""), d)
             ed.js("document.querySelector('[data-gx-get]').click(); 1"); ed.wait_for("CCSROMS.has(%s)" % json.dumps(A), timeout=30)
             ok("Get Thwaite gets and keeps the exact approved build; no collection changes", ed.js("CCSROMS.has(%s)" % json.dumps(A)) is True)
+            # ---------------- a Super NES game's saves: its cartridge save comes in, its save states never do ----------------
+            C = hashlib.sha256(b"a made-up super nes game").hexdigest(); SN = ("supafaust", "642d1d1b"); scart = b"\x77" * 8192
+            sn = Data("app3"); sn.put(C, "cart.sav", scart); sn.put(C, "slot1.ccsstate", state(C, b"\x88" * 300, "windows-x86_64", "2026-11-13T09:00:00Z", SN))
+            sn.put(C, "slot2.ccsstate", state(C, b"\x99" * 300, "web-wasm32", "2026-11-13T10:00:00Z", SN)); sn.put(C, "game.json", json.dumps({"schema": "ccs-save-game/1", "rom_content_sha256": C, "last_title": "Made-Up"}).encode())
+            fs = os.path.join(tmp, "snes.zip"); r = ST.export(sn, fs, None, "test"); fsb = open(fs, "rb").read()
+            ok("Super NES: the app's export keeps the states it has, as they are", r.get("ok") is True and len([f for f in json.loads(zipfile.ZipFile(io.BytesIO(fsb)).read(ST.MANIFEST))["games"][0]["files"] if f["name"].endswith(".ccsstate")]) == 2, r)
+            pick(fsb, "snes.zip"); ed.js("window.__i=0; gxImport().then(()=>window.__i=1); 1"); ed.wait_for("window.__i===1", timeout=30); time.sleep(0.3); d = dlg()
+            ok("Super NES: the choices offer the cartridge save and say once that save states are not imported", d.get("title") == "Import Game Saves" and d.get("text", "").count("Save states for Super NES games are not imported from Game Saves files.") == 1
+               and ed.js(sel("cart.sav", C) + "!==null") is True and ed.js(sel("slot1.ccsstate", C) + "===null&&" + sel("slot2.ccsstate", C) + "===null") is True, d)
+            ed.js("$('gxGo').click(); 1"); time.sleep(2.0); d = dlg(); ed.js("closeColl(); 1")
+            ok("Super NES: the cartridge save is imported, no state is written", d.get("title") == "Game Saves Imported" and wget(f"/data/saves/{C}/cart.sav") == scart and wget(f"/data/saves/{C}/slot1.ccsstate") is None and wget(f"/data/saves/{C}/slot2.ccsstate") is None, d)
+            only = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(fsb)) as z, zipfile.ZipFile(only, "w") as o:
+                m = json.loads(z.read(ST.MANIFEST)); m["games"][0]["files"] = [f for f in m["games"][0]["files"] if f["name"].endswith(".ccsstate")]
+                for f in m["games"][0]["files"]: o.writestr(f"saves/{C}/{f['name']}", z.read(f"saves/{C}/{f['name']}"))
+                o.writestr(ST.MANIFEST, json.dumps(m))
+            before = ed.js("cpTx(['files'],'readonly',t=>cpReq(t.objectStore('files').count()))")
+            pick(only.getvalue(), "states.zip"); ed.js("window.__i=0; gxImport().then(()=>window.__i=1); 1"); ed.wait_for("window.__i===1", timeout=30); time.sleep(0.3); d = dlg(); ed.js("closeColl(); 1")
+            ok("Super NES: a file with only save states changes nothing and says why", "Save states for Super NES games are not imported from Game Saves files, so nothing was changed." in d.get("text", "")
+               and ed.js("cpTx(['files'],'readonly',t=>cpReq(t.objectStore('files').count()))") == before, d)
             ok("no page errors", not ed.exceptions, ed.exceptions[-3:])
     finally:
         srv.shutdown(); srv.server_close(); shutil.rmtree(tmp, ignore_errors=True)

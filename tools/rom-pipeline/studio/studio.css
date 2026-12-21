@@ -947,6 +947,28 @@ details.csmore[open]>summary{border-color:var(--acc)}
 .addsrc .as:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .addsrc .as b{font-size:14px;font-weight:700}
 .addsrc .as .asn{font-size:12.5px;line-height:1.4;color:var(--muted)}
+/* Find Games (discover.js): where and how to look, the search's progress, the review of what it found and the summary of the Add */
+#collm.wide>.mbox{width:min(1040px,100%)}
+.dcf{border:1px solid var(--sfl);border-radius:12px;padding:6px 14px 10px;margin:0 0 10px;min-width:0}.dcf legend{font-weight:700;padding:0 6px}
+.dcr,.dcm,.dcd{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.dcr{font-weight:600}
+.dcm>span{display:flex;flex-direction:column;gap:2px;padding:6px 0}.dcm .small{color:var(--muted)}
+.dcsub{margin:0 0 6px 30px;transition:opacity .12s}.dcsub.off{opacity:.55}
+.dclist{list-style:none;margin:2px 0 8px;padding:0}.dclist li{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--line)}
+.dcp{overflow-wrap:anywhere}
+.dcjob{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.dcjt{display:flex;flex-direction:column;gap:2px;min-width:0}.dcjt .small{color:var(--muted);overflow-wrap:anywhere}.dcja{display:flex;gap:8px;flex-wrap:wrap}
+.prog.dcbusy i{animation:dcbusy 1.4s ease-in-out infinite alternate}@keyframes dcbusy{from{margin-left:0}to{margin-left:70%}}
+.dctools{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 -2px 6px;padding:8px 2px;background:var(--sf2);border-bottom:1px solid var(--sfl)}
+.dctools select{min-height:44px;font:inherit;font-size:13px;color:var(--ink);background:var(--sf1);border:1px solid var(--sfl);border-radius:10px;padding:0 10px}.dctools .btn{min-height:44px}
+.dcchk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
+.dcmore{margin:8px 0}.dcmore summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}
+.dch{font-size:15px;margin:16px 0 4px}.dcrg{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
+.dcrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.dcrow.dcno .dcmain{opacity:.6}
+.dcmain{min-width:0;flex:1}.dct{overflow-wrap:anywhere}.dct .small{color:var(--muted)}
+.dcmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin-top:2px}
+.dcsrc{font-size:12px;color:var(--muted);margin-top:4px}.dcsrc label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.dcmode{flex:none;min-height:44px;min-width:96px;font:inherit;font-size:13px;color:var(--ink);background:var(--sf1);border:1px solid var(--sfl);border-radius:10px;padding:0 10px}
+@media (max-width:640px){.dcrow{flex-direction:column}.dcmode{width:100%}.dcsub{margin-left:12px}}
+@media (prefers-reduced-motion:reduce){.prog.dcbusy i{animation:none}}
 .lochoice .lc{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--sfl);border-radius:12px;background:rgba(255,255,255,.035);cursor:pointer;transition:border-color .12s,background .12s}
 .lochoice .lc:hover{border-color:rgba(255,255,255,.3)}
 .lochoice .lc:has(input:checked){border-color:#da6879;background:#3b2731}
@@ -1473,3 +1495,18 @@ p.mempty{margin:6px 12px;color:var(--muted)}
 #ccsfd .fd-ask .fd-askacts{margin-top:12px;padding-bottom:2px}
 @media (max-width:760px){#ccsfd .fd-mid{grid-template-columns:1fr;grid-template-rows:auto 1fr}#ccsfd .fd-places{display:flex;overflow-x:auto;gap:4px}#ccsfd .fd-places li{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}#ccsfd .fd-places li[aria-selected=true]{border-bottom-color:var(--red)}
  #ccsfd .fd-search{width:130px}#ccsfd .fd-head,#ccsfd .fd-row{grid-template-columns:minmax(140px,1fr) 90px}#ccsfd .fd-list[aria-multiselectable=true] .fd-head,#ccsfd .fd-list[aria-multiselectable=true] .fd-row{grid-template-columns:40px minmax(140px,1fr) 90px}#ccsfd .fd-cd,#ccsfd .fd-ct{display:none}#ccsfd .fd-foot{grid-template-columns:1fr}}
+/* ---- game systems and regions (studio/systems.js): the Super NES mark, landscape Super NES covers shown whole, the toolbar's System
+   choice (a select drawn as a toolbar button; phones choose the system in Filter & Sort), the HOME folders-by-region preview ---- */
+.sysb{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(170,150,255,.12);color:#c9bdff;border:1px solid rgba(170,150,255,.42);margin-left:6px;vertical-align:middle;white-space:nowrap}
+.sysb.acc{background:rgba(240,160,48,.08);color:var(--warn);border-color:rgba(240,160,48,.45)}
+.card .m .sysb{margin:0 6px 0 0}
+.card .cover img.wide,#t .thumb.wide,#tray li img.wide{object-fit:contain}
+select.btn.sysbtn{appearance:none;-webkit-appearance:none;font:inherit;padding-right:28px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239c9a95'/%3E%3C/svg%3E") no-repeat right 10px center,linear-gradient(180deg,var(--s3),var(--s1));color-scheme:dark}
+@media (max-width:1400px){ select.btn.sysbtn{font-size:12.5px;padding:5px 26px 5px 8px} }
+.toolsfold.stack:not(.measuring) .row.tools>#sysSel{flex:1 1 calc(33.333% - 6px);min-width:0;height:36px;box-sizing:border-box}
+@media (min-width:641px){ .toolsfold.stack:not(.measuring) .row.tools>#sysSel{flex:0 0 auto!important;width:auto!important} }
+@media (max-width:640px){ #sysSel{display:none!important} }
+.hf-region p{margin:6px 0 0}
+.hf-rlist{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hf-rlist li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--s1)}
+.hf-rlist li b{flex:1 1 auto;min-width:0}

@@ -1,9 +1,12 @@
 r"""The platform registry on the built website, headless Edge, one fresh profile. Synthetic files only.
   vectors   tools/platform/target-vectors.json decided inside the real page (every part of it loaded) exactly as the Windows app's backend
             (platform_ids.py) decides them; the page's own ccsName (a backup's file name, ccs.js) is untouched by the registry's helpers
-  .ccs      the page's package reader (ccsInspect): a package without ccs_target, and one with an explicit NES target, open; one whose
-            manifest or collection names SNES, or whose game names SNES, is refused with the plain reason
-  saves     the page's Game Saves reader (gxRead): the same for a Game Saves file and for a game in it
+  .ccs      the page's package reader (ccsInspect): a package without ccs_target, and one with an explicit NES target, open; a package
+            that names the Super NES game system, and one with NES and Super NES games (each checked by its file's content), open; one
+            that names a game system this version does not have or a reserved core is refused with the plain reason, and a game listed
+            for the other system than its file's is not used
+  saves     the page's Game Saves reader (gxRead): a Game Saves file without ccs_target and one with a Super NES game read; one that
+            names a game system this version does not have, or a game in it that does, is refused with the plain reason
   python test_platform_ids_web.py <built site folder> [--out results.json]      Exit 0 = PASS."""
 from __future__ import annotations
 import argparse, base64, hashlib, json, os, sys, tempfile, zipfile
@@ -13,6 +16,7 @@ import platform_ids as P
 import test_ccs_package as TCP
 VECTORS = json.load(open(os.path.join(HERE, "..", "platform", "target-vectors.json"), encoding="utf-8"))["vectors"]
 SNES = {"schema": "ccs-target/1", "game_system": "snes"}
+N64 = {"schema": "ccs-target/1", "game_system": "n64"}
 
 def decide_py(v):
     if "request" in v: return P.check_request(v["request"])
@@ -23,9 +27,12 @@ def main() -> int:
     srv = serve(a.site); url = f"http://127.0.0.1:{srv.server_address[1]}/index.html"; res = []; tmp = tempfile.mkdtemp(prefix="ccs-pfweb-")
     def ok(n, c, d=""):
         res.append((n, bool(c))); print(("PASS " if c else "FAIL ") + n + (f"  ({str(d)[:300]})" if d and not c else ""), flush=True)
-    def package(name, man_patch=lambda m: m, coll_patch=lambda c: c):
-        rom, sha = TCP.make_rom("platform-web"); vid = sha[:16]
-        return open(TCP.craft(os.path.join(tmp, name), coll_patch(TCP.collection([vid])), {vid: rom}, man_patch=man_patch), "rb").read()
+    def package(name, man_patch=lambda m: m, coll_patch=lambda c: c, snes=False):
+        rom, sha = TCP.make_rom("platform-web"); vid = sha[:16]; roms = {vid: rom}; coll = TCP.collection([vid])
+        if snes:   # a made-up Super NES game beside the NES game, with a copier header (the file's content is what is checked)
+            srom, ssha = TCP.make_snes("platform-web-snes", copier=True); sid = "p_" + ssha[:16]; roms[sid] = srom
+            coll = dict(TCP.collection([vid, sid]), selections=[{"version_id": vid, "title": "N"}, {"version_id": sid, "title": "S", "game_system": "snes"}])
+        return open(TCP.craft(os.path.join(tmp, name), coll_patch(coll), roms, man_patch=man_patch), "rb").read()
     def saves(man_extra=None, game_extra=None):
         sha = hashlib.sha256(b"synthetic game").hexdigest(); cart = b"\x5a" * 8192
         game = dict({"content_sha256": sha, "title": "T", "files": [{"name": "cart.sav", "bytes": len(cart), "sha256": hashlib.sha256(cart).hexdigest(), "kind": "cart"}]}, **(game_extra or {}))
@@ -48,25 +55,33 @@ def main() -> int:
                 if g != [p["ok"], p["code"], p["legacy"], p["target"]] or g[1] != v["expect"]: bad.append((v["name"], g[1]))
             ok(f"vectors: {len(VECTORS) - len(bad)}/{len(VECTORS)} decided in the page as in the backend", len(VECTORS) >= 30 and not bad, bad)
             ok("the page's own ccsName (two arguments, ccs.js) is the one in use; the registry's string check is its own", ed.js("ccsName.length===2&&typeof ccsPfName==='function'&&ccsPfName.length===1"))
-            ok("no reserved entry is allowed in the page", ed.js("!ccsAllowed('game-system','snes')&&!ccsAllowed('capability','snes-gameplay')&&!ccsAllowed('boot-option','ccs-snes')&&ccsAllowed('game-system','nes')"))
+            ok("the two game systems are allowed in the page and no reserved entry is", ed.js("ccsAllowed('game-system','snes')&&ccsAllowed('game-system','nes')&&!ccsAllowed('game-system','n64')&&!ccsAllowed('core','snes-unselected')&&!ccsAllowed('boot-option','ccs-snes')&&!ccsAllowed('capability','snes-stock-save-conversion')"))
             # ---- .ccs packages
             r = read_in_page(ed, "ccsInspect", "nes.ccs", package("nes.ccs"))
             ok(".ccs: a package without ccs_target opens (NES, as before)", r["ok"], r)
             r = read_in_page(ed, "ccsInspect", "nes-explicit.ccs", package("nes-explicit.ccs", man_patch=lambda m: dict(m, ccs_target={"schema": "ccs-target/1", "game_system": "nes", "core": "fceumm"})))
             ok(".ccs: an explicit NES target opens", r["ok"], r)
-            for what, kw in (("the manifest names SNES", {"man_patch": lambda m: dict(m, ccs_target=SNES)}),
-                             ("the collection names SNES", {"coll_patch": lambda c: dict(c, ccs_target=SNES)}),
-                             ("a game in it names SNES", {"coll_patch": lambda c: dict(c, selections=[dict(s, game_system="snes") for s in c["selections"]])}),
+            r = read_in_page(ed, "ccsInspect", "mixed.ccs", package("mixed.ccs", snes=True))
+            ok(".ccs: a package with an NES and a Super NES game opens", r["ok"], r)
+            r = read_in_page(ed, "ccsInspect", "snes.ccs", package("snes.ccs", snes=True, man_patch=lambda m: dict(m, ccs_target=SNES), coll_patch=lambda c: dict(c, ccs_target=SNES)))
+            ok(".ccs: a package that names the Super NES game system opens", r["ok"], r)
+            for what, kw in (("the manifest names a game system this version does not have", {"man_patch": lambda m: dict(m, ccs_target=N64)}),
+                             ("the collection names a game system this version does not have", {"coll_patch": lambda c: dict(c, ccs_target=N64)}),
+                             ("a game in it names a game system this version does not have", {"coll_patch": lambda c: dict(c, selections=[dict(s, game_system="n64") for s in c["selections"]])}),
                              ("the manifest names the reserved core", {"man_patch": lambda m: dict(m, ccs_target={"schema": "ccs-target/1", "core": "snes-unselected"})})):
                 r = read_in_page(ed, "ccsInspect", "x.ccs", package("x-%d.ccs" % len(os.listdir(tmp)), **kw))
                 ok(f".ccs: {what}: refused with the plain reason", not r["ok"] and r.get("text") == P.DOCUMENT_TEXT, r)
+            r = read_in_page(ed, "ccsInspect", "x.ccs", package("x-%d.ccs" % len(os.listdir(tmp)), coll_patch=lambda c: dict(c, selections=[dict(s, game_system="snes") for s in c["selections"]])))
+            ok(".ccs: an NES game listed as Super NES is not used", not r["ok"] and r.get("text") != P.DOCUMENT_TEXT, r)
             # ---- Game Saves files
             r = read_in_page(ed, "gxRead", "saves.zip", saves())
             ok("saves: a Game Saves file without ccs_target reads (NES, as before)", r["ok"], r)
-            r = read_in_page(ed, "gxRead", "saves.zip", saves(man_extra={"ccs_target": SNES}))
-            ok("saves: a Game Saves file that names SNES: refused with the plain reason", not r["ok"] and r.get("text") == P.DOCUMENT_TEXT, r)
-            r = read_in_page(ed, "gxRead", "saves.zip", saves(game_extra={"game_system": "snes"}))
-            ok("saves: a game in it that names SNES: refused with the plain reason", not r["ok"] and r.get("text") == P.DOCUMENT_TEXT, r)
+            r = read_in_page(ed, "gxRead", "saves.zip", saves(man_extra={"ccs_target": SNES}, game_extra={"game_system": "snes"}))
+            ok("saves: a Game Saves file with a Super NES game reads", r["ok"], r)
+            r = read_in_page(ed, "gxRead", "saves.zip", saves(man_extra={"ccs_target": N64}))
+            ok("saves: a Game Saves file that names a game system this version does not have: refused with the plain reason", not r["ok"] and r.get("text") == P.DOCUMENT_TEXT, r)
+            r = read_in_page(ed, "gxRead", "saves.zip", saves(game_extra={"game_system": "n64"}))
+            ok("saves: a game in it that names a game system this version does not have: refused with the plain reason", not r["ok"] and r.get("text") == P.DOCUMENT_TEXT, r)
             ok("no page errors", not ed.exceptions, ed.exceptions[:2])
     finally:
         srv.shutdown()

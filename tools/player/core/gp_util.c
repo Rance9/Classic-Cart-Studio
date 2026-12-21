@@ -40,7 +40,7 @@ int (*gp_write_check)(const char *path, int kind) = NULL;
 
 int gp_fail_writes = 0;
 int gp_virtual = 0; static uint64_t g_vclock;   /* the headless test host: sleeping advances a virtual clock */
-static const char *ACT[GA_COUNT] = { "up", "down", "left", "right", "a", "b", "select", "start" };
+static const char *ACT[GA_COUNT] = { "up", "down", "left", "right", "a", "b", "select", "start", "x", "y", "l", "r" };
 const char *gp_action_name(int a) { return a >= 0 && a < GA_COUNT ? ACT[a] : "?"; }
 
 /* ---- SHA-256 (FIPS 180-4) ---- */
@@ -508,10 +508,23 @@ void gp_sleep_ms(int ms) {
 
 /* ---- ROM ---- */
 static int hexval(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
-int gp_rom_load(const char *path, const char *header_hex, const char *want, gp_rom *out, char *why, size_t whylen) {
+int gp_snes_pad = 0;
+static const gp_core_ident CORES[GP_SYS_COUNT] = { { "nes", GP_CORE_ID, GP_CORE_VERSION, GP_CORE_BUILD }, { "snes", GP_SNES_CORE_ID, GP_SNES_CORE_VERSION, GP_SNES_CORE_BUILD } };
+const gp_core_ident *gp_core_for(int system) { return system >= 0 && system < GP_SYS_COUNT ? &CORES[system] : NULL; }
+int gp_system_of(const char *name) { if (!name || !name[0] || !strcmp(name, "nes")) return GP_SYS_NES; if (!strcmp(name, "snes")) return GP_SYS_SNES; return -1; }
+int gp_rom_load(const char *path, int system, const char *header_hex, const char *want, gp_rom *out, char *why, size_t whylen) {
     memset(out, 0, sizeof *out); uint8_t *b; size_t n;
     int r = gp_read_file(path, &b, &n, 16u << 20);
     if (r) { ccs_l10n_copy(why, whylen, ccs_l10n(r == -2 ? "player.gp_util.rom_too_large" : "player.gp_util.rom_unreadable")); return -1; }
+    out->system = system;
+    if (system == GP_SYS_SNES) {   /* the cartridge image: a copier's 512-byte header (size 512 more than a multiple of 1,024) is not part of it */
+        size_t skip = n % 1024 == 512 ? 512 : 0;
+        if (n - skip < 0x8000 || n - skip > 0x800000) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_truncated")); return -1; }
+        gp_sha256(b + skip, n - skip, out->content_sha256);
+        if (want && *want && strcmp(want, out->content_sha256)) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_changed")); return -1; }
+        if (skip) memmove(b, b + skip, n - skip);
+        out->data = b; out->len = n - skip; return 0; }
+    if (system != GP_SYS_NES) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_unreadable")); return -1; }
     int headered = n >= 16 && b[0] == 'N' && b[1] == 'E' && b[2] == 'S' && b[3] == 0x1A;
     size_t skip = headered ? 16 + ((b[6] & 0x04) ? 512 : 0) : 0;
     if (skip > n) { free(b); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_util.rom_truncated")); return -1; }

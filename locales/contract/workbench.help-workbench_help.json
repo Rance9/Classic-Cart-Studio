@@ -35262,7 +35262,7 @@
      "when": "line 393 of the Help"
     }
    ],
-   "en": "The title bar names Workbench and the version you are running, for example <b>CCS Console Workbench — v0.14.12 (Preview)</b>. <b>(Preview)</b> marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.",
+   "en": "The title bar names Workbench and the version you are running, for example <b>CCS Console Workbench — v0.15.0 (Preview)</b>. <b>(Preview)</b> marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.",
    "markup": [
     "a",
     "b"

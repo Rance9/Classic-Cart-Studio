@@ -104,4 +104,4 @@ def _personal_row(e: dict) -> dict:
             "art": e.get("user", {}).get("art") or "", "mapper": e.get("detected", {}).get("mapper"), "prg": e.get("detected", {}).get("prg"), "chr": e.get("detected", {}).get("chr"), "battery": e.get("detected", {}).get("battery"),
             "input_level": "unknown", "input_special_accessory": "", "input_nes_classic_support": "unknown", "input_accessory_requirement": "unknown", "input_standard_controller_playable": "unknown", "input_modes": ["standard-controller"], "input_primary": "standard-controller",
             "header_hex": e.get("detected", {}).get("header_hex") or "", "stored": e.get("managed_copy") or "", "headered_file": headered, "source": "personal", "title_id": e.get("title_id") or "", "identity": e.get("identity") or "personal", "kind": "personal",
-            "file_missing": not (e.get("managed_copy") and os.path.exists(e["managed_copy"]))}
+            "file_missing": not (e.get("managed_copy") and os.path.exists(e["managed_copy"])), **({"game_system": "snes"} if e.get("game_system") == "snes" else {})}
