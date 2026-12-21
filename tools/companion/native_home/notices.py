@@ -11,6 +11,7 @@ Copyright (C) 2026 Rance9, GPL-3.0-or-later.
 The records (RECORDS: paths in the source repository; the frozen Windows app carries the same files under its bundle's notices/ folder,
 companion.spec, stage()): THIRD_PARTY_NOTICES.md (rows and sections quoted as they are), tools/player/third_party/fceumm (Copying, Authors,
 LICENSE.emu2413.txt, LICENSE.pic16c5x.txt; the notice at the head of pic16c5x.c and of each compiled libretro-common file),
+tools/player/third_party/supafaust (COPYING; the permission notice at the head of its libretro.h),
 tools/player/third_party/sdl_gamecontrollerdb/LICENSE, tools/player/third_party/zig-runtime (musl's COPYRIGHT; the Apache 2.0 with LLVM
 Exceptions text, compiler-rt's license), the license section of stb_image.h, tools/console-worker/licenses/GPL-3.0.txt; and from the site:
 art/scenes/index.json (each scene's credit) and included/index.json (each Included Game's author, license, cover credit and source; the
@@ -48,6 +49,8 @@ RECORDS = {
     "apache_llvm": "tools/player/third_party/zig-runtime/wasi-libc-LICENSE-APACHE-LLVM",
     "stb": "tools/console-simulator/core/third_party/stb_image.h",
     "minimp3": "tools/player/third_party/minimp3/LICENSE",
+    "supafaust_copying": "tools/player/third_party/supafaust/COPYING",
+    "supafaust_libretro_h": "tools/player/third_party/supafaust/libretro.h",
 } | {"lrc:" + f: LRC + f for f in LIBRETRO_COMMON}
 
 def record_path(key: str) -> str:
@@ -83,6 +86,10 @@ def _lrc(r) -> bytes:
     for f in LIBRETRO_COMMON: out += ["", "--- " + f + " ---", _first_comment(r["lrc:" + f])]
     return ("\n".join(out) + "\n").encode()
 
+def _libretro_h(r) -> bytes:
+    return ("libretro.h (the libretro API header, in Supafaust's sources: tools/player/third_party/supafaust/libretro.h). The notice at its "
+            "head, as it is:\n\n" + _first_comment(r["supafaust_libretro_h"]) + "\n").encode()
+
 # file name in licenses/ -> (the record keys it is made from, maker)
 TEXTS = {
     "GPL-3.0.txt": (("gpl3",), lambda r: r["gpl3"]),
@@ -96,9 +103,12 @@ TEXTS = {
     "musl-COPYRIGHT.txt": (("musl",), lambda r: r["musl"]),
     "Apache-2.0-with-LLVM-Exceptions.txt": (("apache_llvm",), lambda r: r["apache_llvm"]),
     "minimp3-LICENSE.txt": (("minimp3",), lambda r: r["minimp3"]),
+    "Supafaust-COPYING.txt": (("supafaust_copying",), lambda r: r["supafaust_copying"]),
+    "libretro.h-NOTICE.txt": (("supafaust_libretro_h",), _libretro_h),
 }
 PLAYER_TEXTS = ["GPL-3.0.txt", "FCEUmm-Copying.txt", "FCEUmm-Authors.txt", "emu2413-LICENSE.txt", "pic16c5x-LICENSE.txt", "libretro-common-NOTICES.txt",
-                "SDL_GameControllerDB-LICENSE.txt", "stb_image-LICENSE.txt", "musl-COPYRIGHT.txt", "Apache-2.0-with-LLVM-Exceptions.txt"]
+                "Supafaust-COPYING.txt", "libretro.h-NOTICE.txt", "SDL_GameControllerDB-LICENSE.txt", "stb_image-LICENSE.txt", "musl-COPYRIGHT.txt",
+                "Apache-2.0-with-LLVM-Exceptions.txt"]   # every console player carries both cores (tools/player/scripts/build_player.sh links libsupafaust.a into each)
 HOME_TEXTS = ["GPL-3.0.txt", "stb_image-LICENSE.txt", "musl-COPYRIGHT.txt", "Apache-2.0-with-LLVM-Exceptions.txt"]
 MP3_MARK = b'"music_format","format":"mp3"'   # in the game player built with HOME Music as MP3 (tools/player/core/gp_session.c, -DGP_HOME_MP3) and only there
 def player_has_mp3(read_file) -> bool:
@@ -150,7 +160,8 @@ def scene_credits() -> dict:
 def game_license_name(g: dict) -> str: return f"{g['key']}-{os.path.basename(g['license_file'])}"
 
 # ------------------------------------------------------------------ which part each file is
-CCS_FILES = {"session.json", "startup/startup.json", "home/config.json", "home/pack.json", "home/games.json", "home/manifest.json"}
+CCS_FILES = {"session.json", "startup/startup.json", "home/config.json", "home/pack.json", "home/games.json", "home/manifest.json", "bin/ccs-play"}
+PLAY_SESSION = re.compile(r"^play/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\.json$")   # each game's own session (console_package.py play/)
 COVER_PARTS = {"included": "covers-included", "authentic": "covers-box-art", "user": "own-pictures", "mock": "ccs-drawn"}
 
 def classify(files, games: list) -> dict[str, list[str]]:
@@ -175,7 +186,7 @@ def classify(files, games: list) -> dict[str, list[str]]:
         elif rel.startswith("home/text/"): p = "texts"
         elif re.fullmatch(r"startup/startup-[a-z-]+\.jpg", rel): p = "startup"
         elif rel.startswith("roms/"): p = "games"
-        elif rel in CCS_FILES or rel.startswith("config/"): p = "ccs-files"
+        elif rel in CCS_FILES or rel.startswith("config/") or PLAY_SESSION.match(rel): p = "ccs-files"
         else: p = ""
         out.setdefault(p, []).append(rel)
     return out
@@ -219,15 +230,23 @@ def build(files, games: list, label: str, player_mp3: bool = False) -> tuple[dic
          "prepared for upstream submission, applied as recorded patches (tools/player/third_party/fceumm/patches: 0001, SHA-256 "
          "f844a1eb7b0a573fef99138b3dafbc8c06e7929df9bb15e89a7a6584d40c1088, and 0002, SHA-256 7a805ec420044a902fd9071b8fddfb74b9662da23dd333ae8fa68b9907bc7768; "
          "core build ac0d00a7+patches.6dcff395; tools/player/third_party/fceumm/VENDORED.md lists what is compiled and what the patches change); in it, libretro-common (the parts FCEUmm compiles), pic16c5x (Tony La Porta, from MAME) "
-         "and emu2413 0.60 as modified for FCE Ultra and FCEUmm; SDL_GameControllerDB at commit 07af1d50187e94c861c9f9f5d8a55b148f11306b, as data (the layouts of known "
+         "and emu2413 0.60 as modified for FCE Ultra and FCEUmm; Beetle Supafaust (libretro supafaust, the Super NES emulator from Mednafen's snes_faust, by the Mednafen Team) "
+         "at commit 642d1d1b6684aa7e306a02a89885f3f5456a5157 with one recorded patch (tools/player/third_party/supafaust/patches: 0001, SHA-256 "
+         "677aafdbc4cb7a7ceb9bfa93501e3b7f91725be8abdfb55a7be4d385ee3c3053, which makes the core honor its renderer option; core build 642d1d1b+patches.8eee8d29; "
+         "tools/player/third_party/supafaust/VENDORED.md lists what is compiled, what the patch changes and how cartridge chips are handled: no console or chip "
+         "firmware is included), with the libretro API header (libretro.h) in its sources; SDL_GameControllerDB at commit 07af1d50187e94c861c9f9f5d8a55b148f11306b, as data (the layouts of known "
          "controllers, tools/player/core/gp_pad_db.h); stb_image v2.30; " + ("minimp3 at commit 142823796ab8efa55e1bf11406028f3be77ecceb (HOME Music as MP3, "
-         "tools/player/third_party/minimp3); " if player_mp3 else "") + "and, as zig 0.17.0 carries and links them, musl libc and compiler-rt.",
-         "Classic Cart Studio's code: GPL-3.0-or-later. FCEUmm: GNU GPL version 2 or (at your option) any later version; the combined player is distributed under "
-         "GPL version 3 or later. libretro-common: an MIT-style permission notice in each file. pic16c5x: BSD-3-Clause. emu2413: MIT License, Copyright (c) "
+         "tools/player/third_party/minimp3); " if player_mp3 else "") + "and, as zig 0.17.0 carries and links them, musl libc, compiler-rt and, for Supafaust, "
+         "libc++, libc++abi and libunwind.",
+         "Classic Cart Studio's code: GPL-3.0-or-later. FCEUmm: GNU GPL version 2 or (at your option) any later version. Supafaust: GNU GPL version 2 or (at "
+         "your option) any later version (its sources' notices; its COPYING is the GPL version 2 text, Supafaust-COPYING.txt); the combined player is distributed under "
+         "GPL version 3 or later. libretro-common: an MIT-style permission notice in each file. libretro.h: the RetroArch team's MIT permission notice "
+         "(libretro.h-NOTICE.txt). pic16c5x: BSD-3-Clause. emu2413: MIT License, Copyright (c) "
          "2001-2019 Mitsutaka Okazaki. SDL_GameControllerDB: zlib License. stb_image: public domain (Unlicense) or MIT, at the user's choice. musl libc: MIT. "
-         "compiler-rt: Apache-2.0 with LLVM Exceptions." + (" minimp3: CC0 1.0 Universal (minimp3-LICENSE.txt)." if player_mp3 else ""),
+         "compiler-rt, libc++, libc++abi and libunwind: Apache-2.0 with LLVM Exceptions." + (" minimp3: CC0 1.0 Universal (minimp3-LICENSE.txt)." if player_mp3 else ""),
          CCS_SOURCE + " (tools/player, tools/console-simulator/core, and the vendored sources in tools/player/third_party). Upstream: "
-         "https://github.com/libretro/libretro-fceumm (at the commit above), https://github.com/mdqinc/SDL_GameControllerDB (at the commit above), "
+         "https://github.com/libretro/libretro-fceumm (at the commit above), https://github.com/libretro/supafaust (at the commit above), "
+         "https://github.com/mdqinc/SDL_GameControllerDB (at the commit above), "
          "https://github.com/nothings/stb; " + ("https://github.com/lieff/minimp3 (at the commit above); " if player_mp3 else "") + "zig 0.17.0: https://ziglang.org/download/0.17.0/ (tools/console-simulator/toolchain.lock.json gives the archive's SHA-256).",
          ptexts)
     item("home-runtime", "The HOME program (home/bin/ccs-home-armv7)",
@@ -276,11 +295,12 @@ def build(files, games: list, label: str, player_mp3: bool = False) -> tuple[dic
                          f"(file SHA-256 {g['file_sha256']}). License: {g['license']}; its text, as the author's source has it: {game_license_name(g)}. Corresponding source, "
                          f"as the author published it (archive {a['name']}, SHA-256 {a['sha256']}; {a.get('files_kept')} files kept): site-data/{g['source']} in {CCS_REPO}; "
                          f"and in Classic Cart Studio for Windows, beside the game ({g['source']}).")
-        if own: lines.append(f"{len(own)} other game file(s): supplied by the person who made this collection. Classic Cart Studio supplies no commercial NES game.")
+        if own: lines.append(f"{len(own)} other game file(s): supplied by the person who made this collection. Classic Cart Studio supplies no commercial NES or Super NES game.")
         item("games", "Games (roms/)", "\n  ".join(lines) + (("\n  From THIRD_PARTY_NOTICES.md: " + section("Included Games")) if inc_games else ""),
              "As recorded above." if inc_games else "", "", [game_license_name(g) for g in inc_games])
     item("ccs-files", "Classic Cart Studio's own files for this package",
-         "The package's session, settings and startup choice and the HOME's configuration and lists, written by Classic Cart Studio for this collection.",
+         "The package's session, settings and startup choice and the HOME's configuration and lists, written by Classic Cart Studio for this collection"
+         + (", with each game's own session (play/) and the launcher Original Menu's entries run (bin/ccs-play)." if any(f == "bin/ccs-play" or f.startswith("play/") for f in parts.get("ccs-files") or []) else "."),
          "GPL-3.0-or-later, with the rest of Classic Cart Studio.", CCS_SOURCE + ".", ["GPL-3.0.txt"])
     L += ["The license texts and notices in this folder", "-" * 44] + [f"  {n} ({len(out[n]):,} bytes, SHA-256 {hashlib.sha256(out[n]).hexdigest()})" for n in sorted(out)]
     out["NOTICE.txt"] = ("\n".join(L) + "\n").encode("utf-8")

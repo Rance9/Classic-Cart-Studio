@@ -1,6 +1,6 @@
 // Classic Cart Studio console engine tests (PC only; no console, no USB device is opened).
 // Copyright (C) 2026 Rance9. GPL-3.0-or-later.
-//   CcsConsole.Tests.exe <image folder>     (reports\hardware\h1ram-v2)
+//   CcsConsole.Tests.exe <image folder>     (reports\hardware\h1ram-v2, or any console program's folder: its MANIFEST.json names the image)
 using CcsConsole.RamBoot;
 using CcsConsole.Usb;
 using FelLib;
@@ -100,14 +100,15 @@ namespace CcsConsole.Tests
             }
             // 7. invalid images are refused before any USB activity
             {
+                var name = (string)((Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(File.ReadAllText(Path.Combine(img.Folder, "MANIFEST.json"))))["image"];
                 string tmp = Path.Combine(Path.GetTempPath(), "ccs-h1-img-" + Guid.NewGuid().ToString("N").Substring(0, 8));
                 string Clone() { var d = tmp + "-" + Guid.NewGuid().ToString("N").Substring(0, 6); Directory.CreateDirectory(d); foreach (var f in Directory.GetFiles(img.Folder)) File.Copy(f, Path.Combine(d, Path.GetFileName(f))); return d; }
-                void Resum(string d, string name)
+                void Resum(string d, string file)
                 {   // make SHA256SUMS and MANIFEST.json agree with a modified file (so only the deeper checks can refuse it)
-                    var h = RamImage.Sha256(File.ReadAllBytes(Path.Combine(d, name)));
-                    var sums = File.ReadAllLines(Path.Combine(d, "SHA256SUMS")).Select(l => l.EndsWith("  " + name) ? h + "  " + name : l); File.WriteAllLines(Path.Combine(d, "SHA256SUMS"), sums);
+                    var h = RamImage.Sha256(File.ReadAllBytes(Path.Combine(d, file)));
+                    var sums = File.ReadAllLines(Path.Combine(d, "SHA256SUMS")).Select(l => l.EndsWith("  " + file) ? h + "  " + file : l); File.WriteAllLines(Path.Combine(d, "SHA256SUMS"), sums);
                     var js = new JavaScriptSerializer(); var man = (Dictionary<string, object>)js.DeserializeObject(File.ReadAllText(Path.Combine(d, "MANIFEST.json")));
-                    ((Dictionary<string, object>)((Dictionary<string, object>)man["outputs"])[name])["sha256"] = h; File.WriteAllText(Path.Combine(d, "MANIFEST.json"), js.Serialize(man));
+                    ((Dictionary<string, object>)((Dictionary<string, object>)man["outputs"])[file])["sha256"] = h; File.WriteAllText(Path.Combine(d, "MANIFEST.json"), js.Serialize(man));
                 }
                 void Expect(string what, Action<string> mutate, string expect)
                 {
@@ -115,22 +116,24 @@ namespace CcsConsole.Tests
                     Check(err != null && err.IndexOf(expect, StringComparison.OrdinalIgnoreCase) >= 0, $"refused: {what} ({err ?? "ACCEPTED"})");
                     try { Directory.Delete(d, true); } catch { }
                 }
-                void Patch(string d, string name, Action<byte[]> f) { var p = Path.Combine(d, name); var b = File.ReadAllBytes(p); f(b); File.WriteAllBytes(p, b); }
-                Expect("image changed after the build", d => Patch(d, "ccs-h1-boot.img", b => b[5000] ^= 1), "SHA256SUMS");
-                Expect("SHA256SUMS updated but not MANIFEST.json", d => { Patch(d, "ccs-h1-boot.img", b => b[5000] ^= 1); var h = RamImage.Sha256(File.ReadAllBytes(Path.Combine(d, "ccs-h1-boot.img"))); File.WriteAllLines(Path.Combine(d, "SHA256SUMS"), File.ReadAllLines(Path.Combine(d, "SHA256SUMS")).Select(l => l.EndsWith("  ccs-h1-boot.img") ? h + "  ccs-h1-boot.img" : l)); }, "MANIFEST");
+                void Patch(string d, string file, Action<byte[]> f) { var p = Path.Combine(d, file); var b = File.ReadAllBytes(p); f(b); File.WriteAllBytes(p, b); }
+                Expect("image changed after the build", d => Patch(d, name, b => b[5000] ^= 1), "SHA256SUMS");
+                Expect("SHA256SUMS updated but not MANIFEST.json", d => { Patch(d, name, b => b[5000] ^= 1); var h = RamImage.Sha256(File.ReadAllBytes(Path.Combine(d, name))); File.WriteAllLines(Path.Combine(d, "SHA256SUMS"), File.ReadAllLines(Path.Combine(d, "SHA256SUMS")).Select(l => l.EndsWith("  " + name) ? h + "  " + name : l)); }, "MANIFEST");
                 Expect("other fes1 (consistent sums)", d => { Patch(d, "fes1.bin", b => b[100] ^= 1); Resum(d, "fes1.bin"); }, "expected hakchi");
                 Expect("other u-boot (consistent sums)", d => { Patch(d, "uboot-sd.bin", b => b[100] ^= 1); Resum(d, "uboot-sd.bin"); }, "expected hakchi");
-                Expect("not an Android boot image", d => { Patch(d, "ccs-h1-boot.img", b => b[0] = (byte)'X'); Resum(d, "ccs-h1-boot.img"); }, "Android");
-                Expect("clovershell command line", d => { Patch(d, "ccs-h1-boot.img", b => { var c = Encoding.ASCII.GetBytes("hakchi-clovershell"); var s = Encoding.ASCII.GetString(b, 64, 512); int k = s.IndexOf("hakchi-shell"); Array.Copy(c, 0, b, 64 + k, c.Length); }); Resum(d, "ccs-h1-boot.img"); }, "clovershell");
-                Expect("larger than 32 MiB", d => { var p = Path.Combine(d, "ccs-h1-boot.img"); var b = File.ReadAllBytes(p); var big = new byte[0x2400000]; Array.Copy(b, big, b.Length); BitConverter.GetBytes(0x2100000u).CopyTo(big, 16); File.WriteAllBytes(p, big); Resum(d, "ccs-h1-boot.img"); }, "32 MiB");
-                Expect("truncated image", d => { var p = Path.Combine(d, "ccs-h1-boot.img"); var b = File.ReadAllBytes(p); File.WriteAllBytes(p, b.Take(b.Length / 2).ToArray()); Resum(d, "ccs-h1-boot.img"); }, "truncated");
-                Expect("other load address", d => { Patch(d, "ccs-h1-boot.img", b => BitConverter.GetBytes(0x42000000u).CopyTo(b, 20)); Resum(d, "ccs-h1-boot.img"); }, "layout");
+                Expect("not an Android boot image", d => { Patch(d, name, b => b[0] = (byte)'X'); Resum(d, name); }, "Android");
+                Expect("clovershell command line", d => { Patch(d, name, b => { var c = Encoding.ASCII.GetBytes("hakchi-clovershell"); var s = Encoding.ASCII.GetString(b, 64, 512); int k = s.IndexOf("hakchi-shell"); Array.Copy(c, 0, b, 64 + k, c.Length); }); Resum(d, name); }, "clovershell");
+                Expect("larger than 32 MiB", d => { var p = Path.Combine(d, name); var b = File.ReadAllBytes(p); var big = new byte[0x2400000]; Array.Copy(b, big, b.Length); BitConverter.GetBytes(0x2100000u).CopyTo(big, 16); File.WriteAllBytes(p, big); Resum(d, name); }, "32 MiB");
+                Expect("truncated image", d => { var p = Path.Combine(d, name); var b = File.ReadAllBytes(p); File.WriteAllBytes(p, b.Take(b.Length / 2).ToArray()); Resum(d, name); }, "truncated");
+                Expect("other load address", d => { Patch(d, name, b => BitConverter.GetBytes(0x42000000u).CopyTo(b, 20)); Resum(d, name); }, "layout");
                 Expect("wrong schema", d => File.WriteAllText(Path.Combine(d, "MANIFEST.json"), File.ReadAllText(Path.Combine(d, "MANIFEST.json")).Replace("ccs-h1-ram-image/2", "ccs-h1-ram-image/1")), "schema");
                 Expect("other boot command", d => File.WriteAllText(Path.Combine(d, "MANIFEST.json"), File.ReadAllText(Path.Combine(d, "MANIFEST.json")).Replace("boota 47400000", "boota 43800000")), "FEL parameters");
-                Expect("image name with a path", d => File.WriteAllText(Path.Combine(d, "MANIFEST.json"), File.ReadAllText(Path.Combine(d, "MANIFEST.json")).Replace("\"image\": \"ccs-h1-boot.img\"", "\"image\": \"..\\\\x.img\"")), "plain image file name");
+                Expect("image name with a path", d => File.WriteAllText(Path.Combine(d, "MANIFEST.json"), File.ReadAllText(Path.Combine(d, "MANIFEST.json")).Replace("\"image\": \"" + name + "\"", "\"image\": \"..\\\\x.img\"")), "plain image file name");
                 Expect("u-boot missing", d => File.Delete(Path.Combine(d, "uboot-sd.bin")), "missing");
                 Expect("manifest missing", d => File.Delete(Path.Combine(d, "MANIFEST.json")), "missing");
             }
+            // 8, 9. the console's boot ROM in its USB update mode: the bounded switch to FEL (UpdateModeTests.cs)
+            UpdateModeTests.All(img, Check);
             Console.WriteLine($"\n{pass} passed, {fail} failed");
             return fail == 0 ? 0 : 1;
         }

@@ -82,6 +82,17 @@ def _console_worker(d):
     return out + [(os.path.join(d, "BUILD-INFO.json"), "console-worker")]
 WORKER = _console_worker(os.environ.get("CCS_CONSOLE_WORKER_DIR") or "")
 NATIVE += WORKER
+# the archive reader of Find Games on This Computer (tools/archive-reader: ccs-archive-reader.exe reads 7-Zip and RAR archives, read only),
+# built by build_reader.sh from the vendored, byte-checked libarchive, zlib, bzip2 and liblzma sources; bundled in archive-reader/ with
+# the license texts of what it contains. A release build never ships without it (7-Zip and RAR archives would be reported as unreadable)
+_ar = os.environ.get("CCS_ARCHIVE_READER_EXE") or os.path.join(PROJECT, "tools", "archive-reader", "build", "ccs-archive-reader.exe")
+_art = os.path.join(PROJECT, "tools", "archive-reader", "third_party")
+ARCHIVE_READER = ([(_ar, "archive-reader")] + [(os.path.join(_art, *f.split("/")), os.path.join("archive-reader", "licenses", f.split("/")[0]))
+                                               for f in ("libarchive/COPYING", "zlib/LICENSE", "bzip2/LICENSE", "xz/COPYING", "xz/COPYING.0BSD")]
+                  + [(os.path.join(_art, "..", "LICENSE.libarchive-adapted.txt"), os.path.join("archive-reader", "licenses", "libarchive"))]) if os.path.isfile(_ar) else []
+if os.environ.get("CCS_REQUIRE_NATIVE") and not ARCHIVE_READER:
+    raise SystemExit(f"the archive reader is missing for a release build: {_ar!r} (set CCS_ARCHIVE_READER_EXE)")
+NATIVE += ARCHIVE_READER
 # the pinned Hakchi2 CE package (console tools and the console USB driver) ships inside the application; it is never downloaded at run
 # time (tools/publish/fetch_hakchi_package.py or build_windows_local.py provide it and set CCS_HAKCHI_PACKAGE after verifying its SHA-256)
 _hk = os.path.abspath(os.environ["CCS_HAKCHI_PACKAGE"]) if os.environ.get("CCS_HAKCHI_PACKAGE") else ""
@@ -167,7 +178,7 @@ LICENSES = [(_lic_py, os.path.join("licenses", "python")), (_lic_pil[0], os.path
             (os.path.join(_rt, "tcl-tk-8.6-license.terms"), os.path.join("licenses", "runtime")), (os.path.join(_rt, "README.md"), os.path.join("licenses", "runtime"))]
 a = Analysis([os.path.join(HERE, "companion_app.py")], pathex=[HERE, os.path.join(PROJECT, "tools", "rom-pipeline")],
              binaries=[], datas=DATAS + LICENSES,
-             hiddenimports=["ccs_l10n", "bundle_integrity", "metrics_relay", "app_update", "authenticode", "package_api", "ccs_package", "startup_picture", "console_engine.storage_model", "tkinter", "tkinter.filedialog", "tkinter.ttk", "console_engine", "console_engine.worker", "console_engine.engine", "console_engine.plan", "console_engine.profiles", "console_engine.transport", "console_engine.journal", "console_engine.gate", "console_engine.ccs_install", "console_engine.hakchi_publish", "console_engine.games_only", "console_engine.worker_console", "console_runs", "console_home", "console_confirm", "console_connection", "console_tasks", "native_preview", "overrides", "mock_cover", "native_home", "native_home.package", "native_home.config", "native_home.derive", "native_home.design_ingest", "native_home.design_compile", "native_home.own_sprites", "design_embed", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.JpegImagePlugin", "PIL.PngImagePlugin"], hookspath=[], runtime_hooks=[], excludes=["matplotlib", "numpy", "pytest", "IPython"] + PRUNED_MODULES, noarchive=False)
+             hiddenimports=["ccs_l10n", "bundle_integrity", "metrics_relay", "app_update", "authenticode", "package_api", "ccs_package", "startup_picture", "console_engine.storage_model", "tkinter", "tkinter.filedialog", "tkinter.ttk", "console_engine", "console_engine.worker", "console_engine.engine", "console_engine.plan", "console_engine.profiles", "console_engine.transport", "console_engine.journal", "console_engine.gate", "console_engine.ccs_install", "console_engine.hakchi_publish", "console_engine.games_only", "console_engine.worker_console", "console_runs", "console_home", "console_confirm", "console_connection", "console_tasks", "native_preview", "overrides", "discovery", "discovery_api", "discovery_add", "regions", "mock_cover", "native_home", "native_home.package", "native_home.config", "native_home.derive", "native_home.design_ingest", "native_home.design_compile", "native_home.own_sprites", "design_embed", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.JpegImagePlugin", "PIL.PngImagePlugin"], hookspath=[], runtime_hooks=[], excludes=["matplotlib", "numpy", "pytest", "IPython"] + PRUNED_MODULES, noarchive=False)
 a.datas = [d for d in a.datas if not d[0].replace("\\", "/").startswith(PRUNED_DATA)]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ClassicCartStudioBackend", debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=False,

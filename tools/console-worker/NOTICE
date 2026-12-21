@@ -14,7 +14,9 @@ Team Shinkansen and its other contributors. Each derived file names its source a
 
 Links Classic Cart Studio's console backup engine (CcsBackup.dll, tools/console-backup) and console loader library (CcsConsole.dll,
 tools/console-loader), Copyright (C) 2026 Rance9, GPL-3.0-or-later, for the backup every change to a console needs first. CcsConsole
-includes FelLib (https://github.com/TeamShinkansen/FelLib, commit e28ddfe; GPL-3.0), modified. Their source is in
+includes FelLib (https://github.com/TeamShinkansen/FelLib, commit e28ddfe; GPL-3.0), modified, with the USB update mode's two questions
+adapted from FelLib commit 3f118ca2881537215f0bd9a011aa8b1c0a0eeea7 and the switch's order from Hakchi2 CE commit
+643d35df60c805603d89c6ec02bdaf59a98ba9ec (WaitingFelForm.cs; GPL-3.0). Their source is in
 console-worker-source.zip (console-backup/, console-loader/; their NOTICE files list what they derive from).
 
 Uses, unchanged:

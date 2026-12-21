@@ -2809,7 +2809,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Filter by year, publisher, genre, players, emulator, controllers and rankings, and choose the sort order. Active filters appear as removable chips.",
+   "en": "Filter by system (NES or Super NES), region, year, publisher, genre, players, emulator, controllers and rankings, and choose the sort order, by region too. Active filters appear as removable chips. The system choice is also on the second row, beside Filter & Sort.",
    "markup": [],
    "renderers": [
     "web",
@@ -3299,7 +3299,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Game Catalog</b1> (the second row; on a phone under <b2>⋯</b2>) is a lookup of every identified game: the curated list, the <a3>Extended Library</a3>, filters, rankings and versions. A banner says <b4>Game Catalog</b4>, with <b5>Back to</b5> the open collection. Browsing it never changes a collection, and the Studio always starts in the collection, never in the catalog.",
+   "en": "<b1>Game Catalog</b1> (the second row; on a phone under <b2>⋯</b2>) is a lookup of every identified NES and Super NES game: the curated list, the <a3>Extended Library</a3>, filters, rankings and versions. A banner says <b4>Game Catalog</b4>, with <b5>Back to</b5> the open collection. Browsing it never changes a collection, and the Studio always starts in the collection, never in the catalog.",
    "markup": [
     "a",
     "b"
@@ -3391,7 +3391,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "← Opening in the Windows App",
+   "en": "Super NES Games",
    "markup": [],
    "renderers": [
     "web",
@@ -3400,6 +3400,62 @@
    "use": "help"
   },
   "studio.help.guide.choose.p049": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter choose",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "The Game Catalog lists Super NES games beside the NES games, each marked <b1>Super NES</b1>. Choose <b2>NES</b2>, <b3>Super NES</b3> or <b4>NES and Super NES</b4> beside Filter & Sort. A collection can hold games of both systems, and its HOME shows them together. Game Details names each game's system and, for a Super NES cartridge with an extra chip, the chip. Classic Cart Studio's player cannot run the DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011 and ST018 chips, the Super Game Boy or the Satellaview, so a game that needs one says <b5>Cannot be played here</b5> and why.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.choose.p050": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter choose",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Accessory and test cartridges, such as the Game Genie, the Super Game Boy and controller testers, are in the <a1>Extended Library</a1>, marked <b2>Accessory</b2>: they are not games.",
+   "markup": [
+    "a",
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.choose.p051": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter choose",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "← Opening in the Windows App",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.choose.p052": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4169,6 +4225,26 @@
      "when": "the chapter is open"
     }
    ],
+   "en": "<b1>Beetle Supafaust</b1> (libretro/supafaust), a Super NES emulator from Mednafen by its authors and libretro contributors, GPL v2 or later (<a2>github.com/libretro/supafaust</a2>): the Super NES emulator of the game player, built from commit <a3>642d1d1b</a3> with one recorded patch.",
+   "markup": [
+    "a",
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.help.guide.credits.p005": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter credits",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
    "en": "<b1>No-Intro</b1>, <b2>NesCartDB</b2> and the <b3>Mesen</b3> database: identification data (names, hashes, cartridge boards).",
    "markup": [
     "b"
@@ -4179,7 +4255,26 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p005": {
+  "studio.help.guide.credits.p006": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter credits",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "<b1>No-Intro</b1>, <b2>TOSEC</b2> and <b3>libretro-database</b3> (with libretro-dats): Super NES identification data (names, regions, hashes, and the year, genre, developer, publisher, player count and chip facts).",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.help.guide.credits.p007": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4198,7 +4293,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p006": {
+  "studio.help.guide.credits.p008": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4219,7 +4314,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p007": {
+  "studio.help.guide.credits.p009": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4240,7 +4335,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p008": {
+  "studio.help.guide.credits.p010": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4259,7 +4354,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p009": {
+  "studio.help.guide.credits.p011": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4278,7 +4373,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p010": {
+  "studio.help.guide.credits.p012": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4297,7 +4392,26 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p011": {
+  "studio.help.guide.credits.p013": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter credits",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "<b1>Super NES game pictures</b1>: one composite picture per game (game screens, cartridge, box and title logo) from the image set of a Super NES game collection; their creator is not established. They identify the games; all rights remain with their owners, and they are not covered by this project's license.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "studio.help.guide.credits.p014": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4316,7 +4430,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p012": {
+  "studio.help.guide.credits.p015": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4333,7 +4447,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p013": {
+  "studio.help.guide.credits.p016": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4352,7 +4466,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p014": {
+  "studio.help.guide.credits.p017": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4369,7 +4483,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p015": {
+  "studio.help.guide.credits.p018": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4386,7 +4500,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p016": {
+  "studio.help.guide.credits.p019": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4403,7 +4517,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p017": {
+  "studio.help.guide.credits.p020": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4422,7 +4536,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p018": {
+  "studio.help.guide.credits.p021": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4441,7 +4555,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p019": {
+  "studio.help.guide.credits.p022": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4458,7 +4572,7 @@
    ],
    "use": "interface"
   },
-  "studio.help.guide.credits.p020": {
+  "studio.help.guide.credits.p023": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4870,10 +4984,9 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A game placed in the console's own menu through Hakchi runs on a console emulator instead. The console's own emulator, <i1>kachikachi</i1>, runs the mappers used by the built-in games and many more, but not all; it does not support Mapper 30, for example. In that menu, games on other mappers run through <b2>RetroArch</b2> with the FCEUmm core, an optional module installed on the console.",
+   "en": "Super NES games play in the same player on the <b1>Beetle Supafaust</b1> emulator. It runs the DSP-1, DSP-2, CX4, Super FX, SA-1, S-DD1 and S-RTC chips; a game that needs another chip (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, the Super Game Boy or the Satellaview) cannot be played here, and its Game Details say so.",
    "markup": [
-    "b",
-    "i"
+    "b"
    ],
    "renderers": [
     "web",
@@ -4890,6 +5003,26 @@
      "when": "the chapter is open"
     }
    ],
+   "en": "A game placed in the console's own menu through Hakchi runs on a console emulator instead. The console's own emulator, <i1>kachikachi</i1>, runs the mappers used by the built-in games and many more, but not all; it does not support Mapper 30, for example. In that menu, games on other mappers run through <b2>RetroArch</b2> with the FCEUmm core, an optional module installed on the console.",
+   "markup": [
+    "b",
+    "i"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.emu.p005": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter emu",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
    "en": "Every game shows a recommended emulator for the console's own menu, based on its mapper, documentation and community reports, and the Studio says where each recommendation comes from.",
    "markup": [],
    "renderers": [
@@ -4898,7 +5031,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p005": {
+  "studio.help.guide.emu.p006": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4917,7 +5050,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p006": {
+  "studio.help.guide.emu.p007": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4934,7 +5067,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p007": {
+  "studio.help.guide.emu.p008": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4951,7 +5084,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p008": {
+  "studio.help.guide.emu.p009": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4970,7 +5103,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p009": {
+  "studio.help.guide.emu.p010": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -4987,7 +5120,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p010": {
+  "studio.help.guide.emu.p011": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -5006,7 +5139,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p011": {
+  "studio.help.guide.emu.p012": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -5023,7 +5156,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.emu.p012": {
+  "studio.help.guide.emu.p013": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6100,7 +6233,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Adding Games from Files and Folders <span1>· ZIP archives, many files at once</span1>",
+   "en": "Adding Games from Files and Folders <span1>· ZIP archives, many files at once, Find Games</span1>",
    "markup": [
     "span"
    ],
@@ -6217,7 +6350,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "What Happens to Each File",
+   "en": "Finding Games on This Computer",
    "markup": [],
    "renderers": [
     "web",
@@ -6234,8 +6367,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "In the Windows app every file is copied in small pieces, ZIPs one game file at a time, so large files and archives use little memory. Unsafe paths, links, password-protected or damaged archives and suspicious compression are refused and reported.",
-   "markup": [],
+   "en": "<b1>Add Games</b1>, then <b2>Find Games on This Computer…</b2> looks for NES and Super NES game files and shows you what it found. Nothing changes until you choose <b3>Add</b3>.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -6251,8 +6386,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Files are identified by content. A match is exact or it is not a match; file names are never trusted.",
-   "markup": [],
+   "en": "<b1>Where to look:</b1> <b2>Folders you choose</b2>, <b3>Drives</b3> or <b4>This whole computer</b4>. Network drives are searched only when you choose them. Files stored only online are not downloaded; the search says how many it left out.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -6268,8 +6405,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "One copy is kept per version; duplicates are counted, not copied.",
-   "markup": [],
+   "en": "<b1>How to look:</b1> <b2>Fast</b2> reads every file and the files inside each ZIP, 7-Zip or RAR archive. <b3>Thorough</b3> also opens archives inside other archives, and takes longer. Games are recognized by their content, so file names and extensions do not matter.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -6285,8 +6424,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Valid NES game files that match no version in the Game Catalog become personal games. A file that is not an NES game file is reported and not added.",
-   "markup": [],
+   "en": "You can <b1>Pause</b1>, <b2>Resume</b2> or <b3>Stop</b3> a search. Searching the same places again is faster: files that have not changed are not read again.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -6302,8 +6443,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Limits",
-   "markup": [],
+   "en": "<b1>The review</b1> lists the games found by title, with each game's system and region. A game found in several places is one row: choose the file to use. You can filter by system or region, sort, and group the list by region. Files that look like game files but match no game in the library are listed too, and start as <b2>Skip</b2>.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -6319,9 +6462,9 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "No limit on archive size or the number of games. In the Windows app a game file must hold at least 8.2 KB (8,192 bytes); on the website a game file larger than 16 MB is refused, as no NES game is that large. The drive needs free space for the copies. Add only files you own; see <a1>Ownership and Redistribution</a1>.",
+   "en": "For each game, choose <b1>Copy</b1>, <b2>Link</b2> or <b3>Skip</b3>, or set them all at once. <b4>Copy</b4> keeps a copy of the game file in Classic Cart Studio, so the game keeps working if you move or delete your file. <b5>Link</b5> uses your file where it is and takes no extra space; if that file is moved or changed, the game needs its file again. Backups include the game files either way.",
    "markup": [
-    "a"
+    "b"
    ],
    "renderers": [
     "web",
@@ -6338,6 +6481,165 @@
      "when": "the chapter is open"
     }
    ],
+   "en": "Then choose <b1>Add</b1>. Each file is read again and checked before it is used. The summary says what was added, what was already in your library, what was skipped and what could not be added.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p015": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "<b1>On the website</b1>, <b2>Find Games in Files or a Folder…</b2> looks only in the files or the folder you choose, and inside ZIP archives; a browser cannot open 7-Zip or RAR archives. Each game is added or skipped, and a copy of each game file you add is kept in this browser, as with <b3>Add Game Files…</b3>.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p016": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "What Happens to Each File",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p017": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "In the Windows app every file is copied in small pieces, ZIPs one game file at a time, so large files and archives use little memory. Unsafe paths, links, password-protected or damaged archives and suspicious compression are refused and reported.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p018": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Files are identified by content. A match is exact or it is not a match; file names are never trusted.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p019": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "One copy is kept per version; duplicates are counted, not copied.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p020": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Valid NES and Super NES game files that match no version in the Game Catalog become personal games. Any other file is reported and not added.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p021": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Limits",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p022": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "No limit on archive size or the number of games. In the Windows app a game file must hold at least 8.2 KB (8,192 bytes); on the website a game file larger than 16 MB is refused, as no NES or Super NES game is that large. The drive needs free space for the copies. Add only files you own; see <a1>Ownership and Redistribution</a1>.",
+   "markup": [
+    "a"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.import.p023": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter import",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
    "en": "← Adding Your Own Games",
    "markup": [],
    "renderers": [
@@ -6346,7 +6648,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.import.p015": {
+  "studio.help.guide.import.p024": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -7797,7 +8099,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Box art comes from community thumbnail collections.",
+   "en": "NES box art comes from community thumbnail collections; each Super NES picture is one composite of the game's screens, cartridge, box and title logo, whose creator is not established.",
    "markup": [],
    "renderers": [
     "web",
@@ -7814,7 +8116,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Identification data comes from the No-Intro, NesCartDB and Mesen databases.",
+   "en": "Identification data comes from the No-Intro, NesCartDB and Mesen databases (NES) and the No-Intro, TOSEC and libretro-database data (Super NES).",
    "markup": [],
    "renderers": [
     "web",
@@ -9001,7 +9303,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A game joins a collection with its game file: through <b1>Add Game Files…</b1> in <b2>Add Games</b2>, the Game Catalog's <b3>Add Game File…</b3>, or a backup, which carries the game file of every game. <b4>Add Game Files…</b4> works on the website and in the Windows app. For many files at once, see <a5>Adding Games from Files and Folders</a5>. The Included Games need no file of yours: <b6>Included Games…</b6> in <b7>Add Games</b7> gets and checks each one for you.",
+   "en": "A game joins a collection with its game file: through <b1>Add Game Files…</b1> in <b2>Add Games</b2>, the Game Catalog's <b3>Add Game File…</b3>, or a backup, which carries the game file of every game. <b4>Add Game Files…</b4> works on the website and in the Windows app. For many files at once, or to look for games on your computer, see <a5>Adding Games from Files and Folders</a5>. The Included Games need no file of yours: <b6>Included Games…</b6> in <b7>Add Games</b7> gets and checks each one for you.",
    "markup": [
     "a",
     "b"
@@ -9041,7 +9343,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<span1>2</span1><b2>Pick the files</b2><span3>.nes or .unh files, or ZIP archives that contain them. You can pick several at once.</span3>",
+   "en": "<span1>2</span1><b2>Pick the files</b2><span3>NES game files (.nes or .unh), Super NES game files (.sfc or .smc), or ZIP archives that contain them. You can pick several at once.</span3>",
    "markup": [
     "b",
     "span"
@@ -9061,7 +9363,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<span1>3</span1><b2>Each file is checked</b2><span3>By its content. A file that is exactly a version in the Game Catalog joins with the catalog's details. Any other valid NES game file joins as a personal game. A file that is not an NES game file is reported and not added.</span3>",
+   "en": "<span1>3</span1><b2>Each file is checked</b2><span3>By its content. A file that is exactly a version in the Game Catalog joins with the catalog's details. Any other valid NES or Super NES game file joins as a personal game. Any other file is reported and not added.</span3>",
    "markup": [
     "b",
     "span"
@@ -9118,7 +9420,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Reads its content and its iNES header (mapper, memory sizes, mirroring, battery).",
+   "en": "Reads its content and its header: an NES game file's iNES header (mapper, memory sizes, mirroring, battery), or a Super NES game file's cartridge header. A Super NES game file is recognized with or without the extra 512-byte copier header some files carry.",
    "markup": [],
    "renderers": [
     "web",
@@ -9193,7 +9495,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Files without a header</b1> cannot be prepared, because the Studio does not guess mappers. The game is kept, and Technical Details says what is missing. If a game's file is later lost, <b2>Locate Game File…</b2> accepts only a file with identical content (<a3>Missing Game Files</a3>).",
+   "en": "<b1>NES game files without a header</b1> cannot be prepared, because the Studio does not guess mappers. The game is kept, and Technical Details says what is missing. If a game's file is later lost, <b2>Locate Game File…</b2> accepts only a file with identical content (<a3>Missing Game Files</a3>).",
    "markup": [
     "a",
     "b"
@@ -14376,7 +14678,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "the highlighted game: its file (ready in the Windows app, and on the website for the games this browser keeps), the emulator the NES Classic would use (<b1>On the NES Classic</b1>) and the one that plays it here (<b2>Here (Play)</b2>), and its cover.",
+   "en": "the highlighted game: its file (ready in the Windows app, and on the website for the games this browser keeps), the emulator the NES Classic would use (<b1>On the NES Classic</b1>) and the one that plays it here (<b2>Here (Play)</b2>), and its cover. For a Super NES game it shows its system in place of the NES Classic's emulator.",
    "markup": [
     "b"
    ],
@@ -14522,8 +14824,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "folders up to 5 levels deep, each with its own game order;",
-   "markup": [],
+   "en": "folders up to 5 levels deep, each with its own game order; <b1>Group by Region…</b1> first shows a folder for each region the games come from (USA, Europe, Japan, World and Several Regions, Other Regions, Unknown Region) and makes them only when you choose <b2>Group Games by Region</b2>. Folders you made stay as they are, and grouping again updates only the region folders;",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -15374,8 +15678,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Where the cartridge was sold (USA, Europe, Japan, World). Mostly language and timing differences.",
-   "markup": [],
+   "en": "Where the cartridge was sold (USA, Europe, Japan, World). Mostly language and timing differences. It comes from the version's database record, never from a file name; a version without one shows <b1>Unknown</b1>.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"

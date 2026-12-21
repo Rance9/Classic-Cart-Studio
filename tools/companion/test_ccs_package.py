@@ -31,6 +31,17 @@ def make_rom(seed, size: int = 16384, header: bool = True, trainer: bool = False
     hdr = b"NES\x1a" + bytes([max(1, size // 16384), 1, 0x04 if trainer else 0x00]) + bytes(9)
     return hdr + (make_content(b"trainer|" + str(seed).encode(), 512) if trainer else b"") + content, hashlib.sha256(content).hexdigest()
 
+def make_snes(seed, size: int = 0x8000, copier: bool = False) -> tuple[bytes, str]:
+    """(file bytes, content_sha256): a synthetic Super NES LoROM image made here (filler bytes with the sentinel, no program, nobody's game):
+    a structurally plausible cartridge header at $7FC0 with its checksum pair and reset vector, optionally after a 512-byte copier header;
+    the content is the image without that header (what the player loads)"""
+    s = seed if isinstance(seed, bytes) else str(seed).encode()
+    img = bytearray(make_content(b"snes|" + s, size)); h = 0x7FC0
+    img[h:h + 21] = b"CCS TEST CARTRIDGE".ljust(21); img[h + 0x15] = 0x20; img[h + 0x16] = 0x02; img[h + 0x17] = 0x08; img[h + 0x18] = 0x01; img[h + 0x19] = 0x01
+    img[h + 0x1A] = 0x00; img[h + 0x1B] = 0x00; img[0x7FFC:0x7FFE] = b"\x00\x80"
+    img[0x7FDC:0x7FE0] = b"\xFF\xFF\x00\x00"; t = sum(img) & 0xFFFF; img[0x7FDC:0x7FE0] = bytes([(t ^ 0xFFFF) & 0xFF, (t ^ 0xFFFF) >> 8, t & 0xFF, t >> 8])
+    return (make_content(b"copier|" + s, 512) if copier else b"") + bytes(img), hashlib.sha256(bytes(img)).hexdigest()
+
 def collection(ids: list, titles: dict | None = None, name: str = "Test collection", loadouts: list | None = None) -> dict:
     titles = titles or {}
     return {"schema": "nes-classic-collection/4", "name": name, "count": len(ids), "selections": [{"version_id": i, "title": titles.get(i, i)} for i in ids],
@@ -41,9 +52,10 @@ def craft(path: str, coll: dict, roms: dict, art: dict | None = None, man_patch=
     body = json.dumps(coll).encode(); files = [{"path": "collection.json", "sha256": hashlib.sha256(body).hexdigest(), "size": len(body), "kind": "collection"}]; ents = [("collection.json", body)]; inc = []
     for n, d in sorted((art or {}).items()): files.append({"path": "art/" + n, "sha256": hashlib.sha256(d).hexdigest(), "size": len(d), "kind": "art"}); ents.append(("art/" + n, d))
     for vid, d in roms.items():
-        ident = cp.identify_bytes(d); p = f"roms/{vid}{'.nes' if d[:4] == b'NES' + bytes([26]) else '.unh'}"
+        ident = cp.identify_bytes(d); p = f"roms/{vid}{cp.rom_ext(ident)}"   # .nes / .unh; a Super NES file .sfc / .smc with its system recorded
         rec = {"path": p, "sha256": ident["sha256"], "size": len(d), "kind": "rom", "version_id": vid, "title": vid, "content_sha256": ident["content_sha256"]}
-        files.append(rec); inc.append({k: rec[k] for k in ("version_id", "title", "path", "sha256", "size", "content_sha256")}); ents.append((p, d))
+        if ident.get("system") == "snes": rec.update(game_system="snes", payload_sha1=ident["snes"]["payload_sha1"])
+        files.append(rec); inc.append({k: rec[k] for k in ("version_id", "title", "path", "sha256", "size", "content_sha256", "game_system", "payload_sha1") if k in rec}); ents.append((p, d))
     rd = cp.README.encode(); files.append({"path": "README.txt", "sha256": hashlib.sha256(rd).hexdigest(), "size": len(rd), "kind": "readme"}); ents.append(("README.txt", rd))
     man = man_patch({"format": cp.FORMAT, "schema": cp.SCHEMA, "kind": "collection", "created": "2026-10-21T00:00:00Z", "app": {"name": "test", "version": "0"}, "summary": {}, "files": files, "roms": {"included": inc}})
     with zipfile.ZipFile(path, "w", compression=method) as z:

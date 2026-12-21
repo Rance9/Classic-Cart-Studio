@@ -9,8 +9,10 @@ synthetic package with every kind of part (the player, the HOME program, fonts, 
 a game of the person's own with box art, the person's own pictures, music, startup images, descriptions, Classic Cart Studio's files):
 every license text is byte for byte its record, each Included Game's own license file is carried and its source named, Magic Cliffs is
 credited under CC BY 3.0 with its license address and changes, and the package checks out. Then each kind of fault is refused: a missing
-text, a changed text, a changed NOTICE.txt, an extra file in licenses/, a file no part covers, and a scene without a credit record. Each
---package (a built console package folder) is checked as it is."""
+text, a changed text, a changed NOTICE.txt, an extra file in licenses/, a file no part covers, and a scene without a credit record. A
+package with Super NES games: its .sfc game file, each game's own session (play/) and the launcher (bin/ccs-play) are covered, the player's
+notice names Supafaust with its commit, patch and source, and its license text is required. Each --package (a built console package
+folder) is checked as it is."""
 from __future__ import annotations
 import argparse, hashlib, json, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -96,6 +98,20 @@ def main() -> int:
         ok("the shipped player's notice does not mention minimp3", "minimp3" not in open(os.path.join(d, "licenses", "NOTICE.txt"), encoding="utf-8").read() and not NT.player_has_mp3(lambda r: files[r]))
         dx, _ = make("mp3x", mfiles); os.remove(os.path.join(dx, "licenses", "minimp3-LICENSE.txt")); _drop(dx, "licenses/minimp3-LICENSE.txt")
         ok("an MP3 player's package without minimp3's license text is refused", any("minimp3-LICENSE.txt is missing" in x for x in NT.check_dir(dx)), NT.check_dir(dx))
+        # Super NES games beside NES games: each game's own session (play/) and the launcher Original Menu's entries run (bin/ccs-play) are
+        # Classic Cart Studio's files; the player's notice names the Super NES core (Supafaust) and its license and source; a .sfc is a game file
+        sfiles = files | {f"roms/{'cd' * 32}.sfc": b"\x00" * 64, "play/g1.json": b"{}", "play/p_0123456789abcdef.json": b"{}", "bin/ccs-play": b"#!/bin/sh\n"}
+        ds, _ = make("snes", sfiles); sn = open(os.path.join(ds, "licenses", "NOTICE.txt"), encoding="utf-8").read()
+        ok("Super NES games: the package checks out, Supafaust's license text and libretro.h's notice carried",
+           not NT.check_dir(ds) and {"Supafaust-COPYING.txt", "libretro.h-NOTICE.txt"} <= set(os.listdir(os.path.join(ds, "licenses"))), NT.check_dir(ds))
+        ok("the player's notice names the Super NES core, its commit, its patch and where its source is",
+           all(x in sn for x in ("Supafaust", "642d1d1b6684aa7e306a02a89885f3f5456a5157", "677aafdbc4cb7a7ceb9bfa93501e3b7f91725be8abdfb55a7be4d385ee3c3053", "https://github.com/libretro/supafaust", "Supafaust: GNU GPL version 2 or")), sn[:600])
+        ok("the .sfc game file is counted with the person's own game files", "2 other game file(s)" in sn and "no commercial NES or Super NES game" in sn)
+        ok("each game's own session and the launcher are named with Classic Cart Studio's files", "bin/ccs-play" in sn and "play/" in sn)
+        dy, _ = make("snesx", sfiles); os.remove(os.path.join(dy, "licenses", "Supafaust-COPYING.txt")); _drop(dy, "licenses/Supafaust-COPYING.txt")
+        ok("a package without Supafaust's license text is refused", any("Supafaust-COPYING.txt is missing" in x for x in NT.check_dir(dy)), NT.check_dir(dy))
+        p = fault("snes-play", lambda f: _add(f, "play/sub/x.json", b"{}"))
+        ok("a file under play/ that is not a game's session is not covered", any("no notice covers" in x and "play/sub/x.json" in x for x in p), p)
         for pk in a.package:
             p = NT.check_dir(pk); ok(f"built package {os.path.basename(os.path.normpath(pk))} checks out", not p, p)
     finally:

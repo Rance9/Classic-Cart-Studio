@@ -15,6 +15,8 @@
 //   - fes1, u-boot and the boot image come from a RAM image already validated by RamImage.Load, instead of Hakchi2 CE's resources
 //     and hakchi package; MembootFel's kernel-size adjustment and its kernel command-line edit are not done here;
 //   - the boot command is fixed (RamImage.BootCommand), and the result says that sending it does not prove the console booted.
+//   - (2026-12-20) the FEL connection is opened through FelEntry: a console whose boot ROM shows its USB update mode instead of FEL is
+//     asked to switch, within a bounded wait that can be canceled (Cancelled, UpdateModeDeadlineMs); see FelEntry.cs for its source.
 // Nothing else is sent.
 using CcsConsole.Usb;
 using FelLib;
@@ -36,6 +38,11 @@ namespace CcsConsole.RamBoot
     {
         public bool Transferred, BootCommandSent; public string Error; public RamBootStage FailedAt; public string Device;
         public TimeSpan Elapsed;
+        /// <summary>UpdateMode: the console was found in its USB update mode (FelEntry); UpdateModeFailed: and its switch to FEL did not work.
+        /// Canceled: the person canceled before anything was sent.</summary>
+        public bool UpdateMode, UpdateModeFailed, Canceled;
+        /// <summary>what the connection's steps found, for Technical details</summary>
+        public readonly List<string> Details = new List<string>();
         public static string NotProof => global::CcsConsole.L10n.Msg.T("workbench.ram_boot_loader.image_is_in_the_console_s");
     }
 
@@ -51,6 +58,10 @@ namespace CcsConsole.RamBoot
         readonly IUsbDeviceList devices; readonly Func<IFelUsb> transport;
         public event Action<RamBootProgress> Progress;
         public int DramInitSleepMs = 2000;
+        /// <summary>true when the person canceled the task (asked while the connection opens, before anything is sent)</summary>
+        public Func<bool> Cancelled;
+        /// <summary>the bounded wait for a console in its USB update mode to come back in FEL mode (FelEntryOptions)</summary>
+        public int UpdateModeDeadlineMs = FelEntryOptions.DefaultDeadlineMs, UpdateModePollMs = FelEntryOptions.DefaultPollMs;
         public RamBootLoader(IUsbDeviceList devices, Func<IFelUsb> transport) { this.devices = devices; this.transport = transport; }
 
         void Report(RamBootStage s, string m, long done = 0, long total = 0) => Progress?.Invoke(new RamBootProgress { Stage = s, Message = m, Done = done, Total = total });
@@ -70,7 +81,13 @@ namespace CcsConsole.RamBoot
                 using (var usb = transport())
                 using (var f = new Fel(usb) { Fes1Bin = image.Fes1, UBootBin = image.UbootSd, DramInitSleepMs = DramInitSleepMs })
                 {
-                    if (!f.Open(out var why)) return Fail(res, stage, why, t0);
+                    var entry = FelEntry.Open(devices, fel[0], usb, f, new FelEntryOptions
+                    {
+                        DeadlineMs = UpdateModeDeadlineMs, PollMs = UpdateModePollMs, Cancelled = Cancelled, Say = m => Report(RamBootStage.Open, m),
+                    });
+                    res.UpdateMode = entry.UpdateMode; res.UpdateModeFailed = entry.UpdateMode && !entry.Ok && !entry.Canceled; res.Canceled = entry.Canceled; res.Details.AddRange(entry.Details);
+                    if (!entry.Ok) return Fail(res, stage, entry.Error, t0);
+                    if (entry.Device != null) res.Device = entry.Device.ToString();
                     if (f.UbootCommandOffset < 0) return Fail(res, stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.u_boot_has_no_bootcmd_variable"), t0);
                     stage = RamBootStage.DramInit; Report(stage, global::CcsConsole.L10n.Msg.T("workbench.engine_shared.initializing_the_console_s_memory_fes1"));
                     f.InitDram(true);

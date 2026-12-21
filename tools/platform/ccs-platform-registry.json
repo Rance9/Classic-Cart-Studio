@@ -25,25 +25,29 @@
   },
   "entries": [
     {"kind": "game-system", "id": "nes", "status": "supported", "input": "nes-pad", "cores": ["fceumm"]},
-    {"kind": "game-system", "id": "snes", "status": "reserved", "input": "snes-pad", "cores": [], "reason": "No core is selected, licensed, built or qualified for this system."},
+    {"kind": "game-system", "id": "snes", "status": "supported", "input": "snes-pad", "cores": ["supafaust"]},
 
     {"kind": "core", "id": "fceumm", "status": "supported", "game_system": "nes", "bundled": true, "license": "GPL-2.0-or-later",
      "upstream": "https://github.com/libretro/libretro-fceumm", "pin": "ac0d00a7fc01166f84c7bac01d1084ebfd2b865e", "build": "ac0d00a7+patches.6dcff395",
      "source": "tools/player/third_party/fceumm", "notices": ["tools/player/third_party/fceumm/VENDORED.md", "THIRD_PARTY_NOTICES.md"]},
+    {"kind": "core", "id": "supafaust", "status": "supported", "game_system": "snes", "bundled": true, "license": "GPL-2.0-or-later",
+     "upstream": "https://github.com/libretro/supafaust", "pin": "642d1d1b6684aa7e306a02a89885f3f5456a5157", "build": "642d1d1b+patches.8eee8d29",
+     "source": "tools/player/third_party/supafaust", "notices": ["tools/player/third_party/supafaust/VENDORED.md", "THIRD_PARTY_NOTICES.md"],
+     "note": "Beetle Supafaust. Cartridges with a coprocessor that needs its own chip program (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, the Super Game Boy and the Satellaview) are refused by name; no chip program or system file is used or shipped."},
     {"kind": "core", "id": "snes-unselected", "status": "reserved", "game_system": "snes", "bundled": false, "license": null, "upstream": null, "pin": null,
-     "source": null, "notices": [], "reason": "A placeholder for a core that has not been chosen. Nothing is bundled for it."},
+     "source": null, "notices": [], "reason": "A name kept for files written before a core was chosen; Super NES games use supafaust. Nothing is bundled for it."},
 
     {"kind": "physical-model", "id": "nes-classic-edition", "status": "supported", "boards": ["dp-nes"], "layouts": ["nes-classic-nand-512m"]},
     {"kind": "physical-model", "id": "snes-classic-edition", "status": "supported", "boards": ["dp-shvc"], "regions": ["USA", "EUR"], "layouts": ["snes-classic-nand-512m"],
-     "note": "The Super NES Classic Edition of North America and Europe (board dp-shvc with REGION USA or EUR; the Super Famicom Classic Mini, REGION JPN, is not this model). The console hardware only: its games still need a core this version does not have. Each operation it allows is listed as its own capability."},
+     "note": "The Super NES Classic Edition of North America and Europe (board dp-shvc with REGION USA or EUR; the Super Famicom Classic Mini, REGION JPN, is not this model). The console hardware; each operation it allows is listed as its own capability."},
 
     {"kind": "firmware", "id": "nintendo-nes-classic", "status": "supported", "physical_model": "nes-classic-edition",
      "note": "The console's own software, as Nintendo shipped it or with hakchi added."},
     {"kind": "firmware", "id": "nintendo-snes-classic", "status": "supported", "physical_model": "snes-classic-edition",
      "note": "The console's own software on Super NES Classic hardware, as Nintendo shipped it or with hakchi added. A copy of it is a console software environment, never a Classic Cart Studio core, on any hardware."},
 
-    {"kind": "method", "id": "ccs-home-autostart", "status": "supported", "physical_model": "nes-classic-edition",
-     "note": "Classic Cart Studio HOME started by the console's startup under the pinned hakchi (the current installation)."},
+    {"kind": "method", "id": "ccs-home-autostart", "status": "supported", "physical_models": ["nes-classic-edition", "snes-classic-edition"],
+     "note": "Classic Cart Studio HOME started by the console's startup under the pinned hakchi (the current installation), on the NES Classic and on the Super NES Classic; its games' Original Menu entries follow each console's own software (ccs_install.py)."},
 
     {"kind": "layout", "id": "nes-classic-nand-512m", "status": "supported", "physical_model": "nes-classic-edition", "nandinfo": "2048 64 4096",
      "labels": ["boot", "rootfs", "data", "private", "UDISK", "rootfs_data"]},
@@ -55,7 +59,7 @@
 
     {"kind": "input", "id": "nes-pad", "status": "supported", "game_system": "nes", "players": 2,
      "actions": ["up", "down", "left", "right", "a", "b", "select", "start"]},
-    {"kind": "input", "id": "snes-pad", "status": "reserved", "game_system": "snes", "players": 2,
+    {"kind": "input", "id": "snes-pad", "status": "supported", "game_system": "snes", "players": 2,
      "actions": ["up", "down", "left", "right", "a", "b", "x", "y", "l", "r", "select", "start"]},
 
     {"kind": "boot-option", "id": "ccs-home", "status": "supported", "game_system": "nes", "visible": true},
@@ -65,6 +69,8 @@
 
     {"kind": "save-adapter", "id": "ccs-fceumm-battery", "status": "supported", "game_system": "nes", "core": "fceumm",
      "note": "cart.sav: the core's battery memory, exact bytes, no header."},
+    {"kind": "save-adapter", "id": "ccs-supafaust-battery", "status": "supported", "game_system": "snes", "core": "supafaust",
+     "note": "cart.sav: the core's battery memory, exact bytes, no header."},
     {"kind": "save-adapter", "id": "nes-classic-stock-battery", "status": "supported", "game_system": "nes", "firmware": "nintendo-nes-classic",
      "note": "Inspection, and conversion only for the exact games and sizes this version recognizes."},
     {"kind": "save-adapter", "id": "snes-classic-stock-battery", "status": "reserved", "game_system": "snes", "firmware": "nintendo-snes-classic",
@@ -73,7 +79,7 @@
     {"kind": "driver", "id": "clovershell-usb", "status": "supported", "physical_models": ["nes-classic-edition", "snes-classic-edition"], "gate": "ConsoleSessions"},
 
     {"kind": "capability", "id": "nes-gameplay", "status": "supported", "game_system": "nes", "core": "fceumm"},
-    {"kind": "capability", "id": "snes-gameplay", "status": "reserved", "game_system": "snes"},
+    {"kind": "capability", "id": "snes-gameplay", "status": "supported", "game_system": "snes", "core": "supafaust"},
     {"kind": "capability", "id": "nes-classic-backup", "status": "supported", "physical_model": "nes-classic-edition", "gate": "ConsoleSessions"},
     {"kind": "capability", "id": "nes-classic-restore", "status": "supported", "physical_model": "nes-classic-edition", "gate": "RestoreWrites"},
     {"kind": "capability", "id": "nes-classic-preparation", "status": "supported", "physical_model": "nes-classic-edition", "gate": "PreparationWrites"},

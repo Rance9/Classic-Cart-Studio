@@ -28,8 +28,19 @@
 #define GP_PLATFORM "linux-x86_64"
 #endif
 
-/* ---- NES actions, per player ---- */
-enum { GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT, GA_A, GA_B, GA_SELECT, GA_START, GA_COUNT };
+/* ---- the game systems and their cores: a game runs on its own system's core, and its saves belong to that core ---- */
+enum { GP_SYS_NES, GP_SYS_SNES, GP_SYS_COUNT };
+#define GP_SNES_CORE_ID "supafaust"
+#define GP_SNES_CORE_VERSION "642d1d1b"       /* Beetle Supafaust's upstream commit (third_party/supafaust/VENDORED.md): the SNES save-state identity */
+#define GP_SNES_CORE_BUILD "642d1d1b+patches.8eee8d29"   /* the built core: the base commit with the recorded patch series (no save-state change) */
+typedef struct { const char *system, *core, *version, *build; } gp_core_ident;
+const gp_core_ident *gp_core_for(int system);   /* NULL for an unknown system */
+int gp_system_of(const char *name);              /* "nes" (or "") and "snes"; -1 for any other name */
+
+/* ---- the controller's actions, per player: the NES pad's eight, then the SNES pad's X, Y, L and R (an NES game never sees those) ---- */
+enum { GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT, GA_A, GA_B, GA_SELECT, GA_START, GA_X, GA_Y, GA_L, GA_R, GA_COUNT };
+#define GA_NES_COUNT 8
+extern int gp_snes_pad;   /* set while an SNES game plays: the hosts read X and Y apart from A and B (an NES game may take them as alternates) */
 #define GP_PLAYERS 2
 #define GP_PADQ 32
 typedef struct { uint8_t down[GP_PLAYERS][GA_COUNT]; uint8_t nq, q[GP_PADQ]; } gp_pad;   /* what the controllers and keys hold right now; q: every press since the last poll in order, player << 4 | action, from a host that keeps them (the console's; nq 0 elsewhere) */
@@ -85,22 +96,24 @@ extern int gp_home_check_titles;           /* tests only (--home-check-titles): 
 extern gp_home_stats gp_hs;                /* the HOME's loop, measured (the console's report) */
 
 /* ---- ROM: the exact bytes, verified ---- */
-typedef struct { uint8_t *data; size_t len; char content_sha256[65]; } gp_rom;
-/* header_hex: the catalog's 16-byte iNES header for a headerless file ("" when the file has its own); want: the content SHA-256 */
-int gp_rom_load(const char *path, const char *header_hex, const char *want_sha256, gp_rom *out, char *why, size_t whylen);
+typedef struct { uint8_t *data; size_t len; char content_sha256[65]; int system; } gp_rom;
+/* NES: header_hex is the catalog's 16-byte iNES header for a headerless file ("" when the file has its own); the content is what follows
+   the iNES header and trainer. SNES: the content is the cartridge image without a 512-byte copier header (a file whose size is 512 more
+   than a multiple of 1,024), and only that content goes to the core. want: the content SHA-256 */
+int gp_rom_load(const char *path, int system, const char *header_hex, const char *want_sha256, gp_rom *out, char *why, size_t whylen);
 void gp_rom_free(gp_rom *r);
 
 /* ---- the save library of one game ---- */
 #define GP_SLOTS 4
 typedef enum { GS_EMPTY, GS_OK, GS_INCOMPATIBLE, GS_INVALID } gp_state_status;
 typedef struct { gp_state_status st; char created[32], platform[32], core_version[24], title[160], why[120], crc32[12]; uint64_t frames; size_t size; } gp_state_info;
-typedef struct { char dir[1024], rom_sha[65], title[160], lock_path[1100]; void *lock; } gp_library;
+typedef struct { char dir[1024], rom_sha[65], title[160], lock_path[1100]; void *lock; int system; } gp_library;   /* system: set by the caller after gp_lib_open (GP_SYS_NES by default) */
 int gp_lib_open(gp_library *L, const char *saves_root, const char *rom_sha, const char *title, char *why, size_t whylen);   /* takes the game's lock */
 void gp_lib_close(gp_library *L);
 void gp_state_info_read(gp_library *L, const char *name, gp_state_info *out);   /* "slot1".."slot4", or GP_LEGACY */
 int gp_state_write(gp_library *L, const char *name, const void *data, size_t len, uint64_t frames, char *why, size_t whylen);
 int gp_state_read(gp_library *L, const char *name, uint8_t **data, size_t *len, char *why, size_t whylen);
-int gp_platform_ok(const char *platform);   /* a state written on that platform loads here (the same platform, or one proven identical) */
+int gp_platform_ok(const char *platform, int system);   /* a state written on that platform loads here (the same platform, or one proven identical for that system's core) */
 int gp_sram_load(gp_library *L, uint8_t *dst, size_t len, char *why, size_t whylen);   /* 1 loaded, 0 none, -1 refused */
 int gp_sram_save(gp_library *L, const void *src, size_t len, char *why, size_t whylen);
 int gp_sram_set_aside(gp_library *L, char *name, size_t nlen, char *why, size_t whylen);   /* an unusable cart.sav, renamed and kept beside it */
@@ -135,7 +148,7 @@ int gp_known_map(int vid, int pid, int map[GA_COUNT], const char **source);   /*
 typedef struct { uint8_t armed[GP_IN_ELEMS]; } gp_learn;
 void gp_learn_begin(gp_learn *l, const gp_raw *r);   /* what is held now is not armed: it counts only after a release */
 int gp_learn_poll(gp_learn *l, const gp_raw *r);     /* the input newly pressed, else -1 */
-int gp_pads_load(const char *path, const char *key, int map[GA_COUNT]);          /* 1 found */
+int gp_pads_load(const char *path, const char *key, int map[GA_COUNT]);          /* 1 found (an entry saved before X, Y, L and R existed keeps map's own values for them) */
 int gp_pads_save(const char *path, const char *key, const int map[GA_COUNT]);    /* 0 ok; other controllers' entries are kept */
 void gp_keyboard_players(const int has[GP_PLAYERS], int *main_p, int *second_p);    /* has: a controller plays that player; second -1: off */
 void gp_players_text(const char *ctl[GP_PLAYERS], char *out, size_t n);

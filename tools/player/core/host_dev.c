@@ -54,6 +54,7 @@
 #define RING_FRAMES 32768u          /* about 680 ms at 48 kHz: the sound waiting for the device (the HOME Music's lead fits in it) */
 #define ROOTS 12
 static const int GA_OF[B_COUNT] = { GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT, GA_A, GA_B, GA_START, GA_SELECT };   /* button (ccs_sim.h) -> NES action */
+static int extra_of(int code) { return code == 307 ? 0 : code == 308 ? 1 : code == 310 ? 2 : code == 311 ? 3 : -1; }   /* clovercon BTN_X, BTN_Y, BTN_TL, BTN_TR -> GA_X + this (unless the mapping file names the code) */
 
 typedef struct { uint64_t n; double sum, max; } acc;
 static void acc_add(acc *a, double v) { a->n++; a->sum += v; if (v > a->max) a->max = v; }
@@ -65,6 +66,7 @@ struct host {
     dio_map map; dio_inputs in; int mask[DIO_MAX_DEV][B_COUNT], settled[DIO_MAX_DEV], port[DIO_MAX_DEV], hit_dev, hit_act, settle_ms, input_restarted;
     uint8_t tap[DIO_MAX_DEV][B_COUNT];   /* the presses since the last pump: reported down for that pump even when already released (K2-F1), and counted (K2 v3) */
     uint8_t nq, q[GP_PADQ][2];            /* and in order: device, button (K2 v3) */
+    uint8_t xdown[DIO_MAX_DEV][4], xmask[DIO_MAX_DEV][4], xtap[DIO_MAX_DEV][4];   /* an SNES controller's X, Y, L and R: a game's only (the HOME has the NES buttons) */
     char pick[GP_PLAYERS][128]; int swapped; uint64_t presses, events, settle_ignored, disconnects, dropped, latched, multi;
     /* sound */
     int au_on, au_paused, au_off, au_failed; unsigned rate; dio_pcm pcm; char au_dev[300]; int16_t *ring; uint32_t ring_head, ring_len;
@@ -225,19 +227,23 @@ static void splash_wait(host *H) {   /* the HOME is ready: it shows once the ima
     uint64_t ready = dio_mono_ms(); while (!g_stop && dio_mono_ms() < H->splash_at + (uint64_t)H->splash_min) { if (H->watchdog_s) alarm((unsigned)H->watchdog_s); input_pump(H, NULL); gp_sleep_ms(20); }
     pthread_mutex_lock(&H->au_mx); H->splash = 0; pthread_mutex_unlock(&H->au_mx); H->splash_visible = dio_mono_ms() - H->splash_at;
     host_trace(H, "{\"ev\":\"startup_released\",\"id\":\"%s\",\"visible_ms\":%llu,\"home_ready_after_ms\":%llu}", H->splash_id, (unsigned long long)H->splash_visible, (unsigned long long)(ready - H->splash_at));
-    for (int i = 0; i < H->in.n; i++) { H->in.d[i].settle_until = dio_mono_ms() + (uint64_t)H->settle_ms; H->settled[i] = 0; memset(H->tap[i], 0, sizeof H->tap[i]); } H->nq = 0;   /* the HOME reads the controllers from now on: they settle again */
+    for (int i = 0; i < H->in.n; i++) { H->in.d[i].settle_until = dio_mono_ms() + (uint64_t)H->settle_ms; H->settled[i] = 0; memset(H->tap[i], 0, sizeof H->tap[i]); memset(H->xtap[i], 0, sizeof H->xtap[i]); } H->nq = 0;   /* the HOME reads the controllers from now on: they settle again */
     pthread_mutex_lock(&H->au_mx); H->input_restarted = 1; if (H->sink && H->au_on) { H->sink_t0 = dio_mono_us(); H->sink_base = H->sink_written; }   /* the test sink starts its clock with the first sound, as a device would */
     au_pump(H); pthread_mutex_unlock(&H->au_mx); }
 
 /* ---------------- controls ---------------- */
 static int port_of(const char *name) { const char *k = strstr(name, "controller"); if (!k) return 0; int p = atoi(k + 10); return p >= 1 && p <= 4 ? p : 0; }
 static void seen_dev(void *ctx, int kind, const char *path, const char *name, int mapped) { host *H = ctx; if (kind != 1) return; (void)mapped; char a[160], b[300]; json_escape(path, a, sizeof a); json_escape(name, b, sizeof b);
-    int i = H->in.n - 1; memset(H->mask[i], 0, sizeof H->mask[i]); memset(H->tap[i], 0, sizeof H->tap[i]); H->settled[i] = 0; H->port[i] = H->in.fixed ? i + 1 : port_of(name);   /* a test stream's port is its place in --input */ host_trace(H, "{\"ev\":\"pad_connected\",\"path\":%s,\"name\":%s,\"port\":%d}", a, b, H->port[i]); }
+    int i = H->in.n - 1; memset(H->mask[i], 0, sizeof H->mask[i]); memset(H->tap[i], 0, sizeof H->tap[i]); memset(H->xdown[i], 0, 4); memset(H->xmask[i], 0, 4); memset(H->xtap[i], 0, 4); H->settled[i] = 0; H->port[i] = H->in.fixed ? i + 1 : port_of(name);   /* a test stream's port is its place in --input */ host_trace(H, "{\"ev\":\"pad_connected\",\"path\":%s,\"name\":%s,\"port\":%d}", a, b, H->port[i]); }
 static void dev_lost(host *H, int i, const char *why) { char a[160]; json_escape(H->in.d[i].path, a, sizeof a); host_trace(H, "{\"ev\":\"pad_disconnected\",\"path\":%s,\"why\":\"%s\"}", a, why); H->disconnects++;
-    int last = H->in.n - 1; memcpy(H->mask[i], H->mask[last], sizeof H->mask[i]); memcpy(H->tap[i], H->tap[last], sizeof H->tap[i]); H->settled[i] = H->settled[last]; H->port[i] = H->port[last]; dio_dev_close(&H->in, i); H->nq = 0; }   /* what it held is released */
+    int last = H->in.n - 1; memcpy(H->mask[i], H->mask[last], sizeof H->mask[i]); memcpy(H->tap[i], H->tap[last], sizeof H->tap[i]); memcpy(H->xdown[i], H->xdown[last], 4); memcpy(H->xmask[i], H->xmask[last], 4); memcpy(H->xtap[i], H->xtap[last], 4); H->settled[i] = H->settled[last]; H->port[i] = H->port[last]; dio_dev_close(&H->in, i); H->nq = 0; }   /* what it held is released */
 static void on_event(void *ctx, dio_dev *d, int type, int code, int value) {
     host *H = ctx; int i = (int)(d - H->in.d); H->events++;
-    if (type == DIO_EV_SYN && code == DIO_SYN_DROPPED) { memset(d->down, 0, sizeof d->down); memset(H->mask[i], 0, sizeof H->mask[i]); memset(H->tap[i], 0, sizeof H->tap[i]); H->dropped++; H->nq = 0; host_trace(H, "{\"ev\":\"input_dropped\",\"note\":\"the kernel dropped events: this controller's buttons are released\"}"); return; }
+    if (type == DIO_EV_SYN && code == DIO_SYN_DROPPED) { memset(d->down, 0, sizeof d->down); memset(H->mask[i], 0, sizeof H->mask[i]); memset(H->tap[i], 0, sizeof H->tap[i]); memset(H->xdown[i], 0, 4); memset(H->xmask[i], 0, 4); memset(H->xtap[i], 0, 4); H->dropped++; H->nq = 0; host_trace(H, "{\"ev\":\"input_dropped\",\"note\":\"the kernel dropped events: this controller's buttons are released\"}"); return; }
+    if (type == DIO_EV_KEY && value != 2 && code >= 0 && code <= DIO_KEY_MAX && H->map.key[code] < 0 && extra_of(code) >= 0) { int x = extra_of(code);   /* X, Y, L or R */
+        if (!H->settled[i]) { H->xdown[i][x] = value ? 1 : 0; d->settle_ignored++; H->settle_ignored++; return; }
+        if (value && !H->xdown[i][x]) { H->xdown[i][x] = 1; H->xtap[i][x] = 1; H->presses++; if (H->hit_dev < 0) { H->hit_dev = i; H->hit_act = GA_X + x; } }
+        else if (!value) { H->xdown[i][x] = 0; H->xmask[i][x] = 0; } return; }
     if (type != DIO_EV_KEY || code < 0 || code > DIO_KEY_MAX || H->map.key[code] < 0 || value == 2) return;   /* value 2: the kernel's repeat (the HOME repeats itself) */
     button b = (button)H->map.key[code];
     if (!H->settled[i]) { d->down[b] = value ? 1 : 0; d->settle_ignored++; H->settle_ignored++; return; }   /* settling: state only, never a press */
@@ -247,7 +253,7 @@ static void who_plays(host *H, int *who);
 static void input_pump(host *H, gp_pad *pad) {
     uint64_t now = dio_mono_ms();
     for (int i = 0; i < H->in.n; i++) if (!H->settled[i] && now >= H->in.d[i].settle_until) {   /* decided before reading: a press after the window is a press */   /* settled: a button still down counts only after it is released */
-        H->settled[i] = 1; char held[120] = ""; size_t L = 0; for (int b = 0; b < B_COUNT; b++) { H->mask[i][b] = H->in.d[i].down[b]; if (H->in.d[i].down[b] && L < sizeof held - 12) L += (size_t)snprintf(held + L, sizeof held - L, "%s\"%s\"", L ? "," : "", button_name((button)b)); }
+        H->settled[i] = 1; memcpy(H->xmask[i], H->xdown[i], 4); char held[120] = ""; size_t L = 0; for (int b = 0; b < B_COUNT; b++) { H->mask[i][b] = H->in.d[i].down[b]; if (H->in.d[i].down[b] && L < sizeof held - 12) L += (size_t)snprintf(held + L, sizeof held - L, "%s\"%s\"", L ? "," : "", button_name((button)b)); }
         host_trace(H, "{\"ev\":\"input_ready\",\"port\":%d,\"settle_ms\":%d,\"ignored_events\":%d,\"held\":[%s],\"after_home\":%d}", H->port[i], H->settle_ms, H->in.d[i].settle_ignored, held, H->input_restarted); }
     for (int i = 0; i < H->in.n; i++) if (dio_dev_read(&H->in.d[i], on_event, H) < 0) { dev_lost(H, i, errno == ENODEV ? "removed" : "end of input"); i--; }
     if (!H->in.fixed && H->in.n < 2 && dio_mono_us() >= H->in.next_scan_us) { H->in.next_scan_us = dio_mono_us() + 1000000u; dio_inputs_scan(&H->in, &H->map, 0, (uint64_t)H->settle_ms, seen_dev, H); }   /* a controller plugged in later */
@@ -260,7 +266,8 @@ static void input_pump(host *H, gp_pad *pad) {
         if (H->tap[i][b] > 1) { H->multi++; host_trace(H, "{\"ev\":\"taps_counted\",\"port\":%d,\"button\":\"%s\",\"taps\":%d}", H->port[i], button_name((button)b), H->tap[i][b]); }
         if (!H->in.d[i].down[b]) { H->latched++; host_trace(H, "{\"ev\":\"tap_latched\",\"port\":%d,\"button\":\"%s\"}", H->port[i], button_name((button)b)); } }
     for (int k = 0; k < H->nq; k++) { int i = H->q[k][0], b = H->q[k][1]; if (i < H->in.n && who[i] >= 0 && H->settled[i] && !H->mask[i][b] && pad->nq < GP_PADQ) pad->q[pad->nq++] = (uint8_t)(who[i] << 4 | GA_OF[b]); }
-    memset(H->tap, 0, sizeof H->tap); H->nq = 0; }
+    for (int i = 0; i < H->in.n; i++) if (who[i] >= 0 && H->settled[i]) for (int x = 0; x < 4; x++) if ((H->xdown[i][x] || H->xtap[i][x]) && !H->xmask[i][x]) pad->down[who[i]][GA_X + x] = 1;   /* a tap shorter than a pass: down for this pump */
+    memset(H->tap, 0, sizeof H->tap); memset(H->xtap, 0, sizeof H->xtap); H->nq = 0; }
 static int order(host *H, int *ord) {   /* the controllers in port order (menus list them so; unknown ports after) */
     int n = H->in.n; for (int i = 0; i < n; i++) ord[i] = i;
     for (int a = 0; a < n; a++) for (int b = a + 1; b < n; b++) { int pa = H->port[ord[a]] ? H->port[ord[a]] : 99, pb = H->port[ord[b]] ? H->port[ord[b]] : 99; if (pb < pa) { int t = ord[a]; ord[a] = ord[b]; ord[b] = t; } }

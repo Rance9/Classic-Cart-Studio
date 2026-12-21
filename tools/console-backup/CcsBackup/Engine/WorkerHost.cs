@@ -208,12 +208,15 @@ namespace CcsBackup.Engine
                     catch (ConsoleRefusedException ex) when (handedOff)
                     {
                         // the console was restarting into the backup program and did not come back as it in time (or came back as another): turning
-                        // it off is safe, nothing on its storage was changed
-                        Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "handoff-failed" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.handoff_failed", "seconds", RecoverySessions.HandoffWaitMs / 1000) }, { "detail", ex.Message } });
+                        // it off is safe, nothing on its storage was changed. The automatic start's record says so (WorkerHostEntry.cs)
+                        EntryRestart(false, ex.Code);
+                        var details = new List<object> { global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.tech_restart", "seconds", RecoverySessions.HandoffWaitMs / 1000), global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.tech_problem", "text", ex.Message) };
+                        Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "handoff-failed" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.handoff_failed", "seconds", RecoverySessions.HandoffWaitMs / 1000) }, { "detail", ex.Message }, { "details", details } });
                         return 4;
                     }
                     catch (ConsoleRefusedException ex) { Send(new JObj { { "event", "result" }, { "state", "refused" }, { "problem", ex.Message } }); return 4; }
-                    catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", handedOff ? global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.canceled_after_restart") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
+                    catch (OperationCanceledException) { if (handedOff) EntryRestart(false, "canceled"); Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", handedOff ? global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.canceled_after_restart") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
+                    if (handedOff) EntryRestart(true, null);
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
                     var ctx = Ctx(con, kind, folder);
                     ctx.ExpectedConsoleKey = expectKey; ctx.ExpectedModel = expectModel;
@@ -579,9 +582,10 @@ namespace CcsBackup.Engine
             int TestBootOp(Dictionary<string, object> req)
             {
                 ITestBootTarget t;
-                try { t = req.S("console") == "simulated" ? DeveloperTestBoot.OpenSimulated(req.S("folder")) : DeveloperTestBoot.OpenReal(); }
+                try { t = req.S("console") == "simulated" ? DeveloperTestBoot.OpenSimulated(req.S("folder")) : DeveloperTestBoot.OpenReal(m => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", m } }), () => cancel); }
                 catch (GateClosedException ex) { Send(new JObj { { "event", "result" }, { "operation", "test-boot" }, { "state", "unavailable" }, { "problem", ex.Message } }); return 4; }
                 catch (ConsoleRefusedException ex) { Send(new JObj { { "event", "result" }, { "operation", "test-boot" }, { "state", "refused" }, { "problem", ex.Message } }); return 4; }
+                catch (OperationCanceledException) { Send(new JObj { { "event", "result" }, { "operation", "test-boot" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host.nothing_was_sent_to_the_console") } }); return 0; }
                 using (t)
                 {
                     var ctx = new EngineContext { Settings = loadSettings(), Entry = entry, ToolName = toolName, ToolVersion = toolVersion, Cancelled = () => cancel };

@@ -6981,6 +6981,21 @@
    ],
    "use": "interface"
   },
+  "studio.hakchi_publish.builtin_not_on_this_console": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the collection's games as Hakchi games in Original Menu",
+     "source": "tools/companion/console_engine/hakchi_publish.py",
+     "when": "spec: shown as the game's reason"
+    }
+   ],
+   "en": "one of the NES Classic's own games, which this console does not have, and its game file is not in this collection",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.hakchi_publish.classic_cart_studio": {
    "consumers": [
     {
@@ -7433,6 +7448,21 @@
     }
    ],
    "en": "not a place for copies",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.hakchi_publish.package_has_no_player_entry": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the collection's games as Hakchi games in Original Menu",
+     "source": "tools/companion/console_engine/hakchi_publish.py",
+     "when": "spec: shown as the game's reason"
+    }
+   ],
+   "en": "this console package was made without the game player's entry for this game; prepare it again",
    "renderers": [
     "python"
    ],
@@ -10393,6 +10423,47 @@
    ],
    "use": "interface"
   },
+  "studio.install.games_own_folder_player": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "hakchi_where_text: without CCS HOME, a games folder with the game player"
+    }
+   ],
+   "en": {
+    "one": "Their game files ({count} file, {size}) and Classic Cart Studio's game player for the games it starts ({player_size}) go into a folder of Classic Cart Studio's own, with the license notices that come with them ({notices_size}); {entries}. CCS HOME is not installed.",
+    "other": "Their game files ({count} files, {size}) and Classic Cart Studio's game player for the games it starts ({player_size}) go into a folder of Classic Cart Studio's own, with the license notices that come with them ({notices_size}); {entries}. CCS HOME is not installed.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many game files, written as digits without grouping",
+     "type": "count"
+    },
+    "entries": {
+     "fills": "the clause studio.install.entries_go or entries_go_copies",
+     "type": "text"
+    },
+    "notices_size": {
+     "fills": "the license notices' size in decimal units",
+     "type": "text"
+    },
+    "player_size": {
+     "fills": "the game player's files' size in decimal units",
+     "type": "text"
+    },
+    "size": {
+     "fills": "their size in decimal units",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.games_travel_in_entries": {
    "consumers": [
     {
@@ -12638,6 +12709,154 @@
    ],
    "use": "interface"
   },
+  "studio.install.placement_home": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: the review's paragraph on where the games run"
+    }
+   ],
+   "en": {
+    "one": "CCS HOME plays {count} game on this {model}.",
+    "other": "CCS HOME plays {count} games on this {model}.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games, written as digits without grouping",
+     "type": "count"
+    },
+    "model": {
+     "fills": "a console model's name",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.placement_menu_emulator": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: the review's paragraph on where the games run"
+    }
+   ],
+   "en": {
+    "one": "Original Menu starts {count} game with the console's own NES emulator.",
+    "other": "Original Menu starts {count} games with the console's own NES emulator.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games, written as digits without grouping",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.placement_menu_player": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: the review's paragraph on where the games run"
+    }
+   ],
+   "en": {
+    "one": "Original Menu starts {count} game with Classic Cart Studio's game player.",
+    "other": "Original Menu starts {count} games with Classic Cart Studio's game player.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games, written as digits without grouping",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.placement_not_chosen": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: why a game runs nowhere when no other reason is known"
+    }
+   ],
+   "en": "neither CCS HOME nor Original Menu is chosen for it",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.placement_unsupported": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: the games that cannot run on this console"
+    }
+   ],
+   "en": {
+    "one": "{count} game cannot run on this console, so nothing of it is sent: {games}.",
+    "other": "{count} games cannot run on this console, so nothing of them is sent: {games}.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games, written as digits without grouping",
+     "type": "count"
+    },
+    "games": {
+     "fills": "each game's title with why in parentheses, separated by semicolons",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.placement_unsupported_more": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "placement: the games that cannot run on this console (more than five)"
+    }
+   ],
+   "en": "{count} games cannot run on this console, so nothing of them is sent: {games}; and more, listed with the review.",
+   "placeholders": {
+    "count": {
+     "fills": "how many games, written as digits without grouping",
+     "type": "count"
+    },
+    "games": {
+     "fills": "the first five games' titles with why in parentheses, separated by semicolons",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.install.plan_file_changed_after_written": {
    "consumers": [
     {
@@ -12663,6 +12882,46 @@
     }
    ],
    "en": "the plan was made by another version of Classic Cart Studio (prepare it again)",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.plan_model_unknown": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "build_plan: the reason shown when this step stops (Refused)"
+    }
+   ],
+   "en": "The console model this review was made for is not one Classic Cart Studio supports. Check the console again, then make the review again. Nothing was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.install.plan_other_model": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
+     "source": "tools/companion/console_engine/ccs_install.py",
+     "when": "other_model_text: the reason shown when the install stops (Refused)"
+    }
+   ],
+   "en": "This review was made for the {planned}, but the console connected now is the {model}, whose menus start the games differently. Make the review again for this console. Nothing was changed.",
+   "placeholders": {
+    "model": {
+     "fills": "the connected console's model name",
+     "type": "text"
+    },
+    "planned": {
+     "fills": "the model name the review was made for",
+     "type": "text"
+    }
+   },
    "renderers": [
     "python"
    ],
@@ -13390,27 +13649,6 @@
    "placeholders": {
     "name": {
      "fills": "a name (a file, collection or game), as written",
-     "type": "text"
-    }
-   },
-   "renderers": [
-    "python"
-   ],
-   "use": "interface"
-  },
-  "studio.install.s_own_software_has_no_nes": {
-   "consumers": [
-    {
-     "product": "Classic Cart Studio for Windows (Background Helper)",
-     "screen": "Install on Console: the plan review, install, update, removal, recovery and the saves copy",
-     "source": "tools/companion/console_engine/ccs_install.py",
-     "when": "no_nes_emulator_text: the text it gives back, shown by the caller"
-    }
-   ],
-   "en": "The {model}'s own software has no NES emulator, so this collection's games cannot be added to its menu as Hakchi games. Choose CCS Mod to play them in CCS HOME, and leave Also add this collection's games to Original Menu unchecked. Nothing was changed.",
-   "placeholders": {
-    "model": {
-     "fills": "a console model's name",
      "type": "text"
     }
    },

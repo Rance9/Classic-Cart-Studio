@@ -412,12 +412,18 @@ namespace CcsBackup.Ui
             if (!driverReady && string.IsNullOrEmpty(opt.SimulatedConsole)) { WithDriver(() => StartBackup(manual)); return; }
             if (ConsoleLock.IsBusy()) { Show(Message(L10n.Msg.T("workbench.window_shared.another_console_task_running"), L10n.Msg.T("workbench.window_shared.console_already_use_window_another_ccs_console"), "bad"), "msg"); return; }
             progress = new ProgressView(this, L10n.Msg.T("workbench.window_shared.backing_up_console"), L10n.Msg.T("workbench.backup_workspace.keep_usb_cable_connected_cancel_stops_once"), L10n.Msg.T("workbench.window_shared.cancel"), () => { worker?.Cancel(); progress.Say(L10n.Msg.T("workbench.window_shared.canceling")); });
+            // the manual start after the automatic one did not run: what the automatic start found stays on the page (Technical details)
+            if (manual && entryTech != null && entryTech.Length > 0) { var td = Details(L10n.Msg.T("workbench.window_shared.technical_details"), entryTech); if (td != null) progress.Panel.Children.Add(td); }
+            if (!manual) entryTech = null;
             Show(progress.Panel, "progress");
             NewSession("backup");
             var req = ConsoleReq("backup"); req.Add("name", "ask");   // the backup's name, asked once the console is identified (WorkbenchNav.cs)
             if (AutoEntry && !manual) req.Add("entry", "auto");   // a prepared console in its normal mode starts by itself; otherwise the answer says why
             worker.Send(req);
         }
+
+        /// <summary>the last automatic start's Technical details (the engine's lines), kept for the manual start that follows it</summary>
+        object[] entryTech;
 
         // ------------------------------------------------------------------ worker events
         Dictionary<string, object> lastPlan;
@@ -484,6 +490,9 @@ namespace CcsBackup.Ui
                 // off (its first step) cannot end a game: nothing ran but the menu or CCS Nucleus's chooser, or the console restarted for the backup
                 sp.Children.Add(PageTitle(st == "entry-manual" ? L10n.Msg.T("workbench.backup_workspace.entry_manual_title") : st == "entry-refused" ? L10n.Msg.T("workbench.backup_workspace.backup_could_not_start") : L10n.Msg.T("workbench.backup_workspace.entry_handoff_title")));
                 sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "entry-manual" ? "info" : st == "entry-refused" ? "warn" : "bad"));
+                entryTech = (r.A("details") ?? new List<object>()).OfType<string>().Take(40).Cast<object>().ToArray();
+                var tech = entryTech.Length > 0 ? Details(L10n.Msg.T("workbench.window_shared.technical_details"), entryTech) : null;
+                if (tech != null) sp.Children.Add(tech);
                 var menu = r.O("menu");
                 if (menu != null && !menu.B("restarted") && !menu.B("already")) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.entry_menu_not_restarted"), "warn"));
                 bool manualOffered = st != "entry-refused" || r.S("why") == "chooser" || r.S("why") == "starting" || r.S("why") == "running";

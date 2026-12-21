@@ -42,9 +42,19 @@ import ccs_package as cp
 
 PROG_FILE = re.compile(r"^(cart\.sav|slot[1-4]\.ccsstate|last-used\.json|continue\.ccsstate|game\.json|slot-names\.json|cart-set-aside-[0-9]{1,20}(-[0-9]{1,3})?\.sav)$")
 SHA = re.compile(r"^[0-9a-f]{64}$")
-# the game player's save rules (tools/player/core/gp.h, gp_save.c); t_restore_native checks these equal the player's source
+# the game player's save rules (tools/player/core/gp.h, gp_save.c); test_snes_files.py checks these equal the player's source
 STATE_MAGIC = b"CCSSTATE"; STATE_SCHEMA = "ccs-save-state/1"; CORE_ID = "fceumm"; CORE_VERSION = "ac0d00a7"; PLATFORM = "windows-x86_64"
 PLATFORMS_OK = ("windows-x86_64", "web-wasm32")   # gp_platform_ok (gp_save.c): the pair whose states are proven byte-identical and cross-loadable (W1)
+SNES_CORE_ID = "supafaust"; SNES_CORE_VERSION = "642d1d1b"
+# Super NES: a player loads only states made on its own platform (gp_platform_ok). This app has two players, the Preview's HOME
+# (ccs-player.exe, windows-x86_64) and the Play on PC window (the shared web player, web-wasm32), so a state of either is kept for the
+# player that made it; nothing converts one into the other
+SNES_PLATFORMS = (PLATFORM, "web-wasm32")
+# each game system's core: (core version, the platforms whose states are kept here)
+CORES = {CORE_ID: (CORE_VERSION, PLATFORMS_OK), SNES_CORE_ID: (SNES_CORE_VERSION, SNES_PLATFORMS)}
+# cores whose states are only taken from this person's own full backups, never from a file that may come from someone else (Game Saves
+# files, game packages): the Super NES core's own notes say its states are not checked thoroughly enough on load to be loaded from anyone else
+OWN_STATES_ONLY = (SNES_CORE_ID,)
 MAX_STATE = 8 << 20; MAX_SRAM = 1 << 20; MAX_NOTE = 65536
 SLOT_NAMES = {f"slot{n}.ccsstate": T("studio.studio_backup.slot_name", number=str(n)) for n in range(1, 5)}
 
@@ -64,12 +74,22 @@ def state_check(b: bytes, sha: str) -> tuple[str, str, dict]:
     except (UnicodeDecodeError, ValueError): return "invalid", T("studio.studio_backup.save_s_description_damaged"), {}
     if not isinstance(h, dict) or h.get("schema") != STATE_SCHEMA: return "invalid", T("studio.studio_backup.save_s_description_damaged"), {}
     if h.get("rom_content_sha256") != sha: return "invalid", T("studio.studio_backup.belongs_different_game_file"), h
-    if h.get("core") != CORE_ID or h.get("core_version") != CORE_VERSION or h.get("platform") not in PLATFORMS_OK:
+    core = CORES.get(h.get("core")) if isinstance(h.get("core"), str) else None
+    if not core or h.get("core_version") != core[0] or h.get("platform") not in core[1]:
         return "incompatible", T("studio.studio_backup.other_player_version", platform=str(h.get('platform') or T("studio.studio_backup.unknown_value"))[:40], core_version=str(h.get('core_version') or T("studio.studio_backup.unknown_value"))[:20]), h
     pay = bytes(b[12 + hl:]); size = h.get("size")
     if not isinstance(size, int) or isinstance(size, bool) or size != len(pay) or h.get("crc32") != f"{zlib.crc32(pay) & 0xFFFFFFFF:08x}":
         return "invalid", T("studio.studio_backup.save_damaged_check_does_not_match"), h
     return "ok", "", h
+
+def own_only(name: str, b: bytes) -> bool:
+    """a save state whose core loads states only from this person's own full backups (OWN_STATES_ONLY): a Game Saves file never brings it in"""
+    if not name.endswith(".ccsstate") or not isinstance(b, (bytes, bytearray)) or len(b) < 12 or bytes(b[:8]) != STATE_MAGIC: return False
+    hl = int.from_bytes(b[8:12], "little")
+    if hl == 0 or hl > 65536 or 12 + hl > len(b): return False
+    try: h = json.loads(bytes(b[12:12 + hl]).decode("utf-8"))
+    except (UnicodeDecodeError, ValueError): return False
+    return isinstance(h, dict) and h.get("core") in OWN_STATES_ONLY
 
 def file_check(name: str, b: bytes, sha: str) -> tuple[str, str, dict]:
     """any saved-progress file of one game: the player's rules for states; a cartridge save is the game's own bytes (no header)"""

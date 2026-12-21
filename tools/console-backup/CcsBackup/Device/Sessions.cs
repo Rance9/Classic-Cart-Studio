@@ -10,6 +10,9 @@
 //              FEL mode, the image loaded into its RAM by the first-party FEL loader (CcsConsole.RamBoot, Hakchi2 CE's memboot sequence),
 //              the clovershell link the image starts (the same USB identity and Windows driver as FEL), and the image's own id checked.
 //              The physical step (USB in with POWER off, hold RESET, POWER on, hold about 5 s) is the owner's; nothing here can do it.
+//              A console whose boot ROM shows its USB update mode instead (the same USB identity, other endpoints) is asked to switch to
+//              FEL inside this same task (CcsConsole.RamBoot.FelEntry: bounded, canceled with the task, the same single console); when
+//              that does not work, the refusal says why and that the physical step is needed again (SendImage).
 //   OpenHandoff  Back Up Console's automatic start: the backup image was already sent to the console in its normal mode by hakchi's own
 //              memory boot (the console worker's backup-entry, WorkerHostEntry.cs); no FEL step. The clovershell link the image starts and the
 //              image's own id checked, as OpenReal.
@@ -78,6 +81,34 @@ namespace CcsBackup.Device
             return (raw, img.ImageSha256);
         }
 
+        /// <summary>the console helper and static loader of the pinned Hakchi2 CE 3.9.3 package (tools/arm/detached-fallback, GPL-3.0;
+        /// tools/arm/kexec.static, kexec-tools 2.0.15, GPL-2.0), which its Tasks/MembootTasks.cs Memboot puts beside the image for the online
+        /// memory boot; build_images.py carries them unchanged beside the backup image</summary>
+        public const string EntryHelperSha256 = "c6d3d498fa400f1dc0f0ab021d1465347f5b9d9756c95a3b37c68363f644ed2f", EntryLoaderSha256 = "b38abcb593cf397cfb444faf81c9b0c991026b5187366dcc6802a10942df7bda";
+        public const long EntryHelperBytes = 1873, EntryLoaderBytes = 722876;
+
+        /// <summary>the helper and loader Back Up Console's automatic start stages beside the image: the backup image's own folder of this
+        /// build (MANIFEST.json online_start names them; its outputs, SHA256SUMS and the pins above must all agree), never read from disk</summary>
+        public static (byte[] helper, byte[] loader) EntryTools()
+        {
+            const string v = "ccs-backup";
+            var mb = Resource("ram/" + v + "/MANIFEST.json"); var sums = Resource("ram/" + v + "/SHA256SUMS");
+            if (mb == null || sums == null) throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_is_not_part_of", "value", v));
+            var m = Json.Parse(Encoding.UTF8.GetString(mb)); var os = m.O("online_start");
+            var listed = Encoding.ASCII.GetString(sums).Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            byte[] One(string name, string pin, long size)
+            {
+                var b = name == null ? null : Resource("ram/" + v + "/" + name);
+                var o = name == null ? null : m.O("outputs")?.O(name);
+                if (b == null || b.LongLength != size || RamImage.Sha256(b) != pin || o?.S("sha256") != pin || o.L("size") != size
+                    || !listed.Any(l => l == pin + "  " + name || l == pin + " *" + name))
+                    throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.embedded_console_program_is_not", "value", v));
+                return b;
+            }
+            if (os == null || os.S("image") != m.S("image")) throw new RamImageException(global::CcsBackup.L10n.Msg.T("workbench.sessions.embedded_console_program_is_not", "value", v));
+            return (One(os.S("helper"), EntryHelperSha256, EntryHelperBytes), One(os.S("loader"), EntryLoaderSha256, EntryLoaderBytes));
+        }
+
         /// <summary>the image's id (MANIFEST.json image_id), which the console reports back once the image runs</summary>
         public static (string id, string sha256) IdOf(ImageKind k)
         {
@@ -132,12 +163,24 @@ namespace CcsBackup.Device
             var closed = Refusal(kind);
             if (closed != null) throw closed;   // before any USB device is listed or opened
             var img = RecoveryImages.Load(kind); var want = RecoveryImages.IdOf(kind).id;
-            var loader = new RamBootLoader(new LibUsbDeviceList(), () => new LibUsbFelUsb());
-            loader.Progress += p => { if (p.Message != null) say?.Invoke(p.Message); };
-            var res = loader.Boot(img);
-            if (res.Error != null) throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_could_not_be_sent", "error", res.Error));
+            SendImage(img, new RamBootLoader(new LibUsbDeviceList(), () => new LibUsbFelUsb()), say, cancelled);
             say?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.sessions.waiting_for_the_console_program_to"));
             return Link(kind, want, cancelled, ClovershellWaitMs);
+        }
+
+        /// <summary>OpenReal's FEL step: the image sent by this loader (OpenReal gives it this PC's USB; tests give it a simulated console),
+        /// its progress said, the person's cancel honored. Throws OperationCanceledException when canceled before anything was sent, and
+        /// ConsoleRefusedException with the reason otherwise ("update-mode" when the console was found in its USB update mode).</summary>
+        internal static RamBootResult SendImage(RamImage img, RamBootLoader loader, Action<string> say, Func<bool> cancelled)
+        {
+            loader.Cancelled = cancelled;
+            loader.Progress += p => { if (p.Message != null) say?.Invoke(p.Message); };
+            var res = loader.Boot(img);
+            if (res.Canceled) throw new OperationCanceledException();
+            if (res.UpdateMode) foreach (var d in res.Details) say?.Invoke(d);   // what each step of the switch found, for Technical details
+            if (res.Error == null) return res;
+            if (res.UpdateModeFailed) throw new ConsoleRefusedException("update-mode", global::CcsBackup.L10n.Msg.T("workbench.updatemode.session_refused", "reason", res.Error));
+            throw new ConsoleRefusedException("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.console_program_could_not_be_sent", "error", res.Error));
         }
 
         /// <summary>Back Up Console's automatic start: the backup image already on its way (hakchi's memory boot in the console's normal mode),

@@ -42,9 +42,9 @@
 #define COMBO_GRACE_MS 100   /* the HOME only (never a game): SELECT or START alone reaches the HOME this late, time for the other to join */
 #define BAR_EVERY_MS 50      /* the hold note over a running game is drawn again at most this often (a host's overlay) */
 typedef struct { int down, sent; uint64_t at, until; } ss_gate;   /* one player's SELECT or START on its way to the HOME */
-typedef struct { char id[200], title[200], version[200], rom[1024], header[40], sha[65], why[400]; int available; } gp_game;
+typedef struct { char id[200], title[200], version[200], rom[1024], header[40], sha[65], why[400]; int available, system; } gp_game;   /* system: GP_SYS_* (the session's "system"; absent: NES) */
 typedef struct { char mode[8], saves[1024], fonts[1024], scratch[1024], result[1024], settings[1024], display[1024], pack[1024], state[1024], design_root[1024], direct[200], gset[1024], music[1100], music_pref[1100], embed[300], select[200];
-                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid, saves_remote; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session); saves_remote: the app's shared saved-games model (gp_remote_*) */
+                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid, saves_remote, snes; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session); saves_remote: the app's shared saved-games model (gp_remote_*) */
 enum { ST_HOME, ST_START, ST_PLAY, ST_MENU, ST_SLOTS, ST_CONFIRM, ST_MESSAGE, ST_PADS, ST_LEARN, ST_HOMEMENU, ST_QUIT, ST_PICK, ST_GSET, ST_HSET, ST_GDEF, ST_WAIT, ST_NAME, ST_PREP, ST_MORE };
 enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXIT_NOSAVE, A_SAVESLOTS, A_PADS, A_FULLSCREEN, A_SLOT1, A_SLOT4 = A_SLOT1 + 3,
        A_YES, A_NO, A_RETRY, A_OK, A_SWAP, A_LEARN, A_CLOSE_HOME, A_KEEP_BROWSING,
@@ -153,7 +153,10 @@ static int load_cfg(const char *path, char *why, size_t n) {
     for (size_t i = 0; i < g->n; i++) { const jval *x = g->items[i]; gp_game *e = &P.c.g[i]; if (x->t != J_OBJ) continue;
         snprintf(e->id, sizeof e->id, "%s", js(x, "id")); snprintf(e->title, sizeof e->title, "%s", js(x, "title")); snprintf(e->version, sizeof e->version, "%s", js(x, "version_label"));
         snprintf(e->rom, sizeof e->rom, "%s", js(x, "rom")); snprintf(e->header, sizeof e->header, "%s", js(x, "header_hex")); snprintf(e->sha, sizeof e->sha, "%s", js(x, "content_sha256"));
-        snprintf(e->why, sizeof e->why, "%s", js(x, "unavailable")); e->available = !e->why[0] && e->rom[0] && strlen(e->sha) == 64; }
+        snprintf(e->why, sizeof e->why, "%s", js(x, "unavailable")); e->available = !e->why[0] && e->rom[0] && strlen(e->sha) == 64;
+        e->system = gp_system_of(js(x, "system"));   /* a system this player does not have: listed, never started */
+        if (e->system < 0) { e->system = GP_SYS_NES; e->available = 0; ccs_l10n_copy(e->why, sizeof e->why, TT("system_not_supported")); }
+        if (e->system == GP_SYS_SNES) P.c.snes = 1; }
     json_free(j);
     if (!P.c.saves[0]) { snprintf(why, n, "the session names no folder for saved games"); return -1; }
     if (strcmp(P.c.mode, "direct") && strcmp(P.c.mode, "home")) { snprintf(why, n, "unknown mode"); return -1; }
@@ -693,13 +696,20 @@ static void reload_home(void);
 static void leave_game(void) {
     if (XA.studio || XA.quit) { go(ST_QUIT); return; }
     if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); go(ST_HOME); if (XA.popin) { XA.popin = 0; host_popout(P.H, 0); } if (XA.reload) reload_home(); } else go(ST_QUIT); }
+/* the core stopped with an error while playing: nothing more is read from it (its cartridge memory and state may be wrong), the game
+   ends, and what was saved before stays as it was */
+static void game_failed(void) {
+    host_trace(P.H, "{\"ev\":\"game_failed\",\"frames\":%llu}", (unsigned long long)emu_frames());
+    int back = home_mode() ? ST_HOME : ST_QUIT; stop_game("failed"); ccs_l10n_copy(P.err, sizeof P.err, TT("game_stopped_text"));
+    if (home_mode()) { input_focus(&P.hin, 0, home_cb, NULL); input_focus(&P.hin, 1, home_cb, NULL); }
+    show_message(TT("game_stopped_title"), TT("game_stopped_text"), back); }
 /* 1: started (START or PLAY); 0: refused (why) */
 static int start_game(gp_game *g, char *why, size_t n) {
     memset(P.gsent, 0, sizeof P.gsent);   /* a new game has been given nothing yet */
     if (!g->available) { if (g->why[0]) snprintf(why, n, "%s", g->why); else ccs_l10n_copy(why, n, TXK("game_file_missing")); return 0; }
-    if (gp_rom_load(g->rom, g->header, g->sha, &P.rom, why, n)) return 0;
+    if (gp_rom_load(g->rom, g->system, g->header, g->sha, &P.rom, why, n)) return 0;
     if (gp_lib_open(&P.L, P.c.saves, g->sha, g->title, why, n)) { gp_rom_free(&P.rom); return 0; }
-    P.lib_open = 1;
+    P.L.system = g->system; P.lib_open = 1;   /* its saves name this system's core */
     if (emu_load(&P.rom, g->version[0] ? g->version : g->title, why, n)) { gp_lib_close(&P.L); P.lib_open = 0; gp_rom_free(&P.rom); return 0; }
     P.cur = g; P.game_on = 1; size_t sn; uint8_t *s = emu_sram(&sn); char sw[300]; P.cart_refused = P.cart_failed = P.cart_fail_shown = P.cart_wpending = 0; P.saved_slot = 0; apply_prefs();
     if (s && sn) { int r = gp_sram_load(&P.L, s, sn, sw, sizeof sw);
@@ -773,17 +783,21 @@ static int on_launch(void *ctx, const char *id, const char *title, char *why, si
    direction. An input counts only once it has been released (nothing held carries into the next step), an input is used once,
    nothing is saved before the last step, and only the keyboard's Esc or closing the window cancels: every controller input, B included,
    is something to learn. Xbox-compatible controllers need no setup (XInput). */
-static const int LEARN_ORDER[GA_COUNT] = { GA_A, GA_B, GA_SELECT, GA_START, GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT };
-static const char *ACT_KEY[GA_COUNT] = { "player.gp_session.button_up", "player.gp_session.button_down", "player.gp_session.button_left", "player.gp_session.button_right", NULL, NULL, NULL, NULL };
-static const char *act_label(int a) { static const char *PRINTED[GA_COUNT] = { "", "", "", "", "A", "B", "SELECT", "START" }; return ACT_KEY[a] ? ccs_l10n(ACT_KEY[a]) : PRINTED[a]; }   /* A, B, SELECT and START as printed on the controller */
+/* the setup's steps: the NES controller's eight; a session with an SNES game also asks for X, Y, L and R (after A and B, as on that pad) */
+static const int LEARN_NES[GA_NES_COUNT] = { GA_A, GA_B, GA_SELECT, GA_START, GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT };
+static const int LEARN_SNES[GA_COUNT] = { GA_A, GA_B, GA_X, GA_Y, GA_L, GA_R, GA_SELECT, GA_START, GA_UP, GA_DOWN, GA_LEFT, GA_RIGHT };
+static int learn_steps(void) { return P.c.snes ? GA_COUNT : GA_NES_COUNT; }
+#define LEARN_ORDER (P.c.snes ? LEARN_SNES : LEARN_NES)
+static const char *ACT_KEY[GA_COUNT] = { "player.gp_session.button_up", "player.gp_session.button_down", "player.gp_session.button_left", "player.gp_session.button_right", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+static const char *act_label(int a) { static const char *PRINTED[GA_COUNT] = { "", "", "", "", "A", "B", "SELECT", "START", "X", "Y", "L", "R" }; return ACT_KEY[a] ? ccs_l10n(ACT_KEY[a]) : PRINTED[a]; }   /* A, B, X, Y, L, R, SELECT and START as printed on the controller */
 static void learn_draw(void) {
     char t[600], name[160] = "", done[400] = ""; size_t o = 0;
     if (P.learn_uid >= 0) host_pad_name(P.H, P.learn_uid, name, sizeof name);   /* the controller's own name (a step names it) */
     for (int k = 0; k < P.learn_action && o < sizeof done - 60; k++) { char in[48], one[120]; gp_input_name(P.learn_map[LEARN_ORDER[k]], in, sizeof in); tfill(one, sizeof one, TT("learn_set_one"), 2, "button", act_label(LEARN_ORDER[k]), "input", in);
         if (k) { char prev[400]; snprintf(prev, sizeof prev, "%s", done); tfill(done, sizeof done, TT("learn_set_list"), 2, "list", prev, "next", one); } else snprintf(done, sizeof done, "%s", one); o = strlen(done); }
     if (P.learn_uid < 0) tjoin(t, sizeof t, TT("learn_press_a"), P.learn_hint);
-    else { char st[300], t2[600], sf[500] = ""; if (name[0]) tfill(st, sizeof st, TT("learn_step_named"), 4, "step", dig(P.learn_action + 1), "steps", dig(GA_COUNT), "controller", name, "button", act_label(LEARN_ORDER[P.learn_action]));
-        else tfill(st, sizeof st, TT("learn_step_this"), 3, "step", dig(P.learn_action + 1), "steps", dig(GA_COUNT), "button", act_label(LEARN_ORDER[P.learn_action]));
+    else { char st[300], t2[600], sf[500] = ""; if (name[0]) tfill(st, sizeof st, TT("learn_step_named"), 4, "step", dig(P.learn_action + 1), "steps", dig(learn_steps()), "controller", name, "button", act_label(LEARN_ORDER[P.learn_action]));
+        else tfill(st, sizeof st, TT("learn_step_this"), 3, "step", dig(P.learn_action + 1), "steps", dig(learn_steps()), "button", act_label(LEARN_ORDER[P.learn_action]));
         tjoin(t2, sizeof t2, st, P.learn_hint); if (done[0]) tfill(sf, sizeof sf, TT("learn_set_so_far"), 1, "list", done); tjoin(t, sizeof t, t2, sf); }
     m_begin(TT("learn_title"), t); ccs_l10n_copy(P.m.hint, sizeof P.m.hint, TT("learn_hint")); }
 static void learn_cancel(const char *why) { host_trace(P.H, "{\"ev\":\"pad_learn_cancel\",\"step\":%d}", P.learn_action);
@@ -830,7 +844,7 @@ static void learn_step(void) {
         if (P.learn_uid < 0) { P.learn_uid = uid; if (i) P.learn[0] = *l; }   /* this controller from now on; what it still holds stays unarmed */
         P.learn_map[LEARN_ORDER[P.learn_action]] = code; host_trace(P.H, "{\"ev\":\"pad_learned\",\"action\":\"%s\",\"code\":%d}", gp_action_name(LEARN_ORDER[P.learn_action]), code);
         P.learn_action++; P.learn_hint[0] = 0;
-        if (P.learn_action >= GA_COUNT) { int ok = host_pad_set_map(P.H, P.learn_uid, P.learn_map) == 0; host_trace(P.H, "{\"ev\":\"pad_learn_done\",\"saved\":%d}", ok);
+        if (P.learn_action >= learn_steps()) { int ok = host_pad_set_map(P.H, P.learn_uid, P.learn_map) == 0; host_trace(P.H, "{\"ev\":\"pad_learn_done\",\"saved\":%d}", ok);
             if (ok && io_async()) { wait_begin(W_PAD, 0, TT("saving_pad")); return; }
             show_message(ok ? TT("pad_set_up_title") : TT("pad_not_saved_title"), ok ? TT("pad_saved") : TT("pad_not_saved_computer"), ST_PADS); return; }
         learn_draw(); return; } }
@@ -1117,7 +1131,7 @@ static void menu_pointer(const host_pointer *e) {
     if (e->kind == PT_CLICK) { if (hit >= 0) { if (m->it[hit].enabled) { m->focus = hit; g_dirty = 1; menu_choose(hit); } } else if (!inside && b_acts()) menu_back(); }
     else if (e->kind == PT_BACK) { if (b_acts()) menu_back(); }
     else if (e->kind == PT_WHEEL) menu_step(e->delta > 0 ? -1 : 1); }
-static const button HB[GA_COUNT] = { B_UP, B_DOWN, B_LEFT, B_RIGHT, B_A, B_B, B_SELECT, B_START };
+static const button HB[GA_NES_COUNT] = { B_UP, B_DOWN, B_LEFT, B_RIGHT, B_A, B_B, B_SELECT, B_START };   /* X, Y, L and R: a game's only (the HOME has the NES controller's buttons) */
 static void home_cb(void *ctx, button b, in_kind k, uint64_t clock) { (void)ctx; if (P.hm && (k == IN_PRESS || k == IN_REPEAT || k == IN_RELEASE || k == IN_FORCED_RELEASE)) home_input(P.hm, b, k, clock); }
 #define HOME_OPEN() (P.st == ST_HOME && !P.game_on)   /* the HOME still has the controllers (a press can open another screen or a game) */
 static void home_feed(void) {   /* both players drive HOME (the console's two controllers do) */
@@ -1128,13 +1142,13 @@ static void home_feed(void) {   /* both players drive HOME (the console's two co
        taps within one pass counted once and a tap right after one the HOME still held was lost. A press ends the one before it of the same
        button; every press but the last of its button ends at once. SELECT and START keep their own gate (gate_input) */
     int nq[GA_COUNT] = { 0 }, last[GA_COUNT], left = 0;
-    for (int k = 0; k < P.pad.nq && k < GP_PADQ; k++) { int p = P.pad.q[k] >> 4, a = P.pad.q[k] & 15; if (p < GP_PLAYERS && a < GA_COUNT && a != GA_SELECT && a != GA_START && P.gin[p][a]) { nq[a]++; last[a] = k; } }
-    for (int k = 0; k < P.pad.nq && k < GP_PADQ; k++) { int p = P.pad.q[k] >> 4, a = P.pad.q[k] & 15; if (p >= GP_PLAYERS || a >= GA_COUNT || a == GA_SELECT || a == GA_START || !P.gin[p][a]) continue;
+    for (int k = 0; k < P.pad.nq && k < GP_PADQ; k++) { int p = P.pad.q[k] >> 4, a = P.pad.q[k] & 15; if (p < GP_PLAYERS && a < GA_NES_COUNT && a != GA_SELECT && a != GA_START && P.gin[p][a]) { nq[a]++; last[a] = k; } }
+    for (int k = 0; k < P.pad.nq && k < GP_PADQ; k++) { int p = P.pad.q[k] >> 4, a = P.pad.q[k] & 15; if (p >= GP_PLAYERS || a >= GA_NES_COUNT || a == GA_SELECT || a == GA_START || !P.gin[p][a]) continue;
         if (!HOME_OPEN()) { left++; continue; }   /* K3D1-F1: an earlier press of this pass left the HOME */
         if (P.hin.down[HB[a]]) input_release(&P.hin, HB[a], home_cb, NULL);
         input_press(&P.hin, HB[a], home_cb, NULL); if (k != last[a]) input_release(&P.hin, HB[a], home_cb, NULL); }
     if (left) { gp_hs.left_at_transition += (uint64_t)left; host_trace(P.H, "{\"ev\":\"presses_after_leaving_home\",\"count\":%d,\"state\":%d}", left, P.st); }
-    for (int a = 0; a < GA_COUNT && HOME_OPEN(); a++) { int d = 0, pd = 0; for (int p = 0; p < GP_PLAYERS; p++) { d |= P.gin[p][a]; pd |= P.gprev[p][a]; }
+    for (int a = 0; a < GA_NES_COUNT && HOME_OPEN(); a++) { int d = 0, pd = 0; for (int p = 0; p < GP_PLAYERS; p++) { d |= P.gin[p][a]; pd |= P.gprev[p][a]; }
         if (nq[a]) gp_hs.extra_taps += (uint64_t)(nq[a] - (d && !pd ? 1 : 0));   /* the presses read as states alone would have lost */
         if (d && !pd && !nq[a]) input_press(&P.hin, HB[a], home_cb, NULL); else if (!d && pd) input_release(&P.hin, HB[a], home_cb, NULL); } }
 static int hold_step(uint64_t now) {   /* SELECT + START held by any player: 1 when the 3 seconds are reached (the menu then opens) */
@@ -1286,7 +1300,9 @@ int gp_step(void) {
         game_policy(in);
         for (int p = 0; p < GP_PLAYERS; p++) for (int a = 0; a < GA_COUNT; a++) if (in[p][a] != P.gsent[p][a])   /* exactly what the game is given, from this frame on */
             host_trace(P.H, "{\"ev\":\"game_input\",\"player\":%d,\"button\":\"%s\",\"down\":%d,\"frame\":%llu,\"t\":%llu}", p + 1, gp_action_name(a), in[p][a], (unsigned long long)emu_frames(), (unsigned long long)now);
-        memcpy(P.gsent, in, sizeof in); emu_run(in); size_t af; const int16_t *au = emu_audio(&af); if (P.audio_ok == 1) host_audio_push(P.H, au, af);
+        memcpy(P.gsent, in, sizeof in); emu_run(in);
+        if (emu_failed()) { game_failed(); break; }   /* the core stopped with an error: the game ends here, its saves as last written */
+        size_t af; const int16_t *au = emu_audio(&af); if (P.audio_ok == 1) host_audio_push(P.H, au, af);
         P.au_frames += af; for (size_t i = 0; i < af * 2; i++) { int v = au[i] < 0 ? -au[i] : au[i]; if (v > P.au_peak) P.au_peak = v; }   /* what the core produced, per second */
         if (++P.au_n >= 60) { host_trace(P.H, "{\"ev\":\"second\",\"frames\":%llu,\"audio_frames\":%llu,\"peak\":%d,\"queued\":%zu}", (unsigned long long)emu_frames(), (unsigned long long)P.au_frames, P.au_peak, host_audio_queued(P.H)); P.au_n = 0; P.au_frames = 0; P.au_peak = 0; }
         if (P.holding && now - P.hold_t0 >= HOLD_SHOW_MS) bar_show(now);   /* SELECT + START held a moment: the note over the running game */
