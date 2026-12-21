@@ -1496,7 +1496,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The console is connected to this PC in its recovery mode. On the NES Classic Mini: turn it off, connect its USB cable, hold <b1>RESET</b1>, switch <b2>POWER</b2> on and keep holding RESET for about 5 seconds. A small Classic Cart Studio program runs from the console's memory and only <b3>reads</b3> its storage.",
+   "en": "In the Workbench installed with Classic Cart Studio, a console that already has hakchi and is on its usual menu is restarted into recovery mode by <b1>Start Backup</b1> itself, with nothing to press and nothing written to its storage to get there. If the console is playing its automatic demo, the demo is ended first (its Demo setting stays as it is); a game you started is never closed.",
    "markup": [
     "b"
    ],
@@ -1515,7 +1515,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The result is <b1>one file</b1> (about 1 GB) in your backup location, plus an additional copy if you set one up in Settings. Each copy is read back in full and checked before the backup is called complete. Two copies on the same drive protect against a damaged file, not against losing the drive.",
+   "en": "Otherwise, or when that cannot run, the console is connected to this PC in its recovery mode by hand. On the NES Classic Mini: turn it off, connect its USB cable, hold <b1>RESET</b1>, switch <b2>POWER</b2> on and keep holding RESET for about 5 seconds. Either way, a small Classic Cart Studio program runs from the console's memory and only <b3>reads</b3> its storage.",
    "markup": [
     "b"
    ],
@@ -1534,7 +1534,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "If the program is closed or stops during a backup, the console is unchanged and the unfinished file is listed as <b1>Incomplete</b1>. It is never used as a backup.",
+   "en": "The result is <b1>one file</b1> (about 1 GB) in your backup location, plus an additional copy if you set one up in Settings. Each copy is read back in full and checked before the backup is called complete. Two copies on the same drive protect against a damaged file, not against losing the drive.",
    "markup": [
     "b"
    ],
@@ -1553,6 +1553,25 @@
      "when": "the chapter is open"
     }
    ],
+   "en": "If the program is closed or stops during a backup, the console is unchanged and the unfinished file is listed as <b1>Incomplete</b1>. It is never used as a backup.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.backup.p018": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter backup",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
    "en": "Restore, Rescue and Composer",
    "markup": [],
    "renderers": [
@@ -1561,7 +1580,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p018": {
+  "studio.help.guide.backup.p019": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1580,7 +1599,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p019": {
+  "studio.help.guide.backup.p020": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1599,7 +1618,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p020": {
+  "studio.help.guide.backup.p021": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1616,7 +1635,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p021": {
+  "studio.help.guide.backup.p022": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1635,7 +1654,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p022": {
+  "studio.help.guide.backup.p023": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1652,7 +1671,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p023": {
+  "studio.help.guide.backup.p024": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1671,7 +1690,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p024": {
+  "studio.help.guide.backup.p025": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1688,7 +1707,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p025": {
+  "studio.help.guide.backup.p026": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1707,7 +1726,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p026": {
+  "studio.help.guide.backup.p027": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1724,7 +1743,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p027": {
+  "studio.help.guide.backup.p028": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1741,7 +1760,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p028": {
+  "studio.help.guide.backup.p029": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1760,7 +1779,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p029": {
+  "studio.help.guide.backup.p030": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1777,7 +1796,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p030": {
+  "studio.help.guide.backup.p031": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1796,7 +1815,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p031": {
+  "studio.help.guide.backup.p032": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1815,7 +1834,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p032": {
+  "studio.help.guide.backup.p033": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1834,7 +1853,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p033": {
+  "studio.help.guide.backup.p034": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1851,7 +1870,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p034": {
+  "studio.help.guide.backup.p035": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1870,7 +1889,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p035": {
+  "studio.help.guide.backup.p036": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1889,7 +1908,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p036": {
+  "studio.help.guide.backup.p037": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1908,7 +1927,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p037": {
+  "studio.help.guide.backup.p038": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1927,7 +1946,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p038": {
+  "studio.help.guide.backup.p039": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1944,7 +1963,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p039": {
+  "studio.help.guide.backup.p040": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1963,7 +1982,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p040": {
+  "studio.help.guide.backup.p041": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -1982,7 +2001,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p041": {
+  "studio.help.guide.backup.p042": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2001,7 +2020,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p042": {
+  "studio.help.guide.backup.p043": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2020,7 +2039,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p043": {
+  "studio.help.guide.backup.p044": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2037,7 +2056,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p044": {
+  "studio.help.guide.backup.p045": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2054,7 +2073,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p045": {
+  "studio.help.guide.backup.p046": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2071,7 +2090,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p046": {
+  "studio.help.guide.backup.p047": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2088,7 +2107,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p047": {
+  "studio.help.guide.backup.p048": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2107,7 +2126,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p048": {
+  "studio.help.guide.backup.p049": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2124,7 +2143,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p049": {
+  "studio.help.guide.backup.p050": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2141,7 +2160,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p050": {
+  "studio.help.guide.backup.p051": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2160,7 +2179,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p051": {
+  "studio.help.guide.backup.p052": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2177,7 +2196,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p052": {
+  "studio.help.guide.backup.p053": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2196,7 +2215,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p053": {
+  "studio.help.guide.backup.p054": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -2213,7 +2232,7 @@
    ],
    "use": "help"
   },
-  "studio.help.guide.backup.p054": {
+  "studio.help.guide.backup.p055": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -6734,7 +6753,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Back Up Console</b1>, only when the console needs a new backup first: choose where the backup goes and its second copy, then <b2>Start Backup</b2>, and follow the steps on the screen. The backup is verified; after the console restarts, Classic Cart Studio checks that it is the same console. Then the step after it opens at once: <b3>Ready to install</b3> (or <b4>Ready to update</b4>), with the backup verified for the plan you reviewed and the one <b5>Install on Console</b5> (or <b6>Update on Console</b6>) button. <b7>Back</b7> shows the review again. If the collection, your choices or the console changed meanwhile, the review is made again and says what changed.",
+   "en": "<b1>Back Up Console</b1>, only when the console needs a new backup first: choose where the backup goes and its second copy, then <b2>Start Backup</b2>. With the console on its usual menu, Classic Cart Studio restarts it into its backup program by itself: there is nothing to press, nothing is written to the console's storage to get there, and the console disconnects from this computer for a moment while it restarts. If the console is playing its automatic demo, the demo is ended first and the console's Demo setting stays as it is; a game you started is never closed (the step asks you to go back to the console's menu). When the console cannot start the backup by itself, the step says why and shows the recovery-mode steps instead (POWER off, hold RESET, POWER on). The backup is verified; after the console restarts, Classic Cart Studio checks that it is the same console. Then the step after it opens at once: <b3>Ready to install</b3> (or <b4>Ready to update</b4>), with the backup verified for the plan you reviewed and the one <b5>Install on Console</b5> (or <b6>Update on Console</b6>) button. <b7>Back</b7> shows the review again. If the collection, your choices or the console changed meanwhile, the review is made again and says what changed.",
    "markup": [
     "b"
    ],

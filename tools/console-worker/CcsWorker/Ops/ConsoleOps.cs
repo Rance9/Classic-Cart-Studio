@@ -17,7 +17,7 @@ using System.Text.RegularExpressions;
 
 namespace CcsWorker.Ops
 {
-    public sealed class ConsoleOps
+    public sealed partial class ConsoleOps
     {
         public const int CommandTimeoutMs = 20000;      // the longest silence a command may keep
         public const int SimpleTimeoutMs = 2000;        // upstream ExecuteSimple
@@ -594,17 +594,24 @@ namespace CcsWorker.Ops
         // opens. Before a change that an interruption could harm, both are paused with hakchi's own uistop (the quiet state hakchi's own
         // menu switch, chmenu, uses) and checked gone; afterwards hakchi's own restart request (/var/startmcp.flag, which its remote-exec
         // turns into uistart) starts the menu again. The setting is written only while neither runs. Stock BusyBox applets and hakchi only.
-        const string ScanMenu = "m=0; u=0; for c in '/proc'/[0-9]*/comm; do n=''; { read -r n < \"$c\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp) m=$((m+1));; ReedPlayer-Clov*) u=$((u+1));; esac; done; ";
+        // m: menu managers, u: menus, x: Nintendo emulators (a game or the automatic demo, DemoCheck.Emulator)
+        const string ScanMenu = "m=0; u=0; x=0; for c in '/proc'/[0-9]*/comm; do n=''; { read -r n < \"$c\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp) m=$((m+1));; ReedPlayer-Clov*) u=$((u+1));; kachikachi|clover-kachikac|canoe*|clover-canoe*) x=$((x+1));; esac; done; ";
         public const int MenuWaitTenths = 50, MenuStartTenths = 150, ScreenNamesMax = 6;
 
         // What is on the TV when the menu is not: hakchi's own definition of the screen's program (its uilist: whoever holds /dev/fb0 open;
         // the menu manager and the menu are left out), whether hakchi's restart request is waiting (/var/startmcp.flag, or its older
         // spelling: remote-exec turns it into uistart and removes it after), and whether hakchi's folder switch (chmenu) is under way.
-        // Prints at most ScreenNamesMax lines "screen NAME", then "start R K S" (R: a restart request waits; K: a folder switch runs; S: how
-        // many programs hold the screen). Read only.
+        // Prints at most ScreenNamesMax lines "screen NAME", each followed by "hold PID START P SHA OCTAL" (the program's process number,
+        // its start time in clock ticks since boot, P 1 when the menu manager started it, the SHA-256 of its /proc cmdline and those bytes
+        // as od -v -b digits, no line left out; "-" for what could not be read), then "start R K S" (R: a restart request waits; K: a folder switch runs; S:
+        // how many programs hold the screen). Read only: DemoCheck tells the console's automatic demo apart from a game from these.
         static readonly string ScanScreen = "r=0; { [ -e " + Q(ConsolePath.MenuRestartFlag) + " ] || [ -e '/var/startmpc.flag' ]; } && r=1; k=0; s=0; " +
             "for d in '/proc'/[0-9]*; do n=''; { read -r n < \"$d/comm\"; } 2>/dev/null || continue; case \"$n\" in clover-mcp|ReedPlayer-Clov*) continue;; chmenu) k=1; continue;; esac; " +
-            "for x in \"$d\"/fd/*; do if [ \"$x\" -ef '/dev/fb0' ]; then [ $s -lt " + ScreenNamesMax + " ] && echo \"screen $n\"; s=$((s+1)); break; fi; done; done; echo \"start $r $k $s\"; ";
+            "for x in \"$d\"/fd/*; do if [ \"$x\" -ef '/dev/fb0' ]; then if [ $s -lt " + ScreenNamesMax + " ]; then echo \"screen $n\"; " +
+            "t=''; { read -r t < \"$d/stat\"; } 2>/dev/null; t=${t##*) }; set -- $t; pp=${2:-0}; st=-; if [ $# -ge 20 ]; then shift 19; st=$1; fi; " +
+            "pn=''; { read -r pn < '/proc'/\"$pp\"/comm; } 2>/dev/null; pm=0; [ \"$pn\" = clover-mcp ] && pm=1; h=$(sha256sum < \"$d/cmdline\" 2>/dev/null); h=${h%% *}; " +
+            "echo \"hold ${d##*/} $st $pm ${h:--} $(od -v -b \"$d/cmdline\" 2>/dev/null | while read -r o b; do printf '%s' \"$b\"; done | tr -d ' ')\"; fi; " +
+            "s=$((s+1)); break; fi; done; done; echo \"start $r $k $s\"; ";
 
         /// <summary>the kind of program holding the screen, from its /proc name: "game" (Nintendo's emulators and the usual Hakchi ones),
         /// "ccs-home" (CCS HOME's player, opened from its tile), "chooser" (CCS Nucleus's chooser), otherwise "program"</summary>
@@ -629,18 +636,57 @@ namespace CcsWorker.Ops
         static Dictionary<string, object> NotShown(Run r)
         {
             var lines = r.Text.Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-            var names = lines.Where(x => x.StartsWith("screen ", StringComparison.Ordinal)).Select(x => ScreenName(x.Substring(7))).Take(ScreenNamesMax).ToList();
+            var names = new List<string>(); var holders = new List<(string name, DemoCheck.Holder h, string id, bool underMenu)>();
+            for (int i = 0; i < lines.Count && names.Count < ScreenNamesMax; i++)
+            {
+                if (!lines[i].StartsWith("screen ", StringComparison.Ordinal)) continue;
+                var raw = lines[i].Substring(7); var name = ScreenName(raw); names.Add(name);
+                var hold = i + 1 < lines.Count && lines[i + 1].StartsWith("hold ", StringComparison.Ordinal) ? lines[++i].Split(' ') : null;
+                holders.Add(Holder(raw, hold));
+            }
             var st = lines.LastOrDefault(x => x.StartsWith("start ", StringComparison.Ordinal))?.Split(' ');
             var mc = MenuCounts(lines.LastOrDefault(x => x.StartsWith("menu ", StringComparison.Ordinal)));
             if (st == null || st.Length != 4 || mc == null || !int.TryParse(st[1], out var rq) || !int.TryParse(st[2], out var sw) || !int.TryParse(st[3], out var held) || held < 0)
                 throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
             var ready = rq == 0 && sw == 0 && held > 0;
+            // what holds the screen: the console's automatic demo alone (its identity for the demo pause), a game someone started, a
+            // Nintendo emulator whose launch could not be told ("unclear": never called a game someone started), or another program
+            string state = ready ? "program" : "not-ready", kind = null, demo = null;
+            var emulators = holders.Where(x => x.h.Mode != "other").ToList();
+            if (ready)
+            {
+                if (held == 1 && holders.Count == 1 && holders[0].h.Mode == "demo" && holders[0].id != null) { state = "demo"; demo = holders[0].id; }
+                else if (emulators.Any(x => x.h.Mode == "game")) kind = "game";
+                else if (emulators.Count > 0 || held > holders.Count) kind = "unclear";
+                else kind = ScreenKind(names);
+            }
             return new Dictionary<string, object>
             {
-                ["paused"] = false, ["already"] = false, ["state"] = ready ? "program" : "not-ready", ["kind"] = ready ? ScreenKind(names) : null,
+                ["paused"] = false, ["already"] = false, ["state"] = state, ["kind"] = kind, ["demo"] = demo,
                 ["screen"] = names, ["screen_count"] = held, ["restart_pending"] = rq > 0, ["menu_switch"] = sw > 0,
                 ["manager_count"] = mc["manager_count"], ["menu_count"] = mc["menu_count"],
+                // what each emulator on the screen showed (booleans only: never its arguments or a game's file)
+                ["screen_modes"] = emulators.Select(x => (object)new Dictionary<string, object>(x.h.ToJson()) { ["started_by_menu"] = x.underMenu }).ToList(),
             };
+        }
+
+        // one "hold PID START P SHA OCTAL" line of ScanScreen: the program's mode (DemoCheck) and, when complete, its identity "PID START SHA"
+        static (string name, DemoCheck.Holder h, string id, bool underMenu) Holder(string comm, string[] t)
+        {
+            byte[] bytes = null; string sha = null, id = null; bool under = false;
+            if (t != null && (t.Length == 5 || t.Length == 6))
+            {
+                under = t[3] == "1";
+                var oct = t.Length == 6 ? t[5] : "";
+                if (Hex64(t[4]) && oct.Length % 3 == 0 && oct.Length <= 3 * 4096 && Regex.IsMatch(oct, "^([0-3][0-7]{2})*\\z"))
+                {
+                    sha = t[4]; bytes = new byte[oct.Length / 3];
+                    for (int i = 0; i < bytes.Length; i++) bytes[i] = Convert.ToByte(oct.Substring(i * 3, 3), 8);
+                    var cand = t[1] + " " + t[2] + " " + t[4];
+                    if (DemoCheck.Identity.IsMatch(cand)) id = cand;
+                }
+            }
+            return (comm, DemoCheck.Classify(comm, bytes, sha), id, under);
         }
 
         static Dictionary<string, object> MenuCounts(string line)
@@ -789,14 +835,15 @@ namespace CcsWorker.Ops
         /// both checked gone; token (this request's own) is then added to the mark, so that a request whose answer did not come is known to
         /// have finished its stop (MenuState paused_token). One request at a time, of the operation that began with fence (Guard): nothing
         /// is done while an earlier request still runs</summary>
-        public Dictionary<string, object> MenuPause(string owner, string token, string fence)
+        public Dictionary<string, object> MenuPause(string owner, string token, string fence, string demo = null)
         {
             var o = Owner(owner); Fence(fence);
             if (token != null && !MenuToken.IsMatch(token)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+            if (demo != null) return DemoPause(o, token, fence, demo);
             CheckCancel();
             var r = Exec(Guard(fence, false) + ScanMenu + "if [ $u -eq 0 ]; then " + ScanScreen + "echo \"menu $m $u\"; if [ $m -gt 0 ] || [ $r -gt 0 ] || [ $k -gt 0 ]; then exit 3; fi; echo 'paused already'; exit 0; fi; " +
                          "p=" + Q(ConsolePath.MenuPausedMark) + "; mkdir -p \"${p%/*}\" && [ ! -L \"${p%/*}\" ] && [ ! -L \"$p\" ] && printf '%s' '" + o + "' > \"$p\" || exit 6; " +
-                         "hakchi uistop >/dev/null 2>&1; i=0; while [ $i -lt " + MenuWaitTenths + " ]; do " + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ]; then " + (token != null ? "printf '\\n%s\\n' '" + token + "' >> \"$p\"; " : "") + "echo 'paused now'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo \"menu $m $u\"; exit 5", null, 4096);
+                         "hakchi uistop >/dev/null 2>&1; i=0; while [ $i -lt " + MenuWaitTenths + " ]; do " + ScanMenu + "if [ $m -eq 0 ] && [ $u -eq 0 ] && [ $x -eq 0 ]; then " + (token != null ? "printf '\\n%s\\n' '" + token + "' >> \"$p\"; " : "") + "echo 'paused now'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo \"menu $m $u\"; exit 5", null, 131072);
             Guarded(r);
             if (r.Code == 3) return NotShown(r);
             if (r.Code == 5) throw new OpException("menu-not-paused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_did_not_pause"));
@@ -804,6 +851,41 @@ namespace CcsWorker.Ops
             var l = LastLine(r);
             if (r.Code != 0 || l != "paused already" && l != "paused now") throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
             return new Dictionary<string, object> { ["paused"] = l == "paused now", ["already"] = l == "paused already" };
+        }
+
+        /// <summary>the console's automatic demo ended for the pause (MenuPause's demo: the identity "PID START SHA" an earlier pause request of
+        /// this operation found, state "demo"). In one command, under the same request guard: the menu not back, no restart request and no
+        /// folder switch waiting, and that same process (number, start time, arguments' SHA-256, a Nintendo emulator) alone holding the screen;
+        /// it is held (SIGSTOP) and all of it is checked again, so that nothing it does in between, and no other program, can be taken for it.
+        /// Then this program's mark, hakchi's own uistop (the menu manager stopped first, so it starts nothing more; the demo is asked to end,
+        /// as hakchi ends the menu), the demo let go to end, and the menu manager, the menu, every emulator and every holder of the screen
+        /// checked gone; the token is added to the mark. Anything different: nothing is stopped or written ("changed": not-ready, checked
+        /// again from the start). The demo carries no save of a game; a game someone started is never ended here</summary>
+        Dictionary<string, object> DemoPause(string o, string token, string fence, string demo)
+        {
+            var id = DemoCheck.Identity.Match(demo ?? "");
+            if (!id.Success) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+            CheckCancel();
+            string pid = id.Groups[1].Value, start = id.Groups[2].Value, sha = id.Groups[3].Value;
+            const string Holders = "h=0; for e in '/proc'/[0-9]*; do for y in \"$e\"/fd/*; do if [ \"$y\" -ef '/dev/fb0' ]; then h=$((h+1)); [ \"$e\" = \"$d\" ] || h=$((h+100)); break; fi; done; done; ";
+            var check = "dchk(){ n=''; { read -r n < \"$d/comm\"; } 2>/dev/null || return 1; case \"$n\" in kachikachi|clover-kachikac|canoe*|clover-canoe*) ;; *) return 1;; esac; " +
+                        "t=''; { read -r t < \"$d/stat\"; } 2>/dev/null || return 1; t=${t##*) }; set -- $t; [ $# -ge 20 ] || return 1; shift 19; [ \"$1\" = '" + start + "' ] || return 1; " +
+                        "c=$(sha256sum < \"$d/cmdline\" 2>/dev/null) || return 1; [ \"${c%% *}\" = '" + sha + "' ] || return 1; " + ScanMenu + "[ $u -eq 0 ] || return 1; " +
+                        "for e in '/proc'/[0-9]*/comm; do q=''; { read -r q < \"$e\"; } 2>/dev/null || continue; [ \"$q\" = chmenu ] && return 1; done; " +
+                        "{ [ -e " + Q(ConsolePath.MenuRestartFlag) + " ] || [ -e '/var/startmpc.flag' ]; } && return 1; " + Holders + "[ $h -eq 1 ]; }; ";
+            var r = Exec(Guard(fence, false) + "d='/proc'/" + pid + "; " + check +
+                         "dchk || { echo 'demo changed'; exit 7; }; kill -STOP " + pid + " 2>/dev/null || { echo 'demo changed'; exit 7; }; " +
+                         "dchk || { kill -CONT " + pid + " 2>/dev/null; echo 'demo changed'; exit 7; }; " +
+                         "p=" + Q(ConsolePath.MenuPausedMark) + "; mkdir -p \"${p%/*}\" && [ ! -L \"${p%/*}\" ] && [ ! -L \"$p\" ] && printf '%s' '" + o + "' > \"$p\" || { kill -CONT " + pid + " 2>/dev/null; exit 6; }; " +
+                         "hakchi uistop >/dev/null 2>&1; kill -CONT " + pid + " 2>/dev/null; " +
+                         "i=0; while [ $i -lt " + MenuWaitTenths + " ]; do " + ScanMenu + Holders + "if [ $m -eq 0 ] && [ $u -eq 0 ] && [ $x -eq 0 ] && [ $h -eq 0 ]; then " + (token != null ? "printf '\\n%s\\n' '" + token + "' >> \"$p\"; " : "") +
+                         "echo 'paused demo'; exit 0; fi; usleep 100000; i=$((i+1)); done; echo \"menu $m $u\"; exit 5", null, 4096);
+            Guarded(r);
+            if (r.Code == 7) return new Dictionary<string, object> { ["paused"] = false, ["already"] = false, ["state"] = "not-ready", ["kind"] = null, ["demo_changed"] = true };
+            if (r.Code == 5) throw new OpException("menu-not-paused", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_did_not_pause"));
+            if (r.Code == 6) throw new OpException("write-failed", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_paused_mark_not_written"));
+            if (r.Code != 0 || LastLine(r) != "paused demo") throw new OpException("shell-error", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_state_could_not_be_read"));
+            return new Dictionary<string, object> { ["paused"] = true, ["already"] = false, ["demo"] = true };
         }
 
         /// <summary>the console's menu started again by hakchi's own restart request, then awaited (at most MenuStartTenths tenths of a second),

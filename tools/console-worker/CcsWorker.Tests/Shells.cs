@@ -105,7 +105,7 @@ namespace CcsWorker.Tests
     sealed class BusyboxShell : IConsoleShell
     {
         // the console's paths inside the folder; '/proc' (the menu's process scan) reads the folder's proc/ (none there: nothing runs)
-        static readonly Regex ConsolePath = new Regex("'(/var/lib|/tmp/ccs|/etc/init\\.d/S81clover-mcp|/var/version|/var/startmcp\\.flag|/media/hakchi|/var/squashfs|/proc/mounts|/proc(?='))");
+        static readonly Regex ConsolePath = new Regex("'(/var/lib|/tmp/ccs|/etc/init\\.d/S81clover-mcp|/var/version|/var/startmcp\\.flag|/media/hakchi|/var/squashfs|/proc/mounts|/proc(?=')|/dev/fb0|/sys/kernel/kexec_loaded|/sys/devices/sunxi_usb/usb_role|/etc/preinit|/tmp(?='))");
         readonly string scripts, work; int n; volatile bool disposed, lost;
         public readonly string Sim;
         public readonly List<string> Commands = new List<string>();

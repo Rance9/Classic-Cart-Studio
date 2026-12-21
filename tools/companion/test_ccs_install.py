@@ -847,6 +847,30 @@ class AutoShutdown(AsdHelpers, Base):
         c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()   # CCS HOME opened at power-on: no menu, no timer, nothing to pause
         self.assertTrue(r["ok"], r); self.assertEqual(c.menu_log, [], "a menu that was not running is never started"); self.assertEqual(self.menu(root)["menu"], False)
 
+    def test_97b_the_consoles_automatic_demo_is_ended_for_the_pause_and_never_taken_for_a_game(self):
+        # the menu's automatic demo alone on the TV: ended for the pause by the demo pause (the console's Demo setting is left as it is), the change goes on
+        for name, extra, stages in (("demo", {}, ["demo-end"]), ("demo-changed", {"demo_changes": 1}, ["demo-end", "menu-wait", "demo-end"])):
+            with self.subTest(name):
+                root = self.fork("q-" + name); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "demo", **extra}))
+                seen = []; c = self.con(root)
+                r = CI.menu_quiet(c, "studio-test", progress=lambda stage, **k: seen.append(stage))
+                self.assertTrue(r.get("paused") is True and r.get("demo_ended") is True, r)
+                self.assertEqual(seen, stages, "the demo's end is said; a demo that changed between the look and the pause is looked at again from the start")
+                self.assertEqual(c.menu_log, ["pause-demo"]); self.assertEqual(self.menu(root)["paused_here"], True)
+                self.assertTrue(CI.menu_restart(c, True, "studio-test").get("restarted"), "the menu this pause stopped is started again by the same owner")
+        root = self.fork("q-demo-install"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "demo"}))
+        c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertTrue(r["ok"], r); self.assertEqual(c.menu_log, ["pause-demo", "resume"], "the install goes on with the demo playing, and the menu comes back afterwards")
+        self.assertEqual(self.menu(root), {"manager": True, "menu": True, "paused_here": False, "paused_by": None})
+        # a Nintendo emulator whose launch could not be told apart: refused as that, never called a game someone started; nothing written or ended
+        root = self.fork("q-unclear"); wr(os.path.join(root, "console.json"), json.dumps(json.loads(rd(os.path.join(root, "console.json"))) | {"menu": "unclear"}))
+        before = tree(root); c = self.con(root); r = CI.Installer(c, self.plan, self.pkg, self.jnew()).run()
+        self.assertEqual(r["result"], "refused", r); self.assertIn("could not be confirmed as its automatic demo", r["why"]); self.assertNotIn("A game is open", r["why"])
+        q = r.get("quiet") or {}
+        self.assertTrue(r.get("retry") is True and q.get("kind") == "unclear" and q.get("count") == CI.MENU_SCREEN_CHECKS, r)
+        self.assertEqual(c.nchanges, 0); self.assertEqual(changes(before, tree(root)), []); self.assertEqual(c.menu_log, [])
+        with self.assertRaises(ValueError): self.con(root).menu_pause("studio-test", None, "0 1 " + "0" * 64)   # a demo identity outside its form: refused before anything
+
     def test_98_a_stopped_attempt_leaves_the_menu_paused_until_its_recovery_ends(self):
         j = self.jnew(); i = CI.Installer(self.con(after=7), self.plan, self.pkg, j); i.auto_rollback = False
         r = i.run(); self.assertEqual(r["result"], "stopped", r); self.assertEqual(r["menu"], "paused"); self.assertIn("stays paused", r["menu_text"])

@@ -172,7 +172,7 @@ select,textarea{color-scheme:dark}
 /* the USB cable warning (and, on this PC, keep the drive connected): one compact amber note with its icon, high contrast on the dark panel */
 #hkpanel .wzcable{display:flex;align-items:flex-start;gap:10px;margin:10px 0;padding:9px 12px;border-radius:9px;background:#3a2a00;border:1px solid #f5b300;color:#fff3cc;font-size:13.5px;line-height:1.45}
 #hkpanel .wzcable b{color:#ffd659}#hkpanel .wzcable-i{flex:none;font-size:17px;line-height:1.2;color:#ffc61a}
-#hkpanel .wzbkwhy{margin:6px 0 4px;line-height:1.5}#hkpanel .wzbkamt{color:var(--muted)}#hkpanel .wzsince{white-space:nowrap}#hkpanel .wzbktech{margin-top:6px;color:var(--muted)}
+#hkpanel .wzbkwhy{margin:6px 0 4px;line-height:1.5}#hkpanel .wzbkamt{color:var(--muted)}#hkpanel .wzsince{white-space:nowrap}#hkpanel .wzbktech{margin-top:6px;color:var(--muted)}#hkpanel .wzbkman{margin-top:8px}
 /* a wait without a total: a bar that moves (still where motion is reduced) */
 #hkpanel .pbar.ind i{width:30%;animation:ccsind 1.3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#hkpanel .pbar.ind i{animation:none;width:100%;opacity:.35}}

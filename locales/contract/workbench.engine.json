@@ -19691,6 +19691,22 @@
    ],
    "use": "interface"
   },
+  "workbench.console_ops.entry_already_loaded": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsEntry.cs",
+     "when": "ConsoleOps.EntryGo: thrown OpException message"
+    }
+   ],
+   "en": "Another program is already waiting in the console's memory to start, so the console was not restarted.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
   "workbench.console_ops.entry_could_not_be_told_apart": {
    "consumers": [
     {
@@ -19707,6 +19723,54 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.entry_facts_unreadable": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsEntry.cs",
+     "when": "ConsoleOps.EntryFacts: thrown OpException message"
+    }
+   ],
+   "en": "Whether the console can restart into the backup program by itself could not be read.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.entry_image_mismatch": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsEntry.cs",
+     "when": "ConsoleOps.EntryStage, EntryGo, EntryRun and WorkerServer.BackupEntry: thrown OpException message"
+    }
+   ],
+   "en": "The backup program sent to the console does not match the one this program carries.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.entry_image_not_staged": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsEntry.cs",
+     "when": "ConsoleOps.EntryStage and EntryGo: thrown OpException message"
+    }
+   ],
+   "en": "The backup program could not be put into the console's memory and checked there.",
    "renderers": [
     "wpf",
     "web"
@@ -68039,6 +68103,21 @@
    ],
    "use": "interface"
   },
+  "workbench.sessions.entry_waiting_for_restart": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.OpenHandoff: progress text"
+    }
+   ],
+   "en": "The console is restarting into the backup program. Waiting for it to connect again…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.sessions.no_connection": {
    "consumers": [
     {
@@ -79449,6 +79528,312 @@
    ],
    "use": "interface"
   },
+  "workbench.worker_host_entry.canceled_after_restart": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "Session.Dispatch: result problem (state canceled, after the automatic start)"
+    }
+   ],
+   "en": "Canceled. The console was restarted into the backup program and nothing was read. Turn it off and on to return to its menu.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.checking": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Checking the console",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.connecting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Connecting to the console on its menu",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.demo_end": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Ending the console's automatic demo. The console's Demo setting stays as it is.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.handoff_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "Session.Dispatch: result problem (state handoff-failed)"
+    }
+   ],
+   "en": "The console was restarted for the backup but did not connect again within {seconds} seconds. Nothing on its storage was changed. Turn the console off, then use the recovery-mode steps.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "seconds": {
+     "type": "number",
+     "fills": "whole seconds waited, digits as written, without grouping"
+    }
+   }
+  },
+  "workbench.worker_host_entry.manual_connection": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "The connection to the console ended before it was restarted. Nothing was changed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "The console did not accept the backup program, so it was not restarted. Nothing was changed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_no_worker": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "Classic Cart Studio's console connection is not available here, so the console could not be restarted by itself.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_not_prepared": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "This console can't restart into the backup program by itself.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_not_reachable": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "The console was not found on its menu. It may be off, already in recovery mode, or without hakchi.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_not_ready": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "The console can't restart into the backup program by itself right now.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.manual_portable": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-manual)"
+    }
+   ],
+   "en": "The automatic start works only in the Workbench installed with Classic Cart Studio.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.menu_wait": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text while the console's menu is awaited"
+    }
+   ],
+   "en": {
+    "select": "state",
+    "starting": "Waiting for the console's menu to appear ({seconds} seconds so far)",
+    "program": "Something is open on the console. Checking again ({seconds} seconds so far)"
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "state": {
+     "type": "key",
+     "fills": "starting (the menu is not on the TV yet) or program (a program holds the TV)"
+    },
+    "seconds": {
+     "type": "number",
+     "fills": "whole seconds waited so far, digits as written, without grouping"
+    }
+   }
+  },
+  "workbench.worker_host_entry.pausing": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Pausing the console's menu",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.refused": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state entry-refused)"
+    }
+   ],
+   "en": {
+    "select": "why",
+    "game": "A game is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed.",
+    "home": "CCS Home is open on the console. Leave it for the console's menu, then try again. Nothing was changed.",
+    "chooser": "The CCS Nucleus chooser is open on the console. Choose Original Menu there, then try again. Nothing was changed.",
+    "program": "Another program is open on the console. Close it and go back to the console's menu, then try again. Nothing was changed.",
+    "unclear": "Something is playing on the console that could not be confirmed as its automatic demo. Go back to the console's menu, then try again. Nothing was changed.",
+    "starting": "The console's menu did not appear in time. Wait for it, then try again. Nothing was changed.",
+    "running": "The console's menu did not pause, so the console was not restarted. Nothing was changed.",
+    "request": "An earlier request to the console is still running. Wait a moment, then try again. Nothing was changed."
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "why": {
+     "type": "key",
+     "fills": "game, home (CCS Home), chooser (the CCS Nucleus chooser), program, unclear (a Nintendo emulator whose launch could not be told apart), starting (no menu in time), running (the menu did not pause) or request (an earlier request still runs)"
+    }
+   }
+  },
+  "workbench.worker_host_entry.restarting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Restarting the console into the backup program. It disconnects from the PC for a moment while it restarts.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.staging": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.EntryStage: progress text"
+    }
+   ],
+   "en": "Putting the backup program into the console's memory",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_entry.wrong_console": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostEntry.cs",
+     "when": "Session.AutoEntry: result problem (state wrong-console)"
+    }
+   ],
+   "en": "A different console is connected than the one this backup was reviewed for. Nothing was changed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.worker_host_identity.backup_did_not_start_no_name": {
    "consumers": [
     {
@@ -79565,6 +79950,38 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_server.entry_no_identity": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console worker requests (messages relayed to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Protocol/WorkerServer.cs",
+     "when": "WorkerServer.BackupEntry: thrown OpException message (step check)"
+    }
+   ],
+   "en": "The console could not be identified, so it was not restarted for the backup.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_server.entry_not_checked": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console worker requests (messages relayed to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Protocol/WorkerServer.cs",
+     "when": "WorkerServer.BackupEntry: thrown OpException message (step start)"
+    }
+   ],
+   "en": "This is not the console that was checked for the backup, so it was not restarted.",
    "renderers": [
     "wpf",
     "web"

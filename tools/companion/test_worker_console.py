@@ -324,6 +324,39 @@ class T(unittest.TestCase):
         self.assertEqual((r["ok"], r["result"], r["at"]), (False, "stopped", "menu-cleanup"), r); self.assertIn("could not be read", r["why"])
         self.assertFalse(r["rolled_back"]["ok"], r); self.assertIn("could not be read", " ".join(r["rolled_back"]["problems"]), r)
         self.assertEqual(self.state(c)["pointer"], pointer, "the installed copy stays in use"); as_they_were("nothing was moved aside")
+    def test_13_the_consoles_automatic_demo_is_told_apart_through_the_worker(self):
+        """the worker's menu-pause on the console's own BusyBox, its /proc stood in by files: the NES Classic's automatic demo (the stock
+        launch's exact bytes, under the menu manager) is named by its identity, booleans only; a game someone started is a game. The demo's
+        process number cannot exist on Linux, so its demo pause finds nothing to hold and changes nothing"""
+        fixed = ["kachikachi", "--fullscreen", "--sync-guest-with-host", "--fds-initial-disk-insert-on-keypress", "--fds-auto-disk-side-switch", "--fds-disable-host-guest-sync-on-disk-op", "--keep-aspect-ratio"]
+        rp = "/usr/share/games/nes/kachikachi/CLV-P-NAARE/autoplay/f5e4cd9f287a8233eee35ad1881b2770d9f2c453_0.inputs"
+        demo = fixed + ["/var/squashfs/usr/share/games/nes/kachikachi/CLV-P-NAARE/CLV-P-NAARE.nes", "--volume", "70", "--load-state-file", rp + ".state", "--replay-inputs", rp]
+        game = fixed + ["/var/lib/hakchi/games/nes-usa/.storage/CLV-H-ABCDE/CLV-H-ABCDE.nes", "--save-on-quit", "/var/cache/clover/volatile/CLV-H-ABCDE/0.state"]
+        pid = "999999999"   # above Linux's largest process number
+        def standin(tag, args):
+            d = os.path.join(self.t, "proc-" + tag); os.makedirs(d, exist_ok=True); cmd = ("\0".join(args) + "\0").encode()
+            files = {"/proc/4100/comm": b"clover-mcp\n", "/proc/4100/stat": b"4100 (clover-mcp) S 1 4100 4100 0 -1 4194560 100 0 0 0 10 5 0 0 20 0 3 0 500 123456 789\n",
+                     f"/proc/{pid}/comm": b"kachikachi\n", f"/proc/{pid}/stat": f"{pid} (kachikachi) S 4100 {pid} {pid} 0 -1 4194560 100 0 0 0 10 5 0 0 20 0 3 0 777 123456 789\n".encode(),
+                     f"/proc/{pid}/cmdline": cmd, "/dev/fb0": b""}
+            seed = []
+            for i, (p, b) in enumerate(files.items()):
+                q = os.path.join(d, str(i))
+                with open(q, "wb") as f: f.write(b)
+                seed.append((p, q))
+            return self.host(seed=seed, links=[(f"/proc/{pid}/fd/7", "/dev/fb0")]), cmd
+        c, cmd = standin("demo", demo)
+        r = c.menu_pause("studio-0123abcd", "0" * 16)
+        self.assertEqual((r["paused"], r["state"], r.get("kind"), r.get("demo")), (False, "demo", None, f"{pid} 777 {sha(cmd)}"), r)
+        self.assertEqual(r["screen_modes"], [{"mode": "demo", "readable": True, "replay": True, "save_options": False, "started_by_menu": True}])
+        self.assertNotIn("CLV", json.dumps(r), "no game or path in the answer")
+        d = c.menu_pause("studio-0123abcd", "1" * 16, demo=r["demo"])
+        self.assertEqual((d["paused"], d.get("demo_changed")), (False, True), "no such process to hold: nothing stopped or written")
+        self.assertFalse(c.menu_state()["paused_here"]); c.close()
+        g, _ = standin("game", game)
+        r = g.menu_pause("studio-0123abcd", "2" * 16)
+        self.assertEqual((r["paused"], r["state"], r.get("kind"), r.get("demo")), (False, "program", "game", None), r)
+        self.assertFalse(g.menu_state()["paused_here"]); g.close()
+
     def test_04_the_shipped_path_is_blocked_by_the_test_boundary(self):   # (both tiers open in this version: a test never reaches the shipped worker)
         refused = gate.GateClosed if not gate.allowed("install") else console_test_guard.RealConsoleBlocked
         with self.assertRaises(refused): open_worker_console("ssh")

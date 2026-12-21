@@ -24,7 +24,7 @@ namespace CcsWorker.Protocol
         public const int MaxLine = 1000000;
         public static readonly string[] Commands = { "capabilities", "connect", "admit", "identify", "df", "stat", "list", "sha256", "read", "put", "mkdir", "rmdir", "rename", "remove", "pointer",
             "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "menu-list", "menu-state", "storage", "menu-pause", "menu-resume", "auto-shutdown", "auto-shutdown-set", "request-begin",
-            "sync", "cancel", "disconnect", "shutdown" };
+            "backup-entry", "sync", "cancel", "disconnect", "shutdown" };
         // additions inside protocol 1 (a client checks for them in capabilities): read with offset/length in pieces, sync (with the page
         // cache dropped for a readback from storage), pointer with the state it expects to replace, nucleus-start (CCS Nucleus's own start command: what opens at power-on),
         // collections (the console program that adds a collection to the console's menu as ordinary Hakchi games), menu-refs (read only:
@@ -34,8 +34,12 @@ namespace CcsWorker.Protocol
         // an operation begins only while no earlier request still runs on the console; menu-pause, menu-resume and auto-shutdown-set name
         // its word, "fence", and do nothing while an earlier request runs or once a later operation began) and storage (read only: the storage
         // layout and how much a few fixed folders hold, for the review's storage chart) and menu-list (read only: every entry the console's menus
-        // can list and the menu profile's folders that hold saves, for View Connected Console)
-        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list" };
+        // can list and the menu profile's folders that hold saves, for View Connected Console) and demo-pause (menu-pause tells the console's
+        // automatic demo apart, state "demo" with its identity, and with "demo": that identity, ends it for the pause: ConsoleOps.DemoPause)
+        // and backup-entry (Back Up Console's automatic start: "check" reads the console's identity and whether hakchi's memory boot can run,
+        // "image" takes the backup program in pieces into this worker's memory, "start" runs ConsoleOps.EntryRun under the write tier; it
+        // needs no backup admission, since it is how a backup begins, and writes nothing to the console's storage)
+        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry" };
         // the commands that change the console: each asks the write tier, whatever the session was opened for ("write-tier" above), so an
         // inspect session never writes. sync is not one: it writes no file (it makes earlier writes persistent and, for a read-back, may
         // drop the clean page cache), and the verification after an installation, a read, asks for it
@@ -58,6 +62,9 @@ namespace CcsWorker.Protocol
         readonly BlockingCollection<Line> queue = new BlockingCollection<Line>();
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 64 };
         IConsoleShell shell; string brokenWhy;
+        // Back Up Console's automatic start: the backup program received in pieces ("backup-entry" "image"), held only in this worker's memory
+        MemoryStream entryImage; long entryTotal; string entrySha; string entryKey;
+        public const int EntryImageMax = 16 * 1000 * 1000, EntryPieceMax = 600 * 1000;
         volatile bool busy, cancelRequested;
 
         public WorkerServer(Stream input, Stream output, string packageRoot, string settingsPath = null)
@@ -182,6 +189,7 @@ namespace CcsWorker.Protocol
                     case "shutdown": Result(id, new Dictionary<string, object>()); return true;
                 }
                 if (WriteCommands.Contains(cmd) && !writesOpen()) throw new GateClosedException("write " + cmd);   // the write tier, for this command, before anything else
+                if (cmd == "backup-entry" && Str(a, "step") == "start" && !writesOpen()) throw new GateClosedException("write " + cmd);   // and for the automatic start (it restarts the console)
                 if (WriteCommands.Contains(cmd) && admitted == null) throw new OpException("backup-required", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_verified_backup_admission_for_this"));
                 if (shell == null) throw new OpException("not-connected", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_console_is_connected"));
                 if (brokenWhy != null || !shell.IsOnline) throw new OpException("connection-lost", brokenWhy ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.console_connection_ended"));
@@ -226,7 +234,8 @@ namespace CcsWorker.Protocol
                     case "menu-state": r = ops.MenuState(); break;
                     case "menu-list": r = ops.MenuList(); break;
                     case "storage": r = ops.Storage(Str(a, "part"), a.TryGetValue("roots", out var sr) && sr is object[] sarr ? sarr.ToList() : (sr as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
-                    case "menu-pause": r = ops.MenuPause(Str(a, "owner"), Str(a, "token"), Str(a, "fence")); break;
+                    case "menu-pause": r = ops.MenuPause(Str(a, "owner"), Str(a, "token"), Str(a, "fence"), Str(a, "demo")); break;
+                    case "backup-entry": r = BackupEntry(id, a, ops); break;
                     case "menu-resume": r = ops.MenuResume(Str(a, "owner"), Str(a, "fence")); break;
                     case "request-begin": r = ops.RequestBegin(Str(a, "fence")); break;
                     case "auto-shutdown": r = a.TryGetValue("menu", out var asm) && asm is bool asmb && asmb ? ops.MenuSaveRead() : ops.AutoShutdownRead(); break;
@@ -244,6 +253,59 @@ namespace CcsWorker.Protocol
             catch (Exception ex) { Error(id, "worker-error", ex.GetType().Name + ": " + ex.Message); }
             finally { busy = false; cancelRequested = false; }
             return false;
+        }
+
+        /// <summary>Back Up Console's automatic start (Feature backup-entry). "check": this console's identity read now (its key, as
+        /// ConsoleNameBook.KeyOf, compared with expect_console when the client names one: another console is refused, "wrong-console") and
+        /// ConsoleOps.EntryFacts. "image": offset, data (base64, at most EntryPieceMax bytes), total and sha256: the pieces in order, kept in
+        /// memory and checked whole. "start": owner and fence; only on the console "check" identified in this connection (read again), with the
+        /// whole image, under the write tier; progress events name each step ("stage")</summary>
+        Dictionary<string, object> BackupEntry(object id, Dictionary<string, object> a, ConsoleOps ops)
+        {
+            var step = Str(a, "step");
+            if (step == "check")
+            {
+                var idn = ops.Identify(); var hw = idn.TryGetValue("hwid", out var hv) ? hv as string : null;
+                var key = CcsBackup.Library.ConsoleNameBook.KeyOf(hw);
+                var model = CcsBackup.Device.ConsoleModels.For(idn["board"] as string, idn["region"] as string)?.Id;
+                var want = Str(a, "expect_console"); var wantModel = Str(a, "expect_model");
+                if (key == null) throw new OpException("no-identity", global::CcsBackup.L10n.Msg.T("workbench.worker_server.entry_no_identity"));
+                // another console: its key differs, or its model is known and differs (a model that cannot be read, as on a console whose hakchi
+                // cannot be asked, is not another console: it is not ready below, and the manual start is offered)
+                if (want != null && want != key || wantModel != null && model != null && wantModel != model) { entryKey = null; return new Dictionary<string, object> { ["state"] = "wrong-console", ["console_key"] = key, ["model"] = model }; }
+                var facts = idn["can_interact"] is bool ci && ci && model != null ? ops.EntryFacts() : null;
+                entryKey = facts != null && facts["ready"] is bool fr && fr ? key : null;
+                return new Dictionary<string, object> { ["state"] = entryKey != null ? "ready" : "not-ready", ["console_key"] = key, ["model"] = model, ["can_interact"] = idn["can_interact"], ["facts"] = facts };
+            }
+            if (step == "image")
+            {
+                long off = Long(a, "offset"), total = Long(a, "total"); var sha = Str(a, "sha256"); var data = Str(a, "data");
+                byte[] piece; try { piece = Convert.FromBase64String(data ?? ""); } catch (FormatException) { piece = null; }
+                if (off == 0) { entryImage = new MemoryStream(); entryTotal = total; entrySha = sha; }
+                if (piece == null || piece.Length == 0 || piece.Length > EntryPieceMax || entryImage == null || total != entryTotal || sha != entrySha || total <= 0 || total > EntryImageMax || off != entryImage.Length || off + piece.Length > total)
+                { entryImage = null; throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
+                entryImage.Write(piece, 0, piece.Length);
+                var whole = entryImage.Length == entryTotal;
+                if (whole && ConsoleOps.Sha(entryImage.ToArray()) != entrySha) { entryImage = null; throw new OpException("source-mismatch", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch")); }
+                return new Dictionary<string, object> { ["received"] = entryImage.Length, ["total"] = entryTotal, ["complete"] = whole };
+            }
+            if (step == "start")
+            {
+                if (entryImage == null || entryImage.Length != entryTotal || Str(a, "sha256") != entrySha) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.entry_image_mismatch"));
+                var owner = Str(a, "owner");
+                if (owner == null || !ConsoleOps.MenuOwner.IsMatch(owner)) throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.console_ops.menu_owner_arguments"));
+                // the console "check" found ready, in this same connection, is still the one here
+                var hw = ops.Identify().TryGetValue("hwid", out var hv2) ? hv2 as string : null;
+                if (entryKey == null || CcsBackup.Library.ConsoleNameBook.KeyOf(hw) != entryKey) throw new OpException("wrong-console", global::CcsBackup.L10n.Msg.T("workbench.worker_server.entry_not_checked"));
+                var image = entryImage.ToArray(); entryImage = null;
+                return ops.EntryRun(owner, Str(a, "fence"), image, entrySha, (stage, facts) =>
+                {
+                    var ev = new Dictionary<string, object> { ["id"] = id, ["event"] = "progress", ["stage"] = stage };
+                    if (facts != null) foreach (var kv in facts) ev[kv.Key] = kv.Value;
+                    Send(ev);
+                });
+            }
+            throw new OpException("bad-args", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command_or_arguments"));
         }
 
         static string Str(Dictionary<string, object> a, string k) => a.TryGetValue(k, out var v) ? v as string : null;
