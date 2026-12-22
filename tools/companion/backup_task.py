@@ -247,7 +247,7 @@ class Task:
         self.result = None; self.plan = None; self.restart = None; self.error = None; self.proc = None; self.stop = False; self.confirmed = False
         self.at = time.time(); self.cond = threading.Condition(_lock); self.seen = []
         self.manual = False; self.entry = None; self.fallback = False   # the automatic start: not tried (manual), why it did not run (entry), go on to the manual start (fallback)
-        self.usb = None   # what the worker sees on the USB while it waits for the console in recovery mode ({"mode", "text"}: its usb-wait event)
+        self.usb = None   # what the worker sees on the USB while it waits for the console in recovery mode ({"mode", "text", "detail"}: its usb-wait event)
         self.resume = False   # the console program of the previous first-time setup step was left running for this task
         self.handoff = None   # why the backup program could not start the preparation program in its place (the engine's own words), once said
 
@@ -508,15 +508,17 @@ def _read(t: Task):
         with _lock:
             if k == "progress": t.progress = {"phase": ev.get("phase"), "text": ev.get("text"), "done": ev.get("done"), "total": ev.get("total")}
             elif k == "console":
-                t.console = {"tag": ev.get("console_tag"), "key": ev.get("console_key"), "model": ev.get("physical_model"), "name": ev.get("model"), "display": _display(ev.get("console_key"))}
+                t.console = {"tag": ev.get("console_tag"), "key": ev.get("console_key"), "model": ev.get("physical_model"), "name": ev.get("model"), "display": _display(ev.get("console_key")),
+                             "pc_name": _pc_name(ev.get("console_key"))}
                 if t.key and ev.get("console_key") != t.key: t.send({"cmd": "cancel"})   # the engine refuses another console first; never read on
             elif k == "backup-name":
                 t.usual = ev.get("usual")
-                t.send({"cmd": "backup-name", "name": t.name or ""})   # the name typed before Start Backup, or the engine's usual one
+                t.send({"cmd": "backup-name", "name": t.name or _first_name(t, ev)})   # the name typed before Start Backup, or the engine's usual one
             elif k == "usb-wait":
                 # the worker waits for the console in recovery mode (or its update mode) and says what it sees; it goes on by itself
                 m = ev.get("mode") if ev.get("mode") in USB_MODES else "other"
                 t.usb = {"mode": m, "text": str(ev.get("text") or "")[:400]}
+                if isinstance(ev.get("detail"), str) and ev["detail"]: t.usb["detail"] = ev["detail"][:400]   # a hand-over's technical reason
                 if t.state in ("running", "waiting"): t.state = "waiting" if m in USB_ACTION else "running"
                 if m == "handoff-failed": t.handoff = t.usb["text"]
             elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
@@ -548,6 +550,36 @@ def _read(t: Task):
             t.state = "canceled" if t.stop else "failed"
             if t.state == "failed" and not t.error: t.error = T("studio.backup_task.worker_stopped", detail=f"exit {p.returncode}")
         t.cond.notify_all()
+
+def _pc_name(key) -> dict | None:
+    """the console's name on this PC with what Rename Console needs (console_names.public: the person's own name, the usual one), else None"""
+    try:
+        import console_names
+        return console_names.find(key)
+    except Exception: return None
+
+def _first_name(t, ev) -> str:
+    """a first-time setup's backup has no name field: its automatic name names the console as the person named it on this PC (Rename Console),
+    otherwise the engine's usual one (empty)"""
+    if t.mode != "setup-backup": return ""
+    n = _pc_name(ev.get("console_key"))
+    return suggested_name(ev.get("physical_model"), ev.get("console_key"), n["display"]) if n and n.get("custom") and n.get("display") else ""
+
+def identified(tid) -> dict | None:
+    """Rename Console in a first-time setup: the console this task's worker identified itself (its console event: key and model), never one
+    named by the page; None for another task, or before the worker identified a console"""
+    with _lock:
+        t = _get(tid) if isinstance(tid, str) else None
+        c = dict(t.console) if t and isinstance(t.console, dict) else None
+    if not c or not re.fullmatch(r"[0-9a-f]{64}", str(c.get("key") or "")) or c.get("model") not in MODELS: return None
+    return c
+
+def renamed(key: str, name: dict):
+    """(Rename Console) the task's own console shown by its new name on this PC; nothing else about the task changes"""
+    with _lock:
+        t = _task
+        if t and isinstance(t.console, dict) and t.console.get("key") == key and isinstance(name, dict):
+            t.console["display"] = name.get("display"); t.console["pc_name"] = name
 
 def _display(key) -> str | None:
     """the name this PC gives the console with exactly this key (console_names: the person's own, or its model and number), else None"""
