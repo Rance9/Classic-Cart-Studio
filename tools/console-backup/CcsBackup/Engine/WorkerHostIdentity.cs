@@ -9,10 +9,16 @@
 //             Back Up Console asked for a name ({"cmd":"backup","name":"ask",…}): once the console is identified and before anything is
 //             read, the worker waits (at most ten minutes, in the same session) for {"cmd":"backup-name","name":…} (empty or missing: the
 //             usual name), or "cancel" / "quit" / the window ending, which stop the backup before anything is read.
+//   {"event":"result","operation":"identify","state":"identified","console_tag":…,"console_key":…,"physical_model":…,"model":…,"program":…}
+//             Install on Console's first-time setup ({"cmd":"identify"}): the console in recovery mode, identified as a backup checks it
+//             before reading (Support.CheckForBackup), and nothing else read; program: "backup" or "preparation", the console program found
+//             running. state "unidentified" with "problem" when its identity cannot be established (nothing more happens).
 using CcsBackup.Archive;
 using CcsBackup.Device;
 using CcsBackup.Library;
+using CcsWorker.Shell;
 using System;
+using System.IO;
 using System.Collections.Generic;
 
 namespace CcsBackup.Engine
@@ -30,6 +36,28 @@ namespace CcsBackup.Engine
         {
             /// <summary>sends this session's checked console identity to the window</summary>
             void SendIdentity(ConsoleIdentity id) { if (id != null && !string.IsNullOrEmpty(id.Hwid)) Send(IdentityEvent(id)); }
+
+            /// <summary>Install on Console's first-time setup: which console is in recovery mode, checked as a backup checks it before its first
+            /// read (its own identity, model and storage layout); nothing else is read and nothing is written. The session then waits as after
+            /// a backup ("finish" restarts the console; "quit" leaves the console program running for the setup's next step).</summary>
+            int IdentifyOp(RecoveryConsole con, EngineContext ctx)
+            {
+                Send(new JObj { { "event", "progress" }, { "phase", "identify" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_console") } });
+                ConsoleIdentity id = null; string problem = null;
+                var prep = RecoveryImages.IdOf(ImageKind.Prepare).id;
+                try { id = con.Identify(); Support.CheckForBackup(id, id.Image == prep ? prep : ctx.RecoveryImageId); }
+                catch (ConsoleRefusedException ex) { problem = ex.Message; }
+                catch (Exception ex) when (ex is ShellException || ex is IOException) { problem = global::CcsBackup.L10n.Msg.T("workbench.worker_host_identity.identify_failed", "error", ex.Message); }
+                if (problem != null)
+                {
+                    Send(new JObj { { "event", "result" }, { "operation", "identify" }, { "state", "unidentified" }, { "problem", problem }, { "console_tag", id?.ShortTag } });
+                    AfterOperation(con); return 1;
+                }
+                SendIdentity(id);
+                var ev = IdentityEvent(id); ev.Set("event", "result"); ev.Add("operation", "identify"); ev.Add("state", "identified"); ev.Add("program", id.Image == prep ? "preparation" : "backup");
+                Send(ev);
+                AfterOperation(con); return 0;
+            }
 
             /// <summary>Back Up Console's backup name: asks the window, then waits for its answer in this same session</summary>
             BackupNameAnswer AskBackupName(ConsoleIdentity id, string usual)

@@ -4205,7 +4205,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>FCEUmm</b1> (libretro-fceumm) by the FCEU, FCE Ultra and FCEUmm authors and libretro contributors, GPL v2 or later (<a2>github.com/libretro/libretro-fceumm</a2>): the emulator of Play on PC, built into the game player from commit <a3>ac0d00a7</a3>, with two Mapper 30 fixes prepared for upstream submission.",
+   "en": "<b1>FCEUmm</b1> (libretro-fceumm) by the FCEU, FCE Ultra and FCEUmm authors and libretro contributors, GPL v2 or later (<a2>github.com/libretro/libretro-fceumm</a2>): the NES emulator of the game player, built from commit <a3>ac0d00a7</a3>, with two Mapper 30 fixes prepared for upstream submission.",
    "markup": [
     "a",
     "b"
@@ -4456,7 +4456,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Classic Cart Studio runs on FCEUmm, an open-source NES emulator written by its own authors. I build it from commit <a1>ac0d00a7</a1>, with two Mapper 30 fixes prepared for upstream submission. The included homebrew games are their creators' builds, unchanged, and the games you add are your own files. The underlying emulator and the games are the work of their respective authors.",
+   "en": "Classic Cart Studio runs on two open-source emulators written by their own authors: FCEUmm for NES games, which I build from commit <a1>ac0d00a7</a1> with two Mapper 30 fixes prepared for upstream submission, and Beetle Supafaust for Super NES games, which I build from commit <a2>642d1d1b</a2> with one recorded patch. The included homebrew games are their creators' builds, unchanged, and the games you add are your own files. The underlying emulators and the games are the work of their respective authors.",
    "markup": [
     "a"
    ],
@@ -4965,8 +4965,9 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Classic Cart Studio plays games with its own player, built on the FCEUmm emulator: on the website, in the Windows app and in CCS HOME on the console. It runs the cartridge types FCEUmm supports, including <b1>Mapper 30 (UNROM 512)</b1>, and needs nothing else installed.",
+   "en": "Classic Cart Studio plays games with its own player: on the website, in the Windows app and in CCS HOME on the console. NES games run on the <b1>FCEUmm</b1> emulator, built from commit <a2>ac0d00a7</a2> with two Mapper 30 fixes. It runs the cartridge types FCEUmm supports, including <b3>Mapper 30 (UNROM 512)</b3>, and needs nothing else installed.",
    "markup": [
+    "a",
     "b"
    ],
    "renderers": [
@@ -4984,8 +4985,9 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Super NES games play in the same player on the <b1>Beetle Supafaust</b1> emulator. It runs the DSP-1, DSP-2, CX4, Super FX, SA-1, S-DD1 and S-RTC chips; a game that needs another chip (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, the Super Game Boy or the Satellaview) cannot be played here, and its Game Details say so.",
+   "en": "Super NES games play in the same player on the <b1>Beetle Supafaust</b1> emulator, built from commit <a2>642d1d1b</a2> with one recorded patch. It runs the DSP-1, DSP-2, CX4, Super FX, SA-1, S-DD1 and S-RTC chips; a game that needs another chip (DSP-3, DSP-4, OBC1, SPC7110, ST010, ST011, ST018, the Super Game Boy or the Satellaview) cannot be played here, and its Game Details say so.",
    "markup": [
+    "a",
     "b"
    ],
    "renderers": [
@@ -6926,7 +6928,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. While the console is read, the step shows <b2>Connected — checking your console</b2> with what the check is doing and the time so far, and its button shows <b3>Checking Console…</b3> until the check ends; reading a console can take a minute or two, and nothing is changed. Until a console is read, the step shows two lists of steps side by side, instructions only: <b4>Previously prepared console</b4> (connect the console with its USB cable and switch POWER on) and <b5>First-time preparation</b5> (with POWER off and the USB cable connected, hold RESET while switching POWER on, then release it after about 5 seconds). <b6>Check Again</b6> under them looks at once; the step also looks by itself every few seconds. What it finds decides the one way on: a console read on its usual menu goes on with <b7>Next: Options</b7>; a console in recovery mode (or its USB update mode) goes on with <b8>Continue</b8>, which sets it up: a verified first backup of a console that has never been set up, then Prepare Console, with its USB cable connected the whole time. When this PC already has a verified first backup made by setup, it offers to continue with it without a new backup; Prepare Console first checks that the connected console is the console in that backup. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME, whose game player plays NES and Super NES games. Adding the collection's NES games to Original Menu is not offered there, because its own software has no NES emulator.",
+   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. While the console is read, the step shows <b2>Connected — checking your console</b2> with what the check is doing and the time so far, and its button shows <b3>Checking Console…</b3> until the check ends; reading a console can take a minute or two, and nothing is changed. Until a console is read, the step shows two lists of steps side by side, instructions only: <b4>Previously prepared console</b4> (connect the console with its USB cable and switch POWER on) and <b5>First-time preparation</b5> (with POWER off and the USB cable connected, hold RESET while switching POWER on, then release it after about 5 seconds). <b6>Check Again</b6> under them looks at once; the step also looks by itself every few seconds. What it finds decides the one way on: a console read on its usual menu goes on with <b7>Next: Options</b7>; a console in recovery mode (or its USB update mode) goes on with <b8>Continue</b8>, which sets up a console that has never been set up, with one start in recovery mode: it identifies the console, then offers only that console's verified backup on this PC (<b9>Continue to Prepare Console</b9>, or <b10>Create New Backup</b10>), or makes its first verified backup when there is none. Prepare Console then starts its software in the console's memory by itself, checks that the connected console is the console in the backup, and writes nothing until you confirm its plan, with the USB cable connected the whole time; if its software cannot start by itself, you are asked to start the console in recovery mode once more. Then the steps go straight on to Options. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME, whose game player plays NES and Super NES games. Adding the collection's NES games to Original Menu is not offered there, because its own software has no NES emulator.",
    "markup": [
     "b"
    ],
@@ -9642,7 +9644,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Classic Cart Studio plays your games on this device: in Classic Cart Studio for Windows, and on the website in your browser. Both use the same built-in <b1>FCEUmm</b1> emulator, the same save slots, Game Settings and controls, and never contact or change a console.",
+   "en": "Classic Cart Studio plays your games on this device: in Classic Cart Studio for Windows, and on the website in your browser. Both use the same built-in emulators, <b1>FCEUmm</b1> for NES games and <b2>Beetle Supafaust</b2> for Super NES games, the same save slots, Game Settings and controls, and never contact or change a console.",
    "markup": [
     "b"
    ],
@@ -12383,7 +12385,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Play on PC</b1>: one game in the shared game player (the same one as the website, with the FCEUmm emulator, libretro-fceumm, built in at one pinned version), in Classic Cart Studio's own window; it reads the game file the app keeps and never changes it. The Preview's HOME runs the same HOME program as HOME in the Studio in its own player (<code2>ccs-player.exe</code2>, the same emulator). Every way of playing a game in the app keeps one set of saved games in the app's data folder.",
+   "en": "<b1>Play on PC</b1>: one game in the shared game player (the same one as the website, with the FCEUmm emulator for NES games and the Beetle Supafaust emulator for Super NES games, each built in at one pinned version), in Classic Cart Studio's own window; it reads the game file the app keeps and never changes it. The Preview's HOME runs the same HOME program as HOME in the Studio in its own player (<code2>ccs-player.exe</code2>, the same emulator). Every way of playing a game in the app keeps one set of saved games in the app's data folder.",
    "markup": [
     "b",
     "code"

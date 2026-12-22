@@ -11,10 +11,14 @@
 #   card NAME            shows one of the image's status pictures on the TV
 #   finish               restarts the console into its normal start after a short delay (nothing is written)
 #   write TARGET SIZE MD5    (restore image only) SIZE bytes from stdin onto TARGET, then a readback; see the write section
+#   hstage loader | hstage image SIZE SHA256   (backup image only) one file of the hand-over to the preparation program, into RAM; see
+#                        the hand-over section
+#   handoff SHA256       (backup image only) starts the staged preparation program in RAM in place of this one; see the hand-over section
 #
 # The image's profile (CCS/profile) is "backup" or "restore". The backup image's copy of this file is built WITHOUT the write section
 # (everything between the write markers is removed by the builder), so the backup image contains no code that writes the console's
-# storage. Paths come from CCS/env, CCS being the folder above this script (/ccs on the console; a disposable folder in the tests, whose
+# storage. Every other image's copy is built without the hand-over section as well: only the backup image hands over to the preparation
+# program (first-time setup: the backup, then Prepare Console, after one start in recovery mode). Paths come from CCS/env, CCS being the folder above this script (/ccs on the console; a disposable folder in the tests, whose
 # own env names plain files as its devices: DEVKIND=file there, DEVKIND=block in every image).
 CCS=$(cd "$(dirname "$0")/.." && pwd)
 . "$CCS/env" || exit 90
@@ -22,6 +26,10 @@ PROFILE=$(cat "$CCS/profile" 2>/dev/null)
 mkdir -p "$ST" || exit 91
 
 TARGETS="boot0 boot1 boot2 boot2-68 nand nanda nandb nandc nandd nande phy parttable"
+# the hand-over's loader: Hakchi2 CE 3.9.3's tools/arm/kexec.static (static kexec-tools 2.0.15, GPL-2.0), the same file the release's own
+# memory start sends; the builder checks that these equal its pinned ONLINE_TOOLS entry
+LOADER_SHA=b38abcb593cf397cfb444faf81c9b0c991026b5187366dcc6802a10942df7bda
+LOADER_BYTES=722876
 valid_target(){ for x in $TARGETS; do [ "$x" = "$1" ] && return 0; done; return 1; }
 
 # the fixed source of each target (read only): the pinned flash tool's boot-area reads, the NAND driver's logical partitions, the
@@ -111,6 +119,56 @@ case "$1" in
   sum) valid_target "$2" || exit 2; cat "$ST/$2.sum" ;;
   card) card "$2" ;;
   finish) card restarting; ( sleep 3; sync; reboot -f ) >/dev/null 2>&1 & echo restarting ;;
+#<handoff>
+  hstage)
+    # Back Up Console's backup image only, during a first-time setup: one file of the hand-over to the preparation program, received
+    # into RAM ($ST/handoff) and kept only when its byte count and SHA-256 are the expected ones. "loader": the pinned loader above
+    # (exactly LOADER_BYTES bytes). "image SIZE SHA256": the preparation image (at most 32 MiB, a valid boot image by the pinned flash
+    # tool's own check). Nothing is written to the console's storage.
+    [ "$PROFILE" = backup ] || { echo "result hstage refused profile"; exit 13; }
+    H="$ST/handoff"; mkdir -p "$H" || { echo "result hstage refused staging"; exit 14; }
+    case "$2" in
+      loader) size=$LOADER_BYTES; want=$LOADER_SHA; f="$H/loader" ;;
+      image) size=$3; want=$4; f="$H/next.img"
+        case "$size" in ''|*[!0-9]*) echo "result hstage refused size"; exit 14;; esac
+        [ "$size" -gt 0 ] && [ "$size" -le 33554432 ] || { echo "result hstage refused size"; exit 14; } ;;
+      *) echo "result hstage refused target"; exit 14 ;;
+    esac
+    case "$want" in ''|*[!0-9a-f]*) echo "result hstage refused sha256"; exit 14;; esac
+    [ ${#want} = 64 ] || { echo "result hstage refused sha256"; exit 14; }
+    rm -f "$f"
+    head -c "$size" > "$f"
+    got=$(sha256sum < "$f" | cut -d' ' -f1); n=$(wc -c < "$f" | tr -d ' ')
+    [ "$n" = "$size" ] && [ "$got" = "$want" ] || { rm -f "$f"; echo "result hstage refused received-mismatch $got $n"; exit 15; }
+    if [ "$2" = image ]; then sntool check "$f" > /dev/null 2>&1 || { rm -f "$f"; echo "result hstage refused invalid-boot-image"; exit 16; }; fi
+    echo "result hstage ok $got $n" ;;
+  handoff)
+    # Back Up Console's backup image only: starts the staged preparation image in RAM in place of this program, as Hakchi2 CE 3.9.3's own
+    # memory start does (tools/arm/detached-fallback memboot): the image's own command line without its shell choice, plus
+    # hakchi-clovershell and hakchi-chainload; the loader loads it with this kernel's start tags, then, detached from this request, the
+    # USB gadget is switched off and the loaded kernel is started. Nothing is written to the console's storage (it stays read-only and
+    # only the system is mounted, read-only). SHA256 is the staged image's expected digest; both files are checked again here. Any
+    # refusal leaves this program running, unchanged. "result handoff ok" means only that the start was handed over: the PC then waits
+    # for the preparation program itself to answer on this console.
+    [ "$PROFILE" = backup ] || { echo "result handoff refused profile"; exit 13; }
+    H="$ST/handoff"; L="$H/loader"; I="$H/next.img"; want=$2
+    case "$want" in ''|*[!0-9a-f]*) echo "result handoff refused sha256"; exit 14;; esac
+    [ -f "$L" ] && [ -f "$I" ] || { echo "result handoff refused not-staged"; exit 14; }
+    [ "$(sha256sum < "$L" | cut -d' ' -f1)" = "$LOADER_SHA" ] && [ "$(wc -c < "$L" | tr -d ' ')" = "$LOADER_BYTES" ] || { echo "result handoff refused loader"; exit 15; }
+    [ "$(sha256sum < "$I" | cut -d' ' -f1)" = "$want" ] || { echo "result handoff refused image"; exit 15; }
+    [ -f "${MOUNTS%/mounts}/atags" ] || { echo "result handoff refused no-start-tags"; exit 16; }
+    k="$SYSFS/kernel/kexec_loaded"
+    [ -f "$k" ] || { echo "result handoff refused unsupported"; exit 16; }
+    cmd=$(dd "if=$I" bs=64 count=8 skip=1 2>/dev/null | tr -d '\0' | tr ' ' '\n' | grep -v 'hakchi-*shell' | xargs)
+    cmd="$cmd hakchi-clovershell hakchi-chainload"
+    chmod 700 "$L" || { echo "result handoff refused loader"; exit 15; }
+    "$L" -l -t zImage "$I" "--command-line=$cmd" --atags > "$H/load.log" 2>&1 || { echo "result handoff refused load $(tail -c 160 "$H/load.log" | tr '\n' ' ')"; exit 17; }
+    [ "$(cat "$k")" = 1 ] || { echo "result handoff refused not-loaded"; exit 17; }
+    card starting
+    G="$SYSFS/devices/virtual/android_usb/android0"; R="$SYSFS/devices/sunxi_usb/usb_role"
+    ( trap '' HUP TERM; sleep 2; sync; echo 0 > "$G/enable"; [ -f "$R" ] && echo 0 > "$R"; exec "$L" -e ) > /dev/null 2>&1 < /dev/null &
+    echo "result handoff ok" ;;
+#</handoff>
 #<write>
   write)
     # restore image only. TARGET is one of the restore targets; SIZE is the exact byte count expected on stdin and MD5 its digest. Small
