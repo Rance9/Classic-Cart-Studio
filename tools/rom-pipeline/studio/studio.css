@@ -132,6 +132,22 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzpeert>b,#hkpanel .wzpeerl{font-size:15px;font-weight:700;color:#fff}
 #hkpanel #cNucDetails{margin:10px 0 0 26px}
 #hkpanel .wzsteps{margin:6px 0 8px;padding-left:22px}#hkpanel .wzsteps li{margin:4px 0;line-height:1.45}
+/* Connect your console, no console read yet: two compact ways on side by side (stacked on a narrow window), the status under them in a
+   region that keeps its height while it changes; the first-time setup way stands out with its own button */
+#hkpanel .wzpaths{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+#hkpanel .wzpath{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+#hkpanel .wzpath h4{margin:0 0 2px;font-size:14px;color:var(--ink)}
+#hkpanel .wzpath p{margin:0 0 4px;line-height:1.45}
+#hkpanel .wzpathnew{border-color:var(--gold);background:rgba(245,179,0,.06)}
+#hkpanel .wzpathact{display:flex;gap:8px;margin:4px 0 2px}#hkpanel .wzpathact .btn{white-space:nowrap}
+/* the step's own way on inside the content (the footer keeps the screen's one primary action): first-time setup, a listed first backup */
+#hkpanel .btn.wzsetupgo{border-color:var(--gold);color:#ffe08a;font-weight:600;background:rgba(245,179,0,.12)}
+#hkpanel .btn.wzsetupgo:hover:not(:disabled){background:rgba(245,179,0,.22);color:#fff3cc}
+#hkpanel .wzconst{min-height:58px}#hkpanel .wzconacts{margin:6px 0 4px}
+#hkpanel .wzresumes{list-style:none;margin:6px 0 2px;padding:0}
+#hkpanel .wzresume{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line2)}
+#hkpanel .wzresume:first-child{border-top:0}
+@media (max-width:720px){#hkpanel .wzpaths{grid-template-columns:1fr}}
 #hkpanel .msg .okmark{color:var(--ok);font-weight:700}
 :is(#hkpanel,#cvw) .wzst .wzstd{margin:8px 0 4px}:is(#hkpanel,#cvw) .wzst .wzstn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}:is(#hkpanel,#cvw) .wzst .wzstn span{color:var(--ink2)}
 :is(#hkpanel,#cvw) .wzstbar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:var(--bg1)}

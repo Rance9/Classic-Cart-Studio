@@ -252,6 +252,111 @@ class Task(unittest.TestCase):
     def test_70_prepare_needs_a_backup_first(self):
         r = bt.start("prepare"); self.assertEqual((r["ok"], r["code"]), (False, "check-console"))
 
+    def test_62_a_backup_task_let_go_restarts_the_console(self):
+        # the backup program only reads; when its task is let go (a new task, the wizard closed) it is ended by the engine's finish, which
+        # restarts the console into its own system, so it never keeps running in the console's memory (quit would leave it running)
+        self.scenario(self.ok_backup()); r = bt.start("setup-backup"); tid = r["task"]; wait(tid, lambda s: s["state"] == "done")
+        first = self.log; self.new_log(); self.scenario([{"wait": "prepare-confirm"}])
+        r = bt.start("prepare"); self.assertTrue(r["ok"], r); pid = r["task"]
+        with open(first, encoding="utf-8") as f: got = [json.loads(x).get("got") for x in f]
+        self.assertIn({"cmd": "finish"}, got); self.assertNotIn({"cmd": "quit"}, got)   # (the new task started after its restart answer: start waits for it)
+        # a preparation's program is only let go (quit): a later attempt finds it running and uses it again
+        bt.end(pid); wait(pid, lambda s: not s["alive"])
+        self.assertIn({"got": {"cmd": "quit"}}, self.worker_log()); self.assertNotIn({"got": {"cmd": "finish"}}, self.worker_log())
+        # Back Up Console's task closed by the wizard: the same restart
+        self.new_log(); self.scenario(self.ok_backup()); r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
+        wait(tid, lambda s: s["state"] == "done"); bt.end(tid); s = wait(tid, lambda s: not s["alive"])
+        self.assertIn({"got": {"cmd": "finish"}}, self.worker_log()); self.assertEqual(s["restart"], {"restarting": True})
+
+    def test_63_a_preparation_that_failed_is_tried_again_for_the_same_console(self):
+        # the first backup, then Prepare Console fails before anything is written (the console program could not be sent); Try Again goes
+        # on for the same console and model, never "check the console first"
+        self.scenario(self.ok_backup()); r = bt.start("setup-backup"); tid = r["task"]; wait(tid, lambda s: s["state"] == "done")
+        self.new_log(); self.scenario([{"send": {"event": "result", "operation": "prepare", "state": "failed", "problem": "The console program could not be sent."}}, {"exit": 1}])
+        r = bt.start("prepare"); pid = r["task"]; s = wait(pid, lambda s: s["final"] and not s["alive"]); self.assertEqual(s["result"]["state"], "failed")
+        self.new_log(); self.scenario([{"wait": "prepare-confirm"}])
+        r = bt.start("prepare"); self.assertTrue(r["ok"], r); pid2 = r["task"]; self.assertEqual(bt.status(pid2)["expected_tag"], KEY[:8])
+        deadline = time.time() + 10
+        while time.time() < deadline and len(self.worker_log()) < 2: time.sleep(0.05)
+        req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["expect_console"], req["expect_model"]), ("prepare-plan", KEY, "nes-classic-edition"))
+        bt.end(pid2); wait(pid2, lambda s: not s["alive"])
+
+    def test_65_try_again_after_another_console_keeps_the_backups_model(self):
+        # the first backup (an NES Classic), then a Super NES Classic in recovery mode: refused before anything is read. Try Again goes on
+        # for the backup's console and model, never the model of the console that was refused, nor a model the page sends
+        self.scenario(self.ok_backup()); r = bt.start("setup-backup"); tid = r["task"]; wait(tid, lambda s: s["state"] == "done")
+        self.new_log(); self.scenario([{"send": {"event": "console", "console_tag": OTHER_KEY[:8], "console_key": OTHER_KEY, "physical_model": "snes-classic-edition", "model": "SNES Classic"}},
+                                       {"wait": "cancel"}, {"send": {"event": "result", "operation": "prepare", "state": "wrong-console", "console_tag": OTHER_KEY[:8]}}, {"exit": 0}])
+        r = bt.start("prepare"); pid = r["task"]; s = wait(pid, lambda s: s["final"] and not s["alive"]); self.assertEqual(s["result"]["state"], "wrong-console")
+        for kw in ({}, {"key": KEY, "model": "snes-classic-edition"}):
+            self.new_log(); self.scenario([{"wait": "prepare-confirm"}])
+            r = bt.start("prepare", **kw); self.assertTrue(r["ok"], r); p2 = r["task"]; self.assertEqual(bt.status(p2)["expected_model"], "nes-classic-edition")
+            deadline = time.time() + 10
+            while time.time() < deadline and len(self.worker_log()) < 2: time.sleep(0.05)
+            req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["expect_console"], req["expect_model"]), ("prepare-plan", KEY, "nes-classic-edition"))
+            bt.end(p2); wait(p2, lambda s: not s["alive"])
+
+    def test_64_the_first_backup_is_kept_for_prepare_console(self):
+        # a verified first backup is kept beside the app's console files: after a failure, another screen or a restart of the app (no task
+        # left), Prepare Console goes on with it once the person chooses it; the model is the backup's own
+        bind = os.path.join(os.environ["CCS_STUDIO_DATA"], "console", "setup-binding.json")
+        if os.path.exists(bind): os.remove(bind)
+        snes = [{"send": {"event": "console", "console_tag": OTHER_KEY[:8], "console_key": OTHER_KEY, "physical_model": "snes-classic-edition", "model": "SNES Classic"}},
+                {"send": {"event": "backup-name", "usual": "SNES Classic Backup"}}, {"wait": "backup-name"},
+                {"send": {"event": "result", "operation": "backup", "state": "complete-one-copy", "id": "b-snes", "primary": "P.zip", "two_copies": False,
+                          "console_key": OTHER_KEY, "console_tag": OTHER_KEY[:8], "recovery_baseline": True}}]
+        self.scenario(snes); r = bt.start("setup-backup"); tid = r["task"]; wait(tid, lambda s: s["state"] == "done")
+        with open(bind, encoding="utf-8") as f: b = json.load(f)
+        self.assertEqual((b["schema"], b["key"], b["model"], b["backup"], b["recovery_baseline"]), ("ccs-setup-binding/1", OTHER_KEY, "snes-classic-edition", "b-snes", True))
+        bt.end(tid); wait(tid, lambda s: not s["alive"])
+        with bt._lock: bt._task = None   # the app restarted: no task left
+        listing = {"event": "result", "operation": "setup-backups", "state": "listed", "backups": [
+            {"id": "b-nes", "key": KEY, "tag": KEY[:8], "model": "nes-classic-edition", "name": "NES Classic", "created_utc": "2026-12-21T10:00:00Z", "two_copies": True, "simulated": False},
+            {"id": "b-snes", "key": OTHER_KEY, "tag": OTHER_KEY[:8], "model": "snes-classic-edition", "name": "SNES Classic", "created_utc": "2026-12-20T10:00:00Z", "two_copies": False, "simulated": False},
+            {"id": "b-sim", "key": "c" * 64, "tag": "cccccccc", "model": "nes-classic-edition", "name": "x", "created_utc": "2026-12-19T10:00:00Z", "two_copies": True, "simulated": True},
+            {"id": "b-bad", "key": "short", "model": "nes-classic-edition"}]}
+        self.new_log(); self.scenario([{"send": listing}])
+        r = bt.setup_backups(); self.assertTrue(r["ok"], r)
+        self.assertEqual([x["id"] for x in r["backups"]], ["b-snes", "b-nes"]); self.assertEqual(r["last"], OTHER_KEY)   # the console last set up first; no simulated or bad entries
+        self.assertEqual(self.worker_log()[1]["got"], {"cmd": "setup-backups"})
+        r = bt.start("prepare", key="not a key"); self.assertEqual((r["ok"], r["code"]), (False, "check-console"))
+        self.new_log(); self.scenario([{"send": listing}]); r = bt.start("prepare", key="d" * 64); self.assertEqual((r["ok"], r["code"]), (False, "no-backup"))
+        self.new_log(); self.scenario([{"send": listing}]); r = bt.start("prepare", key=OTHER_KEY, model="nes-classic-edition"); self.assertTrue(r["ok"], r)
+        self.new_log(); self.scenario([{"wait": "prepare-confirm"}])
+        pid = r["task"]; self.assertEqual(bt.status(pid)["expected_tag"], OTHER_KEY[:8])
+        log = wait(pid, lambda s: s["alive"]) and None
+        deadline = time.time() + 10
+        while time.time() < deadline and len(self.worker_log()) < 2: time.sleep(0.05)
+        req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["expect_console"], req.get("expect_model")), ("prepare-plan", OTHER_KEY, "snes-classic-edition"))
+        bt.end(pid); wait(pid, lambda s: not s["alive"])
+        # the library cannot be listed: nothing starts
+        self.new_log(); self.scenario([{"send": {"event": "result", "operation": "setup-backups", "state": "failed", "problem": "Not listed."}}])
+        r = bt.start("prepare", key=KEY); self.assertEqual((r["ok"], r["code"]), (False, "list"))
+
+    def test_66_what_the_worker_sees_on_the_usb_while_it_waits(self):
+        self.scenario([{"send": {"event": "usb-wait", "mode": "shell", "text": "still running"}}, {"wait": "go"},
+                       {"send": {"event": "usb-wait", "mode": "fel", "text": "in recovery mode"}}, {"wait": "go2"},
+                       {"send": {"event": "usb-wait", "mode": "nonsense", "text": "x"}}, {"wait": "cancel"},
+                       {"send": {"event": "result", "operation": "backup", "state": "canceled"}}])
+        r = bt.start("setup-backup"); tid = r["task"]
+        s = wait(tid, lambda s: (s.get("usb") or {}).get("mode") == "shell"); self.assertEqual((s["state"], s["usb"]["text"]), ("waiting", "still running"))
+        with bt._lock: bt._task.send({"cmd": "go"})
+        s = wait(tid, lambda s: (s.get("usb") or {}).get("mode") == "fel"); self.assertEqual(s["state"], "running")
+        with bt._lock: bt._task.send({"cmd": "go2"})
+        s = wait(tid, lambda s: (s.get("usb") or {}).get("mode") == "other"); self.assertEqual(s["state"], "waiting")
+        bt.cancel(tid); wait(tid, lambda s: s["final"])
+
+    def test_68_the_usb_look(self):
+        bt.USB_LOOK = lambda: {"seen": "shell", "why": None}
+        try:
+            self.assertEqual(bt.usb_look(), {"ok": True, "seen": "shell", "why": None})
+            bt.USB_LOOK = lambda: {"seen": "nonsense"}; self.assertEqual(bt.usb_look()["seen"], "other")
+            self.looks = ["FelReady"]; self.scenario([{"wait": "cancel"}, {"send": {"event": "result", "operation": "backup", "state": "canceled"}}])
+            r = bt.start("setup-backup"); tid = r["task"]; wait(tid, lambda s: s["alive"])
+            self.assertEqual(bt.usb_look()["seen"], "busy")   # never while a task has the console
+            bt.cancel(tid); wait(tid, lambda s: s["final"])
+        finally: bt.USB_LOOK = None
+
     def test_80_the_console_usb_drives_chosen_on_this_pc(self):
         K1, K2 = "a" * 24, "b" * 24
         self.assertIsNone(bt.media_sources([])); self.assertIsNone(bt.media_sources([{"key": "short"}])); self.assertIsNone(bt.media_sources([{"key": K1, "mode": "raw"}]))

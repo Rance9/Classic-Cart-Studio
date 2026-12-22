@@ -23,7 +23,8 @@ physical operations run the same engine code (console_engine.ccs_install through
             undone by itself (recovery is its own confirmed operation, G3); afterwards the console must be checked again before the next
             confirmation
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
-  backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-finish, backup-end
+  backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-finish, backup-end,
+  backup-setups (Set Up This Console's verified first backups on this PC), usb-look (the console's USB mode now, read only)
             the review's backup line (the backup prerequisite's own answer for the checked console and where new backups go). Its
             admission is kept here, never sent to the page: the Install or Update of exactly that plan on exactly that console uses it
             once (within HELD_TTL) instead of verifying the same backups again. A new check of the same console keeps it (the Install
@@ -146,6 +147,14 @@ class Dispatcher:
         if op == "backup-status": return self._backup_status(body)
         if op == "backup-start": return self._backup_start(body)
         if op == "backup-current": return 200, backup_task.current()
+        if op in ("backup-setups", "usb-look"):   # Set Up This Console: its verified first backups on this PC; the console's USB mode (reads only)
+            if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
+            if op == "usb-look":
+                with self.lock:
+                    if self.active: return 200, {"ok": True, "seen": "busy", "why": None}
+                return 200, backup_task.usb_look()
+            r = backup_task.setup_backups()
+            return (200 if r.get("ok") else 409), r
         if op == "backup-place":
             if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             with self.lock: s = self._session()
@@ -295,6 +304,9 @@ class Dispatcher:
                 key, model = backup_task.console_key(s["device"]), (s.get("identity") or {}).get("model")
             if mode == "prepare" and self.console: self.conf.invalidate(device=self.console["device"]); self.console = None   # a change may follow: checked again afterwards
             self.held = None   # a review made after this backup asks again
+        if mode == "prepare" and b.get("key") is not None:   # a verified first backup the person chose to go on with (backup_task checks it is listed)
+            key = _hex(b.get("key"), 64) or None
+            if not key: return 400, {"ok": False, "code": "check-console", "error": T("studio.backup_task.prepare_needs_backup")}
         return self._backup_begin(lambda: backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or ""), manual=b.get("manual") is True))
 
     def _yield_storage(self) -> bool:

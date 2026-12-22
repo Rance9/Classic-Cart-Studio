@@ -12,7 +12,10 @@ CCS_TEST_STANDIN) plus two controls at the edges of the app, read from files the
   - Install on Console's Back Up Console runs the real Workbench program headless (CCS_WORKBENCH_EXE, CCS_WORKBENCH_SETTINGS) against
     the test's simulated consoles (CCS_TEST_BACKUP_CONSOLE), its USB driver step answered from CCS_TEST_DRIVER_FILE (backup_consoles);
     with CCS_TEST_ADMIT_EXE, while the test's admit file says "engine", the backup prerequisite is the engine's own Admission over the
-    saved backups (engine_admission); otherwise the stand-in's answer.
+    saved backups (engine_admission); otherwise the stand-in's answer;
+  - or, with CCS_TEST_WORKER_STANDIN (a JSON scenario file, read at each start), the Workbench program's place is taken by a small
+    stand-in that answers as the engine's worker protocol does (worker_standin): its USB look, its list of verified first backups, and
+    for each start of a backup or preparation the next of that kind's scripted events; nothing on this computer or a console is read.
 The page, its routes, the dispatcher, the confirmations, the worker protocol, the installation engine and the Task Details records are the app's own.
   python route_test_backend.py [--src <tools/companion folder>] <companion_app.py arguments...>
 --src runs another source tree's own app (a reviewed baseline) with these same controls.
@@ -30,6 +33,7 @@ import console_test_backend as ctb   # noqa: E402  (the console boundary, the em
 
 RULES = os.environ.get("CCS_TEST_HTTP_RULES") or ""; LOG = os.environ.get("CCS_TEST_HTTP_LOG") or ""; CONN = os.environ.get("CCS_TEST_CONNECTION_FILE") or ""
 DELAY = os.environ.get("CCS_TEST_CONSOLE_DELAY_FILE") or ""
+WSTAND = os.environ.get("CCS_TEST_WORKER_STANDIN") or ""
 BACKUP = os.environ.get("CCS_TEST_BACKUP_CONSOLE") or ""; DRIVERF = os.environ.get("CCS_TEST_DRIVER_FILE") or ""; ADMIT_EXE = os.environ.get("CCS_TEST_ADMIT_EXE") or ""
 _used: dict = {}; _lock = threading.Lock()
 
@@ -122,7 +126,64 @@ def engine_admission():
         return {"ok": True, "ticket": r.get("ticket"), "data_only": r.get("data_only") is True, "text": r.get("text"), "baseline_utc": r.get("baseline_utc"), "current_utc": r.get("current_utc")}
     console_home.DISPATCH.admit = admit
 
+# the stand-in Workbench worker (worker_standin): its first line is the request (or --usb-look); it plays the scenario's next script for
+# that request ({"send": event}, {"wait": command}, {"hold": name}: until <scenario>.release-<name> exists, {"exit": code}), then waits as
+# the engine's AfterOperation does (finish: "finished", then it ends; quit or the end of its input: it ends). Every request and command
+# it gets is logged to <scenario>.log
+STANDIN_WORKER = r'''import json, os, sys, time
+sp = os.environ["CCS_TEST_WORKER_STANDIN"]; log = open(sp + ".log", "a", encoding="utf-8")
+def note(o): log.write(json.dumps(o) + "\n"); log.flush()
+def scen():
+    try: return json.load(open(sp, encoding="utf-8"))
+    except (OSError, ValueError): return {}
+if "--usb-look" in sys.argv:
+    note({"usb-look": True}); sys.stdout.write(json.dumps(scen().get("usb-look") or {"seen": "other"}) + "\n"); sys.exit(0)
+def send(o): sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
+def recv():
+    line = sys.stdin.readline()
+    if not line: return None
+    o = json.loads(line); note({"got": o}); return o
+req = recv() or {}; cmd = req.get("cmd")
+if cmd == "setup-backups":
+    send(dict({"event": "result", "state": "listed"}, **(scen().get("setup-backups") or {"backups": []}))); sys.exit(0)
+runs = scen().get(cmd) or [[]]; cf = sp + "." + str(cmd) + ".count"
+try: n = int(open(cf).read())
+except (OSError, ValueError): n = 0
+open(cf, "w").write(str(n + 1)); script = runs[min(n, len(runs) - 1)]
+for st in script:
+    if "send" in st: send(st["send"])
+    elif "wait" in st:
+        while True:
+            o = recv()
+            if o is None: sys.exit(0)
+            if o.get("cmd") == st["wait"]: break
+    elif "hold" in st:
+        while not os.path.exists(sp + ".release-" + st["hold"]): time.sleep(0.1)
+    elif "exit" in st: sys.exit(st["exit"])
+while True:
+    o = recv()
+    if o is None or o.get("cmd") == "quit": break
+    if o.get("cmd") == "finish": send({"event": "finished", "restarting": True}); break
+'''
+
+def worker_standin():
+    """the Workbench program's place taken by the stand-in worker above (only its --backup-worker and --usb-look starts: the program named
+    in CCS_WORKBENCH_EXE, which the test sets to this Python), the USB driver step answered as ready"""
+    import backup_task as bt, subprocess
+    script = WSTAND + ".worker.py"
+    with open(script, "w", encoding="utf-8") as f: f.write(STANDIN_WORKER)
+    exe = os.path.abspath(os.environ.get("CCS_WORKBENCH_EXE") or "")
+    real = subprocess.Popen
+    class Popen(real):
+        def __init__(self, args, *a, **kw):
+            if isinstance(args, (list, tuple)) and len(args) > 1 and os.path.abspath(str(args[0])) == exe and args[1] in ("--backup-worker", "--usb-look"):
+                args = [sys.executable, "-I", "-u", script] + list(args[1:])
+            super().__init__(args, *a, **kw)
+    subprocess.Popen = Popen
+    bt.DRIVER = lambda action: {"state": "ready"} if action == "check" else {"ok": True, "result": "installed"}
+
 def install():
+    if WSTAND: worker_standin()
     if DELAY: slow_changes()
     if BACKUP: backup_consoles()
     if ADMIT_EXE: engine_admission()

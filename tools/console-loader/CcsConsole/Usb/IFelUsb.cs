@@ -4,9 +4,11 @@ using System.Collections.Generic;
 
 namespace CcsConsole.Usb
 {
-    /// <summary>which of the two modes of the console's boot ROM USB identity (USB 1F3A:EFE8) a device showed when it was opened: recovery mode
-    /// (FEL: IN endpoint 0x82, OUT endpoint 0x01), the USB update mode (IN 0x81, OUT 0x02), or neither (no device, other endpoints, a USB error)</summary>
-    public enum FelUsbMode { None, Fel, Update }
+    /// <summary>which mode a device with the console's boot ROM USB identity (USB 1F3A:EFE8) showed when it was opened: recovery mode
+    /// (FEL: IN endpoint 0x82, OUT endpoint 0x01), the USB update mode (IN 0x81, OUT 0x02), the console link of a program already running
+    /// in the console's memory (Shell: IN 0x81, OUT 0x01, the clovershell link of a Classic Cart Studio or hakchi console program, which
+    /// uses the same USB identity), or none of them (no device, other endpoints, a USB error)</summary>
+    public enum FelUsbMode { None, Fel, Update, Shell }
 
     /// <summary>The bulk transport the FEL protocol runs on (one claimed device, IN endpoint 0x82, OUT endpoint 0x01).</summary>
     public interface IFelUsb : IDisposable

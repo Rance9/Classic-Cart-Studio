@@ -39,7 +39,8 @@ for name, bi, want_signed in [("signed", signed, True), ("signed, no publisher",
         check(not CAVEAT.search(t), f"{tag}: no testing-status sentence")
         check("unresolved corresponding-source or redistribution questions" in t and "SOURCE-AUDIT.md" in t, f"{tag}: the source-gap paragraph stays")
         check("only Microsoft's own .NET Framework installer" in t, f"{tag}: the install text names the .NET exception")
-        check("NES Classic or SNES Classic" in t and "emulates NES games only" in t, f"{tag}: both consoles named; the game player is NES only")
+        check("NES Classic or SNES Classic" in t and "plays NES and Super NES games" in t and "NES games only" not in t and "special cartridge chip" in t and "alone or together" in t,
+              f"{tag}: both consoles named; the game player plays both, mixed collections, the chip limit said without naming games")
         if preview: check(("— unsigned" in t) == (not want_signed), f"{tag}: the preview heading says unsigned only when unsigned")
         rows = ROW.findall(t)
         if bi.get("setups"):

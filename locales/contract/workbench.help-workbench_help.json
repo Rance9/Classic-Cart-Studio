@@ -15856,7 +15856,7 @@
      "when": "line 1655 of the Help"
     }
    ],
-   "en": "HOME Designer lets you design how CCS HOME looks on your console. CCS HOME plays NES games, on the NES Classic Mini and on the SNES Classic Mini alike. You work on a Shared HOME Design file (.ccshome) on this PC, and you see the real HOME as you go: Workbench draws it with the console HOME's own program, here on this PC. Nothing on the console changes until you check the design and apply it. See <a1>Check and Apply a Design</a1>.",
+   "en": "HOME Designer lets you design how CCS HOME looks on your console. CCS HOME plays NES and Super NES games, on the NES Classic Mini and on the SNES Classic Mini alike. You work on a Shared HOME Design file (.ccshome) on this PC, and you see the real HOME as you go: Workbench draws it with the console HOME's own program, here on this PC. Nothing on the console changes until you check the design and apply it. See <a1>Check and Apply a Design</a1>.",
    "markup": [
     "a",
     "b"
@@ -25107,7 +25107,7 @@
      "when": "line 782 of the Help"
     }
    ],
-   "en": "Prepare Console sets your console up with the foundation Classic Cart Studio's add-ons run on, from Hakchi2 CE 3.9.3; no other program is needed. Then it adds the add-ons you choose: <b>CCS Mod</b>, which adds CCS HOME, the game menu Classic Cart Studio puts on the console, and <b>CCS Nucleus</b>, which chooses what opens when the console is turned on. CCS HOME plays NES games, on the NES Classic Mini and on the SNES Classic Mini alike. Nintendo's HOME, its built-in games and their saves stay. A console that is already prepared this way keeps its foundation; only the add-ons you choose are added.",
+   "en": "Prepare Console sets your console up with the foundation Classic Cart Studio's add-ons run on, from Hakchi2 CE 3.9.3; no other program is needed. Then it adds the add-ons you choose: <b>CCS Mod</b>, which adds CCS HOME, the game menu Classic Cart Studio puts on the console, and <b>CCS Nucleus</b>, which chooses what opens when the console is turned on. CCS HOME plays NES and Super NES games, on the NES Classic Mini and on the SNES Classic Mini alike. Nintendo's HOME, its built-in games and their saves stay. A console that is already prepared this way keeps its foundation; only the add-ons you choose are added.",
    "markup": [
     "a",
     "b"
@@ -35262,7 +35262,7 @@
      "when": "line 393 of the Help"
     }
    ],
-   "en": "The title bar names Workbench and the version you are running, for example <b>CCS Console Workbench — v0.15.0 (Preview)</b>. <b>(Preview)</b> marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.",
+   "en": "The title bar names Workbench and the version you are running, for example <b>CCS Console Workbench — v0.15.1 (Preview)</b>. <b>(Preview)</b> marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.",
    "markup": [
     "a",
     "b"
