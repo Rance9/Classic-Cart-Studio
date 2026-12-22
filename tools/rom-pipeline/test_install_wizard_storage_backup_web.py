@@ -558,7 +558,7 @@ def main():
         rig.click("#wzConRename"); wait("!!$('wzConNameReset')", 10); rig.click("#wzConNameReset"); wait("!WZ.conEdit&&$('wzConTitle').innerText.trim()===%s" % json.dumps(mname), 30, "the usual name")
         ok("names_usual_name_given_back", not any(e.get("name") for e in names_saved()) and js("$('hkTitle').textContent").endswith(mname), names_saved())
         rig.connection(OFF); wait("!WZ.target&&!!$('wzPaths')&&$('wzNext').disabled", 60, "a console that is not there"); s = look()
-        ok("setup_instructions_on_the_console_step", "Step 2 of 5 — Console" in s["text"] and "First-time setup" in s["text"] and js("$('wzNext').disabled"), s["text"][:400])
+        ok("setup_instructions_on_the_console_step", "Step 2 of 5 — Console" in s["text"] and "First-time preparation" in s["text"] and js("$('wzNext').disabled"), s["text"][:400])
         rig.set_backup_consoles(backup=con_s, prepare=con_s); rig.set_usb_look("fel"); rig.connection(FEL); rig.click("#wzConAgain")
         wait("!!$('wzConNext')&&!$('wzNext').disabled&&$('wzNext').textContent.trim()==='Continue'", 60, "recovery mode detected"); nxt(); wait("WZ.screen==='setup'&&!WZ.bm&&!!$('wzBkDest')&&!!WZ.bkPlace&&!$('wzNext').disabled", 120, "Set Up This Console"); time.sleep(0.4)
         s = look(); shot("19-setup")
