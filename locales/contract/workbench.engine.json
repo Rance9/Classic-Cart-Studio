@@ -68179,27 +68179,6 @@
    ],
    "use": "interface"
   },
-  "workbench.sessions.entry_seen_handoff_refused": {
-   "consumers": [
-    {
-     "product": "Workbench",
-     "screen": "console session (progress, refusals and Technical details)",
-     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
-     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the backup program refused to start the preparation software"
-    }
-   ],
-   "en": "The backup program could not start the preparation software ({why}), so it restarted the console into its own system. Nothing on the console was changed. Start it in recovery mode once more.",
-   "placeholders": {
-    "why": {
-     "fills": "the backup program's reason (RecoveryConsole.Handoff)",
-     "type": "text"
-    }
-   },
-   "renderers": [
-    "wpf"
-   ],
-   "use": "interface"
-  },
   "workbench.sessions.entry_seen_none": {
    "consumers": [
     {
@@ -68351,6 +68330,80 @@
     }
    ],
    "en": "The console is restarting into the backup program. Waiting for it to connect again…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_detail": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: the technical detail under a hand-over that did not start (usb-wait detail, and a progress line)"
+    }
+   ],
+   "en": "Hand-over reason: {why}",
+   "placeholders": {
+    "why": {
+     "fills": "the reason RecoveryConsole.Handoff returned (profile or input: refused on this PC; loader:, image:, start: the backup program's own result line), or the connection's error text",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_stage": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, the first sentence when the backup program's hand-over to the preparation software did not start: the stage it stopped at"
+    }
+   ],
+   "en": {
+    "image": "The backup program did not accept the preparation software.",
+    "link": "The connection to the backup program ended while it was being asked to start the preparation software.",
+    "loader": "The backup program did not accept the loader for the preparation software.",
+    "pc": "This PC did not send the preparation software to the backup program.",
+    "select": "stage",
+    "start": "The backup program received and checked the preparation software, but could not start it."
+   },
+   "placeholders": {
+    "stage": {
+     "fills": "pc (this PC refused before anything was sent: RecoveryConsole.Handoff's own checks or this build's embedded files), loader (ccsbr hstage loader), image (ccsbr hstage image), start (ccsbr handoff) or link (the connection ended during the request)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_then": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, the second sentence after a hand-over that did not start: what the console does now"
+    }
+   ],
+   "en": {
+    "off": "Nothing on the console was changed. Switch the console off, then start it in recovery mode once more.",
+    "restarted": "The backup program then restarted the console into its own system. Nothing on the console was changed. Start the console in recovery mode once more.",
+    "select": "after"
+   },
+   "placeholders": {
+    "after": {
+     "fills": "restarted (the backup program confirmed it restarts the console into its own system: ccsbr finish) or off (no restart was confirmed)",
+     "type": "key"
+    }
+   },
    "renderers": [
     "wpf"
    ],

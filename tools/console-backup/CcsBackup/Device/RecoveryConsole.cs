@@ -72,6 +72,11 @@ namespace CcsBackup.Device
         public RecoveryConsole(IConsoleShell shell, SessionProfile profile, bool simulated)
         { this.shell = shell ?? throw new ArgumentNullException(nameof(shell)); Profile = profile; Simulated = simulated; }
 
+        /// <summary>this same connection under the profile of the console program identified on it (RecoverySessions.AwaitEntry: a program
+        /// found already running is represented by its own image's profile, never by the one the request was going to start); its identity
+        /// read stays with it</summary>
+        public RecoveryConsole Running(SessionProfile profile) => profile == Profile ? this : new RecoveryConsole(shell, profile, Simulated) { Hwid = Hwid };
+
         public string Kind => shell.Kind;
         public bool IsOnline => shell.IsOnline;
 
