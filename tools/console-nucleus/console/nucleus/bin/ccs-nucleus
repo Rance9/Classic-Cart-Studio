@@ -502,6 +502,7 @@ chooser(){
         if [ $homes -eq 1 ] && [ "$mode" = boot ]; then ccs_run_home startup; else ccs_run_home menu; fi
         rc=$?
         if [ $rc -eq 0 ]; then clear_failed ccs-home; [ "$(reg selection)" = last ] && remember ccs-home
+        elif [ -f "$TMPC/run/stopping" ]; then return 0   # asked to end by the console's shutdown (ui-stop): not a problem of CCS HOME
         else mark_failed ccs-home "ended-$rc"; FAILED_NOW=ccs-home; notice="CCS HOME ended with a problem."; [ "$mode" = boot ] && fallback=1; fi ;;
       owner-root)
         if check_root "$choice"; then restart_into "$choice" && return 0; notice="The console could not prepare the restart into $(opt "$choice" label)."
@@ -511,6 +512,7 @@ chooser(){
         if check_menu "$choice"; then
           run_menu "$choice" "$mode"; rc=$?
           if [ $rc -eq 0 ]; then clear_failed "$choice"; [ "$(reg selection)" = last ] && remember "$choice"
+          elif [ -f "$TMPC/run/stopping" ]; then return 0   # asked to end by the console's shutdown: not a problem of the menu
           else mark_failed "$choice" "ended-$rc"; FAILED_NOW="$choice"; notice="$(opt "$choice" label) ended with a problem."; [ "$mode" = boot ] && fallback=1; fi
         else mark_failed "$choice" "$WHY"; FAILED_NOW="$choice"; notice="$(opt "$choice" label) cannot start now. $(why_text "$WHY")"; fi ;;
       *) return 0 ;;
@@ -533,7 +535,26 @@ ui_start(){
     return 0
   fi
   reg_ok || return 0
+  mkdir -p "$TMPC/run" 2>/dev/null; : > "$TMPC/run/starting"
   chooser boot
+  rm -f "$TMPC/run/starting"
+  start_held
+}
+# start_held: the console is shutting down (ui-stop ended what Nucleus showed while the console was starting, or came before it). This start
+# is held here: rcS never goes on to the console's own menu start (S81clover-mcp) or a later start script, so nothing is launched during the
+# shutdown. The shutdown ends this script with every other process; until then it only waits (nothing is written).
+start_held(){
+  [ -f "$TMPC/run/stopping" ] || return 0
+  sync
+  : > "$TMPC/run/held"
+  while :; do sleep 1; done
+}
+# start_wait: ui-stop waits (at most 5 seconds) until a start that was showing the chooser or CCS HOME has finished its own records and is
+# held, so the console's shutdown goes on only after it
+start_wait(){
+  local n=0
+  while [ -f "$TMPC/run/starting" ] && [ ! -f "$TMPC/run/held" ] && [ $n -lt 50 ]; do usleep 100000; n=$((n + 1)); done
+  sync
 }
 
 # ---------------------------------------------------------------- management
@@ -669,7 +690,7 @@ case "$1" in
   early) early "$2" ;;
   loaded) loaded "$2" ;;
   ui-start) ui_start; exit 0 ;;
-  ui-stop) chooser_stop; menu_stop; ccs_home_stop; exit 0 ;;
+  ui-stop) chooser_stop; menu_stop; ccs_home_stop; start_wait; exit 0 ;;
   choose) ccs_own_valid "$M" && ccs_chooser_installed && reg_ok && chooser menu; exit 0 ;;
   import) import "$2" "$3" "$4" "$5" "$6" "$7" ;;
   register-foreign) register_foreign "$2" "$3" "$4" ;;

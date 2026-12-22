@@ -101,7 +101,7 @@
      "when": "the product paragraph (its line breaks are Markdown wraps)"
     }
    ],
-   "en": "Build collections of NES games on Windows for an NES Classic or SNES Classic: browse the game library, choose games and versions,\narrange folders, preview the console HOME on your TV screen in four themes, and prepare the collection for your console. The game\nplayer emulates NES games only. Everything works offline; the console tools it uses are included.",
+   "en": "Build collections of NES and Super NES games, alone or together, on Windows for an NES Classic or SNES Classic: browse the game\nlibraries, choose games and versions, arrange folders, preview the console HOME on your TV screen in four themes, and prepare the\ncollection for your console; before anything changes, the review shows where each game will run on that console and which cannot.\nThe game player plays NES and Super NES games, except a few Super NES games that need a special cartridge chip it does not run;\nClassic Cart Studio says so for each. Everything works offline; the console tools it uses are included.",
    "english_only": "the GitHub release page's administrative notes: people download and update through classiccartstudio.com, whose release information is translated",
    "renderers": [
     "python"

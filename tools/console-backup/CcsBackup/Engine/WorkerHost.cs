@@ -14,6 +14,10 @@
 //             the console the window already checked; any other console is refused before anything is made or read (state "wrong-console").
 //             "backup" also takes "entry":"auto": Back Up Console's automatic start on a prepared console in its normal mode, before the
 //             backup (WorkerHostEntry.cs); without it the console is expected in its boot ROM's USB mode (the manual start)
+//             A request for a real console first waits (RecoverySessions.AwaitEntry) for the console in its boot ROM's USB mode and says what
+//             it sees: {"event":"usb-wait","mode":…,"text":…}; a console program still running there is restarted only when it is this PC's
+//             backup program on the expected console. {"cmd":"setup-backups"}: the first backups already made, for Set Up This Console
+//             (no console, no console lock; WorkerHostSetup.cs)
 //             --no-second-copy on the command line: this operation saves no additional copy (the saved settings are not changed)
 //             {"cmd":"prepare-plan","mod":true|false,"nucleus":"none"|"direct"|"chooser","start":"native"|"ccs-home",…} then "prepare-confirm";
 //             with "choose":true instead of the add-ons, the worker first reports the console's own ({"event":"addon-state",…}: what it has and
@@ -155,11 +159,15 @@ namespace CcsBackup.Engine
                 return ctx;
             }
 
-            RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder)
+            // expectKey/expectModel: the console the window already checked (Dispatch); a console program found still running on the USB is
+            // asked to restart only when it is this PC's backup image on that console (RecoverySessions.AwaitEntry). The wait's USB state goes
+            // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restarting, restarted, running, several, other)
+            RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder, string expectKey = null, string expectModel = null)
             {
                 folder = null;
                 if (req.S("console") == "simulated") { folder = req.S("folder"); return RecoverySessions.OpenSimulated(folder, kind); }
-                return RecoverySessions.OpenReal(kind, t => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", t } }), () => cancel);
+                return RecoverySessions.OpenReal(kind, t => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", t } }), () => cancel,
+                    expectKey, expectModel, (mode, text) => Send(new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text } }));
             }
 
             // the add-ons a request names: mod (true/false), nucleus (none, direct, chooser), start (native, ccs-home, or the console's own
@@ -170,6 +178,7 @@ namespace CcsBackup.Engine
             {
                 var cmd = req.S("cmd");
                 if (IsStorageCmd(cmd)) return StorageOp(req);   // USB drives and SD cards on this PC: no console, no console lock (WorkerHostStorage.cs)
+                if (IsSetupCmd(cmd)) return SetupBackupsOp();   // the first backups already made, for Set Up This Console: no console, no console lock (WorkerHostSetup.cs)
                 if (cmd != "backup" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
                 var addons = AddonsOf(req);
                 if ((cmd == "prepare-plan" || cmd == "method-plan") && (cmd == "method-plan" && addons == null && !req.B("choose") || addons != null && (addons.Problem() != null || req.B("choose")) || req.ContainsKey("policy") || req.ContainsKey("mod_start") || req.ContainsKey("op") || req.ContainsKey("method")))
@@ -203,7 +212,7 @@ namespace CcsBackup.Engine
                     if (cmd == "test-boot") return TestBootOp(req);   // no console program runs: the console stays in its boot ROM's USB mode
                     var kind = RecoverySessions.KindOf(cmd);
                     RecoveryConsole con;
-                    try { con = handedOff ? Handoff(req) : Open(req, kind, out var folder0); }
+                    try { con = handedOff ? Handoff(req) : Open(req, kind, out var folder0, expectKey, expectModel); }
                     catch (GateClosedException ex) { Send(new JObj { { "event", "result" }, { "state", "unavailable" }, { "problem", ex.Message } }); return 4; }
                     catch (ConsoleRefusedException ex) when (handedOff)
                     {

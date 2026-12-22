@@ -230,7 +230,7 @@
      "when": "the explanation under the word (Help's Glossary and an explained word's explanation) (the glossary's \"ccs\" term)"
     }
    ],
-   "en": "Classic Cart Studio, CCS for short, is a free app for building and playing collections of NES games, on classiccartstudio.com and as an app for Windows. CCS HOME is the game-selection screen it makes for a console. CCS Console Workbench, its tool for backing up, restoring and repairing a console, is part of the Windows app and also comes as a standalone program that works on its own.",
+   "en": "Classic Cart Studio, CCS for short, is a free app for building and playing collections of NES and Super NES games, on classiccartstudio.com and as an app for Windows. CCS HOME is the game-selection screen it makes for a console. CCS Console Workbench, its tool for backing up, restoring and repairing a console, is part of the Windows app and also comes as a standalone program that works on its own.",
    "renderers": [
     "wpf"
    ],
@@ -713,7 +713,7 @@
      "when": "the line under the explanation about the consoles this version knows (the glossary's \"home\" term)"
     }
    ],
-   "en": "It plays NES games with Classic Cart Studio's own game player. Whether this version puts it on a console is decided by that console's model, which the console's own software names.",
+   "en": "It plays NES and Super NES games with Classic Cart Studio's own game player. Whether this version puts it on a console is decided by that console's model, which the console's own software names.",
    "renderers": [
     "web",
     "wpf"
