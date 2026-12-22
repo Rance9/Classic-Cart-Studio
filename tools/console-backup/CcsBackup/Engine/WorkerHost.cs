@@ -170,13 +170,14 @@ namespace CcsBackup.Engine
             // expectKey/expectModel: the console the window already checked (Dispatch); a console program found still running on the USB is
             // asked to restart only when it is this PC's backup image on that console (RecoverySessions.AwaitEntry). The wait's USB state goes
             // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restarting, restarted, running, several, other,
-            // handoff, handoff-failed)
+            // handoff, handoff-failed; "detail": the technical reason a hand-over did not start, when there is one)
             RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder, string expectKey = null, string expectModel = null)
             {
                 folder = null;
                 if (req.S("console") == "simulated") { folder = req.S("folder"); return RecoverySessions.OpenSimulated(folder, kind); }
                 return RecoverySessions.OpenReal(kind, t => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", t } }), () => cancel,
-                    expectKey, expectModel, (mode, text) => Send(new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text } }),
+                    expectKey, expectModel, (mode, text, detail) => Send(detail == null ? new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text } }
+                                                                               : new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text }, { "detail", detail } }),
                     resume: req.B("resume"), alsoPreparation: req.S("cmd") == "identify");
             }
 

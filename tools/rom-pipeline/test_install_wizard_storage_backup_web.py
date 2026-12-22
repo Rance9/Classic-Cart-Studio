@@ -392,7 +392,7 @@ def main():
                                             "Switch the NES Classic off.", "Hold down its RESET button.", "Still holding RESET, switch POWER on.", "The TV stays dark.",
                                             "The backup software runs only in the console's memory and reads its built-in storage; nothing on the console is changed. When the backup is done, Restart Console returns it to its usual menu."))
            and js("!!$('wzBkLive')"), (s["prim"], s["text"][:1200]))
-        ok("backup_cable_warning_amber_with_its_icon", cab and cab["icon"] and "Keep the USB cable connected. Unplugging it now interrupts the backup." in cab["text"] and cab["before"] and cab["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), cab)
+        ok("backup_waiting_for_the_person_has_no_cable_warning", cab is None, cab)   # the person's own steps now: nothing runs on the console (the warning is for work under way)
         notes["cable_warning"] = cab
         rig.connection(FEL); task_end("the different console's end"); s = look(); shot("10-backup-wrong-console")
         ok("backup_wrong_console_said_and_nothing_advanced", "That was a different console, so the backup was stopped." in s["text"] and "Nothing was installed. Your choices and the review are kept." in s["text"]

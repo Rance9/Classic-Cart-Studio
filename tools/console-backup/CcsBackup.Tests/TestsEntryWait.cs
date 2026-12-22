@@ -61,7 +61,7 @@ namespace CcsBackup.Tests
                 try
                 {
                     var con = RecoverySessions.AwaitEntry(ImageKind.Prepare, prepareId, expectKey, expectModel, bus, () => dev,
-                        () => { attaches++; return new RecoveryConsole(shell, SessionProfile.Backup, false); }, null, (m, t) => seen.Add((m, t)), cancelled, waitMs, 20, 100);
+                        () => { attaches++; return new RecoveryConsole(shell, SessionProfile.Backup, false); }, null, (m, t, d) => seen.Add((m, t)), cancelled, waitMs, 20, 100);
                     return (con, null, seen, dev, shell, attaches, sw.ElapsedMilliseconds);
                 }
                 catch (Exception e) { return (null, e, seen, dev, shell, attaches, sw.ElapsedMilliseconds); }
