@@ -18556,7 +18556,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the console the engine identified"
+     "when": "backup step and first-time setup: the console the engine identified"
     }
    ],
    "en": "Console: {model} ({tag})",
@@ -19138,7 +19138,7 @@
      "when": "Set Up This Console: why recovery mode, above its steps"
     }
    ],
-   "en": "To make this console's first backup, Classic Cart Studio needs to start it temporarily in recovery mode.",
+   "en": "To set up this console for the first time, Classic Cart Studio needs to start it temporarily in recovery mode.",
    "renderers": [
     "web"
    ],
@@ -19241,6 +19241,21 @@
     }
    ],
    "en": "This backup protects the console as it is now. It does not include the original Nintendo material needed to return the console to its original software.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_live_checking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup and first-time setup: while the console's USB connection is looked at (nothing to do yet)"
+    }
+   ],
+   "en": "Checking the console's connection…",
    "renderers": [
     "web"
    ],
@@ -20001,6 +20016,36 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_cable_text_identify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: the USB cable warning while the console is identified"
+    }
+   ],
+   "en": "Classic Cart Studio is identifying the console through it. Unplugging it now interrupts that, and the console then has to be started in recovery mode again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cable_text_prepare": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: the USB cable warning while it runs"
+    }
+   ],
+   "en": "Prepare Console is using it. Unplugging it now interrupts Prepare Console. Leave it connected until the console is back on its usual menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_coll_checking": {
    "consumers": [
     {
@@ -20697,6 +20742,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_help_prepare": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: the Prepare Console step's help"
+    }
+   ],
+   "en": "Prepare Console installs hakchi on this console. It starts its software in the console's memory from the backup program already running there, so the console does not have to be started in recovery mode again; if that cannot be done, you are asked to start it in recovery mode once more. It checks that this is the console in the backup, then shows exactly what it changes. Nothing is written until you confirm. Keep the USB cable connected until the console is back on its usual menu; then its options follow.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_help_ready": {
    "consumers": [
     {
@@ -20751,7 +20811,7 @@
      "when": "Set Up This Console: help"
     }
    ],
-   "en": "Set Up This Console is for a console that has never been set up for Classic Cart Studio. First a verified backup of it is saved on this PC. Then Prepare Console, in a second recovery-mode start, shows exactly what it changes; nothing is written until you confirm. After it, the console restarts, is checked again, and you choose its options. A console with another Hakchi setup is not changed.",
+   "en": "Set Up This Console is for a console that has never been set up for Classic Cart Studio, and it needs one start in recovery mode. Classic Cart Studio first identifies the console, then offers only that console's verified backup on this PC (Continue to Prepare Console, or Create New Backup); with none, a verified backup of it is made first. Then Prepare Console starts its software in the console's memory by itself and shows exactly what it changes; nothing is written until you confirm. If its software cannot start by itself, you are asked to start the console in recovery mode once more. After it, the console restarts, is read again, and you choose its options. A console with another Hakchi setup is not changed.",
    "renderers": [
     "web"
    ],
@@ -22343,6 +22403,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_phase_prepare": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "step line: the first-time setup's Prepare Console step"
+    }
+   ],
+   "en": "Prepare Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_phase_rehearsal": {
    "consumers": [
     {
@@ -22473,6 +22548,141 @@
     }
    ],
    "en": "Practice: Install on Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_q": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: the question while Prepare Console runs (from its start to the console's return)"
+    }
+   ],
+   "en": "Prepare this console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_entry": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Starting the preparation software",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_identify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Checking the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_load": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Loading the preparation software",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_plan": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Your confirmation of the plan",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_restart": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Restarting the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_verify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Verifying the changes",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_write": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
+    }
+   ],
+   "en": "Preparing the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_starting_sw": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: while its software starts"
+    }
+   ],
+   "en": "Starting the preparation software in the console's memory… This can take more than a minute.",
    "renderers": [
     "web"
    ],
@@ -23352,6 +23562,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_setup_fel_after": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: under the recovery-mode steps"
+    }
+   ],
+   "en": "Classic Cart Studio's console software runs only in the console's memory. Nothing on the console is changed until you confirm Prepare Console's plan.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_setup_fel_again": {
    "consumers": [
     {
@@ -23367,31 +23592,67 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_setup_id_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: the identification did not succeed (nothing goes on to Prepare Console)"
+    }
+   ],
+   "en": "This console could not be identified: {problem}",
+   "placeholders": {
+    "problem": {
+     "fills": "the engine's own reason",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_id_failed_plain": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: the identification did not succeed, with no reason given"
+    }
+   ],
+   "en": "This console could not be identified.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_identifying_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button (disabled): first-time setup footer while the console is identified"
+    }
+   ],
+   "en": "Checking the Console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_setup_intro": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console: the sentence under the question"
+     "when": "first-time setup: the identified console has no verified backup on this PC"
     }
    ],
-   "en": "This console has not been set up for Classic Cart Studio yet. Setup makes a verified backup first, then Prepare Console installs hakchi. Your installation choices are saved.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_setup_next_note": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen: after Set Up This Console"
-    }
-   ],
-   "en": "The console is set up. Choose Next for its options.",
+   "en": "No verified backup of this console is on this PC yet, so setup makes one first. Choose where it is saved, then Start Backup. Your installation choices are saved.",
    "renderers": [
     "web"
    ],
@@ -23427,6 +23688,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_setup_planning_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button (disabled): Prepare Console footer before its plan is shown"
+    }
+   ],
+   "en": "Preparing the Plan…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_setup_prepare_btn": {
    "consumers": [
     {
@@ -23451,7 +23727,7 @@
      "when": "Set Up This Console: after the first backup"
     }
    ],
-   "en": "Next, Prepare Console installs hakchi. It starts the console in recovery mode once more and shows what it changes before anything is written.",
+   "en": "Next, Prepare Console starts its software in the console's memory by itself and shows what it changes before anything is written.",
    "renderers": [
     "web"
    ],
@@ -23493,10 +23769,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console, before a task: the first backups could not be listed"
+     "when": "first-time setup: the backups on this PC could not be listed"
     }
    ],
-   "en": "The first backups on this PC could not be listed now. A new first backup can be made below.",
+   "en": "The backups on this PC could not be listed just now, so Prepare Console cannot continue yet. Choose Try Again, or make a new backup.",
    "renderers": [
     "web"
    ],
@@ -23508,10 +23784,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console, before a task: heading of the verified first backups this PC has"
+     "when": "first-time setup: the identified console's verified backup"
     }
    ],
-   "en": "Continue with a verified first backup",
+   "en": "A verified backup of this console is on this PC",
    "renderers": [
     "web"
    ],
@@ -23523,10 +23799,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console, before a task: the first backups are being listed"
+     "when": "first-time setup: while the backups on this PC are listed"
     }
    ],
-   "en": "Looking for first backups on this PC…",
+   "en": "Looking for this console's backups on this PC…",
    "renderers": [
     "web"
    ],
@@ -23538,10 +23814,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console, before a task: heading of a new first backup, after the verified first backups"
+     "when": "button: first-time setup, a new backup of the identified console instead of the one found"
     }
    ],
-   "en": "Or make a new first backup",
+   "en": "Create New Backup",
    "renderers": [
     "web"
    ],
@@ -23568,21 +23844,17 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console: one verified first backup (the console's name, its tag, the backup's date, its copies)"
+     "when": "first-time setup: the identified console's verified backup (its model, date and copies)"
     }
    ],
-   "en": "{name} · console {tag} · {date} · {copies}",
+   "en": "{model} · {date} · verified, {copies}",
    "placeholders": {
-    "name": {
-     "fills": "the console's name as this PC knows it, or its model",
-     "type": "text"
-    },
-    "tag": {
-     "fills": "the console's tag (8 hex digits)",
+    "model": {
+     "fills": "the console's short model name",
      "type": "text"
     },
     "date": {
-     "fills": "the backup's date, as wzBkDay writes it",
+     "fills": "the day the backup was made",
      "type": "text"
     },
     "copies": {
@@ -23601,10 +23873,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console, before a task: what continuing with a first backup does"
+     "when": "first-time setup: under the identified console's verified backup"
     }
    ],
-   "en": "This PC has a verified first backup made by setup. With it, setup continues with Prepare Console without a new backup. Prepare Console first checks that the connected console is the console in the backup.",
+   "en": "Prepare Console continues with this backup. Before it changes anything, it checks that the connected console is the console in the backup and shows its plan for you to confirm.",
    "renderers": [
     "web"
    ],
@@ -23635,6 +23907,21 @@
     }
    ],
    "en": "Some changes may have been made; a record of each step is kept on this PC. Choose Try Again: Prepare Console checks the console again and shows what is still needed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_starting_sw": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first-time setup: while the console software starts for the identification"
+    }
+   ],
+   "en": "Starting Classic Cart Studio's console software in the console's memory… This can take more than a minute.",
    "renderers": [
     "web"
    ],
@@ -36202,7 +36489,7 @@
      "when": "the emulator used for Play"
     }
    ],
-   "en": "FCEUmm, the emulator built into Classic Cart Studio",
+   "en": "FCEUmm (commit ac0d00a7, with two Mapper 30 fixes), the NES emulator built into Classic Cart Studio",
    "renderers": [
     "web"
    ],

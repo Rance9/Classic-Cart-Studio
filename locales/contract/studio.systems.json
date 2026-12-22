@@ -712,7 +712,7 @@
      "when": "the emulator that plays a Super NES game here"
     }
    ],
-   "en": "Beetle Supafaust, the Super NES emulator built into Classic Cart Studio",
+   "en": "Beetle Supafaust (commit 642d1d1b, with one recorded patch), the Super NES emulator built into Classic Cart Studio",
    "renderers": [
     "web"
    ],

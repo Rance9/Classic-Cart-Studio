@@ -18,6 +18,14 @@
 //             it sees: {"event":"usb-wait","mode":…,"text":…}; a console program still running there is restarted only when it is this PC's
 //             backup program on the expected console. {"cmd":"setup-backups"}: the first backups already made, for Set Up This Console
 //             (no console, no console lock; WorkerHostSetup.cs)
+//             {"cmd":"identify"}: Install on Console's first-time setup identifies the console in recovery mode (the backup program, or the
+//             preparation program found running) and reports it, reading nothing else ({"event":"result","operation":"identify",…}:
+//             WorkerHostIdentity.cs); "finish" or "quit" afterwards as for a backup
+//             "resume":true (any console request): the window left this PC's console program running for this step of a first-time setup,
+//             so a program found running is looked at at once (RecoverySessions.ResumeSettleMs). A "prepare-plan" with "expect_console"
+//             that finds this PC's backup program running on that console has it start the preparation program in RAM in its place (one
+//             start in recovery mode for the first backup and the preparation; usb-wait modes "handoff", then "handoff-failed" when the
+//             preparation program did not answer in time or the hand-over was refused: the manual start in recovery mode is the way on)
 //             --no-second-copy on the command line: this operation saves no additional copy (the saved settings are not changed)
 //             {"cmd":"prepare-plan","mod":true|false,"nucleus":"none"|"direct"|"chooser","start":"native"|"ccs-home",…} then "prepare-confirm";
 //             with "choose":true instead of the add-ons, the worker first reports the console's own ({"event":"addon-state",…}: what it has and
@@ -161,13 +169,15 @@ namespace CcsBackup.Engine
 
             // expectKey/expectModel: the console the window already checked (Dispatch); a console program found still running on the USB is
             // asked to restart only when it is this PC's backup image on that console (RecoverySessions.AwaitEntry). The wait's USB state goes
-            // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restarting, restarted, running, several, other)
+            // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restarting, restarted, running, several, other,
+            // handoff, handoff-failed)
             RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder, string expectKey = null, string expectModel = null)
             {
                 folder = null;
                 if (req.S("console") == "simulated") { folder = req.S("folder"); return RecoverySessions.OpenSimulated(folder, kind); }
                 return RecoverySessions.OpenReal(kind, t => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", t } }), () => cancel,
-                    expectKey, expectModel, (mode, text) => Send(new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text } }));
+                    expectKey, expectModel, (mode, text) => Send(new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text } }),
+                    resume: req.B("resume"), alsoPreparation: req.S("cmd") == "identify");
             }
 
             // the add-ons a request names: mod (true/false), nucleus (none, direct, chooser), start (native, ccs-home, or the console's own
@@ -179,7 +189,7 @@ namespace CcsBackup.Engine
                 var cmd = req.S("cmd");
                 if (IsStorageCmd(cmd)) return StorageOp(req);   // USB drives and SD cards on this PC: no console, no console lock (WorkerHostStorage.cs)
                 if (IsSetupCmd(cmd)) return SetupBackupsOp();   // the first backups already made, for Set Up This Console: no console, no console lock (WorkerHostSetup.cs)
-                if (cmd != "backup" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
+                if (cmd != "backup" && cmd != "identify" && cmd != "restore-prepare" && cmd != "prepare-plan" && cmd != "return-plan" && cmd != "method-plan" && cmd != "firmware-plan" && cmd != "rescue" && cmd != "files" && cmd != "browse" && cmd != "compose" && cmd != "home-design" && cmd != "test-boot" && cmd != "community" && cmd != "sega-pictures") { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_request") } }); return 2; }
                 var addons = AddonsOf(req);
                 if ((cmd == "prepare-plan" || cmd == "method-plan") && (cmd == "method-plan" && addons == null && !req.B("choose") || addons != null && (addons.Problem() != null || req.B("choose")) || req.ContainsKey("policy") || req.ContainsKey("mod_start") || req.ContainsKey("op") || req.ContainsKey("method")))
                 { Send(new JObj { { "event", "error" }, { "text", global::CcsBackup.L10n.Msg.T("workbench.worker_host.unknown_add_on_request") } }); return 2; }   // the add-ons only as mod/nucleus/start/auto or "choose"
@@ -231,6 +241,7 @@ namespace CcsBackup.Engine
                     ctx.ExpectedConsoleKey = expectKey; ctx.ExpectedModel = expectModel;
                     if (cmd == "backup" && req.S("name") == "ask") ctx.NameBackup = AskBackupName;   // Back Up Console's backup name (WorkerHostIdentity.cs)
                     if (cmd == "backup") return Backup(con, ctx);
+                    if (cmd == "identify") return IdentifyOp(con, ctx);   // Install on Console's first-time setup (WorkerHostIdentity.cs)
                     if (cmd == "prepare-plan") return Prepare(con, ctx, req, addons);
                     if (cmd == "return-plan") return Return(con, ctx);
                     if (cmd == "method-plan") return Method(con, ctx, req, addons);

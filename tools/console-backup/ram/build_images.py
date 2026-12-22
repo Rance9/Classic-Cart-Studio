@@ -26,8 +26,12 @@ Ramdisk changes (everything else byte-identical, in order):
   /hakchi/rootfs/etc/init.d/S92rndis   removed (no USB network)
   SESSION_UNUSED              removed from the backup, restore, rescue and files images only (programs none of their steps runs and the
                               libraries only those need); the preparation image keeps them: hakchi's installation copies its /bin
-  /ccs/...                    added: bin/ccsbr (the backup variant WITHOUT its write section), bin/ccs-idle, env, profile, image-id,
-                              cards/*.png (the TV status pictures)
+  /ccs/...                    added: bin/ccsbr (the backup variant WITHOUT its write section; every variant but the backup image
+                              WITHOUT its hand-over section), bin/ccs-idle, env, profile, image-id, cards/*.png (the TV status pictures)
+The backup image's hand-over (ccsbr hstage, handoff): during a first-time setup the PC sends the pinned loader (kexec.static) and the
+pinned preparation image into the console's RAM, where both are checked by SHA-256, and the backup program starts the preparation image
+in RAM as Hakchi2 CE 3.9.3's own memory start does; so the backup and the preparation need only one start in recovery mode. It writes
+nothing to the console's storage.
 image_id = "<variant>/<version>/<first 16 hex of the SHA-256 of every /ccs file and the two replaced scripts>": the console reports it
 back (ccsbr identify) and the PC refuses any other program."""
 from __future__ import annotations
@@ -59,7 +63,8 @@ FEL_MAX = 0x2000000; FEL_SECTOR = 0x20000
 MTIME = 1763078400                       # 2025-11-14 00:00 UTC: fixed, so the same sources give the same image
 VARIANTS = ("ccs-backup", "ccs-restore", "ccs-prepare", "ccs-rescue", "ccs-files")
 # Hakchi's ramdisk programs that no step of the backup, restore, rescue or files image runs (none of /init, ccs-init, ccsbr, ccsrescue,
-# ccsfiles, ccsdev or ccs-idle names them; the PC runs only those scripts; no network, no file-system tool, no restart through kexec), and
+# ccsfiles, ccsdev or ccs-idle names them; the PC runs only those scripts; no network, no file-system tool; the backup image's hand-over
+# runs the pinned loader the PC sends, never the ramdisk's own bin/kexec), and
 # the libraries only they load (ELF NEEDED; cryptsetup keeps libuuid, every glibc library stays): left out of those four images
 # (SOURCE-AUDIT.md section 7; /init loads only nand.ko). The preparation image keeps every file: hakchi's mod_repair copies its /bin to
 # the console and its copy step runs rsync. A script of a trimmed image that names one of these programs stops the build.
@@ -197,6 +202,13 @@ def ccsbr_for(variant: str) -> bytes:
         a = src.index("#<write>\n"); b = src.index("#</write>\n") + len("#</write>\n")
         src = src[:a] + src[b:]
         for bad in ("burn_boot", "of=", "--setrw", "conv=fsync", "write)"): assert bad not in src, f"the backup helper still contains {bad!r}"
+    if variant != "ccs-backup":   # only the backup image hands over to the preparation program (first-time setup, one start in recovery mode)
+        a = src.index("#<handoff>\n"); b = src.index("#</handoff>\n") + len("#</handoff>\n")
+        src = src[:a] + src[b:]
+        for bad in ("hstage)", "handoff)"): assert bad not in src, f"the {variant} helper still contains {bad!r}"
+    else:   # the hand-over's loader is the release's own, pinned here (ONLINE_TOOLS)
+        want = ONLINE_TOOLS["kexec.static"]
+        assert f"\nLOADER_SHA={want[1]}\n" in src and f"\nLOADER_BYTES={want[2]}\n" in src, "ccsbr's hand-over loader pin is not the pinned kexec.static"
     return src.encode()
 
 _methods = None
