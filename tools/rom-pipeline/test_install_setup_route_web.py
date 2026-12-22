@@ -3,15 +3,19 @@ app's own Background Helper (temporary data only). The console in normal mode is
 Workbench worker is the route backend's scenario stand-in (route_test_backend.py, CCS_TEST_WORKER_STANDIN): it answers the USB look and the
 list of verified first backups, and plays scripted events for each preparation it is asked for. Nothing reads a console, a backup archive or
 a kernel image; every step is a real click on a visible control.
-  ways       no console answering: two ways on side by side (Already set up: switch it on, the USB switch position, Check Again; First-time
-             setup: Set Up This Console with the recovery-mode steps, the TV dark), the status neutral (never green), Next off
-  usb        a console seen in a USB start mode (here a program still in its memory): said as such, never green, never read as if it were
-             on its menu (no console read sent); the USB looked at once for that appearance while the step watches the connection
-  stable     the Console step redrawn continuously (as its connection watch can): its controls stay the same elements; one click on Set Up
-             This Console is one transition, and a second click at the same place moments later starts nothing on the next screen;
-             Check Again is one read, never Practice
+  ways       no console answering: two lists of steps side by side, instructions only (Already set up: connect and switch it on, the USB
+             switch position; First-time setup: POWER off with the cable connected, hold RESET while switching POWER on, release after about
+             5 seconds), the same in look, with nothing in them to press or select; one Check Again outside them; the status neutral (never
+             green), Next off
+  unread     a device on the USB whose mode is not known: the same two lists, unchanged, the status neutral, Next off, no console read
+  usb        a console seen in a USB start mode (here a program still in its memory), after the one Check Again: said as such with what
+             Continue does, never green, never read as if it were on its menu (no console read sent); the USB looked at once for that
+             appearance while the step watches the connection; the lists unchanged; the footer's one action is Continue
+  stable     the Console step redrawn continuously (as its connection watch can): its controls stay the same elements; one click on Continue
+             is one transition, and a second click at the same place moments later starts nothing on the next screen; Check Again is one
+             read, never Practice
   names      an NES Classic read, then gone: its name does not stay in the title; a Super NES Classic read: its own name, never the NES's
-  resume     a new wizard's Set Up This Console lists the verified first backup (its console's name, tag, date and copies); Continue to
+  resume     a new wizard with the console in recovery mode: Continue (its one action) lists the verified first backup (its console's name, tag, date and copies); Continue to
              Prepare Console sends exactly that console (its key; its model from the list) to the worker; while it waits, the worker's
              own words for the USB with the time so far, the Super NES Classic's recovery-mode steps and its power note
   retry      a preparation refused because another console is connected: that said with the backup's console, nothing confirmed, Try
@@ -57,6 +61,16 @@ def scenario():
              {"send": {"event": "progress", "phase": "prepare", "text": "Preparing"}},
              {"send": {"event": "result", "operation": "prepare", "state": "prepared", "console_key": KS}}]]}
 
+# the two lists of steps: side by side, the same in look (each property compared), nothing in them to press or select, one Check Again outside
+# and under them, and the status
+WAYS = ("JSON.stringify((()=>{ const R=$('wzPathReady'), N=$('wzPathNew'), r=R.getBoundingClientRect(), n=N.getBoundingClientRect(), m=$('wzConStatus').querySelector('.msg');"
+        " const cs=(e,ps)=>{ const c=getComputedStyle(e); return ps.map(p=>c.getPropertyValue(p)).join('|'); }, box=['border-top-color','border-top-width','background-color','border-radius','padding-top','font-size','color'], txt=['font-size','font-weight','color','text-align','line-height'];"
+        " const look=e=>[cs(e,box), cs(e.querySelector('h4'),txt), [...e.querySelectorAll('li')].map(x=>cs(x,txt)).join(';'), e.className].join('#');"
+        " const a=[...$('wzC').querySelectorAll('#wzConAgain')], ab=a.length?a[0].getBoundingClientRect():null;"
+        " return {side:Math.abs(r.top-n.top)<4&&r.right<=n.left&&Math.abs(r.width-n.width)<2, same_look:look(R)===look(N), inert:$('wzPaths').querySelectorAll('button,a,input,select,textarea,label,summary,[role],[tabindex],[aria-selected],[aria-pressed],[aria-checked],[aria-current]').length,"
+        " steps:[R.querySelectorAll('ol li').length, N.querySelectorAll('ol li').length], ready:R.innerText, fresh:N.innerText, paths:$('wzPaths').innerText, html:$('wzPaths').outerHTML,"
+        " again:a.length, again_below:!!ab&&!$('wzPaths').contains(a[0])&&ab.top>=Math.max(r.bottom,n.bottom), green:!!$('wzC').querySelector('.msg.ok,.ok'), status:m?m.className:''}; })())")
+
 # a click as a person makes it, at a control's centre now (the control may be redrawn meanwhile)
 def press(rig, x, y):
     for t in ("mouseMoved", "mousePressed", "mouseReleased"):
@@ -84,6 +98,8 @@ def main():
     def worker_log():
         try: return [json.loads(x) for x in open(scen + ".log", encoding="utf-8") if x.strip()]
         except OSError: return []
+    def set_look(seen):
+        sc = scenario(); sc["usb-look"] = {"seen": seen}; tmp = scen + ".tmp"; json.dump(sc, open(tmp, "w", encoding="utf-8")); os.replace(tmp, scen)
     STEADY = "sel.size>=2&&!rdyS().busy&&rdyS().st.size>=2&&[...rdyS().st.values()].every(v=>v==='ready')&&(!CS.starter||CS.starter.state==='done')"
     POSTS = "window.__hk=window.__hk||hkPost; window.__posts=[]; hkPost=(p,b)=>{ window.__posts.push([p,b||{}]); return window.__hk(p,b); }; 1"
     try:
@@ -96,34 +112,42 @@ def main():
         # ---- names: the NES Classic read under its own name
         nxt(); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 120, "the NES Classic read")
         nes_title = js("$('hkTitle').textContent"); shot("01-nes-read")
-        ok("names_nes_read_under_its_name", re.fullmatch(r"Install on NES Classic \(\d+\)", nes_title) is not None and not js("!!$('wzPaths')"), nes_title)
+        ok("names_nes_read_under_its_name", re.fullmatch(r"Install on NES Classic \(\d+\)", nes_title) is not None and not js("!!$('wzPaths')") and look()["prim"] == ["Next: Options"], (nes_title, look()["prim"]))
         nes_name = nes_title[len("Install on "):]
         # ---- ways: the console gone: two ways on, the status neutral, Next off, no name kept
         rig.connection(OFF); wait("!WZ.target&&!!$('wzPaths')&&!WZ.idBusy", 60, "the console gone"); time.sleep(0.6); s = look(); shot("02-two-ways")
-        st = json.loads(js("JSON.stringify((()=>{ const r=$('wzPathReady').getBoundingClientRect(), n=$('wzPathNew').getBoundingClientRect(), m=$('wzConStatus').querySelector('.msg');"
-                           " return {side:Math.abs(r.top-n.top)<4&&r.right<=n.left, ready:$('wzPathReady').innerText, fresh:$('wzPathNew').innerText, green:!!$('wzC').querySelector('.msg.ok,.ok'),"
-                           " status:m?m.className:'', steps:document.querySelectorAll('#wzPathSteps li').length}; })())"))
-        ok("ways_two_side_by_side", st["side"] and "Already set up" in st["ready"] and "Check Again" in st["ready"] and "USB switch" in st["ready"]
-           and "First-time setup" in st["fresh"] and "Set Up This Console" in st["fresh"] and st["steps"] == 4 and "The TV stays dark" in st["fresh"], st)
-        ok("ways_status_neutral_and_next_off", not st["green"] and "warn" not in st["status"] and s["prim"] == ["Next: Options (off)"] and s["fwdInContent"] == [], (st, s["prim"], s["fwdInContent"]))
+        st = json.loads(js(WAYS))
+        ok("ways_two_equal_instruction_lists", st["side"] and st["same_look"] and st["inert"] == 0 and st["steps"] == [3, 3] and "Already set up" in st["ready"] and "USB switch" in st["ready"]
+           and "First-time setup" in st["fresh"] and "Hold RESET and switch POWER on" in st["fresh"] and "about 5 seconds" in st["fresh"] and "USB cable" in st["fresh"]
+           and "Set Up This Console" not in st["paths"], st)
+        ok("ways_one_check_again_outside_status_neutral_next_off", st["again"] == 1 and st["again_below"] and not st["green"] and "warn" not in st["status"] and s["prim"] == ["Next: Options (off)"]
+           and s["fwdInContent"] == [], (st, s["prim"], s["fwdInContent"]))
+        paths0 = st["html"]
         ok("names_none_kept_once_gone", js("$('hkTitle').textContent") == "Install on Console" and not named(nes_name, s["text"]), (js("$('hkTitle').textContent"), s["text"][:300]))
-        # ---- usb: a console program still in a console's memory, seen on the USB: said as such, never green, never read
-        i0, u0 = count("/api/console/home/inspect"), len([x for x in worker_log() if x.get("usb-look")])
-        rig.connection(USB_MODE); wait("!!$('wzConUsb')&&!!$('wzPathNow')", 60, "the USB start mode said"); time.sleep(11.5); s = look(); shot("03-usb-program-running")
-        u = json.loads(js("JSON.stringify({usb:$('wzConUsb').innerText, cls:$('wzConUsb').className, now:$('wzPathNow').innerText, green:!!$('wzC').querySelector('.msg.ok,.ok'), steps:!!$('wzPathSteps')})"))
-        looks = len([x for x in worker_log() if x.get("usb-look")]) - u0
-        ok("usb_program_in_memory_said_never_green", "still running in the console's memory" in u["usb"] and "unplug its USB cable" in u["usb"] and "ends it safely first" in u["now"]
-           and not u["green"] and not u["steps"] and s["prim"] == ["Next: Options (off)"], u)
+        # ---- unread: a device on the USB whose mode is not known: the same lists, nothing read, Next off
+        i0 = count("/api/console/home/inspect"); u0 = len([x for x in worker_log() if x.get("usb-look")])
+        set_look("other"); rig.connection(USB_MODE)
+        wait(f"!!WZ.usb&&!WZ.usb.asking&&WZ.usb.seen==='other'&&!WZ.idBusy", 60, "the USB looked at"); time.sleep(0.6); s = look(); shot("03-usb-unknown")
+        st = json.loads(js(WAYS))
+        ok("unread_same_lists_status_neutral_next_off", st["html"] == paths0 and not js("!!$('wzConUsb')") and not st["green"] and s["prim"] == ["Next: Options (off)"]
+           and count("/api/console/home/inspect") == i0 and not js("!!WZ.target"), (st["html"] == paths0, s["prim"], st["status"]))
+        # ---- usb: a console program still in a console's memory, seen on the USB after the one Check Again: said as such, never green, never read
+        u1 = len([x for x in worker_log() if x.get("usb-look")]); set_look("shell"); rig.click("#wzConAgain")
+        wait("!!$('wzConUsb')&&!!$('wzConNext')&&!WZ.idBusy", 60, "the USB start mode said"); time.sleep(11.5); s = look(); shot("04-usb-program-running")
+        u = json.loads(js("JSON.stringify({usb:$('wzConUsb').innerText, cls:$('wzConUsb').className, next:$('wzConNext').innerText, green:!!$('wzC').querySelector('.msg.ok,.ok'), paths:$('wzPaths').outerHTML})"))
+        looks = len([x for x in worker_log() if x.get("usb-look")]) - u1
+        ok("usb_program_in_memory_said_never_green", "still running in the console's memory" in u["usb"] and "unplug its USB cable" in u["usb"] and "choose Continue" in u["next"] and "ends that program safely first" in u["next"]
+           and not u["green"] and u["paths"] == paths0 and s["prim"] == ["Continue"], (u, s["prim"]))
         ok("usb_never_read_as_if_on_its_menu", count("/api/console/home/inspect") == i0 and not js("!!WZ.target"), count("/api/console/home/inspect") - i0)
-        ok("usb_looked_at_once_for_this_appearance", looks == 1, looks)
-        # ---- stable: the step redrawn continuously; one click on Set Up This Console is one transition; a second click starts nothing
+        ok("usb_looked_at_once_for_this_appearance", looks == 1 and u1 - u0 == 1, (looks, u1 - u0))
+        # ---- stable: the step redrawn continuously; one click on Continue is one transition; a second click starts nothing
         js("window.__redraw=setInterval(()=>{ if(WZ.screen==='console') wzDraw(true); }, 40); 1")
-        same = js("(()=>{ const a=$('wzSetupNew'); return new Promise(r=>setTimeout(()=>r(a===$('wzSetupNew')&&a.isConnected), 400)); })()")
+        same = js("(()=>{ const a=$('wzNext'), b=$('wzConAgain'), l=$('wzPaths'); return new Promise(r=>setTimeout(()=>r(a===$('wzNext')&&a.isConnected&&b===$('wzConAgain')&&b.isConnected&&l===$('wzPaths')), 400)); })()")
         ok("stable_controls_stay_the_same_elements_while_redrawn", same is True, same)
-        js("window.__posts.length=0; 1"); w = rig.where("#wzSetupNew"); press(rig, w["x"], w["y"]); time.sleep(0.12); press(rig, w["x"], w["y"])
-        wait("WZ.screen==='setup'&&!!WZ.setupList&&WZ.setupList.state==='ok'&&!!WZ.bkPlace", 60, "Set Up This Console"); time.sleep(1.2)
+        js("window.__posts.length=0; 1"); w = rig.where("#wzNext"); press(rig, w["x"], w["y"]); time.sleep(0.12); press(rig, w["x"], w["y"])
+        wait("WZ.screen==='setup'&&!!WZ.setupList&&WZ.setupList.state==='ok'&&!!WZ.bkPlace", 60, "Continue"); time.sleep(1.2)
         posts = json.loads(js("JSON.stringify(window.__posts.map(p=>p[0]))"))
-        ok("stable_one_click_one_transition", js("WZ.screen") == "setup" and not js("!!WZ.bt") and "/api/console/home/backup-start" not in posts and js("WZ.mode") == "real", (js("WZ.screen"), posts))
+        ok("stable_one_click_one_transition", js("WZ.screen") == "setup" and js("WZ.on&&$('hkpanel').classList.contains('open')") and not js("!!WZ.bt") and "/api/console/home/backup-start" not in posts and js("WZ.mode") == "real", (js("WZ.screen"), posts))
         js("clearInterval(window.__redraw); 1")
         # ---- resume: the verified first backup listed, with its console, date and copies
         s = look(); shot("04-setup-resume")
@@ -143,13 +167,16 @@ def main():
         snes_title = js("$('hkTitle').textContent")
         ok("names_snes_its_own_name_never_the_nes", re.fullmatch(r"Install on SNES Classic \(\d+\)", snes_title) is not None and not named(nes_name, s["text"]) and not named(nes_name, snes_title), (snes_title, s["text"][:400]))
         snes_name = snes_title[len("Install on "):]
-        # ---- resume in a new wizard: the console is not on its menu (recovery mode), Set Up This Console, Continue with the listed backup
-        rig.connection(OFF); rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
+        # ---- resume in a new wizard: the console in recovery mode: Continue, then Continue with the listed backup
+        set_look("fel"); rig.connection(USB_MODE); rig.click("#hkClose"); wait("!$('hkpanel').classList.contains('open')&&!window.dlgTop()", 30, "the wizard closed")
         rig.click("#hkBtn"); wait("$('hkpanel').classList.contains('open')&&WZ.screen==='collection'&&!!$('wzNext')&&!$('wzNext').disabled", 240, "the wizard again"); js(POSTS)
-        nxt(); wait("WZ.screen==='console'&&!!$('wzSetupNew')&&!WZ.idBusy", 60, "the Console step without a console")
+        nxt(); wait("WZ.screen==='console'&&!!$('wzConUsb')&&!!$('wzConNext')&&!WZ.idBusy&&!$('wzNext').disabled", 60, "the Console step with a console in recovery mode")
+        s = look(); shot("05-recovery-mode"); rec = json.loads(js("JSON.stringify({usb:$('wzConUsb').innerText, paths:$('wzPaths').outerHTML, green:!!$('wzC').querySelector('.msg.ok,.ok')})"))
         ok("names_new_wizard_without_a_console_names_none", js("$('hkTitle').textContent") == "Install on Console", js("$('hkTitle').textContent"))
-        rig.click("#wzSetupNew"); wait("WZ.screen==='setup'&&!!WZ.setupList&&WZ.setupList.state==='ok'&&!!document.querySelector('#wzSetupResume [data-wzresume]')", 60, "the list again")
-        rig.click("#wzSetupResume [data-wzresume='0']"); rig.connection(USB_MODE)   # a console on USB again (the PC waits for one before the worker starts)
+        ok("resume_recovery_mode_continue_is_the_one_action", "in recovery mode" in rec["usb"] and "Continue sets it up" in rec["usb"] and rec["paths"] == paths0 and not rec["green"]
+           and s["prim"] == ["Continue"] and s["fwdInContent"] == [] and js("WZ.mode") == "real", (rec["usb"], s["prim"], s["fwdInContent"]))
+        nxt(); wait("WZ.screen==='setup'&&!!WZ.setupList&&WZ.setupList.state==='ok'&&!!document.querySelector('#wzSetupResume [data-wzresume]')", 60, "the list again")
+        rig.click("#wzSetupResume [data-wzresume='0']")   # (the console on USB in recovery mode: the PC waits for one before the worker starts)
         wait("!!WZ.bt&&WZ.bt.mode==='prepare'&&WZ.bt.state==='waiting'&&!!WZ.bt.usb&&!!$('wzBkLive')", 120, "the preparation waiting"); time.sleep(1.6); s = look(); shot("06-prepare-waiting")
         body = json.loads(js("JSON.stringify((window.__posts.find(p=>p[0]==='/api/console/home/backup-start')||[])[1]||null)"))
         req = next((x["got"] for x in worker_log() if isinstance(x.get("got"), dict) and x["got"].get("cmd") == "prepare-plan"), {})
