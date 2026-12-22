@@ -10736,24 +10736,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.connect_intro": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "message"
-    }
-   ],
-   "en": "<b>Connect your NES Classic or Super NES Classic to this computer</b> with its micro-USB cable (small end into the console, large end into this computer) and switch the console <b>ON</b>. If you use a USB switch, choose the console’s position.",
-   "markup": [
-    "b"
-   ],
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.console_checked": {
    "consumers": [
     {
@@ -17622,7 +17604,7 @@
      "when": "message"
     }
    ],
-   "en": "<b>Supported:</b> the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. On a Super NES Classic, CCS HOME is installed; its games are not offered there as Hakchi games. Do not use it with other models or clones. A console that has never been set up is set up here with Set Up This Console, after a verified backup.",
+   "en": "<b>Supported:</b> the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. On a Super NES Classic, CCS HOME is installed; its games are not offered there as Hakchi games. Do not use it with other models or clones. A console that has never been set up is set up here: start it as First-time setup says, then choose Continue; a verified backup comes first.",
    "markup": [
     "b"
    ],
@@ -19088,6 +19070,12 @@
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
      "when": "backup step: recovery mode, step 4"
+    },
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: third step"
     }
    ],
    "en": "Keep holding RESET for about 5 seconds, then release it. The TV stays dark.",
@@ -20397,7 +20385,7 @@
      "when": "Console screen: under the reason a console cannot be used, when it is not a Hakchi2 CE version problem"
     }
    ],
-   "en": "This console has not been set up yet. Set it up here: a verified backup first, then Prepare Console.",
+   "en": "This console has not been set up yet. Continue sets it up: a verified backup first, then Prepare Console.",
    "renderers": [
     "web"
    ],
@@ -22100,16 +22088,46 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_path_new1": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: first step"
+    }
+   ],
+   "en": "With POWER off, connect the console to this computer with its USB cable. Keep it connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new2": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: second step"
+    }
+   ],
+   "en": "Hold RESET and switch POWER on.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_path_new_fel": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, first-time setup: the console is seen in recovery mode"
+     "when": "Console screen: what Continue does for a console seen in recovery mode (in the status, after what was seen)"
     }
    ],
-   "en": "The console is in recovery mode now. Set Up This Console continues from here.",
+   "en": "Continue sets it up: Classic Cart Studio identifies the console first, uses its verified first backup if this PC has one, and Prepare Console changes nothing until you confirm its plan.",
    "renderers": [
     "web"
    ],
@@ -22136,40 +22154,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, first-time setup: a console program of this app is seen running in the console's memory"
+     "when": "Console screen: what Continue does for a console with a Classic Cart Studio program in its memory (in the status, after what was seen)"
     }
    ],
-   "en": "A Classic Cart Studio program is still running in the console's memory. Set Up This Console ends it safely first; you may then be asked to start the console in recovery mode again.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_path_new_steps": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, first-time setup: before the recovery-mode steps"
-    }
-   ],
-   "en": "Setup asks you to start the console in recovery mode:",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_path_new_text": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, first-time setup: what setup does"
-    }
-   ],
-   "en": "A console that has never been set up gets a verified first backup, then Prepare Console. Keep its USB cable connected the whole time.",
+   "en": "To set it up instead, choose Continue: it ends that program safely first; you may then be asked to start the console in recovery mode again.",
    "renderers": [
     "web"
    ],
@@ -22181,10 +22169,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, first-time setup: the console is seen in its USB update mode"
+     "when": "Console screen: what Continue does for a console seen in its USB update mode (in the status, after what was seen)"
     }
    ],
-   "en": "The console is in its USB update mode. Set Up This Console switches it to recovery mode and continues.",
+   "en": "Continue switches it to recovery mode and sets it up: Classic Cart Studio identifies the console first, and Prepare Console changes nothing until you confirm its plan.",
    "renderers": [
     "web"
    ],
@@ -22199,7 +22187,7 @@
      "when": "Console screen, already set up: first step"
     }
    ],
-   "en": "Switch the console on as usual.",
+   "en": "Connect the console to this computer with its USB cable and switch it on as usual.",
    "renderers": [
     "web"
    ],
@@ -23293,21 +23281,6 @@
     }
    ],
    "en": "The console is prepared.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
-  "studio.studio_install.wz_setup_entry": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen: the way to a console that has never been set up"
-    }
-   ],
-   "en": "Set Up This Console",
    "renderers": [
     "web"
    ],

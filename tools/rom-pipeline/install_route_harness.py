@@ -82,6 +82,8 @@ class Rig:
     def set_admit(self, ok): open(self.admit, "w").write("engine" if ok == "engine" else "ok" if ok else "refuse")   # "engine": the Workbench engine's own Admission
     def set_backup_consoles(self, backup: str | None = None, prepare: str | None = None):   # the simulated consoles Back Up Console's task opens
         json.dump({k: v for k, v in (("backup", backup), ("prepare", prepare)) if v}, open(self.backup_consoles, "w"))
+    def set_usb_look(self, seen: str):   # the console's USB mode a simulated console's Console step sees (without a stand-in worker)
+        json.dump({"seen": seen}, open(self.backup_consoles + ".usb-look", "w"))
     def set_driver(self, **spec): json.dump(spec, open(self.driver, "w"))   # the USB driver step's answers ({"check": ..., "setup": ...})
     def set_backup_folder(self, primary: str | None, archive: str | None = None):
         """the Workbench's own settings file as the helper reads it for the backup destination (never written by the app); the second
