@@ -68143,6 +68143,63 @@
    ],
    "use": "interface"
   },
+  "workbench.sessions.entry_seen_handoff": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, after the backup program on the expected console was asked to start the preparation software in its place"
+    }
+   ],
+   "en": "This PC's backup program is starting the preparation software in the console's memory. Nothing on the console is written. Keep the USB cable connected.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_handoff_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the preparation software the backup program started has not answered in time"
+    }
+   ],
+   "en": "The preparation software did not start within {seconds} seconds. Nothing on the console was changed. Switch the console off, then start it in recovery mode once more.",
+   "placeholders": {
+    "seconds": {
+     "fills": "the hand-over's wait in whole seconds (HandoffWaitMs / 1000), written as digits without grouping",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_handoff_refused": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the backup program refused to start the preparation software"
+    }
+   ],
+   "en": "The backup program could not start the preparation software ({why}), so it restarted the console into its own system. Nothing on the console was changed. Start it in recovery mode once more.",
+   "placeholders": {
+    "why": {
+     "fills": "the backup program's reason (RecoveryConsole.Handoff)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.sessions.entry_seen_none": {
    "consumers": [
     {
@@ -80313,6 +80370,27 @@
     }
    ],
    "en": "The backup did not start: no name was chosen within 10 minutes. Nothing was read, and no backup file was made.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_identity.identify_failed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console operations (review, progress, outcome and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostIdentity.cs",
+     "when": "WorkerHost.IdentifyOp: the identification's result when the console program did not answer"
+    }
+   ],
+   "en": "The console could not be identified: {error}",
+   "placeholders": {
+    "error": {
+     "fills": "the connection's error text",
+     "type": "text"
+    }
+   },
    "renderers": [
     "wpf"
    ],

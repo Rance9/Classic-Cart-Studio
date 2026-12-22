@@ -18,7 +18,13 @@ installation's own backup prerequisite (backup_admission), never by what this ta
   status, cancel, driver_setup, confirm, finish, end   the task as it goes on; finish restarts the console through the engine. A backup
                        task's session that is let go (a new task, the wizard closed) is ended the same way: the backup program, which only
                        reads, restarts the console into its own system, so it never keeps running in the console's memory after its task
-                       (a Super NES Classic running it may not switch off with POWER). A preparation's session is only let go (quit)
+                       (a Super NES Classic running it may not switch off with POWER). A preparation's session is only let go (quit).
+                       First-time setup is the exception: when the next task goes on with the same console (identify, then its first backup
+                       or Prepare Console; a first backup, then Prepare Console), the backup program is left running (quit) and the next
+                       task uses it ("resume"); for Prepare Console the backup program starts the preparation program in the console's RAM
+                       in its place (the engine's hand-over), so the backup and the preparation need one start in recovery mode
+  start("identify")    Install on Console's first-time setup: the console in recovery mode identified (its key and model) and nothing else
+                       read, so the page can offer only that console's own verified first backup (setup_backups) or a new one
   setup_backups()      Set Up This Console's first backups already made on this PC (the Workbench's worker lists its library: setup-backups),
                        with the console this app last set up (setup-binding.json: its key, model, backup and when it was verified), so a
                        preparation can go on after a failure, a retry, another screen or a restart of the app without a new backup.
@@ -39,7 +45,10 @@ SHORT = {"nes-classic-edition": "NES Classic", "snes-classic-edition": "SNES Cla
 PREPARED = ("prepared", "already-prepared")   # Preparation's own finished states for hakchi alone (PrepOutcome.Ok, without add-ons)
 POLL = 1.5   # seconds between two looks for the console in recovery mode
 # what the worker can say it sees on the USB while it waits (RecoverySessions.AwaitEntry; its usb-wait event)
-USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restarting", "restarted", "running", "several", "other")
+USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restarting", "restarted", "running", "several", "other", "handoff", "handoff-failed")
+# of those, the ones that need the person to do something with the console (start it in recovery mode, connect only one console): the task's
+# state is "waiting" then, and the page shows the steps; every other mode is the console or the worker going on by itself ("running")
+USB_ACTION = ("none", "restarted", "shell-other", "several", "other", "handoff-failed")
 # test only (route_test_backend.py sets them in its own process; the app never does): SIMULATED() -> {"backup": folder, "prepare": folder},
 # the simulated consoles the worker opens in place of a real one; DRIVER(action) in place of the Workbench's --driver-check / --driver-setup
 SIMULATED = None
@@ -239,6 +248,8 @@ class Task:
         self.at = time.time(); self.cond = threading.Condition(_lock); self.seen = []
         self.manual = False; self.entry = None; self.fallback = False   # the automatic start: not tried (manual), why it did not run (entry), go on to the manual start (fallback)
         self.usb = None   # what the worker sees on the USB while it waits for the console in recovery mode ({"mode", "text"}: its usb-wait event)
+        self.resume = False   # the console program of the previous first-time setup step was left running for this task
+        self.handoff = None   # why the backup program could not start the preparation program in its place (the engine's own words), once said
 
     # (the lock is held for every change below)
     def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
@@ -249,11 +260,12 @@ class Task:
         out = {"ok": True, "task": self.id, "mode": self.mode, "state": self.state, "alive": self.alive(), "final": self.state in self.FINAL,
                "expected_tag": (self.key or "")[:8] or None, "expected_model": self.model if self.key and self.model in MODELS else None, "one_copy": self.one_copy, "progress": self.progress, "console": self.console, "usual": self.usual,
                "conn": self.conn, "driver": self.driver, "plan": self.plan, "restart": self.restart, "error": self.error, "entry": self.entry, "usb": self.usb,
+               "resume": self.resume, "handoff": self.handoff,
                "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
                                                    "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record", "sources", "scope_complete", "protected",
-                                                   "why", "reason", "menu", "stage")}
+                                                   "why", "reason", "menu", "stage", "program")}
             out["result"]["details"] = _lines(r.get("details"))
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
@@ -378,7 +390,7 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
     args = _worker_args(exe, t.one_copy) if exe else None
     if args is None:
         with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return False
-    try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "ab" if not entry and t.entry else "wb")
+    try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "ab" if not entry and t.entry or t.resume else "wb")
     except OSError: log = subprocess.DEVNULL
     with _lock:
         if t.stop: return False
@@ -387,9 +399,10 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
         finally:
             if log is not subprocess.DEVNULL: log.close()   # the worker has its own handle
         t.state = "running"; t.progress = None; t.cond.notify_all()
-        req = {"cmd": "backup" if t.mode != "prepare" else "prepare-plan", "console": "simulated" if sim else "real"}
+        req = {"cmd": {"prepare": "prepare-plan", "identify": "identify"}.get(t.mode, "backup"), "console": "simulated" if sim else "real"}
         if sim: req["folder"] = sim
-        if t.mode != "prepare": req["name"] = "ask"
+        if t.mode in ("backup", "setup-backup"): req["name"] = "ask"
+        if t.resume: req["resume"] = True
         if t.key: req["expect_console"] = t.key
         if t.key and t.model: req["expect_model"] = t.model
         if entry: req["entry"] = "auto"
@@ -504,7 +517,8 @@ def _read(t: Task):
                 # the worker waits for the console in recovery mode (or its update mode) and says what it sees; it goes on by itself
                 m = ev.get("mode") if ev.get("mode") in USB_MODES else "other"
                 t.usb = {"mode": m, "text": str(ev.get("text") or "")[:400]}
-                if t.state in ("running", "waiting"): t.state = "running" if m in ("fel", "update", "running") else "waiting"
+                if t.state in ("running", "waiting"): t.state = "waiting" if m in USB_ACTION else "running"
+                if m == "handoff-failed": t.handoff = t.usb["text"]
             elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
             elif k == "result" and ev.get("state") == "entry-manual":
                 # the automatic start did not run (nothing on the console was changed): why, then the manual start (2b)
@@ -519,6 +533,8 @@ def _read(t: Task):
                     r = {"operation": r.get("operation"), "state": "wrong-console", "problem": T("studio.backup_task.wrong_console_result"), "console_tag": r.get("console_tag")}
                 t.result = r; t.state = "done"
                 if t.mode != "prepare" and not t.key and ok: t.key = r.get("console_key")   # Set Up This Console: its preparation is bound to this console
+                if t.mode == "identify" and r.get("state") == "identified" and re.fullmatch(r"[0-9a-f]{64}", str(r.get("console_key") or "")):
+                    t.key = r.get("console_key"); t.model = r.get("physical_model") if r.get("physical_model") in MODELS else None
                 if t.mode == "setup-backup" and ok and r.get("console_key"): _bind(t, r)
             elif k == "finished": t.restart = {"restarting": ev.get("restarting") is True}; t.state = "restarted"
             elif k == "error": t.error = str(ev.get("text") or "")
@@ -579,32 +595,36 @@ def setup_backups() -> dict:
     out.sort(key=lambda x: (x["key"] != last_key,))   # the console last set up first; otherwise newest first, as listed
     return {"ok": True, "backups": out, "last": last_key}
 
-def _let_go(t: Task):
+def _let_go(t: Task, keep: bool = False):
     """(lock held) the task's console session ends without a forced stop: an operation still running is canceled first (it stops at its
     next safe boundary). A backup task's program (it only reads) then restarts the console into its own system (the engine's finish:
-    nothing is written); a preparation's program is only let go (quit), and a later attempt finds it still running and uses it again"""
+    nothing is written), unless keep: the next first-time setup step goes on with the same console and uses the program still running;
+    a preparation's program is only let go (quit), and a later attempt finds it still running and uses it again"""
     if not t.alive(): return
     if t.state not in Task.FINAL: t.send({"cmd": "cancel"})
-    if t.mode in ("backup", "setup-backup"): t.send({"cmd": "finish"})   # the worker ends after the restart; its input stays open until then
+    if t.mode in ("backup", "setup-backup", "identify") and not keep: t.send({"cmd": "finish"})   # the worker ends after the restart; its input stays open until then
     else:
         t.send({"cmd": "quit"})
         try: t.proc.stdin.close()
         except (OSError, ValueError, AttributeError): pass
 
 def start(mode: str, key: str | None = None, model: str | None = None, one_copy: bool = False, name: str = "", sources: list | None = None, manual: bool = False) -> dict:
-    """a new task (mode "backup": Back Up Console for the console this review was made for, by its key and model; "setup-backup": the first
-    backup of a console Classic Cart Studio cannot read yet; "prepare": Prepare Console for the console that backup was made of; "media": the
-    console's USB drives and SD cards, chosen on this PC, by their identity). manual: Back Up Console without its automatic start (the
-    person chose the recovery-mode steps)"""
+    """a new task (mode "backup": Back Up Console for the console this review was made for, by its key and model; "identify": which console
+    is in recovery mode, for a first-time setup; "setup-backup": the first backup of a console Classic Cart Studio cannot read yet (of the
+    identified console, by its key and model, when the page names it); "prepare": Prepare Console for the console that backup was made of;
+    "media": the console's USB drives and SD cards, chosen on this PC, by their identity). manual: Back Up Console without its automatic
+    start (the person chose the recovery-mode steps)"""
     global _task
-    if mode not in ("backup", "setup-backup", "prepare", "media"): return {"ok": False, "code": "bad-mode", "error": T("studio.backup_task.check_console_first")}
+    if mode not in ("backup", "identify", "setup-backup", "prepare", "media"): return {"ok": False, "code": "bad-mode", "error": T("studio.backup_task.check_console_first")}
+    if mode == "setup-backup" and key and not re.fullmatch(r"[0-9a-f]{64}", key): return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
+    if mode == "identify": key = model = None
     if mode == "media":
         sources = media_sources(sources)
         if not sources: return {"ok": False, "code": "bad-sources", "error": T("studio.backup_task.choose_drives")}
     if mode == "backup" and not (key and re.fullmatch(r"[0-9a-f]{64}", key)): return {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
     if model is not None and model not in MODELS: model = None
     dest = destination()
-    if mode != "prepare":
+    if mode not in ("prepare", "identify"):
         if not dest["usable"]: return {"ok": False, "code": "bad-folder", "error": T("studio.backup_task.folder_cannot_be_used"), "destination": dest}
         if not dest["archive_usable"] and not one_copy: return {"ok": False, "code": "archive", "error": T("studio.backup_task.archive_unavailable"), "destination": dest}
         one_copy = bool(one_copy) and not dest["archive_off"] and not dest["archive_usable"]   # only for a second copy that cannot be made now
@@ -644,8 +664,17 @@ def start(mode: str, key: str | None = None, model: str | None = None, one_copy:
             elif key == pk: model = pm
             elif not listed or listed["key"] != key: key = None
             if not key: return {"ok": False, "code": "check-console", "error": T("studio.backup_task.prepare_needs_backup")}
-        if old and old.alive(): _let_go(old)   # its result is shown; its session ends now (a backup program restarts the console)
-        t = Task(mode, key, model, one_copy, name, sources if mode == "media" else None); t.manual = bool(manual); _task = t
+        # first-time setup goes on with the same console: the console program of the step just finished stays running for this one (its
+        # identification or verified first backup of exactly this console; for Prepare Console the engine has it start the preparation
+        # program in RAM in its place). Anything else ends that session as before (a backup program restarts the console)
+        ok_prev = old is not None and old.alive() and old.state == "done" and ((old.result or {}).get("state") in ("identified", "complete", "complete-one-copy"))
+        # (a preparation program that identification found running serves only Prepare Console; a new backup needs the backup program)
+        prog = (old.result or {}).get("program") if old else None
+        keep = bool(ok_prev and key and old.key == key and ((old.mode == "identify" and (mode == "prepare" or (mode == "setup-backup" and prog != "preparation")))
+                                                            or (old.mode == "setup-backup" and mode == "prepare")))
+        if mode == "setup-backup" and keep and not model: model = old.model
+        if old and old.alive(): _let_go(old, keep)   # its result is shown; its session ends now (a backup program restarts the console) or is kept
+        t = Task(mode, key, model, one_copy, name, sources if mode == "media" else None); t.manual = bool(manual); t.resume = keep; _task = t
     if old and old.alive():
         try: old.proc.wait(15)   # a backup program's restart answers within 10 seconds
         except subprocess.TimeoutExpired: pass
