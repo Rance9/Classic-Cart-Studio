@@ -445,6 +445,33 @@ namespace CcsBackup.Device
         /// <summary>The console restarts into its normal start a few seconds later (nothing is written).</summary>
         public bool Finish() { try { var t = Text("finish", null, 10000, out var code); return code == 0 && t.Contains("restarting"); } catch { return false; } }
 
+        /// <summary>The backup program's hand-over to the preparation program in RAM (first-time setup: the backup, then Prepare Console,
+        /// after one start in recovery mode; ccsbr hstage and handoff, backup image only): the pinned loader and the pinned image are sent
+        /// into the console's RAM and checked there by byte count and SHA-256, then the backup program starts the image in place of itself,
+        /// as Hakchi2 CE 3.9.3's own memory start does. Nothing is written to the console's storage. Returns null once the start was handed
+        /// over (only that: the caller waits for the new program to answer and checks its id and console), otherwise the reason it was not
+        /// handed over (the backup program then still runs, unchanged).</summary>
+        public string Handoff(byte[] image, string imageSha256, byte[] loader)
+        {
+            if (Profile != SessionProfile.Backup) return "profile";
+            var sha = imageSha256?.ToLowerInvariant();
+            if (image == null || loader == null || !Hex.IsHex(sha, 64)) return "input";
+            string Step(string verb, string args, byte[] input, string okPattern)
+            {
+                var o = new MemoryStream(); var e = new MemoryStream();
+                int code = shell.Execute(Helper + " " + verb + " " + args, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs);
+                var line = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("result " + verb + " "));
+                if (code == 0 && line != null && Regex.IsMatch(line, okPattern)) return null;
+                return line != null ? line.Substring(("result " + verb + " ").Length) : "no result (status " + code.ToString(CultureInfo.InvariantCulture) + ")";
+            }
+            var why = Step("hstage", "loader", loader, "^result hstage ok [0-9a-f]{64} " + loader.Length.ToString(CultureInfo.InvariantCulture) + "$");
+            if (why != null) return "loader: " + why;
+            why = Step("hstage", "image " + image.Length.ToString(CultureInfo.InvariantCulture) + " " + sha, image, "^result hstage ok " + sha + " " + image.Length.ToString(CultureInfo.InvariantCulture) + "$");
+            if (why != null) return "image: " + why;
+            why = Step("handoff", sha, null, "^result handoff ok$");
+            return why == null ? null : "start: " + why;
+        }
+
         public void Disconnect() { try { shell.Disconnect(); } catch { } }
 
         sealed class LimitedStream : Stream

@@ -573,8 +573,8 @@ def main():
         nxt(); task_end("the preparation"); s = look(); shot("23-setup-prepared")
         ok("setup_prepared", js("WZ.bt.result&&WZ.bt.result.prepared===true") and "The console is prepared." in s["text"] and s["prim"] == ["Restart Console"] and tree_sig(con_s) != before, (js("JSON.stringify(WZ.bt.result)"), s["text"][:600]))
         rig.set_console(hwid=HW_S.replace(" ", "")); nxt(); wait("!!WZ.bt&&!!WZ.bt.restart&&!WZ.bt.alive&&!WZ.bm", 120, "the restart after preparing")
-        rig.connection(None); wait("WZ.screen==='console'&&!!WZ.target&&WZ.target.ok&&!WZ.reading&&!$('wzNext').disabled", 600, "the prepared console read"); time.sleep(0.4); s = look(); shot("24-setup-done")
-        ok("setup_ends_on_the_console_step_ready_for_options", "The console is set up. Choose Next for its options." in s["text"] and not js("!!WZ.bt") and workbench_processes() == [], s["text"][:500])
+        rig.connection(None); wait("WZ.screen==='addons'&&!!WZ.target&&WZ.target.ok&&!WZ.reading", 600, "the prepared console read"); time.sleep(0.4); s = look(); shot("24-setup-done")
+        ok("setup_goes_straight_on_to_options", js("WZ.screen") == "addons" and "Step 5 of 7" in s["text"] and not js("!!WZ.bt") and workbench_processes() == [], s["text"][:500])
         # ---- picker: the app's own folder dialog (as Choose Folder opens it): choosing and letting go of a row, the Folder field, New Folder
         pk = os.path.join(rig.t, "picker")
         for n in ("Alpha", "Beta"): os.makedirs(os.path.join(pk, n), exist_ok=True)

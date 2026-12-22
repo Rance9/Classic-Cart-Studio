@@ -287,13 +287,14 @@ class Dispatcher:
         return 200, {"ok": True, "session": s["id"], "backup": b, "destination": backup_task.destination()}
 
     def _backup_start(self, body: dict | None = None) -> tuple[int, dict]:
-        """Back Up Console (for the checked console: its key and model, which the engine compares with the console it identifies), the first
-        backup of a console this app cannot read yet (Set Up This Console) or its Prepare Console: the Workbench engine headless
+        """Back Up Console (for the checked console: its key and model, which the engine compares with the console it identifies), the
+        identification of a console in recovery mode for a first-time setup (Set Up This Console), the first backup of a console this app
+        cannot read yet (of the identified console, by its key and model) or its Prepare Console: the Workbench engine headless
         (backup_task.py), after this app's own storage read has ended; from then on the task has the console to itself. Nothing is read or
         written here"""
         if not self.allowed("install"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
         b = body or {}; mode = str(b.get("mode") or "backup")
-        if mode not in ("backup", "setup-backup", "prepare"): return 400, {"ok": False, "code": "bad-mode", "error": T("studio.console_home.unknown_console_operation")}
+        if mode not in ("backup", "identify", "setup-backup", "prepare"): return 400, {"ok": False, "code": "bad-mode", "error": T("studio.console_home.unknown_console_operation")}
         if not self._yield_storage(): return 409, BUSY
         key = model = None
         with self.lock:
@@ -307,6 +308,10 @@ class Dispatcher:
         if mode == "prepare" and b.get("key") is not None:   # a verified first backup the person chose to go on with (backup_task checks it is listed)
             key = _hex(b.get("key"), 64) or None
             if not key: return 400, {"ok": False, "code": "check-console", "error": T("studio.backup_task.prepare_needs_backup")}
+        if mode == "setup-backup" and b.get("key") is not None:   # the first backup of the console just identified (the engine refuses any other)
+            key = _hex(b.get("key"), 64) or None
+            model = b.get("model") if b.get("model") in backup_task.MODELS else None
+            if not key: return 400, {"ok": False, "code": "check-console", "error": T("studio.backup_task.check_console_first")}
         return self._backup_begin(lambda: backup_task.start(mode, key=key, model=model, one_copy=b.get("one_copy") is True, name=str(b.get("name") or ""), manual=b.get("manual") is True))
 
     def _yield_storage(self) -> bool:
