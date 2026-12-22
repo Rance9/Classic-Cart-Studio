@@ -128,6 +128,10 @@ class Rig:
             if w and not w.get("hidden") and w.get("top") and not w.get("disabled"): break
             time.sleep(0.2)
         else: raise AssertionError(f"{sel} is not a visible, enabled control on top ({w})")
+        # a separate press of the same control comes after the page's double-click interval (a second click within it is the same activation)
+        rest = self.ed.js("(()=>{ const e=document.querySelector(%s), c=e&&e.closest('button,a,[role=button]'), g=typeof WZ_CLICK_GAP==='number'?WZ_CLICK_GAP:0;"
+                          " return c&&c._wzAt?Math.max(0, g+100-(Date.now()-c._wzAt)):0; })()" % json.dumps(sel))
+        if rest: time.sleep(rest / 1000)
         for t in ("mouseMoved", "mousePressed", "mouseReleased"):
             self.ed.call("Input.dispatchMouseEvent", {"type": t, "x": w["x"], "y": w["y"], "button": "left" if t != "mouseMoved" else "none", "clickCount": 1})
         return w

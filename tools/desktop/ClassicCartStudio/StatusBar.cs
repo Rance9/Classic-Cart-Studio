@@ -3,7 +3,7 @@
 // stays empty (progress belongs to the page's own windows); right: this program's running version (App.VersionLabel) and Check for Updates.
 // The collection's name is a button (Change collection): it opens the page's own My Collections menu from the bar's corner.
 //
-//   Collection: My Collection · Games: 23                                v0.15.0 (Preview) · Check for Updates
+//   Collection: My Collection · Games: 23                                v0.15.1 (Preview) · Check for Updates
 //
 // The name has no width limit of its own: the empty middle gives its room to the name first, and the name is shortened (an ellipsis; the full
 // name is the item's tooltip and its spoken name) only when "Collection: <name> · Games: N", the normal gap and "v<version> · Check for

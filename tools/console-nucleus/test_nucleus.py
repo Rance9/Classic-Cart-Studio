@@ -107,6 +107,11 @@ PLAYER = r'''#!/bin/sh
 R="__R__"
 echo "PLAYER $*" >> "$R/log"
 case "$*" in *--startup*) echo "HOME startup" >> "$R/log" ;; *) echo "HOME menu" >> "$R/log" ;; esac
+# player-term (home or game): it runs until asked to end, as the package's player does: on TERM it writes its saves (a game: the game's own
+# cartridge save), then ends with 0 (gp_session.c, studio_exit)
+if [ -f "$R/player-term" ]; then w=$(cat "$R/player-term")
+  trap 'echo "PLAYER asked to end ($w): saves written" >> "$R/log"; echo "$w" > "$R/player-saved"; exit 0' TERM
+  echo "PLAYER waiting ($w)" >> "$R/log"; while :; do sleep 1; done; fi
 [ -f "$R/player-sleep" ] && sleep "$(cat "$R/player-sleep")"
 rc=0; [ -f "$R/player-rc" ] && rc=$(cat "$R/player-rc")
 exit $rc
@@ -118,6 +123,8 @@ CHOOSER = r'''#!/bin/sh
 R="__R__"
 echo "CHOOSER $*" >> "$R/log"
 cp "$2" "$R/last-choices" 2>/dev/null
+if [ -f "$R/chooser-wait" ]; then trap 'echo "CHOOSER asked to end" >> "$R/log"; exit 15' TERM
+  echo "CHOOSER waiting" >> "$R/log"; while :; do sleep 1; done; fi
 if [ -s "$R/picks" ]; then a=$(head -n 1 "$R/picks"); tail -n +2 "$R/picks" > "$R/picks.n"; mv "$R/picks.n" "$R/picks"
   case "$a" in back|action*) echo "$a" ;; *) echo "choice $a a" ;; esac; exit 0; fi
 echo "no answer" >&2; exit 2
@@ -144,6 +151,7 @@ MAPS = {
     "etc/preinit.d/b0010_functions": [('[ -f "$loopfile" ] || loopfile=', '[ -f "$mountpoint$loopfile" ] || loopfile='), ('local preinitf="/${preinit##$mountpoint/}"', 'local preinitf="$preinit"')],
 }
 HAKCHI_CMD_MAP = [("source /etc/preinit", "source " + HKRP + "/etc/preinit")]
+RCK_MAP = [("for i in $(ls -r /etc/init.d/S??*)", "for i in $(ls -r @R@/etc-merged/init.d/S??*)")]
 RCS_MAP = [('mkdir -p "/var/cache"', 'mkdir -p "@R@/run/cache"'), ('cd "/var/cache"', 'cd "@R@/run/cache"'), ("for i in /etc/init.d/S??*", "for i in @R@/etc-merged/init.d/S??*")]
 
 def mapped(text: str, pairs, Rp: str) -> tuple[str, list[str]]:
@@ -214,6 +222,8 @@ def standin_tar(ents, Rp: str) -> tuple[bytes, list[str]]:
         tar_add(t, "hk/hakchi", txt.encode(), 0o755)
         txt, b = mapped(by["hakchi/rootfs/etc/init.d/rcS"]["data"].decode(), RCS_MAP, Rp); bad += [f"rcS: {x}" for x in b]
         tar_add(t, "rcS", txt.encode(), 0o755)
+        txt, b = mapped(by["hakchi/rootfs/etc/init.d/rcK"]["data"].decode(), RCK_MAP, Rp); bad += [f"rcK: {x}" for x in b]
+        tar_add(t, "rcK", txt.encode(), 0o755)
     return o.getvalue(), bad
 
 def foreign_hmod() -> bytes:
@@ -260,7 +270,7 @@ def setup(inp, ents, pk_dir) -> list[str]:
     tb, bad = standin_tar(ents, R)
     tp = os.path.join(WORK, "standin.tar"); open(tp, "wb").write(tb)
     fh = os.path.join(WORK, "foreign.hmod"); open(fh, "wb").write(foreign_hmod())
-    sh(f"mkdir -p '@R@/pristine' && tar -xf '{wpath(tp)}' -C '@R@/pristine' && mv '@R@/pristine/hk' '@R@/hk' && mv '@R@/pristine/rcS' '@R@/rcS' && "
+    sh(f"mkdir -p '@R@/pristine' && tar -xf '{wpath(tp)}' -C '@R@/pristine' && mv '@R@/pristine/hk' '@R@/hk' && mv '@R@/pristine/rcS' '@R@/rcS' && mv '@R@/pristine/rcK' '@R@/rcK' && "
        f"cp '{wpath(os.path.join(pk_dir, 'ccs-mod.hmod'))}' '{wpath(os.path.join(pk_dir, 'ccs-nucleus.hmod'))}' '{wpath(fh)}' '@R@/hmods/' && echo DONE")
     # the chooser package with the stand-in chooser program for this stand-in console
     BP.CHOOSER_INPUTS = chooser_standin_inputs(R); pkc = os.path.join(WORK, "pkc"); BP.build(pkc)
@@ -270,7 +280,7 @@ def setup(inp, ents, pk_dir) -> list[str]:
 def fresh(foreign: bool = True):
     """a new stand-in console from the pristine one; optionally with the stand-in third-party package installed by hakchi's pack_install"""
     sh("rm -rf '@R@/newroot' '@R@/tmp' && cp -a '@R@/pristine/newroot' '@R@/newroot' && mkdir -p '@R@/tmp' && "
-       "rm -f '@R@/log' '@R@/picks' '@R@/keys' '@R@/player-rc' '@R@/player-sleep' '@R@/fb-held' '@R@/loops' '@R@/loops.mount' '@R@/attempt-snap' '@R@/last-choices' '@R@'/choices-* '@R@'/shot-*.ppm && touch '@R@/log' && "
+       "rm -f '@R@/log' '@R@/picks' '@R@/keys' '@R@/player-rc' '@R@/player-sleep' '@R@/player-term' '@R@/player-saved' '@R@/chooser-wait' '@R@/fb-held' '@R@/loops' '@R@/loops.mount' '@R@/attempt-snap' '@R@/last-choices' '@R@'/choices-* '@R@'/shot-*.ppm && touch '@R@/log' && "
        "printf '%s\\n' '@R@/newroot' '@R@/newroot/var' '@R@/newroot/var/lib' '@R@/newroot/var/squashfs' > '@R@/mounted'")
     if foreign: hakchi("pack_install @R@/hmods/foreign.hmod")
 
@@ -813,7 +823,8 @@ EARLIER = [None]   # --earlier-nucleus: an earlier release's ccs-nucleus.hmod
 def update_from_earlier():
     """CCS Nucleus installed from an earlier release, the owner's settings and system image under it; then this version's package installed
     over it by hakchi's own pack_install, as the PC's update places it in the transfer folder: the start setting (default, last used, no
-    countdown, chooser at start), the owner's system image and its record stay, and the new program lists a community menu"""
+    countdown, chooser at start), the owner's system image and its record stay, and the new program lists a community menu. An earlier
+    release without community menus refuses one before the update; a release that has them lists it, and the update keeps it"""
     if not EARLIER[0]: check(False, "update: --earlier-nucleus (an earlier release's ccs-nucleus.hmod) was not given"); return
     fresh(foreign=True)
     sh(f"mkdir -p '@R@/old' && cp '{wpath(EARLIER[0])}' '@R@/old/ccs-nucleus.hmod'")
@@ -822,12 +833,15 @@ def update_from_earlier():
     for a in ("chooser always", "selection last", "timeout 0", "default ccs-home"): nuc("set " + a)
     sh("mkdir -p '@R@/newroot/var/lib/ccs/nucleus/staging' && { printf hsqs; head -c 65532 /dev/urandom; } > '@R@/newroot/var/lib/ccs/nucleus/staging/up1'")
     imp = nuc(f"import /var/lib/ccs/nucleus/staging/up1 owner-1 {fsha('@R@/newroot/var/lib/ccs/nucleus/staging/up1')} 65536 'My Other System'")
-    reg = "@R@/newroot/var/lib/ccs/nucleus/registry"; reg_before = sh(f"cat '{reg}'"); st_before = nuc("status")
+    reg = "@R@/newroot/var/lib/ccs/nucleus/registry"; reg_set = sh(f"cat '{reg}'"); st_before = nuc("status")
     P = "/var/lib/hakchi/rootfs/bin/fx_menu"; I = "cm-0123456789ab"
     r0 = result(nuc(f"menu-add {I} fx_menu {P} 'Fixture Menu'"))
+    had_menus = r0 == f"result menu-add ok {I}"   # an earlier release that already lists community menus (0.15.0 and later)
+    reg_before = sh(f"cat '{reg}'")
     check(result(out) == "result postinstall ok installed" and result(imp) == "result import ok owner-1" and "default=ccs-home selection=last chooser=always timeout=0" in st_before
-          and "option owner-1 kind=owner-root ok" in st_before and r0.startswith("result menu-add refused") and sh(f"cat '{reg}'") == reg_before,
-          f"update: (set-up) the earlier release's CCS Nucleus installed by hakchi's pack_install, the owner's settings and system image set with it; it cannot list a community menu ({r0})")
+          and "option owner-1 kind=owner-root ok" in st_before and (had_menus and reg_before != reg_set or r0.startswith("result menu-add refused") and reg_before == reg_set),
+          f"update: (set-up) the earlier release's CCS Nucleus installed by hakchi's pack_install, the owner's settings and system image set with it; "
+          f"{'it lists a community menu' if had_menus else 'it cannot list a community menu'} ({r0})")
     clear_log()
     out2 = hakchi("pack_install @R@/hmods/ccs-nucleus.hmod")
     st_after = nuc("status"); reg_after = sh(f"cat '{reg}'"); new_version = sh(f"cat {HKR}/etc/ccs/nucleus/VERSION")
@@ -843,8 +857,8 @@ def update_from_earlier():
     sh(f"echo '# auto-generated' > '@R@/newroot/var/lib/hakchi/hmod/uninstall-fx_menu' && mkdir -p '{HKR}/bin' && printf '#!/bin/sh\\necho \"MENU [$*]\" >> @R@/log\\nexit 0\\n' > '{HKR}/bin/fx_menu' && chmod 755 '{HKR}/bin/fx_menu'")
     sh("printf '%s\\n' '" + I + "' native > '@R@/picks'"); clear_log(); mark(); boot(); L = since_mark()
     seq = [l.split(" ")[0] if l.startswith(("CHOOSER", "MENU")) else l for l in L.splitlines() if l.startswith(("CHOOSER", "MENU", "HOME", "S81clover"))]
-    check(r1 == f"result menu-add ok {I}" and seq[:4] == ["CHOOSER", "MENU", "CHOOSER", "S81clover-mcp the console menu"],
-          f"update: the updated CCS Nucleus lists a community menu and starts it from the chooser; leaving it shows the chooser again ({r1}; {seq})")
+    check(r1 == (f"result menu-add ok already {I}" if had_menus else f"result menu-add ok {I}") and seq[:4] == ["CHOOSER", "MENU", "CHOOSER", "S81clover-mcp the console menu"],
+          f"update: the updated CCS Nucleus lists a community menu (kept from the earlier release when it had one) and starts it from the chooser; leaving it shows the chooser again ({r1}; {seq})")
 
 def transitions():
     """CCS Mod and CCS Nucleus are independent add-ons: each is added or removed without the other, and CCS Nucleus's chooser is added
@@ -1589,6 +1603,64 @@ def retire_tests():
     check(r5["ok"] and not u5["ok"] and "refused changed" in u5["result"] and tree("var/lib/hakchi/games") == snap and exists("@R@/newroot/var/lib/ccs/retired/5a5b5c5d/record"),
           f"unretire: a moved folder changed since is refused, nothing moves ({u5['result']})")
 
+# ---------------------------------------------------------------- the console's shutdown while CCS Nucleus has the TV at power-on
+def shut_down_while(marker: str) -> str:
+    """one console start (hakchi's preinit, then its rcS, here in the background); once MARKER is in the log (what Nucleus shows), the
+    console's shutdown as hakchi's inittab runs it: its rcK (each start script's stop, in reverse name order: S81ccs-nucleus stop is
+    ccs-nucleus ui-stop). Then whatever still runs is ended as BusyBox init ends every process after its shutdown actions (TERM, then KILL).
+    The log is marked SHUTDOWN (the request), RCK-END, START-HELD (the start had not gone on when the processes were ended) and AFTER-KILL"""
+    sh("rm -rf '@R@/newroot/var/ccs-nucleus' '@R@/newroot/tmp' '@R@/attempt-snap' '@R@/loops'")
+    preinit()
+    env = "env -i HOME=/ PATH='@R@/stubs:@R@/wrap' CCS_ROOT='@R@/newroot' CCSTEST_LOG='@R@/log'"
+    return sh("rm -rf '@R@/etc-merged/init.d' && mkdir -p '@R@/etc-merged/init.d' && cp -a '@R@/newroot/var/squashfs/etc/init.d/.' '@R@/etc-merged/init.d/' && "
+              f"for f in {HKR}/etc/init.d/S81ccs-* {HKR}/etc/init.d/S95foreign-* {HKR}/etc/init.d/S81clover-mcp; do [ -f \"$f\" ] && cp -a \"$f\" '@R@/etc-merged/init.d/'; done; "
+              "for f in '@R@'/etc-merged/init.d/*; do sed -i \"1s#^\\#!/bin/sh#\\#!@R@/wrap/sh#\" \"$f\"; done\n"
+              f"printf '%s\\n' 'echo $$ > \"@R@/rcs.pid\"' \"cd '@R@' && exec {env} '@Q@' -L '@R@/root' '@R@/root/bin/busybox' sh '@R@/rcS'\" > '@R@/rcs-run'\n"
+              "setsid bash '@R@/rcs-run' > '@R@/rcs.out' 2>&1 &\n"
+              f"for i in $(seq 1 600); do grep -qF '{marker}' '@R@/log' && break; sleep 0.1; done\n"
+              "sleep 1; echo SHUTDOWN >> '@R@/log'\n"
+              f"cd '@R@' && {env} '@Q@' -L '@R@/root' '@R@/root/bin/busybox' sh '@R@/rcK' > '@R@/rck.out' 2>&1\n"
+              "echo RCK-END >> '@R@/log'; sleep 3\n"
+              "p=$(cat '@R@/rcs.pid'); kill -0 $p 2>/dev/null && echo START-HELD >> '@R@/log'\n"
+              "kill -TERM -- -$p 2>/dev/null; sleep 1; kill -KILL -- -$p 2>/dev/null; sleep 0.5; echo AFTER-KILL >> '@R@/log'; echo DONE")
+
+def shutdown_tests():
+    """the console switched off while CCS Nucleus has the TV at power-on (its chooser waiting, CCS HOME opened directly, a game in CCS HOME),
+    on the NES Classic and the Super NES Classic stand-ins: the shutdown reaches S81ccs-nucleus stop (ccs-nucleus ui-stop), what is on the TV
+    is asked to end and writes its saves, nothing is recorded as a problem, and the console's start never goes on to its own menu or another
+    start script during the shutdown. What makes the console request that shutdown when POWER is switched off is the console's own system;
+    this runs hakchi's own shutdown actions (its inittab: rcK, then umount -a -r)"""
+    for model in ("nes", "snes"):
+        fresh(foreign=True)
+        if model == "snes": snes_shape("USA")
+        for pk in ("ccs-mod", "ccs-nucleus", "ccs-nucleus-chooser"): hakchi(f"pack_install @R@/hmods/{pk}.hmod")
+        before = snapshot()
+        for state, start, flag, marker in (("chooser", "start ccs-home always on default 10", "chooser-wait", "CHOOSER waiting"),
+                                           ("CCS HOME", "start ccs-home never on default 10", "player-term home", "PLAYER waiting (home)"),
+                                           ("a game in CCS HOME", "start ccs-home never on default 10", "player-term game", "PLAYER waiting (game)")):
+            r = result(nuc(start)); f = flag.split(" ")
+            sh(f"rm -f '@R@/player-saved' '@R@/newroot/var/lib/ccs/nucleus/state/'failed-* && " + (f"echo {f[1]} > '@R@/{f[0]}'" if len(f) > 1 else f": > '@R@/{f[0]}'"))
+            clear_log(); mark(); shut_down_while(marker); L = since_mark()
+            pre, post = L.split("SHUTDOWN", 1) if "SHUTDOWN" in L else (L, "")
+            started = [l for l in L.splitlines() if l.startswith(("CHOOSER --", "PLAYER --", "HOME ", "S81clover", "S95"))]
+            end = "CHOOSER asked to end" if state == "chooser" else f"PLAYER asked to end ({f[1]}): saves written"
+            saved = state == "chooser" or sh("cat '@R@/player-saved' 2>/dev/null").strip() == f[1]
+            failed_rec = sh("ls '@R@/newroot/var/lib/ccs/nucleus/state/' 2>/dev/null | grep '^failed-'").strip()
+            order = [post.find(x) for x in (end, "RCK-END", "START-HELD", "AFTER-KILL")]
+            check(r.startswith("result start ok") and marker in pre and saved and all(i >= 0 for i in order) and order == sorted(order),
+                  f"shutdown {model}: {state}: the console's shutdown (hakchi's rcK) reaches S81ccs-nucleus stop while Nucleus has the TV; "
+                  f"{'the chooser is asked to end and answers nothing' if state == 'chooser' else 'CCS HOME is asked to end and writes its saves (' + f[1] + ')'} before the shutdown goes on ({[x for x in post.splitlines() if x][:4]})")
+            check(not any(x.startswith(("S81clover", "S95")) for x in started) and sum(1 for x in started if x.startswith(("CHOOSER --", "PLAYER --"))) == 1
+                  and not failed_rec and exists("@R@/newroot/tmp/ccs/run/held") and not trips(),
+                  f"shutdown {model}: {state}: nothing more starts during the shutdown (no second chooser or HOME, the console's own menu start and the other "
+                  f"package's autostart never run), nothing is recorded as a problem, no tripwire ({started}; {failed_rec or 'no failure record'})")
+            sh(f"rm -f '@R@/{f[0]}'")
+        # the next power-on starts as usual (the shutdown's marks were in RAM only)
+        nuc("start ccs-home never on default 10"); clear_log(); mark(); boot(); L = since_mark()
+        seq = [l for l in L.splitlines() if l.startswith(("HOME", "S81clover", "CHOOSER"))]
+        check(seq[:1] == ["HOME startup"] and seq[-1:] == ["S81clover-mcp the console menu"] and snapshot() == before and not trips(),
+              f"shutdown {model}: the next power-on opens CCS HOME, then the console's own menu start as usual; the owner's files, the console's system folder and the other package unchanged ({seq})")
+
 def main() -> int:
     global QEMU, WORK, CHOOSER_BIN, FONTS_DIR
     ap = argparse.ArgumentParser(); ap.add_argument("--hakchi-release", required=True); ap.add_argument("--keep", action="store_true")
@@ -1596,7 +1668,7 @@ def main() -> int:
     ap.add_argument("--fonts", help="the player's menu fonts (silk17, sans600_22, sans400_17 .ccsf) for the chooser part (optional)")
     ap.add_argument("--earlier-nucleus", help="for the update part: an earlier release's ccs-nucleus.hmod (installed first, then this version's over it)")
     ap.add_argument("--chain-data", help="for --only chain: the data storage tar test_recovery_images.py --home-archive --export-data wrote")
-    ap.add_argument("--only", help="comma-separated: syntax,insertion,mod,third-party,nucleus,menus,update,transitions,transfer,chooser,collections,retire,snes,chain (default: all but chain)"); a = ap.parse_args()
+    ap.add_argument("--only", help="comma-separated: syntax,insertion,mod,third-party,nucleus,menus,update,transitions,transfer,chooser,collections,retire,snes,shutdown,chain (default: all but chain)"); a = ap.parse_args()
     CHOOSER_BIN = os.path.abspath(a.chooser) if a.chooser else None; FONTS_DIR = os.path.abspath(a.fonts) if a.fonts else None
     CHAIN[0] = os.path.abspath(a.chain_data) if a.chain_data else None
     EARLIER[0] = os.path.abspath(a.earlier_nucleus) if a.earlier_nucleus else None
@@ -1612,10 +1684,10 @@ def main() -> int:
     if sh("id -u").strip() == "0": raise SystemExit("the qemu runs must not run as root (absolute paths outside the test folder must fail)")
     print("== 2. on the pinned BusyBox (qemu-arm)")
     bad = setup(inp, ents, pk1)
-    check(not bad, f"stand-in: the test copies of hakchi's preinit, b0000_defines, b0010_functions, b0030_package, rcS and hakchi command differ from the pinned files only in RAM-root paths ({bad or 'mapped back exactly'})")
+    check(not bad, f"stand-in: the test copies of hakchi's preinit, b0000_defines, b0010_functions, b0030_package, rcS, rcK and hakchi command differ from the pinned files only in RAM-root paths ({bad or 'mapped back exactly'})")
     try:
         parts = {"syntax": syntax, "insertion": insertion_point, "mod": mod_tests, "third-party": foreign_semantics, "nucleus": nucleus_tests, "menus": community_menus, "update": update_from_earlier, "transitions": transitions, "transfer": transfer_route,
-                 "chooser": chooser_real, "collections": collections_tests, "retire": retire_tests, "snes": snes_tests, "chain": chain}
+                 "chooser": chooser_real, "collections": collections_tests, "retire": retire_tests, "snes": snes_tests, "shutdown": shutdown_tests, "chain": chain}
         for k in (a.only.split(",") if a.only else [x for x in parts if x != "chain" and (x != "update" or EARLIER[0])]): parts[k]()
     finally:
         if not a.keep:

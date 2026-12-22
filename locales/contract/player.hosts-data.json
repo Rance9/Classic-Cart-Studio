@@ -60,7 +60,7 @@
      "when": "section 1, its text"
     }
    ],
-   "en": "This game runs in the Classic Cart Studio game player, an open-source NES game player by Rance9. The player emulates the NES with FCEUmm. Your progress is saved on this device, and the player itself makes no internet connections.",
+   "en": "This game runs in the Classic Cart Studio game player, an open-source game player for NES and Super NES games by Rance9. The player emulates the NES with FCEUmm and the Super NES with Beetle Supafaust. Your progress is saved on this device, and the player itself makes no internet connections.",
    "renderers": [
     "web"
    ],
@@ -120,7 +120,7 @@
      "when": "section 3, its text"
     }
    ],
-   "en": "Classic Cart Studio is an independent project and is not produced, licensed, sponsored, approved or endorsed by Nintendo. Nintendo Entertainment System and NES are trademarks of Nintendo.",
+   "en": "Classic Cart Studio is an independent project and is not produced, licensed, sponsored, approved or endorsed by Nintendo. Nintendo Entertainment System, Super Nintendo Entertainment System, NES and Super NES are trademarks of Nintendo.",
    "renderers": [
     "web"
    ],

@@ -304,7 +304,7 @@
    ],
    "use": "interface"
   },
-  "site.index.organize_and_play_your_nes_collection": {
+  "site.index.organize_and_play_your_nes_and": {
    "consumers": [
     {
      "product": "Classic Cart Studio website",
@@ -313,7 +313,7 @@
      "when": "the page is open"
     }
    ],
-   "en": "Organize and play your NES collection on Windows. Includes CCS Console Workbench, which it opens in its own window.",
+   "en": "Organize and play your NES and Super NES collection on Windows. Includes CCS Console Workbench, which it opens in its own window.",
    "renderers": [
     "web"
    ],
@@ -328,7 +328,7 @@
      "when": "the page is open"
     }
    ],
-   "en": "Preview 0.15.0 · shared engine 0.15.0 · Windows 10/11",
+   "en": "Preview 0.15.1 · shared engine 0.15.1 · Windows 10/11",
    "renderers": [
     "web"
    ],
@@ -343,7 +343,7 @@
      "when": "the page is open"
     }
    ],
-   "en": "Preview 0.15.0 · Windows 10/11 on Intel or AMD, Windows 11 on Arm · installer",
+   "en": "Preview 0.15.1 · Windows 10/11 on Intel or AMD, Windows 11 on Arm · installer",
    "renderers": [
     "web"
    ],

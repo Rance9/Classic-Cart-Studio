@@ -10682,21 +10682,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.conn_starting": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "state"
-    }
-   ],
-   "en": "Starting",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.conn_state": {
    "consumers": [
     {
@@ -19788,6 +19773,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_snes_power": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Back Up Console / Set Up This Console, waiting for a Super NES Classic in recovery mode"
+    }
+   ],
+   "en": "A Super NES Classic can keep running after POWER is switched off. If its picture or power light stays on, unplug its USB cable, wait 10 seconds, plug it back in, then hold RESET while you switch POWER on.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_start": {
    "consumers": [
     {
@@ -20345,21 +20345,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_con_new": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen: before Set Up This Console, while no console could be read"
-    }
-   ],
-   "en": "Console never set up before?",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_con_not_read": {
    "consumers": [
     {
@@ -20458,6 +20443,66 @@
     }
    ],
    "en": "Rename Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_usb_fel": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen status: the console is seen in recovery mode"
+    }
+   ],
+   "en": "A console is connected in recovery mode, not on its usual menu, so it cannot be read here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_usb_several": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen status: several consoles are seen on the USB"
+    }
+   ],
+   "en": "More than one device with a console's USB identity is connected. Leave only this console connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_usb_shell": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen status: a console program of this app is seen running in the console's memory (no task of this app has the console)"
+    }
+   ],
+   "en": "A Classic Cart Studio program is still running in the console's memory, so its usual menu cannot be read. To return it to its usual menu, unplug its USB cable, wait 10 seconds, plug it back in and switch it on as usual.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_con_usb_update": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen status: the console is seen in its USB update mode"
+    }
+   ],
+   "en": "A console is connected in its USB update mode, not on its usual menu, so it cannot be read here.",
    "renderers": [
     "web"
    ],
@@ -22055,6 +22100,156 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_path_new_fel": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: the console is seen in recovery mode"
+    }
+   ],
+   "en": "The console is in recovery mode now. Set Up This Console continues from here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, no console read yet: heading of the way on for a console never set up"
+    }
+   ],
+   "en": "First-time setup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new_shell": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: a console program of this app is seen running in the console's memory"
+    }
+   ],
+   "en": "A Classic Cart Studio program is still running in the console's memory. Set Up This Console ends it safely first; you may then be asked to start the console in recovery mode again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new_steps": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: before the recovery-mode steps"
+    }
+   ],
+   "en": "Setup asks you to start the console in recovery mode:",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: what setup does"
+    }
+   ],
+   "en": "A console that has never been set up gets a verified first backup, then Prepare Console. Keep its USB cable connected the whole time.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new_update": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time setup: the console is seen in its USB update mode"
+    }
+   ],
+   "en": "The console is in its USB update mode. Set Up This Console switches it to recovery mode and continues.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_ready1": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, already set up: first step"
+    }
+   ],
+   "en": "Switch the console on as usual.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_ready2": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, already set up: second step"
+    }
+   ],
+   "en": "If it shares a USB switch with another console, choose this console's position.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_ready3": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, already set up: third step"
+    }
+   ],
+   "en": "Choose Check Again, or wait: Classic Cart Studio looks again every few seconds.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_ready_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, no console read yet: heading of the way on for a console that is already set up"
+    }
+   ],
+   "en": "Already set up",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_phase_backup": {
    "consumers": [
     {
@@ -23289,6 +23484,144 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_setup_resume_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console, before a task: the first backups could not be listed"
+    }
+   ],
+   "en": "The first backups on this PC could not be listed now. A new first backup can be made below.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console, before a task: heading of the verified first backups this PC has"
+    }
+   ],
+   "en": "Continue with a verified first backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_looking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console, before a task: the first backups are being listed"
+    }
+   ],
+   "en": "Looking for first backups on this PC…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_new": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console, before a task: heading of a new first backup, after the verified first backups"
+    }
+   ],
+   "en": "Or make a new first backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_one": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a first backup without a second copy"
+    }
+   ],
+   "en": "one copy",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_row": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: one verified first backup (the console's name, its tag, the backup's date, its copies)"
+    }
+   ],
+   "en": "{name} · console {tag} · {date} · {copies}",
+   "placeholders": {
+    "name": {
+     "fills": "the console's name as this PC knows it, or its model",
+     "type": "text"
+    },
+    "tag": {
+     "fills": "the console's tag (8 hex digits)",
+     "type": "text"
+    },
+    "date": {
+     "fills": "the backup's date, as wzBkDay writes it",
+     "type": "text"
+    },
+    "copies": {
+     "fills": "wz_setup_resume_two or wz_setup_resume_one",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console, before a task: what continuing with a first backup does"
+    }
+   ],
+   "en": "This PC has a verified first backup made by setup. With it, setup continues with Prepare Console without a new backup. Prepare Console first checks that the connected console is the console in the backup.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_resume_two": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: a first backup with its second copy"
+    }
+   ],
+   "en": "two copies",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_setup_see_record": {
    "consumers": [
     {
@@ -23314,6 +23647,27 @@
     }
    ],
    "en": "Preparing the console. Leave the USB cable connected and the console on. This cannot be canceled.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_setup_wrong": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: Prepare Console refused because another console is connected than the console of its first backup"
+    }
+   ],
+   "en": "A different console is connected than the console in this first backup (console {tag}), so Prepare Console did not read or change it. Connect that console and choose Try Again.",
+   "placeholders": {
+    "tag": {
+     "fills": "the first backup's console tag (8 hex digits)",
+     "type": "text"
+    }
+   },
    "renderers": [
     "web"
    ],

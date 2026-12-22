@@ -390,7 +390,7 @@ The line at the bottom of the window says what Workbench is doing now: **No task
 
 ## The title bar
 
-The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.15.0 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
+The title bar names Workbench and the version you are running, for example **CCS Console Workbench — v0.15.1 (Preview)**. **(Preview)** marks a preview version. Workbench shows its own version in the title bar however it was opened, also from Classic Cart Studio.
 
 ## The window buttons
 
@@ -779,7 +779,7 @@ The progress page says **Do not unplug the console.** **Stop After This Part** f
 @pages prepare, prep-plan
 @summary Set your console up with Hakchi2 CE 3.9.3's foundation and the add-ons you choose: CCS Mod (CCS HOME) and CCS Nucleus.
 
-Prepare Console sets your console up with the foundation Classic Cart Studio's add-ons run on, from Hakchi2 CE 3.9.3; no other program is needed. Then it adds the add-ons you choose: **CCS Mod**, which adds CCS HOME, the game menu Classic Cart Studio puts on the console, and **CCS Nucleus**, which chooses what opens when the console is turned on. CCS HOME plays NES games, on the NES Classic Mini and on the SNES Classic Mini alike. Nintendo's HOME, its built-in games and their saves stay. A console that is already prepared this way keeps its foundation; only the add-ons you choose are added.
+Prepare Console sets your console up with the foundation Classic Cart Studio's add-ons run on, from Hakchi2 CE 3.9.3; no other program is needed. Then it adds the add-ons you choose: **CCS Mod**, which adds CCS HOME, the game menu Classic Cart Studio puts on the console, and **CCS Nucleus**, which chooses what opens when the console is turned on. CCS HOME plays NES and Super NES games, on the NES Classic Mini and on the SNES Classic Mini alike. Nintendo's HOME, its built-in games and their saves stay. A console that is already prepared this way keeps its foundation; only the add-ons you choose are added.
 
 ! For the SNES Classic Mini (North America and Europe), this task is available too, with the same pinned Hakchi2 CE 3.9.3 files. Workbench reads the console's own board and region first and recognizes its original startup software only as one of Nintendo's releases for that region. Hakchi's kernel gets the console's own key from the console itself, and the console's 21 built-in games and their saves stay.
 
@@ -1652,7 +1652,7 @@ A change that stops says so in three parts: **The mod could not be installed.**,
 @pages designer, design-editor, design-screens
 @summary Design how CCS HOME looks, step by step, with your own pictures, colors, folders and game order, and see the real HOME as you work.
 
-HOME Designer lets you design how CCS HOME looks on your console. CCS HOME plays NES games, on the NES Classic Mini and on the SNES Classic Mini alike. You work on a Shared HOME Design file (.ccshome) on this PC, and you see the real HOME as you go: Workbench draws it with the console HOME's own program, here on this PC. Nothing on the console changes until you check the design and apply it. See [Check and Apply a Design](#design-apply).
+HOME Designer lets you design how CCS HOME looks on your console. CCS HOME plays NES and Super NES games, on the NES Classic Mini and on the SNES Classic Mini alike. You work on a Shared HOME Design file (.ccshome) on this PC, and you see the real HOME as you go: Workbench draws it with the console HOME's own program, here on this PC. Nothing on the console changes until you check the design and apply it. See [Check and Apply a Design](#design-apply).
 
 A design can change pictures, the startup picture, colors and fonts (the HOME's own), the place of the HOME's controls, folders and the game order. It cannot add animation, new fonts, programs or scripts, and it never holds games, saves or console files.
 

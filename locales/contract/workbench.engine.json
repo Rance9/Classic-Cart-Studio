@@ -68103,6 +68103,187 @@
    ],
    "use": "interface"
   },
+  "workbench.sessions.entry_not_seen": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: the refusal after its wait"
+    }
+   ],
+   "en": {
+    "one": "The console did not show up in recovery mode within {minutes} minute. Nothing was read or written.",
+    "other": "The console did not show up in recovery mode within {minutes} minutes. Nothing was read or written.",
+    "plural": "minutes"
+   },
+   "placeholders": {
+    "minutes": {
+     "fills": "the wait in whole minutes (EntryWaitMs / 60000), written as digits without grouping",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_fel": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the console shows recovery mode (FEL)"
+    }
+   ],
+   "en": "The console is in recovery mode.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_none": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, while no device with the console's USB identity is connected"
+    }
+   ],
+   "en": "Waiting for the console in recovery mode…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_other": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the device showed none of the known modes"
+    }
+   ],
+   "en": "A device with the console's USB identity is connected, but it is not in recovery mode ({why}). Waiting…",
+   "placeholders": {
+    "why": {
+     "fills": "the USB transport's reason (UsbLook.Look why)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_restarted": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the restarted console has left the USB"
+    }
+   ],
+   "en": "The console restarted into its own system. Now start it in recovery mode: switch POWER off, then hold RESET while you switch POWER on, and keep holding it for about 5 seconds.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_restarting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, after this PC's backup program on the expected console was asked to restart"
+    }
+   ],
+   "en": "The backup program on the console was asked to end, and the console is restarting into its own system. Nothing on the console was changed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_running": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the request's own console program already runs"
+    }
+   ],
+   "en": "The console is already running the program this step needs. It is used as it is.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_several": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, while more than one such device is listed"
+    }
+   ],
+   "en": "More than one device with the console's USB identity is connected. Leave only this console connected.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_shell_other": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when a console program runs that is not this request's and is not this PC's backup program on the expected console"
+    }
+   ],
+   "en": "The console is still running a console program that this step cannot end by itself. Make sure no backup or other task is running on it, then unplug the console's USB cable (switching POWER off may leave it running), wait 10 seconds, plug it back in and start the console in recovery mode.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_shell_settling": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, while a console program's link is on the USB (before it is looked at)"
+    }
+   ],
+   "en": "The console is still running a console program. Waiting for it to end…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_update": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: progress and usb-wait text, when the console shows its USB update mode"
+    }
+   ],
+   "en": "The console is in its USB update mode. It will be switched to recovery mode.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.sessions.entry_waiting_for_restart": {
    "consumers": [
     {

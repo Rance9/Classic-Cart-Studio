@@ -2209,6 +2209,21 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.backups_not_listed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Set Up This Console (Prepare Console)",
+     "source": "tools/companion/backup_task.py",
+     "when": "setup_backups: the worker's setup-backups answer was not a listing"
+    }
+   ],
+   "en": "The backups on this PC could not be listed. Nothing was changed.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.busy": {
    "consumers": [
     {
@@ -2330,6 +2345,21 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.no_setup_backup": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Set Up This Console (Prepare Console)",
+     "source": "tools/companion/backup_task.py",
+     "when": "start(\"prepare\"): the console named has no verified first backup in setup_backups"
+    }
+   ],
+   "en": "No verified first backup of that console was found on this PC. Make the console's first backup, then prepare it.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.no_such_task": {
    "consumers": [
     {
@@ -2340,6 +2370,21 @@
     }
    ],
    "en": "That console task is no longer running. Start it again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.prepare_needs_backup": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Set Up This Console (Prepare Console)",
+     "source": "tools/companion/backup_task.py",
+     "when": "start(\"prepare\"): no console named and no setup backup just made"
+    }
+   ],
+   "en": "Choose the console's verified first backup first: Prepare Console goes on only with a backup of that same console.",
    "renderers": [
     "python"
    ],

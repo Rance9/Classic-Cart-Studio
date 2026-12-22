@@ -13,10 +13,18 @@
 //              A console whose boot ROM shows its USB update mode instead (the same USB identity, other endpoints) is asked to switch to
 //              FEL inside this same task (CcsConsole.RamBoot.FelEntry: bounded, canceled with the task, the same single console); when
 //              that does not work, the refusal says why and that the physical step is needed again (SendImage).
+//   AwaitEntry  OpenReal's first step (December 21, 2026): the console's USB identity is also the link of a console program already
+//              running in its memory (a backup image left running, for example), which is neither FEL nor the update mode. The step waits
+//              (bounded, canceled with the task) for one console in FEL or the update mode and looks at the device only to read its
+//              endpoints. A console program found there is identified read only; when it is this request's own image it is used as it is
+//              (nothing is sent again); when it is this PC's backup image on the console this request is for, it is asked once to restart
+//              into the console's own system (ccsbr finish: nothing on the console is written); anything else gets no command, only the
+//              person's way out (unplug the USB cable, then start in recovery mode). The image is then sent once, as before.
 //   OpenHandoff  Back Up Console's automatic start: the backup image was already sent to the console in its normal mode by hakchi's own
 //              memory boot (the console worker's backup-entry, WorkerHostEntry.cs); no FEL step. The clovershell link the image starts and the
 //              image's own id checked, as OpenReal.
 //   OpenSimulated   a SimulatedConsole folder "loaded" with the same image id and profile.
+using CcsBackup.Library;
 using CcsConsole.RamBoot;
 using CcsConsole.Usb;
 using CcsWorker.Shell;
@@ -157,15 +165,88 @@ namespace CcsBackup.Device
             return null;
         }
 
-        /// <summary>FEL RAM boot of the embedded image, then the clovershell link. say: progress text; cancelled: stop waiting.</summary>
-        public static RecoveryConsole OpenReal(ImageKind kind, Action<string> say, Func<bool> cancelled)
+        /// <summary>how long OpenReal waits for the console in recovery mode (FEL) or its update mode before it gives up</summary>
+        public const int EntryWaitMs = 600000;
+        /// <summary>how long a console program's link may stay on the USB before it is looked at (one the PC has just asked to restart goes)</summary>
+        public const int ShellSettleMs = 10000;
+
+        /// <summary>FEL RAM boot of the embedded image, then the clovershell link. say: progress text; cancelled: stop waiting. expectKey and
+        /// expectModel: the console this request is for, when the window has already checked one (null: none named). seen: the USB state
+        /// while it waits (AwaitEntry's mode and its plain text), for the window.</summary>
+        public static RecoveryConsole OpenReal(ImageKind kind, Action<string> say, Func<bool> cancelled, string expectKey = null, string expectModel = null, Action<string, string> seen = null)
         {
             var closed = Refusal(kind);
             if (closed != null) throw closed;   // before any USB device is listed or opened
             var img = RecoveryImages.Load(kind); var want = RecoveryImages.IdOf(kind).id;
-            SendImage(img, new RamBootLoader(new LibUsbDeviceList(), () => new LibUsbFelUsb()), say, cancelled);
+            var devices = new LibUsbDeviceList();
+            var running = AwaitEntry(kind, want, expectKey, expectModel, devices, () => new LibUsbFelUsb(),
+                () => new RecoveryConsole(new ClovershellShell(new LibUsbBulkPipe()), RecoveryImages.ProfileOf(kind), false), say, seen, cancelled, EntryWaitMs);
+            if (running != null) return running;
+            SendImage(img, new RamBootLoader(devices, () => new LibUsbFelUsb()), say, cancelled);
             say?.Invoke(global::CcsBackup.L10n.Msg.T("workbench.sessions.waiting_for_the_console_program_to"));
             return Link(kind, want, cancelled, ClovershellWaitMs);
+        }
+
+        /// <summary>OpenReal's wait for a console it can send the image to: returns null once exactly one console shows recovery mode (FEL)
+        /// or its USB update mode (the image is sent next, once). A console program's link on the USB is left alone for ShellSettleMs, then
+        /// identified read only (attach: a link to it), once per appearance: this request's own image (want) is returned as the session; this
+        /// PC's backup image on the console named by expectKey/expectModel is asked once to restart into its own system (ccsbr finish, which
+        /// writes nothing), and the wait goes on; anything else gets no command. Throws OperationCanceledException when canceled, and
+        /// ConsoleRefusedException "no-entry" after waitMs with what was seen last. Nothing is sent over FEL here.</summary>
+        internal static RecoveryConsole AwaitEntry(ImageKind kind, string want, string expectKey, string expectModel, IUsbDeviceList devices, Func<IFelUsb> transport,
+            Func<RecoveryConsole> attach, Action<string> say, Action<string, string> seen, Func<bool> cancelled, int waitMs, int pollMs = 500, int settleMs = ShellSettleMs)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            string lastMode = null; long shellSince = -1; bool shellLooked = false, finished = false; string shellMode = "shell";
+            var backupImage = RecoveryImages.IdOf(ImageKind.Backup).id;
+            void Tell(string mode, string text)
+            {
+                if (mode == lastMode) return;
+                lastMode = mode; say?.Invoke(text); seen?.Invoke(mode, text);
+            }
+            while (true)
+            {
+                if (cancelled != null && cancelled()) throw new OperationCanceledException();
+                var s = UsbLook.Look(devices, transport, out _, out var why);
+                if (s == UsbSeen.Fel) { Tell("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_fel")); return null; }
+                if (s == UsbSeen.Update) { Tell("update", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_update")); return null; }
+                if (s == UsbSeen.Shell)
+                {
+                    if (shellSince < 0) shellSince = sw.ElapsedMilliseconds;
+                    if (!shellLooked && sw.ElapsedMilliseconds - shellSince >= settleMs)
+                    {
+                        shellLooked = true; shellMode = "shell-other";
+                        RecoveryConsole con = null;
+                        try
+                        {
+                            con = attach();
+                            var id = con.Identify();
+                            if (id.Image == want) { Tell("running", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_running")); return con; }
+                            var key = ConsoleNameBook.KeyOf(id.Hwid);
+                            if (!finished && id.Image == backupImage && expectKey != null && key == expectKey && (expectModel == null || id.Model?.Id == expectModel))
+                            {
+                                finished = con.Finish();
+                                shellMode = finished ? "restarting" : "shell-other";
+                            }
+                        }
+                        catch (Exception ex) when (ex is ShellException || ex is ConsoleRefusedException || ex is IOException) { shellMode = "shell-other"; }
+                        finally { if (con != null && lastMode != "running") con.Disconnect(); }
+                    }
+                    if (!shellLooked) Tell("shell", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_shell_settling"));
+                    else if (shellMode == "restarting") Tell("restarting", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_restarting"));
+                    else Tell("shell-other", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_shell_other"));
+                }
+                else
+                {
+                    shellSince = -1; shellLooked = false;   // a console program that appears again later is a new one: looked at again (never asked twice to restart)
+                    if (s == UsbSeen.None) Tell(finished ? "restarted" : "none", finished ? global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_restarted") : global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_none"));
+                    else if (s == UsbSeen.Several) Tell("several", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_several"));
+                    else Tell("other", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_other", "why", why ?? ""));
+                }
+                if (sw.ElapsedMilliseconds >= waitMs)
+                    throw new ConsoleRefusedException("no-entry", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_not_seen", "minutes", Math.Max(1, waitMs / 60000)));
+                for (int i = 0; i < pollMs / 50 && (cancelled == null || !cancelled()); i++) Thread.Sleep(50);
+            }
         }
 
         /// <summary>OpenReal's FEL step: the image sent by this loader (OpenReal gives it this PC's USB; tests give it a simulated console),
