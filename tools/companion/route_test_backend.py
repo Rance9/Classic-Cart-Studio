@@ -94,6 +94,14 @@ def backup_consoles():
         except (OSError, ValueError): j = None
         return j if isinstance(j, dict) else {"backup": BACKUP + ".none", "prepare": BACKUP + ".none"}
     bt.SIMULATED = sim
+    if not WSTAND:   # the console's USB mode as the test sets it (<CCS_TEST_BACKUP_CONSOLE>.usb-look: {"seen": ...}), never a look at this PC's USB
+        def usb_look():
+            try:
+                with open(BACKUP + ".usb-look", encoding="utf-8") as h: j = json.load(h)
+            except (OSError, ValueError): j = None
+            _log({"t": round(time.time(), 3), "usb-look": True})
+            return j if isinstance(j, dict) else {"seen": "other", "why": None}
+        bt.USB_LOOK = usb_look
     if DRIVERF:
         def driver(action):
             try:
