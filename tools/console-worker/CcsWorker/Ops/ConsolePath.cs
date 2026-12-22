@@ -31,7 +31,7 @@ namespace CcsWorker.Ops
         public static readonly System.Collections.Generic.Dictionary<string, string> MethodPackages = new System.Collections.Generic.Dictionary<string, string>
         {
             { "ccs-mod", "1dc5363919f5c37292aa3ad2fd4b8c4c5bbc8b5d312b96675a67350f848d6a58" },
-            { "ccs-nucleus", "0c804dd7d2ec53420d2cc147c17759605732d850e3cf313ff2ce5de9c7cdd6e6" },
+            { "ccs-nucleus", "5400d4281d5dc5456fd34ff65aede6cf3c927b26d399ace0e2c1486e3a3f4a6e" },
             { "ccs-nucleus-chooser", "e0ac6130316585fb85cf08ba1729ecf62f4f6e5f90fb610a0a8ccacadd8e8536" },
         };
         /// <summary>the console program that adds a Classic Cart Studio collection to the console's menu as ordinary Hakchi games, and its

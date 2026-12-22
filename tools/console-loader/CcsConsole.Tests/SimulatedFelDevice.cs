@@ -33,6 +33,8 @@ namespace CcsConsole.Tests
         /// <summary>its USB port as this PC names it (SimulatedBus lists the same); null: Windows does not say</summary>
         public string Port = "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(2) | Port_#0002.Hub_#0001";
         public bool UpdateMode;                       // the boot ROM shows its USB update mode instead of FEL
+        public bool ShellMode;                        // a console program already runs in the console's memory: its link (IN 0x81, OUT 0x01) shows
+        public string ShellRefusal = "the console is running a console program (simulated)";
         public string UpdateRefusal = "the console is in its USB update mode (simulated)";
         public string ProbeReply = "usb_update_probe_ok", EnterReply = "usb_update_efex";
         /// <summary>a fault in the answer to the probe (0) or the enter-FEL question (2): null, "signature", "tag", "status", "short" (the
@@ -63,6 +65,7 @@ namespace CcsConsole.Tests
             Opens++; Close(); Found = FelUsbMode.None; Location = null;
             if (unplugged || absent > 0) { why = "no USB device 1F3A:EFE8 (simulated)"; return false; }
             Location = Port;
+            if (!Gone && ShellMode && vid == 0x1F3A && pid == 0xEFE8) { Found = FelUsbMode.Shell; why = ShellRefusal; Log.Add("open refused: console program"); return false; }
             if (!Gone && UpdateMode && vid == 0x1F3A && pid == 0xEFE8) { Found = FelUsbMode.Update; why = UpdateRefusal; Log.Add("open refused: update mode"); return false; }
             if (Gone || !OpenSucceeds || vid != 0x1F3A || pid != 0xEFE8) { why = Gone ? "device gone" : OpenRefusal; return false; }
             Found = FelUsbMode.Fel; open = true; why = null; Log.Add("open"); return true;

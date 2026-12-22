@@ -537,6 +537,21 @@
    ],
    "use": "interface"
   },
+  "workbench.updatemode.transport_shell_endpoints": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console start-up over USB (progress and refusals)",
+     "source": "tools/console-loader/CcsConsole/Usb/LibUsbFelUsb.cs",
+     "when": "LibUsbFelUsb.OpenAs: why, when the device showed a console program's link instead of the mode wanted"
+    }
+   ],
+   "en": "the console is running a console program (its USB connection shows that program's endpoints, in 0x81 / out 0x01), not recovery mode (FEL)",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.updatemode.transport_update_endpoints": {
    "consumers": [
     {

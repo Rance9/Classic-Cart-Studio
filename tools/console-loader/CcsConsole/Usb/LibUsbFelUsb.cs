@@ -23,6 +23,9 @@
 //     anything by itself;
 //   - Location (and LibUsbDeviceList's entries) carry the device's place on this PC's USB as Windows' device properties name it
 //     (LocationPaths and LocationInformation), or null when Windows does not say.
+// Changes of 2026-12-21, Copyright (C) 2026 Rance9, GPL-3.0-or-later:
+//   - Open recognizes the console link of a program already running in the console's memory (IN 0x81, OUT 0x01: the clovershell link
+//     of a Classic Cart Studio or hakchi console program) and refuses it with its own reason; Found says Shell. Nothing is sent to it.
 // LibUsbDotNet 2.2.29 (LGPL-3.0) is the same transport Hakchi2 CE uses; on Windows it reaches the console through the
 // WinUSB driver already installed for the FEL device (libwdi "Nintendo Classic", USB\VID_1F3A&PID_EFE8).
 using LibUsbDotNet;
@@ -38,7 +41,7 @@ namespace CcsConsole.Usb
         UsbDevice device;
         UsbEndpointReader epReader;
         UsbEndpointWriter epWriter;
-        public const int FelIn = 0x82, FelOut = 0x01, UpdateIn = 0x81, UpdateOut = 0x02;
+        public const int FelIn = 0x82, FelOut = 0x01, UpdateIn = 0x81, UpdateOut = 0x02, ShellIn = 0x81, ShellOut = 0x01;
 
         public FelUsbMode Found { get; private set; }
         public string Location { get; private set; }
@@ -61,10 +64,11 @@ namespace CcsConsole.Usb
                     foreach (var iface in config.InterfaceInfoList)
                         foreach (var endp in iface.EndpointInfoList)
                             if ((endp.Descriptor.EndpointID & 0x80) != 0) inEndp = endp.Descriptor.EndpointID; else outEndp = endp.Descriptor.EndpointID;
-                Found = inEndp == FelIn && outEndp == FelOut ? FelUsbMode.Fel : inEndp == UpdateIn && outEndp == UpdateOut ? FelUsbMode.Update : FelUsbMode.None;
+                Found = ModeOf(inEndp, outEndp);
                 if (Found != want)
                 {
-                    why = Found == FelUsbMode.Update ? global::CcsConsole.L10n.Msg.T("workbench.updatemode.transport_update_endpoints")
+                    why = Found == FelUsbMode.Shell ? global::CcsConsole.L10n.Msg.T("workbench.updatemode.transport_shell_endpoints")
+                        : Found == FelUsbMode.Update ? global::CcsConsole.L10n.Msg.T("workbench.updatemode.transport_update_endpoints")
                         : Found == FelUsbMode.Fel ? global::CcsConsole.L10n.Msg.T("workbench.updatemode.transport_fel_not_update")
                         : string.Format(global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.unexpected_endpoints_in_0x_0_x2", "open_brace", "{", "close_brace", "}"), inEndp, outEndp);
                     Close(); return false;
@@ -75,6 +79,10 @@ namespace CcsConsole.Usb
             }
             catch (Exception ex) { why = global::CcsConsole.L10n.Msg.T("workbench.lib_usb_fel_usb.usb_error", "error", ex.Message); Close(); return false; }
         }
+
+        /// <summary>the mode a pair of endpoints shows: FEL, the USB update mode, a console program's link, or none of them</summary>
+        public static FelUsbMode ModeOf(int inEndp, int outEndp) => inEndp == FelIn && outEndp == FelOut ? FelUsbMode.Fel
+            : inEndp == UpdateIn && outEndp == UpdateOut ? FelUsbMode.Update : inEndp == ShellIn && outEndp == ShellOut ? FelUsbMode.Shell : FelUsbMode.None;
 
         /// <summary>the device's place on this PC's USB as Windows' device properties name it (SPDRP LocationPaths, then LocationInformation),
         /// or null when Windows gives neither; reads properties already listed, opens nothing</summary>

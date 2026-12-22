@@ -94,6 +94,8 @@ namespace CcsBackup.Utility
             if (CcsBackup.Driver.ConnectionCli.Handles(args)) return CcsBackup.Driver.ConnectionCli.Run(args);
             // the console's USB driver for Classic Cart Studio's Install on Console: check and setup, no window (CcsBackup/Driver/DriverCli.cs)
             if (CcsBackup.Driver.DriverCli.Handles(args)) return CcsBackup.Driver.DriverCli.Run(args, Name, Version);
+            // the console's USB mode (recovery mode, update mode or a console program's link), for the same Console step (CcsBackup/Driver/UsbLookCli.cs)
+            if (CcsBackup.Driver.UsbLookCli.Handles(args)) return CcsBackup.Driver.UsbLookCli.Run();
             if (args.Contains(CcsBackup.External.RawDiskHost.Flag)) return CcsBackup.External.RawDiskHost.Run(args);
             if (args.Contains("--version")) { Console.WriteLine(Version); return 0; }
             if (args.Contains("--engine-info")) { Console.Write(CcsBackup.Engine.ComponentReport.Describe(Name, Version, CcsBackup.Engine.ComponentReport.Embedded(typeof(Program).Assembly))); return 0; }
