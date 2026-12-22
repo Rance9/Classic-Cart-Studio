@@ -255,7 +255,15 @@ class Dispatcher:
 
     def _console_name(self, body: dict) -> tuple[int, dict]:
         """Rename Console: the person's name for the checked console (empty: its usual name), kept with the Workbench's console names. Only a
-        label on this PC: the session, its admission, its confirmations and every backup stay exactly as they are"""
+        label on this PC: the session, its admission, its confirmations and every backup stay exactly as they are. "task": a first-time setup's
+        console, which its own task's worker identified in recovery mode (backup_task.identified): only that console, never one the page names"""
+        if body.get("task") is not None:
+            c = backup_task.identified(body.get("task"))
+            if not c: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_names.not_identified")}
+            if not self.names: return 409, {"ok": False, "code": "settings", "error": T("studio.console_names.settings_unreadable")}
+            r = self.names.rename(c["key"], c["model"], str(body.get("name") or "")[:400])
+            if r.get("ok"): backup_task.renamed(c["key"], r["name"])
+            return (200 if r.get("ok") else 409 if r.get("code") == "check-console" else 400), r
         with self.lock: s = self._session()
         if not s: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
         if not self.names: return 409, {"ok": False, "code": "settings", "error": T("studio.console_names.settings_unreadable")}
