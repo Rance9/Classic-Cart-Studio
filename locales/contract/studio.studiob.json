@@ -20511,6 +20511,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_con_waiting": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen: status while no console is connected or a connected console does not answer"
+    }
+   ],
+   "en": "Waiting for a console to respond.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_continue": {
    "consumers": [
     {
@@ -22097,7 +22112,7 @@
      "when": "Console screen, first-time setup: first step"
     }
    ],
-   "en": "With POWER off, connect the console to this computer with its USB cable. Keep it connected.",
+   "en": "With POWER off, connect the console to your computer with its USB cable.",
    "renderers": [
     "web"
    ],
@@ -22113,6 +22128,21 @@
     }
    ],
    "en": "Hold RESET and switch POWER on.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_path_new3": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console screen, first-time preparation: third step"
+    }
+   ],
+   "en": "Release RESET after about 5 seconds. The TV stays dark.",
    "renderers": [
     "web"
    ],
@@ -22142,7 +22172,7 @@
      "when": "Console screen, no console read yet: heading of the way on for a console never set up"
     }
    ],
-   "en": "First-time setup",
+   "en": "First-time preparation",
    "renderers": [
     "web"
    ],
@@ -22187,7 +22217,7 @@
      "when": "Console screen, already set up: first step"
     }
    ],
-   "en": "Connect the console to this computer with its USB cable and switch it on as usual.",
+   "en": "Connect the console to your computer with its USB cable.",
    "renderers": [
     "web"
    ],
@@ -22199,10 +22229,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, already set up: second step"
+     "when": "Console screen, previously prepared console: second step"
     }
    ],
-   "en": "If it shares a USB switch with another console, choose this console's position.",
+   "en": "Switch POWER on.",
    "renderers": [
     "web"
    ],
@@ -22214,10 +22244,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Console screen, already set up: third step"
+     "when": "Console screen, previously prepared console: third step"
     }
    ],
-   "en": "Choose Check Again, or wait: Classic Cart Studio looks again every few seconds.",
+   "en": "Wait for Classic Cart Studio to detect the console.",
    "renderers": [
     "web"
    ],
@@ -22232,7 +22262,7 @@
      "when": "Console screen, no console read yet: heading of the way on for a console that is already set up"
     }
    ],
-   "en": "Already set up",
+   "en": "Previously prepared console",
    "renderers": [
     "web"
    ],

@@ -3,10 +3,10 @@ app's own Background Helper (temporary data only). The console in normal mode is
 Workbench worker is the route backend's scenario stand-in (route_test_backend.py, CCS_TEST_WORKER_STANDIN): it answers the USB look and the
 list of verified first backups, and plays scripted events for each preparation it is asked for. Nothing reads a console, a backup archive or
 a kernel image; every step is a real click on a visible control.
-  ways       no console answering: two lists of steps side by side, instructions only (Already set up: connect and switch it on, the USB
-             switch position; First-time setup: POWER off with the cable connected, hold RESET while switching POWER on, release after about
-             5 seconds), the same in look, with nothing in them to press or select; one Check Again outside them; the status neutral (never
-             green), Next off
+  ways       no console answering: two lists of steps side by side, instructions only (Previously prepared console: connect it with its USB
+             cable, switch POWER on, wait for it to be detected; First-time preparation: POWER off with the cable connected, hold RESET while
+             switching POWER on, release after about 5 seconds), the same in look, with nothing in them to press or select; one Check Again
+             outside them; the status only "Waiting for a console to respond." and neutral (never green), Next off
   unread     a device on the USB whose mode is not known: the same two lists, unchanged, the status neutral, Next off, no console read
   usb        a console seen in a USB start mode (here a program still in its memory), after the one Check Again: said as such with what
              Continue does, never green, never read as if it were on its menu (no console read sent); the USB looked at once for that
@@ -117,11 +117,11 @@ def main():
         # ---- ways: the console gone: two ways on, the status neutral, Next off, no name kept
         rig.connection(OFF); wait("!WZ.target&&!!$('wzPaths')&&!WZ.idBusy", 60, "the console gone"); time.sleep(0.6); s = look(); shot("02-two-ways")
         st = json.loads(js(WAYS))
-        ok("ways_two_equal_instruction_lists", st["side"] and st["same_look"] and st["inert"] == 0 and st["steps"] == [3, 3] and "Already set up" in st["ready"] and "USB switch" in st["ready"]
-           and "First-time setup" in st["fresh"] and "Hold RESET and switch POWER on" in st["fresh"] and "about 5 seconds" in st["fresh"] and "USB cable" in st["fresh"]
+        ok("ways_two_equal_instruction_lists", st["side"] and st["same_look"] and st["inert"] == 0 and st["steps"] == [3, 3] and "Previously prepared console" in st["ready"] and "USB switch" not in st["paths"]
+           and "First-time preparation" in st["fresh"] and "Hold RESET and switch POWER on" in st["fresh"] and "about 5 seconds" in st["fresh"] and "USB cable" in st["fresh"]
            and "Set Up This Console" not in st["paths"], st)
         ok("ways_one_check_again_outside_status_neutral_next_off", st["again"] == 1 and st["again_below"] and not st["green"] and "warn" not in st["status"] and s["prim"] == ["Next: Options (off)"]
-           and s["fwdInContent"] == [], (st, s["prim"], s["fwdInContent"]))
+           and "Waiting for a console to respond." in js("$('wzConStatus').innerText") and s["fwdInContent"] == [], (st, s["prim"], s["fwdInContent"]))
         paths0 = st["html"]
         ok("names_none_kept_once_gone", js("$('hkTitle').textContent") == "Install on Console" and not named(nes_name, s["text"]), (js("$('hkTitle').textContent"), s["text"][:300]))
         # ---- unread: a device on the USB whose mode is not known: the same lists, nothing read, Next off

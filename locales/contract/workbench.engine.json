@@ -17596,7 +17596,7 @@
      "when": "ConnectionDoctor.Assess: item of a.PersonSteps.Add"
     }
    ],
-   "en": "Connect only the console you want to use (for example, choose its position on your USB switch), then choose Check Again.",
+   "en": "Connect only the console you want to use, then choose Check Again.",
    "renderers": [
     "wpf"
    ],
@@ -17611,7 +17611,7 @@
      "when": "ConnectionDoctor.Assess: item of a.PersonSteps.Add"
     }
    ],
-   "en": "Connect the console to this PC with its USB cable (if you use a USB switch, choose the console's position) and turn the console on, then choose Check Again.",
+   "en": "Connect the console to this PC with its USB cable and turn the console on, then choose Check Again.",
    "renderers": [
     "wpf"
    ],
@@ -18057,7 +18057,7 @@
      "when": "ConnectionDoctor.Assess: item of a.PersonSteps.Add"
     }
    ],
-   "en": "Unplug the console's USB cable from the PC (or switch your USB switch away and back), plug it in again, wait for the console to finish starting, then choose Check Again. If it still fails, restart Windows and open Classic Cart Studio again.",
+   "en": "Unplug the console's USB cable from the PC, plug it in again, wait for the console to finish starting, then choose Check Again. If it still fails, restart Windows and open Classic Cart Studio again.",
    "renderers": [
     "wpf"
    ],
