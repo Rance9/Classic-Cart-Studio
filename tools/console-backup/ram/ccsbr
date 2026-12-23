@@ -9,11 +9,17 @@
 #   sum TARGET           "<md5> <bytes> <source status> <tee status>" for the last read or digest of TARGET
 #   digest TARGET        reads TARGET again on the console without sending it (MD5 and byte count: a readback check)
 #   card NAME            shows one of the image's status pictures on the TV
-#   finish               restarts the console into its normal start after a short delay (nothing is written)
+#   power                what ccs-power last said about the POWER switch (the PC asks while it waits for the person: once the console
+#                        was switched off the answer is status 75, as for every other request)
+#   finish               restarts the console into its normal start after a short delay (nothing is written); with the POWER switch
+#                        off it turns the console off instead
+#   hold | release       the PC's first write of an operation is on its way | its last step is done: between the two, a console that is
+#                        switched off stays on (ccs-power turns it off after "release"); see the POWER switch section
 #   write TARGET SIZE MD5    (restore image only) SIZE bytes from stdin onto TARGET, then a readback; see the write section
 #   hstage loader | hstage image SIZE SHA256   (backup image only) one file of the hand-over to the preparation program, into RAM; see
 #                        the hand-over section
 #   handoff SHA256       (backup image only) starts the staged preparation program in RAM in place of this one; see the hand-over section
+#   carry TOKEN          (backup image only) keeps the PC's one-time continuity token for the hand-over that follows; see the hand-over section
 #
 # The image's profile (CCS/profile) is "backup" or "restore". The backup image's copy of this file is built WITHOUT the write section
 # (everything between the write markers is removed by the builder), so the backup image contains no code that writes the console's
@@ -24,6 +30,26 @@ CCS=$(cd "$(dirname "$0")/.." && pwd)
 . "$CCS/env" || exit 90
 PROFILE=$(cat "$CCS/profile" 2>/dev/null)
 mkdir -p "$ST" || exit 91
+
+# The POWER switch (ccs-power watches it). Once the console was switched off ($ST/power-off) and no change is under way ($ST/hold), every
+# request but the TV picture, the hold and the end of the session is answered with status 75 and nothing on stdout: the PC then reports
+# that the console was switched off (not a lost connection) and asks nothing more, and ccs-power turns the console off.
+POWER_OFF=75
+case "$1" in
+  card|hold|release|finish) ;;
+  *) if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then : > "$ST/power-told"; echo "ccsbr: the console was switched off" >&2; exit $POWER_OFF; fi ;;
+esac
+# a read that may be ended when the console is switched off (read, range, digest): its own number stays in $ST/reads while it runs
+reading(){ mkdir -p "$ST/reads" && : > "$ST/reads/$$"; trap 'rm -f "$ST/reads/$$"' EXIT; trap 'exit 143' TERM; }
+# the switch reads "off" right now (only once ccs-power has seen it "on": power.state "watching N" or "off-requested N", N the line's number)
+switched_off(){
+  s=$(cat "$ST/power.state" 2>/dev/null)
+  case "$s" in "watching "*|"off-requested "*) ;; *) return 1;; esac
+  l="$SYSFS/class/gpio/gpio${s#* }/value"
+  [ "$(cat "$l" 2>/dev/null)" = 1 ] || return 1
+  usleep 200000 2>/dev/null
+  [ "$(cat "$l" 2>/dev/null)" = 1 ]
+}
 
 TARGETS="boot0 boot1 boot2 boot2-68 nand nanda nandb nandc nandd nande phy parttable"
 # the hand-over's loader: Hakchi2 CE 3.9.3's tools/arm/kexec.static (static kexec-tools 2.0.15, GPL-2.0), the same file the release's own
@@ -68,6 +94,14 @@ pass(){
 
 kv(){ printf '%s=%s\n' "$1" "$2"; }
 
+# the continuity token this program's own start was given (ccs.carry= on its command line, by a backup program's hand-over after a
+# complete backup in the same RAM, with no restart since: a restart clears RAM and starts without it); empty otherwise
+carried(){
+  c=$(tr ' ' '\n' < "${MOUNTS%/mounts}/cmdline" 2>/dev/null | sed -n 's/^ccs\.carry=//p' | head -n 1)
+  case "$c" in ''|*[!0-9a-f]*) return 0;; esac
+  [ ${#c} = 32 ] && echo "$c"; return 0
+}
+
 identify(){
   kv ccsbr 1
   kv image "$(cat "$CCS/image-id" 2>/dev/null)"
@@ -95,6 +129,8 @@ identify(){
   else kv slot68 absent; fi
   rm -f "$ST/slot68.img"
   kv usb_role "$(cat "$SYSFS/devices/sunxi_usb/usb_role" 2>/dev/null)"
+  kv carry "$(carried)"
+  kv power "$(cat "$ST/power.state" 2>/dev/null)"
   kv end 1
 }
 
@@ -107,18 +143,38 @@ card(){
 
 case "$1" in
   identify) identify ;;
-  read) valid_target "$2" || { echo "ccsbr: unknown target" >&2; exit 2; }; pass "$2" send ;;
+  read) valid_target "$2" || { echo "ccsbr: unknown target" >&2; exit 2; }; reading; pass "$2" send ;;
   range)
     # Console Browser: part of one logical storage part (nanda..nande), read only: OFFSET and LENGTH in bytes, multiples of 4096, at most
     # 16,777,216 bytes; checked end to end like a whole read (its MD5 and count in "sum TARGET")
     case "$2" in nanda|nandb|nandc|nandd|nande) ;; *) echo "ccsbr: unknown target" >&2; exit 2;; esac
     case "$3$4" in ''|*[!0-9]*) echo "ccsbr: bad range" >&2; exit 2;; esac
     [ $(($3 % 4096)) = 0 ] && [ $(($4 % 4096)) = 0 ] && [ "$4" -gt 0 ] && [ "$4" -le 16777216 ] || { echo "ccsbr: bad range" >&2; exit 2; }
-    RANGE_SKIP=$(($3 / 4096)); RANGE_COUNT=$(($4 / 4096)); pass "$2" send ;;
-  digest) valid_target "$2" || { echo "ccsbr: unknown target" >&2; exit 2; }; pass "$2" quiet; cat "$ST/$2.sum" ;;
+    RANGE_SKIP=$(($3 / 4096)); RANGE_COUNT=$(($4 / 4096)); reading; pass "$2" send ;;
+  digest) valid_target "$2" || { echo "ccsbr: unknown target" >&2; exit 2; }; reading; pass "$2" quiet; cat "$ST/$2.sum" ;;
   sum) valid_target "$2" || exit 2; cat "$ST/$2.sum" ;;
+  power) cat "$ST/power.state" 2>/dev/null || echo unsupported ;;
   card) card "$2" ;;
-  finish) card restarting; ( sleep 3; sync; reboot -f ) >/dev/null 2>&1 & echo restarting ;;
+  finish)
+    # the end of the session. With the POWER switch off (ccs-power's request, or the switch as it reads now) the console is turned off,
+    # never restarted: status 75 and "result finish power-off". Otherwise it restarts into its normal start.
+    rm -f "$ST/hold"
+    if [ -f "$ST/power-off" ] || switched_off; then
+      : > "$ST/power-off"; : > "$ST/power-told"; card power-off
+      ( sleep 2; sync; poweroff -f ) >/dev/null 2>&1 &
+      echo "result finish power-off"; exit $POWER_OFF
+    fi
+    card restarting; ( sleep 3; sync; reboot -f ) >/dev/null 2>&1 & echo restarting ;;
+  hold)
+    # the PC's first write of an operation is on its way: from here until "release" (or "finish") a console that is switched off stays
+    # on, and ccs-power turns it off afterwards. Refused (status 75) when the console was already switched off: nothing new begins then.
+    if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then : > "$ST/power-told"; echo "result hold refused power-off"; exit $POWER_OFF; fi
+    : > "$ST/hold" || { echo "result hold refused ram"; exit 15; }
+    echo "result hold ok" ;;
+  release)
+    # the operation's last step is done; "power-off" when the console was switched off meanwhile (ccs-power turns it off now)
+    rm -f "$ST/hold"
+    if [ -f "$ST/power-off" ]; then : > "$ST/power-told"; echo "result release ok power-off"; else echo "result release ok"; fi ;;
 #<handoff>
   hstage)
     # Back Up Console's backup image only, during a first-time setup: one file of the hand-over to the preparation program, received
@@ -161,6 +217,10 @@ case "$1" in
     [ -f "$k" ] || { echo "result handoff refused unsupported"; exit 16; }
     cmd=$(dd "if=$I" bs=64 count=8 skip=1 2>/dev/null | tr -d '\0' | tr ' ' '\n' | grep -v 'hakchi-*shell' | xargs)
     cmd="$cmd hakchi-clovershell hakchi-chainload"
+    # the continuity token of the complete backup made in this program (carry), passed on so the preparation program can show it was
+    # started from here without a restart; the kernel itself ignores the dotted word
+    c=$(cat "$ST/carry" 2>/dev/null); case "$c" in ''|*[!0-9a-f]*) c="";; esac
+    [ ${#c} = 32 ] && cmd="$cmd ccs.carry=$c"
     chmod 700 "$L" || { echo "result handoff refused loader"; exit 15; }
     "$L" -l -t zImage "$I" "--command-line=$cmd" --atags > "$H/load.log" 2>&1 || { echo "result handoff refused load $(tail -c 160 "$H/load.log" | tr '\n' ' ')"; exit 17; }
     [ "$(cat "$k")" = 1 ] || { echo "result handoff refused not-loaded"; exit 17; }
@@ -168,6 +228,16 @@ case "$1" in
     G="$SYSFS/devices/virtual/android_usb/android0"; R="$SYSFS/devices/sunxi_usb/usb_role"
     ( trap '' HUP TERM; sleep 2; sync; echo 0 > "$G/enable"; [ -f "$R" ] && echo 0 > "$R"; exec "$L" -e ) > /dev/null 2>&1 < /dev/null &
     echo "result handoff ok" ;;
+  carry)
+    # Back Up Console's backup image only, right after a complete, verified backup of a first-time setup: the PC's one-time continuity
+    # token (32 hexadecimal digits) is kept in RAM ($ST/carry), and the hand-over gives it to the preparation program on its command line.
+    # A restart clears RAM, so a preparation program that reports this token was started from this program with no restart since the
+    # backup. Nothing is written to the console's storage.
+    [ "$PROFILE" = backup ] || { echo "result carry refused profile"; exit 13; }
+    tok=$2; case "$tok" in ''|*[!0-9a-f]*) echo "result carry refused token"; exit 14;; esac
+    [ ${#tok} = 32 ] || { echo "result carry refused token"; exit 14; }
+    printf '%s\n' "$tok" > "$ST/carry.new" && mv -f "$ST/carry.new" "$ST/carry" || { echo "result carry refused ram"; exit 15; }
+    echo "result carry ok $tok" ;;
 #</handoff>
 #<write>
   write)

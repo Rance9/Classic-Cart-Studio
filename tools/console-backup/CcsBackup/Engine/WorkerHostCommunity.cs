@@ -49,7 +49,7 @@ namespace CcsBackup.Engine
                 if (refused != null) { Send(Result(refused.State, refused.Problem)); AfterOperation(con); return 1; }
                 Send(new JObj { { "event", "community-plan" }, { "plan", plan.ToJson() } });
                 Dictionary<string, object> k = null;
-                while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { if (queue.TryTake(out k, 500)) { if (k == null || k.S("cmd") == "community-confirm" || k.S("cmd") == "quit") break; } }
+                while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { WatchSwitch(); if (queue.TryTake(out k, 500)) { if (k == null || k.S("cmd") == "community-confirm" || k.S("cmd") == "quit") break; } }
                 if (k == null || k.S("cmd") != "community-confirm") { Send(Result("canceled", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3")).Set("protective", plan.ProtectivePath)); AfterOperation(con); return 0; }
                 var o = CommunityEngine.Execute(con, plan, k.S("digest"), k.S("nonce"), ctx, k.B("storage_confirmed"));
                 Send(Result(o.State, o.Problem).Set("done", o.Done).Set("record", o.RecordFile).Set("protective", plan.ProtectivePath).Set("storage_backup", plan.Storage?.Path).Set("recovery_set", o.RecoverySetRecord)

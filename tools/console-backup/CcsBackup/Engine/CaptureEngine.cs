@@ -48,6 +48,10 @@ namespace CcsBackup.Engine
         /// are checked, before anything is read; given the identity and the usual file name, it returns the person's answer (BackupNameAnswer).
         /// null: no name is asked (the usual name, as for every backup a task makes first).</summary>
         public Func<ConsoleIdentity, string, BackupNameAnswer> NameBackup;
+        /// <summary>Prepare Console's question before it makes a new backup because no earlier one can stand for the console now (given the
+        /// reason in the person's words): true to make the backup, false to stop with nothing changed. null: the backup is made without
+        /// asking (the window already said a backup is made first).</summary>
+        public Func<string, bool> AskSafety;
         /// <summary>the console this backup is for, when the program that asked for it has already checked one: its key (ConsoleNameBook.KeyOf
         /// of the hardware ID) and model ID. A console that answers with another key or model, or with no identity, is refused before any
         /// folder is made or anything is read (state "wrong-console"). null: any supported console.</summary>
