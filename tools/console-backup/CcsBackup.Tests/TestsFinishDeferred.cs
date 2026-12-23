@@ -15,9 +15,9 @@ namespace CcsBackup.Tests
 {
     static partial class Tests
     {
-        /// <summary>the worker in this process; answer gives the lines to send for each event (none: null); until the console restarted, an
-        /// error, or the worker ended</summary>
-        static List<Dictionary<string, object>> WorkerUntilFinished(JObj request, Settings s, Func<Dictionary<string, object>, JObj[]> answer)
+        /// <summary>the worker in this process; answer gives the lines to send for each event (none: null); until the restart was answered
+        /// (finishes: that many times; answer is also asked for each answer before the last), an error, or the worker ended</summary>
+        static List<Dictionary<string, object>> WorkerUntilFinished(JObj request, Settings s, Func<Dictionary<string, object>, JObj[]> answer, int finishes = 1)
         {
             for (int attempt = 0; ; attempt++)
             {
@@ -30,7 +30,7 @@ namespace CcsBackup.Tests
                 {
                     Dictionary<string, object> ev; try { ev = Json.Parse(line); } catch (FormatException) { continue; }
                     evs.Add(ev);
-                    if (ev.S("event") == "finished" || ev.S("event") == "error" || ev.S("state") == "busy") break;
+                    if ((ev.S("event") == "finished" && evs.Count(e => e.S("event") == "finished") >= finishes) || ev.S("event") == "error" || ev.S("state") == "busy") break;
                     foreach (var a in answer(ev) ?? new JObj[0]) Line(a);
                 }
                 input.End(); th.Join(120000);

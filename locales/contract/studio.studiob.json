@@ -19948,21 +19948,6 @@
    ],
    "use": "interface"
   },
-  "studio.studio_install.wz_bk_power_cycle": {
-   "consumers": [
-    {
-     "product": "Studio",
-     "screen": "Install on Console (Classic Cart Studio for Windows)",
-     "source": "tools/rom-pipeline/studio/install.js",
-     "when": "backup step: the console could not restart by itself"
-    }
-   ],
-   "en": "Switch the console off, then on again without holding RESET. Classic Cart Studio checks it again when its menu appears.",
-   "renderers": [
-    "web"
-   ],
-   "use": "interface"
-  },
   "studio.studio_install.wz_bk_power_off": {
    "consumers": [
     {
@@ -23988,6 +23973,186 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_rst_again_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: after the console refused to restart, while the same session with it is still open; one click sends one new restart request"
+    }
+   ],
+   "en": "Try Restart Again",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_again_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the stage list after the console refused to restart, while Try Restart Again is offered: what that button does"
+    }
+   ],
+   "en": "Nothing was restarted or interrupted. Try Restart Again asks the console once more; it restarts only when it confirms that nothing is still being written.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_contact": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Technical Details after Restart Console when Classic Cart Studio got no answer about the request: its own helper stopped answering, or no answer came in time. It does not say that the console or the task stopped"
+    }
+   ],
+   "en": "Classic Cart Studio got no answer about the restart request.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_ended": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Technical Details after Restart Console when the console task ended, or is no longer known, without the console's answer"
+    }
+   ],
+   "en": "The program that talks to the console ended before the console answered the restart request.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_guard": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading after Restart Console when the console answered that it could not check whether a task is still finishing on it, so it restarted nothing. The one instruction shown; never add advice to switch the console off, unplug it or wait a certain time"
+    }
+   ],
+   "en": "We couldn't check whether the console is still writing. Keep it on and leave the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_leave_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the stage list after a restart that was refused or is unconfirmed: leaving is safe (the button is Close)"
+    }
+   ],
+   "en": "You can also close this window. The result above stays as it is, and nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_look_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the stage list after a restart that was refused or is unconfirmed, when the session with the console has ended: what the button Check the Console Again does (the label is studio.studio_install.wz_bk_check_again)"
+    }
+   ],
+   "en": "Check the Console Again looks for the console on its usual menu and, when it is there, checks that it is the same console. It only reads: nothing on the console is changed or restarted.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_notseen": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a restart that was refused or is unconfirmed: the look for the console ended without finding it on its usual menu. It says only what this PC could not confirm, never what the console shows on the TV, and it is not a step to take"
+    }
+   ],
+   "en": "We couldn't confirm that the console reached its usual menu.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_st_deferred": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first line of the stage list after Restart Console when the console refused to restart now (shown in place of the restart stage, never ticked)"
+    }
+   ],
+   "en": "Restart deferred",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_st_unconfirmed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "first line of the stage list after Restart Console when nothing confirms whether the console restarted (shown in place of the restart stage, never ticked)"
+    }
+   ],
+   "en": "Restart unconfirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading after Restart Console when the console's answer was missing, unexpected, cut off or lost, or the session ended before it came: the console may or may not have restarted. The one instruction shown; never add advice to switch the console off, unplug it or wait a certain time"
+    }
+   ],
+   "en": "We couldn't confirm whether the console restarted. Leave the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rst_working": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: after Restart Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading after Restart Console when the console answered that a task is still finishing on it: it restarted nothing and interrupted nothing. The one instruction shown; never add advice to switch the console off, unplug it or wait a certain time"
+    }
+   ],
+   "en": "The console is still finishing a task. Keep it on and leave the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_setup_already": {
    "consumers": [
     {
@@ -24009,10 +24174,10 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Set Up This Console: canceled before its confirmation"
+     "when": "Set Up This Console: canceled. The line under it says what was or was not changed (studio.studio_install.wz_setup_nothing before its confirmation, studio.studio_install.wz_setup_see_record after it), so this sentence says nothing about that"
     }
    ],
-   "en": "Prepare Console was canceled. Nothing on the console was changed.",
+   "en": "Prepare Console was canceled.",
    "renderers": [
     "web"
    ],

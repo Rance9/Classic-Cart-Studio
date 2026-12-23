@@ -245,7 +245,7 @@ namespace CcsBackup.Ui
             else sp.Children.Add(Note(L10n.Msg.Reason(r.S("problem")) ?? "", st == "nothing-to-do" ? "info" : st == "canceled" ? "warn" : "bad"));
             if (composeProtective != null && st != "refused") { sp.Children.Add(T(L10n.Msg.T("workbench.window_shared.backup_console_made_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(composeProtective)); }
             sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), done.Count > 0 ? L10n.Msg.T("workbench.window_shared.written", "join", string.Join(", ", done)) : null, r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, L10n.Msg.T("workbench.window_shared.result", "value", st)));
-            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), st == "changed" ? "Btn.Primary" : "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })),
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), st == "changed" ? "Btn.Primary" : "Btn.Ghost", () => AskRestart()),
                                     B(L10n.Msg.T("workbench.window_shared.done"), st == "changed" ? "Btn.Ghost" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Go("Console Composer"); })));
             Show(sp, "result");
         }

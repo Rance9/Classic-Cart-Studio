@@ -66,30 +66,34 @@ namespace ClassicCartStudio
             return o;
         }
 
-        // taskbar icon (app.ico's own small frame, drawn 1:1). The taskbar draws a window's button from its
-        // big icon (no pinned shortcut) or its small icon (a separate button beside a pin) and shrinks a larger image crudely; WPF
-        // sets a big icon of SM_CXICON (64 px at 200 %), which came out rough. Both icons are therefore the icon file's exact frame
-        // at the small-icon size, so nothing is resampled whichever one the taskbar uses. The size follows the system DPI (the main
-        // display's taskbar), not the window's monitor: a window on a 100 % screen would otherwise get 16 px, enlarged on a 200 % taskbar.
-        const int WM_SETICON = 0x0080, SM_CXSMICON = 49, IMAGE_ICON = 1, APP_ICON_ID = 32512;
+        // The window's two icons, each one app.ico's own frame at the size Windows draws it, so nothing is resampled:
+        // - the big icon is the taskbar button's picture. The taskbar scales whatever big icon a window has to its picture size, 24 px at
+        //   100 % (48 px at 200 %): WPF's own big icon (SM_CXICON, 64 px at 200 %) came out reduced and rough, and the small-icon frame
+        //   (32 px at 200 %) enlarged and soft. Alt+Tab draws the same icon reduced to the small size.
+        // - the small icon (SM_CXSMICON, 16 px at 100 %) is for the places Windows draws a window's picture at title-bar size.
+        // app.ico holds a frame for both sizes at every scale from 100 to 200 %. The sizes follow the system DPI (the main display's
+        // taskbar), not the window's monitor: a window on a 100 % screen would otherwise get a 24 px picture, enlarged on a 200 % taskbar.
+        const int WM_SETICON = 0x0080, SM_CXSMICON = 49, IMAGE_ICON = 1, APP_ICON_ID = 32512, TASKBAR_PICTURE = 24;
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern uint GetDpiForSystem();
         [DllImport("user32.dll")] static extern int GetSystemMetricsForDpi(int index, uint dpi);
         [DllImport("user32.dll")] static extern IntPtr LoadImage(IntPtr hinst, IntPtr name, int type, int cx, int cy, int flags);
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
         [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(IntPtr name);
-        static IntPtr appIcon;
+        static IntPtr appIcon, appIconSmall;
         public static void ApplyTaskbarIcon(Window w)
         {
             try
             {
                 var h = new WindowInteropHelper(w).Handle; if (h == IntPtr.Zero) return;
                 uint dpi = GetDpiForSystem(); if (dpi == 0) dpi = 96;
-                int size = GetSystemMetricsForDpi(SM_CXSMICON, dpi); if (size <= 0) return;
-                var icon = LoadImage(GetModuleHandle(IntPtr.Zero), (IntPtr)APP_ICON_ID, IMAGE_ICON, size, size, 0);   // the exe's icon (ApplicationIcon = app.ico)
-                if (icon == IntPtr.Zero) return;
-                SendMessage(h, WM_SETICON, (IntPtr)1, icon); SendMessage(h, WM_SETICON, (IntPtr)0, icon);
-                if (appIcon != IntPtr.Zero) DestroyIcon(appIcon); appIcon = icon;
+                int small = GetSystemMetricsForDpi(SM_CXSMICON, dpi), big = (int)((TASKBAR_PICTURE * dpi + 48) / 96); if (small <= 0) return;
+                var module = GetModuleHandle(IntPtr.Zero);   // the exe's icon (ApplicationIcon = app.ico)
+                var s = LoadImage(module, (IntPtr)APP_ICON_ID, IMAGE_ICON, small, small, 0); if (s == IntPtr.Zero) return;
+                var b = LoadImage(module, (IntPtr)APP_ICON_ID, IMAGE_ICON, big, big, 0);
+                SendMessage(h, WM_SETICON, (IntPtr)1, b != IntPtr.Zero ? b : s); SendMessage(h, WM_SETICON, (IntPtr)0, s);
+                if (appIcon != IntPtr.Zero) DestroyIcon(appIcon); if (appIconSmall != IntPtr.Zero) DestroyIcon(appIconSmall);
+                appIcon = b; appIconSmall = s;
             }
             catch { }
         }

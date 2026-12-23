@@ -161,7 +161,7 @@ class Task(unittest.TestCase):
         self.assertEqual((req["cmd"], req["console"], req["name"], req["expect_console"], req["expect_model"]), ("backup", "real", "ask", KEY, "nes-classic-edition"))
         self.assertEqual(log[2]["got"], {"cmd": "backup-name", "name": "My backup"})   # the name typed before Start Backup
         self.assertTrue(bt.finish(tid)["ok"]); s = wait(tid, lambda s: s["state"] == "restarted" and not s["alive"])
-        self.assertEqual(s["restart"], {"restarting": True}); self.assertFalse(bt.owns_console())
+        self.assertIs(s["restart"]["restarting"], True); self.assertFalse(bt.owns_console())
 
     def test_35_the_recovery_mode_wait_and_the_driver(self):
         self.looks = ["Ready", "NotConnected", "FelReady"]
@@ -266,7 +266,7 @@ class Task(unittest.TestCase):
         # Back Up Console's task closed by the wizard: the same restart
         self.new_log(); self.scenario(self.ok_backup()); r = bt.start("backup", key=KEY, model="nes-classic-edition"); tid = r["task"]
         wait(tid, lambda s: s["state"] == "done"); bt.end(tid); s = wait(tid, lambda s: not s["alive"])
-        self.assertIn({"got": {"cmd": "finish"}}, self.worker_log()); self.assertEqual(s["restart"], {"restarting": True})
+        self.assertIn({"got": {"cmd": "finish"}}, self.worker_log()); self.assertIs(s["restart"]["restarting"], True)
 
     def test_63_a_preparation_that_failed_is_tried_again_for_the_same_console(self):
         # the first backup, then Prepare Console fails before anything is written (the console program could not be sent); Try Again goes

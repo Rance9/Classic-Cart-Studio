@@ -23,6 +23,13 @@
 //             The console's POWER switch (ram/ccs-power): while the session waits for the person it asks the console program, and a
 //             console that was switched off ends the wait as "cancel" does. {"event":"power-off","text":…} says so once; the "result",
 //             "error" or "finished" that follows carries "power_off":true (a restart asked for then turns the console off instead)
+//             {"event":"finished","restarting":true,"outcome":"restarting"} only when the console program confirmed the restart.
+//             Otherwise "restarting":false with "outcome" (RestartOutcome.cs): "off" (its POWER switch is off: it turns itself off),
+//             "deferred" (the console program refused in its own words; "code" "working": a step that changes the console is still
+//             under way on it, or "guard": it could not establish that none is; nothing was restarted or interrupted) or "unknown"
+//             ("code" "other" or "no-answer": nothing establishes whether it restarted). For "deferred" and "unknown", "problem" is the
+//             one instruction that is safe either way, "detail" the console's own answer and status or the error, and "again":true says
+//             the session stays open (only after "deferred"): "finish" may be sent again, which is a new request
 //             {"cmd":"identify"}: Install on Console's first-time setup identifies the console in recovery mode (the backup program, or the
 //             preparation program found running) and reports it, reading nothing else ({"event":"result","operation":"identify",…}:
 //             WorkerHostIdentity.cs); "finish" or "quit" afterwards as for a backup
@@ -132,8 +139,20 @@ namespace CcsBackup.Engine
                     ev.Set("power_off", true);
                     var st = ev["state"] as string; var p = ev["problem"] as string; var why = ConsolePowerOffException.Text;
                     if (kind == "result" && (st == "canceled" || st == "stopped" || st == "refused" || st == "failed") && (p == null || !p.Contains(why))) ev.Set("problem", p == null ? why : why + " " + p);
+                    if (kind == "finished" && p == null) ev.Set("problem", why);
                 }
                 var b = Encoding.UTF8.GetBytes(Json.Write(ev).Replace("\n", " ").Trim() + "\n"); lock (outLock) { try { outS.Write(b, 0, b.Length); outS.Flush(); } catch { uiGone = true; cancel = true; } }
+            }
+
+            /// <summary>the restart the window asked for, as it is told the answer ("finished"; RestartOutcome.cs): a confirmed restart, a
+            /// console that turns itself off because its POWER switch is off ("power_off", added by Send; a console already known to be
+            /// switched off is not asked again), an explicit refusal by the console program (nothing was restarted or interrupted), or an
+            /// outcome nothing establishes. Returns true when the session stays open: only after an explicit refusal, so that the person
+            /// can ask again. That is a new request the console decides by itself; nothing here asks twice.</summary>
+            bool AnswerFinish(RecoveryConsole con)
+            {
+                var o = con.PowerOff ? RestartOutcome.Of(false, true, null, null, false) : RestartOutcome.After(con, con.Finish());
+                Send(o.ToEvent()); return o.Again;
             }
 
             /// <summary>the console this session's operation runs on (its POWER switch is asked about while the session waits for the person)</summary>
@@ -199,7 +218,7 @@ namespace CcsBackup.Engine
 
             // expectKey/expectModel: the console the window already checked (Dispatch); a console program found still running on the USB is
             // asked to restart only when it is this PC's backup image on that console (RecoverySessions.AwaitEntry). The wait's USB state goes
-            // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restarting, restarted, running, several, other,
+            // to the window as "usb-wait" (mode: none, fel, update, shell, shell-other, restart-held, restarting, restarted, running, several, other,
             // handoff, handoff-failed, connecting; "act": the person has something to do now, RecoverySessions.NeedsPerson; "detail": the
             // technical reason a hand-over did not start, when there is one)
             RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder, string expectKey = null, string expectModel = null)
@@ -266,8 +285,20 @@ namespace CcsBackup.Engine
                         Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "handoff-failed" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.handoff_failed", "seconds", RecoverySessions.HandoffWaitMs / 1000) }, { "detail", ex.Message }, { "details", details } });
                         return 4;
                     }
-                    catch (ConsoleRefusedException ex) { Send(new JObj { { "event", "result" }, { "state", "refused" }, { "problem", ex.Message } }); return 4; }
-                    catch (OperationCanceledException) { if (handedOff) EntryRestart(false, "canceled"); Send(new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", handedOff ? global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.canceled_after_restart") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } }); return 0; }
+                    catch (ConsoleRefusedException ex)
+                    {
+                        var refused = new JObj { { "event", "result" }, { "state", "refused" }, { "problem", ex.Message } };
+                        if (ex.Code == "restart-held") refused.Set("code", ex.Code);   // (the wait's one request to end a console program stood refused or not confirmed)
+                        Send(refused); return 4;
+                    }
+                    catch (OperationCanceledException ex)
+                    {
+                        // (canceled while the wait's one request to end a console program stood refused or not confirmed: its own words)
+                        if (handedOff) EntryRestart(false, "canceled");
+                        var canceled = new JObj { { "event", "result" }, { "state", "canceled" }, { "problem", ex is RecoverySessions.EntryHeldCanceledException ? ex.Message : handedOff ? global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.canceled_after_restart") : global::CcsBackup.L10n.Msg.T("workbench.worker_host.canceled_before_the_console_answered_nothing") } };
+                        if (ex is RecoverySessions.EntryHeldCanceledException) canceled.Set("code", "restart-held");
+                        Send(canceled); return 0;
+                    }
                     if (handedOff) EntryRestart(true, null);
                     current = con;
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
@@ -314,7 +345,7 @@ namespace CcsBackup.Engine
                                : new JObj { { "event", "range-data" }, { "id", c.S("id") }, { "ok", false }, { "problem", rr.Problem } });
                 }
                 Send(new JObj { { "event", "result" }, { "operation", "browse" }, { "state", "checked" }, { "checkup", c0.ToJson() } });
-                if (restart) { var ok = con.Finish(); Send(new JObj { { "event", "finished" }, { "restarting", ok } }); con.Disconnect(); return 0; }
+                if (restart && !AnswerFinish(con)) { con.Disconnect(); return 0; }   // (an explicit refusal keeps the session, as after any operation)
                 AfterOperation(con); return 0;
             }
 
@@ -681,7 +712,9 @@ namespace CcsBackup.Engine
 
             /// <summary>the window may ask to restart the console into its normal start; nothing else follows an operation. The operation's
             /// last step is done, so its hold on the console's POWER switch ends first; a console that was switched off (then, or while the
-            /// session waits here) turns itself off: the window is told ("power-off"), and a restart asked for answers "power_off" instead</summary>
+            /// session waits here) turns itself off: the window is told ("power-off"), and a restart asked for answers "power_off" instead,
+            /// also one that was asked just as the switch was noticed. After an explicit refusal of the restart the session waits on, so
+            /// the person can ask again; any other answer ends it.</summary>
             void AfterOperation(RecoveryConsole con)
             {
                 if (con.Release()) TellOff();
@@ -689,11 +722,16 @@ namespace CcsBackup.Engine
                 Dictionary<string, object> c; var until = DateTime.UtcNow.AddMilliseconds(600000);
                 while (DateTime.UtcNow < until)
                 {
-                    if (con.SwitchedOff()) { TellOff(); break; }
+                    if (con.SwitchedOff())
+                    {
+                        TellOff();
+                        while (queue.TryTake(out c, 0)) { if (c == null || c.S("cmd") == "quit") break; if (c.S("cmd") == "finish") { AnswerFinish(con); break; } }
+                        break;
+                    }
                     if (!queue.TryTake(out c, 500)) continue;
                     until = DateTime.UtcNow.AddMilliseconds(600000);
                     if (c == null || c.S("cmd") == "quit") break;
-                    if (c.S("cmd") == "finish") { var ok = con.Finish(); Send(new JObj { { "event", "finished" }, { "restarting", ok } }); break; }
+                    if (c.S("cmd") == "finish" && !AnswerFinish(con)) break;
                 }
                 con.Disconnect();
             }

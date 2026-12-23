@@ -175,6 +175,10 @@ namespace CcsBackup.Device
             return null;
         }
 
+        /// <summary>the wait for the console was canceled while its one request to end the program found on the console stood refused
+        /// or not confirmed: the message is the one safe instruction with the console's answer, never "nothing was asked"</summary>
+        public sealed class EntryHeldCanceledException : OperationCanceledException { public EntryHeldCanceledException(string text) : base(text) { } }
+
         /// <summary>how long OpenReal waits for the console in recovery mode (FEL) or its update mode before it gives up</summary>
         public const int EntryWaitMs = 600000;
         /// <summary>how long a console program's link may stay on the USB before it is looked at (one the PC has just asked to restart goes)</summary>
@@ -236,17 +240,38 @@ namespace CcsBackup.Device
         /// its place (ccsbr hstage and handoff, which write nothing to the console's storage; mode "handoff" while the preparation program
         /// is awaited, at most HandoffWaitMs, then "handoff-failed", with the stage it stopped at in plain words and its reason as the
         /// technical detail: the manual start in recovery mode is the way on), otherwise, or when the hand-over is refused, asked once to
-        /// restart into its own system (ccsbr finish, which writes nothing), and the wait goes on; anything else gets no command. Throws
-        /// OperationCanceledException when canceled, and ConsoleRefusedException "no-entry" after waitMs with what was seen last. Nothing is
-        /// sent over FEL here.</summary>
+        /// restart into its own system (ccsbr finish, which writes nothing), and the wait goes on; anything else gets no command.
+        /// That request to end is made once in the whole operation, whatever was answered and whatever the USB shows later. When the
+        /// console refuses it or does not confirm it, that stands until this operation ends ("restart-held", with the engine's one safe
+        /// instruction, RestartOutcome: keep the console on, leave the cable connected; the console's answer is the detail). The link
+        /// leaving the USB, other endpoints (recovery mode and the update mode included), the link coming back, a new look, the time limit
+        /// and a cancel do not show that the program ended: no other mode is said, nothing asks the person to do anything, nothing is asked
+        /// again and no image is sent. Only this request's own program, found running and identified, is still used as the session.
+        /// Throws OperationCanceledException when canceled (EntryHeldCanceledException while such a request stands), and
+        /// ConsoleRefusedException after waitMs: "no-entry" with what was seen last, or "restart-held" with the instruction and the detail.
+        /// Nothing is sent over FEL here.</summary>
         internal static RecoveryConsole AwaitEntry(ImageKind kind, string want, string expectKey, string expectModel, IUsbDeviceList devices, Func<IFelUsb> transport,
             Func<RecoveryConsole> attach, Action<string> say, Action<string, string, string> seen, Func<bool> cancelled, int waitMs, int pollMs = 500, int settleMs = ShellSettleMs,
             string alsoWant = null, Func<(byte[] image, string sha256, byte[] loader)> handoff = null, bool resume = false)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            string lastMode = null; long shellSince = -1; bool shellLooked = false, finished = false; string shellMode = "shell";
+            string lastMode = null; long shellSince = -1; bool shellLooked = false, finished = false, finishAsked = false, ended = false; string shellMode = "shell";
             bool handoffTried = false, handedOver = false, handoffLate = false; long handoffAt = -1, lookedAt = -1, severalSince = -1; string handoffWhy = null, handoffStage = null;
             var backupImage = RecoveryImages.IdOf(ImageKind.Backup).id;
+            string heldText = null, heldDetail = null;
+            // this operation's one request to end the program it found (finishAsked: never made again). Until the console confirms it (ended:
+            // it restarts, or it says that it turns itself off because its POWER switch is off), the request stands as not confirmed: the
+            // one safe instruction, with the console's answer (or that none was read) as the detail
+            void Held(global::CcsBackup.Engine.RestartOutcome o, string before) { heldText = o.Text; heldDetail = before == null ? o.Detail : o.Detail == null ? before : before + " " + o.Detail; }
+            void AskFinish(RecoveryConsole c, string before)
+            {
+                finishAsked = true; Held(global::CcsBackup.Engine.RestartOutcome.Of(false, false, "no-answer", null, false), before);
+                finished = c.Finish();
+                var o = global::CcsBackup.Engine.RestartOutcome.After(c, finished); ended = o.Confirmed;
+                if (!finished) Held(o, before);
+            }
+            bool Standing() => finishAsked && !ended;
+            string HeldMessage() => heldDetail == null ? heldText : heldText + " " + heldDetail;
             void Tell(string mode, string text, string detail = null)
             {
                 if (mode == lastMode) return;
@@ -260,13 +285,14 @@ namespace CcsBackup.Device
             string HandoffDetail() => handoffWhy != null ? global::CcsBackup.L10n.Msg.T("workbench.sessions.handoff_detail", "why", handoffWhy) : null;
             while (true)
             {
-                if (cancelled != null && cancelled()) throw new OperationCanceledException();
+                if (cancelled != null && cancelled()) { if (Standing()) throw new EntryHeldCanceledException(HeldMessage()); throw new OperationCanceledException(); }
                 if (handedOver && !handoffLate && sw.ElapsedMilliseconds - handoffAt >= HandoffWaitMs) handoffLate = true;
                 // after the hand-over, a link still on the USB is looked at again now and then (the new program may have come up between two looks)
                 if (handedOver && !handoffLate && shellLooked && lookedAt >= 0 && sw.ElapsedMilliseconds - lookedAt >= 15000) shellLooked = false;
                 var s = UsbLook.Look(devices, transport, out _, out var why);
-                if (s == UsbSeen.Fel) { Tell("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_fel")); return null; }
-                if (s == UsbSeen.Update) { Tell("update", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_update")); return null; }
+                // (while a request to end stands, recovery mode or the update mode on the USB is not taken as the way on: no image is sent)
+                if (s == UsbSeen.Fel && !Standing()) { Tell("fel", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_fel")); return null; }
+                if (s == UsbSeen.Update && !Standing()) { Tell("update", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_update")); return null; }
                 if (s == UsbSeen.Shell)
                 {
                     if (shellSince < 0) shellSince = sw.ElapsedMilliseconds;
@@ -283,7 +309,7 @@ namespace CcsBackup.Device
                             if (runs != null) con = con.Running(runs.Value);
                             if (id.Image == want || alsoWant != null && id.Image == alsoWant) { Tell("running", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_running")); return con; }
                             var key = ConsoleNameBook.KeyOf(id.Hwid);
-                            if (!finished && !handoffTried && id.Image == backupImage && expectKey != null && key == expectKey && (expectModel == null || id.Model?.Id == expectModel))
+                            if (!finishAsked && !handoffTried && id.Image == backupImage && expectKey != null && key == expectKey && (expectModel == null || id.Model?.Id == expectModel))
                             {
                                 if (handoff != null)
                                 {
@@ -296,12 +322,12 @@ namespace CcsBackup.Device
                                         handoffStage = handoffWhy.StartsWith("loader:", StringComparison.Ordinal) ? "loader" : handoffWhy.StartsWith("image:", StringComparison.Ordinal) ? "image"
                                             : handoffWhy.StartsWith("start:", StringComparison.Ordinal) ? "start" : "pc";   // "profile", "input": refused on this PC, nothing sent
                                     if (handoffWhy == null) { handedOver = true; handoffAt = sw.ElapsedMilliseconds; shellMode = "handoff"; }
-                                    else { finished = con.Finish(); shellMode = "handoff-failed"; }
+                                    else { AskFinish(con, HandoffDetail()); shellMode = finished ? "handoff-failed" : "restart-held"; }
                                 }
                                 else
                                 {
-                                    finished = con.Finish();
-                                    shellMode = finished ? "restarting" : "shell-other";
+                                    AskFinish(con, null);
+                                    shellMode = finished ? "restarting" : "restart-held";
                                 }
                             }
                             else if (handedOver) shellMode = "handoff";   // the hand-over's old link, or a program not yet this request's: still waiting
@@ -309,11 +335,13 @@ namespace CcsBackup.Device
                         catch (Exception ex) when (ex is ShellException || ex is ConsoleRefusedException || ex is IOException) { shellMode = handedOver ? "handoff" : handoffTried ? "handoff-failed" : "shell-other"; }
                         finally { if (con != null && lastMode != "running") con.Disconnect(); }
                     }
-                    if (handedOver && handoffLate) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
+                    if (Standing()) Tell("restart-held", heldText, heldDetail);
+                    else if (handedOver && handoffLate) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
                     else if (handedOver) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
                     else if (!shellLooked) Tell("shell", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_shell_settling"));
                     else if (shellMode == "handoff-failed") Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
                     else if (shellMode == "restarting") Tell("restarting", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_restarting"));
+                    else if (shellMode == "restart-held") Tell("restart-held", heldText, heldDetail);   // (the console said that it turns itself off)
                     else Tell("shell-other", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_shell_other"));
                 }
                 else
@@ -321,7 +349,8 @@ namespace CcsBackup.Device
                     shellSince = -1; shellLooked = false;   // a console program that appears again later is a new one: looked at again (never asked twice to restart)
                     if (s == UsbSeen.Several) { if (severalSince < 0) severalSince = sw.ElapsedMilliseconds; } else severalSince = -1;
                     bool severalLasts = s == UsbSeen.Several && sw.ElapsedMilliseconds - severalSince >= SeveralSettleMs;
-                    if (handoffTried && (handoffLate || handoffWhy != null) && (s == UsbSeen.None || handoffLate && s == UsbSeen.Other)) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
+                    if (Standing()) Tell("restart-held", heldText, heldDetail);
+                    else if (handoffTried && (handoffLate || handoffWhy != null) && (s == UsbSeen.None || handoffLate && s == UsbSeen.Other)) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
                     // the hand-over under way (within its time): the backup program's link goes, the preparation program's comes; nothing
                     // for the person to do, whatever Windows lists for a moment
                     else if (handedOver && !handoffLate && !severalLasts) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
@@ -333,8 +362,9 @@ namespace CcsBackup.Device
                     else if (s == UsbSeen.Several) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
                     else Tell("other", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_other", "why", why ?? ""));
                 }
-                if (sw.ElapsedMilliseconds >= waitMs)
-                    throw new ConsoleRefusedException("no-entry", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_not_seen", "minutes", Math.Max(1, waitMs / 60000)));
+                if (sw.ElapsedMilliseconds >= waitMs)   // (one reading of the clock decides both)
+                    throw Standing() ? new ConsoleRefusedException("restart-held", HeldMessage())
+                        : new ConsoleRefusedException("no-entry", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_not_seen", "minutes", Math.Max(1, waitMs / 60000)));
                 for (int i = 0; i < pollMs / 50 && (cancelled == null || !cancelled()); i++) Thread.Sleep(50);
             }
         }

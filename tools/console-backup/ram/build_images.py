@@ -29,6 +29,8 @@ Ramdisk changes (everything else byte-identical, in order):
   /ccs/...                    added: bin/ccsbr (the backup variant WITHOUT its write section; every variant but the backup image
                               WITHOUT its hand-over section), bin/ccs-idle, bin/ccs-power (the POWER switch: it reads the one input
                               line the kernel's own start messages name and turns the console off in an orderly way; no storage),
+                              bin/ccs-work (sourced by ccs-power, ccsbr and every script that changes the console: the lock in RAM
+                              that keeps a step that changes the console apart from the decision to restart it or turn it off),
                               env, profile, image-id, cards/*.png (the TV status pictures)
 The backup image's hand-over (ccsbr hstage, handoff): during a first-time setup the PC sends the pinned loader (kexec.static) and the
 pinned preparation image into the console's RAM, where both are checked by SHA-256, and the backup program starts the preparation image
@@ -245,7 +247,7 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
     ents = [e for e in ents if e["name"] != "hakchi/rootfs/etc/init.d/S92rndis"]; changes["removed"].append("hakchi/rootfs/etc/init.d/S92rndis")
     profile = {"ccs-backup": "backup", "ccs-restore": "restore", "ccs-prepare": "prepare", "ccs-rescue": "rescue", "ccs-files": "files"}[variant]
     files = {"ccs/bin/ccsbr": (0o100755, ccsbr_for(variant)), "ccs/bin/ccs-idle": (0o100755, lf(os.path.join(HERE, "ccs-idle"))),
-             "ccs/bin/ccs-power": (0o100755, lf(os.path.join(HERE, "ccs-power"))),
+             "ccs/bin/ccs-power": (0o100755, lf(os.path.join(HERE, "ccs-power"))), "ccs/bin/ccs-work": (0o100644, lf(os.path.join(HERE, "ccs-work"))),
              "ccs/env": (0o100644, ENV), "ccs/profile": (0o100644, profile.encode() + b"\n")}
     dirs = ["ccs", "ccs/bin", "ccs/cards"]
     if variant == "ccs-prepare":
