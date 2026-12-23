@@ -21551,6 +21551,219 @@
    ],
    "use": "interface"
   },
+  "workbench.continuity.carry_backup_changed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Claim: neither copy of the hand-over's backup verifies as the one recorded"
+    }
+   ],
+   "en": "The backup made before this step is no longer in its folder exactly as it was made (moved, changed or removed), so it is not used for this preparation.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.carry_lost": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Execute: the hand-over's token is gone after the plan was reviewed"
+    }
+   ],
+   "en": "The console no longer reports the backup made before this step (it may have been restarted), so nothing was written. Review the preparation again.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.carry_other_console": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Claim: the hand-over's record names another console"
+    }
+   ],
+   "en": "The backup made before this step is of a different console, so it is not used for this preparation.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.carry_unknown": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Claim/Use: why the backup handed over by the backup program is not used"
+    }
+   ],
+   "en": "The backup made before this step could not be found in this PC's records, so it is not used for this preparation.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.carry_used": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Claim/Use: the hand-over's backup was already used once"
+    }
+   ],
+   "en": "The backup made before this step was already used for a preparation, so it is not used again.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.compared": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: progress when every part matched"
+    }
+   ],
+   "en": "The console matches your newest backup.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.comparing": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: progress while one part is read again on the console"
+    }
+   ],
+   "en": "Checking the console against your backup: {label}…",
+   "placeholders": {
+    "label": {
+     "type": "text",
+     "fills": "the part of the console's storage (Units.TargetLabel)"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.match_differs": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: the first part that differs"
+    }
+   ],
+   "en": "The console's {label} is not the same as in its newest backup, so that backup does not show the console as it is now.",
+   "placeholders": {
+    "label": {
+     "type": "text",
+     "fills": "the part of the console's storage (Units.TargetLabel)"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.match_incomplete": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: the newest verified backup is not restore-ready, of another model, or has parts read as damaged"
+    }
+   ],
+   "en": "The newest backup of this console is not complete enough to stand for the console as it is now.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.match_none": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: no backup of this console verifies"
+    }
+   ],
+   "en": "No verified backup of this console was found on this PC to check the console against.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.match_record_changed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Use: the match record no longer names this backup and session"
+    }
+   ],
+   "en": "The record of this session's check against the backup changed after it was made, so nothing was written.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.match_unrecorded": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match/Use: the session's record could not be written"
+    }
+   ],
+   "en": "The check could not be recorded on this PC ({error}).",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the system's error message (ex.Message)"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.continuity.verifying_backup": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Continuity.cs",
+     "when": "Continuity.Match: progress while the newest backup is verified"
+    }
+   ],
+   "en": "Verifying your newest backup of this console…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.design_apply_engine.backup_made_for_this_change_cannot": {
    "consumers": [
     {
@@ -28361,12 +28574,6 @@
      "screen": "console operations (review, progress, outcome and Technical details)",
      "source": "tools/console-backup/CcsBackup/Engine/PackageComposer.cs",
      "when": "PackageComposer.Plan: text of ctx.Say"
-    },
-    {
-     "product": "Workbench",
-     "screen": "Prepare the console: review and outcome",
-     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
-     "when": "Preparation.Prepare: text of ctx.Say"
     },
     {
      "product": "Workbench",
@@ -50016,6 +50223,72 @@
    ],
    "use": "interface"
   },
+  "workbench.preparation.match_checking": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: progress before the newest backup is compared with the console"
+    }
+   ],
+   "en": "Checking the console against your backup…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.note_carried": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: a note of the plan"
+    }
+   ],
+   "en": "The backup made just before this step shows the console as it is now: the console has not been restarted since, so no second backup is needed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.note_matched": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: a note of the plan"
+    }
+   ],
+   "en": "Your newest backup was checked against the console part by part and matches it, so no new backup is needed.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.note_new_backup": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: a note of the plan when a safety backup was made"
+    }
+   ],
+   "en": "A new backup of the console as it is now was made first. {why}",
+   "placeholders": {
+    "why": {
+     "type": "text",
+     "fills": "why no existing backup could be used (messages of their own), or nothing"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.preparation.nothing_was_changed_review_the_preparation": {
    "consumers": [
     {
@@ -50192,6 +50465,66 @@
    ],
    "use": "interface"
   },
+  "workbench.preparation.reuse_checking": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: progress when the console reports the hand-over's backup"
+    }
+   ],
+   "en": "Using the backup made just now…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.reuse_verifying": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: progress while that backup is verified on this PC"
+    }
+   ],
+   "en": "Verifying the backup made just now…",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.role_carried": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: role of BoundArchive (the hand-over's backup)"
+    }
+   ],
+   "en": "backup made just before this step",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.role_matched": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: role of BoundArchive (the matched backup)"
+    }
+   ],
+   "en": "newest backup, checked against the console now",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.preparation.s_packages_are_placed_in_hakchi": {
    "consumers": [
     {
@@ -50216,6 +50549,21 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.safety_backup": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Prepare: progress when a new backup is made"
+    }
+   ],
+   "en": "Creating a safety backup before preparation…",
    "renderers": [
     "wpf"
    ],
@@ -58583,6 +58931,21 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.recovery_console.switched_off": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Console task result (engine)",
+     "source": "tools/console-backup/CcsBackup/Device/RecoveryConsole.cs",
+     "when": "the reason a console task ended: the console program answered that the console's POWER switch was moved to off (the console then turns itself off on purpose; this is never a lost connection)"
+    }
+   ],
+   "en": "The console was switched off with its POWER switch, so it turns itself off.",
    "renderers": [
     "wpf"
    ],
@@ -68123,6 +68486,21 @@
      "type": "count"
     }
    },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.entry_seen_connecting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: usb-wait text while a step that goes on with the console program the previous step left running waits for it to answer (a USB change this short is not something the person has to act on)"
+    }
+   ],
+   "en": "Connecting to the console program the previous step left running. Nothing on the console is written. Keep the USB cable connected.",
    "renderers": [
     "wpf"
    ],
@@ -79814,6 +80192,42 @@
     }
    ],
    "en": "A real console uses only the community catalog this copy of Workbench carries.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_consoles.not_listed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Manage Consoles (Classic Cart Studio and the Workbench)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostConsoles.cs",
+     "when": "WorkerHost.ConsolesOp: a rename or forget for a console the list does not hold"
+    }
+   ],
+   "en": "This console is not on this PC's list of consoles any more.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_host_consoles.not_saved": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Manage Consoles (Classic Cart Studio and the Workbench)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHostConsoles.cs",
+     "when": "WorkerHost.ConsolesOp: the settings could not be written"
+    }
+   ],
+   "en": "The list of consoles could not be saved ({error}). Nothing was changed.",
+   "placeholders": {
+    "error": {
+     "type": "text",
+     "fills": "the system's error message (ex.Message)"
+    }
+   },
    "renderers": [
     "wpf"
    ],

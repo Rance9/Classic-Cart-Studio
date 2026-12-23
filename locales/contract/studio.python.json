@@ -2294,6 +2294,21 @@
     }
    }
   },
+  "studio.backup_task.consoles_not_listed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Manage Consoles",
+     "source": "tools/companion/backup_task.py",
+     "when": "Manage Consoles: the list could not be read and no reason was given"
+    }
+   ],
+   "en": "This PC's list of consoles could not be read.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.driver_check_failed": {
    "consumers": [
     {
@@ -3639,6 +3654,27 @@
     }
    ],
    "en": "Review the plan, the removal or the recovery again, then confirm.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.console_home.state_hakchi": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: CCS HOME on a console",
+     "source": "tools/companion/console_home.py",
+     "when": "the checked console's startup software, kept as its last known state for Manage Consoles"
+    }
+   ],
+   "en": "Prepared with Hakchi2 CE {version}",
+   "placeholders": {
+    "version": {
+     "type": "text",
+     "fills": "the Hakchi2 CE version the console reports"
+    }
+   },
    "renderers": [
     "python"
    ],

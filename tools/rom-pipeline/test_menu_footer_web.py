@@ -48,7 +48,7 @@ APP_GEO = """(()=>{ const m=$('appMenu'); if(m.hidden) $('appBtn').click(); cons
  const cut=items.filter(e=>e.classList.contains('mi')).filter(e=>{ const b=e.querySelector('.mtx b')||e, q=e.getBoundingClientRect(); return b.scrollWidth>b.clientWidth+1||q.right>r.right+1||q.left<r.left-1; }).map(e=>e.id);
  const g=[...m.querySelectorAll('.mgrp')].map(x=>({id:x.id, hidden:x.hidden, role:x.getAttribute('role'), named:!!(x.getAttribute('aria-labelledby')&&$(x.getAttribute('aria-labelledby')))}));
  return {open:!m.hidden, order, lone, cut, seps:items.filter(e=>e.classList.contains('sep')).length, groups:g, box:[Math.round(r.left),Math.round(r.right)], vw:innerWidth}; })()"""
-APP_ORDER = ["mGoHome", "#console", "mConsoleBackup", "mPlaySet", "#backups", "mBackupAll", "sdImport", "mSavesOut", "mSavesIn", "mSavesKept",
+APP_ORDER = ["mGoHome", "#console", "mConsoles", "mConsoleBackup", "mPlaySet", "#backups", "mBackupAll", "sdImport", "mSavesOut", "mSavesIn", "mSavesKept",
              "#app", "mInstall", "mUpdate", "mUpdChk", "mUpdAuto", "#help", "howBtn", "mDevs", "mCredits", "mLegal", "mUsage", "#shop", "mMerch", "mStore"]
 CLOSE = "(()=>{ document.querySelectorAll('.menu').forEach(x=>x.hidden=true); return 1; })()"
 APP_SHOW = "(r=>{ r.forEach(k=>{ const e=$(k); if(e) e.hidden=false; }); return 1; })"
@@ -104,7 +104,7 @@ def main() -> int:
                and "#console" not in sub and "mConsoleBackup" not in sub and all(g["role"] == "group" and g["named"] for g in m["groups"]), m)
             # with the Windows app's rows shown (and a Store with listings), every group, while open; then a whole group hidden and
             # shown again while the menu stays open
-            ed.js(APP_SHOW + '(["mConsoleBackup","mPlaySet","mInstall","mUpdate","mUpdChk","mUpdAuto","mStore"])'); time.sleep(0.2)
+            ed.js(APP_SHOW + '(["mConsoles","mConsoleBackup","mPlaySet","mInstall","mUpdate","mUpdChk","mUpdAuto","mStore"])'); time.sleep(0.2)
             for w, h, tag in ((1440, 950, "wide"), (390, 844, "narrow")):
                 ed.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": w < 600}); time.sleep(0.8)
                 ed.js(CLOSE); m = ed.js(APP_GEO); shot(ed, "studio-menu-" + tag)
@@ -112,7 +112,7 @@ def main() -> int:
                 ok(f"studio_menu_nothing_cut_off ({tag})", m["open"] and not m["cut"] and m["box"][0] >= -1 and m["box"][1] <= m["vw"] + 1, m)
             ed.call("Emulation.clearDeviceMetricsOverride", {}); time.sleep(0.6)
             ed.js(CLOSE); ed.js(APP_GEO)
-            ed.js(APP_HIDE + '(["mConsoleBackup","mPlaySet"])'); time.sleep(0.2); m1 = ed.js(APP_GEO)
+            ed.js(APP_HIDE + '(["mConsoles","mConsoleBackup","mPlaySet"])'); time.sleep(0.2); m1 = ed.js(APP_GEO)
             ed.js(APP_SHOW + '(["mPlaySet"])'); time.sleep(0.2); m2 = ed.js(APP_GEO)
             ok("studio_menu_a_group_hides_and_returns_while_open", m1["open"] and "#console" not in m1["order"] and m1["seps"] == 4 and not m1["lone"]
                and m2["open"] and m2["order"][:3] == ["mGoHome", "#console", "mPlaySet"] and m2["seps"] == 5 and not m2["lone"], [m1, m2])

@@ -25,6 +25,10 @@ namespace CcsBackup.Engine
     public sealed class BoundArchive
     {
         public string Role, Path, Sha256, CompletedUtc, Hwid, Coverage, Session; public long Bytes; public bool Simulated, RestoreReady;
+        /// <summary>how a backup made before this session stands for the console's current state in it (Engine/Continuity.cs): "carried"
+        /// (the first-time setup's backup, by its one-time token; ProofRef the token) or "matched" (compared part for part on the console;
+        /// ProofRef its record). null: made in this session, or not current-state evidence.</summary>
+        public string Proof, ProofRef;
 
         /// <summary>a verified backup, bound as the plan sees it. session: the console session that made it (null when it was not made in
         /// this operation's session).</summary>
@@ -42,12 +46,13 @@ namespace CcsBackup.Engine
             using (var h = SHA256.Create()) return Hex.Of(h.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString())));
         }
 
-        public string DigestLine() => string.Join("|", Role, Path, Sha256, Bytes.ToString(CultureInfo.InvariantCulture), CompletedUtc, Hwid, Simulated ? "simulated" : "real", RestoreReady ? "restore-ready" : "not-restore-ready", Coverage, Session ?? "-");
+        public string DigestLine() => string.Join("|", Role, Path, Sha256, Bytes.ToString(CultureInfo.InvariantCulture), CompletedUtc, Hwid, Simulated ? "simulated" : "real", RestoreReady ? "restore-ready" : "not-restore-ready", Coverage, Session ?? "-")
+            + (Proof == null ? "" : "|" + Proof + ":" + ProofRef);
 
         public JObj ToJson() => new JObj
         {
             { "role", Role }, { "path", Path }, { "sha256", Sha256 }, { "bytes", Bytes }, { "completed_utc", CompletedUtc }, { "console", ConsoleIdentity.HwidTag(Hwid) },
-            { "simulated", Simulated }, { "restore_ready", RestoreReady }, { "coverage", Coverage }, { "session", Session },
+            { "simulated", Simulated }, { "restore_ready", RestoreReady }, { "coverage", Coverage }, { "session", Session }, { "proof", Proof },
         };
     }
 

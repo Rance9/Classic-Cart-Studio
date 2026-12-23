@@ -82,6 +82,9 @@ namespace CcsBackup.Device
                 case "digest": { int rc = ReadVerb(parts.Length > 2 ? parts[2] : "", null, false); Out(stdout, last.TryGetValue(parts[2], out var v) ? v + "\n" : ""); return rc; }
                 case "sum": Out(stdout, parts.Length > 2 && last.TryGetValue(parts[2], out var sum) ? sum + "\n" : ""); return parts.Length > 2 && last.ContainsKey(parts[2]) ? 0 : 1;
                 case "card": return 0;
+                case "hold": Out(stdout, "result hold ok\n"); return 0;   // the POWER switch requests: a simulated console is never switched off
+                case "release": Out(stdout, "result release ok\n"); return 0;
+                case "power": Out(stdout, "unsupported simulated\n"); return 0;
                 case "finish": Out(stdout, "restarting\n"); Log("finish (restart)"); return 0;
                 case "write":
                     if (profile != "restore" && profile != "prepare") { Err(stderr, "ccsbr: this image cannot write"); return 13; }

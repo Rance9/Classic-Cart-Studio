@@ -328,7 +328,7 @@
      "when": "the page is open"
     }
    ],
-   "en": "Preview 0.15.5 · shared engine 0.15.5 · Windows 10/11",
+   "en": "Preview 0.15.6 · shared engine 0.15.6 · Windows 10/11",
    "renderers": [
     "web"
    ],
@@ -343,7 +343,7 @@
      "when": "the page is open"
     }
    ],
-   "en": "Preview 0.15.5 · Windows 10/11 on Intel or AMD, Windows 11 on Arm · installer",
+   "en": "Preview 0.15.6 · Windows 10/11 on Intel or AMD, Windows 11 on Arm · installer",
    "renderers": [
     "web"
    ],

@@ -27,7 +27,9 @@ Ramdisk changes (everything else byte-identical, in order):
   SESSION_UNUSED              removed from the backup, restore, rescue and files images only (programs none of their steps runs and the
                               libraries only those need); the preparation image keeps them: hakchi's installation copies its /bin
   /ccs/...                    added: bin/ccsbr (the backup variant WITHOUT its write section; every variant but the backup image
-                              WITHOUT its hand-over section), bin/ccs-idle, env, profile, image-id, cards/*.png (the TV status pictures)
+                              WITHOUT its hand-over section), bin/ccs-idle, bin/ccs-power (the POWER switch: it reads the one input
+                              line the kernel's own start messages name and turns the console off in an orderly way; no storage),
+                              env, profile, image-id, cards/*.png (the TV status pictures)
 The backup image's hand-over (ccsbr hstage, handoff): during a first-time setup the PC sends the pinned loader (kexec.static) and the
 pinned preparation image into the console's RAM, where both are checked by SHA-256, and the backup program starts the preparation image
 in RAM as Hakchi2 CE 3.9.3's own memory start does; so the backup and the preparation need only one start in recovery mode. It writes
@@ -63,7 +65,7 @@ FEL_MAX = 0x2000000; FEL_SECTOR = 0x20000
 MTIME = 1763078400                       # 2025-11-14 00:00 UTC: fixed, so the same sources give the same image
 VARIANTS = ("ccs-backup", "ccs-restore", "ccs-prepare", "ccs-rescue", "ccs-files")
 # Hakchi's ramdisk programs that no step of the backup, restore, rescue or files image runs (none of /init, ccs-init, ccsbr, ccsrescue,
-# ccsfiles, ccsdev or ccs-idle names them; the PC runs only those scripts; no network, no file-system tool; the backup image's hand-over
+# ccsfiles, ccsdev, ccs-power or ccs-idle names them; the PC runs only those scripts; no network, no file-system tool; the backup image's hand-over
 # runs the pinned loader the PC sends, never the ramdisk's own bin/kexec), and
 # the libraries only they load (ELF NEEDED; cryptsetup keeps libuuid, every glibc library stays): left out of those four images
 # (SOURCE-AUDIT.md section 7; /init loads only nand.ko). The preparation image keeps every file: hakchi's mod_repair copies its /bin to
@@ -92,6 +94,8 @@ CARDS = {   # name: (title, line, sub, kind)
     "done":       ("Classic Cart Studio", "Finished", "Follow the PC's last step.", "ok"),
     "stopped":    ("Classic Cart Studio", "Stopped", "Nothing more will be written. Follow the PC's instructions.", "bad"),
     "restarting": ("Classic Cart Studio", "Restarting...", "The console starts normally in a moment.", "ok"),
+    "power-off":  ("Classic Cart Studio", "Turning off...", "The POWER switch is off.", "info"),
+    "power-wait": ("Classic Cart Studio", "Finishing this step first...", "POWER is off. The console turns off when this step is done.", "warn"),
 }
 FOOT = {"ccs-backup": "Backup mode: runs from RAM and only reads the console's storage.",
         "ccs-restore": "Restore mode: the storage is written only as confirmed on the PC.",
@@ -241,6 +245,7 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
     ents = [e for e in ents if e["name"] != "hakchi/rootfs/etc/init.d/S92rndis"]; changes["removed"].append("hakchi/rootfs/etc/init.d/S92rndis")
     profile = {"ccs-backup": "backup", "ccs-restore": "restore", "ccs-prepare": "prepare", "ccs-rescue": "rescue", "ccs-files": "files"}[variant]
     files = {"ccs/bin/ccsbr": (0o100755, ccsbr_for(variant)), "ccs/bin/ccs-idle": (0o100755, lf(os.path.join(HERE, "ccs-idle"))),
+             "ccs/bin/ccs-power": (0o100755, lf(os.path.join(HERE, "ccs-power"))),
              "ccs/env": (0o100644, ENV), "ccs/profile": (0o100644, profile.encode() + b"\n")}
     dirs = ["ccs", "ccs/bin", "ccs/cards"]
     if variant == "ccs-prepare":

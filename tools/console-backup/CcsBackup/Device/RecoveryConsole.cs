@@ -54,6 +54,15 @@ namespace CcsBackup.Device
         }
     }
 
+    /// <summary>The console program answered that the console's POWER switch was turned off (ram/ccsbr status 75; ram/ccs-power then
+    /// turns the console off, on purpose). For whatever was running it is an input/output failure (a backup being read stays incomplete),
+    /// but it is never reported as a lost connection.</summary>
+    public sealed class ConsolePowerOffException : IOException
+    {
+        public static string Text => global::CcsBackup.L10n.Msg.T("workbench.recovery_console.switched_off");
+        public ConsolePowerOffException() : base(Text) { }
+    }
+
     public sealed partial class RecoveryConsole   // (Community Mods' steps: CommunityConsole.cs)
     {
         public const string Helper = "/ccs/bin/ccsbr";
@@ -82,10 +91,74 @@ namespace CcsBackup.Device
 
         static void CheckTarget(string t, string[] list) { if (!list.Contains(t)) throw new ArgumentException("not a console target: " + t); }
 
+        // ---- the console's POWER switch (ram/ccs-power watches it; ram/ccsbr's POWER switch section) ----
+        /// <summary>the status every ccsbr request but card, hold, release and finish ends with once the console was switched off and no
+        /// change is under way; finish and a refused hold end with it too</summary>
+        public const int PowerOffStatus = 75;
+        /// <summary>the console program answered that the console was switched off: it turns itself off, and nothing more is asked of it</summary>
+        public bool PowerOff { get; private set; }
+        DateTime heldUtc = DateTime.MinValue, askedUtc = DateTime.MinValue; bool askFailed;
+
+        static bool Says(Stream s, string words) { var m = s as MemoryStream; return m != null && m.Length <= 100000 && Encoding.UTF8.GetString(m.ToArray()).Contains(words); }
+
+        /// <summary>one ccsbr request. The console's "switched off" answer (status 75 with its own words) is ConsolePowerOffException,
+        /// never a read error or a lost connection</summary>
+        int Ask(string command, Stream stdin, Stream stdout, Stream stderr, int silenceMs)
+        {
+            var code = shell.Execute(command, stdin, stdout, stderr, silenceMs);
+            if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || Says(stdout, "power-off"))) { PowerOff = true; throw new ConsolePowerOffException(); }
+            return code;
+        }
+
+        /// <summary>Before a write: the console keeps itself on until Release (or Finish), whatever its POWER switch does meanwhile (ccsbr
+        /// hold; asked again after a minute). False only when the console answered that it was already switched off: nothing new begins
+        /// then. A console program that does not take the request, or a connection that fails here, changes nothing: the write that
+        /// follows meets the same console.</summary>
+        bool Hold()
+        {
+            if (PowerOff) return false;
+            if ((DateTime.UtcNow - heldUtc).TotalSeconds < 60) return true;
+            try { Text("hold", null, 10000, out _); heldUtc = DateTime.UtcNow; return true; }
+            catch (ConsolePowerOffException) { return false; }
+            catch { return true; }
+        }
+
+        /// <summary>null when the write may go on; otherwise its refused result (the console was switched off before the step began:
+        /// nothing was sent, and nothing more is written in this operation)</summary>
+        WriteResult NotHeld(string target, WriteAuthority authority)
+        {
+            if (Hold()) return null;
+            var why = ConsolePowerOffException.Text; authority.Revoke(target + ": " + why);
+            return new WriteResult { Target = target, Problem = why };
+        }
+
+        /// <summary>After an operation's last step: its hold is over (ccsbr release). True when the console was switched off meanwhile
+        /// (it turns itself off now).</summary>
+        public bool Release()
+        {
+            if (heldUtc == DateTime.MinValue) return PowerOff;
+            heldUtc = DateTime.MinValue;
+            try { var t = Text("release", null, 10000, out var code); if (code == 0 && t.Contains("result release ok power-off")) PowerOff = true; } catch { }
+            return PowerOff;
+        }
+
+        /// <summary>While the PC waits for the person: was the console switched off? (ccsbr power, at most every two seconds; the console
+        /// program then turns the console off.) Any other answer is "no", and a connection that does not answer is not asked again.</summary>
+        public bool SwitchedOff()
+        {
+            if (PowerOff) return true;
+            if (askFailed || (DateTime.UtcNow - askedUtc).TotalSeconds < 2) return false;
+            askedUtc = DateTime.UtcNow;
+            try { Text("power", null, 10000, out _); }
+            catch (ConsolePowerOffException) { }
+            catch { askFailed = true; }
+            return PowerOff;
+        }
+
         string Text(string verb, string arg, int silenceMs, out int code)
         {
             var o = new MemoryStream(); var e = new MemoryStream();
-            code = shell.Execute(Helper + " " + verb + (arg == null ? "" : " " + arg), null, o, e, silenceMs);
+            code = Ask(Helper + " " + verb + (arg == null ? "" : " " + arg), null, o, e, silenceMs);
             if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             return Encoding.UTF8.GetString(o.ToArray());
         }
@@ -103,7 +176,7 @@ namespace CcsBackup.Device
             CheckTarget(target, Targets);
             var r = new ReadResult { Target = target, Expected = expected };
             var h = new HashingSink(sink, progress, cancelled); var err = new MemoryStream();
-            try { r.ExitCode = shell.Execute(Helper + " read " + target, null, h, err, ReadSilenceMs); }
+            try { r.ExitCode = Ask(Helper + " read " + target, null, h, err, ReadSilenceMs); }
             catch (ShellLostException) when (cancelled != null && cancelled()) { throw new OperationCanceledException("canceled"); }
             h.Finish(); r.Bytes = h.Count; r.Sha256 = h.Sha256; r.Md5 = h.Md5; r.Crc = h.Crc;
             var sum = Text("sum", target, ReadSilenceMs, out var sc);
@@ -129,7 +202,7 @@ namespace CcsBackup.Device
             if (offset < 0 || offset % 4096 != 0 || length <= 0 || length % 4096 != 0 || length > RangeMax) throw new ArgumentException("bad range");
             var r = new ReadResult { Target = target, Expected = length };
             var h = new HashingSink(sink, null, cancelled); var err = new MemoryStream();
-            r.ExitCode = shell.Execute(Helper + " range " + target + " " + offset.ToString(CultureInfo.InvariantCulture) + " " + length.ToString(CultureInfo.InvariantCulture), null, h, err, ReadSilenceMs);
+            r.ExitCode = Ask(Helper + " range " + target + " " + offset.ToString(CultureInfo.InvariantCulture) + " " + length.ToString(CultureInfo.InvariantCulture), null, h, err, ReadSilenceMs);
             h.Finish(); r.Bytes = h.Count; r.Sha256 = h.Sha256; r.Md5 = h.Md5;
             var sum = Text("sum", target, ReadSilenceMs, out var sc);
             var m = Regex.Match(sum.Trim(), "^([0-9a-f]{32}|none) ([0-9]{1,15}) ([0-9]{1,3}) ([0-9]{1,3})$");
@@ -161,10 +234,12 @@ namespace CcsBackup.Device
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_write_was_admitted"));
             authority.Require(target, Hwid);
             if (!Hex.IsHex(md5, 32) || size < 0) throw new ArgumentException("bad write request");
+            var off = NotHeld(target, authority); if (off != null) return off;
             var wr = new WriteResult { Target = target };
             var o = new MemoryStream(); var e = new MemoryStream();
             int code;
-            try { code = shell.Execute(Helper + " write " + target + " " + size.ToString(CultureInfo.InvariantCulture) + " " + md5, new LimitedStream(source, size), o, e, WriteSilenceMs); }
+            try { code = Ask(Helper + " write " + target + " " + size.ToString(CultureInfo.InvariantCulture) + " " + md5, new LimitedStream(source, size), o, e, WriteSilenceMs); }
+            catch (ConsolePowerOffException ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = ex.Message; return wr; }   // refused before anything was written
             catch (Exception ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connection_ended_while_was_being_written", "target", target, "error", ex.Message); wr.Began = true; return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + target);
@@ -255,6 +330,7 @@ namespace CcsBackup.Device
         {
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_preparation_was_admitted"));
             authority.Require(step, Hwid);
+            var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             // ashut belongs to the review in force (the word ccsprep mstate last set): sent once, then no longer this session's to use
             string word = null;
@@ -325,6 +401,7 @@ namespace CcsBackup.Device
             if (step.StartsWith("stage") != (input != null) || input != null && (input.LongLength.ToString(CultureInfo.InvariantCulture) != args[0] || Md5Hex(input) != args[1])) throw new ArgumentException("bad rescue input");
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_rescue_was_admitted"));
             authority.Require(step, Hwid);
+            var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsrescue " + step + " " + string.Join(" ", args), input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
@@ -358,6 +435,7 @@ namespace CcsBackup.Device
             if (op == "del" && (input != null || !Hex.IsHex(oldState, 64))) throw new ArgumentException("bad file request");
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_file_change_was_admitted"));
             authority.Require(op + ":" + path, Hwid);
+            var off = NotHeld(op + ":" + path, authority); if (off != null) return off;
             var cmd = "/ccs/bin/ccsfiles " + op + " " + scope + " " + Engine.FilesEngine.Quote(path) + (op == "put" ? " " + input.LongLength.ToString(CultureInfo.InvariantCulture) + " " + sha256 + " " + oldState : " " + oldState);
             var wr = new WriteResult { Target = op + ":" + path }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute(cmd, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
@@ -395,6 +473,7 @@ namespace CcsBackup.Device
             if (step == "kburn" && (!Hex.IsHex(args[0], 32) || !Hex.IsHex(args[1], 32) || input != null)) throw new ArgumentException("bad developer step");
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_developer_change_was_admitted"));
             authority.Require(step, Hwid);
+            var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
@@ -434,6 +513,7 @@ namespace CcsBackup.Device
                 : step != "sburn" || args == null || args.Length != 2 || !Hex.IsHex(args[0], 32) || !Hex.IsHex(args[1], 64) || input != null) throw new ArgumentException("bad developer step");
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.recovery_console.no_developer_change_was_admitted"));
             authority.Require(step, Hwid);
+            var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
@@ -447,8 +527,18 @@ namespace CcsBackup.Device
 
         public void Card(string name) { if (!Cards.Contains(name)) return; try { Text("card", name, 10000, out _); } catch { } }
 
-        /// <summary>The console restarts into its normal start a few seconds later (nothing is written).</summary>
-        public bool Finish() { try { var t = Text("finish", null, 10000, out var code); return code == 0 && t.Contains("restarting"); } catch { return false; } }
+        /// <summary>The backup program keeps the PC's one-time continuity token in RAM for the hand-over that follows (ccsbr carry, backup
+        /// image only): the preparation program it starts then reports the token (identify "carry"). A restart clears RAM, so a reported token
+        /// shows the preparation program was started from this program with no restart since. Nothing is written to the console's storage.</summary>
+        public bool Carry(string token)
+        {
+            if (Profile != SessionProfile.Backup || token == null || token.Length != 32 || !Hex.IsHex(token, 32)) return false;
+            try { var t = Text("carry", token, 10000, out var code); return code == 0 && t.Split('\n').Any(l => l.Trim() == "result carry ok " + token); } catch { return false; }
+        }
+
+        /// <summary>The console restarts into its normal start a few seconds later (nothing is written). With its POWER switch off it turns
+        /// itself off instead (false, and PowerOff says so).</summary>
+        public bool Finish() { heldUtc = DateTime.MinValue; try { var t = Text("finish", null, 10000, out var code); return code == 0 && t.Contains("restarting"); } catch { return false; } }
 
         /// <summary>The backup program's hand-over to the preparation program in RAM (first-time setup: the backup, then Prepare Console,
         /// after one start in recovery mode; ccsbr hstage and handoff, backup image only): the pinned loader and the pinned image are sent
@@ -464,7 +554,7 @@ namespace CcsBackup.Device
             string Step(string verb, string args, byte[] input, string okPattern)
             {
                 var o = new MemoryStream(); var e = new MemoryStream();
-                int code = shell.Execute(Helper + " " + verb + " " + args, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs);
+                int code = Ask(Helper + " " + verb + " " + args, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs);
                 var line = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("result " + verb + " "));
                 if (code == 0 && line != null && Regex.IsMatch(line, okPattern)) return null;
                 return line != null ? line.Substring(("result " + verb + " ").Length) : "no result (status " + code.ToString(CultureInfo.InvariantCulture) + ")";

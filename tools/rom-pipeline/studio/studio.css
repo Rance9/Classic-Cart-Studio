@@ -1281,6 +1281,15 @@ img.px{image-rendering:pixelated}
 #cvw .cvwgrp li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line)}#cvw .cvwgrp li:last-child{border-bottom:0}
 #cvw .cvwgrp li[hidden],#cvw .cvwgrp[hidden]{display:none}#cvw .cvwt{overflow-wrap:anywhere;min-width:0}#cvw .cvwsv{flex:none;color:var(--muted);font-size:12px}
 #cvw .small.warn{color:var(--gold)}#cvw .cvwacts{margin-top:10px}
+/* Manage Consoles (install.js mc*): every console this PC has identified, from this PC's records; Rename and Forget need no console.
+   The name editor is the wizard's own (also in View Connected Console) */
+#mc .msg{margin-top:10px;padding:9px 12px;border-radius:var(--r2);border:1px solid var(--line2);background:rgba(255,255,255,.04);font-size:13px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+#mc .msg.warn{border-color:rgba(255,196,0,.5)}#mc .msg.ok{border-color:rgba(60,200,120,.5)}#mc .cvwhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mc .cvwhead b{font-size:15px;color:var(--ink);overflow-wrap:anywhere}#mc .okmark{color:var(--ok);font-weight:700;font-size:12px}#mc .mccard .small{margin-top:3px}
+#mc .mccard .acts{margin-top:8px}#mc .small.bad{color:#ff8a8a}#mc .cvwacts{margin-top:12px}#mc .wzconfirm:focus{outline:2px solid rgba(255,196,0,.7);outline-offset:2px}
+:is(#mc,#cvw) .wzconedit{margin:8px 0 4px}:is(#mc,#cvw) .wzconedit label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+:is(#mc,#cvw) .wzconedit input{width:100%;max-width:360px;height:34px;padding:5px 9px;border-radius:7px;border:1px solid var(--line2);background:#101014;color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box}
+:is(#mc,#cvw) .wzconedit input:focus{outline:2px solid rgba(228,0,15,.55);outline-offset:1px}:is(#mc,#cvw) .wzconedit .small.bad{color:#ff8a8a}:is(#mc,#cvw) .wzconedit .acts{margin-top:6px}
 @media (max-width:640px){
  .menu .mhead{display:flex}
  .menu .mhead .mbadge{display:none}

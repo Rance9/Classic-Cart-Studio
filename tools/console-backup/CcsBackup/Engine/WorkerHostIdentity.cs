@@ -1,6 +1,6 @@
 // Classic Cart Studio console backup and restore engine. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
 // The controlled worker's early identity and Back Up Console's backup name (WorkerHost.cs has the rest of the worker).
-//   {"event":"console","console_tag":…,"console_key":…,"physical_model":…,"model":…}
+//   {"event":"console","console_tag":…,"console_key":…,"physical_model":…,"model":…,"state_kind":…,"state_text":…}
 //             sent once this session has checked the console's identity (its hardware ID, model and storage layout), before anything is
 //             read from its storage (a backup, a task's backup made first, a check-up). console_tag is the short label the window shows;
 //             console_key the full key of its hardware ID (ConsoleNameBook.KeyOf), for the window's friendly names only. Starting the
@@ -26,11 +26,17 @@ namespace CcsBackup.Engine
     public static partial class WorkerHost
     {
         /// <summary>the identity event for a checked identity</summary>
-        public static JObj IdentityEvent(ConsoleIdentity id) => new JObj
+        public static JObj IdentityEvent(ConsoleIdentity id)
         {
-            { "event", "console" }, { "console_tag", id.ShortTag }, { "console_key", ConsoleNameBook.KeyOf(id.Hwid) },
-            { "physical_model", id.Model?.Id }, { "model", id.Model?.ShortName },
-        };
+            var j = new JObj
+            {
+                { "event", "console" }, { "console_tag", id.ShortTag }, { "console_key", ConsoleNameBook.KeyOf(id.Hwid) },
+                { "physical_model", id.Model?.Id }, { "model", id.Model?.ShortName },
+            };
+            // what its startup software is, from this same identification (Manage Consoles keeps it as the console's last known state)
+            try { var c = Support.Classify(id); if (c?.Kind != null) { j.Add("state_kind", c.Kind); j.Add("state_text", c.Text); } } catch (Exception) { }
+            return j;
+        }
 
         sealed partial class Session
         {

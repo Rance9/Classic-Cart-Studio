@@ -7,9 +7,12 @@
 //               or a North American or European Super NES Classic, whose installation is the same pinned hakchi's, its kernel getting this
 //               console's own key from the console itself), the same console, its table hakchi's (system on nandb, data on nandc), its
 //               startup software classified against its own model's and region's stock kernels; every backup it relies on of the same model
-//   2b protect  a complete, verified backup of the console as it is now, captured in this same session (CaptureEngine): the exact
-//               pre-preparation snapshot, with every save made since any earlier backup; no capture, no preparation. The plan is bound to
-//               it and to this session (a reconnection is a new session and needs a new plan)
+//   2b protect  a complete, verified backup of the console as it is now: the exact pre-preparation snapshot, with every save made
+//               since any earlier backup; none, no preparation. Proved in this same session (Engine/Continuity.cs): the first-time setup's
+//               backup carried into it (the backup program that made it started this preparation program, by its one-time token, with no
+//               restart since), or the newest backup the console matches part for part when read again on its own now; otherwise one new
+//               backup captured in this session (CaptureEngine), after the person is told why when the caller asks (AskSafety). The plan
+//               is bound to it and to this session (a reconnection is a new session and needs a new plan)
 //   3 plan      already prepared with the pinned hakchi (its files and kernel are there, the original kernel in the spare slot): nothing to
 //               do; the original Nintendo software: the four steps; anything else (another modification, an unknown kernel): refused.
 //               With add-ons chosen (Engine/MethodEngine.cs AddonChoice: CCS Mod; CCS Nucleus direct or with its chooser; what opens
@@ -100,24 +103,52 @@ namespace CcsBackup.Engine
                 if (addons != null && (pk == Methods.Mod ? addons.Mod : pk == Methods.Nucleus ? addons.Nucleus != "none" : addons.Nucleus == "chooser") && !Hex.IsHex(Methods.Sha256(pk), 64))
                 { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.this_build_does_not_carry_s", "label", Methods.Label(pk)); return (null, o); }
             if (admission == null || !admission.Ok || admission.BaselinePath == null) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.back_up_the_console_first_preparation"); return (null, o); }
-            ConsoleIdentity id;
-            try { id = con.Identify(); Support.CheckForBackup(id, ctx.RecoveryImageId, "preparation"); }
+            ConsoleIdentity id; List<PartitionEntry> parts;
+            try { id = con.Identify(); parts = Support.CheckForBackup(id, ctx.RecoveryImageId, "preparation"); }
             catch (ConsoleRefusedException ex) { o.State = "refused"; o.Problem = ex.Message; return (null, o); }
             var model = id.Model;   // never null past CheckForBackup: the console's own board and region
             var lw = Support.HakchiLayout(id); if (lw != null) { o.State = "refused"; o.Problem = lw; return (null, o); }
-            // 2b protect: the console as it is now, in this session (the same capture a backup makes; a new file, never over another)
-            ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.backing_up_the_console_as_it"));
-            var cap = CaptureEngine.Run(con, ctx);
-            if (!cap.Ok || cap.Verification == null || !cap.Verification.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_of_the_console_as_it", "problem", cap.Problem ?? cap.State); return (null, o); }
-            var cur = cap.Verification;
+            // 2b protect: the console as it is now, proved in this session (Engine/Continuity.cs): the first-time setup's backup carried into
+            // it, then the newest backup compared part for part on the console; only when neither holds, one new backup (the same capture a
+            // backup makes; a new file, never over another), after the person is told why when the caller asks
+            Archive.Verification cur; BoundArchive curBound; string why = null, proofNote;
+            if (!string.IsNullOrEmpty(id.Get("carry"))) ctx.Say("reuse", global::CcsBackup.L10n.Msg.T("workbench.preparation.reuse_checking"));
+            var ev = Continuity.Claim(ctx.Settings, con, id, global::CcsBackup.L10n.Msg.T("workbench.preparation.role_carried"), ctx.Cancelled,
+                (d, t) => ctx.Say("reuse", global::CcsBackup.L10n.Msg.T("workbench.preparation.reuse_verifying"), d, t));
+            if (ev != null && ev.Bound == null) why = ev.Why;
+            if (ev == null || ev.Bound == null)
+            {
+                ctx.Say("match", global::CcsBackup.L10n.Msg.T("workbench.preparation.match_checking"));
+                var m = Continuity.Match(ctx.Settings, con, id, parts, global::CcsBackup.L10n.Msg.T("workbench.preparation.role_matched"), ctx);
+                if (m.Bound != null) ev = m; else why = why == null ? m.Why : why + " " + m.Why;
+            }
+            string capturedPath = null;
+            if (ev != null && ev.Bound != null)
+            {
+                cur = ev.Verification; curBound = ev.Bound;
+                proofNote = global::CcsBackup.L10n.Msg.T(ev.Bound.Proof == "carried" ? "workbench.preparation.note_carried" : "workbench.preparation.note_matched");
+            }
+            else
+            {
+                if (ctx.Cancelled()) { o.State = "canceled"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3"); return (null, o); }
+                if (ctx.AskSafety != null && !ctx.AskSafety(why)) { o.State = "canceled"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3"); return (null, o); }
+                ctx.Say("protect", global::CcsBackup.L10n.Msg.T("workbench.preparation.safety_backup"));
+                var cap = CaptureEngine.Run(con, ctx);
+                if (!cap.Ok || cap.Verification == null || !cap.Verification.Ok) { o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_of_the_console_as_it", "problem", cap.Problem ?? cap.State); return (null, o); }
+                cur = cap.Verification; capturedPath = cap.PrimaryPath;
+                curBound = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_made_just_now_before_preparing"), cap.PrimaryPath, cur, con.SessionId);
+                proofNote = global::CcsBackup.L10n.Msg.T("workbench.preparation.note_new_backup", "why", why ?? "").Trim();
+            }
             if (!ConsoleIdentity.SameConsole(cur.Hwid, id.Hwid) || cur.Simulated != con.Simulated || !cur.RestoreReady || cur.Model != model) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_made_for_this_preparation_is"); return (null, o); }
-            var bv = Archive.Verifier.VerifyFile(admission.BaselinePath, null, ctx.Cancelled);
+            // the baseline: verified again here, unless it is the very backup just checked (a first-time setup's first backup is both)
+            var bv = capturedPath == null && string.Equals(admission.BaselinePath, curBound.Path, StringComparison.OrdinalIgnoreCase) ? cur : Archive.Verifier.VerifyFile(admission.BaselinePath, null, ctx.Cancelled);
             if (!bv.Ok || !ConsoleIdentity.SameConsole(bv.Hwid, id.Hwid) || bv.Simulated != con.Simulated || !bv.RecoveryBaseline) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_baseline_backup_no_longer"); return (null, o); }
             if (bv.Model != model) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_baseline_backup_is_of", "name", bv.Model?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_this_version_does_not_support"), "name_2", model.Name); return (null, o); }
             var p = new PrepPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId,
-                CurrentArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_made_just_now_before_preparing"), cap.PrimaryPath, cur, con.SessionId), BaselineArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.preparation.baseline_backup"), admission.BaselinePath, bv) };
+                CurrentArchive = curBound, BaselineArchive = BoundArchive.From(global::CcsBackup.L10n.Msg.T("workbench.preparation.baseline_backup"), admission.BaselinePath, bv) };
             var cls = Support.Classify(id);
-            var inv = HakchiFiles(cap.PrimaryPath);
+            p.Notes.Add(proofNote);
+            var inv = HakchiFiles(curBound.Path);
             // a console returned to its original software by Return to Original Software: Nintendo's kernel runs and the spare slot keeps a
             // copy of that same kernel (Return leaves it as a safety copy), no hakchi files: prepared like an original console, the copy kept
             bool returned = ReturnedToOriginal(id, cls) && inv == null;
@@ -247,6 +278,7 @@ namespace CcsBackup.Engine
             if (plan.State == "already" && plan.Steps.Count == 0) { plan.Nonce = null; o.State = "already-prepared"; return o; }
             var id = con.Identify();
             if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
+            if (plan.CurrentArchive?.Proof == "carried" && id.Get("carry") != plan.CurrentArchive.ProofRef) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.continuity.carry_lost"));
             using (var hold = Evidence.Hold.Open(plan.BaselineBackup, plan.CurrentBackup))
             {
                 if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_the_preparation_relies_on_cannot", "problem", hold.Problem));
@@ -268,7 +300,7 @@ namespace CcsBackup.Engine
                     rec = Record.Start(ctx.Settings.RecordsFolder, Guid.NewGuid().ToString("N").Substring(0, 12), "prepare", new JObj
                     {
                         { "plan", plan.ToJson() }, { "console_tag", plan.ConsoleTag }, { "simulated", con.Simulated },
-                        { "before", new JObj { { "snapshot", plan.CurrentBackup }, { "snapshot_sha256", plan.CurrentSha256 }, { "baseline", plan.BaselineBackup }, { "baseline_sha256", plan.BaselineSha256 }, { "parttable", id.Get("parttable") }, { "active_md5", id.ActiveMd5 }, { "slot68_md5", id.Slot68Valid ? id.Slot68Md5 : null } } },
+                        { "before", new JObj { { "snapshot", plan.CurrentBackup }, { "snapshot_sha256", plan.CurrentSha256 }, { "snapshot_proof", plan.CurrentArchive?.Proof ?? "session-capture" }, { "baseline", plan.BaselineBackup }, { "baseline_sha256", plan.BaselineSha256 }, { "parttable", id.Get("parttable") }, { "active_md5", id.ActiveMd5 }, { "slot68_md5", id.Slot68Valid ? id.Slot68Md5 : null } } },
                     });
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.preparation_s_record_could_not_be", "records_folder", ctx.Settings.RecordsFolder, "error", ex.Message)); }

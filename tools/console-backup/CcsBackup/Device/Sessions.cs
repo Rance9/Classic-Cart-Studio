@@ -182,6 +182,17 @@ namespace CcsBackup.Device
         /// <summary>the same wait when the window left this PC's console program running for the next step of a first-time setup (nothing
         /// was asked to restart), and for the preparation program the backup program has just started in its place</summary>
         public const int ResumeSettleMs = 1500;
+        /// <summary>a resumed step's first seconds (the program the previous step left running is let go by that step's worker, and Windows
+        /// may show it briefly as missing, busy or twice): what the USB shows then is said as "connecting", never as a step for the person</summary>
+        public const int ResumeGraceMs = 10000;
+        /// <summary>during the hand-over, how long "several devices" must last before it is said (the backup program's link going and the
+        /// preparation program's link coming can both be listed for a moment)</summary>
+        public const int SeveralSettleMs = 5000;
+
+        /// <summary>whether a usb-wait mode means the person has to do something now (switch the console off, start it in recovery mode,
+        /// disconnect another device): AwaitEntry says such a mode only when it is established, never for a moment of a planned start or
+        /// hand-over ("connecting", "shell", "handoff", "running", "restarting", "fel", "update" need nothing)</summary>
+        public static bool NeedsPerson(string mode) => mode == "none" || mode == "restarted" || mode == "shell-other" || mode == "several" || mode == "other" || mode == "handoff-failed";
 
         /// <summary>the backup program's hand-over to the preparation program (first-time setup): the pinned preparation image and the pinned
         /// loader that the backup program receives and checks in the console's RAM (ccsbr hstage, handoff)</summary>
@@ -208,7 +219,7 @@ namespace CcsBackup.Device
             var devices = new LibUsbDeviceList();
             var running = AwaitEntry(kind, want, expectKey, expectModel, devices, () => new LibUsbFelUsb(),
                 () => new RecoveryConsole(new ClovershellShell(new LibUsbBulkPipe()), RecoveryImages.ProfileOf(kind), false), say, seen, cancelled, EntryWaitMs,
-                settleMs: resume ? ResumeSettleMs : ShellSettleMs, alsoWant: alsoPreparation ? RecoveryImages.IdOf(ImageKind.Prepare).id : null,
+                settleMs: resume ? ResumeSettleMs : ShellSettleMs, alsoWant: alsoPreparation ? RecoveryImages.IdOf(ImageKind.Prepare).id : null, resume: resume,
                 handoff: kind == ImageKind.Prepare && expectKey != null ? (Func<(byte[], string, byte[])>)HandoffInputs : null);
             if (running != null) return running;
             SendImage(img, new RamBootLoader(devices, () => new LibUsbFelUsb()), say, cancelled);
@@ -230,11 +241,11 @@ namespace CcsBackup.Device
         /// sent over FEL here.</summary>
         internal static RecoveryConsole AwaitEntry(ImageKind kind, string want, string expectKey, string expectModel, IUsbDeviceList devices, Func<IFelUsb> transport,
             Func<RecoveryConsole> attach, Action<string> say, Action<string, string, string> seen, Func<bool> cancelled, int waitMs, int pollMs = 500, int settleMs = ShellSettleMs,
-            string alsoWant = null, Func<(byte[] image, string sha256, byte[] loader)> handoff = null)
+            string alsoWant = null, Func<(byte[] image, string sha256, byte[] loader)> handoff = null, bool resume = false)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             string lastMode = null; long shellSince = -1; bool shellLooked = false, finished = false; string shellMode = "shell";
-            bool handoffTried = false, handedOver = false, handoffLate = false; long handoffAt = -1, lookedAt = -1; string handoffWhy = null, handoffStage = null;
+            bool handoffTried = false, handedOver = false, handoffLate = false; long handoffAt = -1, lookedAt = -1, severalSince = -1; string handoffWhy = null, handoffStage = null;
             var backupImage = RecoveryImages.IdOf(ImageKind.Backup).id;
             void Tell(string mode, string text, string detail = null)
             {
@@ -308,10 +319,18 @@ namespace CcsBackup.Device
                 else
                 {
                     shellSince = -1; shellLooked = false;   // a console program that appears again later is a new one: looked at again (never asked twice to restart)
-                    if (handoffTried && (handoffLate || handoffWhy != null) && (s == UsbSeen.None)) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
+                    if (s == UsbSeen.Several) { if (severalSince < 0) severalSince = sw.ElapsedMilliseconds; } else severalSince = -1;
+                    bool severalLasts = s == UsbSeen.Several && sw.ElapsedMilliseconds - severalSince >= SeveralSettleMs;
+                    if (handoffTried && (handoffLate || handoffWhy != null) && (s == UsbSeen.None || handoffLate && s == UsbSeen.Other)) Tell("handoff-failed", HandoffFailedText(), HandoffDetail());
+                    // the hand-over under way (within its time): the backup program's link goes, the preparation program's comes; nothing
+                    // for the person to do, whatever Windows lists for a moment
+                    else if (handedOver && !handoffLate && !severalLasts) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
+                    // a step that goes on with the program the previous step left running: its first seconds are the connection itself
+                    else if (resume && !handoffTried && !finished && sw.ElapsedMilliseconds < ResumeGraceMs && !severalLasts) Tell("connecting", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_connecting"));
                     else if (handedOver && s == UsbSeen.None) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
                     else if (s == UsbSeen.None) Tell(finished ? "restarted" : "none", finished ? global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_restarted") : global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_none"));
-                    else if (s == UsbSeen.Several) Tell("several", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_several"));
+                    else if (s == UsbSeen.Several && (severalLasts || !handedOver)) Tell("several", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_several"));
+                    else if (s == UsbSeen.Several) Tell("handoff", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_handoff"));
                     else Tell("other", global::CcsBackup.L10n.Msg.T("workbench.sessions.entry_seen_other", "why", why ?? ""));
                 }
                 if (sw.ElapsedMilliseconds >= waitMs)

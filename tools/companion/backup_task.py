@@ -45,10 +45,11 @@ SHORT = {"nes-classic-edition": "NES Classic", "snes-classic-edition": "SNES Cla
 PREPARED = ("prepared", "already-prepared")   # Preparation's own finished states for hakchi alone (PrepOutcome.Ok, without add-ons)
 POLL = 1.5   # seconds between two looks for the console in recovery mode
 # what the worker can say it sees on the USB while it waits (RecoverySessions.AwaitEntry; its usb-wait event)
-USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restarting", "restarted", "running", "several", "other", "handoff", "handoff-failed")
+USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restarting", "restarted", "running", "several", "other", "handoff", "handoff-failed", "connecting")
 # of those, the ones that need the person to do something with the console (start it in recovery mode, connect only one console): the task's
 # state is "waiting" then, and the page shows the steps; every other mode is the console or the worker going on by itself ("running")
 USB_ACTION = ("none", "restarted", "shell-other", "several", "other", "handoff-failed")
+# (the worker says itself whether its usb-wait needs the person, "act": RecoverySessions.NeedsPerson; USB_ACTION is used only when it does not)
 # test only (route_test_backend.py sets them in its own process; the app never does): SIMULATED() -> {"backup": folder, "prepare": folder},
 # the simulated consoles the worker opens in place of a real one; DRIVER(action) in place of the Workbench's --driver-check / --driver-setup
 SIMULATED = None
@@ -250,6 +251,10 @@ class Task:
         self.usb = None   # what the worker sees on the USB while it waits for the console in recovery mode ({"mode", "text", "detail"}: its usb-wait event)
         self.resume = False   # the console program of the previous first-time setup step was left running for this task
         self.handoff = None   # why the backup program could not start the preparation program in its place (the engine's own words), once said
+        self.safety = None   # Prepare Console: how the console as it is now is proved ("reuse": the backup made just before; "match": checked against
+                             # the newest backup; "protect": a new safety backup), from the engine's progress
+        self.power_off = False   # the console was switched off with its POWER switch and turns itself off (the worker said so): not a lost connection
+        self.ask = None   # Prepare Console: why a safety backup is needed (the engine's own words) while the engine waits for the person's answer
 
     # (the lock is held for every change below)
     def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
@@ -260,12 +265,12 @@ class Task:
         out = {"ok": True, "task": self.id, "mode": self.mode, "state": self.state, "alive": self.alive(), "final": self.state in self.FINAL,
                "expected_tag": (self.key or "")[:8] or None, "expected_model": self.model if self.key and self.model in MODELS else None, "one_copy": self.one_copy, "progress": self.progress, "console": self.console, "usual": self.usual,
                "conn": self.conn, "driver": self.driver, "plan": self.plan, "restart": self.restart, "error": self.error, "entry": self.entry, "usb": self.usb,
-               "resume": self.resume, "handoff": self.handoff,
-               "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan") and not (self.mode == "prepare" and self.confirmed)}
+               "resume": self.resume, "handoff": self.handoff, "safety": self.safety, "ask": self.ask, "power_off": self.power_off,
+               "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan", "safety") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
                                                    "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record", "sources", "scope_complete", "protected",
-                                                   "why", "reason", "menu", "stage", "program")}
+                                                   "why", "reason", "menu", "stage", "program", "carried")}
             out["result"]["details"] = _lines(r.get("details"))
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
@@ -360,17 +365,20 @@ def _run(t: Task, exe: str | None):
                 with _lock:
                     if not t.fallback or t.stop: return
                     t.fallback = False; t.proc = None; t.progress = None
-        # 2b. the console in recovery mode: the person switches it off, holds RESET, switches it on; this waits (no time limit, Cancel stops it)
-        with _lock:
-            if t.stop: return
-            t.state = "waiting"; t.cond.notify_all()
-        while True:
-            a = _look()
+        # 2b. the console in recovery mode: the person switches it off, holds RESET, switches it on; this waits (no time limit, Cancel stops it).
+        #     Not for a step that goes on with the console program the previous first-time setup step left running (resume): its worker
+        #     finds that program itself, so nothing is asked of the person and the task stays under way
+        if not t.resume:
             with _lock:
                 if t.stop: return
-                t.conn = _conn_view(a)
-                if a.get("state") == "FelReady": break
-            time.sleep(POLL)
+                t.state = "waiting"; t.cond.notify_all()
+            while True:
+                a = _look()
+                with _lock:
+                    if t.stop: return
+                    t.conn = _conn_view(a)
+                    if a.get("state") == "FelReady": break
+                time.sleep(POLL)
         # 3. the worker: the Workbench program, headless, for exactly this console
         if not exe:
             with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return
@@ -402,6 +410,8 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
         req = {"cmd": {"prepare": "prepare-plan", "identify": "identify"}.get(t.mode, "backup"), "console": "simulated" if sim else "real"}
         if sim: req["folder"] = sim
         if t.mode in ("backup", "setup-backup"): req["name"] = "ask"
+        if t.mode == "setup-backup": req["carry"] = True   # its verified backup is handed to the preparation that follows on the same running program
+        if t.mode == "prepare": req["safety"] = "ask"   # a safety backup is made only after the person is told why (Engine/Continuity.cs)
         if t.resume: req["resume"] = True
         if t.key: req["expect_console"] = t.key
         if t.key and t.model: req["expect_model"] = t.model
@@ -506,7 +516,14 @@ def _read(t: Task):
         if not isinstance(ev, dict): continue
         k = ev.get("event")
         with _lock:
-            if k == "progress": t.progress = {"phase": ev.get("phase"), "text": ev.get("text"), "done": ev.get("done"), "total": ev.get("total")}
+            if k == "power-off" or ev.get("power_off") is True: t.power_off = True   # the console was switched off: it turns itself off
+            if k == "progress":
+                t.progress = {"phase": ev.get("phase"), "text": ev.get("text"), "done": ev.get("done"), "total": ev.get("total")}
+                ph = {"reuse": "reuse", "match": "match", "match-verify": "match", "protect": "protect"}.get(ev.get("phase"))
+                if t.mode == "prepare" and ph and not t.confirmed: t.safety = ph; t.ask = None
+                if t.state == "safety": t.state = "running"
+            elif k == "safety-ask":   # no backup shows the console as it is now: the engine waits for the person (backup-safety)
+                t.ask = str(ev.get("reason") or "")[:1200]; t.state = "safety"
             elif k == "console":
                 t.console = {"tag": ev.get("console_tag"), "key": ev.get("console_key"), "model": ev.get("physical_model"), "name": ev.get("model"), "display": _display(ev.get("console_key")),
                              "pc_name": _pc_name(ev.get("console_key"))}
@@ -517,9 +534,10 @@ def _read(t: Task):
             elif k == "usb-wait":
                 # the worker waits for the console in recovery mode (or its update mode) and says what it sees; it goes on by itself
                 m = ev.get("mode") if ev.get("mode") in USB_MODES else "other"
-                t.usb = {"mode": m, "text": str(ev.get("text") or "")[:400]}
+                act = ev.get("act") if isinstance(ev.get("act"), bool) else m in USB_ACTION   # the person has something to do now (the worker says so)
+                t.usb = {"mode": m, "text": str(ev.get("text") or "")[:400], "act": act}
                 if isinstance(ev.get("detail"), str) and ev["detail"]: t.usb["detail"] = ev["detail"][:400]   # a hand-over's technical reason
-                if t.state in ("running", "waiting"): t.state = "waiting" if m in USB_ACTION else "running"
+                if t.state in ("running", "waiting"): t.state = "waiting" if act else "running"
                 if m == "handoff-failed": t.handoff = t.usb["text"]
             elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
             elif k == "result" and ev.get("state") == "entry-manual":
@@ -626,6 +644,34 @@ def setup_backups() -> dict:
     last = _binding(); last_key = last.get("key") if last and any(x["key"] == last.get("key") for x in out) else None
     out.sort(key=lambda x: (x["key"] != last_key,))   # the console last set up first; otherwise newest first, as listed
     return {"ok": True, "backups": out, "last": last_key}
+
+# ---- Manage Consoles: the shared console names with each console's backups, from the Workbench engine (its worker; no console, no console
+# lock, nothing scanned or verified) ----
+CONSOLE_FIELDS = ("key", "tag", "model", "model_name", "short", "number", "name", "custom", "display", "usual", "first_seen", "last_seen", "last_state", "backups")
+
+def consoles() -> dict:
+    """{"ok", "consoles": [...]}: every console this PC has identified, also those not connected now (most recently seen first), each with
+    when it was seen, what it last reported and its backups as the library's records say; "running": the console the running task's own
+    worker identified (connected now)"""
+    r = _ask({"cmd": "consoles"}, timeout=120)
+    if r.get("state") != "listed": return {"ok": False, "code": "list", "error": str(r.get("problem") or T("studio.backup_task.consoles_not_listed"))}
+    out = [{k: c.get(k) for k in CONSOLE_FIELDS} for c in r.get("consoles") or [] if isinstance(c, dict) and re.fullmatch(r"[0-9a-f]{64}", str(c.get("key") or ""))]
+    with _lock:
+        t = _task
+        run = t.console.get("key") if t and t.alive() and isinstance(t.console, dict) else None
+    return {"ok": True, "consoles": out, "running": run}
+
+def console_change(op: str, key: str, name=None) -> dict:
+    """Rename Console (op "rename"; empty name: the usual one) or Forget Console (op "forget") for a listed console, through the engine: only
+    this PC's list changes (Forget keeps every backup, the console and every backup's admission exactly as they are)"""
+    if not re.fullmatch(r"[0-9a-f]{64}", str(key or "")): return {"ok": False, "code": "check-console", "error": T("studio.console_names.not_identified")}
+    req = {"cmd": "console-forget" if op == "forget" else "console-rename", "key": key}
+    if op != "forget": req["name"] = str(name or "")[:400]
+    r = _ask(req, timeout=60)
+    if r.get("state") in ("renamed", "forgotten"):
+        if r.get("state") == "renamed": renamed(key, _pc_name(key))
+        return {"ok": True, "state": r.get("state")}
+    return {"ok": False, "code": "refused" if r.get("state") == "refused" else "settings", "error": str(r.get("problem") or T("studio.backup_task.consoles_not_listed"))}
 
 def _let_go(t: Task, keep: bool = False):
     """(lock held) the task's console session ends without a forced stop: an operation still running is canceled first (it stops at its
@@ -760,6 +806,14 @@ def confirm(tid: str, digest: str, nonce: str) -> dict:
         if not t or t.mode != "prepare" or t.state != "plan" or not t.alive() or digest != pl.get("digest") or nonce != pl.get("nonce"):
             return {"ok": False, "code": "plan", "error": T("studio.backup_task.no_such_task")}
         t.confirmed = True; t.state = "running"; t.progress = None; t.send({"cmd": "prepare-confirm", "digest": digest, "nonce": nonce}); return t.public()
+
+def safety(tid: str, go: bool) -> dict:
+    """Prepare Console, when no backup shows the console as it is now: make the one safety backup the engine asked about (go), or stop"""
+    with _lock:
+        t = _get(tid)
+        if not t or t.mode != "prepare" or t.state != "safety" or not t.alive(): return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        if not go: t.stop = True
+        t.state = "running"; t.progress = None; t.send({"cmd": "safety-go" if go else "safety-cancel"}); t.cond.notify_all(); return t.public()
 
 def finish(tid: str) -> dict:
     """Restart Console: the engine restarts the console from its memory program (finished.restarting false: switch it off and on)"""

@@ -402,7 +402,9 @@ These are carried by the app only, except `kexec.static` and `detached-fallback`
   engine, the window and the loader).
 - **The console side** of each image runs hakchi's `/init` (loads `nand.ko`, opens the system read-only with `cryptsetup`, mounts it,
   then runs `/hakchi/init`, which the builder replaced by `ccs-init`), `ccs-init` (marks storage read-only, starts the clovershell gadget
-  and daemon, waits in `ccs-idle`), and the scripts above. `ccs-init` sources none of hakchi's scripts, starts no network and no service,
+  and daemon and CCS's own `ccs-power`, waits in `ccs-idle`), and the scripts above. `ccs-power` reads the POWER switch's input line through
+  the kernel's GPIO files (the line's number from the kernel's own start message) and turns a switched-off console off with `sync` and
+  `poweroff -f`; it loads no module, writes no register and touches no storage. `ccs-init` sources none of hakchi's scripts, starts no network and no service,
   and `/init`'s hand-over to the normal system (which would run `rcS` and hakchi's start scripts) is replaced by `ccs-idle`. **verified**:
   the scripts; `test_recovery_images.py` static audit (forbidden-step lists) and its qemu runs.
 - Only `ccsprep` (preparation image) sources hakchi's functions (`preinit`, `preinit.d`, `script/install`) and runs hakchi's own

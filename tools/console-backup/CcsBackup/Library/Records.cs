@@ -36,7 +36,7 @@ namespace CcsBackup.Library
         public ConsoleNameBook ConsoleNames = new ConsoleNameBook();
         /// <summary>fields a settings file holds that this version does not use (a newer version's): kept as they are and written back</summary>
         readonly List<KeyValuePair<string, object>> other = new List<KeyValuePair<string, object>>();
-        static readonly string[] Known = { "schema", "primary_folder", "archive_folder", "console_profile", "earlier_home_versions", "console_names" };
+        static readonly string[] Known = { "schema", "primary_folder", "archive_folder", "console_profile", "earlier_home_versions", "console_names", "console_names_forgotten" };
         public static Settings Portable(string primary, string archive) => new Settings { InMemory = true, PrimaryFolder = string.IsNullOrWhiteSpace(primary) || !System.IO.Path.IsPathRooted(primary) ? DefaultPrimary : primary, ArchiveFolder = string.IsNullOrWhiteSpace(archive) || !System.IO.Path.IsPathRooted(archive) ? null : archive };
         public static string DefaultPath => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CCS Console Backup", "settings.json");
         public static string DefaultPrimary => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CCS Console Backups");
@@ -54,7 +54,7 @@ namespace CcsBackup.Library
                     if (d.ContainsKey("archive_folder")) { var a = d.S("archive_folder"); s.ArchiveFolder = string.IsNullOrWhiteSpace(a) || !System.IO.Path.IsPathRooted(a) ? null : a; }
                     var cp = d.S("console_profile"); if (!string.IsNullOrWhiteSpace(cp)) s.ConsoleProfile = cp;
                     var ev = d.L("earlier_home_versions", -1); if (ev >= 0 && ev == Engine.StorageSpec.EarlierKeep(ev)) s.EarlierHomeVersions = (int)ev;
-                    s.ConsoleNames = ConsoleNameBook.FromJson(d.A("console_names"));
+                    s.ConsoleNames = ConsoleNameBook.FromJson(d.A("console_names"), d.A("console_names_forgotten"));
                     foreach (var kv in d) if (Array.IndexOf(Known, kv.Key) < 0) s.other.Add(kv);
                 }
             }
@@ -63,18 +63,35 @@ namespace CcsBackup.Library
         }
 
         public void Save() { if (InMemory) return; Write(Path); }
-        /// <summary>writes these settings to a file (the same schema; a newer version's fields kept)</summary>
+        /// <summary>writes these settings to a file (the same schema; a newer version's fields kept). Written to the file they came from, the
+        /// console names are first merged with what that file holds now (ConsoleNameBook.Merge): a console the other program renamed, noted
+        /// or forgot since these settings were read keeps that change</summary>
         public void Write(string file)
         {
+            if (Path != null && string.Equals(System.IO.Path.GetFullPath(file), System.IO.Path.GetFullPath(Path), StringComparison.OrdinalIgnoreCase) && File.Exists(file))
+            {
+                Dictionary<string, object> now = null;
+                try { now = Json.Parse(File.ReadAllText(file)); } catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { }
+                if (now != null) ConsoleNames.Merge(ConsoleNameBook.FromJson(now.A("console_names"), now.A("console_names_forgotten")));
+            }
             var j = new JObj { { "schema", "ccs-console-backup-settings/1" }, { "primary_folder", PrimaryFolder }, { "archive_folder", ArchiveFolder ?? "" } };
             if (!string.IsNullOrEmpty(ConsoleProfile)) j.Add("console_profile", ConsoleProfile);
             if (EarlierHomeVersions.HasValue) j.Add("earlier_home_versions", (long)EarlierHomeVersions.Value);
             if (ConsoleNames.Entries.Count > 0) j.Add("console_names", ConsoleNames.ToJson());
+            if (ConsoleNames.ForgottenEntries.Count > 0) j.Add("console_names_forgotten", ConsoleNames.ForgottenJson());
             foreach (var kv in other) j.Add(kv.Key, kv.Value);
             Durable.WriteAtomic(file, Json.Write(j));
         }
         /// <summary>a copy (the same file, values and kept fields)</summary>
         public Settings Copy() { var c = new Settings { PrimaryFolder = PrimaryFolder, ArchiveFolder = ArchiveFolder, Path = Path, InMemory = InMemory, ConsoleProfile = ConsoleProfile, EarlierHomeVersions = EarlierHomeVersions, ConsoleNames = ConsoleNames.Copy() }; c.other.AddRange(other); return c; }
+        /// <summary>the console names as the settings file holds them now, merged into these (a window opened before the other program's
+        /// change); false when the file cannot be read now (these stay as they are)</summary>
+        public bool RefreshNames()
+        {
+            if (InMemory || Path == null || !File.Exists(Path)) return true;
+            try { var now = Json.Parse(File.ReadAllText(Path)); ConsoleNames.Merge(ConsoleNameBook.FromJson(now.A("console_names"), now.A("console_names_forgotten"))); return true; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is ArgumentException || ex is InvalidOperationException) { return false; }
+        }
         public string RecordsFolder => System.IO.Path.Combine(PrimaryFolder, ".ccs-records");
     }
 
