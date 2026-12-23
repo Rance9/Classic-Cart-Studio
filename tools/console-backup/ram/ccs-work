@@ -1,0 +1,71 @@
+# ccs-work: sourced, never run. Classic Cart Studio recovery environment. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
+# The one lock that keeps a change of the console apart from the end of its session: every recovery script that changes the console,
+# "ccsbr hold", "ccsbr finish" (the restart, or the power-off, that ends a session) and ccs-power (the POWER switch) use it, the same
+# way whatever ccs-power says about the switch: watched, not supported on this console, not started yet, or not readable just now.
+# (sourced after CCS/env)
+#
+# The lock is the kernel's own (flock) on one file in RAM (PL), always on descriptor 7.
+#   - A step that changes the console is ccsbr write and every step of ccsprep, ccsrescue, ccsfiles, ccsdev and ccscomm that the PC must
+#     be admitted for. Each begins with "pwork NAME", before it receives or writes anything: pwork opens the lock as the step's
+#     descriptor 7 and takes the shared lock on that opening, which the step never gives up and never closes. The kernel keeps that
+#     lock for as long as any process still has the opening: the step's shell and everything it started, also what outlives the shell
+#     or a request whose answer the PC lost.
+#   - The console is restarted or turned off only by a process that has the exclusive lock on the same file, which the kernel grants
+#     in one step and only when no such process is left. Whoever decides writes its decision (PE: "restart" or "off") with the lock
+#     and keeps the lock until the console has restarted or is off, so no step and no hold begins after the decision, and there is
+#     one decision: "ccsbr finish" and ccs-power cannot both act.
+#   - "ccsbr hold" sets the PC's hold under the shared lock, so a hold is never granted after that decision either. ccs-power records
+#     the switch's request, and takes it back, under the shared lock too: never while the end of the session is being decided.
+# A lock that was granted is then tried from a second opening of the file (plholds): the kernel must refuse the lock that would
+# cross it. A lock program that is missing, fails, or says yes without locking therefore establishes nothing, and what cannot be
+# established is refused. Nothing here is decided from a list of processes, from a wait, or from what a status file says.
+#
+# Refusals of a step, each before anything was received or written:
+#   result NAME refused power-off    (status 75) the console was switched off and no hold keeps it on, or it is being turned off
+#                                    for its switch: nothing new begins. The PC reports that the console was switched off.
+#   result NAME refused ending       (status 18) the session's end was decided and the console is restarting: nothing new begins.
+#   result NAME refused power-guard  (status 17) the lock could not be established (it cannot be opened or taken, or it does not
+#                                    hold): never reported as a switch-off.
+PL="$ST/power.lock"
+PE="$ST/end"
+# opens the lock as this shell's descriptor 7 (never through a link)
+plopen(){ [ ! -L "$PL" ] && true >> "$PL" 2>/dev/null && exec 7>>"$PL"; }
+# the lock this shell has on descriptor 7 keeps others out: from a second opening, the lock that would cross it ($1: -x against a
+# shared lock, -s against an exclusive one) is refused
+plholds(){ ( exec 8>>"$PL" ) 2>/dev/null || return 1; ! ( exec 8>>"$PL"; exec flock "$1" -n 8 ) 2>/dev/null; }
+# a lock from a second opening, taken and given back at once ($1: -s or -x): what the kernel would grant right now
+plfree(){ ( exec 8>>"$PL" && exec flock "$1" -n 8 ) 2>/dev/null; }
+# the lock program itself works: on a file of this request's own an exclusive lock is granted, and it keeps a second opening out. Asked
+# before "a step is still under way" is said: only then does a refused lock mean that others have it
+plsound(){
+  plc="$PL.$$"
+  ( exec 7>>"$plc" && flock -x -n 7 && ! ( exec 8>>"$plc"; exec flock -s -n 8 ) ) 2>/dev/null; plr=$?
+  rm -f "$plc"; return $plr
+}
+# the decision, written only by the process that has the exclusive lock. Another reads it as standing only while the kernel refuses
+# it the lock and the lock program is known to work (plsound): a record a process left behind, or one read where the lock cannot be
+# established, decides nothing
+pdecided(){ d=$(cat "$PE" 2>/dev/null); case "$d" in off|restart) echo "$d";; esac; }
+pdecide(){ echo "$1" > "$PE.new" 2>/dev/null && mv -f "$PE.new" "$PE" 2>/dev/null && [ "$(pdecided)" = "$1" ]; }
+poff(){ true > "$ST/power-told" 2>/dev/null; echo "result $1 refused power-off"; echo "ccs: the console was switched off" >&2; exit 75; }
+pwork(){
+  plopen || { echo "result $1 refused power-guard"; exit 17; }
+  # the shared lock is refused while another has the exclusive one: for good once the end is decided; for a moment while ccs-power
+  # or "ccsbr finish" looks whether anything is under way (asked again for a second, then refused)
+  pn=0
+  until flock -s -n 7 2>/dev/null; do
+    pd=$(pdecided)
+    if [ -n "$pd" ] && plsound; then
+      case "$pd" in
+        off) poff "$1" ;;
+        restart) echo "result $1 refused ending"; exit 18 ;;
+      esac
+    fi
+    if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then poff "$1"; fi
+    if [ "$pn" -ge 10 ]; then echo "result $1 refused power-guard"; exit 17; fi
+    if usleep 100000 2>/dev/null; then pn=$((pn + 1)); else sleep 1; pn=$((pn + 10)); fi
+  done
+  plholds -x || { echo "result $1 refused power-guard"; exit 17; }
+  if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then poff "$1"; fi
+  return 0
+}

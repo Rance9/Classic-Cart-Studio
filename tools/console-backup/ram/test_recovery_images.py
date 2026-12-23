@@ -78,6 +78,19 @@ def static_audit(variant: str, ents: list[dict], cmdline: str):
     check(not re.search(r"^\s*mount\b", ci, re.M) and "source " not in ci and not re.search(r"^\s*\.\s+/hakchi", ci, re.M) and "/hakchi/rootfs/etc/preinit" not in ci, f"{variant}: ccs-init mounts nothing and sources none of hakchi's scripts")
     check(ccsinit.rstrip().endswith('exec sh "$CCS/bin/ccs-idle"') and '|| exec sh "$CCS/bin/ccs-idle"' in ccsinit, f"{variant}: ccs-init ends in ccs-idle, also when its settings cannot be read")
     check("hakchi/rootfs/etc/init.d/S92rndis" not in by, f"{variant}: no USB network start script")
+    # the end of a session and the POWER switch: one lock in RAM for every step, the hold, the switch's watcher and the end of the session,
+    # used the same way whatever is known about the switch; the console restarts or turns off only under it
+    work = code(by["ccs/bin/ccs-work"]["data"].decode()); power = code(by["ccs/bin/ccs-power"]["data"].decode()); br = code(ccsbr)
+    fin = br[br.find("\n  finish)"):]; fin = fin[:fin.find("\n  hold)")]; pw = work[work.find("pwork(){"):]
+    check("power.state" not in work and 0 <= pw.find("plopen ||") < pw.find("until flock -s -n 7") < pw.find("plholds -x ||") < pw.find("return 0")
+          and 'plholds(){ ( exec 8>>"$PL" ) 2>/dev/null || return 1; ! ( exec 8>>"$PL"; exec flock "$1" -n 8 ) 2>/dev/null; }' in work and "7>&-" not in work + br,
+          f"{variant}: a step that changes the console takes the shared lock first and checks that it keeps the exclusive one out, whatever is known about the POWER switch")
+    check(len(re.findall(r"\b(?:reboot|poweroff)\b", br)) == 2 and 0 <= fin.find("flock -x -n 7") < fin.find("plholds -s ||") < fin.find("pdecide off ||") < fin.find("poweroff -f") < fin.find("pdecide restart ||") < fin.find("reboot -f")
+          and fin.count("sync; poweroff -f") == 1 and fin.count("sync; reboot -f") == 1 and 0 <= br.find("    pwork hold\n") < br.find('true > "$ST/hold"') < br.find('echo "result hold ok"'),
+          f"{variant}: ccsbr finish restarts the console or turns it off only with the exclusive lock, checked, and its one decision recorded; no other verb does either, and a hold is granted only under the shared lock")
+    check(len(re.findall(r"\b(?:reboot|poweroff)\b", power)) == 1 and 0 <= power.find("flock -x -n 7") < power.find("plholds -s && pdecide off") < power.find("poweroff -f")
+          and "working()" not in power and 'record off' in power and 'record on' in power,
+          f"{variant}: ccs-power turns the console off only with the exclusive lock, checked, and its decision recorded; a step under way is the kernel's answer about the lock, and the switch's request is recorded under the shared lock")
     if variant in ("ccs-backup", "ccs-prepare", "ccs-rescue"): check("#<write>" not in ccsbr and "write)" not in ccsbr, f"{variant}: the helper has no write section at all")
     if variant != "ccs-rescue": check("ccs/bin/ccsrescue" not in by, f"{variant}: no rescue script")
     else: rescue_static(by)
@@ -924,7 +937,8 @@ def method_runs(R: str, step, A: str):
     for prog, name in (("#!/bin/sh\nexit 1\n", "a lock program that always fails"), ("#!/bin/sh\nexit 0\n", "a lock program that keeps nothing out"), ("#!/bin/sh\nexec '@R@/none' \"$@\"\n", "no lock program")):
         put("flock-odd", prog.replace("@R@", R).encode()); sh_out(R, "cp '@R@/flock-odd' '@R@/stubs/flock' && chmod 755 '@R@/stubs/flock'")
         r1, w1, t1 = step("mstate " + W2); r2, w2, t2 = step(REQ["hold2"](), A)
-        check(lines(r1) == ["result mstate refused request-guard", "rc=17"] and lines(r2) == ["result ashut refused request-guard", "rc=17"] and "hakchi=" not in r1.stdout and not (w1 or w2 or t1 or t2)
+        # (the review is refused by the request lock's own check; the changing step already by the lock every change takes first, ccs-work)
+        check(lines(r1) == ["result mstate refused request-guard", "rc=17"] and lines(r2) == ["result ashut refused power-guard", "rc=17"] and "hakchi=" not in r1.stdout and not (w1 or w2 or t1 or t2)
               and (pair(), note()) == at and sh_out(R, f"cat '{ST}/request.fence'").strip() == W, f"ccs-prepare: {name}: no review is read, no word taken and no request does anything ({lines(r1)}; {lines(r2)})")
     sh_out(R, "rm -f '@R@/stubs/flock'"); r1, w1, t1 = step("mstate " + W)
     check("result mstate ok" in r1.stdout and not w1, f"ccs-prepare: with the image's own lock program again, the review reads ({last(r1)})")

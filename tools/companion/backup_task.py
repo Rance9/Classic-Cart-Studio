@@ -45,7 +45,7 @@ SHORT = {"nes-classic-edition": "NES Classic", "snes-classic-edition": "SNES Cla
 PREPARED = ("prepared", "already-prepared")   # Preparation's own finished states for hakchi alone (PrepOutcome.Ok, without add-ons)
 POLL = 1.5   # seconds between two looks for the console in recovery mode
 # what the worker can say it sees on the USB while it waits (RecoverySessions.AwaitEntry; its usb-wait event)
-USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restarting", "restarted", "running", "several", "other", "handoff", "handoff-failed", "connecting")
+USB_MODES = ("none", "fel", "update", "shell", "shell-other", "restart-held", "restarting", "restarted", "running", "several", "other", "handoff", "handoff-failed", "connecting")
 # of those, the ones that need the person to do something with the console (start it in recovery mode, connect only one console): the task's
 # state is "waiting" then, and the page shows the steps; every other mode is the console or the worker going on by itself ("running")
 USB_ACTION = ("none", "restarted", "shell-other", "several", "other", "handoff-failed")
@@ -255,6 +255,8 @@ class Task:
                              # the newest backup; "protect": a new safety backup), from the engine's progress
         self.power_off = False   # the console was switched off with its POWER switch and turns itself off (the worker said so): not a lost connection
         self.ask = None   # Prepare Console: why a safety backup is needed (the engine's own words) while the engine waits for the person's answer
+        self.finish_asked = False   # a restart of the console was asked of the worker and its answer ("finished") has not come yet
+        self.leaving = False   # the session is being let go (_let_go): a restart the console refuses is not asked for again
 
     # (the lock is held for every change below)
     def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
@@ -266,12 +268,18 @@ class Task:
                "expected_tag": (self.key or "")[:8] or None, "expected_model": self.model if self.key and self.model in MODELS else None, "one_copy": self.one_copy, "progress": self.progress, "console": self.console, "usual": self.usual,
                "conn": self.conn, "driver": self.driver, "plan": self.plan, "restart": self.restart, "error": self.error, "entry": self.entry, "usb": self.usb,
                "resume": self.resume, "handoff": self.handoff, "safety": self.safety, "ask": self.ask, "power_off": self.power_off,
+               # (Prepare Console: this task accepted the person's confirmation (confirm), so its steps may have changed the console.
+               # Said in the answer to the confirmation and in every status after it; a task never takes it back)
+               "confirmed": self.mode == "prepare" and self.confirmed,
                "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan", "safety") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
                                                    "simulated", "console_tag", "state_text", "recovery_baseline", "external", "done", "record", "sources", "scope_complete", "protected",
                                                    "why", "reason", "menu", "stage", "program", "carried")}
             out["result"]["details"] = _lines(r.get("details"))
+            # (a wait that ended while its one request to end a console program stood refused or unconfirmed: the page keeps the
+            # instruction and the reason, "problem", on the result; no other code is passed on)
+            if r.get("code") == "restart-held": out["result"]["code"] = "restart-held"
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
 
@@ -556,7 +564,19 @@ def _read(t: Task):
                 if t.mode == "identify" and r.get("state") == "identified" and re.fullmatch(r"[0-9a-f]{64}", str(r.get("console_key") or "")):
                     t.key = r.get("console_key"); t.model = r.get("physical_model") if r.get("physical_model") in MODELS else None
                 if t.mode == "setup-backup" and ok and r.get("console_key"): _bind(t, r)
-            elif k == "finished": t.restart = {"restarting": ev.get("restarting") is True}; t.state = "restarted"
+            elif k == "finished":
+                # the answer to Restart Console, as the engine decided it (RestartOutcome.cs): restarting only when the console program
+                # confirmed it; "off" when its POWER switch is off (it turns itself off); "deferred" when it refused in its own words
+                # (a task is still finishing on it, or it could not check that: nothing was restarted or interrupted); otherwise
+                # "unknown". After "deferred" the worker keeps the session ("again"), so the task stays "done" and Restart Console can
+                # be chosen again; nothing here asks again by itself.
+                t.finish_asked = False
+                t.restart = _restart(ev.get("restarting") is True, ev.get("power_off") is True or t.power_off, str(ev.get("code") or ""),
+                                     ev.get("problem"), ev.get("detail"), ev.get("again") is True)
+                if t.restart["again"] and not t.leaving: t.state = "done"
+                else:
+                    t.state = "restarted"
+                    if t.restart["again"]: t.restart["again"] = False; t.send({"cmd": "quit"})   # (let go: the session ends, nothing more is asked)
             elif k == "error": t.error = str(ev.get("text") or "")
             t.cond.notify_all()
     p.wait()
@@ -567,7 +587,31 @@ def _read(t: Task):
         if t.state not in Task.FINAL and t.result is None and not (t.fallback and not t.stop):
             t.state = "canceled" if t.stop else "failed"
             if t.state == "failed" and not t.error: t.error = T("studio.backup_task.worker_stopped", detail=f"exit {p.returncode}")
+        _ended(t)
         t.cond.notify_all()
+
+def _restart(restarting: bool, power_off: bool, code: str, problem=None, detail=None, again: bool = False) -> dict:
+    """what the page is told about a restart that was asked for (the worker's "finished" event, or its end without one): "outcome"
+    "restarting" (confirmed), "off" (the console turns itself off: its POWER switch is off), "deferred" (the console refused in its own
+    words: "code" "working" or "guard") or "unknown" (nothing establishes whether it restarted). "problem" is the engine's one instruction,
+    "detail" the console's own answer and status or the error, "again" whether the same session can be asked again"""
+    out = {"restarting": bool(restarting), "outcome": "restarting" if restarting else "off" if power_off else "deferred" if code in ("working", "guard") else "unknown", "again": False}
+    if out["outcome"] in ("deferred", "unknown"):
+        out["code"] = (code or "other")[:20]; out["again"] = bool(again) and out["outcome"] == "deferred"
+        if isinstance(problem, str) and problem: out["problem"] = problem[:600]
+        if isinstance(detail, str) and detail: out["detail"] = detail[:600]
+    return out
+
+def _ended(t: Task):
+    """(lock held) the worker has ended. A restart that was asked for and never answered is unconfirmed (or, when the worker had said
+    that the console's POWER switch is off, the console turns itself off): an operation that succeeded before is never taken as a sign
+    that the console restarted. A restart the console refused can no longer be asked for again in this session."""
+    if t.finish_asked and t.restart is None and t.state == "done":
+        t.restart = _restart(False, t.power_off, "ended", None, T("studio.backup_task.restart_ended"))
+        t.state = "restarted"
+    elif t.restart and t.restart.get("again"):
+        t.restart["again"] = False; t.state = "restarted"
+    t.finish_asked = False
 
 def _pc_name(key) -> dict | None:
     """the console's name on this PC with what Rename Console needs (console_names.public: the person's own name, the usual one), else None"""
@@ -680,7 +724,11 @@ def _let_go(t: Task, keep: bool = False):
     a preparation's program is only let go (quit), and a later attempt finds it still running and uses it again"""
     if not t.alive(): return
     if t.state not in Task.FINAL: t.send({"cmd": "cancel"})
-    if t.mode in ("backup", "setup-backup", "identify") and not keep: t.send({"cmd": "finish"})   # the worker ends after the restart; its input stays open until then
+    # (a restart the person already asked for is never asked for a second time here: one that is still awaited keeps its one request,
+    # and one the console refused ends the session without another)
+    if t.mode in ("backup", "setup-backup", "identify") and not keep and not t.finish_asked and not (t.restart and not t.restart.get("restarting")):
+        t.leaving = True; t.send({"cmd": "finish"})   # the worker ends after the restart; its input stays open until then
+    elif t.finish_asked: t.leaving = True   # the answer still awaited ends the session, whatever it is
     else:
         t.send({"cmd": "quit"})
         try: t.proc.stdin.close()
@@ -816,20 +864,29 @@ def safety(tid: str, go: bool) -> dict:
         t.state = "running"; t.progress = None; t.send({"cmd": "safety-go" if go else "safety-cancel"}); t.cond.notify_all(); return t.public()
 
 def finish(tid: str) -> dict:
-    """Restart Console: the engine restarts the console from its memory program (finished.restarting false: switch it off and on)"""
+    """Restart Console: the engine asks the console program to restart the console, once per call (the person's own choice; never
+    repeated by itself). The answer comes as the task's "restart" (_restart). It can be chosen again only while the session is open
+    after the console refused (restart.again). A session that has already ended is not asked: the restart is then unconfirmed (the
+    console turns itself off when the worker said its POWER switch is off), and the page offers its read-only check instead."""
     with _lock:
         t = _get(tid)
-        if not t or t.state != "done" or not t.alive(): return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
-        t.send({"cmd": "finish"}); return t.public()
+        if not t or t.state != "done": return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        if t.finish_asked: return t.public()   # one request at a time: its answer is awaited
+        if t.restart and not t.restart.get("again"): return t.public()
+        if not (t.alive() and t.send({"cmd": "finish"})):
+            if t.restart is None: t.restart = _restart(False, t.power_off, "not-sent", None, T("studio.backup_task.restart_not_sent")); t.state = "restarted"
+            _ended(t); t.cond.notify_all(); return t.public()
+        t.finish_asked = True; t.restart = None; return t.public()
 
-def end(tid: str | None = None) -> dict:
+def end(tid: str | None = None, quiet: bool = False) -> dict:
     """the wizard closed or moved on: the session ends (cancel before a result; then a backup program restarts the console, a preparation's
-    program is let go: _let_go), never a forced stop"""
+    program is let go: _let_go), never a forced stop. quiet: the person already chose Restart Console on the page, so ending asks the
+    console for nothing (whether that one request arrived here or not, no other is made in its place)"""
     with _lock:
         t = _task if tid is None else _get(tid)
         if not t: return {"ok": True}
         if t.mode == "prepare" and t.confirmed and t.state not in Task.FINAL: return {"ok": True, "kept": True}   # a confirmed preparation runs to its end
         t.stop = t.stop or t.state not in Task.FINAL
-        if t.alive(): _let_go(t)
+        if t.alive(): _let_go(t, keep=quiet)
         elif t.state not in Task.FINAL: t.state = "canceled"
         t.cond.notify_all(); return {"ok": True}

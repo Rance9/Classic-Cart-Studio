@@ -11,10 +11,12 @@
 #   card NAME            shows one of the image's status pictures on the TV
 #   power                what ccs-power last said about the POWER switch (the PC asks while it waits for the person: once the console
 #                        was switched off the answer is status 75, as for every other request)
-#   finish               restarts the console into its normal start after a short delay (nothing is written); with the POWER switch
-#                        off it turns the console off instead
+#   finish               ends the session: once no step that changes the console, and nothing such a step started, is left, the console
+#                        restarts into its normal start (nothing is written); with the POWER switch off it turns off instead. The
+#                        answer says which was decided, or why neither was; see the finish section and ccs-work
 #   hold | release       the PC's first write of an operation is on its way | its last step is done: between the two, a console that is
-#                        switched off stays on (ccs-power turns it off after "release"); see the POWER switch section
+#                        switched off stays on (ccs-power turns it off after "release", once no step that changes the console and
+#                        nothing such a step started is left); see the POWER switch section and ccs-work
 #   write TARGET SIZE MD5    (restore image only) SIZE bytes from stdin onto TARGET, then a readback; see the write section
 #   hstage loader | hstage image SIZE SHA256   (backup image only) one file of the hand-over to the preparation program, into RAM; see
 #                        the hand-over section
@@ -30,6 +32,7 @@ CCS=$(cd "$(dirname "$0")/.." && pwd)
 . "$CCS/env" || exit 90
 PROFILE=$(cat "$CCS/profile" 2>/dev/null)
 mkdir -p "$ST" || exit 91
+. "$CCS/bin/ccs-work" || exit 92
 
 # The POWER switch (ccs-power watches it). Once the console was switched off ($ST/power-off) and no change is under way ($ST/hold), every
 # request but the TV picture, the hold and the end of the session is answered with status 75 and nothing on stdout: the PC then reports
@@ -37,17 +40,18 @@ mkdir -p "$ST" || exit 91
 POWER_OFF=75
 case "$1" in
   card|hold|release|finish) ;;
-  *) if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then : > "$ST/power-told"; echo "ccsbr: the console was switched off" >&2; exit $POWER_OFF; fi ;;
+  *) if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then true > "$ST/power-told" 2>/dev/null; echo "ccsbr: the console was switched off" >&2; exit $POWER_OFF; fi ;;
 esac
 # a read that may be ended when the console is switched off (read, range, digest): its own number stays in $ST/reads while it runs
 reading(){ mkdir -p "$ST/reads" && : > "$ST/reads/$$"; trap 'rm -f "$ST/reads/$$"' EXIT; trap 'exit 143' TERM; }
-# the switch reads "off" right now (only once ccs-power has seen it "on": power.state "watching N" or "off-requested N", N the line's number)
+# the switch reads "off" right now, on two readings: only on the line ccs-power named (power.line, written once before it watches) and
+# has seen "on" for a second (power.armed). Where ccs-power does not watch a switch there is neither file, and this says no
 switched_off(){
-  s=$(cat "$ST/power.state" 2>/dev/null)
-  case "$s" in "watching "*|"off-requested "*) ;; *) return 1;; esac
-  l="$SYSFS/class/gpio/gpio${s#* }/value"
+  [ -f "$ST/power.armed" ] || return 1
+  l=$(cat "$ST/power.line" 2>/dev/null); case "$l" in ''|*[!0-9]*) return 1;; esac
+  l="$SYSFS/class/gpio/gpio$l/value"
   [ "$(cat "$l" 2>/dev/null)" = 1 ] || return 1
-  usleep 200000 2>/dev/null
+  usleep 200000 2>/dev/null || sleep 1
   [ "$(cat "$l" 2>/dev/null)" = 1 ]
 }
 
@@ -156,25 +160,74 @@ case "$1" in
   power) cat "$ST/power.state" 2>/dev/null || echo unsupported ;;
   card) card "$2" ;;
   finish)
-    # the end of the session. With the POWER switch off (ccs-power's request, or the switch as it reads now) the console is turned off,
-    # never restarted: status 75 and "result finish power-off". Otherwise it restarts into its normal start.
+    # The end of the session: the console restarts into its normal start, or turns off when its POWER switch is off. Neither happens
+    # while a step that changes the console, or anything such a step started, is still there (also a step whose answer the PC lost),
+    # and it is decided once, here or by ccs-power, never by both (ccs-work):
+    #   1. this request takes the exclusive lock, asked for six seconds. The kernel grants it only when no such step is left;
+    #   2. with the lock, and only then, it decides from what is true at that moment: the switch's request (ccs-power's, recorded
+    #      under the shared lock, so it cannot arrive while this decides) or the switch reading "off" right now means off, otherwise
+    #      restart. The decision is written (ccs-work: PE) and answered, and the lock is kept until the console has restarted or
+    #      is off: no step and no hold begins after it, and ccs-power decides nothing more.
+    # Answers:
+    #   restarting                           (status 0)  decided: the console restarts in a moment
+    #   result finish power-off              (status 75) decided: the console turns off (here, or by ccs-power just before)
+    #   result finish refused working        (status 16) a step that changes the console, or something it started, is still under
+    #                                        way: nothing was decided, the console stays as it is
+    #   result finish refused power-guard    (status 17) the lock could not be established: nothing was decided
+    #   result finish refused ram            (status 15) the decision could not be kept: nothing was done
     rm -f "$ST/hold"
+    plopen || { echo "result finish refused power-guard"; exit 17; }
+    fnow(){ n=$(date +%s 2>/dev/null); case "$n" in ''|*[!0-9]*) n=0;; esac; echo "$n"; }
+    fn=0; got=0; seen=; fe=$(($(fnow) + 6))
+    while :; do
+      if flock -x -n 7 2>/dev/null; then got=1; break; fi
+      if plfree -s; then seen=working                 # only steps are in the way: the kernel would grant a shared lock
+      elif [ -n "$(pdecided)" ]; then seen=decided; break   # another has the exclusive lock and has decided
+      fi
+      if [ "$fn" -ge 24 ] || [ "$(fnow)" -ge "$fe" ]; then break; fi
+      if usleep 250000 2>/dev/null; then fn=$((fn + 1)); else sleep 1; fn=$((fn + 4)); fi
+    done
+    if [ "$got" != 1 ]; then
+      # what the kernel refused says something only where the lock program is known to work (plsound): then another has the lock
+      if plsound; then
+        if [ "$seen" = decided ]; then
+          case "$(pdecided)" in
+            off) true > "$ST/power-told" 2>/dev/null; echo "result finish power-off"; exit $POWER_OFF ;;
+            restart) echo restarting; exit 0 ;;
+          esac
+        fi
+        if [ "$seen" = working ]; then echo "result finish refused working"; exit 16; fi
+      fi
+      echo "result finish refused power-guard"; exit 17
+    fi
+    plholds -s || { echo "result finish refused power-guard"; exit 17; }
+    rm -f "$PE"   # with the lock here, no decision stands yet: one left behind belongs to a process that is gone
     if [ -f "$ST/power-off" ] || switched_off; then
-      : > "$ST/power-off"; : > "$ST/power-told"; card power-off
-      ( sleep 2; sync; poweroff -f ) >/dev/null 2>&1 &
+      pdecide off || { rm -f "$PE"; echo "result finish refused ram"; exit 15; }
+      true > "$ST/power-off" 2>/dev/null; true > "$ST/power-told" 2>/dev/null; card power-off
+      ( trap '' HUP TERM; sleep 2; sync; poweroff -f; sleep 10; rm -f "$PE" ) > /dev/null 2>&1 < /dev/null &
       echo "result finish power-off"; exit $POWER_OFF
     fi
-    card restarting; ( sleep 3; sync; reboot -f ) >/dev/null 2>&1 & echo restarting ;;
+    pdecide restart || { rm -f "$PE"; echo "result finish refused ram"; exit 15; }
+    card restarting
+    ( trap '' HUP TERM; sleep 3; sync; reboot -f; sleep 10; rm -f "$PE" ) > /dev/null 2>&1 < /dev/null &
+    echo restarting ;;
   hold)
     # the PC's first write of an operation is on its way: from here until "release" (or "finish") a console that is switched off stays
-    # on, and ccs-power turns it off afterwards. Refused (status 75) when the console was already switched off: nothing new begins then.
-    if [ -f "$ST/power-off" ] && [ ! -f "$ST/hold" ]; then : > "$ST/power-told"; echo "result hold refused power-off"; exit $POWER_OFF; fi
-    : > "$ST/hold" || { echo "result hold refused ram"; exit 15; }
+    # on, and ccs-power turns it off afterwards. The one answer that grants it is "result hold ok" with status 0, printed only after
+    # the hold was set; the PC sends no write without it. Refused (status 75, "result hold refused power-off") when the console was
+    # already switched off: nothing new begins then. Set under the shared lock (pwork, ccs-work), on every console and whatever
+    # ccs-power says about the switch, so a hold is never granted once the console's restart or power-off was decided; without
+    # the lock it is refused ("result hold refused power-guard", or "refused ending" while the console restarts).
+    pwork hold
+    true > "$ST/hold" 2>/dev/null && [ -f "$ST/hold" ] || { echo "result hold refused ram"; exit 15; }
     echo "result hold ok" ;;
   release)
-    # the operation's last step is done; "power-off" when the console was switched off meanwhile (ccs-power turns it off now)
+    # the operation's last step is done; "power-off" when the console was switched off meanwhile. Only the PC's hold ends here: a step
+    # that still runs, and anything it started, keeps the console on by its own lock (ccs-work), and ccs-power turns the console
+    # off once none is left.
     rm -f "$ST/hold"
-    if [ -f "$ST/power-off" ]; then : > "$ST/power-told"; echo "result release ok power-off"; else echo "result release ok"; fi ;;
+    if [ -f "$ST/power-off" ]; then true > "$ST/power-told" 2>/dev/null; echo "result release ok power-off"; else echo "result release ok"; fi ;;
 #<handoff>
   hstage)
     # Back Up Console's backup image only, during a first-time setup: one file of the hand-over to the preparation program, received
@@ -251,6 +304,7 @@ case "$1" in
     case "$t" in boot2|boot2-68|nanda|nandb|nandc|nandd|nande) ;; *) echo "result $t refused not-a-restore-target"; exit 14;; esac
     case "$size" in ''|*[!0-9]*) echo "result $t refused size"; exit 14;; esac
     case "$want" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;; *) echo "result $t refused md5"; exit 14;; esac
+    pwork "$t"
     stage="$ST/stage.img"; rm -f "$stage"
     if [ "$t" != nandc ]; then
       [ "$size" -le 33554432 ] || { echo "result $t refused too-large-to-stage"; exit 14; }

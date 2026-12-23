@@ -151,6 +151,7 @@ namespace ClassicCartStudio
             Width = 1280; Height = 800; MinWidth = 640; MinHeight = 400; Background = System.Windows.Media.Brushes.Black; WindowStartupLocation = WindowStartupLocation.CenterScreen;
             try { Icon = App.IconFrame(32, 1); } catch (Exception) { }
             Content = web;
+            Loaded += (s, e) => Native.ApplyTaskbarIcon(this);   // this program's only window: the taskbar's and the small picture at their own sizes
             Loaded += async (s, e) => await Start();
             Closing += OnClosing;
             new Thread(ReadBackend) { IsBackground = true, Name = "play backend" }.Start();

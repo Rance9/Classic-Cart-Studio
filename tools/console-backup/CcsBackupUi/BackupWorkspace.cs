@@ -430,16 +430,27 @@ namespace CcsBackup.Ui
         void OnWorkerEvent(Dictionary<string, object> ev)
         {
             if (quitting) { if (ev.S("event") == "result") gotResult = true; return; }
+            if (ev.S("event") == "power-off" || ev.B("power_off")) sawPowerOff = true;   // the console's POWER switch is off: it turns itself off
             switch (ev.S("event"))
             {
                 case "progress": progress?.Update(L10n.Msg.Reason(ev.S("text")), ev.L("done", 0), ev.L("total", 0)); if (ev.S("phase") == "write" || ev.S("phase") == "prepare") writing = true; break;
                 case "console": break;   // the console's identity, before anything is read: the console strip shows it (NoteConsole)
+                // while the connection wait's one request to end a console program stands refused or unconfirmed: the engine's one
+                // instruction and its reason, on the progress page (Cancel stays the way to leave; nothing more is sent to the console)
+                case "usb-wait": if (ev.S("mode") == "restart-held") progress?.Update(ev.S("detail") == null ? ev.S("text") : ev.S("text") + " " + ev.S("detail"), 0, 0); break;
                 case "backup-name": ShowBackupName(ev); break;   // Back Up Console's name, asked before anything is read (WorkbenchNav.cs)
                 case "plan": lastPlan = ev.O("plan"); ShowPlan(lastPlan); break;
                 case "prep-plan": ShowPrepPlan(ev.O("plan")); break;
                 case "return-plan": ShowReturnPlan(ev.O("plan")); break;
                 case "result": gotResult = true; writing = false; if (workerOp == "backup") BackupResult(ev); else if (workerOp == "prepare") PrepResult(ev); else if (workerOp == "return") ReturnResult(ev); else if (workerOp == "rescue") RescueResult(ev); else if (workerOp == "browse") { if (browsing?.Live == true) { browsing.Dispose(); browsing = null; } DropLiveStash(); ShowCheckup(ev, ended: true); } else if (workerOp == "compose") ComposeResult(ev); else if (workerOp == "home-design") DesignResult(ev); else if (workerOp == "method" || workerOp == "firmware") MethodOrFirmwareResult(workerOp, ev); else if (workerOp == "test-boot") TestBootResult(ev); else if (workerOp == "community") CommunityResult(ev); else if (workerOp == "sega-pictures") SegaResult(ev); else if (workerOp == "files") { worker?.Send(new JObj { { "cmd", "quit" } }); Go(filesScope == "dev" ? "Developer Mode" : "Console Browser"); } else RestoreResult(ev); break;
-                case "finished": Show(Message(L10n.Msg.T("workbench.backup_workspace.console_restarting"), L10n.Msg.T("workbench.backup_workspace.starts_into_normal_home_moment_unplug_usb_cable"), "ok"), "msg"); worker?.Send(new JObj { { "cmd", "quit" } }); break;
+                case "finished":
+                    {
+                        // the answer to Restart the Console, as the engine decided it (RestartOutcome): a confirmed restart, a console that
+                        // turns itself off, a restart the console refused (the session stays open: it can be asked again) or one nothing confirms
+                        restartAsked = false; var o = RestartOutcome.FromEvent(ev); ShowRestart(o);
+                        if (!o.Again) worker?.Send(new JObj { { "cmd", "quit" } });
+                        break;
+                    }
                 case "error": if (workerOp == "files") ShowFilesSession(L10n.Msg.Reason(ev.S("text")), "bad"); else Show(Message(L10n.Msg.T("workbench.backup_workspace.console_task_stopped_problem"), L10n.Msg.Reason(ev.S("text")) ?? "", "bad", ev.S("code")), "msg"); break;
                 default: OnWorkbenchEvent(ev); break;
             }
@@ -453,12 +464,58 @@ namespace CcsBackup.Ui
             DropLiveStash();   // the console's files read live end with the session
             UpdateChrome();
             if (closeWhenDone) { closeWhenDone = false; if (!inClosing) Close(); return; }   // inside a close's own question: that close goes on
+            var asked = restartAsked; restartAsked = false;
             if (left) return;
+            // a restart was asked for and the session ended without the console's answer: unconfirmed (or the console turns itself off,
+            // when the session had said its POWER switch is off); a task that succeeded before says nothing about the restart
+            if (asked) { ShowRestart(RestartOutcome.WithoutAnswer(sawPowerOff)); return; }
+            // a refused restart's page is still shown and its session has now ended: it can no longer be asked again
+            if (restartShown != null && restartShown.Again && ReferenceEquals(page.Content, restartPage)) { ShowRestart(restartShown.SessionEnded()); return; }
             if (!gotResult && taskPage?.Tag as string == "progress")
                 Show(Message(workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.backup_ended_unexpectedly") : L10n.Msg.T("workbench.backup_workspace.console_operation_ended_unexpectedly"),
                     workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.program_doing_backup_stopped_before_finished")
                                          : wasWriting ? L10n.Msg.T("workbench.backup_workspace.program_writing_console_stopped_console_may")
                                                       : L10n.Msg.T("workbench.backup_workspace.program_stopped_before_anything_written_console"), "bad"), "msg");
+        }
+
+        // ------------------------------------------------------------------ Restart the Console, and what came of it
+        /// <summary>a restart was asked of this session's worker and its answer has not come; the session's worker said that the console's
+        /// POWER switch is off; the outcome shown now, and its page</summary>
+        bool restartAsked, sawPowerOff; RestartOutcome restartShown; FrameworkElement restartPage;
+
+        /// <summary>Restart the Console (every result page's button) and Try Restart Again: ONE request for each click, to this session's
+        /// worker; never while one is awaited, never by itself. With no session left nothing is sent, and the page says that the restart
+        /// is unconfirmed, with what can still be done.</summary>
+        void AskRestart()
+        {
+            if (restartAsked) return;
+            if (worker == null || !worker.Running) { ShowRestart(RestartOutcome.NotSent(sawPowerOff)); return; }
+            restartAsked = true; worker.Send(new JObj { { "cmd", "finish" } });
+        }
+
+        /// <summary>the page after Restart the Console (RestartOutcome decides its words and what it offers). A refused or unconfirmed
+        /// restart shows the one safe instruction, the console's own answer under Technical details, and a real next step: Try Restart
+        /// Again while the session is open after a refusal, otherwise Check the Connection (how this PC sees the console now: seen, once
+        /// read), and Done. Nothing here says to switch the console off or to unplug it.</summary>
+        void ShowRestart(RestartOutcome o, string seen = null, string seenDetail = null)
+        {
+            restartShown = o;
+            if (o.Confirmed) { restartPage = Message(o.Heading, o.Text, o.Kind == RestartOutcome.Restarting ? "ok" : "info"); Show(restartPage, "msg"); return; }
+            var sp = new StackPanel(); sp.Children.Add(PageTitle(o.Heading)); sp.Children.Add(Note(o.Text, "warn"));
+            if (seen != null) sp.Children.Add(Note(seen, "info"));
+            sp.Children.Add(T(o.NextNote, muted: true, m: new Thickness(0, 0, 0, 6))); sp.Children.Add(T(o.LeaveNote, muted: true, m: new Thickness(0, 0, 0, 10)));
+            if (o.Detail != null || !string.IsNullOrEmpty(seenDetail)) sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), o.Detail, seenDetail));
+            Button act = null;
+            act = o.Next == "again"
+                ? B(L10n.Msg.T("workbench.backup_workspace.try_restart_again"), "Btn.Primary", () => { act.IsEnabled = false; AskRestart(); })
+                : B(L10n.Msg.T("workbench.backup_workspace.check_the_connection"), "Btn.Primary", () =>
+                    {
+                        act.IsEnabled = false;
+                        ReadConsoleMode((a, error) => { if (ReferenceEquals(page.Content, sp)) ShowRestart(o, RestartOutcome.Seen(CcsBackup.Driver.ConnectionDoctor.ModeOf(a)), a != null ? (a.Title + " " + a.Detail).Trim() : error); });
+                    });
+            // Done ends a session that is still open (nothing more is sent to the console) and leaves the page
+            sp.Children.Add(Buttons(act, B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { if (worker != null && worker.Running) worker.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            restartPage = sp; Show(sp, "msg");
         }
 
         void BackupResult(Dictionary<string, object> r)
@@ -482,7 +539,7 @@ namespace CcsBackup.Ui
                 c.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.checked_means_file_read_back_full_every_part"), "info"));
                 sp.Children.Add(Card(c));
                 sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.console_still_running_workbenchs_program_memory"), Ty.Small, false, true));
-                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.open_backup_folder"), "Btn", () => OpenFolder(r.S("primary"))), B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.open_backup_folder"), "Btn", () => OpenFolder(r.S("primary"))), B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => AskRestart()), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             else if (st == "entry-manual" || st == "entry-refused" || st == "handoff-failed")
             {
@@ -626,7 +683,7 @@ namespace CcsBackup.Ui
                 sp.Children.Add(PageTitle(L10n.Msg.T("workbench.backup_workspace.restore_complete")));
                 sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.every_part_written_read_back_console_matches"), "ok"));
                 sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.backup_console_just_before_kept"), Ty.Small, false, true)); sp.Children.Add(PathText(r.S("protective")));
-                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+                sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => AskRestart()), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             }
             else
             {
@@ -780,7 +837,7 @@ namespace CcsBackup.Ui
             sp.Children.Add(Note(okText ?? L10n.Msg.Reason(r.S("problem")) ?? "", okText != null ? "ok" : st == "canceled" ? "warn" : "bad"));
             if (okText != null && st != "setting-set" && r.S("auto_shutdown") != null) sp.Children.Add(T(r.S("auto_shutdown"), 13));
             if (r.S("code") == "current-backup-required" || r.S("code") == "backup-required") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.back_up_console_makes_backup_needs_prepare"), 13));
-            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" || st == "setting-set" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
+            sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" || st == "setting-set" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => AskRestart()) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
             Show(sp, "result");
         }
 

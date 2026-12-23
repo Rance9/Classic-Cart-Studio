@@ -303,7 +303,7 @@ namespace CcsBackup.Ui
             bool canBrowse = !ended && r.S("state") == "checked" && worker != null && worker.Running && s.L("part_bytes") > 0;
             if (ended) sp.Children.Add(Note(L10n.Msg.T("workbench.workbench.console_session_ended_start_check_up_again"), "info"));
             sp.Children.Add(Buttons(canBrowse ? B(L10n.Msg.T("workbench.workbench.browse_files"), "Btn.Primary", () => OpenLiveBrowse(s.L("part_bytes"), c.S("console_tag"), c.S("kernel"), c.S("physical_model"))) : null,
-                                    !ended && worker != null && worker.Running ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })) : null,
+                                    !ended && worker != null && worker.Running ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Ghost", () => AskRestart()) : null,
                                     ended ? B(L10n.Msg.T("workbench.workbench.check_up_check_again"), "Btn.Ghost", StartCheckup) : null, B(L10n.Msg.T("workbench.window_shared.done"), "Btn", () => Leave("Console Browser"))));
             Show(sp, "checkup");
         }
