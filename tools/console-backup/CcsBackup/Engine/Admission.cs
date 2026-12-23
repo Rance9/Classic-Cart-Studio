@@ -18,7 +18,10 @@
 //           on the same connection that will write (LiveTree): every folder, every file's SHA-256, every link. A save made since, a file
 //           added or removed, a list that could not be read: refused ("back up again"), nothing written.
 //   preparation (a recovery session): a complete backup captured in that same session just before (SessionCapture), bound to the
-//           ticket's session; the console runs nothing else meanwhile, and a reconnection is a new session.
+//           ticket's session; the console runs nothing else meanwhile, and a reconnection is a new session. Or a backup made before the
+//           session that the session itself proved current (Engine/Continuity.cs): the first-time setup's backup carried into it by its
+//           one-time token (marked used here, once, before the first write), or the newest backup compared part for part on the console
+//           in this session; its own record must still name exactly this backup and session. Such a backup can also be the baseline.
 // The change history (NoteChange) is kept as a record and an early hint only: a recorded change newer than every backup refuses early;
 // no history, or one that cannot be read, proves nothing either way.
 // Ages are reported as they are: a sound original baseline does not expire, and it is never said to include saves made after it.
@@ -56,11 +59,13 @@ namespace CcsBackup.Engine
         public static LiveTree Unreadable(string why) => new LiveTree { Problem = why };
     }
 
-    /// <summary>A complete backup captured in the preparation session itself, just before the plan (Preparation.Prepare).</summary>
+    /// <summary>The backup that stands for the console's current state in the preparation session (Preparation.Prepare): one captured in
+    /// that session just before the plan, or (Proof) one made before it that the session proved current: "carried" (the first-time setup's
+    /// backup, by its one-time token, ProofRef) or "matched" (compared part for part on the console, ProofRef its record). Engine/Continuity.cs</summary>
     public sealed class SessionCapture
     {
-        public readonly string Path, Sha256, Session;
-        public SessionCapture(string path, string sha256, string session) { Path = path; Sha256 = sha256; Session = session; }
+        public readonly string Path, Sha256, Session, Proof, ProofRef;
+        public SessionCapture(string path, string sha256, string session, string proof = null, string proofRef = null) { Path = path; Sha256 = sha256; Session = session; Proof = proof; ProofRef = proofRef; }
     }
 
     public static class Admission
@@ -244,10 +249,17 @@ namespace CcsBackup.Engine
             {
                 if (d.S("current_proof") != "session-capture" || string.IsNullOrEmpty(d.S("session"))) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.preparation_admission_does_not_name_its"));
                 if (capture == null || capture.Session != d.S("session")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.console_s_current_state_was_not"));
-                if (string.IsNullOrEmpty(capture.Path) || capture.Path == bPath || !ShaRe.IsMatch(capture.Sha256 ?? "")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
+                bool proven = capture.Proof == "carried" || capture.Proof == "matched";   // made before this session, proved current in it
+                if (capture.Proof != null && !proven) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
+                if (string.IsNullOrEmpty(capture.Path) || !proven && capture.Path == bPath || !ShaRe.IsMatch(capture.Sha256 ?? "")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
                 var cv = Verifier.VerifyFile(capture.Path, null, cancelled);
-                if (!cv.Ok || cv.ArchiveSha256 != capture.Sha256 || !ConsoleIdentity.SameConsole(cv.Hwid, freshHwid) || cv.Simulated != simulatedConsole) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_is"));
-                if (!Utc(cv.Manifest.S("completed_utc"), out var cw) || cw < issued.AddSeconds(-1)) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_was"));
+                if (!cv.Ok || cv.ArchiveSha256 != capture.Sha256 || !ConsoleIdentity.SameConsole(cv.Hwid, freshHwid) || cv.Simulated != simulatedConsole || proven && !cv.RestoreReady) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_is"));
+                if (!Utc(cv.Manifest.S("completed_utc"), out var cw) || !proven && cw < issued.AddSeconds(-1)) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_was"));
+                if (proven)
+                {   // its own record still names exactly this backup and session; a carried token is marked used now, once
+                    var pw = Continuity.Use(s, capture.Proof, capture.ProofRef, capture.Path, capture.Sha256, capture.Session, freshHwid);
+                    if (pw != null) return Refuse(r, "current-backup-required", pw);
+                }
                 cPath = capture.Path; cWhen = cw;
             }
             try { using (new FileStream(used, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16, FileOptions.WriteThrough)) { } }

@@ -23,8 +23,9 @@ physical operations run the same engine code (console_engine.ccs_install through
             undone by itself (recovery is its own confirmed operation, G3); afterwards the console must be checked again before the next
             confirmation
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
-  backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-finish, backup-end,
+  backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-safety, backup-finish, backup-end,
   backup-setups (Set Up This Console's verified first backups on this PC), usb-look (the console's USB mode now, read only)
+  consoles-list, consoles-rename, consoles-forget   Manage Consoles: the consoles this PC has identified (no console is read)
             the review's backup line (the backup prerequisite's own answer for the checked console and where new backups go). Its
             admission is kept here, never sent to the page: the Install or Update of exactly that plan on exactly that console uses it
             once (within HELD_TTL) instead of verifying the same backups again. A new check of the same console keeps it (the Install
@@ -60,7 +61,7 @@ STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_conso
 BACKUP_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.console_backup_running_wait")}
 VERIFY_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.backup_being_verified_wait")}
 BACKUP_OPS = {"backup-state": backup_task.status, "backup-cancel": backup_task.cancel, "backup-finish": backup_task.finish, "backup-end": backup_task.end,
-              "backup-driver": None, "backup-confirm": None}
+              "backup-driver": None, "backup-confirm": None, "backup-safety": None}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
 STORAGE_YIELD = 20   # seconds another operation waits for the review's storage read to end once asked to stop (it ends after its current short answer)
 CHOICE = {"mod": bool, "nucleus": str, "start": str, "auto": str, "countdown": int, "at_start": bool, "hakchi_games": bool, "auto_shutdown": str, "model": str}   # a new plan's add-on choice (console_engine.ccs_install.addon_choice), its Hakchi games, the console's Auto-Shutdown and the console model it is for
@@ -107,7 +108,14 @@ class Dispatcher:
                         "state": {k: r.get(k) for k in ("pointer", "module", "addons", "addons_text", "addons_problem", "start", "attempts", "copies", "games_copies", "in_use", "free_bytes",
                                                         "auto_shutdown", "menu")}}
         # its friendly name (shared with CCS Console Workbench; a label only, never part of any decision), given its number the first time
-        try: self.console["name"] = self.names.note(backup_task.console_key(dev["hwid"]), dev.get("model")) if self.names else None
+        # with what it reported now: Manage Consoles shows it as the console's last known state (never as a current reading)
+        st = {k: v for k, v in (("startup", T("studio.console_home.state_hakchi", version=str(dev.get("hakchi"))) if dev.get("hakchi") else None),
+                                ("addons", r.get("addons_text") if isinstance(r.get("addons_text"), str) else None),
+                                ("free_bytes", r.get("free_bytes") if type(r.get("free_bytes")) is int and r.get("free_bytes") >= 0 else None), ("by", "studio")) if v is not None}
+        try: self.console["name"] = self.names.note(backup_task.console_key(dev["hwid"]), dev.get("model"), st) if self.names else None
+        except TypeError:   # a test's own names list without states
+            try: self.console["name"] = self.names.note(backup_task.console_key(dev["hwid"]), dev.get("model"))
+            except Exception: self.console["name"] = None
         except Exception: self.console["name"] = None
         # the review's admission stays with its console when that console is checked again (as the Install does before it asks for the
         # change); another console drops it
@@ -171,9 +179,11 @@ class Dispatcher:
                 r = backup_task.media_check(src, body.get("one_copy") is True)
             return (200 if r.get("ok") else 409), r
         if op == "console-name": return self._console_name(body)
+        if op in ("consoles-list", "consoles-rename", "consoles-forget"): return self._consoles(op, body)   # Manage Consoles (no console is read)
         if op in BACKUP_OPS:   # the running backup or preparation task, by its id (backup_task.py)
             tid = re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16]
             if op == "backup-driver": r = backup_task.driver_setup(tid) if body.get("action") == "setup" else backup_task.driver_again(tid)
+            elif op == "backup-safety": r = backup_task.safety(tid, body.get("answer") == "go")   # the safety backup before preparation: make it, or stop
             elif op == "backup-confirm": r = backup_task.confirm(tid, _hex(body.get("digest"), 64), re.sub(r"[^0-9a-fA-F]", "", str(body.get("nonce") or ""))[:64])
             else: r = BACKUP_OPS[op](tid)
             return (200 if r.get("ok") else 409), r
@@ -272,6 +282,27 @@ class Dispatcher:
             with self.lock:
                 if self.console and self.console["id"] == s["id"]: self.console["name"] = r["name"]
         return (200 if r.get("ok") else 409 if r.get("code") == "check-console" else 400), r
+
+    def _consoles(self, op: str, body: dict) -> tuple[int, dict]:
+        """Manage Consoles: the consoles this PC has identified (backup_task.consoles: the engine's list), a console's new name or its removal
+        from the list. Opening it reads no console: "checked_seconds_ago" only for the console this app checked within its session time, and
+        the running task's own console as connected now"""
+        if op == "consoles-list":
+            r = backup_task.consoles()
+            if not r.get("ok"): return 409, r
+            with self.lock: s = self._session()
+            k = backup_task.console_key(s["device"]) if s and not s.get("simulated") else None
+            for c in r["consoles"]:
+                c["connected"] = c["key"] == r.get("running")
+                if k and c["key"] == k: c["checked_seconds_ago"] = int(self.clock() - s["at"])
+            return 200, r
+        key = str(body.get("key") or "")
+        r = backup_task.console_change("forget" if op == "consoles-forget" else "rename", key, body.get("name"))
+        if r.get("ok"):
+            with self.lock:
+                if self.console and backup_task.console_key(self.console["device"]) == key:
+                    self.console["name"] = None if op == "consoles-forget" else (self.names.find(key) if self.names else None)
+        return (200 if r.get("ok") else 409), r
 
     def _backup_status(self, body: dict) -> tuple[int, dict]:
         """the review's backup line: whether this console's backups admit the planned change now (the same check the change makes, without a

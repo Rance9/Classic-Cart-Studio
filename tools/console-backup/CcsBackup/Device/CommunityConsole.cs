@@ -102,6 +102,7 @@ namespace CcsBackup.Device
             if (!ok) throw new ArgumentException("bad community step request");
             if (authority == null) throw new InvalidOperationException(global::CcsBackup.L10n.Msg.T("workbench.community_console.no_community_change_was_admitted"));
             authority.Require(step, Hwid);
+            var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
             try { code = shell.Execute(CommunityHelper + " " + step + " " + string.Join(" ", args), input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }

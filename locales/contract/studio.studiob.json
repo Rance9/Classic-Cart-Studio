@@ -13239,6 +13239,438 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.mc_addons": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "part of the last known state"
+    }
+   ],
+   "en": "Add-ons: {addons}",
+   "placeholders": {
+    "addons": {
+     "type": "text",
+     "fills": "the add-ons in plain words as read then"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_backups": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: its backups from this PC's records (no backup file is opened)"
+    }
+   ],
+   "en": "Backups on this PC: {count} · Latest {when} ({status})",
+   "placeholders": {
+    "count": {
+     "type": "number",
+     "fills": "how many backups"
+    },
+    "when": {
+     "type": "date",
+     "fills": "when the latest was made"
+    },
+    "status": {
+     "type": "text",
+     "fills": "the latest backup's state as its record says"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_backups_none": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: this PC's records list no backup of it"
+    }
+   ],
+   "en": "Backups on this PC: none",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_checked": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "beside a console's name: this is the console Classic Cart Studio last read, and how long ago"
+    }
+   ],
+   "en": {
+    "plural": "minutes",
+    "one": "Read {minutes} minute ago",
+    "other": "Read {minutes} minutes ago"
+   },
+   "placeholders": {
+    "minutes": {
+     "type": "count",
+     "fills": "whole minutes since the console was last read (at least 1)"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_connected": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "mark beside a console's name: a console task running now has identified this console"
+    }
+   ],
+   "en": "Connected now",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_failed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "status: the list could not be read; the reason follows"
+    }
+   ],
+   "en": "The list of consoles could not be read.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_forget": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button on a console's card"
+    }
+   ],
+   "en": "Forget Console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_forget_go": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the confirmation's button"
+    }
+   ],
+   "en": "Forget Console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_forget_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the confirmation's heading"
+    }
+   ],
+   "en": "Forget this console?",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_forget_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the confirmation's text"
+    }
+   ],
+   "en": "{name} is taken off this PC's list of consoles. Its backups stay where they are and can still be used, and nothing on the console changes. If this PC identifies the console again later, it is added again with a new number.",
+   "placeholders": {
+    "name": {
+     "type": "text",
+     "fills": "the console's name"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_forgotten": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "note after a console was forgotten"
+    }
+   ],
+   "en": "The console was taken off this PC's list. Its backups were not changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_free": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "part of the last known state"
+    }
+   ],
+   "en": "{size} free",
+   "placeholders": {
+    "size": {
+     "type": "text",
+     "fills": "an amount of storage (decimal units)"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_last_known": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: what was read the last time it was identified"
+    }
+   ],
+   "en": "Last known ({when}): {state}",
+   "placeholders": {
+    "when": {
+     "type": "date",
+     "fills": "when it was last identified"
+    },
+    "state": {
+     "type": "text",
+     "fills": "its startup software, add-ons and free storage as read then"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_last_known_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: nothing was recorded about its state"
+    }
+   ],
+   "en": "Last known state: Unknown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_loading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "status while the list is read from this PC's records"
+    }
+   ],
+   "en": "Reading this PC's list of consoles…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_model_line": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: its model and short tag"
+    }
+   ],
+   "en": "{model} · Console {tag}",
+   "placeholders": {
+    "model": {
+     "type": "product",
+     "fills": "the console model's name"
+    },
+    "tag": {
+     "type": "key",
+     "fills": "the console's short tag"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_none": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "status: no console is recorded"
+    }
+   ],
+   "en": "This PC has not identified a console yet. A console is added here the first time a backup, an installation or another console task identifies it.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "note under the list"
+    }
+   ],
+   "en": "Names and dates are kept on this PC only. They never identify a console and are never written to a console or a backup.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_rename": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button on a console's card"
+    }
+   ],
+   "en": "Rename Console…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_renamed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "note after a rename or a return to the usual name"
+    }
+   ],
+   "en": "The console's name was saved.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_seen_line": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console's card: when this PC first and last identified it"
+    }
+   ],
+   "en": "First identified {first} · Last identified {last}",
+   "placeholders": {
+    "first": {
+     "type": "date",
+     "fills": "a date and time, or Unknown"
+    },
+    "last": {
+     "type": "date",
+     "fills": "a date and time, or Unknown"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_sub": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the screen's subtitle"
+    }
+   ],
+   "en": "Every console this PC has identified, also those not connected now. Opening this screen does not look for a console or check any backup.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_title": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the screen's title (opened from the Studio menu > Console and Play > Manage Consoles…)"
+    }
+   ],
+   "en": "Manage Consoles",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.mc_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Manage Consoles (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a date or value that was never recorded"
+    }
+   ],
+   "en": "Unknown",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.menu_original": {
    "consumers": [
     {
@@ -19531,6 +19963,36 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_bk_power_off": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Back Up Console and first-time setup (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result of a console task: the person moved the console's POWER switch to off while the task waited or read, and the console turned itself off (not a connection problem)"
+    }
+   ],
+   "en": "The console was switched off with its POWER switch and turned itself off.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_bk_power_on": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console: Back Up Console and first-time setup (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading on the way back after a task: Restart Console was chosen while the console's POWER switch was off, so the console turned itself off instead of restarting"
+    }
+   ],
+   "en": "The console turned itself off because its POWER switch is off. Switch it on again without holding RESET. Classic Cart Studio checks it again when its menu appears.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_bk_processed": {
    "consumers": [
     {
@@ -22568,6 +23030,51 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_prep_safety_go": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: Prepare Console makes the one safety backup it asked about"
+    }
+   ],
+   "en": "Create Safety Backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_safety_heading": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: heading when no backup shows the console as it is now, before one new backup is made"
+    }
+   ],
+   "en": "A safety backup is needed before preparation",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_safety_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: under the reason, before the person chooses"
+    }
+   ],
+   "en": "No backup on this PC shows the console exactly as it is now. Before anything is written, Classic Cart Studio makes one new safety backup of the console. It is saved as a new file; your other backups are not changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_prep_st_entry": {
    "consumers": [
     {
@@ -22638,6 +23145,66 @@
     }
    ],
    "en": "Restarting the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_safety": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way (before it is known how)"
+    }
+   ],
+   "en": "Making sure a backup shows the console as it is now",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_safety_match": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way (the newest backup is compared with the console)"
+    }
+   ],
+   "en": "Checking the console against your backup",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_safety_protect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way (one new backup is made)"
+    }
+   ],
+   "en": "Creating a safety backup before preparation",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_safety_reuse": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way (the backup made just before this step is used)"
+    }
+   ],
+   "en": "Using the backup made just now",
    "renderers": [
     "web"
    ],

@@ -14626,6 +14626,353 @@
     "wpf"
    ]
   },
+  "workbench.consoles.addons": {
+   "en": "Add-ons: {addons}",
+   "placeholders": {
+    "addons": {
+     "type": "text",
+     "fills": "the add-ons as Classic Cart Studio read them"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): part of the last known state"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.backups": {
+   "en": "Backups on this PC: {count} · Latest {when} ({status})",
+   "placeholders": {
+    "count": {
+     "type": "count",
+     "fills": "how many backups"
+    },
+    "when": {
+     "type": "date",
+     "fills": "when the latest was made"
+    },
+    "status": {
+     "type": "text",
+     "fills": "the latest backup's state as its record says"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): the console's backups from the backup library's records (none is checked again here)"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.backups_none": {
+   "en": "Backups on this PC: none",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): no backup of this console in the backup locations"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.connected": {
+   "en": "Connected now",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): beside the name of the console this window's open session identified"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.forget": {
+   "en": "Forget Console…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): button"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.forget_body": {
+   "en": "{name} is taken off this PC's list of consoles. Its backups stay where they are and can still be used, and nothing on the console changes. If this PC identifies the console again later, it is added again with a new number.",
+   "placeholders": {
+    "name": {
+     "type": "text",
+     "fills": "the console's name"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ForgetConsole(): the confirmation's text"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.forget_confirm": {
+   "en": "Forget Console",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ForgetConsole(): the confirming button"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.forget_title": {
+   "en": "Forget this console?",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ForgetConsole(): the confirmation's title"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.free": {
+   "en": "{size} free",
+   "placeholders": {
+    "size": {
+     "type": "text",
+     "fills": "an amount of storage (decimal units)"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): part of the last known state"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.intro": {
+   "en": "Every console this PC has identified, also those not connected now. Opening this page does not look for a console or check any backup.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): the sentence under the title"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.last_known": {
+   "en": "Last known ({when}): {state}",
+   "placeholders": {
+    "when": {
+     "type": "date",
+     "fills": "when it was last identified"
+    },
+    "state": {
+     "type": "text",
+     "fills": "its startup software, add-ons and free storage as reported then"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): what the console reported when it was last identified (never a current reading)"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.last_known_unknown": {
+   "en": "Last known state: Unknown",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): nothing was kept from its last identification"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.model_line": {
+   "en": "{model} · Console {tag}",
+   "placeholders": {
+    "model": {
+     "type": "product",
+     "fills": "the console model's name"
+    },
+    "tag": {
+     "type": "key",
+     "fills": "the console's short tag"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): the console's model and short tag"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.none": {
+   "en": "This PC has not identified a console yet. A console is added here the first time a backup, a check-up or another console task identifies it.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): no console listed"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.note": {
+   "en": "Names and dates are kept on this PC only. They never identify a console and are never written to a console or a backup.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): under the list"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.rename": {
+   "en": "Rename Console…",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): button"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.seen_line": {
+   "en": "First identified {first} · Last identified {last}",
+   "placeholders": {
+    "first": {
+     "type": "date",
+     "fills": "a date and time, or Unknown"
+    },
+    "last": {
+     "type": "date",
+     "fills": "a date and time, or Unknown"
+    }
+   },
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): when this PC first and last identified the console"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.title": {
+   "en": "Manage Consoles",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): the page's title"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.consoles.unknown": {
+   "en": "Unknown",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Manage Consoles",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchConsoles.cs",
+     "when": "ShowManageConsoles(): a date that was not kept"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
   "workbench.credits.button_opens_classiccartstudio_com_source_web": {
    "en": "The button opens classiccartstudio.com/source/ in your web browser.",
    "use": "interface",
@@ -43511,6 +43858,21 @@
      "screen": "the window shell (side column, Dashboard, status line, console choice)",
      "when": "SectionLabel(): the side column's entry and a page's title in Back and Forward",
      "source": "tools/console-backup/CcsBackupUi/WorkbenchShell.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.shell.section_manage_consoles": {
+   "en": "Manage Consoles",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "the window shell (side column, Dashboard, status line, console choice)",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchShell.cs",
+     "when": "SectionLabel(): the side column's entry and a page's title in Back and Forward"
     }
    ],
    "renderers": [

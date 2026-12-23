@@ -1049,7 +1049,8 @@ def _mgrp(gid, heading, *rows):
 M_APP = ('<div class="menu wide" id="appMenu" role="menu" aria-label="{{a:studio.build_html.menu.app.label}}" hidden>' + _mhead('<img src="icon-192.png" alt="" width="26" height="26" onerror="this.remove()">', "{{t:studio.build_html.menu.app.title}}", close="{{a:studio.build_html.menu.app.close}}")
     + _mi("mGoHome", "", "{{t:studio.build_html.menu.app.home}}")
     + _mgrp("mgConsole", "{{t:studio.build_html.menu.app.console_heading}}",
-            _mi("mConsoleBackup", _wrench(), "{{t:studio.build_html.menu.app.workbench}}", hidden=True), _mi("mPlaySet", "", "{{t:studio.build_html.menu.app.play_settings}}", hidden=True))
+            _mi("mConsoles", "", "{{t:studio.build_html.menu.app.manage_consoles}}", hidden=True), _mi("mConsoleBackup", _wrench(), "{{t:studio.build_html.menu.app.workbench}}", hidden=True),
+            _mi("mPlaySet", "", "{{t:studio.build_html.menu.app.play_settings}}", hidden=True))
     + _mgrp("mgBackups", "{{t:studio.build_html.menu.app.backups_heading}}",
             _mi("mBackupAll", "", "{{t:studio.build_html.menu.app.back_up_all}}"), _mi("sdImport", "", "{{t:studio.build_html.menu.app.restore}}"),
             _mi("mSavesOut", "", "{{t:studio.build_html.menu.app.export_saves}}"), _mi("mSavesIn", "", "{{t:studio.build_html.menu.app.import_saves}}"), _mi("mSavesKept", "", "{{t:studio.build_html.menu.app.replaced_saves}}"))

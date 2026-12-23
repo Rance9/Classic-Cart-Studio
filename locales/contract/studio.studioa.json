@@ -6325,6 +6325,21 @@
    ],
    "use": "interface"
   },
+  "studio.build_html.menu.app.manage_consoles": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app)",
+     "screen": "Studio menu",
+     "source": "tools/rom-pipeline/build_html.py",
+     "when": "menu item that opens Manage Consoles inside the app (Windows app)"
+    }
+   ],
+   "en": "Manage Consoles…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.build_html.menu.app.merch": {
    "consumers": [
     {
