@@ -121,7 +121,7 @@ namespace CcsBackup.Ui
         static readonly (string group, string[] items)[] Sections =
         {
             (null, new[] { "Dashboard" }),
-            ("Console Operations", new[] { "Console Backup", "Console Restore", "Console Rescue", "Console Composer", "Console Browser" }),
+            ("Console Operations", new[] { "Console Backup", "Console Restore", "Console Rescue", "Console Composer", "Console Browser", "Manage Consoles" }),
             ("Backup Files", new[] { "Backup Browser", "Backup Repair", "USB and SD Backup" }),
             ("Advanced", new[] { "Developer Mode" }),
         };
@@ -219,7 +219,7 @@ namespace CcsBackup.Ui
         /// Console Composer, Console Browser and Backup Browser are names kept as written.</summary>
         internal static string SectionLabel(string name)
         {
-            switch (name) { case "Dashboard": return L10n.Msg.T("workbench.shell.section_dashboard"); case "Console Operations": return L10n.Msg.T("workbench.shell.group_console_operations"); case "Console Backup": return L10n.Msg.T("workbench.shell.section_console_backup"); case "Console Restore": return L10n.Msg.T("workbench.shell.section_console_restore"); case "Backup Files": return L10n.Msg.T("workbench.shell.group_backup_files"); case "Backup Repair": return L10n.Msg.T("workbench.shell.section_backup_repair"); case "USB and SD Backup": return L10n.Msg.T("workbench.shell.section_usb_sd_backup"); case "Advanced": return L10n.Msg.T("workbench.shell.group_advanced"); case "Developer Mode": return L10n.Msg.T("workbench.shell.section_developer_mode"); case "Settings and Help": return L10n.Msg.T("workbench.shell.group_settings_help"); case "Settings": return L10n.Msg.T("workbench.shell.section_settings"); case "Help and About": return L10n.Msg.T("workbench.shell.section_help_about"); case "Credits": return L10n.Msg.T("workbench.shell.section_credits"); case "Get Full Classic Cart Studio": return L10n.Msg.T("workbench.shell.section_get_full_app"); default: return name; }
+            switch (name) { case "Dashboard": return L10n.Msg.T("workbench.shell.section_dashboard"); case "Console Operations": return L10n.Msg.T("workbench.shell.group_console_operations"); case "Console Backup": return L10n.Msg.T("workbench.shell.section_console_backup"); case "Console Restore": return L10n.Msg.T("workbench.shell.section_console_restore"); case "Manage Consoles": return L10n.Msg.T("workbench.shell.section_manage_consoles"); case "Backup Files": return L10n.Msg.T("workbench.shell.group_backup_files"); case "Backup Repair": return L10n.Msg.T("workbench.shell.section_backup_repair"); case "USB and SD Backup": return L10n.Msg.T("workbench.shell.section_usb_sd_backup"); case "Advanced": return L10n.Msg.T("workbench.shell.group_advanced"); case "Developer Mode": return L10n.Msg.T("workbench.shell.section_developer_mode"); case "Settings and Help": return L10n.Msg.T("workbench.shell.group_settings_help"); case "Settings": return L10n.Msg.T("workbench.shell.section_settings"); case "Help and About": return L10n.Msg.T("workbench.shell.section_help_about"); case "Credits": return L10n.Msg.T("workbench.shell.section_credits"); case "Get Full Classic Cart Studio": return L10n.Msg.T("workbench.shell.section_get_full_app"); default: return name; }
         }
 
         Button NavItem(string name, bool indented)
@@ -301,6 +301,7 @@ namespace CcsBackup.Ui
                 case "Console Rescue": ShowRescue(); break;
                 case "Console Composer": ShowComposer(); break;
                 case "Console Browser": ShowConsoleBrowser(); break;
+                case "Manage Consoles": ShowManageConsoles(); break;   // WorkbenchConsoles.cs
                 case "Backup Browser": ShowBackupBrowser(); break;
                 case "Backup Repair": ShowBackupRepair(); break;
                 case "USB and SD Backup": ShowStorageHome(); break;   // WorkbenchStorage.cs
@@ -329,7 +330,7 @@ namespace CcsBackup.Ui
             { "prepare", "Console Composer" }, { "prep-plan", "Console Composer" },
             { "community", "Console Composer" }, { "community-details", "Console Composer" }, { "community-files", "Console Composer" }, { "community-storage", "Console Composer" }, { "community-plan", "Console Composer" },
             { "community-remove", "Console Composer" }, { "community-rollback", "Console Composer" }, { "community-result", "Console Composer" },
-            { "console-browser", "Console Browser" }, { "checkup", "Console Browser" },
+            { "console-browser", "Console Browser" }, { "checkup", "Console Browser" }, { "manage-consoles", "Manage Consoles" },
             { "backup-browser", "Backup Browser" }, { "browse", "Backup Browser" }, { "browse-damaged", "Backup Browser" }, { "export-result", "Backup Browser" },
             { "backup-repair", L10n.Msg.T("workbench.shell.backup_repair") }, { "repair-routes", L10n.Msg.T("workbench.shell.backup_repair") }, { "repair-result", L10n.Msg.T("workbench.shell.backup_repair") }, { "supply", L10n.Msg.T("workbench.shell.backup_repair") },
             { "parity", L10n.Msg.T("workbench.shell.backup_repair") }, { "parity-result", L10n.Msg.T("workbench.shell.backup_repair") },
@@ -496,6 +497,12 @@ namespace CcsBackup.Ui
             if (seenNow != null && seenNow.Tag == tag && seenNow.Key == null) { seenNow.Key = key; seenNow.Model = ev.S("physical_model"); }
             else seenNow = new ConsoleSeen { Tag = tag, Key = key, Model = ev.S("physical_model"), At = DateTime.Now, Simulated = !string.IsNullOrEmpty(opt.SimulatedConsole) };
             NameOf(seenNow, true);   // its friendly name: numbered the first time this console is identified (WorkbenchNav.cs)
+            // Manage Consoles: when this PC last identified it and what its startup software was then (its last known state)
+            if (!seenNow.Simulated && seenNow.Key != null && ev.S("console_key") == seenNow.Key)
+            {
+                var st = ev.S("state_text") is string txt && txt.Length > 0 ? new Dictionary<string, object> { { "startup", txt }, { "kind", ev.S("state_kind") }, { "by", "workbench" } } : null;
+                if (settings.ConsoleNames.Seen(seenNow.Key, st)) PrefsChanged();
+            }
             UpdateConsoleStrip();
         }
 

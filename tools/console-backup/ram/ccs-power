@@ -1,0 +1,112 @@
+#!/bin/sh
+# Classic Cart Studio recovery environment: the console's POWER switch. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
+# ccs-init starts this once, in the background, in every Classic Cart Studio recovery image. While a console runs one of these programs
+# from RAM, nothing else acts on its POWER switch (in normal use the console's own menu program does), so a console that was switched
+# off stayed on until its cable was unplugged. This watches the switch and turns the console off in an orderly way.
+#
+# Which line and which level: the console's own startup software says both, and nothing here assumes either.
+#   - Hakchi2 CE 3.9.3's U-Boot (the one that starts this image; its settings name the line as [platform] power_switch) reads the line as
+#     an input at every start: level 1 is "power switch off" (U-Boot then shuts the console down), level 0 is "power switch on".
+#   - This image's kernel registers the same line as its "Power Switch" key (code 116, from the same settings) and prints the line's
+#     number when it starts: "gpio_buttons[i].gpio=N gpio_buttons[i].code=116". N is taken from that message only.
+# Without that message, or without the kernel's GPIO files, this does nothing: the switch is then not honored, as before, and "ccsbr
+# identify" says so (power=unsupported ...).
+#
+# What it does with the line: it asks the kernel for it (export), sets it as an input (what the kernel's own key driver does with this
+# line; U-Boot left it an input) and reads its level four times a second. It writes no register and no power-controller value, loads
+# no module and never touches the console's storage. The line is trusted only after it read "on" for a second: a line that never
+# reads "on" never turns the console off.
+#
+# When the switch is off for a second (level 1 on four readings in a row):
+#   - $ST/power-off marks the request. ccsbr then answers every request but "card", "hold", "release" and "finish" with status 75 and
+#     nothing else (the PC reports that the console was switched off, not a lost connection), and "finish" turns the console off
+#     instead of restarting it.
+#   - While a change is under way it waits and nothing is interrupted: $ST/hold (the PC's "ccsbr hold" before the first write of an
+#     operation, taken back by "ccsbr release" after its last step) or a running step of the preparation, rescue, file or community
+#     scripts or of a restore. The TV says the console turns off when the step is done. A hold whose PC has asked for no step for ten
+#     minutes while the console is switched off is over (the PC's own longest wait for a step is ten minutes).
+#   - Otherwise the reads still running are ended (a backup being read stays incomplete on the PC, which never accepts one), the PC gets
+#     up to six seconds to ask once and be told, then: sync, poweroff -f (what hakchi's own recovery "shutdown" does).
+# Switched on again for a second before that, the request is withdrawn.
+CCS=$(cd "$(dirname "$0")/.." && pwd)
+. "$CCS/env" || exit 0
+[ "$DEVKIND" = block ] || exit 0
+mkdir -p "$ST" || exit 0
+PROC=${MOUNTS%/mounts}
+say(){ echo "$1" > "$ST/power.state"; }
+log(){ echo "$(cut -d' ' -f1 "$PROC/uptime") power $*" >> "$ST/start.log"; }
+card(){ sh "$CCS/bin/ccsbr" card "$1" > /dev/null 2>&1; }
+rm -f "$ST/power-off" "$ST/power-told"
+
+n=$(dmesg 2>/dev/null | sed -n 's/.*gpio_buttons\[i\]\.gpio=\([0-9][0-9]*\) gpio_buttons\[i\]\.code=116[^0-9]*$/\1/p' | head -n 1)
+case "$n" in ''|*[!0-9]*) say "unsupported no-line"; log "the kernel's start messages do not name the switch's line"; exit 0;; esac
+G="$SYSFS/class/gpio"
+[ -f "$G/export" ] || { say "unsupported no-gpio-files"; log "no GPIO files"; exit 0; }
+[ -d "$G/gpio$n" ] || echo "$n" > "$G/export" 2>/dev/null
+V="$G/gpio$n/value"
+[ -f "$V" ] || { say "unsupported line-in-use"; log "line $n is in use"; exit 0; }
+echo in > "$G/gpio$n/direction" 2>/dev/null
+[ "$(cat "$G/gpio$n/direction" 2>/dev/null)" = in ] || { say "unsupported not-an-input"; log "line $n is not an input"; exit 0; }
+
+# a step of a script that changes the console runs now (every process's own command line, read once)
+working(){
+  c=$(cat "$PROC"/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ')
+  case "$c" in *"/ccs/bin/ccsprep "*|*"/ccs/bin/ccsrescue "*|*"/ccs/bin/ccsfiles "*|*"/ccs/bin/ccsdev "*|*"/ccs/bin/ccscomm "*|*"/ccs/bin/ccsbr write "*) return 0;; esac
+  return 1
+}
+# a change is under way: a running step, or the PC's hold between its steps (over after 2400 readings, ten minutes, without a step)
+busy(){
+  if working; then held=0; return 0; fi
+  [ -f "$ST/hold" ] || return 1
+  held=$((held + 1))
+  [ "$held" -lt 2400 ] && return 0
+  rm -f "$ST/hold"; log "the PC's hold is over: no step for ten minutes"; return 1
+}
+# one request's own processes, the ones it started first
+endtree(){
+  for k in $(awk -v p="$1" '$4 == p {print $1}' "$PROC"/[0-9]*/stat 2>/dev/null); do endtree "$k"; done
+  kill -TERM "$1" 2>/dev/null
+}
+# the reads still running (ccsbr read, range and digest each leave their own number in $ST/reads while they run)
+endreads(){
+  for f in "$ST"/reads/*; do
+    [ -f "$f" ] || continue
+    r=${f##*/}; case "$r" in ''|*[!0-9]*) continue;; esac
+    c=$(tr '\0' ' ' < "$PROC/$r/cmdline" 2>/dev/null)
+    case "$c" in *"/ccs/bin/ccsbr "*) endtree "$r";; esac
+    rm -f "$f"
+  done
+}
+
+say "waiting $n"; log "line $n"
+armed=0; on=0; off=0; count=0; ended=0; shown=; held=0
+while :; do
+  v=$(cat "$V" 2>/dev/null)
+  case "$v" in
+    0) off=0; [ "$on" -lt 4 ] && on=$((on + 1))
+       if [ "$on" -ge 4 ]; then
+         [ "$armed" = 1 ] || { armed=1; say "watching $n"; log "switch on: watching"; }
+         if [ -f "$ST/power-off" ]; then rm -f "$ST/power-off" "$ST/power-told"; say "watching $n"; log "switched on again"; count=0; ended=0; held=0; shown=; card connected; fi
+       fi ;;
+    1) on=0; [ "$off" -lt 4 ] && off=$((off + 1))
+       if [ "$armed" = 1 ] && [ "$off" -ge 4 ] && [ ! -f "$ST/power-off" ]; then : > "$ST/power-off"; say "off-requested $n"; log "switched off"; count=0; ended=0; held=0; shown=; fi ;;
+  esac
+  if [ -f "$ST/power-off" ] && [ "$v" = 1 ]; then
+    if busy; then
+      count=0; ended=0
+      [ "$shown" = wait ] || { card power-wait; shown=wait; log "waiting for the step under way"; }
+    else
+      [ "$shown" = off ] || { card power-off; shown=off; }
+      [ "$ended" = 1 ] || { endreads; ended=1; }
+      count=$((count + 1))
+      if { [ -f "$ST/power-told" ] && [ "$count" -ge 4 ]; } || [ "$count" -ge 24 ]; then
+        log "turning off"; say "off $n"
+        sync
+        poweroff -f
+        sleep 10
+        say "unsupported power-stayed-on"; log "the power stayed on"; exit 0
+      fi
+    fi
+  fi
+  usleep 250000 2>/dev/null || sleep 1
+done
