@@ -91,54 +91,110 @@ namespace CcsBackup.Device
 
         static void CheckTarget(string t, string[] list) { if (!list.Contains(t)) throw new ArgumentException("not a console target: " + t); }
 
-        // ---- the console's POWER switch (ram/ccs-power watches it; ram/ccsbr's POWER switch section) ----
+        // ---- the console's POWER switch (ram/ccs-power watches it; ram/ccsbr's POWER switch section; ram/ccs-work) ----
         /// <summary>the status every ccsbr request but card, hold, release and finish ends with once the console was switched off and no
-        /// change is under way; finish and a refused hold end with it too</summary>
+        /// change is under way; finish, a refused hold and a step refused before it began end with it too</summary>
         public const int PowerOffStatus = 75;
+        /// <summary>the one answer that grants a hold: with status 0, exactly this line and its line ending (the console program's own:
+        /// one line feed), nothing before it, nothing after it and nothing in between</summary>
+        public const string HoldGranted = "result hold ok";
+        /// <summary>the one answer that confirms a restart at the end of a session (Finish), read the same way</summary>
+        public const string FinishRestarting = "restarting";
+        /// <summary>the console program's whole answer is exactly this one line: the words and one line feed. Added spaces, blank lines,
+        /// a carriage return, other characters or other lines are a different answer</summary>
+        static bool IsExactly(string answer, string line) => answer != null && answer == line + "\n";
+        /// <summary>an answer as it is shown in a reason: its lines side by side, with what is not plain text made visible (a tab, a
+        /// carriage return), quotation marks around an answer that begins or ends with a space or an empty line, and a note when its
+        /// last line was not ended</summary>
+        static string Shown(string answer)
+        {
+            var t = answer ?? ""; bool ended = t.EndsWith("\n", StringComparison.Ordinal); if (ended) t = t.Substring(0, t.Length - 1);
+            var sb = new StringBuilder();
+            foreach (var c in t) { if (c == '\n') sb.Append(" / "); else if (c == '\r') sb.Append("\\r"); else if (c == '\t') sb.Append("\\t"); else sb.Append(char.IsControl(c) ? ' ' : c); }
+            var said = sb.ToString(); if (said.Length > 160) said = said.Substring(0, 160);
+            if (said.Length > 0 && (said[0] == ' ' || said[said.Length - 1] == ' ')) said = "\"" + said + "\"";
+            return said.Length > 0 && !ended ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.answer_cut", "answer", said) : said;
+        }
+        /// <summary>how long a granted hold stands before the console is asked again (on the console a hold lasts until release, or ten
+        /// minutes without a step while the console is switched off)</summary>
+        public const int HoldRefreshMs = 60000;
         /// <summary>the console program answered that the console was switched off: it turns itself off, and nothing more is asked of it</summary>
         public bool PowerOff { get; private set; }
-        DateTime heldUtc = DateTime.MinValue, askedUtc = DateTime.MinValue; bool askFailed;
+        DateTime heldUtc = DateTime.MinValue, askedUtc = DateTime.MinValue; bool askFailed, holdSent;
 
         static bool Says(Stream s, string words) { var m = s as MemoryStream; return m != null && m.Length <= 100000 && Encoding.UTF8.GetString(m.ToArray()).Contains(words); }
+        static string[] AnswerLines(string t) => (t ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
+        /// <summary>the console's own words for "switched off" on stdout: a refused hold or step ("result NAME refused power-off") or the
+        /// end of the session ("result finish power-off"), each a whole line</summary>
+        static bool SaysOff(Stream s)
+        {
+            var m = s as MemoryStream; if (m == null || m.Length > 100000) return false;
+            return AnswerLines(Encoding.UTF8.GetString(m.ToArray())).Any(l => l == "result finish power-off" || Regex.IsMatch(l, "^result [^ ]{1,200} refused power-off$"));
+        }
 
-        /// <summary>one ccsbr request. The console's "switched off" answer (status 75 with its own words) is ConsolePowerOffException,
-        /// never a read error or a lost connection</summary>
+        /// <summary>one request to a console program. The console's "switched off" answer (status 75 with its own words) is
+        /// ConsolePowerOffException, never a read error or a lost connection; status 75 without those words is an ordinary status</summary>
         int Ask(string command, Stream stdin, Stream stdout, Stream stderr, int silenceMs)
         {
             var code = shell.Execute(command, stdin, stdout, stderr, silenceMs);
-            if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || Says(stdout, "power-off"))) { PowerOff = true; throw new ConsolePowerOffException(); }
+            if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || SaysOff(stdout))) { PowerOff = true; heldUtc = DateTime.MinValue; throw new ConsolePowerOffException(); }
             return code;
         }
 
-        /// <summary>Before a write: the console keeps itself on until Release (or Finish), whatever its POWER switch does meanwhile (ccsbr
-        /// hold; asked again after a minute). False only when the console answered that it was already switched off: nothing new begins
-        /// then. A console program that does not take the request, or a connection that fails here, changes nothing: the write that
-        /// follows meets the same console.</summary>
-        bool Hold()
+        /// <summary>one request that changes the console (ccsbr write, or a step of ccsprep, ccsrescue, ccsfiles, ccsdev or ccscomm). A
+        /// connection that fails here leaves no hold to rely on: the console is asked again before anything else is written</summary>
+        int Change(string command, Stream stdin, Stream stdout, Stream stderr)
         {
-            if (PowerOff) return false;
-            if ((DateTime.UtcNow - heldUtc).TotalSeconds < 60) return true;
-            try { Text("hold", null, 10000, out _); heldUtc = DateTime.UtcNow; return true; }
-            catch (ConsolePowerOffException) { return false; }
-            catch { return true; }
+            try { return Ask(command, stdin, stdout, stderr, WriteSilenceMs); }
+            catch { heldUtc = DateTime.MinValue; throw; }
         }
 
-        /// <summary>null when the write may go on; otherwise its refused result (the console was switched off before the step began:
-        /// nothing was sent, and nothing more is written in this operation)</summary>
+        /// <summary>Before a write: the console keeps itself on until Release (or Finish), whatever its POWER switch does meanwhile (ccsbr
+        /// hold). The hold is granted, and granted again when the console is asked again (after HoldRefreshMs, or once the connection
+        /// was in doubt), only by this session's console program answering with status 0 and exactly the one line HoldGranted
+        /// (IsExactly). Anything else grants nothing and leaves nothing granted earlier standing: a refusal, another answer or none, the
+        /// words with anything added (a space, an empty line, another line), an answer that does not come in time, a connection that
+        /// fails. why is then what happened; it is the "switched off" text only when the console itself said so (status 75 with its
+        /// own words).</summary>
+        bool Hold(out string why)
+        {
+            why = null;
+            if (PowerOff) { heldUtc = DateTime.MinValue; why = ConsolePowerOffException.Text; return false; }
+            var age = (DateTime.UtcNow - heldUtc).TotalMilliseconds;
+            if (heldUtc != DateTime.MinValue && age >= 0 && age < HoldRefreshMs && shell.IsOnline) return true;
+            heldUtc = DateTime.MinValue; holdSent = true;
+            string t; int code;
+            try { t = Text("hold", null, 10000, out code); }
+            catch (ConsolePowerOffException ex) { why = ex.Message; return false; }
+            catch (Exception ex) { why = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.hold_no_answer", "error", ex.Message); return false; }
+            if (code == 0 && IsExactly(t, HoldGranted)) { heldUtc = DateTime.UtcNow; return true; }
+            var said = Shown(t);
+            why = said.Length == 0 ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.hold_no_words", "code", code.ToString(CultureInfo.InvariantCulture))
+                : global::CcsBackup.L10n.Msg.T("workbench.recovery_console.hold_refused", "answer", said, "code", code.ToString(CultureInfo.InvariantCulture));
+            return false;
+        }
+
+        /// <summary>null when the write may go on; otherwise its refused result, with the reason the hold was not granted. Nothing was
+        /// sent for this step, and nothing more is written in this operation (what was written before it stays as reported).</summary>
         WriteResult NotHeld(string target, WriteAuthority authority)
         {
-            if (Hold()) return null;
-            var why = ConsolePowerOffException.Text; authority.Revoke(target + ": " + why);
+            if (Hold(out var why)) return null;
+            authority.Revoke(target + ": " + why);
             return new WriteResult { Target = target, Problem = why };
         }
 
-        /// <summary>After an operation's last step: its hold is over (ccsbr release). True when the console was switched off meanwhile
-        /// (it turns itself off now).</summary>
+        /// <summary>a step the console refused before it began because it was switched off (Ask): nothing was written by it</summary>
+        static WriteResult Off(WriteResult wr, string target, WriteAuthority authority, ConsolePowerOffException ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = ex.Message; return wr; }
+
+        /// <summary>After an operation's last step: its hold is over (ccsbr release; sent whenever a hold was asked for in this
+        /// operation, also one whose answer never came). True when the console was switched off meanwhile (it turns itself off once no
+        /// step that changes it, and nothing such a step started, is left).</summary>
         public bool Release()
         {
-            if (heldUtc == DateTime.MinValue) return PowerOff;
             heldUtc = DateTime.MinValue;
-            try { var t = Text("release", null, 10000, out var code); if (code == 0 && t.Contains("result release ok power-off")) PowerOff = true; } catch { }
+            if (!holdSent || PowerOff) { holdSent = false; return PowerOff; }
+            holdSent = false;
+            try { var t = Text("release", null, 10000, out var code); if (code == 0 && AnswerLines(t).Contains("result release ok power-off")) PowerOff = true; } catch { }
             return PowerOff;
         }
 
@@ -238,8 +294,8 @@ namespace CcsBackup.Device
             var wr = new WriteResult { Target = target };
             var o = new MemoryStream(); var e = new MemoryStream();
             int code;
-            try { code = Ask(Helper + " write " + target + " " + size.ToString(CultureInfo.InvariantCulture) + " " + md5, new LimitedStream(source, size), o, e, WriteSilenceMs); }
-            catch (ConsolePowerOffException ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = ex.Message; return wr; }   // refused before anything was written
+            try { code = Change(Helper + " write " + target + " " + size.ToString(CultureInfo.InvariantCulture) + " " + md5, new LimitedStream(source, size), o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, target, authority, ex); }   // refused before anything was written
             catch (Exception ex) { authority.Revoke(target + ": " + ex.Message); wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connection_ended_while_was_being_written", "target", target, "error", ex.Message); wr.Began = true; return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + target);
@@ -335,7 +391,8 @@ namespace CcsBackup.Device
             // ashut belongs to the review in force (the word ccsprep mstate last set): sent once, then no longer this session's to use
             string word = null;
             if (step == "ashut") { word = requestWord; requestWord = null; if (word == null) throw new InvalidOperationException("ashut needs the review read in this session (PrepState) just before it"); }
-            try { code = shell.Execute("/ccs/bin/ccsprep " + step + (args.Length > 0 ? " " + string.Join(" ", args) : "") + (word != null ? " " + word : ""), input, o, e, WriteSilenceMs); }
+            try { code = Change("/ccs/bin/ccsprep " + step + (args.Length > 0 ? " " + string.Join(" ", args) : "") + (word != null ? " " + word : ""), input, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, step, authority, ex); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
@@ -403,7 +460,8 @@ namespace CcsBackup.Device
             authority.Require(step, Hwid);
             var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute("/ccs/bin/ccsrescue " + step + " " + string.Join(" ", args), input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
+            try { code = Change("/ccs/bin/ccsrescue " + step + " " + string.Join(" ", args), input != null ? new MemoryStream(input, false) : null, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, step, authority, ex); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
@@ -438,7 +496,8 @@ namespace CcsBackup.Device
             var off = NotHeld(op + ":" + path, authority); if (off != null) return off;
             var cmd = "/ccs/bin/ccsfiles " + op + " " + scope + " " + Engine.FilesEngine.Quote(path) + (op == "put" ? " " + input.LongLength.ToString(CultureInfo.InvariantCulture) + " " + sha256 + " " + oldState : " " + oldState);
             var wr = new WriteResult { Target = op + ":" + path }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute(cmd, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
+            try { code = Change(cmd, input != null ? new MemoryStream(input, false) : null, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, op, authority, ex); }
             catch (Exception ex) { authority.Revoke(op + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.connection_ended_during_the_change", "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + op);
@@ -475,7 +534,8 @@ namespace CcsBackup.Device
             authority.Require(step, Hwid);
             var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs); }
+            try { code = Change("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new MemoryStream(input, false) : null, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, step, authority, ex); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
@@ -515,7 +575,8 @@ namespace CcsBackup.Device
             authority.Require(step, Hwid);
             var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
+            try { code = Change("/ccs/bin/ccsdev " + step + " " + args[0] + " " + args[1], input != null ? new LimitedStream(input, size) : null, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, step, authority, ex); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
@@ -536,9 +597,33 @@ namespace CcsBackup.Device
             try { var t = Text("carry", token, 10000, out var code); return code == 0 && t.Split('\n').Any(l => l.Trim() == "result carry ok " + token); } catch { return false; }
         }
 
-        /// <summary>The console restarts into its normal start a few seconds later (nothing is written). With its POWER switch off it turns
-        /// itself off instead (false, and PowerOff says so).</summary>
-        public bool Finish() { heldUtc = DateTime.MinValue; try { var t = Text("finish", null, 10000, out var code); return code == 0 && t.Contains("restarting"); } catch { return false; } }
+        /// <summary>which kind of answer the last Finish got when it did not confirm a restart (null after a confirmed restart, and when
+        /// the console was switched off: PowerOff says that): "working" (the console program refused in its own exact words: a step that
+        /// changes the console is still under way on it), "guard" (it refused: it could not establish that none is), "other" (any other
+        /// answer, or one that was cut off) or "no-answer" (none came: nothing is known). FinishDetail keeps the console's own answer and
+        /// status, or the error, for Technical details. What the person is told is decided in one place, Engine/RestartOutcome.cs.</summary>
+        public string FinishCode { get; private set; }
+        public string FinishDetail { get; private set; }
+
+        /// <summary>The end of a session (ccsbr finish; nothing is written). True only when the console program confirmed the restart:
+        /// status 0 and exactly the one line FinishRestarting, which it gives only once it has established that no step that changes
+        /// the console is still under way and has decided the restart. With its POWER switch off it turns itself off instead (false,
+        /// and PowerOff says so). Anything else is false and no restart is reported: FinishCode says whether the console refused in
+        /// its own words (nothing was restarted or interrupted) or whether nothing is known about the restart.</summary>
+        public bool Finish()
+        {
+            heldUtc = DateTime.MinValue; holdSent = false; FinishCode = null; FinishDetail = null;
+            string t; int code;
+            try { t = Text("finish", null, 10000, out code); }
+            catch (ConsolePowerOffException) { return false; }
+            catch (Exception ex) { FinishCode = "no-answer"; FinishDetail = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.finish_no_answer", "error", ex.Message); return false; }
+            if (code == 0 && IsExactly(t, FinishRestarting)) return true;
+            FinishCode = code == 16 && IsExactly(t, "result finish refused working") ? "working" : code == 17 && IsExactly(t, "result finish refused power-guard") ? "guard" : "other";
+            var said = Shown(t);
+            FinishDetail = said.Length == 0 ? global::CcsBackup.L10n.Msg.T("workbench.recovery_console.finish_no_words", "code", code.ToString(CultureInfo.InvariantCulture))
+                : global::CcsBackup.L10n.Msg.T("workbench.recovery_console.finish_said", "answer", said, "code", code.ToString(CultureInfo.InvariantCulture));
+            return false;
+        }
 
         /// <summary>The backup program's hand-over to the preparation program in RAM (first-time setup: the backup, then Prepare Console,
         /// after one start in recovery mode; ccsbr hstage and handoff, backup image only): the pinned loader and the pinned image are sent

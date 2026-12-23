@@ -25,8 +25,8 @@ namespace CcsBackup.Tests
         /// every command is recorded</summary>
         sealed class EntryShell : IConsoleShell
         {
-            public string Image, Hwid, Board, Region; public bool FinishWorks = true, Unreadable; public readonly List<string> Commands = new List<string>();
-            public Action OnFinish;
+            public string Image, Hwid, Board, Region; public bool FinishWorks = true, Unreadable; public int FinishStatus = 1; public string FinishSays; public bool FinishLost; public readonly List<string> Commands = new List<string>();
+            public Action OnFinish, OnFinishAsked;
             public string Kind => "stand-in"; public bool IsOnline => true;
             public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
             {
@@ -37,7 +37,7 @@ namespace CcsBackup.Tests
                     if (Unreadable) return 127;
                     Say("ccsbr=1\nimage=" + Image + "\nprofile=backup\nhwid=" + Hwid + "\nboard=" + Board + "\nregion=" + Region + "\nend=1\n"); return 0;
                 }
-                if (command == RecoveryConsole.Helper + " finish") { if (!FinishWorks) return 1; Say("restarting\n"); OnFinish?.Invoke(); return 0; }
+                if (command == RecoveryConsole.Helper + " finish") { OnFinishAsked?.Invoke(); if (FinishLost) throw new IOException("the link was lost (made up)"); if (!FinishWorks) { if (FinishSays != null) Say(FinishSays); return FinishStatus; } Say("restarting\n"); OnFinish?.Invoke(); return 0; }
                 return 127;
             }
             public void Disconnect() { Commands.Add("(disconnect)"); }
@@ -51,17 +51,19 @@ namespace CcsBackup.Tests
             const string HwA = "11111111 22222222 33333333 44444444", HwB = "55555555 66666666 77777777 88888888";
             var keyA = ConsoleNameBook.KeyOf(HwA);
 
+            var details = new List<string>();   // each told mode's technical detail (null when it has none), in the order told, of the last Wait
             (RecoveryConsole con, Exception ex, List<(string mode, string text)> seen, SimulatedFelDevice dev, EntryShell shell, int attaches, long ms) Wait(
-                Action<SimulatedFelDevice, SimulatedBus, EntryShell> setup, string expectKey = null, string expectModel = null, Func<bool> cancelled = null, int waitMs = 3000)
+                Action<SimulatedFelDevice, SimulatedBus, EntryShell> setup, string expectKey = null, string expectModel = null, Func<bool> cancelled = null, int waitMs = 3000,
+                Func<(byte[], string, byte[])> handoff = null)
             {
                 var dev = new SimulatedFelDevice(); var bus = new SimulatedBus { Device = dev };
                 var shell = new EntryShell { Image = backupId, Hwid = HwA, Board = "dp-shvc", Region = "USA" };
-                setup?.Invoke(dev, bus, shell);
+                setup?.Invoke(dev, bus, shell); details.Clear();
                 var seen = new List<(string, string)>(); int attaches = 0; var sw = Stopwatch.StartNew();
                 try
                 {
                     var con = RecoverySessions.AwaitEntry(ImageKind.Prepare, prepareId, expectKey, expectModel, bus, () => dev,
-                        () => { attaches++; return new RecoveryConsole(shell, SessionProfile.Backup, false); }, null, (m, t, d) => seen.Add((m, t)), cancelled, waitMs, 20, 100);
+                        () => { attaches++; return new RecoveryConsole(shell, SessionProfile.Backup, false); }, null, (m, t, d) => { seen.Add((m, t)); details.Add(d); }, cancelled, waitMs, 20, 100, handoff: handoff);
                     return (con, null, seen, dev, shell, attaches, sw.ElapsedMilliseconds);
                 }
                 catch (Exception e) { return (null, e, seen, dev, shell, attaches, sw.ElapsedMilliseconds); }
@@ -117,9 +119,78 @@ namespace CcsBackup.Tests
                 var x = Wait((d, b, s) => { d.ShellMode = true; s.Image = prepareId; }, keyA, "snes-classic-edition");
                 Check(x.con != null && x.ex == null && Modes(x.seen) == "shell running" && !x.shell.Commands.Any(c => c.EndsWith(" finish")) && !x.shell.Commands.Contains("(disconnect)") && x.dev.Downloads.Count == 0,
                     "entry: the preparation program already running is used as this attempt's session (its own operation checks the console again), nothing sent (" + Modes(x.seen) + ")");
-                var f = Wait((d, b, s) => { d.ShellMode = true; s.FinishWorks = false; }, keyA, "snes-classic-edition", waitMs: 700);
-                Check(f.ex is ConsoleRefusedException && Modes(f.seen) == "shell shell-other" && f.shell.Commands.Count(c => c.EndsWith(" finish")) == 1,
-                    "entry: a restart request that is not confirmed is not repeated; the person is told to unplug (" + Modes(f.seen) + ")");
+                // this PC's backup program refuses the one restart request, or does not confirm it: asked once, never again; the person is
+                // told the one safe instruction for that answer, never to unplug, switch off or start recovery mode, and has no step to take
+                foreach (var (what, status, says, key) in new[] {
+                    ("a task is still finishing", 16, "result finish refused working\n", "text_working"), ("it could not check for writing", 17, "result finish refused power-guard\n", "text_guard"),
+                    ("an answer that is not a confirmation", 1, null, "text_unknown"), ("another answer with status 0", 0, "restarting soon\n", "text_unknown") })
+                {
+                    var f = Wait((d, b, s) => { d.ShellMode = true; s.FinishWorks = false; s.FinishStatus = status; s.FinishSays = says; }, keyA, "snes-classic-edition", waitMs: 700);
+                    var last = f.seen.Last();
+                    Check(f.ex is ConsoleRefusedException && Modes(f.seen) == "shell restart-held" && f.shell.Commands.Count(c => c.EndsWith(" finish")) == 1
+                        && last.text == Tb("workbench.restart_outcome." + key) && !RecoverySessions.NeedsPerson("restart-held")
+                        && !System.Text.RegularExpressions.Regex.IsMatch(last.text, "unplug|switch|POWER|RESET|recovery mode|minutes", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
+                        "entry, the restart request answered with " + what + ": asked once, and the person is told only \"" + last.text + "\" (" + Modes(f.seen) + ")");
+                }
+            }
+            {
+                // a request to end that the console refused, or that nothing confirms, stands for the whole operation: the link leaving the
+                // USB and the same program coming back (or recovery mode showing) changes nothing that is said, asks nothing of the person,
+                // sends no second request and no image; the time limit and a cancel keep the instruction and the console's answer
+                var unsafeWords = new System.Text.RegularExpressions.Regex("unplug|switch|POWER|RESET|recovery mode|wait 10|minutes|turn (it|the console) off", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                Func<(byte[], string, byte[])> inputs = () => (new byte[64], new string('a', 64), new byte[16]);   // (the stand-in refuses the first hand-over step: "loader")
+                // what the USB shows after the request: gone two looks later, then back three looks after that as `back` says
+                Action<SimulatedFelDevice, SimulatedBus, EntryShell> Gap(Action<EntryShell> answer, Action<SimulatedFelDevice, EntryShell> back) => (d, b, s) =>
+                {
+                    d.ShellMode = true; answer(s); int askedAt = -1; s.OnFinishAsked = () => { if (askedAt < 0) askedAt = b.Looks; };
+                    b.OnLook = n => { if (askedAt >= 0 && n == askedAt + 2) b.Device = null; if (askedAt >= 0 && n == askedAt + 5) { back(d, s); b.Device = d; } };
+                };
+                Action<EntryShell> working = s => { s.FinishWorks = false; s.FinishStatus = 16; s.FinishSays = "result finish refused working\n"; };
+                Action<EntryShell> guard = s => { s.FinishWorks = false; s.FinishStatus = 17; s.FinishSays = "result finish refused power-guard\n"; };
+                Action<EntryShell> lost = s => s.FinishLost = true;
+                Action<SimulatedFelDevice, EntryShell> same = (d, s) => { };
+                foreach (var (what, answer, back, hand, key, said) in new (string, Action<EntryShell>, Action<SimulatedFelDevice, EntryShell>, bool, string, string)[]
+                {
+                    ("no hand-over, refused (a task is still finishing), the same program comes back", working, same, false, "text_working", "status 16"),
+                    ("failed hand-over, refused (it could not check for writing), the same program comes back", guard, same, true, "text_guard", "status 17"),
+                    ("failed hand-over, the answer to the request lost, the same program comes back", lost, same, true, "text_unknown", "made up"),
+                    ("failed hand-over, refused, then the USB shows recovery mode", working, (d, s) => d.ShellMode = false, true, "text_working", "status 16"),
+                    ("no hand-over, the answer lost, then the USB shows the update mode", lost, (d, s) => { d.ShellMode = false; d.UpdateMode = true; }, false, "text_unknown", "made up"),
+                })
+                {
+                    var x = Wait(Gap(answer, back), keyA, "snes-classic-edition", waitMs: 1500, handoff: hand ? inputs : null);
+                    var rex = x.ex as ConsoleRefusedException; var text = Tb("workbench.restart_outcome." + key);
+                    Check(Modes(x.seen) == "shell restart-held" && x.shell.Commands.Count(c => c.EndsWith(" finish")) == 1 && x.seen.All(m => !RecoverySessions.NeedsPerson(m.mode))
+                        && x.seen.Last().text == text && !unsafeWords.IsMatch(text) && (details.Last() ?? "").Contains(said) && (!hand || details.Last().StartsWith(Tb("workbench.sessions.handoff_detail", "why", "loader: no result (status 127)")))
+                        && rex != null && rex.Code == "restart-held" && rex.Message.StartsWith(text) && rex.Message.Contains(said) && !unsafeWords.IsMatch(rex.Message.Substring(0, text.Length))
+                        && x.dev.Downloads.Count == 0 && x.dev.Executed.Count == 0 && x.dev.UpdateQuestions.Count == 0 && x.shell.Commands.Count(c => c.Contains(" hstage ")) == (hand ? 1 : 0),
+                        "entry, " + what + ": one request to end, the same instruction throughout, no step for the person, no image sent, and the time limit keeps the reason ("
+                        + Modes(x.seen) + "; finish x" + x.shell.Commands.Count(c => c.EndsWith(" finish")) + "; identify x" + x.shell.Commands.Count(c => c.EndsWith(" identify")) + "; " + x.ex?.Message + ")");
+                }
+                {
+                    // canceled while the request stands: the cancel carries the instruction and the answer (the worker's canceled result says them)
+                    bool stopNow = false;
+                    var c = Wait((d, b, s) => { Gap(working, same)(d, b, s); var look = b.OnLook; int asked = -1; s.OnFinishAsked += () => { if (asked < 0) asked = b.Looks; }; b.OnLook = n => { look(n); if (asked >= 0 && n >= asked + 9) stopNow = true; }; },
+                        keyA, "snes-classic-edition", cancelled: () => stopNow, waitMs: 20000, handoff: inputs);
+                    Check(c.ex is RecoverySessions.EntryHeldCanceledException && c.ex is OperationCanceledException && c.ex.Message.StartsWith(Tb("workbench.restart_outcome.text_working")) && c.ex.Message.Contains("status 16")
+                        && Modes(c.seen) == "shell restart-held" && c.shell.Commands.Count(k => k.EndsWith(" finish")) == 1 && c.ms < 5000,
+                        "entry, canceled while a refused request stands: still a cancel, with the instruction and the console's answer, nothing more sent (" + Modes(c.seen) + "; " + c.ex?.Message + ")");
+                    // this request's own program appears after the gap (a hand-over that started late): identified and used as the session
+                    var r = Wait(Gap(lost, (d, s) => s.Image = prepareId), keyA, "snes-classic-edition", waitMs: 5000, handoff: inputs);
+                    Check(r.con != null && r.ex == null && Modes(r.seen) == "shell restart-held running" && r.shell.Commands.Count(k => k.EndsWith(" finish")) == 1 && r.shell.Commands.Count(k => k.EndsWith(" identify")) == 2,
+                        "entry, the request's own program found running after the gap: identified again (read only) and used; nothing else asked (" + Modes(r.seen) + ")");
+                    // a console that says it turns itself off (its POWER switch is off) has confirmed its end: its own words while it is still
+                    // seen, then the ordinary start in recovery mode goes on, with one request in all
+                    var off = Wait(Gap(s => { s.FinishWorks = false; s.FinishStatus = 75; s.FinishSays = "result finish power-off\n"; }, (d, s) => d.ShellMode = false), keyA, "snes-classic-edition", waitMs: 5000);
+                    Check(off.con == null && off.ex == null && Modes(off.seen).StartsWith("shell restart-held") && Modes(off.seen).EndsWith(" fel") && off.shell.Commands.Count(k => k.EndsWith(" finish")) == 1
+                        && off.seen[1].text == ConsolePowerOffException.Text,
+                        "entry, the console confirmed that it turns itself off: said in its own words, then recovery mode goes on as before (" + Modes(off.seen) + "; " + off.seen[1].text + ")");
+                    // a confirmed restart after a failed hand-over is as before: said as that, then the ordinary start in recovery mode goes on
+                    var k2 = Wait(Gap(s => { }, (d, s) => d.ShellMode = false), keyA, "snes-classic-edition", waitMs: 5000, handoff: inputs);
+                    Check(k2.con == null && k2.ex == null && Modes(k2.seen) == "shell handoff-failed fel" && k2.shell.Commands.Count(k => k.EndsWith(" finish")) == 1
+                        && k2.seen[1].text.EndsWith(Tb("workbench.sessions.handoff_then", "after", "restarted")),
+                        "entry, a failed hand-over whose restart the console confirmed: told as restarted, and recovery mode goes on as before (" + Modes(k2.seen) + ")");
+                }
             }
             {
                 var n = Wait((d, b, s) => b.Device = null, waitMs: 300);

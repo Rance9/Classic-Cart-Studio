@@ -404,7 +404,11 @@ These are carried by the app only, except `kexec.static` and `detached-fallback`
   then runs `/hakchi/init`, which the builder replaced by `ccs-init`), `ccs-init` (marks storage read-only, starts the clovershell gadget
   and daemon and CCS's own `ccs-power`, waits in `ccs-idle`), and the scripts above. `ccs-power` reads the POWER switch's input line through
   the kernel's GPIO files (the line's number from the kernel's own start message) and turns a switched-off console off with `sync` and
-  `poweroff -f`; it loads no module, writes no register and touches no storage. `ccs-init` sources none of hakchi's scripts, starts no network and no service,
+  `poweroff -f`; it loads no module, writes no register and touches no storage. Every step that changes the console first takes the
+  kernel's shared lock on a file in the console's memory (`ccs-work`, sourced by `ccsbr` and the step scripts; BusyBox `flock`), kept by
+  everything the step starts. The console is turned off (`ccs-power`) or, at the end of a session, restarted or turned off
+  (`ccsbr finish`) only by a program that holds that lock alone, has checked that the lock keeps others out, and has recorded its
+  one decision, so a step is either under way before the decision or refused, whatever the switch's own state is. `ccs-init` sources none of hakchi's scripts, starts no network and no service,
   and `/init`'s hand-over to the normal system (which would run `rcS` and hakchi's start scripts) is replaced by `ccs-idle`. **verified**:
   the scripts; `test_recovery_images.py` static audit (forbidden-step lists) and its qemu runs.
 - Only `ccsprep` (preparation image) sources hakchi's functions (`preinit`, `preinit.d`, `script/install`) and runs hakchi's own

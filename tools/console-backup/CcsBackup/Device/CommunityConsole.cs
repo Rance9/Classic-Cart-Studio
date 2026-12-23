@@ -104,7 +104,8 @@ namespace CcsBackup.Device
             authority.Require(step, Hwid);
             var off = NotHeld(step, authority); if (off != null) return off;
             var wr = new WriteResult { Target = step }; var o = new MemoryStream(); var e = new MemoryStream(); int code;
-            try { code = shell.Execute(CommunityHelper + " " + step + " " + string.Join(" ", args), input != null ? new LimitedStream(input, size) : null, o, e, WriteSilenceMs); }
+            try { code = Change(CommunityHelper + " " + step + " " + string.Join(" ", args), input != null ? new LimitedStream(input, size) : null, o, e); }
+            catch (ConsolePowerOffException ex) { return Off(wr, step, authority, ex); }
             catch (Exception ex) { authority.Revoke(step + ": " + ex.Message); wr.Began = true; wr.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.connection_ended_during", "step", step, "error", ex.Message); return wr; }
             var lines = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             wr.Began = lines.Any(l => l == "began " + step);
