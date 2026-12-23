@@ -2405,6 +2405,36 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.restart_ended": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: after Restart Console (Technical Details)",
+     "source": "tools/companion/backup_task.py",
+     "when": "Technical Details under the page's instruction when Restart Console was chosen and the worker program ended without reporting the console's answer: whether the console restarted is not known"
+    }
+   ],
+   "en": "The program that talks to the console ended before the console answered the restart request.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.restart_not_sent": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: after Restart Console (Technical Details)",
+     "source": "tools/companion/backup_task.py",
+     "when": "Technical Details under the page's instruction when Restart Console was chosen after the worker program had already ended: nothing was sent to the console"
+    }
+   ],
+   "en": "The session with the console had already ended, so the restart request was not sent.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.same_folder": {
    "consumers": [
     {

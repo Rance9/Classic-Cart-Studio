@@ -513,7 +513,7 @@ namespace CcsBackup.Ui
             sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, r.S("protective") != null ? L10n.Msg.T("workbench.community.backup_made_just_now_2", "protective", r.S("protective")) : null,
                 r.S("storage_backup") != null ? L10n.Msg.T("workbench.community.usb_sd_backup", "storage_backup", r.S("storage_backup")) : null, r.S("recovery_set") != null ? L10n.Msg.T("workbench.community.recovery_set_2", "recovery_set", r.S("recovery_set")) : null,
                 (r.A("done") ?? new List<object>()).Count > 0 ? L10n.Msg.T("workbench.community.steps_done", "of_type", string.Join(", ", (r.A("done") ?? new List<object>()).OfType<string>())) : null));
-            sp.Children.Add(Buttons(st == "scheduled" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => worker?.Send(new JObj { { "cmd", "finish" } })) : null,
+            sp.Children.Add(Buttons(st == "scheduled" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => AskRestart()) : null,
                 B(L10n.Msg.T("workbench.window_shared.done"), st == "scheduled" ? "Btn.Ghost" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); ShowCommunity(st == "scheduled" ? "installed" : null); })));
             Show(sp, "community-result");
         }

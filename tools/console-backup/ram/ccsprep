@@ -117,6 +117,10 @@
 CCS=$(cd "$(dirname "$0")/.." && pwd)
 . "$CCS/env" || exit 90
 [ "$(cat "$CCS/profile" 2>/dev/null)" = prepare ] || { echo "ccsprep: this image cannot prepare a console" >&2; exit 13; }
+# the POWER switch (ccs-work): a step that changes the console keeps the console on until it, and everything it started, has ended, and
+# is refused here, before anything, once the console was switched off with no hold or ccs-power has decided to turn it off
+. "$CCS/bin/ccs-work" || exit 90
+[ "$1" = mstate ] || pwork "$1"
 HMOD="$CCS/prep/hmod"
 # hakchi's installation runs in the environment hakchi 3.9.3's /hakchi/init gives it (the system's usr and sbin, hakchi's etc, its PATH;
 # links in the RAM root only), with its functions: preinit, preinit.d (the same files as hakchi.hmod's etc/preinit.d) and script/install

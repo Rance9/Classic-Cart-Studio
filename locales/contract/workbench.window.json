@@ -1666,21 +1666,6 @@
     "wpf"
    ]
   },
-  "workbench.backup_workspace.console_restarting": {
-   "en": "The console is restarting",
-   "use": "interface",
-   "consumers": [
-    {
-     "product": "CCS Console Workbench",
-     "screen": "Console Backup, Console Restore and the pages every section shares",
-     "when": "OnWorkerEvent(): a message page heading",
-     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
-    }
-   ],
-   "renderers": [
-    "wpf"
-   ]
-  },
   "workbench.backup_workspace.console_still_running_workbenchs_program_memory": {
    "en": "The console is still running Workbench's program from its memory. Restart the Console starts it normally; Done leaves it on that screen until you switch it off.",
    "use": "interface",
@@ -3956,21 +3941,6 @@
      "product": "CCS Console Workbench",
      "screen": "Console Backup, Console Restore and the pages every section shares",
      "when": "ProgressView.ctor: page text",
-     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
-    }
-   ],
-   "renderers": [
-    "wpf"
-   ]
-  },
-  "workbench.backup_workspace.starts_into_normal_home_moment_unplug_usb_cable": {
-   "en": "It starts into its normal HOME in a moment. You can unplug the USB cable once the TV shows the HOME.",
-   "use": "interface",
-   "consumers": [
-    {
-     "product": "CCS Console Workbench",
-     "screen": "Console Backup, Console Restore and the pages every section shares",
-     "when": "OnWorkerEvent(): a message page's text",
      "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
     }
    ],
@@ -56154,6 +56124,36 @@
      "product": "CCS Console Workbench",
      "screen": "Console Backup, Console Restore and the pages every section shares",
      "when": "BackupResult(): button",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.try_restart_again": {
+   "en": "Try Restart Again",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowRestart(): a button, after the console refused to restart, while the same session with it is still open; one click sends one new restart request",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.check_the_connection": {
+   "en": "Check the Connection",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowRestart(): a button, after a restart that was refused or is unconfirmed when the session has ended; it reads how this PC sees the console and changes nothing",
      "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
     }
    ],

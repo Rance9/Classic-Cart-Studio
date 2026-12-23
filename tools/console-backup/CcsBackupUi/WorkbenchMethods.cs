@@ -595,7 +595,7 @@ namespace CcsBackup.Ui
             var done = (r.A("done") ?? new List<object>()).OfType<string>().ToList();
             sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), done.Count > 0 ? L10n.Msg.T("workbench.methods.steps_done", "join", string.Join(", ", done)) : null, r.S("id") != null ? L10n.Msg.T("workbench.methods.choice_id", "id", r.S("id")) : null, r.S("record") != null ? L10n.Msg.T("workbench.window_shared.record", "record", r.S("record")) : null, L10n.Msg.T("workbench.window_shared.result", "value", st)));
             var section = fw ? "Console Composer" : "Console Restore";
-            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), ok ? "Btn.Primary" : "Btn.Ghost", () => worker?.Send(new JObj { { "cmd", "finish" } })),
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.restart_console"), ok ? "Btn.Primary" : "Btn.Ghost", () => AskRestart()),
                                     B(L10n.Msg.T("workbench.window_shared.done"), ok ? "Btn.Ghost" : "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Go(section); })));
             Show(sp, "result");
         }
