@@ -66,7 +66,7 @@ namespace CcsBackup.Library
         {
             using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan))
             {
-                var h = new HashingSink(null, progress, cancelled);
+                var h = new HashingSink(null, progress, cancelled, crc: false, md5: false);   // (only the SHA-256 and the length are asked for)
                 Streams.Copy(f, h, -1, cancelled); h.Finish(); return (h.Sha256, h.Count);
             }
         }

@@ -90,7 +90,13 @@ namespace CcsBackup.Device
                         Out(stdout, "result hold ok\n"); return 0;
                     }
                 case "release": Out(stdout, "result release ok\n"); return 0;
-                case "power": Out(stdout, "unsupported simulated\n"); return 0;
+                case "power":
+                    {
+                        // tests only (faults.json "power": status and answer): the POWER switch question is answered with exactly that
+                        var pf = Fault()?.O("power");
+                        if (pf != null) { Out(stdout, pf.S("answer") ?? ""); return (int)pf.L("status"); }
+                        Out(stdout, "unsupported simulated\n"); return 0;
+                    }
                 case "finish":
                     {
                         // tests only (faults.json "finish": status and answer): the end of the session is answered with exactly that

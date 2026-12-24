@@ -69,7 +69,9 @@ namespace CcsBackup.Engine
 
         /// <summary>The backup this preparation program was handed the token of (its identification's "carry"). null: it reports none (it
         /// was not started by a backup program's hand-over after a complete backup). Otherwise the bound backup, or why it cannot be used.</summary>
-        public static Found Claim(Settings s, RecoveryConsole con, ConsoleIdentity id, string role, Func<bool> cancelled, Action<long, long> progress = null)
+        /// <summary>scope (here and in Match): the caller's hold for the plan it is working out; a backup already checked under it is not
+        /// read again (Evidence.Hold.Verify).</summary>
+        public static Found Claim(Settings s, RecoveryConsole con, ConsoleIdentity id, string role, Func<bool> cancelled, Action<long, long> progress = null, Evidence.Hold scope = null)
         {
             var tok = id?.Get("carry");
             if (string.IsNullOrEmpty(tok)) return null;
@@ -81,7 +83,7 @@ namespace CcsBackup.Engine
             if (!ConsoleIdentity.SameConsole(d.S("hwid"), id.Hwid) || d.S("model") != id.Model?.Id) { e.Why = global::CcsBackup.L10n.Msg.T("workbench.continuity.carry_other_console"); return e; }
             foreach (var p in new[] { d.S("path"), d.S("copy") }.Where(x => !string.IsNullOrEmpty(x) && File.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                var v = Verifier.VerifyFile(p, null, cancelled, progress);
+                var v = scope != null ? scope.Verify(p, cancelled, progress) : Verifier.VerifyFile(p, null, cancelled, progress);
                 if (v.Ok && v.ArchiveSha256 == d.S("sha256") && v.Bytes == d.L("bytes") && v.Manifest?.S("completed_utc") == d.S("completed_utc")
                     && ConsoleIdentity.SameConsole(v.Hwid, id.Hwid) && !v.Simulated && v.RestoreReady && v.Model != null && v.Model == id.Model)
                 {
@@ -94,7 +96,7 @@ namespace CcsBackup.Engine
 
         /// <summary>The newest complete, verified backup of this console, compared part for part with what the console reads now on its own
         /// (nothing is sent); the comparison is recorded for this session. Never decided by the backup's time or name.</summary>
-        public static Found Match(Settings s, RecoveryConsole con, ConsoleIdentity id, List<PartitionEntry> parts, string role, EngineContext ctx)
+        public static Found Match(Settings s, RecoveryConsole con, ConsoleIdentity id, List<PartitionEntry> parts, string role, EngineContext ctx, Evidence.Hold scope = null)
         {
             var e = new Found();
             var tag = id.ShortTag;
@@ -108,7 +110,8 @@ namespace CcsBackup.Engine
                 foreach (var p in new[] { x.PrimaryPath, x.ArchivePath }.Where(q => q != null && File.Exists(q)))
                 {
                     ctx.Say("match-verify", global::CcsBackup.L10n.Msg.T("workbench.continuity.verifying_backup"));
-                    var c = Verifier.VerifyFile(p, null, ctx.Cancelled, (done, total) => ctx.Say("match-verify", global::CcsBackup.L10n.Msg.T("workbench.continuity.verifying_backup"), done, total));
+                    Action<long, long> said = (done, total) => ctx.Say("match-verify", global::CcsBackup.L10n.Msg.T("workbench.continuity.verifying_backup"), done, total);
+                    var c = scope != null ? scope.Verify(p, ctx.Cancelled, said) : Verifier.VerifyFile(p, null, ctx.Cancelled, said);
                     if (c.Ok && ConsoleIdentity.SameConsole(c.Hwid, id.Hwid) && c.Simulated == con.Simulated) { v = c; path = p; break; }
                 }
                 if (v != null) break;

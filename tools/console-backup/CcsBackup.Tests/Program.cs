@@ -39,6 +39,7 @@ namespace CcsBackup.Tests
             Tests.OwnerSystemDir = Arg(args, "--owner-system"); Tests.OwnerDecrypted = Arg(args, "--owner-decrypted");
             if (args.Contains("--admit-simulated")) return AdmitSimulatedCli(args);
             if (args.Contains("--make-console")) return MakeConsoleCli(args);
+            if (args.Contains("--measure")) return MeasureCli(args);   // this PC's time for a backup's bytes, on synthetic data (TestsMeasure.cs)
             var only = (Arg(args, "--only") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (Fx == null || Work == null || !Directory.Exists(Fx)) { Console.Error.WriteLine("usage: CcsBackup.Tests --fixtures DIR --work DIR [--kernel FILE] [--python EXE] [--utility EXE] [--only ...]"); return 2; }
             Directory.CreateDirectory(Work);
@@ -56,7 +57,7 @@ namespace CcsBackup.Tests
                 ("storage-repair", Tests.StorageRepairs), ("storage-restore", Tests.StorageRestores), ("storage-protect", Tests.StorageProtect), ("storage-large", Tests.StorageLarge),
                 ("storage-spec", Tests.StorageSpecGroup), ("storage-report", Tests.StorageReportGroup), ("storage-raw", Tests.StorageRaw),
                 ("identity-names", Tests.IdentityNames),
-                ("l10n", Tests.L10nGroup), ("l10n-engine", Tests.L10nEngine),
+                ("power-watch", Tests.PowerWatchGroup), ("checked-once", Tests.CheckedOnce), ("evidence-phases", Tests.EvidencePhases), ("evidence-phases-stock", Tests.EvidencePhasesStock), ("phase-clock", Tests.PhaseClockGroup), ("l10n", Tests.L10nGroup), ("l10n-engine", Tests.L10nEngine),
                 ("l10n-window", Tests.L10nWindowGroup),
             };
             foreach (var g in groups)

@@ -77,6 +77,8 @@ namespace CcsBackup.Device
         /// <summary>this connection to the console program; a reconnection is a new session (what a plan captured belongs to its session)</summary>
         public readonly string SessionId = Guid.NewGuid().ToString("N");
         public string Hwid { get; private set; }
+        /// <summary>the console program's own image (its "image" line: profile, format and build, no console's identity), once identified</summary>
+        public string Image { get; private set; }
 
         public RecoveryConsole(IConsoleShell shell, SessionProfile profile, bool simulated)
         { this.shell = shell ?? throw new ArgumentNullException(nameof(shell)); Profile = profile; Simulated = simulated; }
@@ -84,7 +86,7 @@ namespace CcsBackup.Device
         /// <summary>this same connection under the profile of the console program identified on it (RecoverySessions.AwaitEntry: a program
         /// found already running is represented by its own image's profile, never by the one the request was going to start); its identity
         /// read stays with it</summary>
-        public RecoveryConsole Running(SessionProfile profile) => profile == Profile ? this : new RecoveryConsole(shell, profile, Simulated) { Hwid = Hwid };
+        public RecoveryConsole Running(SessionProfile profile) => profile == Profile ? this : new RecoveryConsole(shell, profile, Simulated) { Hwid = Hwid, Image = Image, Power = Power, PowerNoted = PowerNoted };
 
         public string Kind => shell.Kind;
         public bool IsOnline => shell.IsOnline;
@@ -120,6 +122,13 @@ namespace CcsBackup.Device
         public const int HoldRefreshMs = 60000;
         /// <summary>the console program answered that the console was switched off: it turns itself off, and nothing more is asked of it</summary>
         public bool PowerOff { get; private set; }
+        /// <summary>what the console program last said about the console's POWER switch (its "power" line in identify, its answer to
+        /// "ccsbr power", its "switched off" to a request), or that it could not be asked. It is kept and passed on as the console
+        /// said it; it decides nothing here (PowerOff alone says the console turns itself off)</summary>
+        public PowerWatch Power { get; private set; } = PowerWatch.None;
+        /// <summary>told whenever that answer changes (the same words again are not a change)</summary>
+        public Action<PowerWatch> PowerNoted;
+        void Note(PowerWatch p) { if (p == null || Power.Same(p)) return; Power = p; try { PowerNoted?.Invoke(p); } catch { } }
         DateTime heldUtc = DateTime.MinValue, askedUtc = DateTime.MinValue; bool askFailed, holdSent;
 
         static bool Says(Stream s, string words) { var m = s as MemoryStream; return m != null && m.Length <= 100000 && Encoding.UTF8.GetString(m.ToArray()).Contains(words); }
@@ -137,7 +146,7 @@ namespace CcsBackup.Device
         int Ask(string command, Stream stdin, Stream stdout, Stream stderr, int silenceMs)
         {
             var code = shell.Execute(command, stdin, stdout, stderr, silenceMs);
-            if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || SaysOff(stdout))) { PowerOff = true; heldUtc = DateTime.MinValue; throw new ConsolePowerOffException(); }
+            if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || SaysOff(stdout))) { PowerOff = true; heldUtc = DateTime.MinValue; Note(Power.Requested()); throw new ConsolePowerOffException(); }
             return code;
         }
 
@@ -194,20 +203,22 @@ namespace CcsBackup.Device
             heldUtc = DateTime.MinValue;
             if (!holdSent || PowerOff) { holdSent = false; return PowerOff; }
             holdSent = false;
-            try { var t = Text("release", null, 10000, out var code); if (code == 0 && AnswerLines(t).Contains("result release ok power-off")) PowerOff = true; } catch { }
+            try { var t = Text("release", null, 10000, out var code); if (code == 0 && AnswerLines(t).Contains("result release ok power-off")) { PowerOff = true; Note(Power.Requested()); } } catch { }
             return PowerOff;
         }
 
         /// <summary>While the PC waits for the person: was the console switched off? (ccsbr power, at most every two seconds; the console
-        /// program then turns the console off.) Any other answer is "no", and a connection that does not answer is not asked again.</summary>
+        /// program then turns the console off.) Any other answer is "no", and a connection that does not answer is not asked again.
+        /// What the console program answers about its switch is kept (Power): its own words when it answered as itself, "unknown"
+        /// when it answered with another status or the connection did not answer. Neither of those is ever "switched off".</summary>
         public bool SwitchedOff()
         {
             if (PowerOff) return true;
             if (askFailed || (DateTime.UtcNow - askedUtc).TotalSeconds < 2) return false;
             askedUtc = DateTime.UtcNow;
-            try { Text("power", null, 10000, out _); }
+            try { var t = Text("power", null, 10000, out var code); Note(code == 0 ? PowerWatch.Parse(t) : PowerWatch.NotKnown("status")); }
             catch (ConsolePowerOffException) { }
-            catch { askFailed = true; }
+            catch { askFailed = true; Note(PowerWatch.NotKnown("no-answer")); }
             return PowerOff;
         }
 
@@ -223,7 +234,9 @@ namespace CcsBackup.Device
         {
             var t = Text("identify", null, ReadSilenceMs, out var code);
             if (code != 0) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_s_identity_could_not_be", "code", code.ToString()));
-            var id = ConsoleIdentity.Parse(t); Hwid = id.Hwid; return id;
+            var id = ConsoleIdentity.Parse(t); Hwid = id.Hwid; Image = id.Image;
+            if (id.Raw.ContainsKey("power")) Note(PowerWatch.Parse(id.Get("power")));   // the console program's own line; a program that has none says nothing about its switch here
+            return id;
         }
 
         /// <summary>Streams one target into sink (hashing it on the way); then compares the PC's count and MD5 with the console's.</summary>

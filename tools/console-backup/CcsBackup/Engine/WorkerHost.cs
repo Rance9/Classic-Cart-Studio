@@ -23,6 +23,10 @@
 //             The console's POWER switch (ram/ccs-power): while the session waits for the person it asks the console program, and a
 //             console that was switched off ends the wait as "cancel" does. {"event":"power-off","text":…} says so once; the "result",
 //             "error" or "finished" that follows carries "power_off":true (a restart asked for then turns the console off instead)
+//             {"event":"power-watch","state":…,"words":…,"available":"yes"|"no"|"unknown"|"pending"|"none","image":…[,"reason",
+//             "line","source","text","detail"]}: what the console program says about the switch, whenever it changes (from its identity and
+//             from each time it is asked): the window shows "text" while the switch cannot be used or could not be checked. It
+//             reports only; it never means the console was switched off
 //             {"event":"finished","restarting":true,"outcome":"restarting"} only when the console program confirmed the restart.
 //             Otherwise "restarting":false with "outcome" (RestartOutcome.cs): "off" (its POWER switch is off: it turns itself off),
 //             "deferred" (the console program refused in its own words; "code" "working": a step that changes the console is still
@@ -121,6 +125,13 @@ namespace CcsBackup.Engine
 
         static string Arg(string[] a, string k) { int i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
+        /// <summary>where a worker's diagnostic lines go: its standard error (Classic Cart Studio keeps it as console\backup-worker.log
+        /// and copies what matters into its own log; a Workbench window reads it and shows the same facts on its page). One line per
+        /// fact, with the time: what the console program says about the POWER switch ("power-watch") and how long each phase of the
+        /// operation and each wait for the person took ("timing"; PhaseClock.cs). Never a console's identity, a person's name or a folder.</summary>
+        internal static Action<string> DiagnosticSink = line => { try { Console.Error.WriteLine(line); Console.Error.Flush(); } catch { } };
+        internal static void Diagnostic(string fact) { try { DiagnosticSink?.Invoke(DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture) + " " + fact); } catch { } }
+
         sealed partial class Session
         {
             readonly Stream inS, outS; readonly string entry, toolName, toolVersion; readonly Func<Settings> loadSettings;
@@ -134,6 +145,7 @@ namespace CcsBackup.Engine
                 // the console was switched off (its POWER switch; RecoveryConsole.PowerOff): what ends then says so ("power_off"), and a
                 // result that only says it stopped also gives that reason, so the window never shows it as a lost connection
                 var kind = ev["event"] as string; var con = current;
+                Mark(kind, ev);
                 if (con != null && con.PowerOff && (kind == "result" || kind == "error" || kind == "finished"))
                 {
                     ev.Set("power_off", true);
@@ -142,6 +154,17 @@ namespace CcsBackup.Engine
                     if (kind == "finished" && p == null) ev.Set("problem", why);
                 }
                 var b = Encoding.UTF8.GetBytes(Json.Write(ev).Replace("\n", " ").Trim() + "\n"); lock (outLock) { try { outS.Write(b, 0, b.Length); outS.Flush(); } catch { uiGone = true; cancel = true; } }
+            }
+
+            /// <summary>this session's timing lines in the diagnostic output (PhaseClock.cs): a phase ends when the next begins, when the
+            /// person is asked (an event that waits for an answer, or the console's own steps), and with the operation</summary>
+            readonly PhaseClock phases = new PhaseClock(line => Diagnostic(line));
+            static long Amount(object o) => o is long l ? l : o is int i ? i : 0;
+            void Mark(string kind, JObj ev)
+            {
+                if (kind == "result" || kind == "error" || kind == "finished") { phases.End(); return; }
+                var w = PhaseClock.OfEvent(kind, ev["phase"] as string, ev["act"] is bool act && act);
+                if (w != null) phases.At(w, Amount(ev["done"]), Amount(ev["total"]));
             }
 
             /// <summary>the restart the window asked for, as it is told the answer ("finished"; RestartOutcome.cs): a confirmed restart, a
@@ -160,13 +183,37 @@ namespace CcsBackup.Engine
             void TellOff() { if (toldOff) return; toldOff = true; Send(new JObj { { "event", "power-off" }, { "text", ConsolePowerOffException.Text } }); }
             /// <summary>while the session waits for the person: a console that was switched off ends the wait as Cancel does (nothing was
             /// changed), and the window is told why ("power-off"; the result that follows says "power_off" too)</summary>
-            void WatchSwitch() { var con = current; if (con == null || !con.SwitchedOff()) return; TellOff(); cancel = true; }
+            void WatchSwitch() { var con = current; if (con == null) return; var off = con.SwitchedOff(); TellWatch(); if (!off) return; TellOff(); cancel = true; }
+
+            /// <summary>What the console program says about the console's POWER switch, passed on whenever it changes ("power-watch"):
+            /// its own words ("words": "watching 359 table", "unsupported conflict", "off-deferred 359 table"…; RecoveryConsole.Power),
+            /// whether the switch can turn the console off right now ("available": yes, no, unknown, pending, none; PowerWatch.Available)
+            /// and, while it matters, the one sentence for the person ("text"). Each change is also one line of this worker's diagnostic
+            /// output (Diagnostic), with the console program's image and nothing that names a console, a person or a folder. It reports;
+            /// it decides nothing ("power-off" alone says the console turns itself off).</summary>
+            string toldWatch; readonly object watchLock = new object();
+            void TellWatch()
+            {
+                var con = current; if (con == null) return;
+                var p = con.Power; if (p.State == PowerWatch.NotAsked) return;
+                var now = DateTime.UtcNow; var avail = p.Available(now); var key = p.Words + "|" + avail;
+                lock (watchLock) { if (key == toldWatch) return; toldWatch = key; }
+                var ev = new JObj { { "event", "power-watch" }, { "state", p.State }, { "available", avail }, { "words", p.Words } };
+                if (p.Reason != null) ev.Set("reason", p.Reason);
+                if (p.Line != null) ev.Set("line", p.Line.Value);
+                if (p.Source != null) ev.Set("source", p.Source);
+                if (con.Image != null) ev.Set("image", con.Image);
+                var text = p.Sentence(now); if (text != null) { ev.Set("text", text); ev.Set("detail", p.Detail); }
+                Send(ev);
+                Diagnostic("power-watch " + (con.Image ?? "-") + " " + p.Words + " available=" + avail);
+            }
 
             public int Run()
             {
                 new Thread(ReadLoop) { IsBackground = true, Name = "window requests" }.Start();
                 var first = queue.Take();
                 if (first == null) return 0;
+                phases.Operation(first.S("cmd"));
                 try { return Dispatch(first); }
                 catch (ConsolePowerOffException ex) { Send(new JObj { { "event", "error" }, { "text", ex.Message }, { "power_off", true } }); return 1; }   // the console was switched off
                 catch (Exception ex) { Send(new JObj { { "event", "error" }, { "text", ex.GetType().Name + ": " + ex.Message } }); return 1; }
@@ -201,6 +248,7 @@ namespace CcsBackup.Engine
                 long lastSent = 0;
                 ctx.Progress = p =>
                 {
+                    phases.At(p.Phase, p.Done, p.Total);   // (the timing lines count every amount; the window is told at most five times a second)
                     var now = Environment.TickCount;
                     if (p.Total > 0 && p.Done < p.Total && now - lastSent < 200) return;
                     lastSent = now;
@@ -300,7 +348,7 @@ namespace CcsBackup.Engine
                         Send(canceled); return 0;
                     }
                     if (handedOff) EntryRestart(true, null);
-                    current = con;
+                    current = con; con.PowerNoted = _ => TellWatch(); TellWatch();   // what the console program said about its POWER switch when it was identified, and every change after it
                     var folder = req.S("console") == "simulated" ? req.S("folder") : null;
                     var ctx = Ctx(con, kind, folder);
                     ctx.ExpectedConsoleKey = expectKey; ctx.ExpectedModel = expectModel;
@@ -417,7 +465,14 @@ namespace CcsBackup.Engine
                 var id = con.Identify();
                 var wrong = CaptureEngine.WrongConsole(ctx, id);
                 if (wrong != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "wrong-console" }, { "problem", wrong }, { "console_tag", id.ShortTag } }); AfterOperation(con); return 1; }
-                var adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", subject, ctx.Cancelled, con.Simulated, con.SessionId);
+                PrepPlan plan; PrepOutcome refused; AdmissionResult adm;
+                // while the plan is worked out, each backup it relies on is kept open and read completely once (Evidence.Hold): the admission's
+                // check and the plan's own are of the same unchanged file. Released when the plan is made; the confirmation checks again.
+                using (var scope = new Evidence.Hold())
+                {
+                var checking = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file");
+                ctx.Say("validate", checking);
+                adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", subject, ctx.Cancelled, con.Simulated, con.SessionId, false, scope, (d, t) => ctx.Say("validate", checking, d, t));
                 if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); AfterOperation(con); return 1; }
                 if (req.B("choose"))
                 {   // read only: hakchi's version and packages on the data storage, and whether the startup software is the original
@@ -436,7 +491,8 @@ namespace CcsBackup.Engine
                     var a = Next(DateTime.UtcNow + RestoreEngine.ConfirmWindow, "safety-go", "safety-cancel");
                     return a != null && a.S("cmd") == "safety-go";
                 };
-                var (plan, refused) = Preparation.Prepare(con, ctx, adm, addons, home);
+                (plan, refused) = Preparation.Prepare(con, ctx, adm, addons, home, scope);
+                }
                 if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", refused.State }, { "problem", refused.Problem } }); AfterOperation(con); return refused.State == "canceled" ? 0 : 1; }
                 Send(new JObj { { "event", "prep-plan" }, { "plan", plan.ToJson() } });
                 if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); AfterOperation(con); return 1; }
@@ -446,7 +502,7 @@ namespace CcsBackup.Engine
                 // the admission is checked inside Execute, under the evidence hold and after the plan's own checks (a refused
                 // confirmation does not use it up)
                 var o = Preparation.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx,
-                    () => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef)));
+                    hold => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef), hold));
                 Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "auto_shutdown", o.Done.Contains("ashut") ? plan.AutoShutdown?.Text : null }, { "ui_gone", uiGone } });
                 AfterOperation(con); return o.Ok ? 0 : 1;
             }
@@ -722,7 +778,8 @@ namespace CcsBackup.Engine
                 Dictionary<string, object> c; var until = DateTime.UtcNow.AddMilliseconds(600000);
                 while (DateTime.UtcNow < until)
                 {
-                    if (con.SwitchedOff())
+                    var off = con.SwitchedOff(); TellWatch();
+                    if (off)
                     {
                         TellOff();
                         while (queue.TryTake(out c, 0)) { if (c == null || c.S("cmd") == "quit") break; if (c.S("cmd") == "finish") { AnswerFinish(con); break; } }

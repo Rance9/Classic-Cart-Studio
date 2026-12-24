@@ -10,15 +10,32 @@ namespace CcsBackup
 {
     public sealed class Crc32
     {
-        static readonly uint[] Table = Make();
+        // eight tables: T[0] is the usual one (a byte at a time); T[k][i] is the CRC of byte i followed by k zero bytes, so eight bytes
+        // are taken in one step. The value is the same as a byte at a time gives (the tests compare the two)
+        static readonly uint[][] T = Make();
+        static readonly uint[] Table = T[0];
         uint crc = 0xFFFFFFFF;
-        static uint[] Make()
+        static uint[][] Make()
         {
-            var t = new uint[256];
-            for (uint i = 0; i < 256; i++) { uint c = i; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1; t[i] = c; }
+            var t = new uint[8][]; t[0] = new uint[256];
+            for (uint i = 0; i < 256; i++) { uint c = i; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1; t[0][i] = c; }
+            for (int k = 1; k < 8; k++) { t[k] = new uint[256]; for (int i = 0; i < 256; i++) t[k][i] = t[0][t[k - 1][i] & 0xFF] ^ (t[k - 1][i] >> 8); }
             return t;
         }
-        public void Update(byte[] b, int o, int n) { uint c = crc; for (int i = o; i < o + n; i++) c = Table[(c ^ b[i]) & 0xFF] ^ (c >> 8); crc = c; }
+        public void Update(byte[] b, int o, int n)
+        {
+            uint c = crc; int i = o, end = o + n;
+            uint[] t0 = T[0], t1 = T[1], t2 = T[2], t3 = T[3], t4 = T[4], t5 = T[5], t6 = T[6], t7 = T[7];
+            for (; end - i >= 8; i += 8)
+            {
+                uint lo = c ^ unchecked((uint)(b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24));
+                c = t7[lo & 0xFF] ^ t6[(lo >> 8) & 0xFF] ^ t5[(lo >> 16) & 0xFF] ^ t4[lo >> 24] ^ t3[b[i + 4]] ^ t2[b[i + 5]] ^ t1[b[i + 6]] ^ t0[b[i + 7]];
+            }
+            for (; i < end; i++) c = t0[(c ^ b[i]) & 0xFF] ^ (c >> 8);
+            crc = c;
+        }
+        /// <summary>the same value a byte at a time (the plain method; what Update is checked against)</summary>
+        public static uint Plain(byte[] b, int o, int n) { uint c = 0xFFFFFFFF; for (int i = o; i < o + n; i++) c = Table[(c ^ b[i]) & 0xFF] ^ (c >> 8); return c ^ 0xFFFFFFFF; }
         public uint Value => crc ^ 0xFFFFFFFF;
     }
 
@@ -28,39 +45,42 @@ namespace CcsBackup
         public static bool IsHex(string s, int len) { if (s == null || s.Length != len) return false; foreach (var ch in s) if (!(ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f')) return false; return true; }
     }
 
-    /// <summary>Everything written goes to the inner stream (unless it is null: hashing only) and into CRC-32, SHA-256 and MD5.</summary>
+    /// <summary>Everything written goes to the inner stream (unless it is null: hashing only) and into CRC-32, SHA-256 and MD5. A
+    /// reader that needs only some of them says so (crc, md5: false) and that one is not computed; asking for it then is an error,
+    /// never a made-up value. SHA-256 is always computed (Windows' own implementation: the same digest, faster).</summary>
     public sealed class HashingSink : Stream
     {
-        readonly Stream inner; readonly Crc32 crc = new Crc32();
-        readonly SHA256 sha = SHA256.Create(); readonly MD5 md5 = MD5.Create();
+        readonly Stream inner; readonly Crc32 crc;
+        readonly SHA256 sha = FastHash.Sha256(); readonly MD5 md5;
         readonly Action<long> progress; readonly Func<bool> cancelled;
         bool done; string shaHex, md5Hex;
         public long Count { get; private set; }
-        public HashingSink(Stream inner, Action<long> progress = null, Func<bool> cancelled = null) { this.inner = inner; this.progress = progress; this.cancelled = cancelled; }
+        public HashingSink(Stream inner, Action<long> progress = null, Func<bool> cancelled = null, bool crc = true, bool md5 = true)
+        { this.inner = inner; this.progress = progress; this.cancelled = cancelled; this.crc = crc ? new Crc32() : null; this.md5 = md5 ? MD5.Create() : null; }
         public override void Write(byte[] buffer, int offset, int count)
         {
             if (done) throw new InvalidOperationException("already finished");
             if (cancelled != null && cancelled()) throw new OperationCanceledException("canceled");
             if (count <= 0) return;
-            crc.Update(buffer, offset, count); sha.TransformBlock(buffer, offset, count, null, 0); md5.TransformBlock(buffer, offset, count, null, 0);
+            crc?.Update(buffer, offset, count); sha.TransformBlock(buffer, offset, count, null, 0); md5?.TransformBlock(buffer, offset, count, null, 0);
             inner?.Write(buffer, offset, count); Count += count; progress?.Invoke(Count);
         }
         public void Finish()
         {
             if (done) return; done = true;
-            sha.TransformFinalBlock(new byte[0], 0, 0); md5.TransformFinalBlock(new byte[0], 0, 0);
-            shaHex = Hex.Of(sha.Hash); md5Hex = Hex.Of(md5.Hash);
+            sha.TransformFinalBlock(new byte[0], 0, 0); md5?.TransformFinalBlock(new byte[0], 0, 0);
+            shaHex = Hex.Of(sha.Hash); md5Hex = md5 == null ? null : Hex.Of(md5.Hash);
         }
-        public uint Crc => crc.Value;
+        public uint Crc => crc != null ? crc.Value : throw new InvalidOperationException("CRC-32 was not asked for");
         public string Sha256 { get { Finish(); return shaHex; } }
-        public string Md5 { get { Finish(); return md5Hex; } }
+        public string Md5 { get { Finish(); return md5 != null ? md5Hex : throw new InvalidOperationException("MD5 was not asked for"); } }
         public override bool CanRead => false; public override bool CanSeek => false; public override bool CanWrite => true;
         public override long Length => Count; public override long Position { get => Count; set => throw new NotSupportedException(); }
         public override void Flush() { inner?.Flush(); }
         public override int Read(byte[] b, int o, int c) => throw new NotSupportedException();
         public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
         public override void SetLength(long v) => throw new NotSupportedException();
-        protected override void Dispose(bool disposing) { if (disposing) { sha.Dispose(); md5.Dispose(); } base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { sha.Dispose(); md5?.Dispose(); } base.Dispose(disposing); }
     }
 
     public static class FastHash

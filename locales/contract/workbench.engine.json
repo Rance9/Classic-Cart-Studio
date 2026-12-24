@@ -21671,7 +21671,7 @@
      "when": "Continuity.Match: the first part that differs"
     }
    ],
-   "en": "The console's {label} is not the same as in its newest backup, so that backup does not show the console as it is now.",
+   "en": "On the console, {label} is not the same as in its newest backup, so that backup does not show the console as it is now.",
    "placeholders": {
     "label": {
      "type": "text",
@@ -49639,6 +49639,72 @@
    ],
    "use": "interface"
   },
+  "workbench.power_watch.deferred": {
+   "consumers": [
+    {
+     "product": "Workbench and Studio",
+     "screen": "console session: the console strip (Workbench) and the Install on Console wizard's progress, plan and result screens (Studio), while a console program runs in the console's memory",
+     "source": "tools/console-backup/CcsBackup/Device/PowerWatch.cs",
+     "when": "PowerWatch.Sentence: the console program reported that the POWER switch was moved to off while a step that changes the console is under way; it turns the console off by itself once that step is done"
+    }
+   ],
+   "en": "The console was switched off. It turns itself off when the step under way is done.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.power_watch.not_checked": {
+   "consumers": [
+    {
+     "product": "Workbench and Studio",
+     "screen": "console session: the console strip (Workbench) and the Install on Console wizard's progress, plan and result screens (Studio), while a console program runs in the console's memory",
+     "source": "tools/console-backup/CcsBackup/Device/PowerWatch.cs",
+     "when": "PowerWatch.Sentence: the console program could not be asked about the console's POWER switch (no answer, or an answer that is not its own); shown as a note while the program runs. It never means the console was switched off, and must not suggest unplugging the console or switching it off and on"
+    }
+   ],
+   "en": "The console's POWER switch could not be checked right now. To stop, use the buttons here.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.power_watch.tech": {
+   "consumers": [
+    {
+     "product": "Workbench and Studio",
+     "screen": "console session: the console strip (Workbench) and the Install on Console wizard's progress, plan and result screens (Studio), while a console program runs in the console's memory",
+     "source": "tools/console-backup/CcsBackup/Device/PowerWatch.cs",
+     "when": "PowerWatch.Detail: the Technical details line (Studio) or tooltip (Workbench) under the POWER switch note"
+    }
+   ],
+   "en": "POWER switch: {words}",
+   "placeholders": {
+    "words": {
+     "fills": "the console program's own words about the switch, as it wrote them (for example: unsupported conflict; waiting 359 table; unknown no-answer)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.power_watch.unavailable": {
+   "consumers": [
+    {
+     "product": "Workbench and Studio",
+     "screen": "console session: the console strip (Workbench) and the Install on Console wizard's progress, plan and result screens (Studio), while a console program runs in the console's memory",
+     "source": "tools/console-backup/CcsBackup/Device/PowerWatch.cs",
+     "when": "PowerWatch.Sentence: the console program reported that it does not watch the console's POWER switch (it said why), that it could not turn the console off, or the switch has not read \"on\" for several seconds; shown as a note while the program runs. It must not suggest unplugging the console or switching it off and on"
+    }
+   ],
+   "en": "The console's POWER switch can't turn the console off right now. To stop, use the buttons here.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.preparation.adding_the_add_ons_is_refused": {
    "consumers": [
     {
@@ -50460,6 +50526,21 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.reading_back": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.ExecuteHeld: text of ctx.Say (phase verify), after the last step: the console is read back to check that it is prepared"
+    }
+   ],
+   "en": "Reading the console back...",
    "renderers": [
     "wpf"
    ],

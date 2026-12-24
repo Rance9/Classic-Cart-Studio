@@ -89,8 +89,9 @@ namespace CcsBackup.Engine
 
         /// <summary>Phases 1 to 3 (no write but the protective backup on the PC). admission: this console's baseline, for this session. home: the
         /// CCS HOME package CCS Mod gets (null: the one this build carries). addons: the add-ons to add (null or none: hakchi only); adding
-        /// is done here, changing or removing add-ons is in Console Restore.</summary>
-        public static (PrepPlan plan, PrepOutcome refused) Prepare(RecoveryConsole con, EngineContext ctx, AdmissionResult admission, AddonChoice addons = null, HomePackage home = null)
+        /// is done here, changing or removing add-ons is in Console Restore. scope: the caller's hold while the plan is worked out
+        /// (Evidence.Hold): a backup the admission already checked under it is not read again here.</summary>
+        public static (PrepPlan plan, PrepOutcome refused) Prepare(RecoveryConsole con, EngineContext ctx, AdmissionResult admission, AddonChoice addons = null, HomePackage home = null, Evidence.Hold scope = null)
         {
             var o = new PrepOutcome();
             if (con.Profile != SessionProfile.Prepare) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_is_not_in_a_preparation"); return (null, o); }
@@ -114,12 +115,12 @@ namespace CcsBackup.Engine
             Archive.Verification cur; BoundArchive curBound; string why = null, proofNote;
             if (!string.IsNullOrEmpty(id.Get("carry"))) ctx.Say("reuse", global::CcsBackup.L10n.Msg.T("workbench.preparation.reuse_checking"));
             var ev = Continuity.Claim(ctx.Settings, con, id, global::CcsBackup.L10n.Msg.T("workbench.preparation.role_carried"), ctx.Cancelled,
-                (d, t) => ctx.Say("reuse", global::CcsBackup.L10n.Msg.T("workbench.preparation.reuse_verifying"), d, t));
+                (d, t) => ctx.Say("reuse", global::CcsBackup.L10n.Msg.T("workbench.preparation.reuse_verifying"), d, t), scope);
             if (ev != null && ev.Bound == null) why = ev.Why;
             if (ev == null || ev.Bound == null)
             {
                 ctx.Say("match", global::CcsBackup.L10n.Msg.T("workbench.preparation.match_checking"));
-                var m = Continuity.Match(ctx.Settings, con, id, parts, global::CcsBackup.L10n.Msg.T("workbench.preparation.role_matched"), ctx);
+                var m = Continuity.Match(ctx.Settings, con, id, parts, global::CcsBackup.L10n.Msg.T("workbench.preparation.role_matched"), ctx, scope);
                 if (m.Bound != null) ev = m; else why = why == null ? m.Why : why + " " + m.Why;
             }
             string capturedPath = null;
@@ -141,7 +142,7 @@ namespace CcsBackup.Engine
             }
             if (!ConsoleIdentity.SameConsole(cur.Hwid, id.Hwid) || cur.Simulated != con.Simulated || !cur.RestoreReady || cur.Model != model) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_made_for_this_preparation_is"); return (null, o); }
             // the baseline: verified again here, unless it is the very backup just checked (a first-time setup's first backup is both)
-            var bv = capturedPath == null && string.Equals(admission.BaselinePath, curBound.Path, StringComparison.OrdinalIgnoreCase) ? cur : Archive.Verifier.VerifyFile(admission.BaselinePath, null, ctx.Cancelled);
+            var bv = capturedPath == null && string.Equals(admission.BaselinePath, curBound.Path, StringComparison.OrdinalIgnoreCase) ? cur : scope != null ? scope.Verify(admission.BaselinePath, ctx.Cancelled) : Archive.Verifier.VerifyFile(admission.BaselinePath, null, ctx.Cancelled);
             if (!bv.Ok || !ConsoleIdentity.SameConsole(bv.Hwid, id.Hwid) || bv.Simulated != con.Simulated || !bv.RecoveryBaseline) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_baseline_backup_no_longer"); return (null, o); }
             if (bv.Model != model) { o.State = "refused"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_baseline_backup_is_of", "name", bv.Model?.Name ?? global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_this_version_does_not_support"), "name_2", model.Name); return (null, o); }
             var p = new PrepPlan { Hwid = id.Hwid, ConsoleTag = id.ShortTag, Session = con.SessionId,
@@ -268,6 +269,12 @@ namespace CcsBackup.Engine
         /// after every plan check, so a refused confirmation never uses up the admission. Every check that can refuse runs before the
         /// confirmation is used up and before the first step.</summary>
         public static PrepOutcome Execute(RecoveryConsole con, PrepPlan plan, string digest, string nonce, EngineContext ctx, Func<AdmissionResult> use = null)
+            => Execute(con, plan, digest, nonce, ctx, use == null ? (Func<Evidence.Hold, AdmissionResult>)null : _ => use());
+
+        /// <summary>the same; use gets the hold that keeps the plan's backups open, so its check of a backup the plan's own check has just
+        /// read completely uses that one reading (Evidence.Hold.Verify): each backup file is read completely once at the confirmation,
+        /// and every comparison of the plan and of the admission is still made.</summary>
+        public static PrepOutcome Execute(RecoveryConsole con, PrepPlan plan, string digest, string nonce, EngineContext ctx, Func<Evidence.Hold, AdmissionResult> use)
         {
             var o = new PrepOutcome { Plan = plan };
             PrepOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
@@ -282,8 +289,13 @@ namespace CcsBackup.Engine
             using (var hold = Evidence.Hold.Open(plan.BaselineBackup, plan.CurrentBackup))
             {
                 if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_the_preparation_relies_on_cannot", "problem", hold.Problem));
-                ctx.Say("validate", global::CcsBackup.L10n.Msg.T("workbench.preparation.checking_the_backups_again"));
-                var why = Evidence.Recheck(plan.BaselineArchive, plan.Hwid, con.Simulated, null, ctx.Cancelled) ?? Evidence.Recheck(plan.CurrentArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled);
+                var checking = global::CcsBackup.L10n.Msg.T("workbench.preparation.checking_the_backups_again");
+                ctx.Say("validate", checking);
+                // the amounts: each held file is read twice by its one check (its parts, then the whole file)
+                long all = 2 * hold.Bytes, before = 0;
+                Action<long, long> read = (d, t) => ctx.Say("validate", checking, Math.Min(all, before + d), all);
+                var why = Evidence.Recheck(plan.BaselineArchive, plan.Hwid, con.Simulated, null, ctx.Cancelled, out _, hold, read);
+                if (why == null) { before = hold.Passes > 0 ? all / 2 : 0; why = Evidence.Recheck(plan.CurrentArchive, plan.Hwid, con.Simulated, con.SessionId, ctx.Cancelled, out _, hold, read); }
                 if (why != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.nothing_was_changed_review_the_preparation", "why", why));
                 if (plan.MethodBefore != null && (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null || plan.AutoShutdown?.Change != null))
                 {
@@ -292,7 +304,7 @@ namespace CcsBackup.Engine
                     if (!ms.Ok || ms.Digest() != plan.MethodBefore?.Digest()) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.console_s_hakchi_packages_ccs_home", "form", (ms.Ok ? "yes" : "no"), "problem", !(ms.Ok) ? (object)(ms.Problem) : null));
                 }
                 if (use == null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.preparation_s_backup_admission_was_not"));
-                var adm = use();
+                var adm = use(hold);
                 if (adm == null || !adm.Ok) return Refuse(adm?.Text ?? global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_admission_was_refused_nothing_was"));
                 Record rec;
                 try
@@ -340,6 +352,7 @@ namespace CcsBackup.Engine
                 }
                 o.Done.Add(s); if (s == "uboot") { var mm = Regex.Match(r.Line ?? "", "^result uboot ok ([0-9a-f]{32})"); ubootMd5 = mm.Success ? mm.Groups[1].Value : null; }
             }
+            ctx.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.preparation.reading_back"));   // every step is done and was read back by itself: now the console as a whole
             JObj method = null, home = null, asd = null;
             if (plan.Add.Count > 0 || plan.Home != null || plan.StartLine != null || plan.AutoShutdown?.Change != null)
             {
