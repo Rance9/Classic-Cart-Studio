@@ -140,11 +140,25 @@ def home_state_path(): return data_path("home-state.json")
 # ---- native HOME packages (N2): one build at a time, in the background, from the configuration the page sends ----
 NATIVE_JOBS: dict[str, dict] = {}
 
+def _same_console_package(cur: str, new: str, cpk) -> bool:
+    """the package staged before (cur) is the new one again: their manifests name the same files with the same sizes and SHA-256 and say
+    the same of everything else, apart from the time each was built, and the earlier package itself still checks out whole (every file
+    read). Anything unreadable or different: not the same"""
+    try:
+        with open(os.path.join(cur, "MANIFEST.json"), "rb") as f: a = json.loads(f.read())
+        with open(os.path.join(new, "MANIFEST.json"), "rb") as f: b = json.loads(f.read())
+        if not isinstance(a, dict) or not isinstance(b, dict): return False
+        a.pop("created_utc", None); b.pop("created_utc", None)
+        return a == b and bool(cpk.verify(cur, notices=True)["ok"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError): return False
+
 def console_package_stage(manifest, home, pack_dir) -> dict:
     """the console package of this configuration, staged under <native HOME root>/console/current/mod in CCS HOME's one layout (CCS Mod
     provides CCS HOME; its leave item, Choose Another Menu, is decided on the console: CCS Nucleus's startup chooser when that is installed,
     otherwise Original Menu). Built into a new folder, checked, then put in place of the previous one as a whole (which is removed only after
-    that). Nothing is sent anywhere"""
+    that). When the new package is the previous one again (every file the same; only the time it was built differs) and the previous one
+    still checks out, the previous one stays as it is: a console that already has it is then told so by the installation's own comparison
+    of every file, and nothing is copied to it again. Nothing is sent anywhere"""
     from native_home import package as nhp, console_package as cpk; import shutil
     root = os.path.join(nhp.package_root(), "console"); os.makedirs(root, exist_ok=True); stage = os.path.join(root, "staging-" + secrets.token_hex(4)); os.makedirs(stage)
     r = cpk.build_console(manifest, home, os.path.join(stage, "mod"), layout="mod", pack_dir=pack_dir, label=str(manifest.get("name") or "HOME")[:80])
@@ -155,11 +169,12 @@ def console_package_stage(manifest, home, pack_dir) -> dict:
         return {"ok": False, "code": "incomplete", "error": _pl._incomplete_text(un), "unavailable": un[:50]}
     v = cpk.verify(os.path.join(stage, "mod"), notices=True)
     if not v["ok"]: shutil.rmtree(stage, ignore_errors=True); return {"ok": False, "error": T("studio.backend.console_package_did_not_check_out", problems="; ".join(v["problems"][:3]))}
-    cur = os.path.join(root, "current"); old = os.path.join(root, "previous-" + secrets.token_hex(4))
-    if os.path.isdir(cur): os.replace(cur, old)
-    os.replace(stage, cur); shutil.rmtree(old, ignore_errors=True)
-    m = r["manifest"]; return {"ok": True, "games": m["games"], "playable": m["playable"], "unavailable": m["unavailable"][:50], "startup": m["startup"], "sizes": m["sizes"], "total_bytes": m["total_bytes"], "files": len(m["files"]),
-                               "layout": "mod"}
+    cur = os.path.join(root, "current"); old = os.path.join(root, "previous-" + secrets.token_hex(4)); m = r["manifest"]
+    if _same_console_package(os.path.join(cur, "mod"), os.path.join(stage, "mod"), cpk): shutil.rmtree(stage, ignore_errors=True)
+    else:
+        if os.path.isdir(cur): os.replace(cur, old)
+        os.replace(stage, cur); shutil.rmtree(old, ignore_errors=True)
+    return {"ok": True, "games": m["games"], "playable": m["playable"], "unavailable": m["unavailable"][:50], "startup": m["startup"], "sizes": m["sizes"], "total_bytes": m["total_bytes"], "files": len(m["files"]), "layout": "mod"}
 
 def native_package_start(manifest, home) -> dict:
     """starts building the console's native HOME package from the user's collection and HOME configuration (staged on this PC

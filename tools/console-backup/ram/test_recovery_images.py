@@ -59,7 +59,7 @@ FORBIDDEN_ALL = [r"switch_root", r"mount_base", r"/hakchi/script", r"\bburn_boot
                  r"sunxi-part\s+(tune|shrink)", r"phy_write", r"log_write", r"\bkexec\b", r"rm -rf", r"remount", r"\bpack_install\b", r"\bmod_install\b", r"\bmemboot\b"]
 FORBIDDEN_BACKUP = [r"of=", r"--setrw", r"conv=fsync", r"\bwrite\)"]
 
-def static_audit(variant: str, ents: list[dict], cmdline: str):
+def static_audit(variant: str, ents: list[dict], cmdline: str, man: dict, zimage: bytes):
     by = {e["name"]: e for e in ents}
     init = by["init"]["data"].decode(); ccsinit = by["hakchi/init"]["data"].decode(); ccsbr = by["ccs/bin/ccsbr"]["data"].decode(); idle = by["ccs/bin/ccs-idle"]["data"].decode()
     check("ro" in cmdline.split() and "decrypt" in cmdline.split(), f"{variant}: the kernel command line keeps \"ro\" (read-only encryption mapping and system mount): {cmdline}")
@@ -91,6 +91,46 @@ def static_audit(variant: str, ents: list[dict], cmdline: str):
     check(len(re.findall(r"\b(?:reboot|poweroff)\b", power)) == 1 and 0 <= power.find("flock -x -n 7") < power.find("plholds -s && pdecide off") < power.find("poweroff -f")
           and "working()" not in power and 'record off' in power and 'record on' in power,
           f"{variant}: ccs-power turns the console off only with the exclusive lock, checked, and its decision recorded; a step under way is the kernel's answer about the lock, and the switch's request is recorded under the shared lock")
+    # which line the POWER switch is: never from one start message alone. The image carries its kernel's built-in key (read from the
+    # pinned kernel by the builder) with that kernel's release and build; ccs-power uses a line only on that kernel, and only when the
+    # kernel's key, the boot loader's [platform] power_switch (an input) and the kernel's start messages agree
+    pk = by["ccs/power-key"]["data"].decode(); ps = man.get("power_switch") or {}; kern = B.kernel_image(zimage)
+    banner = re.search(rb"Linux version (\S+) \([^)]*\) \(gcc [^\n]*?\) (#[^\n]*)\n", kern)
+    check(pk == "release 3.4.113.29-madmonkey\nversion #1 SMP PREEMPT Fri Mar 20 11:15:28 GMT 2020\nline 359\n" and banner is not None
+          and pk.splitlines()[:2] == ["release " + banner.group(1).decode(), "version " + banner.group(2).decode()]
+          and ps.get("line") == 359 == (ord("L") - ord("A")) * 32 + 7 and ps.get("pin") == "PL7" and ps.get("code") == 116 and ps.get("pressed_level") == 0
+          and (ps.get("boot_loader") or {}).get("function") == 0 and (ps.get("boot_loader") or {}).get("keys_section") is False,
+          f"{variant}: the image names its kernel's built-in key for the POWER switch (line 359 = PL7, code 116, pressed at level 0) with the release and build of the very kernel it carries, and the pinned boot loader's switch is that line as an input")
+    ident = power[:power.find('G="$SYSFS/class/gpio"')]
+    check("no-line" not in power and 0 <= ident.find("item platform power_switch") < ident.find('[ "$a2" = 0 ] || no config-not-input') < ident.find('< "$CCS/power-key"') < ident.find('"$(uname -r 2>/dev/null)" = "$rel"')
+          < ident.find("item gpiokey_para key_cnt") < ident.find('[ -z "$said" ] || no conflict') < ident.find('[ "$m" = "$n" ] || no conflict') < ident.find('[ "$n" = "$b" ] || no conflict')
+          and '"$(uname -v 2>/dev/null)" = "$ver"' in ident and power.find('[ "$n" = "$b" ] || no conflict') < power.find('> "$G/export"') < power.find('say "waiting $n $src"') < power.find("poweroff -f"),
+          f"{variant}: ccs-power takes the switch's line only on the kernel the image was built with and only when the kernel's key, the boot loader's switch (an input) and the kernel's start messages agree, before it asks the kernel for the line")
+    outs = sorted(set(re.findall(r'(?<![0-9&])>>?\s*("?[^\s;)&|]+)', power)))
+    check(outs == ['"$D/direction"', '"$G/export"', '"$S/get_item"', '"$ST/power-off"', '"$ST/power.armed"', '"$ST/power.line.new"', '"$ST/power.state.new"', '"$ST/start.log"', "/dev/null"]
+          and not re.search(r"devmem|/dev/mem|\binsmod\b|\bmodprobe\b|\bdd\b|of=|\bsunxi-|\$DEV\b|\$NEWROOT\b", power),
+          f"{variant}: ccs-power writes only its own notes in RAM, its question to the kernel's configuration file and the line's two GPIO files; no register, no module, no storage ({', '.join(outs)})")
+    # the line is this script's own before its configuration is changed: no files for it before the request, the request taken by the
+    # kernel, the files there afterwards; a line that has an owner already, a refused request and files that appear without the request
+    # are left exactly as they are (line-in-use)
+    own = power[power.find('D="$G/gpio$n"'):power.find("( plopen && flock -x -n 7 && plholds -s )")]
+    check(0 <= own.find('if [ -e "$D" ] || [ -L "$D" ]; then no line-in-use') < own.find('echo "$n" > "$G/export" 2>/dev/null || no line-in-use')
+          < own.find('{ [ -f "$V" ] && [ -f "$D/direction" ]; } || no line-in-use') < own.find('echo in > "$D/direction"') < own.find('= in ] || no not-an-input')
+          and power.count('> "$G/export"') == 1 and power.count('> "$D/direction"') == 1 and "unexport" not in power and "gpio$n/direction" not in power,
+          f"{variant}: ccs-power changes the line's configuration only as its owner (no files before its request, the request taken, the files there afterwards); otherwise the line is left as it is")
+    # the switch's readings: four of one level in a row for each change; a reading that is not a level starts both counts again; twenty
+    # readings in a row without a level end the watching only while no request of the switch stands; the request is taken back only by
+    # four readings "on" in a row, never by readings that are not a level, and moves on on every reading but a reading of "on"
+    loop = power[power.find('say "waiting $n $src"'):]
+    lostp = loop[loop.find('if [ "$lost" -ge 20 ] && [ -z "$nr" ]; then'):loop.find('if [ -f "$ST/power-off" ] && [ "$on" = 0 ]; then')]
+    check(0 <= loop.find('0) off=0; [ "$on" -lt 4 ] && on=$((on + 1))') < loop.find('if [ -f "$ST/power-off" ] && record on; then') < loop.find('1) on=0; [ "$off" -lt 4 ] && off=$((off + 1))')
+          < loop.find('*) on=0; off=0; [ "$lost" -lt 20 ] && lost=$((lost + 1))')
+          < loop.find('if [ "$lost" -ge 20 ] && [ -z "$nr" ]; then') < loop.find('if [ ! -f "$ST/power-off" ]; then') < loop.find('rm -f "$ST/power.armed"') < loop.find('say "unsupported no-reading"')
+          < loop.find("nr=1; asked;") < loop.find('if [ -f "$ST/power-off" ] && [ "$on" = 0 ]; then') < loop.find("busy; b=$?") < loop.find("poweroff -f")
+          and power.count("record on") == 1 and "record" not in lostp and 'rm -f "$ST/power-off"' not in lostp and "power-told" not in lostp
+          and loop.count('if [ "$on" -ge 4 ]; then') == 1 and loop.count('if [ "$off" -ge 4 ]; then') == 1 and loop.count("busy; b=$?") == 1
+          and 'say "off${nr:+ no-reading} $n $src"' in loop and 'say "off-deferred${nr:+ no-reading} $n $src"' in loop and 'say "off-requested${nr:+ no-reading} $n $src"' in loop,
+          f"{variant}: ccs-power counts four readings of one level in a row for each change, a reading that is not a level starts both counts again, twenty readings without a level end the watching (unsupported no-reading) only while no request of the switch stands, and the switch's request is taken back only by four readings 'on' in a row and moves on on every reading but a reading of 'on' (its words say 'no-reading' while the line gives none)")
     if variant in ("ccs-backup", "ccs-prepare", "ccs-rescue"): check("#<write>" not in ccsbr and "write)" not in ccsbr, f"{variant}: the helper has no write section at all")
     if variant != "ccs-rescue": check("ccs/bin/ccsrescue" not in by, f"{variant}: no rescue script")
     else: rescue_static(by)
@@ -1801,7 +1841,7 @@ def main() -> int:
         d = os.path.join(a.images, variant); man = json.load(open(os.path.join(d, "MANIFEST.json")))
         ents, cmdline = ramdisk(os.path.join(d, man["image"]))
         print(f"== {variant} {man['image_id']}")
-        static_audit(variant, ents, cmdline)
+        static_audit(variant, ents, cmdline, man, B.bootimg_parse(open(os.path.join(d, man["image"]), "rb").read())["kernel"])
         R = setup(variant, ents, cmdline, work)
         try:
             init_runs(variant, R, work); ccsbr_runs(variant, R, work)

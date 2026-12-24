@@ -196,6 +196,8 @@ select,textarea{color-scheme:dark}
 #hkpanel .wzstages li.done{color:var(--ink)}#hkpanel .wzstages li.now{color:var(--ink);font-weight:700}#hkpanel .wzstages li.bad{color:#ff8a8a;font-weight:700}
 #hkpanel .wzstm{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.22);font-size:11px}
 #hkpanel .wzstages li.hold{color:#ffd659;font-weight:700}#hkpanel .wzstages li.hold .wzstm{border-color:#f5b300;color:#ffd659}
+#hkpanel .wzstages.compact{display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 4px;font-size:12.5px}#hkpanel .wzstages.compact li{margin:0;gap:5px}#hkpanel .wzstages.compact .wzstm{width:15px;height:15px;font-size:10px}
+#hkpanel .wzpower{margin:8px 0 2px}
 #hkpanel .wzstages li.done .wzstm{border-color:#34d16e;color:#34d16e}#hkpanel .wzstages li.now .wzstm{border-color:var(--red3);color:var(--red3)}#hkpanel .wzstages li.bad .wzstm{border-color:#ff8a8a}
 #hkpanel .wzretnow{margin-top:4px}
 /* the console's USB drives and SD cards, and this PC's drives that can be backed up for them */

@@ -100,7 +100,10 @@ This is a synthetic example: the identity, sizes and checksums are placeholders,
 ## Checks (every time the file is used)
 
 The file is checked from scratch when it is made, when it is opened, before a restore and before every maintenance admission. A record, a
-file name, an earlier result or a field in the manifest is never taken as proof:
+file name, an earlier result or a field in the manifest is never taken as proof. One step that asks about the same file more than once
+(making a preparation's plan; the check when that plan is confirmed) first opens the file so that no program can write, replace or delete
+it, checks it from scratch once, and answers each of its questions from that one check (`Engine/Evidence.cs`, `Hold`). A check that
+failed or was canceled is not kept, and when the step ends the file is released and nothing of the check remains. The checks:
 
 1. the container rules above (any other ZIP is refused before anything in it is used);
 2. the manifest's `format` and `schema`, and its member list equal to the file's members;
