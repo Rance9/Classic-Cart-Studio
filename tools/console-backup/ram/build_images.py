@@ -28,7 +28,10 @@ Ramdisk changes (everything else byte-identical, in order):
                               libraries only those need); the preparation image keeps them: hakchi's installation copies its /bin
   /ccs/...                    added: bin/ccsbr (the backup variant WITHOUT its write section; every variant but the backup image
                               WITHOUT its hand-over section), bin/ccs-idle, bin/ccs-power (the POWER switch: it reads the one input
-                              line the kernel's own start messages name and turns the console off in an orderly way; no storage),
+                              line the running kernel's own key and the boot loader's board configuration both name, and turns the
+                              console off in an orderly way; no storage), power-key (the pinned kernel's release and build and the
+                              line of its built-in "Power Switch" key, read from the pinned kernel here and checked against the
+                              pinned U-Boot's board configuration: power_key; MANIFEST.json "power_switch"),
                               bin/ccs-work (sourced by ccs-power, ccsbr and every script that changes the console: the lock in RAM
                               that keeps a step that changes the console apart from the decision to restart it or turn it off),
                               env, profile, image-id, cards/*.png (the TV status pictures)
@@ -49,6 +52,12 @@ BOOTIMG_SHA = "9e921c326be65aa4a3100270e86fdb15fe4b8563d586941b9f6c640eef064e4c"
 HAKCHI_EXE_SHA = "8e1fe79585ae2aceacab21157d10a74e0b3e64456e1efdd750c1eb61e3391a2b"
 FES1_SHA = "d78688b70e022c53e6a49a18994f59946fda7791d22bc0e6409ff630553b491c"; FES1_LEN = 12656
 UBOOT_SD_SHA = "3bfc4a56417aade7d3fa3afcf3d2344b07ea38d9f42de504eda3014844f86b5b"
+# The POWER switch (ccs-power; power_key below): the pinned boot.img's kernel as it runs (its compressed part unpacked), and the board
+# configuration inside the pinned U-Boot (uboot.bin's bytes 0x90000 to 0xBA000: what a console started over USB with this boot loader
+# is given; the variant sent over USB differs from uboot.bin only in the end mark after the configuration)
+KERNEL_IMAGE_SHA = "8c11676d48b640ac14af8f7811e02dd3e5169b8b68cc7016ecb51c77d5bbd9d6"
+BOARD_CONFIG_SHA = "c0944183c90eb413ce003dfe796dfacf24ebd09557ec18762064d2956f74eca0"; BOARD_CONFIG_AT = (0x90000, 0xBA000)
+KERNEL_BASE = 0xC0008000                 # where the kernel's first byte is in its own addresses (its pointers are checked against it)
 # Hakchi2 CE 3.9.3's online memory-boot tools (Tasks/MembootTasks.cs Memboot uploads tools/arm/kexec.static as /tmp/kexec/kexec and
 # tools/arm/detached-fallback beside the image, then runs the helper): the helper script (GPL-3.0) and the static kexec-tools 2.0.15 loader
 # (GPL-2.0) of the pinned release, carried beside the backup image byte for byte. name in the image folder: (release file, SHA-256, size)
@@ -180,7 +189,92 @@ def read_inputs(rel: str) -> dict:
         b = member(rel_name)
         if sha(b) != want or len(b) != size: raise SystemExit(f"{rel_name} is not the pinned Hakchi2 CE 3.9.3 file")
         online[n] = b
-    return {"basehmods": tb, "hmod": hm, "bootimg": bi, "fes1": exe[hits[0]:hits[0] + FES1_LEN], "uboot_sd": ub_sd, "online": online}
+    inp = {"basehmods": tb, "hmod": hm, "bootimg": bi, "fes1": exe[hits[0]:hits[0] + FES1_LEN], "uboot_sd": ub_sd, "online": online}
+    inp["power_key"] = power_key(inp, ub)
+    return inp
+
+# ---------------------------------------------------------------- the POWER switch's line (ccs-power), read from the pinned kernel and boot loader
+def kernel_image(zimage: bytes) -> bytes:
+    """the pinned kernel as it runs: the one xz stream of its compressed image, unpacked whole and checked by SHA-256"""
+    found = []; at = zimage.find(b"\xfd7zXZ\x00")
+    while at >= 0:
+        d = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+        try:
+            out = d.decompress(zimage[at:])
+            if d.eof and sha(out) == KERNEL_IMAGE_SHA: found.append(out)
+        except lzma.LZMAError: pass
+        at = zimage.find(b"\xfd7zXZ\x00", at + 1)
+    if len(found) != 1: raise SystemExit("the pinned kernel's image was not found exactly once in boot.img's kernel")
+    return found[0]
+
+def board_config(block: bytes) -> list:
+    """the boot loader's board configuration (Allwinner's script.bin), read strictly and in its own order: [(section, [(item, kind,
+    value)])]; a line (kind 4) is (port, pin, function, pull, drive, level) with port 1 = PA; every offset is checked against the block.
+    (The kernel answers a question about an item with the first section and the first item of that name.)"""
+    def need(a: int, n: int):
+        if a < 0 or n < 0 or a + n > len(block): raise SystemExit("the boot loader's board configuration is not in the pinned form")
+    need(0, 16); count = struct.unpack_from("<I", block, 0)[0]; out = []
+    for i in range(count):
+        o = 16 + i * 40; need(o, 40)
+        name = block[o:o + 32].split(b"\0")[0].decode("ascii"); items, off = struct.unpack_from("<2I", block, o + 32); sec = []
+        for j in range(items):
+            e = off * 4 + j * 40; need(e, 40)
+            item = block[e:e + 32].split(b"\0")[0].decode("ascii"); at, pat = struct.unpack_from("<2I", block, e + 32); kind, words = pat >> 16, pat & 0xFFFF
+            need(at * 4, words * 4); d = block[at * 4:at * 4 + words * 4]
+            sec.append((item, kind, struct.unpack("<i", d)[0] if kind == 1 and words == 1 else struct.unpack("<6i", d) if kind == 4 and words == 6 else d))
+        out.append((name, sec))
+    return out
+
+def power_key(inp: dict, uboot: bytes) -> dict:
+    """Which input line the console's POWER switch is on, as the pinned kernel and the pinned boot loader themselves have it. Nothing is
+    assumed: every value is read from the pinned files and the two must agree, or no image is built.
+      kernel       its board start-up takes its keys from the board configuration's keys section (gpiokey_para: key_cnt, keyN_io,
+                   keyN_code) when there is one, and otherwise registers the one key it was built with ("gpio-keys": "Power Switch").
+                   That built-in key is read here from the kernel's own data: its line, its code (116) and the level it counts as
+                   pressed (0: the switch is on).
+      boot loader  its board configuration names the line it reads at every start, [platform] power_switch, as an input; a line there
+                   is (port, pin), which the kernel numbers (port - 1) * 32 + pin. The configuration has no keys section, so a console
+                   started with this boot loader runs the kernel's built-in key.
+    The result goes into every image as /ccs/power-key (the kernel's release and build, and the line) and into MANIFEST.json."""
+    img = kernel_image(bootimg_parse(inp["bootimg"])["kernel"])
+    def once(b: bytes, what: str) -> int:
+        if img.count(b) != 1: raise SystemExit(f"the pinned kernel does not have {what} exactly once")
+        return img.find(b)
+    def refs(off: int) -> list[int]:   # where the kernel's data points at this place (whole words)
+        w = struct.pack("<I", KERNEL_BASE + off); out = []; i = img.find(w)
+        while i >= 0:
+            if i % 4 == 0: out.append(i)
+            i = img.find(w, i + 1)
+        return out
+    banner = re.findall(rb"Linux version (\S+) \([^()\n]*\) \(gcc [^\n]*?\) (#\d+ [^\n]*)\n", img)
+    if len(banner) != 1: raise SystemExit("the pinned kernel does not name its release and build exactly once")
+    release, build = banner[0][0].decode("ascii"), banner[0][1].decode("ascii")
+    for word in (b"\0gpiokey_para\0", b"\0key_cnt\0", b"\0key%d_io\0", b"\0key%d_code\0", b"\0gpio-keys\0"): once(word, repr(word.strip(b"\0").decode()))
+    name = once(b"\0Power Switch\0", "its Power Switch key") + 1; named = refs(name)
+    if len(named) != 1 or named[0] < 12: raise SystemExit("the pinned kernel's Power Switch key is not one table entry")
+    entry = named[0] - 12   # struct gpio_keys_button: code, gpio, active_low, desc, type, wakeup, debounce_interval, can_disable, value, irq
+    code, line, active_low, desc, kind, wakeup, debounce = struct.unpack_from("<7I", img, entry)
+    tables = [t for t in refs(entry) if struct.unpack_from("<I", img, t + 4)[0] == 1]   # struct gpio_keys_platform_data: buttons, nbuttons
+    if len(tables) != 1 or code != 116 or kind != 1 or active_low != 1 or not 0 <= line < 384:
+        raise SystemExit("the pinned kernel's built-in key is not the one key this builder knows (Power Switch, code 116, pressed at level 0)")
+    a, b = BOARD_CONFIG_AT; block = uboot[a:b]
+    if sha(block) != BOARD_CONFIG_SHA: raise SystemExit("the board configuration in the pinned U-Boot differs from the pinned bytes")
+    size = struct.unpack_from("<I", block, 4)[0]   # the configuration's own length; what follows in the block is filler and U-Boot's end mark
+    if not 16 <= size <= len(block) - 8 or inp["uboot_sd"][a:a + size] != block[:size]:
+        raise SystemExit("the U-Boot a console is started with over USB does not carry the pinned board configuration")
+    cfg = board_config(block[:size])
+    if any(name == "gpiokey_para" for name, sec in cfg): raise SystemExit("the pinned U-Boot's board configuration has a keys section: the kernel would not use its built-in key")
+    found = [(kind, v) for name, sec in cfg if name == "platform" for item, kind, v in sec if item == "power_switch"]
+    if len(found) != 1 or found[0][0] != 4 or sum(1 for name, sec in cfg if name == "platform") != 1:
+        raise SystemExit("the pinned U-Boot's board configuration does not name one line for the POWER switch")
+    port, pin, function = found[0][1][0], found[0][1][1], found[0][1][2]
+    if not 1 <= port <= 12 or not 0 <= pin < 32 or function != 0: raise SystemExit("the pinned U-Boot's POWER switch line is not an input line of the kernel's pin controller")
+    if (port - 1) * 32 + pin != line:
+        raise SystemExit(f"the pinned kernel's built-in key (line {line}) and the pinned U-Boot's POWER switch (line {(port - 1) * 32 + pin}) differ")
+    return {"line": line, "pin": f"P{chr(64 + port)}{pin}", "code": code, "pressed_level": 0,
+            "kernel": {"image_sha256": KERNEL_IMAGE_SHA, "release": release, "build": build, "key": "Power Switch", "key_entry_offset": entry, "keys_section": "gpiokey_para"},
+            "boot_loader": {"configuration_sha256": BOARD_CONFIG_SHA, "item": "[platform] power_switch", "function": function, "keys_section": False},
+            "file": f"release {release}\nversion {build}\nline {line}\n".encode("ascii")}
 
 # ---------------------------------------------------------------- TV status pictures (1280x720 palette PNG, like hakchi.png)
 def cards(variant: str) -> dict:
@@ -248,7 +342,7 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
     profile = {"ccs-backup": "backup", "ccs-restore": "restore", "ccs-prepare": "prepare", "ccs-rescue": "rescue", "ccs-files": "files"}[variant]
     files = {"ccs/bin/ccsbr": (0o100755, ccsbr_for(variant)), "ccs/bin/ccs-idle": (0o100755, lf(os.path.join(HERE, "ccs-idle"))),
              "ccs/bin/ccs-power": (0o100755, lf(os.path.join(HERE, "ccs-power"))), "ccs/bin/ccs-work": (0o100644, lf(os.path.join(HERE, "ccs-work"))),
-             "ccs/env": (0o100644, ENV), "ccs/profile": (0o100644, profile.encode() + b"\n")}
+             "ccs/env": (0o100644, ENV), "ccs/profile": (0o100644, profile.encode() + b"\n"), "ccs/power-key": (0o100644, inp["power_key"]["file"])}
     dirs = ["ccs", "ccs/bin", "ccs/cards"]
     if variant == "ccs-prepare":
         files["ccs/bin/ccsprep"] = (0o100755, lf(os.path.join(HERE, "ccsprep")))
@@ -324,6 +418,7 @@ def build_variant(inp: dict, variant: str, out: str) -> dict:
            **({"methods": {n: {"file": f"ccs/prep/methods/{n}.hmod", "sha256": sha(b), "size": len(b)} for n, b in method_packages().items()}} if variant == "ccs-prepare" else {}),
            "outputs": {n: {"sha256": sha(b), "size": len(b)} for n, b in outs.items()},
            "boot_image": {"kernel_bytes": len(orig["kernel"]), "ramdisk_xz_bytes": len(rd), "ramdisk_cpio_bytes": len(new_cpio), "fel_padded_bytes": padded, "cmdline": orig["cmdline"]},
+           "power_switch": {k: v for k, v in inp["power_key"].items() if k != "file"},
            "ramdisk_changes": changes, "ccs_files": {n: sha(b) for n, (m, b) in sorted(files.items())},
            "license": "Hakchi2 CE components: GPL-3.0 (github.com/TeamShinkansen/Hakchi2-CE v3.9.3 / 25bfcfd); kernel and modules GPL-2.0; fes1/u-boot: binaries as distributed by Hakchi2 CE; Classic Cart Studio parts GPL-3.0-or-later"}
     mb = (json.dumps(man, indent=1) + "\n").encode()

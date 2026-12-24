@@ -21018,6 +21018,111 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_conf_checking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: Prepare Console was chosen and its confirmation was sent, but no answer came from Classic Cart Studio's own helper. Heading of the progress while the page reads whether the confirmation was received"
+    }
+   ],
+   "en": "Checking whether your confirmation was received…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_checking_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the same moment, the (unavailable) main button"
+    }
+   ],
+   "en": "Checking…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_maybe": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the same moment, the warning above the progress. Whether the preparation started is not known yet"
+    }
+   ],
+   "en": "The console may already be changing. Leave the USB cable connected and the console on. This cannot be canceled.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_not_received": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the plan is shown again after the task showed that the confirmation never arrived and can no longer be accepted. Note above the plan"
+    }
+   ],
+   "en": "Your confirmation was not received, so the preparation did not start. To go on, choose Prepare Console again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: whether the confirmation was received could not be learned (no answer for some time, or the task is no longer known). Heading of the notice"
+    }
+   ],
+   "en": "We couldn't confirm whether your confirmation was received.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_unknown_leave": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the same notice, what its two buttons (Check Again, Close) do and do not do"
+    }
+   ],
+   "en": "Check Again only looks: it sends nothing to the console. You can also close this window. Nothing is canceled, restarted or confirmed again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_conf_unknown_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Set Up This Console: the same notice, the one instruction"
+    }
+   ],
+   "en": "The console may be changing right now. Keep the console on and leave the USB cable connected.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_continue": {
    "consumers": [
     {
@@ -23114,7 +23219,22 @@
      "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way"
     }
    ],
-   "en": "Your confirmation of the plan",
+   "en": "Review and confirm the plan",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_st_recheck": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: one of its stages, in the progress list and as the heading while it is under way (after the confirmation, before anything is written: the backups the preparation relies on are checked once more)"
+    }
+   ],
+   "en": "Checking your backups once more",
    "renderers": [
     "web"
    ],
@@ -23295,6 +23415,21 @@
     }
    ],
    "en": "Install hakchi’s bootloader (U-Boot)",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prep_unchanged": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console: on the plan and its confirmation, under the stage list: no change to the console has started"
+    }
+   ],
+   "en": "Nothing on the console has been changed yet. Preparation starts only after you confirm.",
    "renderers": [
     "web"
    ],

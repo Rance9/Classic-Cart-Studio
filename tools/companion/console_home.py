@@ -184,7 +184,7 @@ class Dispatcher:
             tid = re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16]
             if op == "backup-driver": r = backup_task.driver_setup(tid) if body.get("action") == "setup" else backup_task.driver_again(tid)
             elif op == "backup-safety": r = backup_task.safety(tid, body.get("answer") == "go")   # the safety backup before preparation: make it, or stop
-            elif op == "backup-confirm": r = backup_task.confirm(tid, _hex(body.get("digest"), 64), re.sub(r"[^0-9a-fA-F]", "", str(body.get("nonce") or ""))[:64])
+            elif op == "backup-confirm": r = backup_task.confirm(tid, _hex(body.get("digest"), 64), re.sub(r"[^0-9a-fA-F]", "", str(body.get("nonce") or ""))[:64], body.get("asof"))
             elif op == "backup-end": r = backup_task.end(tid, body.get("quiet") is True)   # (quiet: Restart Console was already chosen)
             else: r = BACKUP_OPS[op](tid)
             return (200 if r.get("ok") else 409), r

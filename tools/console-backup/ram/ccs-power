@@ -5,20 +5,44 @@
 # off stayed on until its cable was unplugged. This watches the switch and turns the console off in an orderly way.
 #
 # Which line and which level: the console's own startup software says both, and nothing here assumes either.
-#   - Hakchi2 CE 3.9.3's U-Boot (the one that starts this image; its settings name the line as [platform] power_switch) reads the line as
-#     an input at every start: level 1 is "power switch off" (U-Boot then shuts the console down), level 0 is "power switch on".
-#   - This image's kernel registers the same line as its "Power Switch" key (code 116, from the same settings) and prints the line's
-#     number when it starts: "gpio_buttons[i].gpio=N gpio_buttons[i].code=116". N is taken from that message only.
-# Without that message, or without the kernel's GPIO files, this does nothing: the switch is then not honored, as before, and "ccsbr
-# identify" says so (power=unsupported ...).
+#   - Hakchi2 CE 3.9.3's U-Boot (the boot loader that starts this image over USB) takes the switch's line from the board configuration,
+#     [platform] power_switch, and reads it as an input at every start: level 1 is "power switch off" (U-Boot then shuts the console
+#     down), level 0 is "power switch on". The kernel keeps the board configuration it was started with and answers questions about it
+#     (the kernel's own files, class "script").
+#   - This image's kernel has a "Power Switch" key (code 116, pressed at level 0). When the board configuration has a keys section
+#     (gpiokey_para), the kernel takes its keys from it and says so in its start messages; when it has none, as with Hakchi2 CE's
+#     U-Boot, the kernel uses the one key it was built with and says nothing. Which line that built-in key is was read from this very
+#     kernel when the image was built (/ccs/power-key, with the kernel's release and build: build_images.py).
+# The line is used only on exactly the kernel this image was built with, and only when these agree: the kernel's key (from the
+# configuration's keys section, or the built-in one), the boot loader's [platform] power_switch as an input, and what the kernel's
+# start messages say about its keys (a line for the key when it took one from the configuration; nothing when it did not). Anything missing or contradictory and this does nothing: the switch is then not honored, and power.state
+# says why ("unsupported REASON"; "ccsbr power" and "identify" pass it on to the PC, which shows it).
 #
 # What it does with the line: it asks the kernel for it (export), sets it as an input (what the kernel's own key driver does with this
 # line; U-Boot left it an input) and reads its level four times a second. It writes no register and no power-controller value, loads
 # no module and never touches the console's storage. The line is trusted only after it read "on" for a second: a line that never
 # reads "on" never turns the console off.
 #
+# The line must be this script's own before anything is written to it. The kernel gives a line only to one owner: it takes the
+# request (the line's number written to "export") only for a line nobody has, makes the line's files before that write returns, and
+# refuses the write for a line a driver or another program has. So files for the line that are there before the request belong to
+# another; a request the kernel refused leaves the line another's, also when files for it appear at that very moment (another
+# program asked at the same time and got it); and only a request the kernel took makes the line's files this script's. In every
+# other case nothing at all is written to the line's files, the line stays exactly as its owner set it, and the switch is not
+# watched ("unsupported line-in-use"). Nothing here ever gives a line back.
+#
+# A reading counts only when it is one of the two levels. "On for a second" and "off for a second" are four such readings of the same
+# level in a row: a reading that failed, came back empty or is anything else ends the run, in both directions, and so does a reading
+# of the other level. Twenty readings that were not a level since the line last read one level four times in a row (five seconds of
+# them):
+#   - with no request of the switch standing, the switch is no longer watched in this session: this script ends and power.state says
+#     so ("unsupported no-reading", which the PC shows). Readings that are not a level never make a request.
+#   - with the switch's request standing (the switch was off for a second), the request stands: readings that are not a level never
+#     take it back, only the switch on again for a second does. power.state says both (the request's words with "no-reading", below),
+#     and this script goes on as below: the console turns off once nothing is under way, whether or not the line reads again.
+#
 # When the switch is off for a second (level 1 on four readings in a row):
-#   - $ST/power-off marks the request (a request, not yet the power-off: power.state "off-requested N"). ccsbr then answers every
+#   - $ST/power-off marks the request (a request, not yet the power-off: power.state "off-requested N SRC"). ccsbr then answers every
 #     request but "card", "hold", "release" and "finish" with status 75 and nothing else (the PC reports that the console was switched
 #     off, not a lost connection), and "finish" turns the console off instead of restarting it.
 #   - While a change is under way it waits and nothing is interrupted: $ST/hold (the PC's "ccsbr hold" before the first write of an
@@ -27,9 +51,11 @@
 #     is done. A hold whose PC has asked for no step for ten minutes while the console is switched off is over (the PC's own longest
 #     wait for a step is ten minutes); what a step started keeps the console on for as long as it is there, with or without a hold.
 #   - Otherwise the reads still running are ended (a backup being read stays incomplete on the PC, which never accepts one), the PC gets
-#     up to six seconds to ask once and be told, then the power-off is decided (power.state "off N"): sync, poweroff -f (what
-#     hakchi's own recovery "shutdown" does).
-# Switched on again for a second before that, the request is withdrawn.
+#     up to six seconds to ask once and be told, then the power-off is decided (power.state "off N SRC"): sync, poweroff -f (what
+#     hakchi's own recovery "shutdown" does). The request moves on toward that decision on every reading but a reading of "on": a
+#     reading of "off" and a reading that is not a level both move it on, and a reading of "on" (the switch may be on its way back on)
+#     holds it where it is.
+# Switched on again for a second before that (four readings "on" in a row), the request is withdrawn. Nothing else withdraws it.
 #
 # The lock (ccs-work) is what all of this rests on, and it is used the same way by every step that changes the console, by "ccsbr
 # hold" and by "ccsbr finish", also on a console where this script watches no switch.
@@ -41,11 +67,28 @@
 #   - "ccsbr finish" decides the end of a session the same way. Once it has decided (restart or off) it keeps the lock, and this
 #     script decides nothing: there is one decision. The switch's request and its withdrawal are recorded under the shared lock, so
 #     neither can arrive while "ccsbr finish" decides, or after.
-# A console whose kernel does not give such a lock is not turned off by the switch at all (power.state "unsupported no-lock").
+# A console whose kernel does not give such a lock is not turned off by the switch at all (power.state "unsupported no-lock"; "failed
+# no-lock" when the lock stopped holding at the decision).
 #
-# What this script says for others: power.state (replaced whole, never rewritten in place; "ccsbr power" and "identify" show it),
-# power.line (the line's number, written once) and power.armed (the line has read "on" for a second). No step, hold or finish looks
-# at power.state.
+# What this script says for others: power.state (replaced whole, never rewritten in place; "ccsbr power" and "identify" show it, and the
+# PC keeps and shows it), power.line (the line's number, written once) and power.armed (the line has read "on" for a second). No step,
+# hold or finish looks at power.state. Its words, with N the line and SRC where the kernel's key came from ("table": the key the kernel
+# was built with; "config": the board configuration's keys section):
+#   starting               this script has begun and has not yet established the line
+#   unsupported REASON     the switch is not watched: no-config-files, no-config-line, config-not-input, no-key-table, no-power-key,
+#                          other-kernel, config-unread, conflict (the sources name different lines), no-gpio-files, no-chip,
+#                          line-in-use (the line has another owner, or the kernel did not give it to this script), not-an-input,
+#                          no-lock, no-ram, no-reading (the line stopped giving readings, and no request of the switch stood).
+#                          start.log has the sentence
+#   waiting N SRC          the line is known and has not yet read "on" for a second (nothing is turned off before it has)
+#   watching N SRC         the switch is on and watched
+#   off-requested N SRC    the switch was turned off; the console turns off as soon as that is decided
+#   off-deferred N SRC     the switch was turned off while a change is under way: the console turns off when it is done
+#   off N SRC              the power-off is decided
+#   off-requested no-reading N SRC, off-deferred no-reading N SRC, off no-reading N SRC
+#                          the same, while the line gives no readings (twenty in a row that are not a level, until it reads one
+#                          level four times in a row again): the switch's request stands
+#   failed REASON          the power-off was decided or tried and did not happen: power-stayed-on, no-lock
 CCS=$(cd "$(dirname "$0")/.." && pwd)
 . "$CCS/env" || exit 0
 [ "$DEVKIND" = block ] || exit 0
@@ -56,19 +99,89 @@ say(){ echo "$1" > "$ST/power.state.new" && mv -f "$ST/power.state.new" "$ST/pow
 log(){ echo "$(cut -d' ' -f1 "$PROC/uptime") power $*" >> "$ST/start.log"; }
 card(){ sh "$CCS/bin/ccsbr" card "$1" > /dev/null 2>&1 7>&-; }   # the picture's own program never keeps this script's lock
 rm -f "$ST/power-off" "$ST/power-told" "$ST/power.armed" "$ST/power.line"
+say starting
 
-n=$(dmesg 2>/dev/null | sed -n 's/.*gpio_buttons\[i\]\.gpio=\([0-9][0-9]*\) gpio_buttons\[i\]\.code=116[^0-9]*$/\1/p' | head -n 1)
-case "$n" in ''|*[!0-9]*) say "unsupported no-line"; log "the kernel's start messages do not name the switch's line"; exit 0;; esac
+no(){ say "unsupported $1"; shift; log "$*"; exit 0; }
+num(){ case "$1" in ''|*[!0-9]*) return 1;; esac; return 0; }
+S="$SYSFS/class/script"
+# One item of the board configuration the kernel holds, asked through the kernel's own file: six numbers come back (for a line: its
+# number, its function, pull, drive and level; for a number: the number first; the sixth says which: 1 a number, 3 a line). They are
+# left in a1 a2 a6. Status 1: the kernel gave no answer (the configuration has no such item); 2: the kernel did not take the question;
+# 3: the answer is not six numbers.
+ask(){
+  echo "$1 $2" > "$S/get_item" 2>/dev/null || return 2
+  set -- $(hexdump -v -n 24 -e '6/4 "%u " "\n"' "$S/get_item" 2>/dev/null)
+  [ $# = 0 ] && return 1
+  [ $# = 6 ] || return 3
+  for x in "$@"; do num "$x" || return 3; done
+  a1=$1; a2=$2; a6=$6; return 0
+}
+# the same, where an answer that cannot be relied on ends everything
+item(){
+  ask "$1" "$2"; r=$?
+  [ "$r" = 2 ] && no no-config-files "the kernel did not take a question about its board configuration ([$1] $2)"
+  [ "$r" = 3 ] && no config-unread "the kernel's answer about its board configuration was not understood ([$1] $2)"
+  return "$r"
+}
+[ -f "$S/get_item" ] || no no-config-files "the kernel has no files for its board configuration"
+# the boot loader's reading of the switch
+{ item platform power_switch && [ "$a6" = 3 ]; } || no no-config-line "the board configuration names no line for the switch ([platform] power_switch)"
+[ "$a2" = 0 ] || no config-not-input "the board configuration's line for the switch ($a1) is not set as an input (function $a2)"
+b=$a1
+# the kernel this image's record of the key belongs to, and the kernel that runs
+rel=; ver=; t=
+while read -r k v; do
+  case "$k" in release) rel=$v;; version) ver=$v;; line) t=$v;; esac
+done 2>/dev/null < "$CCS/power-key"
+{ [ -n "$rel" ] && [ -n "$ver" ] && num "$t"; } || no no-key-table "this image has no record of its kernel's key"
+{ [ "$(uname -r 2>/dev/null)" = "$rel" ] && [ "$(uname -v 2>/dev/null)" = "$ver" ]; } || no other-kernel "the kernel that runs is not the one this image's record of the key was read from"
+# the kernel's own key: from the configuration's keys section when it has one (a number of keys), otherwise the one it was built with
+said=$(dmesg 2>/dev/null | sed -n 's/.*gpio_buttons\[i\]\.gpio=\([0-9][0-9]*\) gpio_buttons\[i\]\.code=116[^0-9]*$/\1/p')
+if item gpiokey_para key_cnt && [ "$a6" = 1 ]; then
+  src=config; cnt=$a1; n=
+  case "$cnt" in ?|1[0-6]) ;; *) no no-key-table "the board configuration lists $cnt keys: more than the kernel keeps";; esac
+  i=0
+  while [ "$i" -lt "$cnt" ]; do
+    if item gpiokey_para "key${i}_io" && [ "$a6" = 3 ]; then
+      io=$a1
+      if item gpiokey_para "key${i}_code" && [ "$a6" = 1 ] && [ "$a1" = 116 ]; then
+        { [ -z "$n" ] || [ "$n" = "$io" ]; } || no conflict "the board configuration gives the key two lines ($n and $io)"
+        n=$io
+      fi
+    fi
+    i=$((i + 1))
+  done
+  [ -n "$n" ] || no no-power-key "the board configuration's keys do not include the switch (code 116)"
+else
+  src=table; n=$t
+  # this kernel says which keys it took from a keys section; with none it says nothing about keys
+  [ -z "$said" ] || no conflict "the kernel's start messages name a key from the board configuration, and the board configuration it answers from has no keys"
+fi
+# what the kernel said about its key when it started, when it said anything
+for m in $said; do
+  [ "$m" = "$n" ] || no conflict "the kernel's start messages give the key line $m, not line $n ($src)"
+done
+[ "$n" = "$b" ] || no conflict "the kernel's key is line $n ($src), the boot loader's switch is line $b"
 G="$SYSFS/class/gpio"
-[ -f "$G/export" ] || { say "unsupported no-gpio-files"; log "no GPIO files"; exit 0; }
-[ -d "$G/gpio$n" ] || echo "$n" > "$G/export" 2>/dev/null
-V="$G/gpio$n/value"
-[ -f "$V" ] || { say "unsupported line-in-use"; log "line $n is in use"; exit 0; }
-echo in > "$G/gpio$n/direction" 2>/dev/null
-[ "$(cat "$G/gpio$n/direction" 2>/dev/null)" = in ] || { say "unsupported not-an-input"; log "line $n is not an input"; exit 0; }
+[ -f "$G/export" ] || no no-gpio-files "no GPIO files"
+chip=
+for d in "$G"/gpiochip*; do
+  cb=$(cat "$d/base" 2>/dev/null); cn=$(cat "$d/ngpio" 2>/dev/null)
+  if num "$cb" && num "$cn" && [ "$n" -ge "$cb" ] && [ "$n" -lt $((cb + cn)) ]; then chip=$(cat "$d/label" 2>/dev/null); fi
+done
+[ -n "$chip" ] || no no-chip "line $n belongs to none of the kernel's pin controllers"
+# The line becomes this script's own, or is left alone (the rule is at the top). Before the request: no files for the line. The
+# request: taken by the kernel (the write succeeded). After it: the line's files are there. Only then is anything written to them.
+D="$G/gpio$n"
+if [ -e "$D" ] || [ -L "$D" ]; then no line-in-use "line $n already has an owner (its files were there before this script asked for the line): nothing was written to it"; fi
+echo "$n" > "$G/export" 2>/dev/null || no line-in-use "the kernel did not give line $n to this script: nothing was written to it"
+V="$D/value"
+{ [ -f "$V" ] && [ -f "$D/direction" ]; } || no line-in-use "the kernel took the request for line $n and the line's files are not there: nothing was written to it"
+echo in > "$D/direction" 2>/dev/null
+[ "$(cat "$D/direction" 2>/dev/null)" = in ] || no not-an-input "line $n is not an input"
 # the lock the decision rests on must work here: one opening gets it, and a second opening is refused while the first has it
-( plopen && flock -x -n 7 && plholds -s ) 2>/dev/null || { say "unsupported no-lock"; log "no working lock"; exit 0; }
-echo "$n" > "$ST/power.line.new" && mv -f "$ST/power.line.new" "$ST/power.line" || { say "unsupported no-ram"; log "the line's number could not be kept"; exit 0; }
+( plopen && flock -x -n 7 && plholds -s ) 2>/dev/null || no no-lock "no working lock"
+echo "$n" > "$ST/power.line.new" && mv -f "$ST/power.line.new" "$ST/power.line" || no no-ram "the line's number could not be kept"
 
 # A change is under way (0): a step that changes the console, or anything one started, is still there (the kernel's answer: the
 # exclusive lock is not free), or the PC's hold between its steps (over after 2400 readings, ten minutes, in which no step ran).
@@ -116,20 +229,50 @@ endreads(){
   done
 }
 
-say "waiting $n"; log "line $n"
-armed=0; on=0; off=0; count=0; ended=0; shown=; held=0
+say "waiting $n $src"; log "line $n ($src; $chip): waiting for the switch to read on"
+# on, off: how many readings of that level came in a row (a reading that is not a level, or of the other level, starts both again).
+# lost: readings that were not a level since the line last read one level four times in a row. nr: set while the line gives no
+# readings and the switch's request stands (power.state then says "no-reading" with the request).
+armed=0; on=0; off=0; lost=0; count=0; ended=0; shown=; held=0; nr=
+# what power.state says while the switch's request stands: off-deferred while a change is under way, off-requested otherwise; with
+# "no-reading" while the line gives no readings
+asked(){ if [ "$shown" = wait ]; then say "off-deferred${nr:+ no-reading} $n $src"; else say "off-requested${nr:+ no-reading} $n $src"; fi; }
+# the line reads one level four times in a row again: what power.state says about the request no longer says "no-reading"
+again(){ [ -n "$nr" ] || return 0; nr=; [ ! -f "$ST/power-off" ] || asked; log "line $n gives readings again"; }
 while :; do
   v=$(cat "$V" 2>/dev/null)
   case "$v" in
     0) off=0; [ "$on" -lt 4 ] && on=$((on + 1))
        if [ "$on" -ge 4 ]; then
-         [ "$armed" = 1 ] || { armed=1; : > "$ST/power.armed"; say "watching $n"; log "switch on: watching"; }
-         if [ -f "$ST/power-off" ] && record on; then say "watching $n"; log "switched on again"; count=0; ended=0; held=0; shown=; card connected; fi
+         lost=0
+         [ "$armed" = 1 ] || { armed=1; : > "$ST/power.armed"; say "watching $n $src"; log "switch on: watching"; }
+         # the one withdrawal of the switch's request: the switch on again for a second (recorded under the shared lock, so never
+         # while "ccsbr finish" decides, or after it has; not recorded now is tried again on the next reading)
+         if [ -f "$ST/power-off" ] && record on; then nr=; say "watching $n $src"; log "switched on again"; count=0; ended=0; held=0; shown=; card connected; fi
+         again
        fi ;;
     1) on=0; [ "$off" -lt 4 ] && off=$((off + 1))
-       if [ "$armed" = 1 ] && [ "$off" -ge 4 ] && [ ! -f "$ST/power-off" ] && record off; then say "off-requested $n"; log "switched off"; count=0; ended=0; held=0; shown=; fi ;;
+       if [ "$off" -ge 4 ]; then
+         lost=0
+         if [ "$armed" = 1 ] && [ ! -f "$ST/power-off" ] && record off; then say "off-requested $n $src"; log "switched off"; count=0; ended=0; held=0; shown=; fi
+         again
+       fi ;;
+    *) on=0; off=0; [ "$lost" -lt 20 ] && lost=$((lost + 1)) ;;   # not a reading: failed, empty or neither level
   esac
-  if [ -f "$ST/power-off" ] && [ "$v" = 1 ]; then
+  if [ "$lost" -ge 20 ] && [ -z "$nr" ]; then
+    if [ ! -f "$ST/power-off" ]; then
+      # The line gives no readings and no request of the switch stands: the switch is no longer watched in this session. Readings
+      # that are not a level make no request, and "ccsbr finish" no longer reads the line (power.armed)
+      rm -f "$ST/power.armed"
+      say "unsupported no-reading"; log "line $n gives no readings: the switch is no longer watched"; exit 0
+    fi
+    # The switch's request stands: readings that are not a level never take it back, and the console turns off once nothing is under
+    # way, as below. Only the switch on again for a second withdraws it
+    nr=1; asked; log "line $n gives no readings: the switch's request stands, and the console turns off once nothing is under way"
+  fi
+  # the request moves on on every reading but a reading of "on" (the switch may be on its way back on: four of them withdraw the
+  # request); a reading of "off" and one that is not a level both move it on
+  if [ -f "$ST/power-off" ] && [ "$on" = 0 ]; then
     busy; b=$?
     if [ "$b" = 2 ]; then
       # "ccsbr finish" decided the end of the session and keeps the lock until the console has restarted or is off
@@ -139,24 +282,24 @@ while :; do
       count=0; ended=0
     elif [ "$b" = 0 ]; then
       count=0; ended=0
-      [ "$shown" = wait ] || { card power-wait; shown=wait; log "waiting for the step under way"; }
+      [ "$shown" = wait ] || { card power-wait; shown=wait; asked; log "waiting for the step under way"; }
     else
       # nothing is under way, and this script has the lock: nothing that changes the console begins before it is given back
-      [ "$shown" = off ] || { card power-off; shown=off; }
+      [ "$shown" = off ] || { card power-off; was=$shown; shown=off; if [ "$was" = wait ]; then asked; fi; }
       [ "$ended" = 1 ] || { endreads; ended=1; }
       count=$((count + 1))
       if { [ -f "$ST/power-told" ] && [ "$count" -ge 4 ]; } || [ "$count" -ge 24 ]; then
         # decided, with the lock kept from here on: a step, a hold or a finish that arrives now changes nothing
         if plholds -s && pdecide off; then
-          log "turning off"; say "off $n"
+          log "turning off"; say "off${nr:+ no-reading} $n $src"
           sync
           poweroff -f
           sleep 10
-          rm -f "$PE"; say "unsupported power-stayed-on"; log "the power stayed on"; unlocked; exit 0
+          rm -f "$PE"; say "failed power-stayed-on"; log "the power stayed on"; unlocked; exit 0
         fi
         # what cannot be established is not done, and nobody is told the console was switched off
         rm -f "$PE" "$ST/power-off" "$ST/power-told" "$ST/power.armed"
-        say "unsupported no-lock"; log "the lock did not hold, or the decision could not be kept: the switch is not honored"; unlocked; exit 0
+        say "failed no-lock"; log "the lock did not hold, or the decision could not be kept: the switch is not honored"; unlocked; exit 0
       fi
       unlocked
     fi

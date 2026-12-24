@@ -2269,6 +2269,21 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.confirm_late": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Set Up This Console (Prepare Console)",
+     "source": "tools/companion/backup_task.py",
+     "when": "the confirmation of Prepare Console's plan arrived later than the task accepts it (the page that sent it had already stopped waiting for it), or without the time it was sent at. Nothing was started"
+    }
+   ],
+   "en": "The confirmation arrived too late and was not accepted. Review the plan and choose Prepare Console again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.console_backup": {
    "consumers": [
     {

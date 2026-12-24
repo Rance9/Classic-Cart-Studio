@@ -357,6 +357,15 @@ namespace CcsBackup.Ui
         readonly TextBlock consoleState = new TextBlock(); readonly Ellipse consoleDot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         ComboBox consoleChoice;
         readonly TextBlock consoleEarlier = new TextBlock(); Button renameButton;
+        /// <summary>the console's POWER switch while the latest session's console program runs: the engine's one sentence when the switch
+        /// cannot turn the console off right now, could not be checked, or a power-off waits for the step under way ("power-watch";
+        /// the console program's own words are its tooltip). Empty otherwise; a new session starts with none.</summary>
+        readonly TextBlock consolePower = new TextBlock(); string powerText, powerDetail;
+        void NotePower(Dictionary<string, object> ev)
+        {
+            if (ev.S("event") != "power-watch") return;
+            powerText = ev.S("text"); powerDetail = ev.S("detail"); UpdateConsoleStrip();
+        }
         /// <summary>a console an operation's own session identified: its label, its full key and model when the session sent them (the
         /// friendly name's key: ConsoleNameBook), when, and whether it was simulated</summary>
         internal sealed class ConsoleSeen { public string Tag, Key, Model; public DateTime At; public bool Simulated; }
@@ -419,6 +428,10 @@ namespace CcsBackup.Ui
             consoleEarlier.FontSize = Ty.Small; consoleEarlier.Foreground = Res<Brush>("B.Muted"); consoleEarlier.VerticalAlignment = VerticalAlignment.Center; consoleEarlier.Margin = new Thickness(0, 4, 0, 4);
             AutomationProperties.SetLiveSetting(consoleEarlier, AutomationLiveSetting.Polite);
             wrap.Children.Add(consoleEarlier);
+            SetNoTerms(consolePower, true); consolePower.TextWrapping = TextWrapping.Wrap; consolePower.FontSize = Ty.Small; consolePower.Foreground = Res<Brush>("B.Warn");
+            consolePower.VerticalAlignment = VerticalAlignment.Center; consolePower.Margin = new Thickness(0, 4, 20, 4); consolePower.Visibility = Visibility.Collapsed;
+            AutomationProperties.SetLiveSetting(consolePower, AutomationLiveSetting.Polite);
+            wrap.Children.Add(consolePower);
             g.Children.Add(wrap);
             // Help on This Page (also F1): the open page's Help topic in the Help window, beside the task; About This Console: its own window
             var links = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -462,6 +475,8 @@ namespace CcsBackup.Ui
             bool open = worker != null && worker.Running;
             consoleState.Text = ConsoleStatusText(out var earlier);
             consoleEarlier.Text = earlier ?? ""; consoleEarlier.Visibility = earlier == null ? Visibility.Collapsed : Visibility.Visible;
+            var pw = open && !sawPowerOff ? powerText : null;   // only while this session's console program runs; a console that turns itself off says so itself
+            consolePower.Text = pw ?? ""; consolePower.ToolTip = pw == null ? null : powerDetail; consolePower.Visibility = pw == null ? Visibility.Collapsed : Visibility.Visible;
             consoleState.Foreground = Res<Brush>(seenNow == null ? "B.Muted" : "B.Ink");
             consoleDot.Fill = seenNow != null && open ? Res<Brush>("B.Ok") : null;
             consoleDot.Stroke = Res<Brush>(seenNow != null && open ? "B.Ok" : "B.Muted"); consoleDot.StrokeThickness = 1.5;
@@ -516,11 +531,12 @@ namespace CcsBackup.Ui
             if (seenNow != null) seenEarlier = seenNow;
             seenNow = null; int session = ++consoleSession;
             gotResult = false; writing = false; quitting = false; workerOp = op; restartAsked = false; sawPowerOff = false; restartShown = null; restartPage = null;
+            powerText = null; powerDetail = null;
             var w = new WorkerClient(opt.WorkerExe, Args(), Dispatcher);
             // the session's own events and end; a page they show is the task's (WorkbenchNav.cs: kept for Return to Task while another page
             // is in front). The person's quit (Done, a review's Cancel, Restart the Console's end) ends the session: nothing it still sends
             // changes a page.
-            w.Event += ev => { if (session != consoleSession) return; workerDispatch++; try { NoteConsole(ev); OnWorkerEvent(ev); } finally { workerDispatch--; } };
+            w.Event += ev => { if (session != consoleSession) return; workerDispatch++; try { NoteConsole(ev); NotePower(ev); OnWorkerEvent(ev); } finally { workerDispatch--; } };
             w.Exited += code => { if (session != consoleSession) { w.Dispose(); return; } workerDispatch++; try { OnWorkerExit(code); } finally { workerDispatch--; } };
             w.Sending += req => { if (session == consoleSession && req["cmd"] as string == "quit") quitting = true; };
             worker = w; BeginTask(op); UpdateConsoleStrip();
