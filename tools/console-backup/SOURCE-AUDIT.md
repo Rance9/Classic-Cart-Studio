@@ -403,7 +403,7 @@ These are carried by the app only, except `kexec.static` and `detached-fallback`
 - **The console side** of each image runs hakchi's `/init` (loads `nand.ko`, opens the system read-only with `cryptsetup`, mounts it,
   then runs `/hakchi/init`, which the builder replaced by `ccs-init`), `ccs-init` (marks storage read-only, starts the clovershell gadget
   and daemon and CCS's own `ccs-power`, waits in `ccs-idle`), and the scripts above. `ccs-power` reads the POWER switch's input line through
-  the kernel's GPIO files (the line's number from the kernel's own start message) and turns a switched-off console off with `sync` and
+  the kernel's GPIO files (which line: section 7.4) and turns a switched-off console off with `sync` and
   `poweroff -f`; it loads no module, writes no register and touches no storage. Every step that changes the console first takes the
   kernel's shared lock on a file in the console's memory (`ccs-work`, sourced by `ccsbr` and the step scripts; BusyBox `flock`), kept by
   everything the step starts. The console is turned off (`ccs-power`) or, at the end of a session, restarted or turned off
@@ -463,6 +463,57 @@ the console and its copy step runs `rsync`.
 | ccs-prepare | `ccs-prepare/1/5e04a4e7e01eef06` | 11,479,040 | `f63db0aae6683112169eeb6d070bf262b68116ca717514ac1fd8a88f7daf2091` |
 | ccs-rescue | `ccs-rescue/1/04a83cae5390b955` | 4,012,032 | `32c81bb025062f77093ca47de8f35257c75c840f19e956493457acefe3a76ee3` |
 | ccs-files | `ccs-files/1/02ecc5f525a3545c` | 3,999,744 | `b9db22ff7794667ae7e04e4a5047a25f866ca54a07b2fcd30169733fa526e5e3` |
+
+### 7.4 The POWER switch: what `ccs-power` relies on
+
+`ccs-power` uses a line as the POWER switch only on the kernel the image was built with, and only when the kernel's own key, the boot
+loader's switch and the kernel's start messages agree; otherwise it watches nothing and says why. What that rests on:
+
+- **The kernel's key** (the image of section 3.1, unpacked; read as machine code, because the public `.24` source's board file differs
+  here). Its board setup asks the board configuration for `[gpiokey_para] key_cnt`. When that is a number, the kernel takes its keys
+  from `key<N>_io` and `key<N>_code` (each pressed at level 0, 5 ms debounce) and prints `gpio_buttons_data.nbuttons=…` and one
+  `gpio_buttons[i].gpio=… gpio_buttons[i].code=…` line per key. When the configuration has no such number it prints nothing and
+  registers the one key it was built with: "Power Switch", code 116, line 359, pressed at level 0 (table entry at file offset
+  0x530A70 of the unpacked image, the device's data at 0x530CF0, device name `gpio-keys`). **verified** (disassembly; `build_images.py`
+  `power_key` reads the same entry at every build and stops when it is not exactly this).
+- **Line numbers.** The kernel numbers a configuration's line (port - 1) x 32 + pin, so PL7 is 11 x 32 + 7 = 359 (`port_to_index` in
+  `arch/arm/mach-sunxi/sys_config.c` and `SUNXI_PL_BASE 352` in the public `.24` tree: **verified** there). For the `.29` image that
+  runs: one recorded start of the preparation image on a Super NES Classic printed `led1 gpio number is 129`, and the configuration's
+  `[led_para] led1` is PE1 = 4 x 32 + 1. **verified** for that one item on that one console.
+- **The kernel's answers about its configuration.** `/sys/class/script/get_item`: a program writes `SECTION ITEM` and reads 24 bytes
+  (the item's five numbers, then its kind: 1 a number, 3 a line); the read is refused when the item is not there. **verified** in the
+  image (`get_item_show`) and in the `.24` source.
+- **The boot loader's switch** (section 3.4). U-Boot takes `[platform] power_switch` from its board configuration, sets that line as
+  an input and reads it: level 1 is "power switch off" (it then shuts the console down), level 0 "power switch on" (code at file
+  offset 0x64268). **verified** (disassembly). The pinned configuration has `[platform] power_switch = PL7` as an input,
+  `[wakeup_src_para] wakeup_src_sw = PL7`, and no `gpiokey_para` section. **verified** (parsed at every build).
+- **Which configuration a session runs under.** A session started over USB runs under the pinned U-Boot's configuration, and so
+  does a preparation program handed over in memory from one (the recorded console's preparation image, after such a hand-over, had
+  the kernel's configuration files, `gpio-keys.0` without a driver, and no start message about a key: the case above). A recovery
+  image started from a prepared console's normal system runs under the configuration of that console's own U-Boot; when that has a
+  keys section, the kernel names the line itself and `ccs-power` takes it from the configuration, under the same agreement rule.
+- **How the line is taken.** `ccs-power` writes to the line's files only as the line's owner: no files for the line before its
+  request (the line's number written to the kernel's `export`), the request taken by the kernel, and the line's files there
+  afterwards. A line that already has files, a request the kernel refuses, or files that appear although the request was refused
+  leave the line exactly as its owner set it, and the switch is not watched (`unsupported line-in-use`). After its own request it
+  sets the line as an input and reads that back (`unsupported not-an-input` otherwise). It never gives a line back. **verified** in
+  the script (the image test fixes the order of these steps and that nothing else writes a line's files). The kernel's side: a
+  request for a line that has an owner is refused, and a request that is taken makes the line's files before the write returns
+  (`export_store` in `drivers/gpio/gpiolib.c`: **verified** in the public `.24` tree; **believed** for the `.29` image, and not
+  observed on a console).
+- **How the line is read.** Four times a second. Only the two levels count; "on" and "off" are each four readings of one level in a
+  row, and a reading that fails, is empty or is anything else starts both counts again. Twenty such readings in a row (five
+  seconds) with no request of the switch standing end the watch for the session: the state becomes `unsupported no-reading`,
+  which the PC shows as a switch that cannot be used. Readings that are not a level never make a request and never take one back:
+  once the switch was off for a second, only four readings "on" in a row withdraw its request. While it stands the line may stop
+  giving readings (the state then says so, for example `off-requested no-reading 359 table`), and the watch goes on: the request
+  moves on toward the power-off on every reading but a reading of "on", and the console turns off once nothing is under way, under
+  the same exclusive lock as ever. **verified** in the script and by offline runs of the packaged script with scripted readings;
+  not observed on a console.
+- **What is not established.** No recovery image has yet read this line on a console, so that the line follows the switch is shown
+  by the two programs above, not by an observation. The same kernel and the same U-Boot run on the NES Classic and the Super NES
+  Classic; that the NES Classic's switch is wired to PL7 is **believed** from that, not observed. The exact `.29` source remains
+  unidentified (section 3.1).
 
 ## 8. Per-binary details
 

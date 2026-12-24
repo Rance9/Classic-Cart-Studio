@@ -243,8 +243,11 @@ class Task(unittest.TestCase):
         self.new_log(); r = bt.start("prepare"); self.assertTrue(r["ok"], r); pid = r["task"]   # the earlier task's session ends; this one is bound to its console
         s = wait(pid, lambda s: s["state"] == "plan"); self.assertEqual(s["plan"]["steps"], plan["steps"]); self.assertTrue(s["can_cancel"])
         req = self.worker_log()[1]["got"]; self.assertEqual((req["cmd"], req["expect_console"]), ("prepare-plan", KEY))
-        self.assertFalse(bt.confirm(pid, "0" * 64, plan["nonce"])["ok"])   # only the plan the person saw
-        s = bt.confirm(pid, plan["digest"], plan["nonce"]); self.assertTrue(s["ok"]); self.assertFalse(s["can_cancel"])
+        self.assertFalse(bt.confirm(pid, "0" * 64, plan["nonce"], s["clock"])["ok"])   # only the plan the person saw
+        self.assertEqual(bt.confirm(pid, plan["digest"], plan["nonce"])["code"], "late")   # only with the clock of the state the page saw
+        self.assertEqual(bt.confirm(pid, plan["digest"], plan["nonce"], s["clock"] - bt.CONFIRM_WINDOW - 1)["code"], "late")   # and only within the task's window of it
+        self.assertEqual(bt.confirm(pid, plan["digest"], plan["nonce"], s["clock"] + 60)["code"], "late")
+        s = bt.confirm(pid, plan["digest"], plan["nonce"], bt.status(pid)["clock"]); self.assertTrue(s["ok"]); self.assertFalse(s["can_cancel"])
         self.assertEqual(bt.cancel(pid)["code"], "writing")   # a confirmed preparation is never stopped from here
         s = wait(pid, lambda s: s["state"] == "done"); self.assertTrue(s["result"]["prepared"])
         self.assertEqual(bt.end(pid), {"ok": True}); wait(pid, lambda s: not s["alive"])

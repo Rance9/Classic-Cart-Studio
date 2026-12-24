@@ -35,7 +35,7 @@ installation's own backup prerequisite (backup_admission), never by what this ta
 Only one task at a time; while it runs, the app's other console operations wait (console_home.Dispatcher asks owns_console()).
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
-import hashlib, json, os, re, secrets, subprocess, threading, time
+import hashlib, json, math, os, re, secrets, subprocess, sys, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
 from common import data_path
 
@@ -239,6 +239,15 @@ def worker_alive() -> bool:
     t = _task
     return bool(t and t.alive())
 
+# Prepare Console's confirmation is accepted only while it is fresh. Every state of a task carries this app's clock ("clock", which
+# never goes back) and CONFIRM_WINDOW; the page sends the clock of the state it last saw with the confirmation ("asof"), and the
+# confirmation is accepted only within CONFIRM_WINDOW seconds of it. The check and every state are made under the same lock. So a
+# state with a clock later than asof + CONFIRM_WINDOW that does not say "confirmed" settles a confirmation whose answer never came,
+# by reading alone: it was not accepted, and one that arrives after that state is refused ("late"). The clock is given rounded down,
+# so the clock a state shows is never later than the clock it was made at.
+CONFIRM_WINDOW = 10.0
+def _clock() -> float: return math.floor(time.monotonic() * 1000) / 1000
+
 class Task:
     FINAL = ("done", "restarted", "canceled", "failed")
     def __init__(self, mode: str, key: str | None, model: str | None, one_copy: bool, name: str, sources: list | None = None):
@@ -257,6 +266,8 @@ class Task:
         self.ask = None   # Prepare Console: why a safety backup is needed (the engine's own words) while the engine waits for the person's answer
         self.finish_asked = False   # a restart of the console was asked of the worker and its answer ("finished") has not come yet
         self.leaving = False   # the session is being let go (_let_go): a restart the console refuses is not asked for again
+        self.power_watch = None   # what the console program in memory says about the console's POWER switch (the worker's power-watch event):
+                                  # {"available", "state", "words"[, "text", "detail"]}. It reports only; power_off alone says the console turns itself off
 
     # (the lock is held for every change below)
     def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
@@ -267,10 +278,11 @@ class Task:
         out = {"ok": True, "task": self.id, "mode": self.mode, "state": self.state, "alive": self.alive(), "final": self.state in self.FINAL,
                "expected_tag": (self.key or "")[:8] or None, "expected_model": self.model if self.key and self.model in MODELS else None, "one_copy": self.one_copy, "progress": self.progress, "console": self.console, "usual": self.usual,
                "conn": self.conn, "driver": self.driver, "plan": self.plan, "restart": self.restart, "error": self.error, "entry": self.entry, "usb": self.usb,
-               "resume": self.resume, "handoff": self.handoff, "safety": self.safety, "ask": self.ask, "power_off": self.power_off,
+               "resume": self.resume, "handoff": self.handoff, "safety": self.safety, "ask": self.ask, "power_off": self.power_off, "power_watch": self.power_watch,
                # (Prepare Console: this task accepted the person's confirmation (confirm), so its steps may have changed the console.
                # Said in the answer to the confirmation and in every status after it; a task never takes it back)
                "confirmed": self.mode == "prepare" and self.confirmed,
+               "clock": _clock(), "confirm_window": CONFIRM_WINDOW,
                "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan", "safety") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
@@ -414,7 +426,7 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
         except OSError as e: t.state = "failed"; t.error = T("studio.backup_task.worker_could_not_start", error=str(e)); return False
         finally:
             if log is not subprocess.DEVNULL: log.close()   # the worker has its own handle
-        t.state = "running"; t.progress = None; t.cond.notify_all()
+        t.state = "running"; t.progress = None; t.power_watch = None; t.cond.notify_all()   # (a new worker: what an earlier one said about the POWER switch is not this one's)
         req = {"cmd": {"prepare": "prepare-plan", "identify": "identify"}.get(t.mode, "backup"), "console": "simulated" if sim else "real"}
         if sim: req["folder"] = sim
         if t.mode in ("backup", "setup-backup"): req["name"] = "ask"
@@ -511,6 +523,16 @@ def media_check(sources: list, one_copy: bool) -> dict:
     return {"ok": True, "estimate": {k: r.get(k) for k in ("data_bytes", "image_bytes", "backup_bytes", "copy_bytes", "total_bytes", "free_bytes", "fits", "files", "size_note")},
             "destination": dest}
 
+POWER_AVAILABLE = ("yes", "no", "unknown", "pending", "none")   # the engine's PowerWatch.Available
+def _plain(v, n: int) -> str:
+    """a short word or two of the engine's (a state, a console program's image name), kept to plain characters"""
+    return re.sub(r"[^A-Za-z0-9 ./=_-]", "?", v if isinstance(v, str) else "")[:n]
+def _note(fact: str):
+    """one line of this program's own log (logs\\server.log) for a fact worth keeping after the task: never a console's identity, a
+    person's name or a folder"""
+    try: sys.stderr.write(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + " backup task - " + fact + "\n"); sys.stderr.flush()
+    except (OSError, ValueError, AttributeError): pass
+
 def _lines(v) -> list:
     """the engine's Technical Details lines (what the automatic start found), bounded: text lines only"""
     return [str(x)[:300] for x in v[:40] if isinstance(x, str)] if isinstance(v, list) else []
@@ -547,6 +569,15 @@ def _read(t: Task):
                 if isinstance(ev.get("detail"), str) and ev["detail"]: t.usb["detail"] = ev["detail"][:400]   # a hand-over's technical reason
                 if t.state in ("running", "waiting"): t.state = "waiting" if act else "running"
                 if m == "handoff-failed": t.handoff = t.usb["text"]
+            elif k == "power-watch":
+                # what the console program says about the console's POWER switch, whenever it changes (its own words, and whether the
+                # switch can turn the console off right now). Kept for the page; every change is one line of this program's log
+                a = ev.get("available") if ev.get("available") in POWER_AVAILABLE else "unknown"
+                w = _plain(ev.get("words"), 80)
+                t.power_watch = {"available": a, "state": _plain(ev.get("state"), 20), "words": w}
+                for f in ("text", "detail"):
+                    if isinstance(ev.get(f), str) and ev[f]: t.power_watch[f] = ev[f][:400]
+                _note(f"power-watch {t.mode} {_plain(ev.get('image'), 60) or '-'} {w or '-'} available={a}")
             elif k == "prep-plan": t.plan = ev.get("plan") if isinstance(ev.get("plan"), dict) else None; t.state = "plan"
             elif k == "result" and ev.get("state") == "entry-manual":
                 # the automatic start did not run (nothing on the console was changed): why, then the manual start (2b)
@@ -847,12 +878,16 @@ def cancel(tid: str) -> dict:
         elif t.state not in Task.FINAL: t.state = "canceled"
         t.cond.notify_all(); return t.public()
 
-def confirm(tid: str, digest: str, nonce: str) -> dict:
-    """Prepare Console confirmed for the plan the person saw (its digest and nonce, which the engine checks again)"""
+def confirm(tid: str, digest: str, nonce: str, asof=None) -> dict:
+    """Prepare Console confirmed for the plan the person saw (its digest and nonce, which the engine checks again). asof: the clock of
+    the task state the page last saw (CONFIRM_WINDOW, above): a confirmation without it, from a later clock than now or older than
+    the window is refused ("late") and changes nothing"""
     with _lock:
         t = _get(tid); pl = (t.plan or {}) if t else {}
         if not t or t.mode != "prepare" or t.state != "plan" or not t.alive() or digest != pl.get("digest") or nonce != pl.get("nonce"):
             return {"ok": False, "code": "plan", "error": T("studio.backup_task.no_such_task")}
+        if isinstance(asof, bool) or not isinstance(asof, (int, float)) or not 0 <= time.monotonic() - asof <= CONFIRM_WINDOW:
+            return {"ok": False, "code": "late", "error": T("studio.backup_task.confirm_late")}
         t.confirmed = True; t.state = "running"; t.progress = None; t.send({"cmd": "prepare-confirm", "digest": digest, "nonce": nonce}); return t.public()
 
 def safety(tid: str, go: bool) -> dict:

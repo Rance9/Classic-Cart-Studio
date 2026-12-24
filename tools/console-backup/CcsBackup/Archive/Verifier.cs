@@ -83,7 +83,7 @@ namespace CcsBackup.Archive
                         var keep = e.Name == "restore/boot2-active.img" || e.Name == "restore/boot2-slot68.img" || e.Name == BackupFormat.OriginalKernelName || e.Name == BackupFormat.DescriptorName || e.Name == BackupFormat.ChunkMapName;
                         var mem = keep ? new MemoryStream() : null;
                         var pieces = mapped && e.Method == 0 && e.Name != BackupFormat.DescriptorName ? new ChunkHasher(Repair.RepairMap.ChunkSize, mem) : null;
-                        var h = new HashingSink((Stream)pieces ?? mem, null, cancelled);
+                        var h = new HashingSink((Stream)pieces ?? mem, null, cancelled, crc: false);   // (the member's CRC-32 is checked by the reader itself as it is read: OpenMember)
                         try
                         {
                             using (var st = z.OpenMember(e)) { var b = new byte[1 << 20]; int n; while ((n = st.Read(b, 0, b.Length)) > 0) { h.Write(b, 0, n); done += n; progress?.Invoke(done, total + fileLen); } }

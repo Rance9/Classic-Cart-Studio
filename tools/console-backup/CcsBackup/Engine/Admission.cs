@@ -119,7 +119,10 @@ namespace CcsBackup.Engine
         /// <summary>session: the recovery session preparation runs in (its current state is captured there; null for the HOME worker's operations)</summary>
         /// <summary>preview: the same checks and the same answer (which type, its text), but no ticket is written (a review shows it before
         /// anything proceeds; the change itself always asks again)</summary>
-        public static AdmissionResult Admit(Settings s, string hwid, string op, string subject, Func<bool> cancelled = null, bool simulatedConsole = false, string session = null, bool preview = false)
+        /// <summary>scope: a hold that lasts while the caller works out its plan; each backup checked here is kept open by it and its
+        /// check is the one the plan's later steps get for the same file (Evidence.Hold.Verify). progress: bytes read so far and in all,
+        /// while a backup is checked.</summary>
+        public static AdmissionResult Admit(Settings s, string hwid, string op, string subject, Func<bool> cancelled = null, bool simulatedConsole = false, string session = null, bool preview = false, Evidence.Hold scope = null, Action<long, long> progress = null)
         {
             var r = new AdmissionResult();
             if (!Operations.Contains(op)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.unknown_maintenance_operation"));
@@ -134,7 +137,7 @@ namespace CcsBackup.Engine
                 path = null; when = DateTime.MinValue;
                 foreach (var p in new[] { e.PrimaryPath, e.ArchivePath }.Where(x => x != null && File.Exists(x)))
                 {
-                    var v = Verifier.VerifyFile(p, null, cancelled);
+                    var v = scope != null ? scope.Verify(p, cancelled, progress) : Verifier.VerifyFile(p, null, cancelled, progress);
                     if (!v.Ok || v.Simulated != simulatedConsole || !ConsoleIdentity.SameConsole(v.Hwid, hwid)) continue;
                     Utc(v.Manifest.S("completed_utc"), out when);
                     path = p; return v;
@@ -204,8 +207,9 @@ namespace CcsBackup.Engine
 
         /// <summary>The worker's check before its first write. freshHwid: the identity the worker has just read from the console; live: what
         /// the console worker read in Classic Cart Studio's data area just now (HOME removal with data, recovery); capture: the backup made
-        /// in the preparation session (preparation).</summary>
-        public static AdmissionResult Use(Settings s, string ticketId, string op, string subject, string freshHwid, Func<bool> cancelled, bool simulatedConsole, LiveTree live, SessionCapture capture)
+        /// in the preparation session (preparation). hold: the caller's hold on the backups its plan names (Evidence.Hold); a backup it
+        /// keeps open is checked completely once under it, and this check compares that one result with the ticket's own entries.</summary>
+        public static AdmissionResult Use(Settings s, string ticketId, string op, string subject, string freshHwid, Func<bool> cancelled, bool simulatedConsole, LiveTree live, SessionCapture capture, Evidence.Hold hold = null)
         {
             var r = new AdmissionResult();
             if (string.IsNullOrEmpty(ticketId) || !TicketRe.IsMatch(ticketId)) return Refuse(r, "backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.no_backup_admission_was_given_for"));
@@ -227,7 +231,7 @@ namespace CcsBackup.Engine
             Verification bv = null; string bPath = null; DateTime? bWhen = null;
             if (!dataOnly)
             {
-                string bWhy; (bv, bPath, bWhen, bWhy) = Reverify(d, "baseline", freshHwid, simulatedConsole, cancelled);
+                string bWhy; (bv, bPath, bWhen, bWhy) = Reverify(d, "baseline", freshHwid, simulatedConsole, cancelled, hold);
                 if (bWhy != null) return Refuse(r, bv == null && bPath == null ? "backup-required" : "backup-changed", bWhy);
                 if (!bv.RecoveryBaseline) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is"));
             }
@@ -236,7 +240,7 @@ namespace CcsBackup.Engine
             if (NeedsLiveTree(op) || dataOnly)
             {
                 if (d.S("current_proof") != "console-data-list") return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_say_how"));
-                var (cv, cp, cw, cWhy) = Reverify(d, "current", freshHwid, simulatedConsole, cancelled);
+                var (cv, cp, cw, cWhy) = Reverify(d, "current", freshHwid, simulatedConsole, cancelled, hold);
                 if (cWhy != null) return Refuse(r, cv == null && cp == null ? "current-backup-required" : "backup-changed", cWhy.Replace("baseline", "current-state"));
                 if (dataOnly && (!cv.RestoreReady || cv.StateKind != "modified")) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_data_only_change_relies"));
                 if (live == null) return Refuse(r, "current-unchecked", global::CcsBackup.L10n.Msg.T("workbench.admission.console_s_classic_cart_studio_data"));
@@ -252,7 +256,7 @@ namespace CcsBackup.Engine
                 bool proven = capture.Proof == "carried" || capture.Proof == "matched";   // made before this session, proved current in it
                 if (capture.Proof != null && !proven) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
                 if (string.IsNullOrEmpty(capture.Path) || !proven && capture.Path == bPath || !ShaRe.IsMatch(capture.Sha256 ?? "")) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current"));
-                var cv = Verifier.VerifyFile(capture.Path, null, cancelled);
+                var cv = hold != null ? hold.Verify(capture.Path, cancelled) : Verifier.VerifyFile(capture.Path, null, cancelled);
                 if (!cv.Ok || cv.ArchiveSha256 != capture.Sha256 || !ConsoleIdentity.SameConsole(cv.Hwid, freshHwid) || cv.Simulated != simulatedConsole || proven && !cv.RestoreReady) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_is"));
                 if (!Utc(cv.Manifest.S("completed_utc"), out var cw) || !proven && cw < issued.AddSeconds(-1)) return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_of_the_console_s_current_state_was"));
                 if (proven)
@@ -271,7 +275,7 @@ namespace CcsBackup.Engine
         }
 
         /// <summary>one required backup entry of a ticket, complete and verified again: (verification, path, completed, null) or a reason</summary>
-        static (Verification v, string path, DateTime? when, string why) Reverify(Dictionary<string, object> d, string key, string hwid, bool simulated, Func<bool> cancelled)
+        static (Verification v, string path, DateTime? when, string why) Reverify(Dictionary<string, object> d, string key, string hwid, bool simulated, Func<bool> cancelled, Evidence.Hold hold = null)
         {
             var name = key == "baseline" ? "baseline" : "current-state";
             if (!d.TryGetValue(key, out var o) || !(o is Dictionary<string, object> b)) return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_name_a", "name", name));
@@ -279,7 +283,7 @@ namespace CcsBackup.Engine
             if (string.IsNullOrEmpty(path) || !System.IO.Path.IsPathRooted(path) || sha == null || !ShaRe.IsMatch(sha) || at == null || !Utc(at, out var named))
                 return (null, null, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_s_entry_is_incomplete", "name", name));
             if (!File.Exists(path)) return (null, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is_missing_nothing", "name", name));
-            var v = Verifier.VerifyFile(path, null, cancelled);
+            var v = hold != null ? hold.Verify(path, cancelled) : Verifier.VerifyFile(path, null, cancelled);
             if (!v.Ok || v.ArchiveSha256 != sha || !ConsoleIdentity.SameConsole(v.Hwid, hwid) || v.Simulated != simulated) return (v, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is_missing_changed", "name", name));
             if (!Utc(v.Manifest.S("completed_utc"), out var made) || Math.Abs((made - named).TotalSeconds) > 1) return (v, path, null, global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_s_entry_does_not", "name", name));
             return (v, path, made, null);
