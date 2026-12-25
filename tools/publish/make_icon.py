@@ -17,10 +17,17 @@ beside other programs' icons, which fill their squares. They hold a frame for ev
 from 100 to 200 % (WIN_SIZES; up to 24 px flat, above that shaded). Everything else keeps the marks at the size the drawing has in
 its 64 units.
 
+The two taskbar icon files hold the window's big icon, the taskbar button's picture, at every size the taskbar draws it from 100 to
+200 % (TASKBAR_SIZES: 24 px times the scale) and 64 px above that. Each is shaded, as large as its square allows: 24 px drawn for itself
+from the same drawing (the flat 24 px frame of the Windows icon files stays the title-bar picture at 150 %), the larger sizes the Windows
+icon files' own frames. The programs give Windows the frame for this scale from these bytes (Native.cs, WindowIcon.cs), not the
+executable's icon.
+
   python tools/publish/make_icon.py          writes into tools/publish/assets: app.ico (Classic Cart Studio, Windows), workbench.ico
       (CCS Console Workbench, Windows; both hold the Windows icon frames), app-16.png, app-32.png, app-256.png, favicon.ico, icon-192.png, icon-512.png,
       icon-maskable-512.png, apple-touch-icon.png (180), apple-touch-icon-167.png, apple-touch-icon-152.png, app-icon-sheet.png and
-      app-icon-sheet-light.png (the two Windows icons' frames at their sizes), workbench-20.png and workbench-40.png (the wrench the Studio page shows on
+      app-icon-sheet-light.png (the two Windows icons' frames at their sizes), app-taskbar.ico and workbench-taskbar.ico (the taskbar
+      frames, below; embedded in the two programs), workbench-20.png and workbench-40.png (the wrench the Studio page shows on
       its Console Workbench button and menu entry, at 20 px and for 2x displays); the icon pictures in
       tools/desktop/ClassicCartStudio/Loading.html and Recovery.html; and CCS Mod's CCS Home tile for the console's own menu
       (tools/console-nucleus/console/assets/ccs-mod-entry.png, 204 x 204: the cartridge drawn at its size with "CCS Home" under it in the
@@ -39,6 +46,7 @@ ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
 # the Windows icon files' frames: the title-bar picture (16 px at 100 %) and the taskbar picture (24 px at 100 %) each at 100, 125, 150, 175
 # and 200 % (16, 20, 24, 28, 32 and 24, 30, 36, 42, 48), so Windows finds a frame drawn for the size and scales none; then 40, 64 and 256
 WIN_SIZES = (16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 64, 256)
+TASKBAR_SIZES = (24, 30, 36, 42, 48, 64)   # the taskbar icon files' frames: the taskbar's picture at 100 to 200 %, then 64 px
 WEB_BG = (16, 16, 20, 255)                   # #101014: the website's and installed web app's own background (manifest background_color)
 
 GRAY0, GRAY1 = (0xb0, 0xb3, 0xba), (0x8a, 0x8d, 0x95)   # body / metal, top to bottom
@@ -259,6 +267,14 @@ def cartridge_win(n: int) -> Image.Image:
 def wrench_win(n: int) -> Image.Image:
     return wrench_small(n, True) if n <= 24 else wrench_detailed(n, FULL, n - 2 * win_margin(n))
 
+# the taskbar icon files (app-taskbar.ico, workbench-taskbar.ico): the window's big icon. 24 px (the taskbar's picture at 100 %) shaded and
+# drawn for itself over the whole square, as the flat frame is; from 30 px the Windows icon files' own frames
+def cartridge_taskbar(n: int) -> Image.Image:
+    return cartridge_detailed(n, 5, False, 0) if n <= 24 else cartridge_win(n)
+
+def wrench_taskbar(n: int) -> Image.Image:
+    return wrench_detailed(n, FULL, n) if n <= 24 else wrench_win(n)
+
 # ------------------------------------------------------------------ files
 def png_bytes(im: Image.Image) -> bytes:
     buf = io.BytesIO(); im.save(buf, format="PNG", optimize=True); return buf.getvalue()
@@ -310,6 +326,8 @@ def outputs() -> dict:
     files = {
         "app.ico": ico_bytes([cartridge_win(n) for n in WIN_SIZES]),
         "workbench.ico": ico_bytes([wrench_win(n) for n in WIN_SIZES]),
+        "app-taskbar.ico": ico_bytes([cartridge_taskbar(n) for n in TASKBAR_SIZES]),
+        "workbench-taskbar.ico": ico_bytes([wrench_taskbar(n) for n in TASKBAR_SIZES]),
         "app-16.png": png_bytes(studio[16]), "app-32.png": png_bytes(studio[32]), "app-256.png": png_bytes(studio[256]),
         "workbench-20.png": png_bytes(bench[20]), "workbench-40.png": png_bytes(bench[40]),
         "favicon.ico": ico_bytes([studio[16], studio[32], studio[48]]),

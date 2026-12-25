@@ -12,6 +12,9 @@ namespace CcsBackup.Engine
     public sealed class ConsoleLock : IDisposable
     {
         public const string MutexName = @"Local\CCS.ConsoleOperation";
+        /// <summary>the mutex this program takes: MutexName, except in the engine tests, which give their own name so that a console program
+        /// running on the same PC is neither waited for nor named, and nothing of theirs is written beside the settings</summary>
+        internal static string Name = MutexName;
         readonly Mutex m; bool held;
         public bool PreviousHolderEnded { get; private set; }
         public static string InfoPath => Path.Combine(Path.GetDirectoryName(Library.Settings.DefaultPath), "console-operation.json");
@@ -24,7 +27,7 @@ namespace CcsBackup.Engine
         /// <summary>null when another program holds it (busy names it, when known)</summary>
         public static ConsoleLock TryAcquire(string owner, string operation, out string busy)
         {
-            busy = null; var mx = new Mutex(false, MutexName); var l = new ConsoleLock(mx);
+            busy = null; var mx = new Mutex(false, Name); var l = new ConsoleLock(mx);
             try { l.held = mx.WaitOne(0); }
             catch (AbandonedMutexException) { l.held = true; l.PreviousHolderEnded = true; }
             if (!l.held)
@@ -37,7 +40,7 @@ namespace CcsBackup.Engine
             return l;
         }
 
-        public static bool IsBusy() { using (var mx = new Mutex(false, MutexName)) { try { if (mx.WaitOne(0)) { mx.ReleaseMutex(); return false; } return true; } catch (AbandonedMutexException) { mx.ReleaseMutex(); return false; } } }
+        public static bool IsBusy() { using (var mx = new Mutex(false, Name)) { try { if (mx.WaitOne(0)) { mx.ReleaseMutex(); return false; } return true; } catch (AbandonedMutexException) { mx.ReleaseMutex(); return false; } } }
 
         public void Dispose()
         {

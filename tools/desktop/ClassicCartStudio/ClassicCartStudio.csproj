@@ -15,7 +15,7 @@
     <Platforms>x64</Platforms>
     <ApplicationIcon>..\..\publish\assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.15.8</Version>
+    <Version>0.15.9</Version>
     <FileVersion>$(Version)</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <Product>Classic Cart Studio</Product>
@@ -46,6 +46,7 @@
     <Reference Include="System.Web.Extensions" />
     <EmbeddedResource Include="Recovery.html" LogicalName="Recovery.html" />
     <EmbeddedResource Include="Loading.html" LogicalName="Loading.html" />
+    <EmbeddedResource Include="..\..\publish\assets\app-taskbar.ico" LogicalName="app-taskbar.ico" />
     <Resource Include="..\..\publish\assets\app.ico" Link="app.ico" />
     <Resource Include="..\..\publish\assets\brand-wordmark.png" Link="brand-wordmark.png" />
   </ItemGroup>

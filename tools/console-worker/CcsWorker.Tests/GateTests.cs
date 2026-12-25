@@ -138,6 +138,10 @@ namespace CcsWorker.Tests
             {
                 var asm = typeof(Gate).Assembly; var bad = new List<string>(); var opener = new List<string>();
                 var realTypes = new[] { "CcsWorker.Shell.LibUsbBulkPipe", "CcsWorker.Shell.SshNetSession" };
+                // RealTransports.Open itself, or a lambda written in its body (the compiler makes it a method of a nested type named <Open>...;
+                // the pipe is opened by such a lambda, on GuardedPipe's own thread, so that opening it is bounded too)
+                bool InOpen(Type t, MethodBase m) => t.FullName == "CcsWorker.Shell.RealTransports" && m.Name == "Open"
+                    || t.DeclaringType?.FullName == "CcsWorker.Shell.RealTransports" && t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false) && m.Name.StartsWith("<Open>", StringComparison.Ordinal);
                 foreach (var t in asm.GetTypes())
                 {
                     if (realTypes.Contains(t.FullName)) continue;
@@ -154,7 +158,7 @@ namespace CcsWorker.Tests
                             MemberInfo r; try { r = t.Module.ResolveMember(tok, t.IsGenericType ? t.GetGenericArguments() : null, m.IsGenericMethod ? m.GetGenericArguments() : null); } catch { continue; }
                             var dt = r as Type ?? r.DeclaringType; if (dt == null) continue;
                             var an = dt.Assembly.GetName().Name;
-                            if (realTypes.Contains(dt.FullName) || an.StartsWith("LibUsbDotNet") || an == "Renci.SshNet") (t.FullName == "CcsWorker.Shell.RealTransports" && m.Name == "Open" && realTypes.Contains(dt.FullName) ? opener : bad).Add(t.Name + "." + m.Name + " -> " + dt.FullName);
+                            if (realTypes.Contains(dt.FullName) || an.StartsWith("LibUsbDotNet") || an == "Renci.SshNet") (InOpen(t, m) && realTypes.Contains(dt.FullName) ? opener : bad).Add(t.Name + "." + m.Name + " -> " + dt.FullName);
                         }
                     }
                 }
