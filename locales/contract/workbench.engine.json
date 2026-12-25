@@ -9084,6 +9084,33 @@
    ],
    "use": "interface"
   },
+  "workbench.clovershell_shell.stopped": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console connection (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Shell/ClovershellShell.cs",
+     "when": "ClovershellShell.Execute: thrown ShellStoppedException message (the command was ended on the console because the task was canceled or a limit was reached)"
+    }
+   ],
+   "en": {
+    "cancel": "the command was stopped because the task was canceled",
+    "deadline": "the command was stopped because the automatic steps reached their time limit",
+    "select": "reason",
+    "stalled": "the command was stopped because it made no progress within its time limit"
+   },
+   "placeholders": {
+    "reason": {
+     "fills": "cancel (the person canceled), stalled (the stage's own limit without progress) or deadline (the whole transition's limit)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
   "workbench.clovershell_shell.writing_to_the_console_failed": {
    "consumers": [
     {
@@ -38746,6 +38773,44 @@
    ],
    "use": "interface"
   },
+  "workbench.guarded_pipe.closed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console connection (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Shell/GuardedPipe.cs",
+     "when": "GuardedPipe.Lane.Run and GuardedPipe.Call: thrown IOException message (the connection was closed while a call waited)"
+    }
+   ],
+   "en": "the USB connection was closed",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.guarded_pipe.stuck": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console connection (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Shell/GuardedPipe.cs",
+     "when": "TransportStuckException.ctor: thrown message (a USB read, write or open on this PC that did not return within its limit)"
+    }
+   ],
+   "en": "the USB {call} on this PC did not finish in time (Windows may still have it pending)",
+   "placeholders": {
+    "call": {
+     "fills": "which call: read, write, open or look (the call's own name, not translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
   "workbench.hakchi_requirement.detected": {
    "consumers": [
     {
@@ -49898,6 +49963,27 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.preparation.backups_still_held": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/Preparation.cs",
+     "when": "Preparation.Execute: text of ctx.Say when every backup the plan names was checked completely in this session and has stayed open and unchanged since"
+    },
+    {
+     "product": "Workbench",
+     "screen": "Prepare the console: review and outcome",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "WorkerHost.Prepare: text of ctx.Say before the admission when the first backup's complete check, made by the worker that made it, stands for its file (kept open since then)"
+    }
+   ],
+   "en": "Checking that the backups are the same files checked earlier...",
    "renderers": [
     "wpf"
    ],
@@ -69293,6 +69379,110 @@
    ],
    "use": "interface"
   },
+  "workbench.sessions.handoff_unknown": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: the result's problem when a step of the hand-over to the preparation software got no answer, a lost answer or one the console program does not give, so its outcome is not known (code handoff-unknown). Never add advice to switch the console off, unplug it, start recovery mode or wait a certain time"
+    }
+   ],
+   "en": {
+    "image": "We couldn't confirm that the console received the preparation software. Nothing more was sent to the console. Keep the console on and leave the USB cable connected.",
+    "loader": "We couldn't confirm that the console received the preparation software's loader. Nothing more was sent to the console. Keep the console on and leave the USB cable connected.",
+    "select": "step",
+    "start": "We couldn't confirm whether the console started the preparation software. After that request, only checks that change nothing were sent. Keep the console on and leave the USB cable connected."
+   },
+   "placeholders": {
+    "step": {
+     "fills": "loader, image or start: the hand-over step whose outcome is not known",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_unknown_last": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: Technical details of handoff-unknown, the first sentence: the last step the console confirmed"
+    }
+   ],
+   "en": {
+    "identify": "Last confirmed: the console and its backup program were identified.",
+    "image": "Last confirmed: the console received and checked the preparation software.",
+    "loader": "Last confirmed: the console received and checked the loader.",
+    "select": "last"
+   },
+   "placeholders": {
+    "last": {
+     "fills": "identify, loader or image: the last step the console confirmed before the one not known",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_unknown_open": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: Technical details of handoff-unknown, the second sentence: what is not known"
+    }
+   ],
+   "en": {
+    "image": "Not known: whether the console received the preparation software.",
+    "loader": "Not known: whether the console received the loader.",
+    "select": "step",
+    "start": "Not known: whether the console started the preparation software."
+   },
+   "placeholders": {
+    "step": {
+     "fills": "loader, image or start: the hand-over step whose outcome is not known",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.handoff_unknown_seen": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.AwaitEntry: Technical details of handoff-unknown for the start: what the last read-only check found (it does not show whether the start was taken)"
+    }
+   ],
+   "en": {
+    "backup": "At the last check, the backup program still answered.",
+    "none": "At the last check, no console program was on the USB connection.",
+    "other": "At the last check, the USB connection showed something other than the backup program.",
+    "select": "seen"
+   },
+   "placeholders": {
+    "seen": {
+     "fills": "backup (the backup program answered a check), none (nothing on the USB), other (anything else)",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.sessions.no_connection": {
    "consumers": [
     {
@@ -69303,6 +69493,143 @@
     }
    ],
    "en": "no connection",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.transition_deadline_detail": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.Stalled: the result's Technical details when the whole transition went past its overall limit"
+    }
+   ],
+   "en": "Stage {stage}: the automatic steps reached their overall limit after {elapsed} s; no progress for {quiet} s; last completed step: {last}.",
+   "placeholders": {
+    "elapsed": {
+     "fills": "seconds since the automatic steps began (whole seconds, digits as written)",
+     "type": "text"
+    },
+    "last": {
+     "fills": "the last stage that completed (its name, not translated), or -",
+     "type": "text"
+    },
+    "quiet": {
+     "fills": "seconds without progress in the stage (whole seconds, digits as written)",
+     "type": "text"
+    },
+    "stage": {
+     "fills": "the stage's name (not translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.transition_stalled": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.Stalled: the result's problem when an automatic step of opening a console session made no progress within its limit"
+    }
+   ],
+   "en": {
+    "connect": "Connecting to the program running on the console made no progress, so the wait was stopped. Nothing more was asked of the console.",
+    "identify": "The program running on the console did not say which console it is, so the wait was stopped. Nothing more was asked of the console.",
+    "other": "An automatic step made no progress, so the wait was stopped. Nothing more was asked of the console.",
+    "recognize": "The preparation software appeared on the USB connection but did not answer, so the wait was stopped. Nothing more was asked of the console.",
+    "reconnect": "The preparation software did not appear on the USB connection, so the wait was stopped. Nothing more was asked of the console.",
+    "select": "stage",
+    "stage-image": "Sending the preparation software to the console's memory stopped making progress, so the wait was stopped. Nothing more was asked of the console.",
+    "stage-loader": "Sending the preparation software's loader to the console's memory stopped making progress, so the wait was stopped. Nothing more was asked of the console.",
+    "start": "The console did not answer the request to start the preparation software, so the wait was stopped. Nothing more was asked of the console."
+   },
+   "placeholders": {
+    "stage": {
+     "fills": "the automatic stage under way (StageClock: connect, identify, stage-loader, stage-image, start, reconnect, recognize), other for any other",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.transition_stalled_detail": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.Stalled: the result's Technical details when a stage went past its own limit without progress"
+    }
+   ],
+   "en": "Stage {stage}: no progress for {quiet} s; {elapsed} s since the automatic steps began; last completed step: {last}.",
+   "placeholders": {
+    "elapsed": {
+     "fills": "seconds since the automatic steps began (whole seconds, digits as written)",
+     "type": "text"
+    },
+    "last": {
+     "fills": "the last stage that completed (its name, not translated), or -",
+     "type": "text"
+    },
+    "quiet": {
+     "fills": "seconds without progress in the stage (whole seconds, digits as written)",
+     "type": "text"
+    },
+    "stage": {
+     "fills": "the stage's name (not translated)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.transition_usb_stuck": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.Stuck: the result's problem when a USB call on this PC did not return within its limit"
+    }
+   ],
+   "en": "This PC's USB connection to the console stopped responding, so the wait was stopped. Nothing more was asked of the console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.sessions.transition_usb_stuck_detail": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Device/Sessions.cs",
+     "when": "RecoverySessions.Stuck and AwaitEntry: the result's Technical details: the stage and the USB call that did not return"
+    }
+   ],
+   "en": "Stage {stage}: the USB {call} did not return in time.",
+   "placeholders": {
+    "call": {
+     "fills": "which call: read, write, open or look (not translated)",
+     "type": "text"
+    },
+    "stage": {
+     "fills": "the stage's name (not translated), or -",
+     "type": "text"
+    }
+   },
    "renderers": [
     "wpf"
    ],
@@ -81697,6 +82024,65 @@
    "renderers": [
     "wpf",
     "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_sessions.canceled_waiting": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "WorkerHost.Session.Run: the result's problem when the task was canceled while it waited for an earlier console task's program to end"
+    }
+   ],
+   "en": "Canceled while waiting for an earlier console task on this PC to end. Nothing was sent to the console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_sessions.earlier_detail": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "WorkerHost.Session.Run: the result's Technical details: the earlier task's operation, its process number and how many of its USB requests Windows has not finished"
+    }
+   ],
+   "en": "Earlier task: {op} (process {pid}); USB requests Windows has not finished for it: {pending}.",
+   "placeholders": {
+    "op": {
+     "fills": "the earlier task's operation (its name, not translated), or -",
+     "type": "text"
+    },
+    "pending": {
+     "fills": "how many (digits as written)",
+     "type": "text"
+    },
+    "pid": {
+     "fills": "its process number (digits as written)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_sessions.earlier_running": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "console session (progress, refusals and Technical details)",
+     "source": "tools/console-backup/CcsBackup/Engine/WorkerHost.cs",
+     "when": "WorkerHost.Session.Run: the result's problem when an earlier console task's program on this PC was still running after the wait (WorkerSessions)"
+    }
+   ],
+   "en": "An earlier console task on this PC has not ended yet, so this one did not start. Nothing was sent to the console.",
+   "renderers": [
+    "wpf"
    ],
    "use": "interface"
   },

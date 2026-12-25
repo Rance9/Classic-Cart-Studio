@@ -21,12 +21,14 @@ namespace CcsBackup.Tests
 {
     static partial class Tests
     {
-        /// <summary>a console program's link as the wait sees it: answers ccsbr identify with the given image and console, and ccsbr finish;
-        /// every command is recorded</summary>
+        /// <summary>a console program's link as the wait sees it: answers ccsbr identify with the given image and console, ccsbr finish,
+        /// and a hand-over's first step with the backup program's own refusal of it (HstageSays, HstageStatus: none and 127 = no answer
+        /// at all, whose outcome is not known); every command is recorded</summary>
         sealed class EntryShell : IConsoleShell
         {
             public string Image, Hwid, Board, Region; public bool FinishWorks = true, Unreadable; public int FinishStatus = 1; public string FinishSays; public bool FinishLost; public readonly List<string> Commands = new List<string>();
             public Action OnFinish, OnFinishAsked;
+            public string HstageSays = "result hstage refused staging\n"; public int HstageStatus = 14;
             public string Kind => "stand-in"; public bool IsOnline => true;
             public int Execute(string command, Stream stdin, Stream stdout, Stream stderr, int timeoutMs)
             {
@@ -37,6 +39,7 @@ namespace CcsBackup.Tests
                     if (Unreadable) return 127;
                     Say("ccsbr=1\nimage=" + Image + "\nprofile=backup\nhwid=" + Hwid + "\nboard=" + Board + "\nregion=" + Region + "\nend=1\n"); return 0;
                 }
+                if (command.StartsWith(RecoveryConsole.Helper + " hstage ", StringComparison.Ordinal)) { if (HstageSays != null) Say(HstageSays); return HstageStatus; }
                 if (command == RecoveryConsole.Helper + " finish") { OnFinishAsked?.Invoke(); if (FinishLost) throw new IOException("the link was lost (made up)"); if (!FinishWorks) { if (FinishSays != null) Say(FinishSays); return FinishStatus; } Say("restarting\n"); OnFinish?.Invoke(); return 0; }
                 return 127;
             }
@@ -138,7 +141,7 @@ namespace CcsBackup.Tests
                 // USB and the same program coming back (or recovery mode showing) changes nothing that is said, asks nothing of the person,
                 // sends no second request and no image; the time limit and a cancel keep the instruction and the console's answer
                 var unsafeWords = new System.Text.RegularExpressions.Regex("unplug|switch|POWER|RESET|recovery mode|wait 10|minutes|turn (it|the console) off", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                Func<(byte[], string, byte[])> inputs = () => (new byte[64], new string('a', 64), new byte[16]);   // (the stand-in refuses the first hand-over step: "loader")
+                Func<(byte[], string, byte[])> inputs = () => (new byte[64], new string('a', 64), new byte[16]);   // (the stand-in refuses the first hand-over step, "loader", in the backup program's own words and status)
                 // what the USB shows after the request: gone two looks later, then back three looks after that as `back` says
                 Action<SimulatedFelDevice, SimulatedBus, EntryShell> Gap(Action<EntryShell> answer, Action<SimulatedFelDevice, EntryShell> back) => (d, b, s) =>
                 {
@@ -161,11 +164,22 @@ namespace CcsBackup.Tests
                     var x = Wait(Gap(answer, back), keyA, "snes-classic-edition", waitMs: 1500, handoff: hand ? inputs : null);
                     var rex = x.ex as ConsoleRefusedException; var text = Tb("workbench.restart_outcome." + key);
                     Check(Modes(x.seen) == "shell restart-held" && x.shell.Commands.Count(c => c.EndsWith(" finish")) == 1 && x.seen.All(m => !RecoverySessions.NeedsPerson(m.mode))
-                        && x.seen.Last().text == text && !unsafeWords.IsMatch(text) && (details.Last() ?? "").Contains(said) && (!hand || details.Last().StartsWith(Tb("workbench.sessions.handoff_detail", "why", "loader: no result (status 127)")))
+                        && x.seen.Last().text == text && !unsafeWords.IsMatch(text) && (details.Last() ?? "").Contains(said) && (!hand || details.Last().StartsWith(Tb("workbench.sessions.handoff_detail", "why", "loader: refused staging")))
                         && rex != null && rex.Code == "restart-held" && rex.Message.StartsWith(text) && rex.Message.Contains(said) && !unsafeWords.IsMatch(rex.Message.Substring(0, text.Length))
                         && x.dev.Downloads.Count == 0 && x.dev.Executed.Count == 0 && x.dev.UpdateQuestions.Count == 0 && x.shell.Commands.Count(c => c.Contains(" hstage ")) == (hand ? 1 : 0),
                         "entry, " + what + ": one request to end, the same instruction throughout, no step for the person, no image sent, and the time limit keeps the reason ("
                         + Modes(x.seen) + "; finish x" + x.shell.Commands.Count(c => c.EndsWith(" finish")) + "; identify x" + x.shell.Commands.Count(c => c.EndsWith(" identify")) + "; " + x.ex?.Message + ")");
+                }
+                {
+                    // a hand-over step with no answer at all (no result line): whether the console took it is not known, so no request to
+                    // end is made and nothing more is sent; said as not known, never as a refusal or a restart
+                    var u = Wait((d, b, s) => { d.ShellMode = true; s.HstageSays = null; s.HstageStatus = 127; }, keyA, "snes-classic-edition", waitMs: 1500, handoff: inputs);
+                    var urx = u.ex as ConsoleRefusedException;
+                    Check(urx != null && urx.Code == "handoff-unknown" && urx.Stage == "stage-loader" && u.shell.Commands.Count(c => c.EndsWith(" finish")) == 0
+                          && u.shell.Commands.Count(c => c.Contains(" hstage ")) == 1 && !u.shell.Commands.Any(c => c.Contains(" handoff ")) && u.dev.Downloads.Count == 0
+                          && !Modes(u.seen).Contains("handoff-failed") && !Modes(u.seen).Contains("restart"),
+                        "entry, a hand-over step answered with nothing at all: not known, no request to end, nothing more sent (" + Modes(u.seen) + "; " + urx?.Code + "@" + urx?.Stage + "; "
+                        + string.Join(", ", u.shell.Commands.Where(c => c != "(disconnect)").Select(c => c.Split(' ')[1])) + ")");
                 }
                 {
                     // canceled while the request stands: the cancel carries the instruction and the answer (the worker's canceled result says them)

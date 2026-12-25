@@ -192,7 +192,7 @@ The application icons are original artwork drawn in code by `tools/publish/make_
 
 ## Rance9 logo
 
-The Rance9 logo at the lower left of the Windows Setup's pages is Rance9 LLC's logo, unchanged: `tools/publish/assets/installer/rance9-mark.svg` is the logo file rance9.com serves (`https://rance9.com/assets/icons/favicon.svg`), and `tools/publish/make_setup_logo.py` draws it at each display scale (`rance9-logo-*.png`) without changing its shapes, colors or proportions. The logo is a creative asset and a mark of Rance9 LLC, not part of the software: this project's GPL-3.0-or-later license does not apply to it, and it is not licensed for use by other projects. The script that draws it is part of Classic Cart Studio (GPL-3.0-or-later).
+The Rance9 wordmark at the lower left of the Windows Setup's pages is Rance9 LLC's official game publisher wordmark, unchanged: `tools/publish/assets/installer/rance9-wordmark.png` is the original file, and `tools/publish/make_setup_logo.py` reduces it to each display scale (`rance9-logo-*.png`) without changing its shapes, colors or proportions. The wordmark is a creative asset and a mark of Rance9 LLC, not part of the software: this project's GPL-3.0-or-later license does not apply to it, and it is not licensed for use by other projects. The script that reduces it is part of Classic Cart Studio (GPL-3.0-or-later).
 
 ## “AS SEEN ON TV” badge
 

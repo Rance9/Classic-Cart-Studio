@@ -78,6 +78,12 @@
 //   events    {"event":"progress",…} {"event":"plan","plan":{…}} {"event":"prep-plan","plan":{…}} {"event":"addon-state",…} {"event":"method-plan","plan":{…}} {"event":"firmware-plan","plan":{…}} {"event":"home-design-plan","plan":{…}}
 //             {"event":"kernel-plan",…} {"event":"system-plan",…} {"event":"test-boot-plan","plan":{…}}
 //             {"event":"result",…} {"event":"error","text":…}
+//             {"event":"stage","stage":…,"state":"begin"|"progress"|"done"|"timeout"|"cancel","elapsed_ms":…,"quiet_ms":…[,"done","total"]}:
+//             the automatic part of opening a session (RecoverySessions.AwaitEntry, StageClock); a wait that stopped there is
+//             {"event":"result","state":"stalled","code":"stalled"|"usb-stuck"|"handoff-unknown","stage":…,"problem":…,"detail":…}. A result, error or
+//             finished event carries "io_pending":N while N native USB calls of this worker have not returned (Windows still has them);
+//             the worker's last line is {"event":"exiting","io_pending":N} (N > 0: Windows has not ended a USB request, so the process
+//             may stay until it does)
 //             {"event":"console",…} (the checked identity, before anything is read) and Back Up Console's {"event":"backup-name",…}:
 //             WorkerHostIdentity.cs
 using CcsBackup.Device;
@@ -125,6 +131,11 @@ namespace CcsBackup.Engine
 
         static string Arg(string[] a, string k) { int i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
+        /// <summary>tests only: how a {"console":"simulated"} request's console is opened in place of RecoverySessions.OpenSimulated
+        /// (null: that); a real request is never opened this way</summary>
+        internal static Func<string, ImageKind, RecoveryConsole> SimulatedOpen;
+        /// <summary>tests only: a {"console":"real"} request's console is refused here, before any USB device is listed, with this function's text (it is asked at that moment)</summary>
+        internal static Func<string> RealOpenRefused;
         /// <summary>where a worker's diagnostic lines go: its standard error (Classic Cart Studio keeps it as console\backup-worker.log
         /// and copies what matters into its own log; a Workbench window reads it and shows the same facts on its page). One line per
         /// fact, with the time: what the console program says about the POWER switch ("power-watch") and how long each phase of the
@@ -153,6 +164,7 @@ namespace CcsBackup.Engine
                     if (kind == "result" && (st == "canceled" || st == "stopped" || st == "refused" || st == "failed") && (p == null || !p.Contains(why))) ev.Set("problem", p == null ? why : why + " " + p);
                     if (kind == "finished" && p == null) ev.Set("problem", why);
                 }
+                if (kind == "result" || kind == "error" || kind == "finished") { var n = CcsWorker.Shell.UsbCalls.Outstanding; if (n > 0) ev.Set("io_pending", n); }
                 var b = Encoding.UTF8.GetBytes(Json.Write(ev).Replace("\n", " ").Trim() + "\n"); lock (outLock) { try { outS.Write(b, 0, b.Length); outS.Flush(); } catch { uiGone = true; cancel = true; } }
             }
 
@@ -208,16 +220,69 @@ namespace CcsBackup.Engine
                 Diagnostic("power-watch " + (con.Image ?? "-") + " " + p.Words + " available=" + avail);
             }
 
+            /// <summary>how long the worker waits, before it ends, for native USB calls that are still pending to return (each is bounded
+            /// from outside, so this is only the last one's remainder)</summary>
+            internal static int ExitDrainMs = 15000;
+
             public int Run()
             {
                 new Thread(ReadLoop) { IsBackground = true, Name = "window requests" }.Start();
                 var first = queue.Take();
-                if (first == null) return 0;
-                phases.Operation(first.S("cmd"));
-                try { return Dispatch(first); }
-                catch (ConsolePowerOffException ex) { Send(new JObj { { "event", "error" }, { "text", ex.Message }, { "power_off", true } }); return 1; }   // the console was switched off
-                catch (Exception ex) { Send(new JObj { { "event", "error" }, { "text", ex.GetType().Name + ": " + ex.Message } }); return 1; }
+                if (first == null) { Exiting(null, 0); return 0; }
+                phases.Operation(first.S("cmd")); phasesOp = first.S("cmd");
+                // one console session on this PC at a time, across programs (WorkerSessions): an earlier worker still running is waited
+                // for, then this one refuses before it looks at the USB; it never stops the other program
+                if (first.S("console") == "real")
+                {
+                    var earlier = WorkerSessions.AwaitOthers(() => cancel);
+                    if (earlier != null)
+                    {
+                        var inv = System.Globalization.CultureInfo.InvariantCulture;
+                        var ev = new JObj { { "event", "result" }, { "operation", first.S("cmd") == "prepare-plan" ? "prepare" : first.S("cmd") }, { "state", cancel ? "canceled" : "previous-running" }, { "code", "previous-running" },
+                            { "problem", global::CcsBackup.L10n.Msg.T(cancel ? "workbench.worker_sessions.canceled_waiting" : "workbench.worker_sessions.earlier_running") },
+                            { "detail", global::CcsBackup.L10n.Msg.T("workbench.worker_sessions.earlier_detail", "op", earlier.Op ?? "-", "pid", earlier.Pid.ToString(inv), "pending", Math.Max(earlier.IoPending, 0).ToString(inv)) } };
+                        Send(ev);
+                        Diagnostic("op " + (PhaseClock.Word(first.S("cmd")) ?? "-") + " waited for an earlier worker: still running (pending=" + Math.Max(earlier.IoPending, 0).ToString(inv) + ")");
+                        Exiting(PhaseClock.Word(first.S("cmd")), 4);
+                        return 4;
+                    }
+                    WorkerSessions.Claim(PhaseClock.Word(first.S("cmd")));
+                }
+                int code;
+                try { code = Dispatch(first); }
+                catch (ConsolePowerOffException ex) { Send(new JObj { { "event", "error" }, { "text", ex.Message }, { "power_off", true } }); code = 1; }   // the console was switched off
+                catch (Exception ex) { Send(new JObj { { "event", "error" }, { "text", ex.GetType().Name + ": " + ex.Message } }); code = 1; }
+                try { carriedFile?.Dispose(); } catch { }   // (the backup kept open for the preparation that follows: Backup)
+                Exiting(PhaseClock.Word(first.S("cmd")), code);
+                return code;
             }
+
+            /// <summary>the worker's last report: whether a native USB call of it is still pending in Windows (then the process may stay
+            /// until Windows ends it, and the window does not take it as ended), on the window's output and in the diagnostic output</summary>
+            void Exiting(string op, int code)
+            {
+                var drained = CcsWorker.Shell.UsbCalls.Drain(ExitDrainMs);
+                var n = CcsWorker.Shell.UsbCalls.Outstanding;
+                WorkerSessions.Release(drained ? 0 : n);   // (kept, with the count, while Windows still has a USB call of this worker)
+                var ev = new JObj { { "event", "exiting" }, { "code", code }, { "io_pending", drained ? 0 : n } };
+                if (!drained && CcsWorker.Shell.UsbCalls.Stuck != null) ev.Set("stuck", CcsWorker.Shell.UsbCalls.Stuck);
+                Send(ev);
+                Diagnostic("op " + (op ?? "-") + " end code=" + code.ToString(System.Globalization.CultureInfo.InvariantCulture) + " io_pending=" + (drained ? 0 : n).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " last=" + (PhaseClock.Word(CcsWorker.Shell.UsbCalls.LastDone) ?? "-") + (drained ? "" : " stuck=" + (PhaseClock.Word(CcsWorker.Shell.UsbCalls.Stuck) ?? "-")));
+            }
+
+            /// <summary>the automatic stages of opening a session, to the window ("stage") and to the diagnostic output (one line each)</summary>
+            void TellStage(StageClock.Report r)
+            {
+                var ev = new JObj { { "event", "stage" }, { "stage", r.Stage }, { "state", r.State }, { "elapsed_ms", r.ElapsedMs }, { "quiet_ms", r.QuietMs } };
+                if (r.Total > 0) { ev.Set("done", r.Done); ev.Set("total", r.Total); }
+                if (r.Last != null) ev.Set("last", r.Last);
+                Send(ev);
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Diagnostic("stage " + (PhaseClock.Word(phasesOp) ?? "-") + " " + (PhaseClock.Word(r.Stage) ?? "-") + " " + r.State + " " + (r.StageMs / 1000.0).ToString("0.0", inv) + "s quiet "
+                    + (r.QuietMs / 1000.0).ToString("0.0", inv) + "s" + (r.Total > 0 ? " " + r.Done.ToString(inv) + "/" + r.Total.ToString(inv) : "") + " all " + (r.ElapsedMs / 1000.0).ToString("0.0", inv) + "s");
+            }
+            string phasesOp;
 
             void ReadLoop()
             {
@@ -272,11 +337,12 @@ namespace CcsBackup.Engine
             RecoveryConsole Open(Dictionary<string, object> req, ImageKind kind, out string folder, string expectKey = null, string expectModel = null)
             {
                 folder = null;
-                if (req.S("console") == "simulated") { folder = req.S("folder"); return RecoverySessions.OpenSimulated(folder, kind); }
+                if (req.S("console") == "simulated") { folder = req.S("folder"); return SimulatedOpen?.Invoke(folder, kind) ?? RecoverySessions.OpenSimulated(folder, kind); }
+                if (RealOpenRefused != null) throw new ConsoleRefusedException("tests", RealOpenRefused());
                 return RecoverySessions.OpenReal(kind, t => Send(new JObj { { "event", "progress" }, { "phase", "connect" }, { "text", t } }), () => cancel,
                     expectKey, expectModel, (mode, text, detail) => Send(detail == null ? new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text }, { "act", RecoverySessions.NeedsPerson(mode) } }
                                                                                : new JObj { { "event", "usb-wait" }, { "mode", mode }, { "text", text }, { "act", RecoverySessions.NeedsPerson(mode) }, { "detail", detail } }),
-                    resume: req.B("resume"), alsoPreparation: req.S("cmd") == "identify");
+                    resume: req.B("resume"), alsoPreparation: req.S("cmd") == "identify", stages: TellStage);
             }
 
             // the add-ons a request names: mod (true/false), nucleus (none, direct, chooser), start (native, ccs-home, or the console's own
@@ -332,6 +398,17 @@ namespace CcsBackup.Engine
                         var details = new List<object> { global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.tech_restart", "seconds", RecoverySessions.HandoffWaitMs / 1000), global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.tech_problem", "text", ex.Message) };
                         Send(new JObj { { "event", "result" }, { "operation", "backup" }, { "state", "handoff-failed" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.worker_host_entry.handoff_failed", "seconds", RecoverySessions.HandoffWaitMs / 1000) }, { "detail", ex.Message }, { "details", details } });
                         return 4;
+                    }
+                    catch (ConsoleRefusedException ex) when (ex.Code == "stalled" || ex.Code == "usb-stuck" || ex.Code == "handoff-unknown")
+                    {
+                        // the automatic part stopped at a stage (StageClock), a USB call did not return, or a hand-over step's outcome is not
+                        // known ("handoff-unknown": its answer did not come; what was confirmed and what is not known are the detail):
+                        // nothing on the console's storage was written, nothing more was asked of the console program found, and nothing is
+                        // retried here
+                        var stalled = new JObj { { "event", "result" }, { "operation", cmd == "prepare-plan" ? "prepare" : cmd }, { "state", "stalled" }, { "code", ex.Code }, { "problem", ex.Message } };
+                        if (ex.Stage != null) stalled.Set("stage", ex.Stage);
+                        if (ex.Detail != null) stalled.Set("detail", ex.Detail);
+                        Send(stalled); return 4;
                     }
                     catch (ConsoleRefusedException ex)
                     {
@@ -399,8 +476,31 @@ namespace CcsBackup.Engine
 
             // carry: the next first-time setup step goes on with this backup program (Install on Console): after a complete, verified,
             // restore-ready backup, its one-time continuity token is kept on this PC and in the program's RAM (Engine/Continuity.cs)
+            // Also with carry: the verified backup's file is kept open, for reading only, until this program ends (carriedFile), and its
+            // record ("verified": Evidence.CarryRecord) is in the result, so that Classic Cart Studio can keep it open the same way before
+            // this program ends and the preparation's worker can use its one complete check (Evidence.Hold.Seed). A backup that is not that
+            // same file when it has its final name, or one whose record cannot be made, is reported without a record: the preparation then
+            // checks it completely.
+            FileStream carriedFile; JObj carriedRecord;
+            void KeepVerified(FileStream f, string path, Archive.Verification v)
+            {
+                FileStream strict = null;
+                try
+                {
+                    // the same file, now without letting it be renamed or deleted either; the first opening is let go
+                    strict = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.None);
+                    var a = Evidence.FileId.Of(f); var b = Evidence.FileId.Of(strict);
+                    var rec = a != null && b != null && a.Same(b, true) ? Evidence.CarryRecord(strict, path, v) : null;
+                    if (rec == null) { strict.Dispose(); return; }
+                    carriedFile?.Dispose(); carriedFile = strict; carriedRecord = rec; strict = null;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { strict?.Dispose(); }
+                finally { f.Dispose(); }
+            }
+
             int Backup(RecoveryConsole con, EngineContext ctx, bool carry = false)
             {
+                if (carry) ctx.KeepVerified = KeepVerified;
                 var o = CaptureEngine.Run(con, ctx);
                 bool carried = carry && o.Ok && Continuity.Keep(ctx.Settings, con, o) != null;
                 Send(new JObj
@@ -409,7 +509,9 @@ namespace CcsBackup.Engine
                     { "partial", o.PartialPath }, { "copy_problem", o.CopyProblem }, { "two_copies", o.TwoCopies }, { "same_disk", o.SameDisk }, { "bytes", o.Bytes }, { "simulated", o.Simulated },
                     { "console_tag", o.Identity?.ShortTag }, { "console_key", ConsoleNameBook.KeyOf(o.Identity?.Hwid) }, { "state_text", o.Classification?.Text }, { "recovery_baseline", o.Verification?.RecoveryBaseline ?? false },
                     { "inventory", o.Inventory?.Summary }, { "external", o.Inventory?.ExternalNotes }, { "carried", carried }, { "ui_gone", uiGone },
+                    { "verified", carried && carriedRecord != null && string.Equals(carriedRecord["path"] as string, Path.GetFullPath(o.PrimaryPath), StringComparison.OrdinalIgnoreCase) ? new List<object> { carriedRecord } : null },
                 });
+                if (carriedRecord != null) Diagnostic("checks backup kept=1");
                 AfterOperation(con);
                 return o.Ok ? 0 : 1;
             }
@@ -466,24 +568,32 @@ namespace CcsBackup.Engine
                 var wrong = CaptureEngine.WrongConsole(ctx, id);
                 if (wrong != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "wrong-console" }, { "problem", wrong }, { "console_tag", id.ShortTag } }); AfterOperation(con); return 1; }
                 PrepPlan plan; PrepOutcome refused; AdmissionResult adm;
-                // while the plan is worked out, each backup it relies on is kept open and read completely once (Evidence.Hold): the admission's
-                // check and the plan's own are of the same unchanged file. Released when the plan is made; the confirmation checks again.
-                using (var scope = new Evidence.Hold())
+                // while the plan is worked out, reviewed and confirmed, each backup it relies on is kept open and read completely once
+                // (Evidence.Hold): the admission's check, the plan's own and the confirmation's are of the same unchanged file (the
+                // confirmation checks that it is still the same file: Evidence.Hold.Intact). Released when the operation ends, before the
+                // session's end is awaited.
+                var scope = new Evidence.Hold();
+                // the complete checks this operation made, answered again and took from the backup's own worker, on every way it ends
+                void After() { Diagnostic("checks prepare passes=" + scope.Passes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " reused=" + scope.Reused.ToString(System.Globalization.CultureInfo.InvariantCulture) + " carried=" + scope.Carried.ToString(System.Globalization.CultureInfo.InvariantCulture)); scope.Dispose(); AfterOperation(con); }
+                try
                 {
+                // Install on Console's first backup, checked completely by the worker that made it and kept open since (Evidence.Hold.Seed):
+                // its check stands when the file is that same file, unchanged; any other file is checked here as before
+                var carried = scope.Seed(req.A("verified")?.OfType<Dictionary<string, object>>());
                 var checking = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file");
-                ctx.Say("validate", checking);
+                ctx.Say("validate", carried > 0 ? global::CcsBackup.L10n.Msg.T("workbench.preparation.backups_still_held") : checking);   // (a file that is read says so with its amounts)
                 adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", subject, ctx.Cancelled, con.Simulated, con.SessionId, false, scope, (d, t) => ctx.Say("validate", checking, d, t));
-                if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); AfterOperation(con); return 1; }
+                if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); After(); return 1; }
                 if (req.B("choose"))
                 {   // read only: hakchi's version and packages on the data storage, and whether the startup software is the original
                     var ms = con.PrepState(); var cls = Support.Classify(id);
                     var situation = ms.Ok && ms.Hakchi == Preparation.PinnedHakchiVersion ? "hakchi" : ms.Ok && ms.Hakchi == "none" && cls.ActiveIsStock && (!id.Slot68Valid || Preparation.ReturnedToOriginal(id, cls)) ? "original" : "other";
                     addons = Choose("prepare", situation, id, ms.Ok ? ms : null, out var why);
-                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
-                    if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", why } }); AfterOperation(con); return 1; }
+                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); After(); return 0; }
+                    if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", why } }); After(); return 1; }
                 }
                 var (home, hp) = HomeOf(req, addons);
-                if (hp != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", hp } }); AfterOperation(con); return 1; }
+                if (hp != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", hp } }); After(); return 1; }
                 // "safety": "ask": Install on Console asks before a new backup is made because no earlier one stands for the console now
                 if (req.S("safety") == "ask") ctx.AskSafety = why =>
                 {
@@ -492,19 +602,20 @@ namespace CcsBackup.Engine
                     return a != null && a.S("cmd") == "safety-go";
                 };
                 (plan, refused) = Preparation.Prepare(con, ctx, adm, addons, home, scope);
-                }
-                if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", refused.State }, { "problem", refused.Problem } }); AfterOperation(con); return refused.State == "canceled" ? 0 : 1; }
+                if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", refused.State }, { "problem", refused.Problem } }); After(); return refused.State == "canceled" ? 0 : 1; }
                 Send(new JObj { { "event", "prep-plan" }, { "plan", plan.ToJson() } });
-                if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); AfterOperation(con); return 1; }
+                if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); After(); return 1; }
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { WatchSwitch(); if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "prepare-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); AfterOperation(con); return 0; }
+                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); After(); return 0; }
                 // the admission is checked inside Execute, under the evidence hold and after the plan's own checks (a refused
                 // confirmation does not use it up)
                 var o = Preparation.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx,
-                    hold => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef), hold));
+                    hold => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef), hold), scope);
                 Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "auto_shutdown", o.Done.Contains("ashut") ? plan.AutoShutdown?.Text : null }, { "ui_gone", uiGone } });
-                AfterOperation(con); return o.Ok ? 0 : 1;
+                After(); return o.Ok ? 0 : 1;
+                }
+                finally { scope.Dispose(); }
             }
 
             // Console Restore: the add-ons changed (MethodEngine; hakchi applies them at the next start)

@@ -43,6 +43,9 @@ namespace CcsBackup.Tests
             var only = (Arg(args, "--only") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (Fx == null || Work == null || !Directory.Exists(Fx)) { Console.Error.WriteLine("usage: CcsBackup.Tests --fixtures DIR --work DIR [--kernel FILE] [--python EXE] [--utility EXE] [--only ...]"); return 2; }
             Directory.CreateDirectory(Work);
+            // this process's own console lock: a console program running on this PC is neither waited for nor named, and nothing of the
+            // tests is written beside the settings
+            ConsoleLock.Name = ConsoleLock.MutexName + ".tests." + Process.GetCurrentProcess().Id; ConsoleLock.WriteInfo = false;
             var groups = new List<(string name, Action run)>
             {
                 ("gate", Tests.Gate), ("zip", Tests.Zip), ("ext4", Tests.Ext4), ("capture", Tests.Capture), ("memory", Tests.Memory), ("faults", Tests.Faults),
@@ -57,7 +60,7 @@ namespace CcsBackup.Tests
                 ("storage-repair", Tests.StorageRepairs), ("storage-restore", Tests.StorageRestores), ("storage-protect", Tests.StorageProtect), ("storage-large", Tests.StorageLarge),
                 ("storage-spec", Tests.StorageSpecGroup), ("storage-report", Tests.StorageReportGroup), ("storage-raw", Tests.StorageRaw),
                 ("identity-names", Tests.IdentityNames),
-                ("power-watch", Tests.PowerWatchGroup), ("checked-once", Tests.CheckedOnce), ("evidence-phases", Tests.EvidencePhases), ("evidence-phases-stock", Tests.EvidencePhasesStock), ("phase-clock", Tests.PhaseClockGroup), ("l10n", Tests.L10nGroup), ("l10n-engine", Tests.L10nEngine),
+                ("power-watch", Tests.PowerWatchGroup), ("checked-once", Tests.CheckedOnce), ("evidence-phases", Tests.EvidencePhases), ("evidence-carry", Tests.EvidenceCarry), ("worker-sessions", Tests.WorkerSessionsGroup), ("entry-stall", Tests.EntryStall), ("evidence-phases-stock", Tests.EvidencePhasesStock), ("phase-clock", Tests.PhaseClockGroup), ("l10n", Tests.L10nGroup), ("l10n-engine", Tests.L10nEngine),
                 ("l10n-window", Tests.L10nWindowGroup),
             };
             foreach (var g in groups)

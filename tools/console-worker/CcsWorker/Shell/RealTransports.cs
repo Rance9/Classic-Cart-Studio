@@ -16,7 +16,7 @@ namespace CcsWorker.Shell
             if (!Gate.PhysicalInspectEnabled) throw new GateClosedException("connect " + (kind ?? "?"));
             switch (kind)
             {
-                case "clovershell": return new ClovershellShell(new LibUsbBulkPipe());
+                case "clovershell": return new ClovershellShell(GuardedPipe.Open(() => new LibUsbBulkPipe()));   // every USB call bounded (GuardedPipe)
                 case "ssh": return new SshShell(new SshNetSession(ConsoleAddress, 22));
             }
             throw new OpException("bad-transport", global::CcsBackup.L10n.Msg.T("workbench.real_transports.this_worker_connects_to_a_console"));
