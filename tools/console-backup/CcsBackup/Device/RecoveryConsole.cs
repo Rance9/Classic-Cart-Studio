@@ -7,6 +7,7 @@
 // received (count, MD5, SHA-256) against the console's own count and MD5 of the same pass, and the exit status of the source.
 using CcsWorker.Shell;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -86,10 +87,26 @@ namespace CcsBackup.Device
         /// <summary>this same connection under the profile of the console program identified on it (RecoverySessions.AwaitEntry: a program
         /// found already running is represented by its own image's profile, never by the one the request was going to start); its identity
         /// read stays with it</summary>
-        public RecoveryConsole Running(SessionProfile profile) => profile == Profile ? this : new RecoveryConsole(shell, profile, Simulated) { Hwid = Hwid, Image = Image, Power = Power, PowerNoted = PowerNoted };
+        public RecoveryConsole Running(SessionProfile profile) => profile == Profile ? this : new RecoveryConsole(shell, profile, Simulated) { Hwid = Hwid, Image = Image, Power = Power, PowerNoted = PowerNoted, Stop = Stop, SilenceCap = SilenceCap };
 
         public string Kind => shell.Kind;
         public bool IsOnline => shell.IsOnline;
+        /// <summary>the USB call of this connection that did not return (its link is lost; Windows may still have the call pending), or null</summary>
+        public string Stuck => (shell as ClovershellShell)?.Stuck;
+        /// <summary>after Disconnect: whether the device is released (a USB call still pending in Windows keeps it until Windows ends it)</summary>
+        public bool Released => !(shell is ClovershellShell c) || c.Released;
+
+        // ---- the automatic part of opening a session (RecoverySessions.AwaitEntry: the hand-over and a program found running) ----
+        /// <summary>while set: a request that may be ended part way (Identify, and the hand-over's files into the console's RAM: nothing on
+        /// the console's storage is written by them) also ends as soon as this gives a reason ("cancel", "stalled", "deadline"); the
+        /// command is ended on the console and ShellStoppedException carries the reason. Never for a request that changes the console's
+        /// storage, its hold, its release, the end of the session or the hand-over's start. It is also each of those requests' admission
+        /// check, and the hand-over start's: asked at the moment the request would be sent (after any wait for the right to send), and a
+        /// reason then means the request is not sent at all (ShellStoppedException, Sent false). The start, once sent, is never ended
+        /// from here.</summary>
+        internal Func<string> Stop;
+        /// <summary>while set (not 0): the longest silence any request of this connection may have, when its own is longer</summary>
+        internal int SilenceCap;
 
         static void CheckTarget(string t, string[] list) { if (!list.Contains(t)) throw new ArgumentException("not a console target: " + t); }
 
@@ -143,9 +160,22 @@ namespace CcsBackup.Device
 
         /// <summary>one request to a console program. The console's "switched off" answer (status 75 with its own words) is
         /// ConsolePowerOffException, never a read error or a lost connection; status 75 without those words is an ordinary status</summary>
-        int Ask(string command, Stream stdin, Stream stdout, Stream stderr, int silenceMs)
+        int Ask(string command, Stream stdin, Stream stdout, Stream stderr, int silenceMs, bool stoppable = false, bool kept = false)
         {
-            var code = shell.Execute(command, stdin, stdout, stderr, silenceMs);
+            if (SilenceCap > 0 && (silenceMs <= 0 || silenceMs > SilenceCap)) silenceMs = SilenceCap;
+            var stop = stoppable ? Stop : null;
+            // (the automatic part's requests, the hand-over's start and the automatic part's one request to end the program it found:
+            // admitted only while Stop gives no reason at the moment of sending, under the link's write lock. kept: once sent, no stop,
+            // and its silence ends nothing on the console)
+            var admit = stoppable || kept ? Stop : null;
+            int code;
+            if ((admit != null || kept) && shell is IStoppableShell ss) code = ss.Execute(command, stdin, stdout, stderr, silenceMs, stop, admit, kept);
+            else
+            {
+                var why = admit?.Invoke();
+                if (why != null) throw new ShellStoppedException(why, global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.stopped", "reason", why), false);
+                code = shell.Execute(command, stdin, stdout, stderr, silenceMs);
+            }
             if (code == PowerOffStatus && (Says(stderr, "the console was switched off") || SaysOff(stdout))) { PowerOff = true; heldUtc = DateTime.MinValue; Note(Power.Requested()); throw new ConsolePowerOffException(); }
             return code;
         }
@@ -222,17 +252,17 @@ namespace CcsBackup.Device
             return PowerOff;
         }
 
-        string Text(string verb, string arg, int silenceMs, out int code)
+        string Text(string verb, string arg, int silenceMs, out int code, bool stoppable = false, bool kept = false)
         {
             var o = new MemoryStream(); var e = new MemoryStream();
-            code = Ask(Helper + " " + verb + (arg == null ? "" : " " + arg), null, o, e, silenceMs);
+            code = Ask(Helper + " " + verb + (arg == null ? "" : " " + arg), null, o, e, silenceMs, stoppable, kept);
             if (o.Length > 1000000) throw new IOException(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.console_s_answer_was_unexpectedly_large"));
             return Encoding.UTF8.GetString(o.ToArray());
         }
 
         public ConsoleIdentity Identify()
         {
-            var t = Text("identify", null, ReadSilenceMs, out var code);
+            var t = Text("identify", null, ReadSilenceMs, out var code, stoppable: true);
             if (code != 0) throw new ConsoleRefusedException("unreadable", global::CcsBackup.L10n.Msg.T("workbench.recovery_console.console_s_identity_could_not_be", "code", code.ToString()));
             var id = ConsoleIdentity.Parse(t); Hwid = id.Hwid; Image = id.Image;
             if (id.Raw.ContainsKey("power")) Note(PowerWatch.Parse(id.Get("power")));   // the console program's own line; a program that has none says nothing about its switch here
@@ -623,12 +653,17 @@ namespace CcsBackup.Device
         /// the console is still under way and has decided the restart. With its POWER switch off it turns itself off instead (false,
         /// and PowerOff says so). Anything else is false and no restart is reported: FinishCode says whether the console refused in
         /// its own words (nothing was restarted or interrupted) or whether nothing is known about the restart.</summary>
-        public bool Finish()
+        public bool Finish() => Finish(false);
+        /// <summary>Finish, as the automatic part's one request to end the program it found (AwaitEntry): sent only while Stop gives no
+        /// reason, asked again under the link's write lock at the moment it would be sent, and kept once sent (never ended from here). A
+        /// request that was not sent is ShellStoppedException with Sent false: nothing was asked of the console.</summary>
+        internal bool Finish(bool automatic)
         {
             heldUtc = DateTime.MinValue; holdSent = false; FinishCode = null; FinishDetail = null;
             string t; int code;
-            try { t = Text("finish", null, 10000, out code); }
+            try { t = Text("finish", null, 10000, out code, kept: automatic); }
             catch (ConsolePowerOffException) { return false; }
+            catch (ShellStoppedException ex) when (automatic && !ex.Sent) { throw; }   // (not sent: the caller's stop, with its own reason)
             catch (Exception ex) { FinishCode = "no-answer"; FinishDetail = global::CcsBackup.L10n.Msg.T("workbench.recovery_console.finish_no_answer", "error", ex.Message); return false; }
             if (code == 0 && IsExactly(t, FinishRestarting)) return true;
             FinishCode = code == 16 && IsExactly(t, "result finish refused working") ? "working" : code == 17 && IsExactly(t, "result finish refused power-guard") ? "guard" : "other";
@@ -642,30 +677,108 @@ namespace CcsBackup.Device
         /// after one start in recovery mode; ccsbr hstage and handoff, backup image only): the pinned loader and the pinned image are sent
         /// into the console's RAM and checked there by byte count and SHA-256, then the backup program starts the image in place of itself,
         /// as Hakchi2 CE 3.9.3's own memory start does. Nothing is written to the console's storage. Returns null once the start was handed
-        /// over (only that: the caller waits for the new program to answer and checks its id and console), otherwise the reason it was not
-        /// handed over (the backup program then still runs, unchanged).</summary>
-        public string Handoff(byte[] image, string imageSha256, byte[] loader)
+        /// over (only that: the caller waits for the new program to answer and checks its id and console), otherwise the console program's
+        /// own refusal (one of its refusal lines with its own status: it then still runs, unchanged), or "profile"/"input" when nothing was
+        /// sent. A step whose outcome is not known (its answer did not come, was lost, was empty or was not one the console program gives)
+        /// is HandoffUnknownException: nothing more is sent after it. next: called with "loader", "image" and "start" immediately before
+        /// that step's request (the caller decides there whether to go on: an exception from it means nothing of that step is sent).
+        /// staged: which file ("loader", "image") and how many of its bytes the link has taken so far.</summary>
+        public string Handoff(byte[] image, string imageSha256, byte[] loader, Action<string, long, long> staged = null, Action<string> next = null)
         {
             if (Profile != SessionProfile.Backup) return "profile";
             var sha = imageSha256?.ToLowerInvariant();
             if (image == null || loader == null || !Hex.IsHex(sha, 64)) return "input";
-            string Step(string verb, string args, byte[] input, string okPattern)
+            // staged: which file ("loader", "image") and how many of its bytes the link has taken so far (each part is read only once the
+            // part before it was written to the USB link)
+            string Step(string verb, string args, byte[] input, string okLine)
             {
                 var o = new MemoryStream(); var e = new MemoryStream();
-                int code = Ask(Helper + " " + verb + " " + args, input != null ? new MemoryStream(input, false) : null, o, e, WriteSilenceMs);
-                var line = Encoding.UTF8.GetString(o.ToArray()).Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("result " + verb + " "));
-                if (code == 0 && line != null && Regex.IsMatch(line, okPattern)) return null;
-                return line != null ? line.Substring(("result " + verb + " ").Length) : "no result (status " + code.ToString(CultureInfo.InvariantCulture) + ")";
+                var name = verb == "hstage" ? args.Split(' ')[0] : "start";
+                next?.Invoke(name);
+                Stream inS = input == null ? null : new CountingStream(new MemoryStream(input, false), n => staged?.Invoke(name, n, input.Length));
+                int code;
+                try { code = Ask(Helper + " " + verb + " " + args, inS, o, e, WriteSilenceMs, stoppable: verb == "hstage", kept: verb == "handoff"); }
+                catch (ShellStoppedException) { throw; }   // (a cancel or a limit: the caller's)
+                catch (Exception ex) when ((ex is ShellException || ex is IOException) && !StuckIn(ex))
+                {
+                    // no answer (silence past its limit, the link lost without a USB call that did not return, its input not read):
+                    // whether the console took this step is not known
+                    throw new HandoffUnknownException(name, ex.Message, ex);
+                }
+                var raw = o.ToArray();
+                var said = Encoding.UTF8.GetString(raw);
+                // the whole answer, read as one of the console program's own: the step taken, or one of its refusals (it then still runs,
+                // unchanged); anything else leaves the step's outcome not known
+                if (code == 0 && IsExactly(said, okLine)) return null;
+                var refused = HandoffRefusal(verb, raw, code);
+                if (refused != null) return refused;
+                var status = code.ToString(CultureInfo.InvariantCulture);
+                throw new HandoffUnknownException(name, said.Trim().Length == 0 ? "no answer (status " + status + ")"
+                    : !said.Split('\n').Any(l => l.Trim().StartsWith("result " + verb + " ", StringComparison.Ordinal)) ? "no result line (status " + status + ")"
+                    : "unexpected answer \"" + Shown(said) + "\" (status " + status + ")");
             }
-            var why = Step("hstage", "loader", loader, "^result hstage ok [0-9a-f]{64} " + loader.Length.ToString(CultureInfo.InvariantCulture) + "$");
+            string loaderSha; using (var h = System.Security.Cryptography.SHA256.Create()) loaderSha = string.Concat(h.ComputeHash(loader).Select(x => x.ToString("x2")));
+            var why = Step("hstage", "loader", loader, "result hstage ok " + loaderSha + " " + loader.Length.ToString(CultureInfo.InvariantCulture));
             if (why != null) return "loader: " + why;
-            why = Step("hstage", "image " + image.Length.ToString(CultureInfo.InvariantCulture) + " " + sha, image, "^result hstage ok " + sha + " " + image.Length.ToString(CultureInfo.InvariantCulture) + "$");
+            why = Step("hstage", "image " + image.Length.ToString(CultureInfo.InvariantCulture) + " " + sha, image, "result hstage ok " + sha + " " + image.Length.ToString(CultureInfo.InvariantCulture));
             if (why != null) return "image: " + why;
-            why = Step("handoff", sha, null, "^result handoff ok$");
+            why = Step("handoff", sha, null, "result handoff ok");
             return why == null ? null : "start: " + why;
         }
 
+        /// <summary>ccsbr's own refusals of the hand-over's steps (ram/ccsbr, hand-over section): the status each ends with and the fields
+        /// its line has after the reason. Fields: none; "mismatch" (what the console received: its SHA-256 and its byte count); or
+        /// "diagnostic" (one space, then at most the last 160 bytes of the loader's own messages, their line ends made spaces)</summary>
+        static readonly Dictionary<string, Dictionary<string, (int status, string fields)>> HandoffRefusals = new Dictionary<string, Dictionary<string, (int, string)>>
+        {
+            { "hstage", new Dictionary<string, (int, string)> { { "profile", (13, null) }, { "staging", (14, null) }, { "size", (14, null) }, { "target", (14, null) }, { "sha256", (14, null) },
+                { "received-mismatch", (15, "mismatch") }, { "invalid-boot-image", (16, null) } } },
+            { "handoff", new Dictionary<string, (int, string)> { { "profile", (13, null) }, { "sha256", (14, null) }, { "not-staged", (14, null) }, { "loader", (15, null) }, { "image", (15, null) },
+                { "no-start-tags", (16, null) }, { "unsupported", (16, null) }, { "load", (17, "diagnostic") }, { "not-loaded", (17, null) } } },
+        };
+        /// <summary>the refusal ("refused REASON ...") when the console program's whole answer is exactly one of its refusal lines for this
+        /// step: one line and its line feed, nothing before or after it, the reason's own fields and nothing added, with exactly the
+        /// reason's status. Otherwise null (another answer: never taken as a refusal, a line is never left out to make an answer fit)</summary>
+        static string HandoffRefusal(string verb, byte[] raw, int code)
+        {
+            var lead = "result " + verb + " refused ";
+            int n = raw.Length;
+            if (n < lead.Length + 2 || raw[n - 1] != (byte)'\n' || Array.IndexOf(raw, (byte)'\n') != n - 1) return null;   // one line, ended once
+            var line = Encoding.UTF8.GetString(raw, 0, n - 1);
+            if (!line.StartsWith(lead, StringComparison.Ordinal)) return null;
+            var rest = line.Substring(lead.Length); var sp = rest.IndexOf(' ');
+            var reason = sp < 0 ? rest : rest.Substring(0, sp);
+            if (!HandoffRefusals[verb].TryGetValue(reason, out var r) || r.status != code) return null;
+            if (r.fields == null) { if (sp >= 0) return null; }
+            else if (r.fields == "mismatch") { if (sp < 0 || !Regex.IsMatch(rest.Substring(sp), "^ [0-9a-f]{64} [0-9]{1,10}\\z")) return null; }
+            else
+            {
+                // (the loader's messages: any bytes but a line end, at most 160 of them after the one space)
+                var leadBytes = Encoding.ASCII.GetByteCount(lead + reason + " ");
+                if (sp < 0 || n - 1 - leadBytes > 160) return null;
+            }
+            return line.Substring(("result " + verb + " ").Length).Trim();
+        }
+        /// <summary>a failure that is a USB call of this PC that did not return (the caller says so as such: Windows may still have it)</summary>
+        bool StuckIn(Exception ex)
+        {
+            for (var x = ex; x != null; x = x.InnerException) if (x is TransportStuckException) return true;
+            return Stuck != null;
+        }
+
         public void Disconnect() { try { shell.Disconnect(); } catch { } }
+
+        /// <summary>a stream read through, telling how many bytes have been read so far</summary>
+        sealed class CountingStream : Stream
+        {
+            readonly Stream inner; readonly Action<long> told; long n;
+            public CountingStream(Stream i, Action<long> t) { inner = i; told = t; }
+            public override int Read(byte[] b, int o, int c) { int r = inner.Read(b, o, c); if (r > 0) { n += r; try { told?.Invoke(n); } catch { } } return r; }
+            public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException(); public override long Position { get => n; set => throw new NotSupportedException(); }
+            public override void Flush() { } public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
+            public override void SetLength(long v) => throw new NotSupportedException(); public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
+        }
 
         sealed class LimitedStream : Stream
         {
@@ -685,5 +798,14 @@ namespace CcsBackup.Device
             public override void SetLength(long v) => throw new NotSupportedException();
             public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
         }
+    }
+
+    /// <summary>a step of the hand-over whose outcome is not known: its answer did not come in time, the link was lost, the answer was
+    /// empty or was not one the console program gives. Step: "loader", "image" or "start". Nothing more is sent after it; it is never
+    /// taken as a refusal (which would leave the backup program running, unchanged) or as a start that was handed over</summary>
+    public sealed class HandoffUnknownException : Exception
+    {
+        public readonly string Step;
+        public HandoffUnknownException(string step, string detail, Exception inner = null) : base(detail, inner) { Step = step; }
     }
 }

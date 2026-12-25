@@ -5,7 +5,7 @@ Classic Cart Studio console transport worker: the release build (README.md, SOUR
 
 1. Verifies the pinned Hakchi2 CE 3.9.3 tree (get-hakchi-source.ps1 -UseExisting: commits, submodules, hakchi-inputs.sha256).
 2. Builds the worker and its tests (Release; the .NET SDK named in global.json) in BuildRoot\a, runs the offline tests (gate, admission,
-   protocol, clovershell, ssh, ops; the BusyBox fidelity tests need WSL and the console's extracted files and are not part of this build),
+   protocol, clovershell, transport, ssh, ops; the BusyBox fidelity tests need WSL and the console's extracted files and are not part of this build),
    builds the worker again in BuildRoot\b and requires the same bytes. The worker links Classic Cart Studio's console backup engine
    (tools/console-backup CcsBackup.dll, for the backup prerequisite at its write boundary, and CcsConsole.dll from tools/console-loader,
    which the engine references); this build carries no recovery images, so its CcsBackup.dll can never open a recovery session.
@@ -43,7 +43,7 @@ try {
     # 2. build, test, build again elsewhere
     Build $A 'ccs-console-worker\ccs-console-worker.csproj'; Build $A 'CcsWorker.Tests\CcsWorker.Tests.csproj'
     $oldTemp = $env:TEMP; $oldTmp = $env:TMP; $env:TEMP = $env:TMP = (Join-Path $BuildRoot "$stamp-tmp")   # the tests' own temporary folders
-    try { $t = & (Join-Path $A 'bin\CcsWorker.Tests\Release\net48\CcsWorker.Tests.exe') --only gate,admission,protocol,clovershell,ssh,ops; $trc = $LASTEXITCODE }
+    try { $t = & (Join-Path $A 'bin\CcsWorker.Tests\Release\net48\CcsWorker.Tests.exe') --only gate,admission,protocol,clovershell,transport,ssh,ops; $trc = $LASTEXITCODE }
     finally { $env:TEMP = $oldTemp; $env:TMP = $oldTmp }
     $t | ForEach-Object { Write-Host $_ }
     $result = ($t | Where-Object { $_ -match '^RESULT ' } | Select-Object -Last 1)
@@ -126,7 +126,7 @@ $info = [ordered]@{
     toolchain = [ordered]@{ dotnet_sdk = $sdk; msbuild = $msb; target = 'net48'; configuration = 'Release'; deterministic = $true }
     reproducible = 'the seven program files byte-identical from two build folders (before signing)'
     signing = $signing
-    tests = [ordered]@{ run = 'gate,admission,protocol,clovershell,ssh,ops'; result = ($result -replace '^RESULT ', '') }
+    tests = [ordered]@{ run = 'gate,admission,protocol,clovershell,transport,ssh,ops'; result = ($result -replace '^RESULT ', '') }
     source_revision = $(if ($SourceRevision) { $SourceRevision } else { $null })
     files = $shipped
     source_zip = [ordered]@{ name = 'console-worker-source.zip'; size = $zipInfo.Length; sha256 = (Sha $zipPath); entries = $entries.Count + 1 }

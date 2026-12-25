@@ -4074,6 +4074,196 @@
     "wpf"
    ]
   },
+  "workbench.backup_workspace.stopping_task_closing": {
+   "en": "Stopping the console task. Workbench closes when it has ended...",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ClosingAfterReview(): a progress line while a stopped task's program ends"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.cancel_unconfirmed": {
+   "en": "Cancellation unconfirmed",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): the page's title"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowCancelUnconfirmed(): page heading",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "WatchCancel(): the status line when the person had left the task",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.cancel_unconfirmed_text": {
+   "en": {
+    "pending": "The console task was asked to stop and has stopped, but Windows has not finished its USB requests, so its program on this PC has not ended yet. Nothing more is sent to the console.",
+    "running": "The console task was asked to stop, but its program on this PC has not ended yet. Nothing more is sent to the console.",
+    "select": "form"
+   },
+   "use": "interface",
+   "placeholders": {
+    "form": {
+     "fills": "pending (the program said Windows still has its USB requests) or running",
+     "type": "key"
+    }
+   },
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): why the close waits"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowCancelUnconfirmed(): why the cancel is unconfirmed",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.cancel_still_running": {
+   "en": "It is still running.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): after Check Again found the program still running"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowCancelUnconfirmed(): after Check Again found the program still running",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "when": "ShowExitOpen(): after Check Again found the program still running",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.cancel_unconfirmed_next": {
+   "en": "Check Again looks once more without sending anything. Close Anyway closes Workbench; the program ends by itself when Windows has finished, and a new console task waits for it first.",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): what each button does"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.cancel_pending_detail": {
+   "en": "USB requests Windows has not finished: {count}.",
+   "use": "interface",
+   "placeholders": {
+    "count": {
+     "fills": "how many (digits as written)",
+     "type": "text"
+    }
+   },
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): Technical details"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowCancelUnconfirmed() and NoteExitOnResult(): the USB requests Windows has not finished",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "when": "ShowExitOpen(): the USB requests Windows has not finished",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.check_again": {
+   "en": "Check Again",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): a button"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "when": "ShowCancelUnconfirmed(): button",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs"
+    },
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "when": "ShowExitOpen(): button",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
+  "workbench.backup_workspace.close_anyway": {
+   "en": "Close Anyway",
+   "use": "interface",
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowStopUnconfirmed(): a button"
+    }
+   ],
+   "renderers": [
+    "wpf"
+   ]
+  },
   "workbench.backup_workspace.undo_classic_cart_studios_preparation_changes": {
    "en": "Undo Classic Cart Studio's preparation of your {console}. This changes the console's startup software, bootloader and storage; you review every step first.",
    "placeholders": {
@@ -56160,6 +56350,172 @@
    "renderers": [
     "wpf"
    ]
+  },
+  "workbench.nav.exit_open_head": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs",
+     "when": "ShowExitOpen(): a console task asked to start while the last task's program on this PC has not ended (page heading)"
+    }
+   ],
+   "en": "An earlier console task has not ended yet",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.nav.exit_open_text": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs",
+     "when": "ShowExitOpen(): why the task did not start"
+    }
+   ],
+   "en": "The program of {title} on this PC has not ended yet, so {starting} cannot start now: only one console task runs at a time. Nothing was started, and nothing is sent to the console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "title": {
+     "type": "text",
+     "fills": "the earlier task's name"
+    },
+    "starting": {
+     "type": "text",
+     "fills": "the task that was asked to start"
+    }
+   }
+  },
+  "workbench.nav.exit_open_next": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs",
+     "when": "ShowExitOpen(): what the buttons do"
+    }
+   ],
+   "en": "Check Again looks once more without sending anything. Once the program has ended, the task can be started again; nothing starts by itself.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.nav.exit_ended_head": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs",
+     "when": "ShowExitEnded(): the program ShowExitOpen named has ended (page heading)"
+    }
+   ],
+   "en": "The earlier program has ended",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.nav.exit_ended_text": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Back and Forward, the console strip and leaving a task",
+     "source": "tools/console-backup/CcsBackupUi/WorkbenchNav.cs",
+     "when": "ShowExitEnded(): what the person can do now"
+    }
+   ],
+   "en": "The earlier console task's program on this PC has ended. {starting} can be started again now; nothing was started by itself.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "starting": {
+     "type": "text",
+     "fills": "the task that was asked to start"
+    }
+   }
+  },
+  "workbench.backup_workspace.cancel_ended": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "OnWorkerExit(): Cancellation unconfirmed was shown and the program has now ended without a result (page heading)"
+    }
+   ],
+   "en": "The canceled task's program has ended",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.backup_workspace.cancel_unconfirmed_writing": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowCancelUnconfirmed(): Cancel was sent while the task was writing to the console"
+    }
+   ],
+   "en": "It was writing to the console when Cancel was sent, so part of the console may have been changed. Your backups are unchanged.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.backup_workspace.cancel_watch_next": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ShowCancelUnconfirmed(): what the buttons do"
+    }
+   ],
+   "en": "Check Again looks once more without sending anything. No other console task starts until this program has ended. Back leaves this page; Return to Task comes back to it.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.backup_workspace.exit_open_note": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "NoteExitOnResult(): under a task's result, its program on this PC has not ended yet"
+    }
+   ],
+   "en": "This task is over, but its program on this PC has not ended yet, so no other console task starts until it has. Nothing more is sent to the console.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.backup_workspace.exit_ended_note": {
+   "consumers": [
+    {
+     "product": "CCS Console Workbench",
+     "screen": "Console Backup, Console Restore and the pages every section shares",
+     "source": "tools/console-backup/CcsBackupUi/BackupWorkspace.cs",
+     "when": "ResolveExitNote(): the same place once the program has ended"
+    }
+   ],
+   "en": "The task's program on this PC has now ended.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
   }
  }
 }

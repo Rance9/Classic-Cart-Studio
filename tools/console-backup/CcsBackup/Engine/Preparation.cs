@@ -274,7 +274,13 @@ namespace CcsBackup.Engine
         /// <summary>the same; use gets the hold that keeps the plan's backups open, so its check of a backup the plan's own check has just
         /// read completely uses that one reading (Evidence.Hold.Verify): each backup file is read completely once at the confirmation,
         /// and every comparison of the plan and of the admission is still made.</summary>
-        public static PrepOutcome Execute(RecoveryConsole con, PrepPlan plan, string digest, string nonce, EngineContext ctx, Func<Evidence.Hold, AdmissionResult> use)
+        public static PrepOutcome Execute(RecoveryConsole con, PrepPlan plan, string digest, string nonce, EngineContext ctx, Func<Evidence.Hold, AdmissionResult> use) => Execute(con, plan, digest, nonce, ctx, use, null);
+
+        /// <summary>the same; planHold: the hold that has kept the plan's backups open since the plan checked them, in this session
+        /// (WorkerHost.Prepare keeps it from the admission to here). When it still keeps every backup the plan names open and each is
+        /// still the same file (Evidence.Hold.Intact: by its handle and its path), their one complete check stands and every comparison
+        /// is made again from it; otherwise, or without it, each is opened and read completely again here.</summary>
+        public static PrepOutcome Execute(RecoveryConsole con, PrepPlan plan, string digest, string nonce, EngineContext ctx, Func<Evidence.Hold, AdmissionResult> use, Evidence.Hold planHold)
         {
             var o = new PrepOutcome { Plan = plan };
             PrepOutcome Refuse(string why) { o.State = "refused"; o.Problem = why; return o; }
@@ -286,10 +292,16 @@ namespace CcsBackup.Engine
             var id = con.Identify();
             if (!ConsoleIdentity.SameConsole(id.Hwid, plan.Hwid)) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.engine_shared.different_console_is_connected_now_nothing"));
             if (plan.CurrentArchive?.Proof == "carried" && id.Get("carry") != plan.CurrentArchive.ProofRef) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.continuity.carry_lost"));
-            using (var hold = Evidence.Hold.Open(plan.BaselineBackup, plan.CurrentBackup))
+            var named = new[] { plan.BaselineBackup, plan.CurrentBackup }.Where(x => x != null).ToArray();
+            bool carried = planHold != null && named.All(planHold.Holds);
+            if (carried) { var lapse = planHold.Intact(); if (lapse != null) carried = false; }
+            using (var own = carried ? null : Evidence.Hold.Open(plan.BaselineBackup, plan.CurrentBackup))
             {
+                var hold = own ?? planHold;
                 if (hold.Problem != null) return Refuse(global::CcsBackup.L10n.Msg.T("workbench.preparation.backup_the_preparation_relies_on_cannot", "problem", hold.Problem));
-                var checking = global::CcsBackup.L10n.Msg.T("workbench.preparation.checking_the_backups_again");
+                // a check that reads nothing is not said as one (each file still kept open since its one complete check)
+                bool reads = named.Any(x => !hold.Verified(x));
+                var checking = global::CcsBackup.L10n.Msg.T(reads ? "workbench.preparation.checking_the_backups_again" : "workbench.preparation.backups_still_held");
                 ctx.Say("validate", checking);
                 // the amounts: each held file is read twice by its one check (its parts, then the whole file)
                 long all = 2 * hold.Bytes, before = 0;

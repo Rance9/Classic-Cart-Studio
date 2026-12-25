@@ -56,6 +56,11 @@ namespace CcsBackup.Engine
         /// of the hardware ID) and model ID. A console that answers with another key or model, or with no identity, is refused before any
         /// folder is made or anything is read (state "wrong-console"). null: any supported console.</summary>
         public string ExpectedConsoleKey, ExpectedModel;
+        /// <summary>the backup's file once it has passed its complete check and has its final name, given with that name and the check: the
+        /// file stays open for reading only (others may read it, never write it) from just before that check, and the caller then owns
+        /// that open file (WorkerHost: Install on Console's first backup, whose check the preparation that follows uses; Evidence.Hold.Seed).
+        /// null: the file is not kept open.</summary>
+        public Action<FileStream, string, Verification> KeepVerified;
         /// <summary>tests only (internal): wraps the file the engine writes ("primary" or "copy") to inject a disk-full or write error</summary>
         internal Func<string, Stream, Stream> WrapFile;
         internal Stream Wrap(string which, Stream s) => WrapFile == null ? s : WrapFile(which, s);
@@ -297,7 +302,14 @@ namespace CcsBackup.Engine
             catch (Exception ex) when (ex is IOException || ex is CcsWorker.Shell.ShellException || ex is UnauthorizedAccessException)
             { rec.State("stopped", ex.Message); o.State = "stopped"; o.Problem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.backup_stopped_nothing_was_written_to", "error", ex.Message); return o; }
 
-            // 4. the closed file, verified from scratch
+            // 4. the closed file, verified from scratch (kept open for reading only from just before its check when the caller keeps it:
+            // nothing can write it while it is checked, named and copied; it can still be renamed, as its publication below does)
+            FileStream kept = null;
+            if (ctx.KeepVerified != null)
+                try { kept = new FileStream(o.PartialPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, FileOptions.None); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { kept = null; }
+            try
+            {
             ctx.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.verifying_the_backup_file"));
             Verification v;
             try { v = Verifier.VerifyFile(o.PartialPath, expected, ctx.Cancelled, (d, t) => ctx.Say("verify", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.verifying_the_backup_file"), d, t)); }
@@ -313,6 +325,7 @@ namespace CcsBackup.Engine
             o.PrimaryPath = finalPath; o.Bytes = v.Bytes;
             var prim = (JObj)rec.Data["primary"]; prim.Set("mtime_utc", File.GetLastWriteTimeUtc(finalPath).ToString("o", CultureInfo.InvariantCulture));
             rec.State("published"); ctx.At("published");
+            if (kept != null) { var k = kept; kept = null; ctx.KeepVerified(k, finalPath, v); }   // the caller owns it now
             // 6. the second copy
             if (!second) { rec.Set("archive", null).State("complete-one-copy", global::CcsBackup.L10n.Msg.T("workbench.capture_engine.no_second_copy_is_set_up")); o.State = "complete-one-copy"; o.CopyProblem = global::CcsBackup.L10n.Msg.T("workbench.capture_engine.no_second_copy_is_set_up"); ctx.At("complete"); return Done(o, con); }
             var copyPartial = Unique(s.ArchiveFolder, Path.GetFileNameWithoutExtension(finalPath), BackupFormat.Partial);
@@ -343,6 +356,8 @@ namespace CcsBackup.Engine
             }
             ctx.At("complete");
             return Done(o, con);
+            }
+            finally { kept?.Dispose(); }   // (not handed over: the check failed, was canceled or the file could not be named)
         }
 
         static BackupOutcome Done(BackupOutcome o, RecoveryConsole con) { con.Card("done"); return o; }

@@ -20493,6 +20493,96 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_cancel_unconfirmed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "heading when a canceled task's program on this PC has not ended in time"
+    }
+   ],
+   "en": "Cancellation unconfirmed",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cancel_unconfirmed_leave": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "what the buttons of Cancellation unconfirmed do"
+    }
+   ],
+   "en": "Check Again looks once more without sending anything. Close leaves this screen; no other console task starts until the program has ended.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cancel_unconfirmed_noanswer": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "why the cancel is unconfirmed: no answer about the task has come since Cancel was chosen"
+    }
+   ],
+   "en": "Cancel was sent, but no answer about this task has come since, so it is not known whether its program on this PC has ended. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cancel_unconfirmed_pending": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "why the cancel is unconfirmed: Windows still has the program's USB requests"
+    }
+   ],
+   "en": "Cancel was received and the task stopped, but Windows has not finished its USB requests, so its program on this PC has not ended yet. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_cancel_unconfirmed_running": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "why the cancel is unconfirmed: the program has not ended"
+    }
+   ],
+   "en": "Cancel was received, but this task's program on this PC has not ended yet. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_canceling_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a task's progress after Cancel was chosen, until it has ended"
+    }
+   ],
+   "en": "Canceling. The task stops at its next safe point, and nothing more is started on the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_coll_checking": {
    "consumers": [
     {
@@ -21173,6 +21263,51 @@
      "type": "text"
     }
    }
+  },
+  "studio.studio_install.wz_exit_leave": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "what the buttons do while a task's program on this PC has not ended"
+    }
+   ],
+   "en": "Check Again looks once more without sending anything; Try Again is offered once the program has ended. Close leaves this screen.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_exit_pending": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a result whose task's program has not ended yet"
+    }
+   ],
+   "en": "Windows has not finished this task's USB requests yet, so no other console task starts until it has. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_exit_wait": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a task that is over whose program on this PC has not ended yet (it was told to end, or its result ended its session)"
+    }
+   ],
+   "en": "This task is over, but its program on this PC has not ended yet, so no other console task starts until it has. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
   },
   "studio.studio_install.wz_footer_label": {
    "consumers": [
@@ -23435,6 +23570,61 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_prior_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the wizard opened while a console task's program on this PC from before has not ended"
+    }
+   ],
+   "en": "An earlier console task has not ended yet",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_prior_pending": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "how many of that earlier program's USB requests Windows still has"
+    }
+   ],
+   "en": {
+    "one": "Windows has not finished {count} USB request of that program yet.",
+    "other": "Windows has not finished {count} USB requests of that program yet.",
+    "plural": "count"
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "count": {
+     "fills": "the number e.io_pending",
+     "type": "count"
+    }
+   }
+  },
+  "studio.studio_install.wz_prior_text": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the wizard opened while a console task's program on this PC from before has not ended"
+    }
+   ],
+   "en": "A console task's program on this PC from before is still running, so no other console task starts until it has ended. Nothing is sent to the console from here.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_ready_q": {
    "consumers": [
     {
@@ -24825,6 +25015,193 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_connect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup and preparation steps: the automatic step under way (the worker's stage connect)"
+    }
+   ],
+   "en": "connecting to the program running on the console",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_identify": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage identify)"
+    }
+   ],
+   "en": "asking the program running on the console which console it is",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_now": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way, before the amounts and the time since its last progress"
+    }
+   ],
+   "en": "Now: {what}",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "what": {
+     "fills": "one of the wz_stage_* phrases",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_stage_quiet": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "time since the automatic step last made progress, kept current every second"
+    }
+   ],
+   "en": "last progress {time} ago",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "time": {
+     "fills": "minutes and seconds, written as m:ss with digits (e.g. 1:05)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_stage_recognize": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage recognize)"
+    }
+   ],
+   "en": "connecting to the preparation software",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_reconnect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage reconnect)"
+    }
+   ],
+   "en": "waiting for the preparation software to appear on the USB connection",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_sent": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step's bytes sent to the console's memory"
+    }
+   ],
+   "en": "{done} of {total} sent",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface",
+   "placeholders": {
+    "done": {
+     "fills": "bytes sent, in decimal units (fmtB)",
+     "type": "text"
+    },
+    "total": {
+     "fills": "bytes in all, in decimal units (fmtB)",
+     "type": "text"
+    }
+   }
+  },
+  "studio.studio_install.wz_stage_stage_image": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage stage-image)"
+    }
+   ],
+   "en": "sending the preparation software to the console's memory",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_stage_loader": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage stage-loader)"
+    }
+   ],
+   "en": "sending the preparation software's loader to the console's memory",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stage_start": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the automatic step under way (stage start)"
+    }
+   ],
+   "en": "waiting for the console to start the preparation software",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_stalled_kept": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console's result when an automatic step stopped before anything was confirmed"
+    }
+   ],
+   "en": "Your backup and your choices are kept. Try Again goes on from here without a new backup.",
    "renderers": [
     "web"
    ],
