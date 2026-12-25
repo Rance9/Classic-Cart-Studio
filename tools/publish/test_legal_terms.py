@@ -173,15 +173,33 @@ class T(unittest.TestCase):
         self.assertIn('Source: "..\\publish\\assets\\installer\\wizard-wordmark-*.png"; Flags: dontcopy', s)
         self.assertIn("procedure ShowWordmark;", code); self.assertIn("Img.PngImage.LoadFromFile(ExpandConstant('{tmp}\\' + F));", code)
         self.assertIn("ShowWordmark; ShowRanceLogo; LabelIndent := CheckLabelIndent;", code)
-        # the Rance9 logo at the lower left of every page: drawn from rance9.com's own logo file at the same six scalings, carried in the setup
-        # (never loaded from the network), named for screen readers, opening rance9.com by click, Space or Enter (never this page's own button)
+        # the Rance9 wordmark at the lower left of every page: reduced from Rance9 LLC's unchanged wordmark file at the same six scalings, at its own
+        # proportions, carried in the setup (never loaded from the network), named for screen readers, opening rance9.com by click, Space or
+        # Enter (never this page's own button)
         self.assertIn('Source: "..\\publish\\assets\\installer\\rance9-logo-*.png"; Flags: dontcopy', s)
         self.assertEqual(sorted(f for f in os.listdir(art) if f.startswith("rance9-logo-")), [f"rance9-logo-{p}.png" for p in (100, 125, 150, 175, 200, 250)])
         self.assertIn("procedure ShowRanceLogo;", code); self.assertIn("Logo.PngImage.LoadFromFile(ExpandConstant('{tmp}\\' + F));", code)
         self.assertIn("Logo.Caption := CustomMessage('setup_installer_logo_link');", code); self.assertIn("Logo.OnClick := @RanceLogoClick;", code)
         self.assertIn("ShellExecAsOriginalUser('open', RANCE9_SITE, '', '', SW_SHOWNORMAL, ewNoWait, Code);", code)
         self.assertIn("if RanceLogoEnter then begin Result := False; Exit; end;", code)
-        self.assertIn("LOGO_SIZE = 24;", code); self.assertIn("SIZE = 24 ", rd(os.path.join(REPO, "tools", "publish", "make_setup_logo.py")))
+        logo_py = rd(os.path.join(REPO, "tools", "publish", "make_setup_logo.py"))
+        self.assertIn("LOGO_W = 60; LOGO_H = 30;", code); self.assertIn("LOGO_W, LOGO_H = 60, 30 ", logo_py)
+        self.assertIn("Logo.Width := W + 4; Logo.Height := H + 4;", code)
+        self.assertIn("if Logo.Top + Logo.Height > WizardForm.ClientHeight then Logo.Top := WizardForm.ClientHeight - Logo.Height;", code)
+        self.assertFalse(os.path.exists(os.path.join(art, "rance9-mark.svg")), "the earlier square mark is gone")
+        src = os.path.join(art, "rance9-wordmark.png")   # the original, unchanged
+        with open(src, "rb") as f: self.assertEqual(hashlib.sha256(f.read()).hexdigest(), "35c3ae0b899816ff4f987e94ae390e79b6cfe60320275b6ace2b4632aefdf60c")
+        self.assertIn('SOURCE_SHA256 = "35c3ae0b899816ff4f987e94ae390e79b6cfe60320275b6ace2b4632aefdf60c"', logo_py)
+        from PIL import Image
+        with Image.open(src) as im: box = im.getchannel("A").getbbox(); ratio = (box[2] - box[0]) / (box[3] - box[1])
+        for p in (100, 125, 150, 175, 200, 250):   # each picture: the size the setup asks for at that scaling, the wordmark's own proportions
+            with Image.open(os.path.join(art, f"rance9-logo-{p}.png")) as im:
+                self.assertEqual(im.mode, "RGBA"); self.assertEqual(im.size, ((60 * p + 50) // 100, (30 * p + 50) // 100))
+                a = im.getchannel("A"); solid = a.point(lambda v: 255 if v >= 128 else 0).getbbox()
+                self.assertTrue(all(a.getpixel(xy) < 128 for xy in ((0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1))), p)
+                self.assertAlmostEqual((solid[2] - solid[0]) / (solid[3] - solid[1]), ratio, delta=0.12 * ratio, msg=p)
+        out = subprocess.run([sys.executable, os.path.join(REPO, "tools", "publish", "make_setup_logo.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)   # the pictures are the ones the script writes from the original
         art_py = rd(os.path.join(REPO, "tools", "publish", "make_installer_art.py"))
         self.assertIn("WORDMARK_W = 100; WORDMARK_H = 26;", code); self.assertIn("PANEL, WORDMARK, BACK = (164, 314), (100, 26), (690, 500)", art_py)
         # the ONE approved wordmark, as the website draws it: Press Start 2P, CLASSIC CART #f5f6fc over STUDIO #ff344b at 1 : 1.25

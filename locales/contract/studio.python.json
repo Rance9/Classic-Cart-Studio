@@ -2360,6 +2360,36 @@
    ],
    "use": "interface"
   },
+  "studio.backup_task.earlier_running": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: a console task's program on this PC from earlier (this app before it was closed, or the Workbench) has not ended"
+    }
+   ],
+   "en": "An earlier console task on this PC has not ended yet, so this one did not start. Nothing was sent to the console.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_task.exit_pending": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Back Up Console inside the flow",
+     "source": "tools/companion/backup_task.py",
+     "when": "start: the earlier task is over but its worker on this PC has not ended (also after waiting for it)"
+    }
+   ],
+   "en": "The earlier console task's program on this PC has not ended yet, so this one did not start. Nothing was sent to the console.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.backup_task.folder_cannot_be_used": {
    "consumers": [
     {

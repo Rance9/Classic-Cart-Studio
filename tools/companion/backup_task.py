@@ -232,8 +232,51 @@ def _busy() -> bool:
     return bool(t and not t.closed())
 
 def owns_console() -> bool:
-    """while a task looks for the console, runs on it or waits for it to restart, no other console operation of this app starts"""
-    return _busy()
+    """while a task looks for the console, runs on it or waits for it to restart, no other console operation of this app starts; nor while
+    a console task's program on this PC from earlier (this app before it was closed, or the Workbench) has not ended (earlier())"""
+    return _busy() or earlier() is not None
+
+# One console session on this PC at a time, across programs: each worker on a real console keeps a record of itself while it runs (the
+# engine's WorkerSessions: its process number and start time, in this user's temporary folder), and one whose USB calls Windows has not
+# finished keeps it after it ends. Read here only (a record is removed only by a worker); a process is never stopped from here.
+def _records_dir() -> str:
+    import tempfile
+    return os.environ.get("CCS_SESSION_RECORDS") or os.path.join(tempfile.gettempdir(), "ccs-console-sessions")
+
+def _alive(pid: int, created: int) -> bool:
+    """the process has not ended (its process object is not signaled: one Windows has not finished ending is still running) and started
+    at created; one that cannot be opened for another reason than access has ended"""
+    if os.name != "nt": return False
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE; k.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    h = k.OpenProcess(0x00100000 | 0x1000, False, pid)
+    if not h: return ctypes.get_last_error() == 5
+    try:
+        if k.WaitForSingleObject(h, 0) != 0x102: return False
+        c, e, kt, ut = (ctypes.c_ulonglong() for _ in range(4))
+        if created and k.GetProcessTimes(h, ctypes.byref(c), ctypes.byref(e), ctypes.byref(kt), ctypes.byref(ut)) and c.value != created: return False
+        return True
+    finally: k.CloseHandle(h)
+
+def earlier() -> dict | None:
+    """a console task's program on this PC that has not ended and is not this app's current task ({"op", "io_pending"}), or None"""
+    d = _records_dir()
+    try: names = os.listdir(d)
+    except OSError: return None
+    t = _task; mine = t.proc.pid if t and t.proc else None
+    for n in names:
+        if not n.endswith(".json"): continue
+        try:
+            with open(os.path.join(d, n), "rb") as f: r = json.loads(f.read(4096).decode("utf-8"))
+            pid = int(r.get("pid")); created = int(r.get("created") or 0)
+        except (OSError, ValueError, TypeError, UnicodeDecodeError, AttributeError): continue
+        if pid <= 0 or pid == mine or pid == os.getpid(): continue
+        if _alive(pid, created):
+            n2 = r.get("io_pending")
+            return {"op": _plain(r.get("op"), 30) or None, "io_pending": n2 if isinstance(n2, int) and n2 > 0 else 0}
+    return None
 
 def worker_alive() -> bool:
     t = _task
@@ -246,6 +289,11 @@ def worker_alive() -> bool:
 # by reading alone: it was not accepted, and one that arrives after that state is refused ("late"). The clock is given rounded down,
 # so the clock a state shows is never later than the clock it was made at.
 CONFIRM_WINDOW = 10.0
+CANCEL_CONFIRM = 20.0   # seconds a canceled worker has to end before the page says the cancel is unconfirmed (its USB calls are bounded within that)
+EXIT_WAIT = 20.0   # seconds a new task waits for the earlier task's worker it asked to end; past that nothing starts (start: "exit-pending")
+# results after which the worker ends by itself (its session ended with the result: an automatic step that stopped, an earlier task's
+# program still running, a hand-over whose outcome is not known). Until its process has ended, that has priority over Try Again
+ENDING_CODES = ("stalled", "usb-stuck", "previous-running", "handoff-unknown")
 def _clock() -> float: return math.floor(time.monotonic() * 1000) / 1000
 
 class Task:
@@ -268,6 +316,12 @@ class Task:
         self.leaving = False   # the session is being let go (_let_go): a restart the console refuses is not asked for again
         self.power_watch = None   # what the console program in memory says about the console's POWER switch (the worker's power-watch event):
                                   # {"available", "state", "words"[, "text", "detail"]}. It reports only; power_off alone says the console turns itself off
+        self.canceling = False; self.cancel_at = None   # Cancel was chosen (acknowledged at once) and when, by this app's clock
+        self.stage = None   # the automatic part of opening the session (the worker's stage events): the stage, its state, seconds in all and
+                            # since its last progress, bytes done of total, the last stage completed
+        self.exit = None   # the worker's last line ("exiting"): its exit code and how many of its USB calls Windows still had ("io_pending")
+        self.ending = False   # this app asked the worker to end its session (a new task started, or the wizard closed): it ends by itself
+        self.held = []   # Install on Console's first backup, kept open on this PC for reading only since its worker checked it ([(handle, record)]: _hold_verified)
 
     # (the lock is held for every change below)
     def alive(self) -> bool: return bool(self.proc and self.proc.poll() is None)
@@ -283,6 +337,7 @@ class Task:
                # Said in the answer to the confirmation and in every status after it; a task never takes it back)
                "confirmed": self.mode == "prepare" and self.confirmed,
                "clock": _clock(), "confirm_window": CONFIRM_WINDOW,
+               "canceling": self.canceling, "cancel": self.cancel_view(), "stage": self.stage_view(), "exit": self.exit_view(), "unresolved": self.unresolved_view(),
                "can_cancel": self.state in ("driver-check", "driver", "waiting", "running", "plan", "safety") and not (self.mode == "prepare" and self.confirmed)}
         if self.result is not None:
             out["result"] = {k: r.get(k) for k in ("operation", "state", "problem", "primary", "archive", "partial", "copy_problem", "two_copies", "same_disk", "bytes",
@@ -292,8 +347,52 @@ class Task:
             # (a wait that ended while its one request to end a console program stood refused or unconfirmed: the page keeps the
             # instruction and the reason, "problem", on the result; no other code is passed on)
             if r.get("code") == "restart-held": out["result"]["code"] = "restart-held"
+            # (an automatic step that stopped: "stalled" (no progress within its limit) or "usb-stuck" (a USB call on this PC did not
+            # return); an earlier console task's program still running: "previous-running"; a hand-over step whose outcome is not known:
+            # "handoff-unknown" (what was last confirmed and what is not known are its details). Its Technical details go with it)
+            if r.get("code") in ENDING_CODES:
+                out["result"]["code"] = r["code"]
+                if isinstance(r.get("detail"), str): out["result"]["detail"] = r["detail"][:600]
             if self.mode == "prepare": out["result"]["prepared"] = r.get("state") in PREPARED
         return out
+
+    def cancel_view(self) -> dict | None:
+        """(lock held) a Cancel that has not ended the worker within CANCEL_CONFIRM seconds: "unconfirmed", with why ("pending": the
+        worker said Windows still has its USB calls; "running": it has not ended yet). Nothing stops it; the page offers a read-only
+        check (status) and a way to leave"""
+        if not self.canceling or self.cancel_at is None or not self.alive(): return None
+        if time.monotonic() - self.cancel_at < CANCEL_CONFIRM: return {"state": "waiting"}
+        pend = (self.exit or {}).get("io_pending") or 0
+        return {"state": "unconfirmed", "why": "pending" if pend > 0 else "running", "pending": pend, "seconds": int(time.monotonic() - self.cancel_at)}
+
+    def stage_view(self) -> dict | None:
+        g = self.stage
+        if not g or g.get("state") not in ("begin", "progress"): return None if not g else {k: g.get(k) for k in ("stage", "state", "last")}
+        # (the seconds go on between two events: this app's clock since the event, added to what it said)
+        more = max(0.0, time.monotonic() - g["at"])
+        out = {k: g.get(k) for k in ("stage", "state", "last", "done", "total")}
+        out["elapsed"] = int(g["elapsed"] + more); out["quiet"] = int(g["quiet"] + more)
+        return out
+
+    def exit_view(self) -> dict | None:
+        """the worker said its last line but its process has not ended (Windows still has one of its USB calls): the page says so, and
+        no other console task of this app starts until it has (owns_console)"""
+        if not self.exit or not self.alive(): return None
+        return {"ended": False, "io_pending": self.exit.get("io_pending") or 0}
+
+    def unresolved_view(self) -> dict | None:
+        """(lock held) a task that is over whose worker has not ended, although nothing more is expected of it: it said its last line,
+        its result ended its session (ENDING_CODES), it was canceled or asked to end, or the restart it was asked for was answered. Until
+        that process has ended, no other console task of this app starts, also on a direct start request (start), and the page offers
+        only a read-only Check Again and Close. "why": "pending" (Windows still has "pending" of its USB calls), "exiting" (it said its
+        last line) or "ending" (it was told to end, or its result ended its session). None for a session kept open after its result
+        (Restart Console is still to come, or the next first-time setup step goes on with it)"""
+        if not self.alive() or self.state not in self.FINAL: return None
+        if self.exit is not None:
+            n = self.exit.get("io_pending") or 0
+            return {"why": "pending" if n > 0 else "exiting", "pending": n}
+        if self.ending or self.canceling or self.state != "done" or (self.result or {}).get("code") in ENDING_CODES: return {"why": "ending", "pending": 0}
+        return None
 
     def send(self, req: dict) -> bool:
         p = self.proc
@@ -324,8 +423,9 @@ USB_SEEN = ("none", "several", "fel", "update", "shell", "other", "busy")
 def usb_look() -> dict:
     """{"ok", "seen", "why"}: which mode the console connected over USB shows now (the Workbench's --usb-look: recovery mode "fel", its USB
     update mode "update", a console program still running "shell", none, several, other), read only: the device is opened only to read its
-    endpoints. Never while a task of this app or another console operation has the console ("busy")"""
-    if _busy(): return {"ok": True, "seen": "busy", "why": None}
+    endpoints. Never while a task of this app or another console operation has the console, or a console task's program from earlier has
+    not ended (earlier()): then "busy"."""
+    if _busy() or earlier() is not None: return {"ok": True, "seen": "busy", "why": None}
     if USB_LOOK is not None: r = USB_LOOK()
     else:
         exe = _workbench()
@@ -410,6 +510,8 @@ def _run(t: Task, exe: str | None):
     finally:
         with _lock:
             if t.stop and t.state not in Task.FINAL: t.state = "canceled"
+            # a preparation's worker has ended: the first backup's file is no longer kept open for it, unless Try Again can go on with it
+            if t.mode == "prepare" and (t.result or {}).get("code") not in ENDING_CODES: _release_held(t)
             t.cond.notify_all()
 
 def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
@@ -418,8 +520,7 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
     args = _worker_args(exe, t.one_copy) if exe else None
     if args is None:
         with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return False
-    try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "ab" if not entry and t.entry or t.resume else "wb")
-    except OSError: log = subprocess.DEVNULL
+    log = _worker_log(t.mode)
     with _lock:
         if t.stop: return False
         try: t.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, cwd=os.path.dirname(exe), creationflags=NO_WINDOW)
@@ -432,12 +533,31 @@ def _worker(t: Task, exe: str | None, sim: str | None, entry: bool) -> bool:
         if t.mode in ("backup", "setup-backup"): req["name"] = "ask"
         if t.mode == "setup-backup": req["carry"] = True   # its verified backup is handed to the preparation that follows on the same running program
         if t.mode == "prepare": req["safety"] = "ask"   # a safety backup is made only after the person is told why (Engine/Continuity.cs)
+        if t.mode == "prepare" and t.held:   # the first backup's one complete check, for its file kept open since (CARRY_MAX)
+            carry = dict(req, verified=[rec for _, rec in t.held])
+            if len(json.dumps(carry, ensure_ascii=False)) < CARRY_MAX: req = carry
         if t.resume: req["resume"] = True
         if t.key: req["expect_console"] = t.key
         if t.key and t.model: req["expect_model"] = t.model
         if entry: req["entry"] = "auto"
         t.send(req)
     return True
+
+LOG_KEEP = 4_000_000   # bytes: past this the log is kept as backup-worker.previous.log and a new one starts
+def _worker_log(mode: str):
+    """console\\backup-worker.log for a new worker: kept across attempts and app closes (a line marks each worker's start), so a failed
+    automatic step's record is still there after Try Again or a restart of the app; when it grows past LOG_KEEP the earlier part is kept
+    once as backup-worker.previous.log"""
+    path = os.path.join(data_path("console"), "backup-worker.log")
+    try:
+        if os.path.getsize(path) > LOG_KEEP: os.replace(path, os.path.join(data_path("console"), "backup-worker.previous.log"))
+    except OSError: pass
+    try:
+        os.makedirs(data_path("console"), exist_ok=True)   # (a new data folder: the first worker's line and output are kept too)
+        f = open(path, "ab")
+        f.write((time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + f" worker start {_plain(mode, 20) or '-'}\n").encode("ascii", "replace")); f.flush()
+        return f
+    except OSError: return subprocess.DEVNULL
 
 def _worker_args(exe: str, one_copy: bool) -> list:
     return [exe, "--backup-worker", "--installed", "--settings", settings_path()] + (["--no-second-copy"] if one_copy else [])
@@ -448,8 +568,7 @@ def _run_media(t: Task, exe: str | None):
     console takes part: the console is switched off while its storage is connected here"""
     if not exe:
         with _lock: t.state = "failed"; t.error = T("studio.backup_task.workbench_missing"); return
-    try: log = open(os.path.join(data_path("console"), "backup-worker.log"), "wb")
-    except OSError: log = subprocess.DEVNULL
+    log = _worker_log(t.mode)
     with _lock:
         if t.stop: return
         try: t.proc = subprocess.Popen(_worker_args(exe, t.one_copy), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, cwd=os.path.dirname(exe), creationflags=NO_WINDOW)
@@ -586,7 +705,7 @@ def _read(t: Task):
                            "stage": ev.get("stage") if isinstance(ev.get("stage"), str) else None, "details": _lines(ev.get("details"))}
                 t.fallback = True
             elif k == "result":
-                r = dict(ev)
+                r = dict(ev); carry = r.pop("verified", None)   # (the first backup's record is kept with its open file only: _hold_verified)
                 ok = r.get("state") in ("complete", "complete-one-copy")
                 if ok and t.mode != "prepare" and t.key and r.get("console_key") != t.key:   # never this review's backup unless it is this console's
                     r = {"operation": r.get("operation"), "state": "wrong-console", "problem": T("studio.backup_task.wrong_console_result"), "console_tag": r.get("console_tag")}
@@ -595,6 +714,7 @@ def _read(t: Task):
                 if t.mode == "identify" and r.get("state") == "identified" and re.fullmatch(r"[0-9a-f]{64}", str(r.get("console_key") or "")):
                     t.key = r.get("console_key"); t.model = r.get("physical_model") if r.get("physical_model") in MODELS else None
                 if t.mode == "setup-backup" and ok and r.get("console_key"): _bind(t, r)
+                if t.mode == "setup-backup" and ok and r.get("carried") is True: _hold_verified(t, carry, r.get("primary"))
             elif k == "finished":
                 # the answer to Restart Console, as the engine decided it (RestartOutcome.cs): restarting only when the console program
                 # confirmed it; "off" when its POWER switch is off (it turns itself off); "deferred" when it refused in its own words
@@ -608,6 +728,17 @@ def _read(t: Task):
                 else:
                     t.state = "restarted"
                     if t.restart["again"]: t.restart["again"] = False; t.send({"cmd": "quit"})   # (let go: the session ends, nothing more is asked)
+            elif k == "stage":
+                st = ev.get("state") if ev.get("state") in ("begin", "progress", "done", "timeout", "cancel") else None
+                if st:
+                    def num(x): return x if isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 else None
+                    t.stage = {"stage": _plain(ev.get("stage"), 20) or "other", "state": st, "elapsed": (num(ev.get("elapsed_ms")) or 0) / 1000.0,
+                               "quiet": (num(ev.get("quiet_ms")) or 0) / 1000.0, "done": num(ev.get("done")), "total": num(ev.get("total")),
+                               "last": _plain(ev.get("last"), 20) or None, "at": time.monotonic()}
+            elif k == "exiting":
+                n = ev.get("io_pending")
+                t.exit = {"code": ev.get("code") if isinstance(ev.get("code"), int) else None, "io_pending": n if isinstance(n, int) and n > 0 else 0}
+                if t.exit["io_pending"]: _note(f"worker {t.mode} ended with {t.exit['io_pending']} USB call(s) still pending in Windows")
             elif k == "error": t.error = str(ev.get("text") or "")
             t.cond.notify_all()
     p.wait()
@@ -748,6 +879,59 @@ def console_change(op: str, key: str, name=None) -> dict:
         return {"ok": True, "state": r.get("state")}
     return {"ok": False, "code": "refused" if r.get("state") == "refused" else "settings", "error": str(r.get("problem") or T("studio.backup_task.consoles_not_listed"))}
 
+# Install on Console's first backup, as its worker checked it completely: that worker keeps the file open for reading only (nothing can
+# write, rename or delete it) from just before its check until it ends, and says so in its result ("verified": the file's identity and the
+# check). This app opens the file the same way while that worker still runs and keeps it open until the preparation's worker has finished
+# with it, so the file stays unchangeable throughout and the preparation's worker can use that one check instead of reading the whole file
+# again (Evidence.Hold.Seed in the engine, which opens and compares the file itself). The longest request a worker reads is 100,000
+# characters: a request that would be longer goes without the records (the preparation then checks the file completely).
+CARRY_MAX = 90_000
+
+def _file_ids(h):
+    """(volume and file number "vvvvvvvv-hhhhhhhhllllllll", size, last write) of an open Windows file handle, or None"""
+    import ctypes
+    from ctypes import wintypes
+    class Info(ctypes.Structure):
+        _fields_ = [("attr", wintypes.DWORD), ("c", wintypes.FILETIME), ("a", wintypes.FILETIME), ("w", wintypes.FILETIME), ("vol", wintypes.DWORD),
+                    ("size_hi", wintypes.DWORD), ("size_lo", wintypes.DWORD), ("links", wintypes.DWORD), ("idx_hi", wintypes.DWORD), ("idx_lo", wintypes.DWORD)]
+    f = ctypes.windll.kernel32.GetFileInformationByHandle; f.argtypes = (wintypes.HANDLE, ctypes.POINTER(Info)); f.restype = wintypes.BOOL
+    i = Info()
+    if not f(h, ctypes.byref(i)): return None
+    return (f"{i.vol:08x}-{i.idx_hi:08x}{i.idx_lo:08x}", (i.size_hi << 32) | i.size_lo, (i.w.dwHighDateTime << 32) | i.w.dwLowDateTime)
+
+def _close_handle(h):
+    try:
+        import ctypes
+        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(h))
+    except (OSError, AttributeError): pass
+
+def _hold_verified(t: Task, records, primary) -> None:
+    """(lock held) each record of the backup the task just made, its own file only: opened for reading, sharing only reading, and kept when
+    the file opened is the one the worker named, unchanged (its volume and file number, size and last write)"""
+    if os.name != "nt" or not isinstance(records, list) or not isinstance(primary, str): return
+    import ctypes
+    from ctypes import wintypes
+    cf = ctypes.windll.kernel32.CreateFileW; cf.restype = wintypes.HANDLE
+    cf.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    for r in records[:2]:
+        if not isinstance(r, dict) or not isinstance(r.get("path"), str) or not isinstance(r.get("check"), str): continue
+        try: same = os.path.normcase(os.path.abspath(r["path"])) == os.path.normcase(os.path.abspath(primary))
+        except (OSError, ValueError): same = False
+        if not same: continue
+        h = cf(r["path"], 0x80000000, 0x1, None, 3, 0x80, None)   # GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL
+        if not h or h == wintypes.HANDLE(-1).value: continue
+        ids = _file_ids(h)
+        if ids is None or ids != (r.get("id"), r.get("size"), r.get("written")): _close_handle(h); continue
+        # the worker keeps the file open until it ends, and nothing that ends it has been sent yet: still running now, the two have kept
+        # the file open without a gap. Otherwise its check is not carried (the preparation reads the file completely itself)
+        if t.proc is None or t.proc.poll() is not None: _close_handle(h); continue
+        t.held.append((h, {k: r[k] for k in ("path", "id", "size", "written", "check")}))
+
+def _release_held(t: Task) -> None:
+    """(lock held) the files _hold_verified keeps open for the task, closed"""
+    held, t.held = t.held, []
+    for h, _ in held: _close_handle(h)
+
 def _let_go(t: Task, keep: bool = False):
     """(lock held) the task's console session ends without a forced stop: an operation still running is canceled first (it stops at its
     next safe boundary). A backup task's program (it only reads) then restarts the console into its own system (the engine's finish:
@@ -815,6 +999,13 @@ def start(mode: str, key: str | None = None, model: str | None = None, one_copy:
         old = _task
         if old and not old.closed():
             if old.state not in Task.FINAL or not old.alive(): return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy")}
+            # the earlier task is over but its worker has not ended (unresolved_view): nothing starts, also on a direct request; its own
+            # state goes with the answer, so the page shows it again (its read-only Check Again and Close)
+            if old.unresolved_view(): return {"ok": False, "code": "exit-pending", "error": T("studio.backup_task.exit_pending"), "state": old.public()}
+        # a console task's program on this PC from earlier (this app before it was closed, or the Workbench) that has not ended: nothing
+        # starts (the engine would refuse it too, before the USB); the page says so where the task was started, and starting again checks again
+        e = earlier() if mode != "media" else None   # (the USB drives and SD cards on this PC are not the console)
+        if e: return {"ok": False, "code": "previous-running", "error": T("studio.backup_task.earlier_running"), "earlier": e}
         if mode == "prepare":
             prev = setup_prev(old); pk = prev.key if prev else None; pm = bound_model(prev) if prev else None
             if not key: key, model = pk, pm
@@ -830,11 +1021,28 @@ def start(mode: str, key: str | None = None, model: str | None = None, one_copy:
         keep = bool(ok_prev and key and old.key == key and ((old.mode == "identify" and (mode == "prepare" or (mode == "setup-backup" and prog != "preparation")))
                                                             or (old.mode == "setup-backup" and mode == "prepare")))
         if mode == "setup-backup" and keep and not model: model = old.model
-        if old and old.alive(): _let_go(old, keep)   # its result is shown; its session ends now (a backup program restarts the console) or is kept
-        t = Task(mode, key, model, one_copy, name, sources if mode == "media" else None); t.manual = bool(manual); t.resume = keep; _task = t
-    if old and old.alive():
-        try: old.proc.wait(15)   # a backup program's restart answers within 10 seconds
+        # Try Again after Prepare Console's automatic transition stopped before anything was confirmed (stalled, a USB call that did not
+        # return, an earlier task still ending): the same console and backup, and the console program left as it was is looked at
+        # again (resume: no recovery-mode steps unless the console shows it needs them), never a new backup for that reason
+        retry = bool(old is not None and old.mode == "prepare" and mode == "prepare" and not old.confirmed and key and old.key == key
+                     and (old.result or {}).get("code") in ENDING_CODES)
+        waiting = bool(old and old.alive())
+        # its result is shown; its session ends now (a backup program restarts the console) or the console program is kept for this one
+        if waiting: _let_go(old, keep); old.ending = True
+    # the earlier worker ends first: this task starts only once its process has ended (two workers never run at once). A worker that has
+    # not ended within EXIT_WAIT starts nothing: its own state is answered (unresolved_view), and nothing more is sent to it
+    if waiting:
+        try: old.proc.wait(EXIT_WAIT)   # (a backup program's restart answers within 10 seconds; a worker's USB calls are bounded within this)
         except subprocess.TimeoutExpired: pass
+    with _lock:
+        if _task is not old: return {"ok": False, "code": "busy", "error": T("studio.backup_task.busy")}   # (another start came first)
+        if old and old.alive(): return {"ok": False, "code": "exit-pending", "error": T("studio.backup_task.exit_pending"), "state": old.public()}
+        e = earlier() if mode != "media" else None   # (looked at again: the earlier worker's own record is gone only once it has ended)
+        if e: return {"ok": False, "code": "previous-running", "error": T("studio.backup_task.earlier_running"), "earlier": e}
+        t = Task(mode, key, model, one_copy, name, sources if mode == "media" else None); t.manual = bool(manual); t.resume = keep or retry; _task = t
+        if old is not None:   # the first backup's file kept open goes on with Prepare Console for the same console (and its Try Again); otherwise closed
+            if mode == "prepare" and (keep or retry) and old.held: t.held, old.held = old.held, []
+            else: _release_held(old)
     threading.Thread(target=_run, args=(t, exe), daemon=True, name="console backup").start()
     return {"ok": True, **t.public(), "destination": dest}
 
@@ -842,7 +1050,9 @@ def current() -> dict:
     """the task this app still runs (a wizard opened again after a page reload shows it again and never starts another): its state, or none"""
     with _lock:
         t = _task
-        return t.public() if t and not t.closed() else {"ok": True, "task": None}
+        if t and not t.closed(): return t.public()
+    e = earlier()   # (this app was opened again while a console task's program from before has not ended: the page says so)
+    return {"ok": True, "task": None, "earlier": e} if e else {"ok": True, "task": None}
 
 def _get(tid: str) -> Task | None:
     t = _task
@@ -874,6 +1084,7 @@ def cancel(tid: str) -> dict:
         if not t: return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
         if t.mode == "prepare" and t.confirmed: return {"ok": False, "code": "writing", **t.public()}
         t.stop = True
+        if not t.canceling: t.canceling = True; t.cancel_at = time.monotonic()   # (once: a second Cancel is the same one)
         if t.alive(): t.send({"cmd": "cancel"})
         elif t.state not in Task.FINAL: t.state = "canceled"
         t.cond.notify_all(); return t.public()
@@ -881,10 +1092,11 @@ def cancel(tid: str) -> dict:
 def confirm(tid: str, digest: str, nonce: str, asof=None) -> dict:
     """Prepare Console confirmed for the plan the person saw (its digest and nonce, which the engine checks again). asof: the clock of
     the task state the page last saw (CONFIRM_WINDOW, above): a confirmation without it, from a later clock than now or older than
-    the window is refused ("late") and changes nothing"""
+    the window is refused ("late") and changes nothing. A task the person canceled or closed (its stop) accepts none, also for a plan that
+    arrived after the Cancel"""
     with _lock:
         t = _get(tid); pl = (t.plan or {}) if t else {}
-        if not t or t.mode != "prepare" or t.state != "plan" or not t.alive() or digest != pl.get("digest") or nonce != pl.get("nonce"):
+        if not t or t.mode != "prepare" or t.state != "plan" or not t.alive() or t.stop or digest != pl.get("digest") or nonce != pl.get("nonce"):
             return {"ok": False, "code": "plan", "error": T("studio.backup_task.no_such_task")}
         if isinstance(asof, bool) or not isinstance(asof, (int, float)) or not 0 <= time.monotonic() - asof <= CONFIRM_WINDOW:
             return {"ok": False, "code": "late", "error": T("studio.backup_task.confirm_late")}
@@ -907,6 +1119,7 @@ def finish(tid: str) -> dict:
         t = _get(tid)
         if not t or t.state != "done": return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
         if t.finish_asked: return t.public()   # one request at a time: its answer is awaited
+        if t.ending: return t.public()   # (this app already asked its worker to end the session: no restart is asked in addition)
         if t.restart and not t.restart.get("again"): return t.public()
         if not (t.alive() and t.send({"cmd": "finish"})):
             if t.restart is None: t.restart = _restart(False, t.power_off, "not-sent", None, T("studio.backup_task.restart_not_sent")); t.state = "restarted"
@@ -921,7 +1134,20 @@ def end(tid: str | None = None, quiet: bool = False) -> dict:
         t = _task if tid is None else _get(tid)
         if not t: return {"ok": True}
         if t.mode == "prepare" and t.confirmed and t.state not in Task.FINAL: return {"ok": True, "kept": True}   # a confirmed preparation runs to its end
+        # its end was already asked for (a Cancel the worker received, or a task that is over whose worker has not ended): nothing more
+        # is sent, no second cancel and no restart. Its input is closed only (the worker ends its session there without a console command
+        # once its own operation has ended). The task stays, with the first backup's file kept open for Try Again: shown again when the
+        # wizard opens (current), and no other console task starts until its worker has ended
+        if t.alive() and (t.canceling or t.unresolved_view()):
+            t.ending = True
+            try: t.proc.stdin.close()
+            except (OSError, ValueError, AttributeError): pass
+            t.cond.notify_all(); return {"ok": True, "unresolved": True}
+        _release_held(t)
         t.stop = t.stop or t.state not in Task.FINAL
-        if t.alive(): _let_go(t, keep=quiet)
+        if t.alive():
+            # (a task still under way is canceled by this: from now on it is a Cancel, with its time, for a wizard opened again meanwhile)
+            if t.state not in Task.FINAL and not t.canceling: t.canceling = True; t.cancel_at = time.monotonic()
+            _let_go(t, keep=quiet); t.ending = True
         elif t.state not in Task.FINAL: t.state = "canceled"
         t.cond.notify_all(); return {"ok": True}

@@ -66,12 +66,15 @@ namespace ClassicCartStudio
             return o;
         }
 
-        // The window's two icons, each one app.ico's own frame at the size Windows draws it, so nothing is resampled:
+        // The window's two icons, each a frame drawn for the size Windows draws it, so nothing is resampled:
         // - the big icon is the taskbar button's picture. The taskbar scales whatever big icon a window has to its picture size, 24 px at
         //   100 % (48 px at 200 %): WPF's own big icon (SM_CXICON, 64 px at 200 %) came out reduced and rough, and the small-icon frame
-        //   (32 px at 200 %) enlarged and soft. Alt+Tab draws the same icon reduced to the small size.
-        // - the small icon (SM_CXSMICON, 16 px at 100 %) is for the places Windows draws a window's picture at title-bar size.
-        // app.ico holds a frame for both sizes at every scale from 100 to 200 %. The sizes follow the system DPI (the main display's
+        //   (32 px at 200 %) enlarged and soft. Alt+Tab draws the same icon reduced to the small size. It comes from app-taskbar.ico
+        //   (embedded; tools/publish/make_icon.py), whose frames are all shaded: app.ico's own 24 px frame is the flat title-bar picture
+        //   at 150 %, and gave the taskbar button at 100 % the flat picture where Setup's has the shaded one. The icon is made from that
+        //   file's frame for this size (not loaded from this program's icon resource), so the frame Windows gets is the one chosen here.
+        // - the small icon (SM_CXSMICON, 16 px at 100 %) is for the places Windows draws a window's picture at title-bar size: app.ico's.
+        // Both files hold a frame for their size at every scale from 100 to 200 %. The sizes follow the system DPI (the main display's
         // taskbar), not the window's monitor: a window on a 100 % screen would otherwise get a 24 px picture, enlarged on a 200 % taskbar.
         const int WM_SETICON = 0x0080, SM_CXSMICON = 49, IMAGE_ICON = 1, APP_ICON_ID = 32512, TASKBAR_PICTURE = 24;
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
@@ -80,7 +83,47 @@ namespace ClassicCartStudio
         [DllImport("user32.dll")] static extern IntPtr LoadImage(IntPtr hinst, IntPtr name, int type, int cx, int cy, int flags);
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
         [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(IntPtr name);
+        [DllImport("user32.dll")] static extern IntPtr CreateIconFromResourceEx(byte[] bits, uint size, bool icon, uint version, int cx, int cy, uint flags);
         static IntPtr appIcon, appIconSmall;
+
+        /// <summary>the taskbar picture from an icon file's bytes: the frame of exactly px pixels, or else the smallest larger one (the
+        /// largest when none is), at its own size; IntPtr.Zero when the file holds none that can be read</summary>
+        public static IntPtr IconFromFile(byte[] ico, int px)
+        {
+            try
+            {
+                if (ico == null || ico.Length < 6 || BitConverter.ToUInt16(ico, 0) != 0 || BitConverter.ToUInt16(ico, 2) != 1) return IntPtr.Zero;
+                int n = BitConverter.ToUInt16(ico, 4), pick = -1, pickW = 0, top = -1, topW = 0;
+                for (int i = 0; i < n && 6 + 16 * i + 16 <= ico.Length; i++)
+                {
+                    int w = ico[6 + 16 * i]; if (w == 0) w = 256;
+                    if (w > topW) { top = i; topW = w; }
+                    if (w >= px && (pick < 0 || w < pickW)) { pick = i; pickW = w; }
+                }
+                if (pick < 0) { pick = top; pickW = topW; }
+                if (pick < 0) return IntPtr.Zero;
+                int size = BitConverter.ToInt32(ico, 6 + 16 * pick + 8), off = BitConverter.ToInt32(ico, 6 + 16 * pick + 12);
+                if (size <= 0 || off < 0 || off + size > ico.Length) return IntPtr.Zero;
+                var bits = new byte[size]; Buffer.BlockCopy(ico, off, bits, 0, size);
+                return CreateIconFromResourceEx(bits, (uint)size, true, 0x00030000, pickW, pickW, 0);
+            }
+            catch { return IntPtr.Zero; }
+        }
+
+        static byte[] taskbarIco;
+        static byte[] TaskbarIco()
+        {
+            if (taskbarIco != null) return taskbarIco;
+            try
+            {
+                using (var s = typeof(Native).Assembly.GetManifestResourceStream("app-taskbar.ico"))
+                {
+                    if (s == null) return null;
+                    var m = new System.IO.MemoryStream(); s.CopyTo(m); return taskbarIco = m.ToArray();
+                }
+            }
+            catch { return null; }
+        }
         public static void ApplyTaskbarIcon(Window w)
         {
             try
@@ -90,7 +133,8 @@ namespace ClassicCartStudio
                 int small = GetSystemMetricsForDpi(SM_CXSMICON, dpi), big = (int)((TASKBAR_PICTURE * dpi + 48) / 96); if (small <= 0) return;
                 var module = GetModuleHandle(IntPtr.Zero);   // the exe's icon (ApplicationIcon = app.ico)
                 var s = LoadImage(module, (IntPtr)APP_ICON_ID, IMAGE_ICON, small, small, 0); if (s == IntPtr.Zero) return;
-                var b = LoadImage(module, (IntPtr)APP_ICON_ID, IMAGE_ICON, big, big, 0);
+                var b = IconFromFile(TaskbarIco(), big);
+                if (b == IntPtr.Zero) b = LoadImage(module, (IntPtr)APP_ICON_ID, IMAGE_ICON, big, big, 0);
                 SendMessage(h, WM_SETICON, (IntPtr)1, b != IntPtr.Zero ? b : s); SendMessage(h, WM_SETICON, (IntPtr)0, s);
                 if (appIcon != IntPtr.Zero) DestroyIcon(appIcon); if (appIconSmall != IntPtr.Zero) DestroyIcon(appIconSmall);
                 appIcon = b; appIconSmall = s;

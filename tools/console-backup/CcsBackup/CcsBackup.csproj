@@ -25,6 +25,7 @@
     <Compile Include="..\..\console-worker\CcsWorker\Shell\IBulkPipe.cs" Link="Shell\IBulkPipe.cs" />
     <Compile Include="..\..\console-worker\CcsWorker\Shell\ClovershellShell.cs" Link="Shell\ClovershellShell.cs" />
     <Compile Include="..\..\console-worker\CcsWorker\Shell\LibUsbBulkPipe.cs" Link="Shell\LibUsbBulkPipe.cs" />
+    <Compile Include="..\..\console-worker\CcsWorker\Shell\GuardedPipe.cs" Link="Shell\GuardedPipe.cs" />
     <InternalsVisibleTo Include="CcsWorker" />
     <InternalsVisibleTo Include="CcsWorker.Tests" />
     <InternalsVisibleTo Include="CcsBackup.Tests" />

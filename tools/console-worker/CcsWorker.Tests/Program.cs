@@ -1,6 +1,6 @@
 // Classic Cart Studio console transport worker tests. Copyright (C) 2026 Rance9. GPL-3.0-or-later.
 //   CcsWorker.Tests                                  runs every test (gate first), prints one line each and "RESULT passed/total"
-//   CcsWorker.Tests --only CATEGORY[,CATEGORY]       gate, admission, protocol, clovershell, ssh, ops, fidelity, handoff
+//   CcsWorker.Tests --only CATEGORY[,CATEGORY]       gate, admission, protocol, clovershell, transport, ssh, ops, fidelity, handoff
 //   CcsWorker.Tests --serve-busybox [--package DIR]  test only: the worker protocol on stdin/stdout with a BusyBox fidelity shell
 //                                                    already attached (a disposable WSL folder, removed at the end); its "connect" goes
 //                                                    to TestOpeners.Never, whatever Gate G1 says, so nothing here can reach a device
@@ -28,7 +28,7 @@ namespace CcsWorker.Tests
             if (args.Length > 0 && args[0] == "--serve-busybox") return Serve(args);
             string[] only = null;
             for (int i = 0; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Length) only = args[++i].Split(',');
-            GateTests.Register(); AdmissionTests.Register(); ProtocolTests.Register(); ClovershellTests.Register(); SshTests.Register(); SshNetTests.Register(); OpsTests.Register(); EntryTests.Register(); FidelityTests.Register();
+            GateTests.Register(); AdmissionTests.Register(); ProtocolTests.Register(); ClovershellTests.Register(); TransportStallTests.Register(); SshTests.Register(); SshNetTests.Register(); OpsTests.Register(); EntryTests.Register(); FidelityTests.Register();
             int pass = 0, fail = 0, skip = 0;
             var per = T.All.Select(t => t.Item1).Distinct().ToDictionary(c => c, c => new int[3]);
             foreach (var t in T.All)

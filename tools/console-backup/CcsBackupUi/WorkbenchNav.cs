@@ -422,6 +422,7 @@ namespace CcsBackup.Ui
         /// it). True when nothing of this window's is open.</summary>
         bool OwnTaskAllows(string starting)
         {
+            if (ExitOpen) { ShowExitOpen(starting, false); return false; }
             if (!TaskAlive) return true;
             var title = taskTitle ?? L10n.Msg.T("workbench.nav.console_task_2");
             var sp = PageHead(gotResult ? L10n.Msg.T("workbench.nav.console_session_still_open") : L10n.Msg.T("workbench.nav.console_task_running"),
@@ -434,6 +435,43 @@ namespace CcsBackup.Ui
                 gotResult && !writing ? B(L10n.Msg.T("workbench.nav.end_session"), "Btn", () => { EndOpenSession(); if (!GoHistory(-1)) BackToSection(); }) : null, back));
             Show(sp, "msg");
             return false;
+        }
+
+        /// <summary>the last console task's program on this PC has not ended, and something says that it may not end soon: Windows still has a
+        /// USB request of it (its result or its last line said so), its task stopped on a step that did not finish or whose outcome is not
+        /// known, or its Cancel went unanswered for StopWatchMs. Ahead of everything else: no other console task starts from this window
+        /// until the program has ended (its own worker would wait for it and refuse too: WorkerSessions), and nothing is sent to it</summary>
+        bool ExitOpen => worker != null && worker.Running && (lastExitPending > 0 || resultPending > 0 || Array.IndexOf(EndingCodes, resultCode) >= 0 || cancelLost);
+        /// <summary>a result's code that says its program may not end at once (the same list as Classic Cart Studio's backup_task.py)</summary>
+        static readonly string[] EndingCodes = { "stalled", "usb-stuck", "previous-running", "handoff-unknown" };
+        /// <summary>this session's result said its code and how many USB requests Windows still had; its Cancel went unanswered</summary>
+        string resultCode; long resultPending; bool cancelLost;
+        FrameworkElement exitOpenPage; string exitOpenStarting;
+
+        /// <summary>a console task asked to start while ExitOpen: what is still running, Check Again (it only looks, nothing is sent), Return
+        /// to Task and Back. Starting again is the person's own choice once it has ended; nothing starts by itself</summary>
+        void ShowExitOpen(string starting, bool again)
+        {
+            var title = taskTitle ?? L10n.Msg.T("workbench.nav.console_task_2");
+            var sp = PageHead(L10n.Msg.T("workbench.nav.exit_open_head"), L10n.Msg.T("workbench.nav.exit_open_text", "title", title, "starting", starting));
+            var n = Math.Max(lastExitPending, resultPending);
+            if (n > 0) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_pending_detail", "count", n.ToString(System.Globalization.CultureInfo.InvariantCulture)), "warn"));
+            if (again) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_still_running"), "info"));
+            sp.Children.Add(T(L10n.Msg.T("workbench.nav.exit_open_next"), muted: true, m: new Thickness(0, 0, 0, 10)));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.backup_workspace.check_again"), "Btn.Primary", () => { if (ExitOpen) ShowExitOpen(starting, true); else ShowExitEnded(starting); }),
+                taskPage != null ? B(L10n.Msg.T("workbench.nav.return_task"), "Btn", ReturnToTask) : null,
+                B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => { if (!GoHistory(-1)) BackToSection(); })));
+            exitOpenPage = sp; exitOpenStarting = starting;
+            navigating++; try { Show(sp, "msg"); } finally { navigating--; }   // (never the task's own page, wherever it was asked from)
+        }
+
+        /// <summary>the program that ShowExitOpen named has ended: the person may start the task again (nothing starts by itself)</summary>
+        void ShowExitEnded(string starting)
+        {
+            var sp = PageHead(L10n.Msg.T("workbench.nav.exit_ended_head"), L10n.Msg.T("workbench.nav.exit_ended_text", "starting", starting));
+            sp.Children.Add(Buttons(B(L10n.Msg.T("workbench.window_shared.back"), "Btn", () => { if (!GoHistory(-1)) BackToSection(); })));
+            exitOpenPage = null;
+            navigating++; try { Show(sp, "msg"); } finally { navigating--; }
         }
 
         /// <summary>ends this window's console session whose task has finished (the person's choice): the worker is told to quit; the

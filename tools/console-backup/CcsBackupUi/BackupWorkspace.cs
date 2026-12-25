@@ -429,6 +429,9 @@ namespace CcsBackup.Ui
         Dictionary<string, object> lastPlan;
         void OnWorkerEvent(Dictionary<string, object> ev)
         {
+            // a result's code and the USB requests Windows still had, and the worker's last line, count after a quit too (ExitOpen)
+            if (ev.S("event") == "result") { resultCode = ev.S("code"); resultPending = ev.L("io_pending", 0); cancelLost = false; cancelWatch?.Stop(); cancelWatch = null; }
+            if (ev.S("event") == "exiting") { lastExitPending = ev.L("io_pending", 0); NoteExitOnResult(); return; }   // USB calls Windows still has
             if (quitting) { if (ev.S("event") == "result") gotResult = true; return; }
             if (ev.S("event") == "power-off" || ev.B("power_off")) sawPowerOff = true;   // the console's POWER switch is off: it turns itself off
             switch (ev.S("event"))
@@ -442,7 +445,7 @@ namespace CcsBackup.Ui
                 case "plan": lastPlan = ev.O("plan"); ShowPlan(lastPlan); break;
                 case "prep-plan": ShowPrepPlan(ev.O("plan")); break;
                 case "return-plan": ShowReturnPlan(ev.O("plan")); break;
-                case "result": gotResult = true; writing = false; if (workerOp == "backup") BackupResult(ev); else if (workerOp == "prepare") PrepResult(ev); else if (workerOp == "return") ReturnResult(ev); else if (workerOp == "rescue") RescueResult(ev); else if (workerOp == "browse") { if (browsing?.Live == true) { browsing.Dispose(); browsing = null; } DropLiveStash(); ShowCheckup(ev, ended: true); } else if (workerOp == "compose") ComposeResult(ev); else if (workerOp == "home-design") DesignResult(ev); else if (workerOp == "method" || workerOp == "firmware") MethodOrFirmwareResult(workerOp, ev); else if (workerOp == "test-boot") TestBootResult(ev); else if (workerOp == "community") CommunityResult(ev); else if (workerOp == "sega-pictures") SegaResult(ev); else if (workerOp == "files") { worker?.Send(new JObj { { "cmd", "quit" } }); Go(filesScope == "dev" ? "Developer Mode" : "Console Browser"); } else RestoreResult(ev); break;
+                case "result": gotResult = true; writing = false; if (workerOp == "backup") BackupResult(ev); else if (workerOp == "prepare") PrepResult(ev); else if (workerOp == "return") ReturnResult(ev); else if (workerOp == "rescue") RescueResult(ev); else if (workerOp == "browse") { if (browsing?.Live == true) { browsing.Dispose(); browsing = null; } DropLiveStash(); ShowCheckup(ev, ended: true); } else if (workerOp == "compose") ComposeResult(ev); else if (workerOp == "home-design") DesignResult(ev); else if (workerOp == "method" || workerOp == "firmware") MethodOrFirmwareResult(workerOp, ev); else if (workerOp == "test-boot") TestBootResult(ev); else if (workerOp == "community") CommunityResult(ev); else if (workerOp == "sega-pictures") SegaResult(ev); else if (workerOp == "files") { worker?.Send(new JObj { { "cmd", "quit" } }); Go(filesScope == "dev" ? "Developer Mode" : "Console Browser"); } else RestoreResult(ev); NoteExitOnResult(); break;
                 case "finished":
                     {
                         // the answer to Restart the Console, as the engine decided it (RestartOutcome): a confirmed restart, a console that
@@ -460,6 +463,11 @@ namespace CcsBackup.Ui
         void OnWorkerExit(int code)
         {
             var w = worker; worker = null; var wasWriting = writing; var left = quitting; writing = false; quitting = false; w?.Dispose();
+            cancelWatch?.Stop(); cancelWatch = null;
+            ResolveExitNote();   // a result page that said its program had not ended says now that it has
+            // the page that refused a new task while this program ran (ShowExitOpen) says that it has ended, after this exit's own handling
+            // (not as the task's page: it is a page the person went to)
+            if (exitOpenPage != null) { var eo = exitOpenPage; var starting = exitOpenStarting; Dispatcher.BeginInvoke(new Action(() => { if (ReferenceEquals(page.Content, eo) && !ExitOpen) ShowExitEnded(starting); })); }
             if (taskPage != null && progressViews.TryGetValue(taskPage, out var pv)) pv.Stop();   // the task's clock stops with its session
             DropLiveStash();   // the console's files read live end with the session
             UpdateChrome();
@@ -471,6 +479,15 @@ namespace CcsBackup.Ui
             if (asked) { ShowRestart(RestartOutcome.WithoutAnswer(sawPowerOff)); return; }
             // a refused restart's page is still shown and its session has now ended: it can no longer be asked again
             if (restartShown != null && restartShown.Again && ReferenceEquals(page.Content, restartPage)) { ShowRestart(restartShown.SessionEnded()); return; }
+            // Cancellation unconfirmed, and now the program has ended (no result came): that, and what the window knows of what it did
+            if (!gotResult && cancelPage != null && ReferenceEquals(taskPage, cancelPage))
+            {
+                Show(Message(L10n.Msg.T("workbench.backup_workspace.cancel_ended"),
+                    workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.program_doing_backup_stopped_before_finished")
+                                         : wasWriting || writingAtCancel ? L10n.Msg.T("workbench.backup_workspace.program_writing_console_stopped_console_may")
+                                                                         : L10n.Msg.T("workbench.backup_workspace.program_stopped_before_anything_written_console"), wasWriting || writingAtCancel ? "bad" : "warn"), "msg");
+                return;
+            }
             if (!gotResult && taskPage?.Tag as string == "progress")
                 Show(Message(workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.backup_ended_unexpectedly") : L10n.Msg.T("workbench.backup_workspace.console_operation_ended_unexpectedly"),
                     workerOp == "backup" ? L10n.Msg.T("workbench.backup_workspace.program_doing_backup_stopped_before_finished")
@@ -835,6 +852,9 @@ namespace CcsBackup.Ui
                 : st == "setting-set" ? L10n.Msg.T("workbench.backup_workspace.auto_shutdown_set_text")
                 : st == "already-prepared" ? L10n.Msg.T("workbench.backup_workspace.nothing_needed_change") : null;
             sp.Children.Add(Note(okText ?? L10n.Msg.Reason(r.S("problem")) ?? "", okText != null ? "ok" : st == "canceled" ? "warn" : "bad"));
+            // a hand-over whose outcome is not known: what was last confirmed and what is not known, as the engine said it (visible, not
+            // under Technical details); nothing on this page sends anything to the console
+            if (r.S("code") == "handoff-unknown" && !string.IsNullOrEmpty(r.S("detail"))) sp.Children.Add(T(r.S("detail"), 13));
             if (okText != null && st != "setting-set" && r.S("auto_shutdown") != null) sp.Children.Add(T(r.S("auto_shutdown"), 13));
             if (r.S("code") == "current-backup-required" || r.S("code") == "backup-required") sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.back_up_console_makes_backup_needs_prepare"), 13));
             sp.Children.Add(Buttons(st == "prepared" || st == "method-scheduled" || st == "home-placed" || st == "setting-set" ? B(L10n.Msg.T("workbench.window_shared.restart_console"), "Btn.Primary", () => AskRestart()) : (r.S("code") == "current-backup-required" || r.S("code") == "backup-required" ? B(L10n.Msg.T("workbench.window_shared.back_up_console"), "Btn", () => { worker?.Send(new JObj { { "cmd", "quit" } }); Enter("Console Backup"); ShowBackup(); }) : null), B(L10n.Msg.T("workbench.window_shared.done"), "Btn.Ghost", () => { worker?.Send(new JObj { { "cmd", "quit" } }); BackToSection(); })));
@@ -1041,6 +1061,7 @@ namespace CcsBackup.Ui
 
         void ClosingAfterReview(System.ComponentModel.CancelEventArgs e)
         {
+            if (closeAnyway) return;   // (Cancellation unconfirmed: the person chose Close Anyway; the worker was already asked to stop)
             if (worker == null || !worker.Running || gotResult) { if (!DriverAtClose()) { e.Cancel = true; return; } }
             var w = worker;
             if (w == null || !w.Running) return;
@@ -1056,7 +1077,116 @@ namespace CcsBackup.Ui
             if (Ask(backup ? L10n.Msg.T("workbench.backup_workspace.stop_backup") : L10n.Msg.T("workbench.backup_workspace.stop_console_task"), backup ? L10n.Msg.T("workbench.backup_workspace.nothing_console_changes_unfinished_file_kept") : L10n.Msg.T("workbench.backup_workspace.nothing_been_written_console"),
                     new[] { backup ? L10n.Msg.T("workbench.backup_workspace.stop_backup_close") : L10n.Msg.T("workbench.backup_workspace.stop_close"), L10n.Msg.T("workbench.backup_workspace.keep_working") }, 1, 1) != 0) { e.Cancel = true; return; }
             w = worker; if (w == null || !w.Running) return;
-            w.Cancel(); w.Detach();
+            // the window stays until the worker has ended (its exit is the proof that it let go of the console's USB connection); one that
+            // has not ended after StopWatchMs gets its own page: Check Again (reads only) or Close Anyway. Nothing stops the program
+            w.Cancel(); w.Detach(); closeWhenDone = true; e.Cancel = true;
+            progress?.Say(L10n.Msg.T("workbench.backup_workspace.stopping_task_closing"));
+            WatchStop(w);
+        }
+
+        /// <summary>how long a close waits for the stopped worker to end before it says so</summary>
+        internal static int StopWatchMs = 20000;
+        bool closeAnyway; long lastExitPending = -1;
+        void WatchStop(WorkerClient w)
+        {
+            var t = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(StopWatchMs) };
+            t.Tick += (s, e) => { t.Stop(); if (ReferenceEquals(worker, w) && w.Running && closeWhenDone) ShowStopUnconfirmed(w, false); };
+            t.Start();
+        }
+
+        /// <summary>a Cancel's own clock (the session's first Cancel starts it; another does not restart it). StopWatchMs later, with no
+        /// result from the task and its program still running, the cancel is unconfirmed: its own page (the task's), from the window's own
+        /// clock, whatever the program says or does not say meanwhile. While a part is being written the clock waits for it (the task
+        /// stops after that part, never in it). A result that comes later is the task's answer and is shown as usual; the program's end
+        /// is told apart from it (NoteExitOnResult). The window's close has its own watch (WatchStop)</summary>
+        System.Windows.Threading.DispatcherTimer cancelWatch; FrameworkElement cancelPage, exitNote; bool writingAtCancel;
+        void WatchCancel(WorkerClient w, int session)
+        {
+            if (cancelWatch != null || gotResult) return;
+            writingAtCancel = writing;
+            var t = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(StopWatchMs) };
+            cancelWatch = t;
+            t.Tick += (s, e) =>
+            {
+                bool mine = session == consoleSession && ReferenceEquals(worker, w) && w.Running;
+                if (mine && writing && !gotResult && !closeWhenDone) return;   // (a part is being written: the clock goes on after it)
+                t.Stop(); if (ReferenceEquals(cancelWatch, t)) cancelWatch = null;
+                if (!mine || gotResult || closeWhenDone) return;
+                cancelLost = true;
+                if (quitting) { UpdateStatus(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed")); return; }   // (the person left the task)
+                workerDispatch++; try { ShowCancelUnconfirmed(w, false); } finally { workerDispatch--; }
+            };
+            t.Start();
+        }
+
+        /// <summary>Cancellation unconfirmed while the window stays open: the task was asked to stop and its program on this PC has not
+        /// ended, and no result came. Check Again looks once more (it sends nothing); Back leaves the page (Return to Task comes back to it).
+        /// Nothing is sent to the program from here: no second Cancel, no finish, no restart. A new console task waits for it (ExitOpen)</summary>
+        void ShowCancelUnconfirmed(WorkerClient w, bool again)
+        {
+            var sp = new StackPanel(); sp.Children.Add(PageTitle(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed")));
+            sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed_text", "form", lastExitPending > 0 ? "pending" : "running"), "warn"));
+            if (writingAtCancel) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed_writing"), "bad"));
+            if (again) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_still_running"), "info"));
+            sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.cancel_watch_next"), muted: true, m: new Thickness(0, 0, 0, 10)));
+            if (lastExitPending > 0) sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.backup_workspace.cancel_pending_detail", "count", lastExitPending.ToString(System.Globalization.CultureInfo.InvariantCulture)), null));
+            sp.Children.Add(Buttons(
+                B(L10n.Msg.T("workbench.backup_workspace.check_again"), "Btn.Primary", () =>
+                {
+                    // reads only: whether this session's program is still running; its end and its result have their own pages
+                    if (!ReferenceEquals(worker, w) || !w.Running || gotResult) return;
+                    workerDispatch++; try { ShowCancelUnconfirmed(w, true); } finally { workerDispatch--; }
+                }),
+                B(L10n.Msg.T("workbench.window_shared.back"), "Btn.Ghost", () => { if (!GoHistory(-1)) BackToSection(); })));
+            cancelPage = sp;
+            Show(sp, "msg");
+        }
+
+        /// <summary>the task's result came while its program on this PC has not ended and something says it may not end soon (ExitOpen):
+        /// under the result, apart from it, that the program has not ended (and the USB requests Windows still has). Once it has ended the
+        /// same place says so (ResolveExitNote). The result's own words are not changed</summary>
+        void NoteExitOnResult()
+        {
+            if (!gotResult || !ExitOpen || !(taskPage is StackPanel sp) || sp.Tag as string == "progress") return;
+            var n = Math.Max(lastExitPending, resultPending);
+            var box = new StackPanel();
+            box.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.exit_open_note"), "warn"));
+            if (n > 0) box.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.cancel_pending_detail", "count", n.ToString(System.Globalization.CultureInfo.InvariantCulture)), Ty.Small, false, true));
+            PlaceExitNote(sp, box);
+        }
+
+        void ResolveExitNote()
+        {
+            if (exitNote == null || !(exitNote.Parent is Panel)) { exitNote = null; return; }
+            var sp = (Panel)exitNote.Parent;
+            var box = new StackPanel(); box.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.exit_ended_note"), "info"));
+            PlaceExitNote(sp, box); exitNote = null;
+        }
+
+        /// <summary>puts the program's note in its place on a result page: where the earlier one was, otherwise above the page's buttons</summary>
+        void PlaceExitNote(Panel sp, FrameworkElement box)
+        {
+            box.Name = "WorkerExitNote";
+            int at;
+            if (exitNote != null && ReferenceEquals(exitNote.Parent, sp)) { at = sp.Children.IndexOf(exitNote); sp.Children.RemoveAt(at); }
+            else { at = sp.Children.Count; if (at > 0 && sp.Children[at - 1] is WrapPanel) at--; }
+            sp.Children.Insert(at, box); exitNote = box;
+        }
+
+        /// <summary>Cancellation unconfirmed: the stopped worker's program has not ended (Windows may still have one of its USB calls). Check
+        /// Again looks once more (it sends nothing); Close Anyway closes the window and leaves the program to end by itself (a new console
+        /// task waits for it, WorkerSessions)</summary>
+        void ShowStopUnconfirmed(WorkerClient w, bool again)
+        {
+            var sp = new StackPanel(); sp.Children.Add(PageTitle(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed")));
+            sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed_text", "form", lastExitPending > 0 ? "pending" : "running"), "warn"));
+            if (again) sp.Children.Add(Note(L10n.Msg.T("workbench.backup_workspace.cancel_still_running"), "info"));
+            sp.Children.Add(T(L10n.Msg.T("workbench.backup_workspace.cancel_unconfirmed_next"), muted: true, m: new Thickness(0, 0, 0, 10)));
+            if (lastExitPending > 0) sp.Children.Add(Details(L10n.Msg.T("workbench.window_shared.technical_details"), L10n.Msg.T("workbench.backup_workspace.cancel_pending_detail", "count", lastExitPending.ToString(System.Globalization.CultureInfo.InvariantCulture)), null));
+            sp.Children.Add(Buttons(
+                B(L10n.Msg.T("workbench.backup_workspace.check_again"), "Btn.Primary", () => { if (!w.Running) Close(); else ShowStopUnconfirmed(w, true); }),
+                B(L10n.Msg.T("workbench.backup_workspace.close_anyway"), "Btn.Ghost", () => { closeAnyway = true; closeWhenDone = false; Close(); })));
+            Show(sp, "msg");
         }
 
         // ------------------------------------------------------------------ the progress panel

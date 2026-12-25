@@ -67,6 +67,8 @@ namespace CcsBackup.Device
     public sealed class ConsoleRefusedException : Exception
     {
         public readonly string Code;
+        /// <summary>for "stalled" and "usb-stuck": the automatic stage it stopped at (StageClock), and the technical detail</summary>
+        public string Stage, Detail;
         public ConsoleRefusedException(string code, string text) : base(text) { Code = code; }
     }
 

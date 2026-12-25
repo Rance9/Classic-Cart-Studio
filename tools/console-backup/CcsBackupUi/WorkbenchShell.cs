@@ -532,13 +532,15 @@ namespace CcsBackup.Ui
             seenNow = null; int session = ++consoleSession;
             gotResult = false; writing = false; quitting = false; workerOp = op; restartAsked = false; sawPowerOff = false; restartShown = null; restartPage = null;
             powerText = null; powerDetail = null;
+            lastExitPending = -1; resultCode = null; resultPending = 0; cancelLost = false; cancelPage = null; exitNote = null; cancelWatch?.Stop(); cancelWatch = null; writingAtCancel = false;
             var w = new WorkerClient(opt.WorkerExe, Args(), Dispatcher);
             // the session's own events and end; a page they show is the task's (WorkbenchNav.cs: kept for Return to Task while another page
             // is in front). The person's quit (Done, a review's Cancel, Restart the Console's end) ends the session: nothing it still sends
             // changes a page.
             w.Event += ev => { if (session != consoleSession) return; workerDispatch++; try { NoteConsole(ev); NotePower(ev); OnWorkerEvent(ev); } finally { workerDispatch--; } };
             w.Exited += code => { if (session != consoleSession) { w.Dispose(); return; } workerDispatch++; try { OnWorkerExit(code); } finally { workerDispatch--; } };
-            w.Sending += req => { if (session == consoleSession && req["cmd"] as string == "quit") quitting = true; };
+            // a Cancel (from any page of the task, or the window's close) starts the session's own clock: WatchCancel
+            w.Sending += req => { if (session != consoleSession) return; var cmd = req["cmd"] as string; if (cmd == "quit") quitting = true; else if (cmd == "cancel") WatchCancel(w, session); };
             worker = w; BeginTask(op); UpdateConsoleStrip();
             return w;
         }
