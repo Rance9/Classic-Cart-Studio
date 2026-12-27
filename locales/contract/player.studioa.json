@@ -2791,6 +2791,9 @@
     "adopted": "continued from an earlier version",
     "adopted_by_choice": "continued from an earlier version",
     "chosen": "chosen from Saved Progress",
+    "console": "brought in from the console",
+    "console_kept": "copied from the console before it was replaced",
+    "continued": "continued from the synced save",
     "import": "imported",
     "migration": "copied from earlier save files",
     "new": "started in this version",
@@ -2802,7 +2805,7 @@
    },
    "placeholders": {
     "kind": {
-     "fills": "which form: the save's origin as its record names it: new, adopted, adopted_by_choice, new_by_choice, migration, import, transfer, chosen, new_after_set_aside (other: kept)",
+     "fills": "which form: the save's origin as its record names it: new, adopted, adopted_by_choice, new_by_choice, migration, import, transfer, chosen, new_after_set_aside, console, console_kept, continued (other: kept)",
      "type": "key"
     }
    },

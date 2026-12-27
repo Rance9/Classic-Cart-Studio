@@ -32,4 +32,33 @@ cat > $SIM/.bin/hakchi <<EOF
 exec $QEMU -L $SYS $INITRAMFS/bin/busybox ash -c 'PATH=$SIM/.hkbin; . $HK/../preinit; mountpoint=$SIM; . $HK/b0000_defines; temppath=$SIM/tmp; . $HK/b0010_functions; . $HK/b0030_package; "\$@"' hakchi "\$@"
 EOF
 chmod 755 $SIM/.bin/hakchi
+# chattr -v N FILE and lsattr -v FILE: the console's data partition is ext4, whose files keep a generation number that these set and
+# read; /tmp here keeps none (tmpfs), so these stand-ins keep it per file number in $SIM/.gen (a new file has its own number). With
+# $SIM/.gen-refused present, chattr cannot set it, as on storage without generation numbers (BusyBox's chattr then only complains)
+mkdir -p $SIM/.gen
+cat > $SIM/.bin/chattr <<EOT
+#!/bin/bash
+[ "\$1" = -v ] && [ \$# -eq 3 ] || { echo "chattr stand-in: only -v N FILE" >&2; exit 1; }
+i=\$(stat -c %i -- "\$3" 2>/dev/null) || { echo "chattr: can't stat '\$3'" >&2; exit 0; }
+if [ -e $SIM/.gen-refused ]; then echo "chattr: setting version on \$3: Inappropriate ioctl for device" >&2; exit 0; fi
+printf '%s\n' "\$2" > $SIM/.gen/\$i
+EOT
+cat > $SIM/.bin/lsattr <<EOT
+#!/bin/bash
+[ "\$1" = -v ] && [ \$# -eq 2 ] || { echo "lsattr stand-in: only -v FILE" >&2; exit 1; }
+i=\$(stat -c %i -- "\$2" 2>/dev/null) || { echo "lsattr: reading \$2: No such file or directory" >&2; exit 1; }
+if [ -f $SIM/.gen/\$i ]; then g=\$(cat $SIM/.gen/\$i); else g=\$(( (i * 2654435761 + 12345) % 4294967296 )); fi
+printf '%5s --------------e---- %s\n' "\$g" "\$2"
+EOT
+chmod 755 $SIM/.bin/chattr $SIM/.bin/lsattr
+# ls: the console's own, except that a file whose number $SIM/.owners lists ("NUMBER UID" lines) shows that owner in ls -n (a file of
+# another owner on the console; only root is mapped here, so no other owner can be made)
+cat > $SIM/.bin/ls <<EOT
+#!/bin/bash
+out=\$($QEMU -L $STOCK $ROOTFS/bin/busybox ls "\$@"); rc=\$?
+if [ -s $SIM/.owners ]; then out=\$(printf '%s\n' "\$out" | /usr/bin/awk 'NR==FNR { o[\$1] = \$2; next } (\$1 in o) && NF >= 5 { \$4 = o[\$1] } { print }' $SIM/.owners -); fi
+[ -n "\$out" ] && printf '%s\n' "\$out"
+exit \$rc
+EOT
+chmod 755 $SIM/.bin/ls
 echo $SIM

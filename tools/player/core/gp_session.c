@@ -2,7 +2,8 @@
  *
  *   HOME      (HOME mode) the configured HOME, drawn by the native HOME core; A on a game asks gp_launch()
  *   START     every launch, before the game runs: Load Last Used Save (the slot and its time) / Load a Save Slot / Start New Game /
- *             back (and, when an earlier test version left one, Recover an Earlier Automatic Save). Starting a new game writes nothing
+ *             back (and, when an earlier test version left one, Recover an Earlier Automatic Save). Starting a new game writes nothing.
+ *             A cartridge save synced from another device and not started from yet is said, with Start New Game highlighted (cs_begin)
  *   PLAY      the game runs; holding SELECT+START for 3 seconds (any player) opens the menu, so does Esc or closing the window. The
  *             game gets SELECT and START at once, like every other button, also while they are held for the menu: it keeps running
  *             (a note over it says so) until the 3 seconds are reached
@@ -44,7 +45,7 @@
 typedef struct { int down, sent; uint64_t at, until; } ss_gate;   /* one player's SELECT or START on its way to the HOME */
 typedef struct { char id[200], title[200], version[200], rom[1024], header[40], sha[65], why[400]; int available, system; } gp_game;   /* system: GP_SYS_* (the session's "system"; absent: NES) */
 typedef struct { char mode[8], saves[1024], fonts[1024], scratch[1024], result[1024], settings[1024], display[1024], pack[1024], state[1024], design_root[1024], direct[200], gset[1024], music[1100], music_pref[1100], embed[300], select[200];
-                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid, saves_remote, snes; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session); saves_remote: the app's shared saved-games model (gp_remote_*) */
+                 char leave_label[96], leave_sub[200], leave_title[96], leave_text[400]; int studio_pid, saves_remote, snes, cart_sync; gp_game *g; int ng; } gp_cfg;   /* leave_*: home.leave (a console session); saves_remote: the app's shared saved-games model (gp_remote_*); cart_sync: CS_* */
 enum { ST_HOME, ST_START, ST_PLAY, ST_MENU, ST_SLOTS, ST_CONFIRM, ST_MESSAGE, ST_PADS, ST_LEARN, ST_HOMEMENU, ST_QUIT, ST_PICK, ST_GSET, ST_HSET, ST_GDEF, ST_WAIT, ST_NAME, ST_PREP, ST_MORE };
 enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXIT_NOSAVE, A_SAVESLOTS, A_PADS, A_FULLSCREEN, A_SLOT1, A_SLOT4 = A_SLOT1 + 3,
        A_YES, A_NO, A_RETRY, A_OK, A_SWAP, A_LEARN, A_CLOSE_HOME, A_KEEP_BROWSING,
@@ -53,6 +54,7 @@ enum { A_NONE, A_LAST, A_TITLE, A_LOADSLOTS, A_BACK, A_KEEP, A_EXIT_SAVED, A_EXI
        A_GSET_FIELD_END = A_GSET_FIELD + 16, A_HSET, A_HSET_PADS, A_HSET_DEFAULTS, A_HSET_GAME, A_GDEF_SAVE, A_GDEF_BUILTIN, A_GDEF_CANCEL, A_HSET_MUSIC,
        A_NAMESLOTS, A_NAME_SAVED, A_LEAVE_YES, A_PANEL_INFO, A_PANEL_PICTURES, A_PANEL_SAVES, A_PANEL_LICENSES,
        A_PROG_USE, A_PROG_FRESH, A_PROG_BACK, A_MORE, A_MORE_BACK, A_PANEL_HOST, A_HSET_THEME, A_HSET_MENU };   /* numbered as before: tests read the chosen action numbers */
+enum { CS_OFF, CS_STORE, CS_CONSOLE };   /* the session's "cart_sync": who keeps a synced cartridge save safe (the app's saved-games model, or this player on the console) */
 /* the words for where a session runs and how it is left: the computer (the Studio's player) and the browser share them; the NES Classic
    (CCS_CONSOLE, host_dev.c) has no keyboard, no window and no Studio, and what leaving its HOME does (the RAM test ends; an installed HOME
    switches to Nintendo's) is named by its session file (home.leave) */
@@ -126,6 +128,23 @@ static struct {
     gp_prefs gs_orig; gp_defaults gd_orig;                                 /* Game Settings / Gameplay Defaults as they were saved: unsaved changes show */
 } X;
 static struct { int popin, quit, studio, reload; } XA;   /* what waits for the running game to end (embedded): back into the Studio, close, the Studio closing, a new HOME */
+/* the running game's synced cartridge save (cart_sync; see cs_begin): mode CS_OFF when the session has none or the game has no cartridge save */
+#define CS_KEPT 32
+static struct {
+    int mode, pending, before[GP_SLOTS + 1], full, sess;   /* a synced save not started from yet; the slots saved before it came; store: no copy of it could be kept;
+                                                             console: this session began with a synced save (its cartridge memory is kept before a slot load) */
+    char path[1200];                                 /* cart-sync.json beside cart.sav */
+    int committed; size_t csize; char csha[65], cfile[48], cing[65], psha[65], guard[65];   /* console: cart.sav as this player last wrote or read it, the bytes it is
+                                                                                              writing, the synced save, the synced bytes not copied yet ("" none) */
+    char known[8][120], cur[GP_SLOTS][120]; int nknown;                 /* console: the slots the record named; the slots as they are now ("" none) */
+    char older[GP_SLOTS][120]; int nolder;                            /* console: the slots there were when the latest sent save came (one loaded: the cartridge memory is kept first, once) */
+    int gens, unsure, gunsure;                                       /* console: this storage gave a generation number here before; this start's cart.sav's could not be read
+                                                                        (where the storage keeps them); the bytes not copied yet are such a cart.sav's, not a known sent save */
+    char mfile[48], msha[65]; uint32_t mark; size_t mlen;            /* console: the sent file this session opened with its mark (taken off once it is started from) */
+    struct { char name[64], sha[65]; } kept[CS_KEPT]; int nkept;     /* console: the copies kept */
+    uint8_t *keep; size_t keepn;                                     /* console: the synced bytes while their copy is not kept */
+    char disk[12000]; int diskn;                                     /* console: the record as last read or written (-1 unknown): unchanged, it is not written again */
+} CS;
 typedef char pt_matches_hp[(PT_MOVE == HP_MOVE && PT_CLICK == HP_CLICK && PT_DOUBLE == HP_DOUBLE && PT_BACK == HP_BACK && PT_WHEEL == HP_WHEEL) ? 1 : -1];
 
 /* ---------------- config ---------------- */
@@ -140,6 +159,11 @@ static int load_cfg(const char *path, char *why, size_t n) {
     snprintf(P.c.direct, sizeof P.c.direct, "%s", js(j, "direct_id")); const jval *sp = json_get(j, "studio_pid"); P.c.studio_pid = sp && sp->t == J_NUM ? (int)sp->num : 0;
     snprintf(P.c.gset, sizeof P.c.gset, "%s", js(j, "game_settings_dir"));
     { const jval *sr = json_get(j, "saves_remote"); P.c.saves_remote = sr && sr->t == J_BOOL && sr->b; }   /* the app's own store, through the page's saved-games model */
+    { const char *cs = js(j, "cart_sync"); P.c.cart_sync = !strcmp(cs, "store") ? CS_STORE : !strcmp(cs, "console") ? CS_CONSOLE : CS_OFF;   /* anything else: off */
+#ifndef GP_CART_SYNC
+      if (P.c.cart_sync == CS_CONSOLE) P.c.cart_sync = CS_OFF;   /* the console's own record needs its file layer (gp_read_file_id) */
+#endif
+    }
     { const jval *em = json_get(j, "embed"); if (em && em->t == J_OBJ) snprintf(P.c.embed, sizeof P.c.embed, "%s", js(em, "pipe")); }   /* the Studio's Preview */
     const jval *h = json_get(j, "home"); if (h && h->t == J_OBJ) { snprintf(P.c.pack, sizeof P.c.pack, "%s", js(h, "pack")); snprintf(P.c.state, sizeof P.c.state, "%s", js(h, "state_dir"));
         snprintf(P.c.design_root, sizeof P.c.design_root, "%s", js(h, "design_root"));   /* the console's HOME designs; "" none */
@@ -327,25 +351,28 @@ static void open_panel(int which) { host_trace(P.H, "{\"ev\":\"panel_open\",\"wh
 static void open_start(void) {
     gp_last lu; gp_last_read(&P.L, &lu); int valid = slots_valid(), any = gp_any_slot(&P.L); gp_state_info li; gp_state_info_read(&P.L, GP_LEGACY, &li);
     char sub[200], w[48];
+    int syn = CS.mode != CS_OFF && CS.pending, bef = syn && lu.st == LU_OK && lu.slot >= 1 && lu.slot <= GP_SLOTS && CS.before[lu.slot];   /* a synced save not started from yet (cs_begin) */
     { int ids[8], n = host_pad_list(P.H, ids, 8), un = 0; for (int i = 0; i < n; i++) un |= !host_pad_configured(P.H, ids[i]);
       char lt[300] = ""; if (lu.st == LU_OK) { char nm[120], at[96]; slot_named(lu.slot, nm, sizeof nm); saved_at(&lu.info, at, sizeof at); tfill(lt, sizeof lt, TT("start_last_used"), 2, "slot", nm, "time", at); }
-      char tx[600], t2[600]; tjoin(t2, sizeof t2, TT("start_intro"), lt); tjoin(tx, sizeof tx, t2, un ? TT("start_setup_note") : "");
+      char tx[600], t2[600]; tjoin(t2, sizeof t2, syn ? TT("start_intro_synced") : TT("start_intro"), lt); tjoin(tx, sizeof tx, t2, un ? TT("start_setup_note") : "");
       m_begin(P.cur->title, tx); }
-    if (lu.st == LU_OK) { char lb[120], at[96]; slot_label(lu.slot, lb, sizeof lb); saved_at(&lu.info, at, sizeof at); tfill(sub, sizeof sub, TT("last_used_sub"), 2, "slot", lb, "time", at); }
+    if (lu.st == LU_OK) { char lb[120], at[96]; slot_label(lu.slot, lb, sizeof lb); saved_at(&lu.info, at, sizeof at); tfill(sub, sizeof sub, bef ? TT("last_used_sub_before_sync") : TT("last_used_sub"), 2, "slot", lb, "time", at); }
     else if (lu.st == LU_NONE) ccs_l10n_copy(sub, sizeof sub, valid ? TT("last_used_not_known") : TT("last_used_none"));
     else if (lu.st == LU_DAMAGED) tfill(sub, sizeof sub, TT("last_used_damaged"), 1, "reason", lu.why);
     else tfill(sub, sizeof sub, TT("last_used_unusable"), 2, "slot", dig(lu.slot), "reason", lu.why);
     m_add(TT("load_last_used"), sub, A_LAST, lu.st == LU_OK);
     if (valid) tfill(sub, sizeof sub, TT("slots_saved"), 2, "saved", dig(valid), "slots", dig(GP_SLOTS)); else ccs_l10n_copy(sub, sizeof sub, any ? TXK("no_slot_loadable") : TT("no_slot_saved"));
     m_add(TT("load_slot_item"), sub, A_LOADSLOTS, valid > 0);
-    m_add(TT("start_new_game"), TT("start_new_game_sub"), A_TITLE, 1);
+    m_add(TT("start_new_game"), syn ? TT("start_new_game_sub_synced") : TT("start_new_game_sub"), A_TITLE, 1);
     if (li.st != GS_EMPTY) { when(li.created, w, sizeof w); if (li.st == GS_OK) tfill(sub, sizeof sub, TT("legacy_sub"), 1, "time", w); else tfill(sub, sizeof sub, TT("legacy_unusable"), 1, "reason", li.why);
         m_add(TT("legacy_item"), sub, A_LEGACY, li.st == GS_OK); }
     m_add(TT("game_settings_item"), TT("game_settings_start_sub"), A_GSET, 1);   /* F8: the same record and screens as in the game menu */
     panel_items();
     m_add(home_mode() ? TT("back_to_home") : TT("close_game"), TT("nothing_changes"), A_BACK, 1);
-    m_focus(lu.st == LU_OK ? A_LAST : A_TITLE); go(ST_START);
-    host_trace(P.H, "{\"ev\":\"start_menu\",\"last\":%d,\"last_slot\":%d,\"valid\":%d,\"legacy\":%d}", (int)lu.st, lu.slot, valid, (int)li.st); }
+    m_focus(lu.st == LU_OK && !syn && !CS.unsure ? A_LAST : A_TITLE); go(ST_START);   /* a synced save (or a cart.sav whose generation number could not be read): Start New Game
+                                                                                         continues from it (Load Last Used stays offered) */
+    if (P.c.cart_sync == CS_OFF) host_trace(P.H, "{\"ev\":\"start_menu\",\"last\":%d,\"last_slot\":%d,\"valid\":%d,\"legacy\":%d}", (int)lu.st, lu.slot, valid, (int)li.st);
+    else host_trace(P.H, "{\"ev\":\"start_menu\",\"last\":%d,\"last_slot\":%d,\"valid\":%d,\"legacy\":%d,\"synced\":%d,\"before\":%d,\"unsure\":%d}", (int)lu.st, lu.slot, valid, (int)li.st, syn, bef, CS.unsure); }
 static void open_menu(void) {
     host_audio_pause(P.H, 1); int valid = slots_valid();
     m_begin(TT("game_menu_title"), TT("game_menu_text"));
@@ -644,6 +671,252 @@ static void on_settings(void *ctx) {   /* the HOME's own Settings: the game high
     (void)ctx; const char *id = P.hm ? home_focus_id(P.hm) : ""; P.gs_game = id && id[0] ? game_by_id(id) : NULL; P.pads_from_settings = 0; open_hset(); }
 static void on_game_settings(void *ctx, const char *id) { (void)ctx; gp_game *g = game_by_id(id); if (g) gset_begin(g, GS_FROM_DETAILS); }   /* Game Details > Game Settings */
 /* ---------------- game start / stop ---------------- */
+/* ---- the synced cartridge save (the session's "cart_sync"; off: nothing here runs). A cartridge save that came from another device and
+   was not started from yet is pending: the start choices say so, Start New Game (which continues from it) is highlighted, Load Last Used
+   stays offered, and nothing starts by itself. A slot loaded over it would replace it, in the game's memory and then in cart.sav, so a
+   load happens only once a copy of it is kept. Its record is cart-sync.json beside cart.sav:
+     store    the app's saved-games model keeps the copy and writes the record (pending, the slots saved before it, guard: "full" when
+              no copy could be kept); this player reads it once and writes only {"consumed":"start"|"slot"} when the person starts from
+              the synced save or loads a slot
+     console  this player keeps both: cart.sav as it last wrote or read it (bytes, size, the file's own identity), the bytes it is about
+              to write, the slots it knew, the synced save and the copy not kept yet (guard), the copies kept (gp_cart_keep). A cart.sav
+              is a synced save only when it carries the sync's mark: Classic Cart Studio's Sync Saves gives the very file it sends, before
+              that file takes the name cart.sav, a generation number made from this game and exactly these bytes (cs_mark), which the
+              storage keeps with the file. The mark is looked at first: a marked file is a sent save also when its bytes are the ones this
+              player wrote or was writing last (the same progress sent again); once the person starts from it or loads a slot over it, the
+              player takes the mark off that very file, so reading it again later is an ordinary start (where that fails, it is a sent save
+              again: kept safe, never lost). A cart.sav whose generation number cannot be read, on a storage that keeps them, is kept safe
+              the same way without being called synced (Start New Game highlighted, the usual words). Any other cart.sav this player did
+              not write (one put there by hand, one rewritten where it is, one found in a folder from before this record) is not a synced
+              save, also the first one in a new game folder. A synced save's bytes are copied apart at once; while no copy is there, no slot
+              is loaded over them and cart.sav is not written over them (what the game saves meanwhile stays in its memory, said with Try
+              Again); in the session that began with it, the cartridge memory is copied apart too before a slot replaces it, and in later
+              sessions before a slot from before it replaces it (once: the record keeps those slots until one is loaded, the player's own
+              cart.sav follows) ---- */
+static int cs_slot_of(const char *s) { return s && !strncmp(s, "slot", 4) && s[4] >= '1' && s[4] < '1' + GP_SLOTS && !s[5] ? s[4] - '0' : 0; }   /* "slot1".."slot4"; 0 anything else */
+static void cs_store_open(int have) {   /* store: the model's record, read once (none, unreadable or consumed: nothing waits) */
+    uint8_t *b; size_t n; if (gp_read_file(CS.path, &b, &n, 65536)) return;
+    char err[80]; jval *j = json_parse((const char *)b, n, err, sizeof err); free(b);
+    if (have && j && j->t == J_OBJ && !strcmp(js(j, "schema"), "ccs-player-sync/1") && !strcmp(js(j, "mode"), "store") && !json_get(j, "consumed")) {
+        const jval *p = json_get(j, "pending"), *bf = json_get(j, "before"); CS.pending = p && p->t == J_BOOL && p->b; CS.full = !strcmp(js(j, "guard"), "full");
+        if (CS.pending && bf && bf->t == J_ARR) for (size_t i = 0; i < bf->n; i++) if (bf->items[i]->t == J_STR) CS.before[cs_slot_of(bf->items[i]->s)] = 1; }
+    json_free(j); CS.before[0] = 0; }
+#ifdef GP_CART_SYNC
+static int cs_hex(const char *s, int n) { for (int i = 0; i < n; i++) if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0; return 1; }   /* n lowercase hex digits */
+static int cs_sha(const char *s) { return strlen(s) == 64 && cs_hex(s, 64); }
+static int cs_kept_name(const char *s) {   /* a name this player gives its copies: cart-kept-<16 hex>.sav, or -2 .. -99 before .sav */
+    if (strlen(s) < 30 || strncmp(s, "cart-kept-", 10) || !cs_hex(s + 10, 16)) return 0; const char *t = s + 26;
+    if (!strcmp(t, ".sav")) return 1; if (t[0] != '-' || t[1] < '1' || t[1] > '9') return 0;
+    int k = t[1] - '0'; t += 2; if (*t >= '0' && *t <= '9') k = k * 10 + (*t++ - '0');
+    return k >= 2 && !strcmp(t, ".sav"); }
+static void cs_clear(void) { CS.committed = 0; CS.csize = 0; CS.csha[0] = CS.cfile[0] = CS.cing[0] = CS.psha[0] = CS.guard[0] = 0; CS.nknown = CS.nkept = CS.nolder = 0; CS.gens = CS.gunsure = 0; }
+/* console: the record, when it is this player's own for this game (1; pb: the synced save's slots from before, as recorded); anything
+   else counts as none (0) and is written anew */
+static int cs_read(int *pb) {
+    cs_clear(); CS.diskn = -1;
+    uint8_t *b; size_t n; if (gp_read_file(CS.path, &b, &n, 65536)) return 0;
+    if (n <= sizeof CS.disk) { memcpy(CS.disk, b, n); CS.diskn = (int)n; }
+    char err[80]; jval *j = json_parse((const char *)b, n, err, sizeof err); free(b);
+    int ok = j && j->t == J_OBJ && !strcmp(js(j, "schema"), "ccs-player-sync/1") && !strcmp(js(j, "mode"), "console") && !strcmp(js(j, "game"), P.L.rom_sha); const jval *v;
+    if (ok && (v = json_get(j, "committed")) && v->t != J_NULL) { const jval *z = json_get(v, "size"); const char *f = js(v, "file");
+        if (v->t == J_OBJ && cs_sha(js(v, "sha256")) && z && z->t == J_NUM && z->num >= 0 && z->num <= (double)(1u << 20) && z->num == (double)(size_t)z->num && strlen(f) < sizeof CS.cfile) {
+            CS.committed = 1; CS.csize = (size_t)z->num; snprintf(CS.csha, sizeof CS.csha, "%s", js(v, "sha256")); snprintf(CS.cfile, sizeof CS.cfile, "%s", f); }
+        else ok = 0; }
+    if (ok && (v = json_get(j, "committing")) && v->t != J_NULL) { if (v->t == J_STR && cs_sha(v->s)) snprintf(CS.cing, sizeof CS.cing, "%s", v->s); else ok = 0; }
+    if (ok && (v = json_get(j, "guard")) && v->t != J_NULL) { if (v->t == J_STR && cs_sha(v->s)) snprintf(CS.guard, sizeof CS.guard, "%s", v->s); else ok = 0; }
+    if (ok && (v = json_get(j, "pending")) && v->t != J_NULL) { const jval *bf = json_get(v, "before");
+        if (v->t == J_OBJ && cs_sha(js(v, "sha256"))) { snprintf(CS.psha, sizeof CS.psha, "%s", js(v, "sha256")); if (bf && bf->t == J_ARR) for (size_t i = 0; i < bf->n; i++) if (bf->items[i]->t == J_STR) pb[cs_slot_of(bf->items[i]->s)] = 1; }
+        else ok = 0; }
+    if (ok && (v = json_get(j, "slots")) && v->t == J_ARR) for (size_t i = 0; i < v->n && CS.nknown < 8; i++) if (v->items[i]->t == J_STR && strlen(v->items[i]->s) < sizeof CS.known[0]) snprintf(CS.known[CS.nknown++], sizeof CS.known[0], "%s", v->items[i]->s);
+    if (ok && (v = json_get(j, "kept")) && v->t == J_ARR) for (size_t i = 0; i < v->n && CS.nkept < CS_KEPT; i++) { const jval *k = v->items[i];
+        if (k->t == J_OBJ && cs_kept_name(js(k, "name")) && cs_sha(js(k, "sha256"))) { snprintf(CS.kept[CS.nkept].name, sizeof CS.kept[0].name, "%s", js(k, "name")); snprintf(CS.kept[CS.nkept++].sha, sizeof CS.kept[0].sha, "%s", js(k, "sha256")); } }
+    if (ok && (v = json_get(j, "older")) && v->t == J_ARR) for (size_t i = 0; i < v->n && CS.nolder < GP_SLOTS; i++) if (v->items[i]->t == J_STR && strlen(v->items[i]->s) < sizeof CS.older[0]) snprintf(CS.older[CS.nolder++], sizeof CS.older[0], "%s", v->items[i]->s);
+    if (ok && (v = json_get(j, "generations")) && v->t == J_BOOL) CS.gens = v->b;
+    if (ok && (v = json_get(j, "unsure")) && v->t == J_BOOL) CS.gunsure = v->b && CS.guard[0];
+    json_free(j); pb[0] = 0;
+    if (!ok) { cs_clear(); memset(pb, 0, (GP_SLOTS + 1) * sizeof *pb); }
+    return ok; }
+static int cs_text(char *o, size_t on) {   /* console: the record as written (one line; 0 when it does not fit) */
+    size_t k = 0; int r; char e[300];
+#define CS_PUT(...) do { r = snprintf(o + k, on - k, __VA_ARGS__); if (r < 0 || (size_t)r >= on - k) return 0; k += (size_t)r; } while (0)
+    CS_PUT("{\"schema\":\"ccs-player-sync/1\",\"mode\":\"console\",\"game\":\"%s\",\"committed\":", P.L.rom_sha);
+    if (CS.committed) { json_escape(CS.cfile, e, sizeof e); CS_PUT("{\"sha256\":\"%s\",\"size\":%zu,\"file\":%s}", CS.csha, CS.csize, e); } else CS_PUT("null");
+    if (CS.cing[0]) CS_PUT(",\"committing\":\"%s\"", CS.cing); else CS_PUT(",\"committing\":null");
+    CS_PUT(",\"slots\":["); for (int s = 0, f = 0; s < GP_SLOTS; s++) if (CS.cur[s][0]) { json_escape(CS.cur[s], e, sizeof e); CS_PUT("%s%s", f++ ? "," : "", e); }
+    CS_PUT("],\"older\":["); for (int i = 0; i < CS.nolder; i++) { json_escape(CS.older[i], e, sizeof e); CS_PUT("%s%s", i ? "," : "", e); }
+    CS_PUT("],\"pending\":");
+    if (CS.psha[0]) { CS_PUT("{\"sha256\":\"%s\",\"before\":[", CS.psha); for (int s = 1, f = 0; s <= GP_SLOTS; s++) if (CS.before[s]) CS_PUT("%s\"slot%d\"", f++ ? "," : "", s); CS_PUT("]}"); } else CS_PUT("null");
+    if (CS.guard[0]) CS_PUT(",\"guard\":\"%s\"%s", CS.guard, CS.gunsure ? ",\"unsure\":true" : ""); else CS_PUT(",\"guard\":null");
+    CS_PUT(",\"kept\":["); for (int i = 0; i < CS.nkept; i++) CS_PUT("%s{\"name\":\"%s\",\"sha256\":\"%s\"}", i ? "," : "", CS.kept[i].name, CS.kept[i].sha);
+    CS_PUT("],\"generations\":%s}\n", CS.gens ? "true" : "false");
+#undef CS_PUT
+    return (int)k; }
+static int cs_save(const char *at) {   /* console: the record, written when it changed (0: it is as written); a failure is traced and the game goes on */
+    char t[sizeof CS.disk]; int n = cs_text(t, sizeof t);
+    if (n && n == CS.diskn && !memcmp(t, CS.disk, (size_t)n)) return 0;
+    if (!n || gp_write_atomic(CS.path, t, (size_t)n)) { host_trace(P.H, "{\"ev\":\"cart_sync_not_written\",\"at\":\"%s\"}", at); return -1; }
+    memcpy(CS.disk, t, (size_t)n); CS.diskn = n; host_trace(P.H, "{\"ev\":\"cart_sync_written\",\"at\":\"%s\"}", at); return 0; }   /* each write traced with where it happened */
+/* console: the synced save's protective copy (gp_cart_keep), from the bytes kept in memory; once it is there the guard is gone.
+   "made", "reused" or "failed" (then the guard stays and nothing else changes) */
+static const char *cs_copy(const char *at) {
+    const char *known[CS_KEPT]; int nk = 0; for (int i = 0; i < CS.nkept; i++) if (!strcmp(CS.kept[i].sha, CS.guard)) known[nk++] = CS.kept[i].name;
+    char nm[64] = "", why[24] = "bytes"; int r = CS.keep ? gp_cart_keep(&P.L, CS.keep, CS.keepn, CS.guard, known, nk, nm, sizeof nm, why, sizeof why) : -1;
+    if (r < 0) { host_trace(P.H, "{\"ev\":\"cart_sync_copy\",\"at\":\"%s\",\"result\":\"failed\",\"why\":\"%s\"}", at, why); return "failed"; }
+    host_trace(P.H, "{\"ev\":\"cart_sync_copy\",\"at\":\"%s\",\"result\":\"%s\"}", at, r ? "reused" : "made");
+    int i = 0; while (i < CS.nkept && strcmp(CS.kept[i].name, nm)) i++;
+    if (i == CS.nkept) { if (CS.nkept == CS_KEPT) { memmove(CS.kept, CS.kept + 1, (CS_KEPT - 1) * sizeof CS.kept[0]); CS.nkept--; i--; } snprintf(CS.kept[i].name, sizeof CS.kept[0].name, "%s", nm); CS.nkept++; }   /* the oldest entry goes (its file stays) */
+    snprintf(CS.kept[i].sha, sizeof CS.kept[0].sha, "%s", CS.guard);
+    CS.guard[0] = 0; CS.gunsure = 0; free(CS.keep); CS.keep = NULL; CS.keepn = 0; return r ? "reused" : "made"; }
+static int cs_known(const char *id) { for (int i = 0; i < CS.nknown; i++) if (!strcmp(CS.known[i], id)) return 1; return 0; }
+static int cs_older(int s) {   /* slot s is still one there was when the latest sent save came */
+    if (s < 1 || s > GP_SLOTS || !CS.cur[s - 1][0]) return 0; for (int i = 0; i < CS.nolder; i++) if (!strcmp(CS.older[i], CS.cur[s - 1])) return 1; return 0; }
+/* the sync's mark for this game's cartridge save of these bytes (d: their SHA-256): the first 32 bits of the SHA-256 of
+   "ccs-cart-sync/1\n" KEY "\n" d "\n" (KEY: the game's content SHA-256, its folder's name), never 0. Sync Saves sets it as the generation
+   number of the file it sends (the worker's save-write); it names no device, console or time */
+static uint32_t cs_mark(const char *d) {
+    char t[200], h[65]; int k = snprintf(t, sizeof t, "ccs-cart-sync/1\n%s\n%s\n", P.L.rom_sha, d); gp_sha256((const uint8_t *)t, (size_t)k, h);
+    uint32_t m = 0; for (int i = 0; i < 8; i++) m = m << 4 | (uint32_t)(h[i] <= '9' ? h[i] - '0' : h[i] - 'a' + 10);
+    return m ? m : 1; }
+/* console: at the game's start, after cart.sav was read (have: there was one; s/n its bytes, fid its file's identity, gen its generation
+   number, -1 where the storage keeps none, -2 when it could not be read) */
+static void cs_console_open(const uint8_t *s, size_t n, int have, const char *fid, long long gen) {
+    int pb[GP_SLOTS + 1] = { 0 }; int ok = cs_read(pb), label = 0, marked = 0, fresh = 0, dg = -1; char d[65] = ""; const char *dec;
+    CS.unsure = 0; CS.mfile[0] = CS.msha[0] = 0; CS.mark = 0; CS.mlen = 0;
+    for (int k = 1; k <= GP_SLOTS; k++) gp_state_ident(&P.L, k, CS.cur[k - 1], sizeof CS.cur[0]);
+    if (!CS.gens && (!have || gen < 0) && (dg = gp_dir_generation(P.L.dir)) > 0) CS.gens = 1;   /* the storage keeps generation numbers: the folder's own
+                                                                        can be read (also at a start without a cart.sav, so that a later start knows it); dg 0: it keeps none; -1: not known */
+    if (!have) dec = "absent";
+    else { gp_sha256(s, n, d); marked = gen >= 0 && (uint32_t)gen == cs_mark(d);
+        int same = ok && !strcmp(CS.psha, d);                                                         /* the sent save this player knows and was not started from yet */
+        int none = gen == -1 && dg == 0;                                                               /* the file and its folder both say the storage keeps no generation numbers
+                                                                                                        (where Sync Saves cannot mark a file, and sends none) */
+        if (marked) { dec = "synced"; label = 1; fresh = !same; }                                    /* the file Sync Saves sent, with these exact bytes: a new one unless it is the one
+                                                                                                        waiting (also with the bytes this player wrote or was writing last: it never marks a file) */
+        else if (gen < 0 && !none) { if (same) { dec = "synced"; label = 1; } else dec = "uncertain"; }   /* its generation number not read where the storage keeps
+                                                                                                        them (now or at a start before) or where that is not known: perhaps a file Sync Saves sent */
+        else if (ok && !strcmp(CS.cing, d)) dec = "own";                                              /* this player's own write, ended before its record was */
+        else if (ok && CS.committed && !strcmp(CS.csha, d)) dec = "unchanged";                     /* as this player left it (perhaps a new copy of the same bytes) */
+        else if (ok && (!CS.committed || strcmp(CS.cfile, fid))) dec = "replaced";                 /* a whole new file without the sync's mark (put there by hand) */
+        else if (ok) dec = "in-place";                                                              /* the same file, rewritten where it is */
+        else dec = "baseline"; }                                                                     /* no record of this player: what is there is where it starts */
+    if (gen >= 0) CS.gens = 1;
+    CS.cing[0] = 0; CS.committed = have; CS.csize = n; snprintf(CS.csha, sizeof CS.csha, "%s", d); snprintf(CS.cfile, sizeof CS.cfile, "%s", have ? fid : "");
+    int unc = !strcmp(dec, "uncertain");
+    if ((label && fresh) || unc) {   /* a new sent save (or perhaps one): its bytes copied apart; the slots there are now are from before it */
+        CS.nolder = 0; for (int k = 1; k <= GP_SLOTS; k++) if (CS.cur[k - 1][0]) snprintf(CS.older[CS.nolder++], sizeof CS.older[0], "%s", CS.cur[k - 1]);
+        snprintf(CS.guard, sizeof CS.guard, "%s", d); CS.gunsure = unc;
+        if (label) { snprintf(CS.psha, sizeof CS.psha, "%s", d); for (int k = 1; k <= GP_SLOTS; k++) CS.before[k] = CS.cur[k - 1][0] && cs_known(CS.cur[k - 1]); }
+        else { CS.psha[0] = 0; CS.unsure = 1; memset(CS.before, 0, sizeof CS.before); } }
+    else if (label) {   /* the one waiting, as recorded: its copy, if still to be made, and the slots from before it */
+        if (strcmp(CS.guard, d)) { CS.guard[0] = 0; CS.gunsure = 0; }
+        for (int k = 1; k <= GP_SLOTS; k++) CS.before[k] = pb[k] && CS.cur[k - 1][0] && cs_known(CS.cur[k - 1]); }   /* still the slot it was */
+    else { int ip = !strcmp(dec, "in-place");   /* a synced save or its guard stays only while cart.sav still holds exactly those bytes */
+        if (ip || strcmp(CS.psha, d)) CS.psha[0] = 0; if (ip || strcmp(CS.guard, d)) CS.guard[0] = 0; if (!CS.guard[0]) CS.gunsure = 0;
+        if (strcmp(dec, "own") && strcmp(dec, "unchanged")) CS.nolder = 0;   /* not this player's own cart.sav (or none): a sent save before it is followed no further */
+        for (int k = 1; k <= GP_SLOTS; k++) CS.before[k] = CS.psha[0] && pb[k] && CS.cur[k - 1][0] && cs_known(CS.cur[k - 1]); }   /* still the slot it was */
+    if (marked) { snprintf(CS.mfile, sizeof CS.mfile, "%s", fid); snprintf(CS.msha, sizeof CS.msha, "%s", d); CS.mark = (uint32_t)gen; CS.mlen = n; }
+    CS.pending = CS.psha[0] != 0; CS.sess = CS.pending || CS.unsure; CS.before[0] = 0; const char *cp = "none";
+    if (CS.guard[0]) { if ((CS.keep = malloc(n))) { memcpy(CS.keep, s, n); CS.keepn = n; } cp = cs_copy("open"); }
+    cs_save("open");
+    host_trace(P.H, "{\"ev\":\"cart_sync\",\"mode\":\"console\",\"decision\":\"%s\",\"marked\":%d,\"copy\":\"%s\",\"pending\":%d,\"guard\":%d,\"before\":[%d,%d,%d,%d],\"unsure\":%d,\"older\":%d}", dec, marked, cp, CS.pending, CS.guard[0] != 0, CS.before[1], CS.before[2], CS.before[3], CS.before[4], CS.unsure, CS.nolder); }
+/* console: the mark taken off the sent file the person started from (or loaded a slot over): read again later, it is this player's own
+   cart.sav. Not done (traced): it stays a sent save, kept safe again at the next start */
+static void cs_unmark(void) {
+    char p[1200]; gp_path(p, sizeof p, P.L.dir, "cart.sav"); const char *why = "";
+    int r = gp_unmark_file(p, CS.mfile, CS.mlen, CS.msha, CS.mark, &why);
+    host_trace(P.H, "{\"ev\":\"cart_sync_unmarked\",\"result\":\"%s\",\"why\":\"%s\"}", r ? "failed" : "done", why);
+    CS.mfile[0] = 0; }
+#endif
+/* the running game's cartridge save was read (have: there was one): its synced-save state, for this game only */
+static void cs_begin(const uint8_t *s, size_t n, int have, const char *fid, long long gen) {
+    free(CS.keep); CS.keep = NULL; CS.keepn = 0; CS.mode = P.c.cart_sync; CS.pending = CS.full = CS.sess = CS.unsure = 0; CS.mfile[0] = 0; memset(CS.before, 0, sizeof CS.before); gp_path(CS.path, sizeof CS.path, P.L.dir, "cart-sync.json");
+    if (CS.mode == CS_STORE) { cs_store_open(have); host_trace(P.H, "{\"ev\":\"cart_sync\",\"mode\":\"store\",\"pending\":%d,\"full\":%d,\"before\":[%d,%d,%d,%d]}", CS.pending, CS.full, CS.before[1], CS.before[2], CS.before[3], CS.before[4]); }
+#ifdef GP_CART_SYNC
+    else if (CS.mode == CS_CONSOLE) cs_console_open(s, n, have, fid, gen);
+#endif
+    (void)s; (void)n; (void)fid; (void)gen; }
+static int cart_load(uint8_t *s, size_t n, char *fid, size_t fn, long long *gen, char *why, size_t wn) {   /* cart.sav into the game's memory (console: with the file's identity and generation number) */
+    *gen = -1;
+#ifdef GP_CART_SYNC
+    if (P.c.cart_sync == CS_CONSOLE) return gp_sram_load_id(&P.L, s, n, fid, fn, gen, why, wn);
+#endif
+    (void)fid; (void)fn; return gp_sram_load(&P.L, s, n, why, wn); }
+/* cart.sav written (sram_flush). On the console the record first names the bytes about to be written (a write that ends before the record
+   does is then still known as this player's own). Other bytes than the synced save's are written over it only once its copy is kept (tried
+   again first): while none is, cart.sav keeps the synced bytes and the write counts as failed (the game's memory keeps what it saved, and
+   the person is told, with Try Again) */
+static int cart_save(const uint8_t *s, size_t n, char *why, size_t wn) {
+#ifdef GP_CART_SYNC
+    if (CS.mode == CS_CONSOLE) {
+        char d[65], fid[48]; gp_sha256(s, n, d);
+        if (CS.guard[0] && strcmp(CS.guard, d)) { cs_copy("commit");
+            if (CS.guard[0]) { host_trace(P.H, "{\"ev\":\"cart_sync_write_held\"}"); ccs_l10n_copy(why, wn, ccs_l10n("player.gp_save.cart_not_written")); return -1; } }
+        snprintf(CS.cing, sizeof CS.cing, "%s", d); cs_save("commit");
+        int r = gp_sram_save_id(&P.L, s, n, fid, sizeof fid, why, wn); CS.cing[0] = 0;
+        if (!r) { CS.committed = 1; CS.csize = n; snprintf(CS.csha, sizeof CS.csha, "%s", d); snprintf(CS.cfile, sizeof CS.cfile, "%s", fid); CS.mfile[0] = 0; }
+        return r; }
+#endif
+    return gp_sram_save(&P.L, s, n, why, wn); }
+/* the person started from the synced save (Start New Game) or loaded a slot over it: from now on it is any cartridge save */
+static void cs_consume(const char *how) {
+    CS.unsure = 0; if (CS.mode == CS_OFF || !CS.pending) return; CS.pending = 0; memset(CS.before, 0, sizeof CS.before); int un = 0;
+    if (CS.mode == CS_STORE) { char b[100]; int k = snprintf(b, sizeof b, "{\"schema\":\"ccs-player-sync/1\",\"mode\":\"store\",\"consumed\":\"%s\"}", how);
+        if (gp_write_atomic(CS.path, b, (size_t)k)) host_trace(P.H, "{\"ev\":\"cart_sync_not_written\",\"at\":\"consumed\"}"); }
+#ifdef GP_CART_SYNC
+    else { CS.psha[0] = 0; un = !cs_save("consumed") && CS.mfile[0]; }   /* the mark comes off only once the record no longer names it waiting */
+#endif
+    host_trace(P.H, "{\"ev\":\"cart_sync_consumed\",\"how\":\"%s\"}", how);
+#ifdef GP_CART_SYNC
+    if (un) cs_unmark();
+#endif
+    (void)un; }
+#ifdef GP_CART_SYNC
+/* console, a session that began with a synced save: the game's cartridge memory as it is now, kept apart before a slot load replaces it
+   (the same bytes kept already are used as they are). 0 kept (or nothing to keep), -1 not kept */
+static int cs_keep_memory(void) {
+    size_t n; uint8_t *m = emu_sram(&n); if (!m || !n) return 0;
+    char d[65]; gp_sha256(m, n, d); const char *known[CS_KEPT]; int nk = 0; for (int i = 0; i < CS.nkept; i++) if (!strcmp(CS.kept[i].sha, d)) known[nk++] = CS.kept[i].name;
+    char nm[64] = "", why[24] = "bytes"; int r = gp_cart_keep(&P.L, m, n, d, known, nk, nm, sizeof nm, why, sizeof why);
+    if (r < 0) { host_trace(P.H, "{\"ev\":\"cart_sync_copy\",\"at\":\"memory\",\"result\":\"failed\",\"why\":\"%s\"}", why); return -1; }
+    host_trace(P.H, "{\"ev\":\"cart_sync_copy\",\"at\":\"memory\",\"result\":\"%s\"}", r ? "reused" : "made");
+    int i = 0; while (i < CS.nkept && strcmp(CS.kept[i].name, nm)) i++;
+    if (i == CS.nkept) { if (CS.nkept == CS_KEPT) { memmove(CS.kept, CS.kept + 1, (CS_KEPT - 1) * sizeof CS.kept[0]); CS.nkept--; i--; } snprintf(CS.kept[i].name, sizeof CS.kept[0].name, "%s", nm); CS.nkept++; }
+    snprintf(CS.kept[i].sha, sizeof CS.kept[0].sha, "%s", d); cs_save("memory"); return 0; }
+#endif
+/* a load of slot s: 0 it may go ahead; 1 refused, it would replace a synced save of which no copy is kept (console: after one more attempt
+   to keep it); 2 refused (console), it would replace the game's cartridge save as it is now, which could not be kept first: a cart.sav
+   whose generation number could not be read, or progress since a sent save (in the session that began with it, or a slot from before it) */
+static int cs_load_refused(int s) {
+    if (CS.mode == CS_STORE) return CS.full;
+#ifdef GP_CART_SYNC
+    if (CS.mode == CS_CONSOLE && CS.guard[0]) { cs_copy("load"); if (CS.guard[0]) return CS.gunsure ? 2 : 1; }
+    if (CS.mode == CS_CONSOLE && (CS.sess || cs_older(s)) && cs_keep_memory()) return 2;
+#endif
+    (void)s; return 0; }
+static void cs_loaded(int s) {   /* slot s was loaded: a synced save waiting is consumed (console: a copy kept just before goes into the record's next write, before
+                                    any cart.sav write); one from before the latest sent save (its newer progress kept just before): that save is followed no further
+                                    (the record's next write says so; until then a slot from before it is still treated so, which only keeps more) */
+#ifdef GP_CART_SYNC
+    if (CS.mode == CS_CONSOLE && cs_older(s)) CS.nolder = 0;
+#endif
+    if (CS.pending) cs_consume("slot");
+    CS.unsure = 0; (void)s; }
+static void cs_slot_written(int s) {   /* a slot this player just wrote: not from before the sync; the console's record names it as it is now */
+    if (CS.mode == CS_OFF || s < 1 || s > GP_SLOTS) return; CS.before[s] = 0;
+#ifdef GP_CART_SYNC
+    if (CS.mode == CS_CONSOLE) { gp_state_ident(&P.L, s, CS.cur[s - 1], sizeof CS.cur[0]); cs_save("slot"); }
+#endif
+}
+static void cs_aside(void) {   /* the unusable cart.sav was set aside: the console's record follows this game's cartridge save from here (none yet) */
+#ifdef GP_CART_SYNC
+    size_t n; if (P.c.cart_sync == CS_CONSOLE && emu_sram(&n) && n) cs_begin(NULL, 0, 0, "", -1);
+#endif
+}
+static void cs_end(void) {   /* the running game ends: the console's record as this player leaves it; nothing is kept for the next game */
+#ifdef GP_CART_SYNC
+    if (CS.mode == CS_CONSOLE) cs_save("close");
+#endif
+    free(CS.keep); CS.keep = NULL; CS.keepn = 0; CS.mode = CS_OFF; CS.pending = CS.full = CS.sess = CS.unsure = 0; CS.mfile[0] = 0; memset(CS.before, 0, sizeof CS.before); }
 /* the cartridge save (cart.sav, the game's own battery save) is written only when that is safe. A file that could not be used is never
    written over: the person plays without it, sets it aside (kept under a new name) to start a new one, or closes the game. A write that
    fails is said: the first failure while playing pauses the game once, and every exit that needs the save written offers Try Again,
@@ -662,7 +935,7 @@ static int sram_flush(int force) {   /* 0 written or nothing to write; 1 not wri
     if (cart_async_failed()) return -1;
     uint32_t c = gp_crc32(s, n); (void)force; if (c == P.sram_crc && !P.cart_failed) return 0;   /* the file already holds this (loaded or last written): nothing to write */
     if (P.cart_refused) { if (c != P.sram_crc) { P.sram_crc = c; host_trace(P.H, "{\"ev\":\"cart_kept\",\"bytes\":%zu}", n); } return 1; }
-    char why[300]; if (gp_sram_save(&P.L, s, n, why, sizeof why) == 0) { P.sram_crc = c; P.cart_failed = 0;
+    char why[300]; if (cart_save(s, n, why, sizeof why) == 0) { P.sram_crc = c; P.cart_failed = 0;
         if (gp_io_pending() > 0) { P.cart_wpending = 1; host_trace(P.H, "{\"ev\":\"cart_handed\",\"bytes\":%zu}", n); } else { P.cart_fail_shown = 0; host_trace(P.H, "{\"ev\":\"cart_saved\",\"bytes\":%zu}", n); }
         return 0; }
     P.cart_failed = 1; snprintf(P.cart_fail_why, sizeof P.cart_fail_why, "%s", why); char e[400]; json_escape(why, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_save_failed\",\"why\":%s}", e); return -1; }
@@ -688,7 +961,7 @@ static void stop_game(const char *how) {
     if (!P.game_on) return; char t[400]; json_escape(P.cur->id, t, sizeof t); const char *cs = cart_status();
     result_add("%s{\"id\":%s,\"ended\":\"%s\",\"cart\":\"%s\",\"slot\":%d,\"frames\":%llu}", P.rg ? "," : "", t, how, cs, P.saved_slot, (unsigned long long)emu_frames());
     host_trace(P.H, "{\"ev\":\"game_stop\",\"how\":\"%s\",\"cart\":\"%s\",\"frames\":%llu}", how, cs, (unsigned long long)emu_frames());
-    emu_unload(); gp_rom_free(&P.rom); gp_lib_close(&P.L); P.lib_open = 0; P.game_on = 0; P.cur = NULL; host_audio_pause(P.H, 1); P.cart_refused = P.cart_failed = P.cart_fail_shown = 0;
+    cs_end(); emu_unload(); gp_rom_free(&P.rom); gp_lib_close(&P.L); P.lib_open = 0; P.game_on = 0; P.cur = NULL; host_audio_pause(P.H, 1); P.cart_refused = P.cart_failed = P.cart_fail_shown = 0;
     gp_prefs_none(&P.gpref); gp_resolve(&P.gdef, &P.gpref, &P.s, &P.eff); host_set_picture(P.H, P.s.tv_aspect, P.s.integer_scale);
     host_set_title(P.H, home_mode() ? TT("window_title_home") : "Classic Cart Studio"); }
 /* back to HOME: its controller state starts clean (nothing it saw before the launch is still "held") and what is held now settles */
@@ -712,8 +985,9 @@ static int start_game(gp_game *g, char *why, size_t n) {
     P.L.system = g->system; P.lib_open = 1;   /* its saves name this system's core */
     if (emu_load(&P.rom, g->version[0] ? g->version : g->title, why, n)) { gp_lib_close(&P.L); P.lib_open = 0; gp_rom_free(&P.rom); return 0; }
     P.cur = g; P.game_on = 1; size_t sn; uint8_t *s = emu_sram(&sn); char sw[300]; P.cart_refused = P.cart_failed = P.cart_fail_shown = P.cart_wpending = 0; P.saved_slot = 0; apply_prefs();
-    if (s && sn) { int r = gp_sram_load(&P.L, s, sn, sw, sizeof sw);
+    if (s && sn) { char fid[48] = ""; long long gen; int r = cart_load(s, sn, fid, sizeof fid, &gen, sw, sizeof sw);
         if (r < 0) { P.cart_refused = 1; snprintf(P.cart_why, sizeof P.cart_why, "%s", sw); char e[400]; json_escape(sw, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_refused\",\"why\":%s}", e); }
+        else if (P.c.cart_sync != CS_OFF) cs_begin(s, sn, r == 1, fid, gen);   /* a synced cartridge save, before anything runs */
         if (r == 1) emu_reset(); P.sram_crc = gp_crc32(s, sn); }
     P.last_sram = host_now(P.H); char t[260]; tfill(t, sizeof t, TT("window_title_game"), 1, "title", g->title); host_set_title(P.H, t);
     char tid[400]; json_escape(g->id, tid, sizeof tid); host_trace(P.H, "{\"ev\":\"game_start\",\"id\":%s,\"sram\":%zu,\"state_size\":%zu,\"slots\":%d}", tid, sn, emu_state_size(), gp_any_slot(&P.L));
@@ -946,7 +1220,7 @@ static void act(int a) {
     case A_LAST: { gp_last lu; gp_last_read(&P.L, &lu); if (lu.st != LU_OK) { show_message(TT("last_used_cannot_load_title"), lu.why[0] ? lu.why : TT("last_used_not_known_text"), ST_START); return; }
         P.pending_slot = lu.slot; P.pending_load = 1; P.slots_from_start = 1; act(A_YES); return; }
     case A_LEGACY: open_slots(2); return;
-    case A_TITLE: go(ST_PLAY); host_audio_pause(P.H, 0); return;
+    case A_TITLE: cs_consume("start"); go(ST_PLAY); host_audio_pause(P.H, 0); return;   /* a synced save waiting: the game starts from it */
     case A_LOADSLOTS: open_slots(0); return;
     case A_SAVESLOTS: open_slots(1); return;
     case A_KEEP: if (XA.popin || XA.quit || XA.studio) { if (XA.studio) host_send(P.H, "exit-canceled"); XA.popin = XA.quit = XA.studio = 0; } go(ST_PLAY); host_audio_pause(P.H, 0); return;   /* a close that asked first was canceled */
@@ -979,7 +1253,7 @@ static void act(int a) {
     case A_CART_CLOSE: stop_game("closed_unusable_cartridge_save"); leave_game(); return;
     case A_CART_ASIDE: { char nm[160];
         if (gp_sram_set_aside(&P.L, nm, sizeof nm, why, sizeof why)) { m_begin(TT("cart_not_set_aside_title"), why); m_add(TT("ok"), "", A_CART_PROMPT, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
-        P.cart_refused = 0; char e[200]; json_escape(nm, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_set_aside\",\"name\":%s}", e);
+        P.cart_refused = 0; char e[200]; json_escape(nm, e, sizeof e); host_trace(P.H, "{\"ev\":\"cart_set_aside\",\"name\":%s}", e); cs_aside();
         char t[400]; tfill(t, sizeof t, TT("cart_set_aside_text"), 1, "file", nm);
         m_begin(TT("cart_set_aside_title"), t); m_add(TT("ok"), "", A_START_CHOICE, 1); P.msg_back_st = -1; go(ST_MESSAGE); return; }
     case A_BACK:
@@ -1013,15 +1287,20 @@ static void act(int a) {
     case A_YES: {
         int s = P.pending_slot; const char *n = slot_n(s); char t[400], ti[64], w[48];
         if (P.pending_load) {   /* an explicit load: only the running game's moment changes; no file is written but the last-used note */
+            int rf = cs_load_refused(s);
+            if (rf) {   /* it would replace a synced save, or the game's cartridge save as it is now, of which no copy is kept: nothing is loaded or written */
+                host_trace(P.H, "{\"ev\":\"slot_load_refused\",\"slot\":%d,\"from_start\":%d,\"kept\":%d}", s, P.slots_from_start, rf == 2);
+                show_message(TT("slot_not_loaded_title"), rf == 2 ? (P.slots_from_start ? TT("slot_not_loaded_kept") : TT("slot_not_loaded_kept_playing"))
+                             : P.slots_from_start ? TT("slot_not_loaded_synced") : TT("slot_not_loaded_synced_playing"), P.slots_from_start ? ST_START : ST_MENU); return; }
             if (load_state(n, why, sizeof why)) { char w2[400]; tjoin(w2, sizeof w2, why, TT("nothing_was_changed")); show_message(TT("slot_not_loaded_title"), w2, P.slots_from_start ? ST_START : ST_MENU); return; }
             if (gp_last_write(&P.L, s, "load")) host_trace(P.H, "{\"ev\":\"last_used_not_noted\",\"slot\":%d}", s);
-            go(ST_PLAY); host_audio_pause(P.H, 0); return; }
+            cs_loaded(s); go(ST_PLAY); host_audio_pause(P.H, 0); return; }
         if (P.slot_mode == 2) {   /* the earlier automatic save, copied into the chosen slot; the earlier file stays */
             if (gp_legacy_copy(&P.L, s, why, sizeof why)) { host_trace(P.H, "{\"ev\":\"legacy_copy_failed\",\"slot\":%d}", s); show_message(TT("legacy_not_copied_title"), why, ST_START); return; }
-            host_trace(P.H, "{\"ev\":\"legacy_copied\",\"slot\":%d}", s); tfill(ti, sizeof ti, TT("legacy_copied_title"), 1, "slot", dig(s));
+            cs_slot_written(s); host_trace(P.H, "{\"ev\":\"legacy_copied\",\"slot\":%d}", s); tfill(ti, sizeof ti, TT("legacy_copied_title"), 1, "slot", dig(s));
             tfill(t, sizeof t, TT("legacy_copied_text"), 1, "slot", dig(s)); show_message(ti, t, ST_START); return; }
         if (save_state(n, why, sizeof why)) { slot_save_failed(s, why); return; }   /* failed: the slot is as it was; nothing leaves */
-        P.saved_slot = s; int noted = gp_last_write(&P.L, s, "save") == 0; (void)t; (void)w;
+        P.saved_slot = s; cs_slot_written(s); int noted = gp_last_write(&P.L, s, "save") == 0; (void)t; (void)w;
         if (!noted) host_trace(P.H, "{\"ev\":\"last_used_not_noted\",\"slot\":%d}", s);
         P.pending_load = noted ? 0 : 2;   /* slot_saved says when the last-used note could not be written */
         if (io_async()) { tfill(ti, sizeof ti, TT("saving_slot"), 1, "slot", dig(s)); wait_begin(W_SLOT, s, ti); return; }

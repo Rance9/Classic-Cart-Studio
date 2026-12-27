@@ -2,7 +2,15 @@
  * (gp_virtual: sleeping advances the clock), input comes from a script of INJECTED logical controller events, frames can be written
  * as PPM files on request, and every event goes to the trace. Nothing here is a hardware test.
  * Script lines: "<ms> press|release p1|p2 <action>", "<ms> close", "<ms> esc", "<ms> shot <name>", "<ms> failwrites on|off",
- *               "<ms> focus lost|gained", "<ms> fullscreen", "<ms> quit-after" (stop when the session ends; the default).
+ *               "<ms> focus lost|gained", "<ms> fullscreen", "<ms> quit-after" (stop when the session ends; the default),
+ *               "<ms> failcopy write|short|readback|off" (the synced cartridge save's protective copy fails that way; Linux builds),
+ *               "<ms> failunmark on|off" (taking a sent save's mark off fails; Linux builds, with CCS_PLAYER_TEST_GENERATION=1).
+ * CCS_PLAYER_TEST_GENERATION=1 (Linux builds): a file's generation number, where the file has the extended attribute
+ *               user.ccs-test-generation (a decimal number), is that number, standing in for the storage's own (FS_IOC_GETVERSION):
+ *               this computer's storage does not let a test set one. An attribute that is not a number stands for a generation number
+ *               that cannot be read, and the attribute "none" for a storage that keeps none (as tmpfs or FAT answers). Any other file's
+ *               comes from the storage as usual, and is 0 where this computer's storage keeps none (every file on the console's storage
+ *               has one). Setting one (FS_IOC_SETVERSION) writes the attribute.
  * Embedded (CCS_PLAYER_EMBED_TEST=1), as the Studio sends them: "<ms> preview-close" (the Preview's own Close; "close" and "popin"
  *               are the pop-out window's X), "<ms> music on|off" (the Studio saved HOME Music).
  * The mouse (stage pixels, INJECTED): "<ms> mouse move|click|double|back|wheelup|wheeldown <x> <y>"; "<ms> layout" asks for the HOME's
@@ -23,8 +31,24 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#ifdef GP_CART_SYNC
+#include <sys/xattr.h>
+#endif
 
 extern int gp_virtual;
+#ifdef GP_CART_SYNC
+static int (*storage_generation)(int fd, uint32_t *gen);
+static int test_unmark_fails;
+static int test_generation(int fd, uint32_t *gen) {   /* CCS_PLAYER_TEST_GENERATION: the stand-in attribute first, else the storage's own (0 where it keeps none) */
+    char v[24]; ssize_t k = fgetxattr(fd, "user.ccs-test-generation", v, sizeof v - 1);
+    if (k > 0) { v[k] = 0; if (!strcmp(v, "none")) return 1;
+        char *e; unsigned long long g = strtoull(v, &e, 10); if (*e || g > 0xFFFFFFFFull) return -1; *gen = (uint32_t)g; return 0; }
+    if (storage_generation && !storage_generation(fd, gen)) return 0;
+    *gen = 0; return 0; }
+static int test_set_generation(int fd, uint32_t gen) {   /* the stand-in attribute, written */
+    if (test_unmark_fails) return -1;
+    char v[24]; int k = snprintf(v, sizeof v, "%lu", (unsigned long)gen); return fsetxattr(fd, "user.ccs-test-generation", v, (size_t)k, 0) ? -1 : 0; }
+#endif
 typedef struct { uint64_t t; char cmd[16], a[64], b[64], c[64]; } sline;
 typedef struct { char name[64]; int uid, map[GA_COUNT]; gp_raw raw; uint8_t pact[GA_COUNT], pbtn[32]; int hit, configured; } fake_pad;
 struct host { char theme[48]; int embed, popped, studio_exit; int text_on; char text[32]; int ntext; sline *s; size_t n, i; FILE *trace; char shots[1024]; gp_pad pad; int fs, pending_close, pending_preview_close, pending_music, pending_esc, pending_lost, pending_gained, swapped; uint64_t audio_frames; int last_present_kind; char shot_name[64];
@@ -36,6 +60,9 @@ static void who_plays(host *H, int *who) {
     gp_assign_players(H->nfp, pick, H->swapped, who); }
 host *host_open(const host_config *c, const gp_settings *s, char *err, size_t n) {
     (void)s; host *H = calloc(1, sizeof *H); gp_virtual = 1;
+#ifdef GP_CART_SYNC
+    if (getenv("CCS_PLAYER_TEST_GENERATION") && !strcmp(getenv("CCS_PLAYER_TEST_GENERATION"), "1") && gp_file_generation != test_generation) { storage_generation = gp_file_generation; gp_file_generation = test_generation; gp_file_set_generation = test_set_generation; }
+#endif
     if (c->display_path && c->display_path[0]) { snprintf(H->pads_path, sizeof H->pads_path, "%s", c->display_path); char *sl = strrchr(H->pads_path, '\\'); char *s2 = strrchr(H->pads_path, '/'); if (s2 > sl) sl = s2;
         if (sl) snprintf(sl + 1, sizeof H->pads_path - (size_t)(sl + 1 - H->pads_path), "player-pads.json"); }
     if (c->trace_path && c->trace_path[0]) H->trace = fopen(c->trace_path, "w");
@@ -56,6 +83,10 @@ void host_poll(host *H, gp_pad *pad, host_events *ev) {
         else if (!strcmp(l->cmd, "close")) H->pending_close = 1; else if (!strcmp(l->cmd, "esc")) H->pending_esc = 1;
         else if (!strcmp(l->cmd, "shot")) snprintf(H->shot_name, sizeof H->shot_name, "%s", l->a);
         else if (!strcmp(l->cmd, "failwrites")) gp_fail_writes = !strcmp(l->a, "on");
+#ifdef GP_CART_SYNC
+        else if (!strcmp(l->cmd, "failcopy")) gp_fail_copy = !strcmp(l->a, "write") ? 1 : !strcmp(l->a, "short") ? 2 : !strcmp(l->a, "readback") ? 3 : 0;
+        else if (!strcmp(l->cmd, "failunmark")) test_unmark_fails = !strcmp(l->a, "on");
+#endif
         else if (!strcmp(l->cmd, "focus")) { if (!strcmp(l->a, "lost")) H->pending_lost = 1; else H->pending_gained = 1; }
         else if (!strcmp(l->cmd, "fullscreen")) host_toggle_fullscreen(H);
         else if (!strcmp(l->cmd, "layout")) H->pending_layout = 1;

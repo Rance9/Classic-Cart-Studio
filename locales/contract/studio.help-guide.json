@@ -3847,7 +3847,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The <b1>Console</b1> step of Install on Console repeats the instructions above and checks the console's connection on this computer while it is open. Once the connection works, it reads the console by itself: its model, its software, what is installed and the room left. Reading changes nothing, and nothing changes unless you choose its repair. Supported: the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. After the connection returns, the console is read again. It is also read again before you are asked to confirm an installation.",
+   "en": "The <b1>Console</b1> step of Install on Console repeats the instructions above and checks the console's connection on this computer while it is open. Once the connection works, it reads the console by itself: its model, its software, what is installed and the room left. Reading changes nothing on the console, and nothing on it changes unless you choose its repair. New cartridge saves are added to this computer. Supported: the NES Classic Edition and the Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. A European console is handled by the same rules as a North American one. After the connection returns, the console is read again. It is also read again before you are asked to confirm an installation.",
    "markup": [
     "b"
    ],
@@ -4492,7 +4492,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Console operations are enabled for NES Classic and SNES Classic. Automated checks back that up: a pinned emulator version, game identification by file contents, and a public build record for every release.",
+   "en": "Console operations are enabled for NES Classic and SNES Classic. Automated checks back that up: pinned emulator versions, game identification by file contents, and a public build record for every release.",
    "markup": [],
    "renderers": [
     "web",
@@ -5150,7 +5150,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "← Future: Automatic Console Sync",
+   "en": "← Sync Saves",
    "markup": [],
    "renderers": [
     "web",
@@ -6928,7 +6928,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. While the console is read, the step shows <b2>Connected — checking your console</b2> with what the check is doing and the time so far, and its button shows <b3>Checking Console…</b3> until the check ends; reading a console can take a minute or two, and nothing is changed. Until a console is read, the step shows two lists of steps side by side, instructions only: <b4>Previously prepared console</b4> (connect the console with its USB cable and switch POWER on) and <b5>First-time preparation</b5> (with POWER off and the USB cable connected, hold RESET while switching POWER on, then release it after about 5 seconds). <b6>Check Again</b6> under them looks at once; the step also looks by itself every few seconds. What it finds decides the one way on: a console read on its usual menu goes on with <b7>Next: Options</b7>; a console in recovery mode (or its USB update mode) goes on with <b8>Continue</b8>, which sets up a console that has never been set up, with one start in recovery mode: it identifies the console, then offers only that console's verified backup on this PC (<b9>Continue to Prepare Console</b9>, or <b10>Create New Backup</b10>), or makes its first verified backup when there is none. Prepare Console then starts its software in the console's memory by itself, checks that the connected console is the console in the backup, and writes nothing until you confirm its plan, with the USB cable connected the whole time; if its software cannot start by itself, you are asked to start the console in recovery mode once more. Then the steps go straight on to Options. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME, whose game player plays NES and Super NES games. Adding the collection's NES games to Original Menu is not offered there, because its own software has no NES emulator.",
+   "en": "<b1>Console</b1>: connects to your console and reads it: an NES Classic Edition or a Super NES Classic Edition, of North America or Europe, each with Hakchi2 CE 3.9.3's hakchi. The console's own software tells the app which model it is, and the steps then name it. While the console is read, the step shows <b2>Connected — checking your console</b2> with what the check is doing and the time so far, and its button shows <b3>Checking Console…</b3> until the check ends; reading a console can take a minute or two, and nothing on it is changed. Until a console is read, the step shows two lists of steps side by side, instructions only: <b4>Previously prepared console</b4> (connect the console with its USB cable and switch POWER on) and <b5>First-time preparation</b5> (with POWER off and the USB cable connected, hold RESET while switching POWER on, then release it after about 5 seconds). <b6>Check Again</b6> under them looks at once; the step also looks by itself every few seconds. What it finds decides the one way on: a console read on its usual menu goes on with <b7>Next: Options</b7>; a console in recovery mode (or its USB update mode) goes on with <b8>Continue</b8>, which sets up a console that has never been set up, with one start in recovery mode: it identifies the console, then offers only that console's verified backup on this PC (<b9>Continue to Prepare Console</b9>, or <b10>Create New Backup</b10>), or makes its first verified backup when there is none. Prepare Console then starts its software in the console's memory by itself, checks that the connected console is the console in the backup, and writes nothing until you confirm its plan, with the USB cable connected the whole time; if its software cannot start by itself, you are asked to start the console in recovery mode once more. Then the steps go straight on to Options. A console whose Hakchi setup is not Hakchi2 CE 3.9.3 is refused, with a link to the official Hakchi2 CE 3.9.3 release: update the console with it, then check it again. On a Super NES Classic, choose CCS Mod to add CCS HOME, whose game player plays NES and Super NES games. Games you add to Original Menu there, NES and Super NES, open in Classic Cart Studio's game player.",
    "markup": [
     "b"
    ],
@@ -7002,7 +7002,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves, and anything the app did not make); how the games open; and the backup the installation needs. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b3>Earlier HOME versions on this console</b3> in four groups: the copy in use now, the update, the copies kept and the ones removed once the new copy is in use, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before it is put into use; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b4>Settings &gt; CCS HOME &gt; Earlier HOME versions</b4> (one, unless you change it); your backups on this computer are kept separately. <b5>Install on Console</b5> (or <b6>Update on Console</b6>) is your confirmation: the review is the last screen before the change. It shows <b7>Backup verified</b7> once this console's backup is verified for this review (<b8>Checking Backup…</b8> until then), and <b9>Create New Backup</b9> makes another backup first, keeping the earlier ones. When the console needs a new backup first, the review says so and its button is <b10>Back Up Console</b10> (the next step). If Original Menu has folders left over from an earlier game layout whose page is gone or empty, so that choosing them shows nothing, the review names them under <b11>Original Menu folders that open nothing</b11>, selected to be removed with the update. They are moved aside on the console, not deleted, and are put back if the update stops; your games and saves are not touched. Clear the checkbox to leave them as they are. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
+   "en": "<b1>Review Changes</b1>: builds this collection's console package on this computer (the HOME, the game player and each game's exact game file), makes the plan and checks it against your console. It shows the games, the files, their size and the room needed; what would be added (this HOME as a new copy, beside any earlier one; without CCS Mod, only the game files of the collection's Hakchi games), what would change (the add-ons it adds, what opens when the console is turned on, and CCS HOME's new copy, whose <b2>Choose Another Menu</b2> returns to Original Menu or the startup chooser) and what is kept as it is (the built-in games and their saves, other hakchi modules, the console's own saves except the ones you select to send, and anything the app did not make); how the games open; and the backup the installation needs. <b3>Saves to send to this console</b3> lists the saves on this computer that the console does not have or has differently. None is selected until you select it. Details, such as each game's file and the earlier HOME versions, open on request. With CCS Mod the details list <b4>Earlier HOME versions on this console</b4> in four groups: the copy in use now, the update, the copies kept and the ones removed once the new copy is in use, each with its collection name, games, the date it was installed and its size. The new copy is sent first, beside the one in use, and checked before it is put into use; earlier copies beyond the number to keep are removed only after the new one is in use and read back. A copy that was changed on the console stays, and so does one that another entry of the console's menus still uses, or may use (an entry on a USB drive or SD card that is not connected, or one that cannot be read); each is checked again just before it goes. If the console does not confirm a removal, nothing more is written and the installation's record stays open for recovery in Console Tools. The room needed counts all of them at once. The number comes from CCS Console Workbench's <b5>Settings &gt; CCS HOME &gt; Earlier HOME versions</b5> (one, unless you change it); your backups on this computer are kept separately. <b6>Install on Console</b6> (or <b7>Update on Console</b7>) is your confirmation: the review is the last screen before the change. It shows <b8>Backup verified</b8> once this console's backup is verified for this review (<b9>Checking Backup…</b9> until then), and <b10>Create New Backup</b10> makes another backup first, keeping the earlier ones. When the console needs a new backup first, the review says so and its button is <b11>Back Up Console</b11> (the next step). If Original Menu has folders left over from an earlier game layout whose page is gone or empty, so that choosing them shows nothing, the review names them under <b12>Original Menu folders that open nothing</b12>, selected to be removed with the update. They are moved aside on the console, not deleted, and are put back if the update stops; your games and saves are not touched. Clear the checkbox to leave them as they are. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
    "markup": [
     "b"
    ],
@@ -7076,7 +7076,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Install</b1>: the Install step shows at once and checks everything again before anything is written (the game files, the console and the plan against it), each check ticked as it is done, with the time so far; then the backup the review verified (or this console's backups verified again). If anything changed, nothing is written and the review is shown again. The console's menu must be on the TV: while it is still starting, the step waits for it; if a game, CCS HOME, the CCS Nucleus chooser or another program is open, the step says which, and that nothing on the console has been changed yet. Close it, then choose <b2>Try Again</b2>: the same review and backup, everything checked again first. Then it writes and reads back every file, with progress and <b3>Cancel</b3> until the new installation takes effect. Then it checks the console against the plan by itself. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b4>Task Details</b4>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
+   "en": "<b1>Install</b1>: the Install step shows at once and checks everything again before anything is written (the game files, the console and the plan against it), each check ticked as it is done, with the time so far; then the backup the review verified (or this console's backups verified again). If anything changed, nothing is written and the review is shown again. The console's menu must be on the TV: while it is still starting, the step waits for it; if a game, CCS HOME, the CCS Nucleus chooser or another program is open, the step says which, and that nothing on the console has been changed yet. Close it, then choose <b2>Try Again</b2>: the same review and backup, everything checked again first. Then it writes and reads back every file, with progress and <b3>Cancel</b3> until the new installation takes effect. Then it checks the console against the plan by itself. Saves you selected are sent after that, and each one is read back. If one could not be sent, the result names it and the installation stays in place. Meanwhile the console's menu on the TV is closed, so that the console cannot switch itself off in the middle; it opens again at the end. The result says what happened, with <b4>Task Details</b4>; after a stop, nothing more is written; if something was already written, the menu stays closed until the installation is recovered (its own confirmed step in Console Tools) or you switch the console off and on.",
    "markup": [
     "b"
    ],
@@ -7540,7 +7540,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Saves of these games are Original Menu's own saves, kept apart from the saves in CCS HOME.",
+   "en": "On an NES Classic, NES games opened from Original Menu run on the console's own emulator, and their saves stay apart from CCS HOME. Super NES games added by Classic Cart Studio, and every game it adds to a Super NES Classic, open in Classic Cart Studio's game player and share their saves with CCS HOME.",
    "markup": [],
    "renderers": [
     "web",
@@ -8260,7 +8260,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>The Windows app</b1> keeps its data, including copies of game files you import and your saved games, under your Windows user profile (%LOCALAPPDATA%\\ClassicCartStudio). Its interface is installed with it and runs from your own computer; its Background Helper listens only on your own computer (127.0.0.1). The website can only hand it a collection or a .ccs file, from ClassicCartStudio.com only. It asks the Classic Cart Studio website for the latest release to offer updates (you can turn that off), and downloads an update only after you choose Update Now. CCS Console Workbench asks the same website for release information when it opens and when you choose Check for Updates, sending only its name and version; it never downloads or installs anything itself.",
+   "en": "<b1>The Windows app</b1> keeps its data, including copies of game files you import, your saved games, the cartridge saves brought from a console and the copies made before one is replaced, under your Windows user profile (%LOCALAPPDATA%\\ClassicCartStudio). Its interface is installed with it and runs from your own computer; its Background Helper listens only on your own computer (127.0.0.1). The website can only hand it a collection or a .ccs file, from ClassicCartStudio.com only. It asks the Classic Cart Studio website for the latest release to offer updates (you can turn that off), and downloads an update only after you choose Update Now. CCS Console Workbench asks the same website for release information when it opens and when you choose Check for Updates, sending only its name and version; it never downloads or installs anything itself.",
    "markup": [
     "b"
    ],
@@ -9663,7 +9663,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "A game's own save on its cartridge is its <b1>cartridge save</b1>. Most cartridges keep it in battery-backed memory. <b2>Mapper 30 (UNROM 512)</b2> cartridges made to save instead rewrite part of their own flash memory: Classic Cart Studio keeps that <b3>flash save</b3> as the game's cartridge save, exactly as the game wrote it, in Export Game Saves and in every backup, and never changes the game file. The lights some of these cartridges have are not shown.",
+   "en": "A game's own save on its cartridge is its <b1>cartridge save</b1>. Most cartridges keep it in battery-backed memory. <b2>Mapper 30 (UNROM 512)</b2> cartridges made to save instead rewrite part of their own flash memory: Classic Cart Studio keeps that <b3>flash save</b3> as the game's cartridge save, exactly as the game wrote it, in Export Game Saves, in Sync Saves and in every backup, and never changes the game file. A flash save can include bytes of the game itself, so treat it as your private copy. The lights some of these cartridges have are not shown.",
    "markup": [
     "b"
    ],
@@ -10018,7 +10018,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Load Last Used Save</b1>: the slot you last loaded or saved for this exact game, with its number and time.",
+   "en": "<b1>Load Last Used Save</b1>: the slot you last loaded or saved for this exact game, with its number and time. A save slot also brings back the game's cartridge save from when the slot was saved.",
    "markup": [
     "b"
    ],
@@ -10056,7 +10056,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Start New Game</b1>: the game starts from its title screen. Every save slot and the game's own cartridge save are kept as they are.",
+   "en": "<b1>Start New Game</b1>: the game starts from its title screen. Every save slot and the game's own cartridge save are kept as they are. To continue from the cartridge save, choose this and continue from your save inside the game.",
    "markup": [
     "b"
    ],
@@ -10513,7 +10513,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "They stay on this computer, in <code1>%LOCALAPPDATA%\\ClassicCartStudio\\saves</code1>, and <b2>Back Up All Collections</b2> includes them. They are not sent to the console, and the console's saves are not read.",
+   "en": "They stay on this computer, in the app's data folder (normally <code1>%LOCALAPPDATA%\\ClassicCartStudio</code1>), and <b2>Back Up All Collections</b2> includes the ones in use. When the app reads a console, it adds new cartridge saves from it to this computer. A save goes to the console only when you select it and confirm (<b3>Sync Saves</b3>).",
    "markup": [
     "b",
     "code"
@@ -10789,7 +10789,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "In the Windows app, the <b1>Console</b1> step of Install on Console reads your NES Classic or Super NES Classic over USB and changes nothing. Installing and updating are the steps of Install on Console. <b2>Console Tools</b2>, a link on the Console step, has the other tasks for a console: <b3>Verify the Installation</b3>, <b4>Copy the Console’s Saves</b4>, <b5>Remove from Console</b5>, <b6>Recover an Interrupted Installation</b6> and <b7>Task History</b7>. Every change to a console needs a verified backup of it first (Install on Console makes it in its <b8>Back Up Console</b8> step) and your confirmation for exactly that change. Removing the HOME with its data, or recovering an interrupted attempt, also checks the console's Classic Cart Studio data against your newest backup right before anything is removed: a game saved since then means backing up again first. <b9>Practice without a console</b9>, also a link on the Console step, runs the same steps against an example console on this computer; it never connects to or changes a real console.",
+   "en": "In the Windows app, the <b1>Console</b1> step of Install on Console reads your NES Classic or Super NES Classic over USB and changes nothing on it. New cartridge saves are added to this computer. Installing and updating are the steps of Install on Console. <b2>Console Tools</b2>, a link on the Console step, has the other tasks for a console: <b3>Verify the Installation</b3>, <b4>Sync Saves</b4>, <b5>Copy the Console’s Saves</b5>, <b6>Remove from Console</b6>, <b7>Recover an Interrupted Installation</b7> and <b8>Task History</b8>. Every change to a console needs a verified backup of it first (Install on Console makes it in its <b9>Back Up Console</b9> step) and your confirmation for exactly that change. Removing the HOME with its data, or recovering an interrupted attempt, also checks the console's Classic Cart Studio data against your newest backup right before anything is removed: a game saved since then means backing up again first. <b10>Practice without a console</b10>, also a link on the Console step, runs the same steps against an example console on this computer; it never connects to or changes a real console.",
    "markup": [
     "b"
    ],
@@ -10861,7 +10861,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "In the Windows app, <b1>View Connected Console…</b1> (My Collections ▾) shows what is on the console connected now, without choosing a collection and without changing anything: its name and model, its storage, whether CCS HOME is installed and on the Original Menu, its add-ons, which menu opens at power on, Auto-Shutdown on an NES Classic, and how many games have saves. <b2>Installed games</b2> lists every game the console’s menus and CCS HOME list, each once, in groups: in CCS HOME, added to the Original Menu by Classic Cart Studio, added by other programs, and the built-in games. Type in <b3>Search</b3> to find a game. Anything that could not be read says so. <b4>Refresh</b4> reads the console again; another console connected since is read as itself.",
+   "en": "In the Windows app, <b1>View Connected Console…</b1> (My Collections ▾) shows what is on the console connected now, without choosing a collection and without changing anything on the console: its name and model, its storage, whether CCS HOME is installed and on the Original Menu, its add-ons, which menu opens at power on, Auto-Shutdown on an NES Classic, and how many games have saves. <b2>Installed games</b2> lists every game the console’s menus and CCS HOME list, each once, in groups: in CCS HOME, added to the Original Menu by Classic Cart Studio, added by other programs, and the built-in games. Type in <b3>Search</b3> to find a game. Anything that could not be read says so. <b4>Refresh</b4> reads the console again; another console connected since is read as itself. New cartridge saves are added to this computer, and <b5>Sync Saves</b5> sends saves back when you select them and confirm.",
    "markup": [
     "b"
    ],
@@ -11200,7 +11200,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Back Up All Collections…</b1> (Studio menu): one backup file of all your collections with their game files, plus favorites and Game Settings; in the Windows app also every game's saved games (cartridge saves and the four save slots, including games in no collection), Play on PC Settings, controller setups and your custom artwork and text.",
+   "en": "<b1>Back Up All Collections…</b1> (Studio menu): one backup file of all your collections with their game files, plus favorites and Game Settings; in the Windows app also the saves in use for every game (the cartridge save and the four save slots, including games in no collection), Play on PC Settings, controller setups and your custom artwork and text.",
    "markup": [
     "b"
    ],
@@ -11505,7 +11505,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Website:</b1> it keeps the games privately in this browser so they play here, and adds the backup's saved games to this browser (a saved game already here that differs is kept as it is). That copy is not a backup: keep the .ccs file. Saved games move between the website and the Windows app this way, both ways.",
+   "en": "<b1>Website:</b1> it keeps the games privately in this browser so they play here, and adds to this browser the backup's saved games that the game player here can use (a saved game already here that differs is kept as it is). That copy is not a backup: keep the .ccs file. Saved games move between the website and the Windows app this way, both ways. Super NES save slots load only where they were made.",
    "markup": [
     "b"
    ],
@@ -11592,7 +11592,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<b1>Export Game Saves…</b1> (Studio menu) saves one file with the saved games of every game here: cartridge saves and the four save slots with their names. It holds no game files and nothing else, and it goes nowhere by itself: move it to another device yourself (for example with Files, a cloud drive or email), then choose <b2>Import Game Saves…</b2> there. Saves move between the website and the Windows app; the NES Classic's own saves are not part of this.",
+   "en": "<b1>Export Game Saves…</b1> (Studio menu) saves one file with the saves in use for every game here: the cartridge save and the four save slots with their names. It holds no game files and nothing else, and it goes nowhere by itself: move it to another device yourself (for example with Files, a cloud drive or email), then choose <b2>Import Game Saves…</b2> there. Saves move between the website and the Windows app. A cartridge save that Sync Saves brought from your console is included while it is in use. Saves made by the console's own emulator are not.",
    "markup": [
     "b"
    ],
@@ -12111,7 +12111,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Future: Automatic Console Sync <span1>· what a later version may add</span1>",
+   "en": "Sync Saves <span1>· your progress on the console and this computer</span1>",
    "markup": [
     "span"
    ],
@@ -12130,10 +12130,8 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Today the Studio prepares everything on this computer; <b1>Install on Console</b1> then puts the collection on your console when you check it and confirm.",
-   "markup": [
-    "b"
-   ],
+   "en": "Save inside a game on your console, close the game, and let Classic Cart Studio for Windows read the console. New cartridge saves are added to this computer. Nothing on the console is changed.",
+   "markup": [],
    "renderers": [
     "web",
     "wpf"
@@ -12149,7 +12147,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "The console steps in the Windows app cover the whole path for the console HOME (review, install with progress, a check of every file, an update, a repair, recovery after a lost connection, removal), on your own console or rehearsed against a <b1>simulated</b1> console. Nothing syncs by itself.",
+   "en": "To take progress back to the console, open <b1>Sync Saves</b1> in <b2>Console Tools</b2> or <b3>View Connected Console</b3>, or select the saves in <b4>Review Changes</b4> when you install or update. No save is selected until you select it, and nothing is sent until you confirm. The console needs a verified backup first, as for every change. A save that is replaced is copied to this computer first, and every save sent is read back from the console.",
    "markup": [
     "b"
    ],
@@ -12168,8 +12166,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Whatever is added keeps the same rules:",
-   "markup": [],
+   "en": "When a game has a different save in each place, you choose which one to keep playing. Both are kept. To go back to an earlier save, open <b1>Saved Progress</b1> in the game's Game Menu and choose <b2>Play From This Save</b2>.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -12185,7 +12185,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "nothing is written to the console without your explicit go-ahead;",
+   "en": "Continuing on the Other Device",
    "markup": [],
    "renderers": [
     "web",
@@ -12202,8 +12202,10 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "a verified backup of the console comes first;",
-   "markup": [],
+   "en": "Start the game, choose <b1>Start New Game</b1>, and continue from your save inside the game. Start New Game keeps every save. <b2>Load Last Used Save</b2> and <b3>Load a Save Slot…</b3> go back to a save slot, and a save slot brings back the cartridge save from when that slot was saved.",
+   "markup": [
+    "b"
+   ],
    "renderers": [
     "web",
     "wpf"
@@ -12219,7 +12221,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "every step reports what it actually did.",
+   "en": "What Is Included",
    "markup": [],
    "renderers": [
     "web",
@@ -12236,7 +12238,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "← Updating an Existing Console",
+   "en": "Sync Saves covers every game that opens in Classic Cart Studio's game player on the console: the games in CCS HOME, and the games Original Menu opens in that player. Review Changes shows how each game opens. Saves and suspend points made by the console's own emulator are separate, and Sync Saves does not read or change them.",
    "markup": [],
    "renderers": [
     "web",
@@ -12245,6 +12247,59 @@
    "use": "help"
   },
   "studio.help.guide.sync.p009": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter sync",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "Most NES games have no cartridge save. Progress in those games is kept in save slots, and save slots stay on the device that made them. <b1>Export Game Saves</b1> can still move NES save slots between the Windows app and a browser. Super NES save slots load only where they were made.",
+   "markup": [
+    "b"
+   ],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.sync.p010": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter sync",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "The saves, their earlier copies and a record of what was last synced stay on this computer. Nothing is uploaded. No game file travels with a save, so each device needs the same version of the game.",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.sync.p011": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
+     "screen": "Help & User Guide, chapter sync",
+     "source": "tools/rom-pipeline/studio/guide.html",
+     "when": "the chapter is open"
+    }
+   ],
+   "en": "← Updating an Existing Console",
+   "markup": [],
+   "renderers": [
+    "web",
+    "wpf"
+   ],
+   "use": "help"
+  },
+  "studio.help.guide.sync.p012": {
    "consumers": [
     {
      "product": "Classic Cart Studio (website and Windows app); Credits also in Workbench",
@@ -13834,7 +13889,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "<code1>console</code1>: installation plans and rehearsal records;",
+   "en": "<code1>console</code1>: installation plans, rehearsal records and the record of what was last synced with each console;",
    "markup": [
     "code"
    ],
@@ -15339,7 +15394,7 @@
      "when": "the chapter is open"
     }
    ],
-   "en": "Next: Future: Automatic Console Sync →",
+   "en": "Next: Sync Saves →",
    "markup": [],
    "renderers": [
     "web",

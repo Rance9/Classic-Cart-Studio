@@ -7,6 +7,12 @@ its own data folder, which honors `CCS_STUDIO_DATA`), and later the phone shells
 (names and sizes only; it reads no save), `limits` (the most it holds), `get` and `apply` (put, delete, move). The game player itself (`tools/player`) is unchanged: for
 each play session the model presents exactly the per-build files the player has always written and turns its writes into the records below.
 
+The game player on a console and Classic Cart Studio's website keep plain files instead: one current cartridge save per game
+(`cart.sav`) and the slots, with no generations or history. The website loading `ccs-saves.js` does not by itself make its browser
+storage a library of this kind. Sync Saves (Classic Cart Studio for Windows) brings a console's cartridge save in as a generation of its
+own and sends back only the bytes of a save in use, as a plain file; a Full Studio Backup and a Game Saves export carry the saves in use,
+and only an export of a game's Saved Progress carries its earlier generations.
+
 ## Layout of a store root
 
 | Path | What it is |
@@ -16,6 +22,7 @@ each play session the model presents exactly the per-build files the player has 
 | `games/<game key>/cart/<save family>/gNNNNNN.json` | a cartridge-save generation's record (`ccs-cart-generation/2`): its generation ID, layout, the build that started it, its committed version with that version's SHA-256 and length, the version before it, where it came from, and any progress kept beside it |
 | `games/<game key>/cart/<save family>/gNNNNNN.vNNNNNN.sav` | a version of that generation's cartridge save; `gNNNNNN.hNNNNNN.sav` is progress an import kept beside it |
 | `games/<game key>/cart/<save family>/active.json` | which generation the family plays from (`ccs-cart-active/1`) |
+| `games/<game key>/cart/<save family>/start.json` | the synced start (`ccs-cart-start/1`, a library root only): a console save that Sync Saves made the one in use, not started from yet (below). This computer's own note: never exported, imported or copied |
 | `games/<game key>/builds/<content SHA-256>/slotN.json` | one save slot of one exact ROM build (`ccs-state-slot/1`): its state generations, each with its own identity (the build, core, core version and platform its header names, its size and check, and where it came from), and which one is active. `continue` is the earlier players' automatic continuation, kept the same way. |
 | `games/<game key>/builds/<content SHA-256>/slotN.sNNNNNN.ccsstate` | a state generation, exactly as the game player wrote it |
 | `games/<game key>/builds/<content SHA-256>/` (other files) | that build's slot names, last-used note and title note, and cartridge saves the player set aside |
@@ -116,6 +123,26 @@ each play session the model presents exactly the per-build files the player has 
   state IDs repeat across families and builds, so an ID alone never selects a save. The running version's cartridge save in use is never
   removed; the one another version uses goes only when the person chooses exactly that (that version then starts without one), and a
   slot's state in use only with that slot emptied. Both hosts use one removal path (`screenRemovals`).
+- **Synced saves (Sync Saves, a library root).** A cartridge save read from a console comes in as a generation of its own: source
+  `console` when it becomes the save in use (`consoleAdd`), `console-kept` when the console's save is copied here before a send replaces
+  it on the console (`consoleKeep`, never made the save in use). Both open the game as a game open does (the library bound, earlier saves
+  adopted and caught up, the native lock judged) and write only that game's records. `consoleAdd` refuses when the save in use is no
+  longer the one the caller compared against; the same bytes as the save in use change nothing; a console save already kept with the same
+  bytes is used again rather than kept twice. The save that was in use stays kept. A synced save's bytes are never changed: the first
+  write with other bytes starts a new generation (`continued`, naming the generation it continued from) and that one is in use from then
+  on; a write of the same bytes (every launch from it) writes nothing. Without room for that new generation the write is refused and the
+  synced save stays as it came. The same holds when the person makes a synced save the one in use again with Play From This Save. A
+  synced save's source holds only its kind: nothing kept, exported or imported names a console, a computer, a path or a sync. No
+  exported source carries a local reference either (the path an earlier save was copied from, a journal or a receipt). `cartState`
+  reads the records only (the save in use, every generation with its kind, and the synced start while it is pending).
+- **The synced start.** `consoleAdd` also writes `start.json`: the generation, its SHA-256 and length, and the build's slots with the
+  state each held then. It is pending only while that generation is the save in use with those bytes, and goes as soon as it is not. For
+  the game player the session presents `cart-sync.json` in the build's folder (`ccs-player-sync/1`, mode `store`): `pending`, `before`
+  (the slots that still hold the state they held then) and `guard` (`room` or `full` while the save given to the game is a synced one:
+  full means its first different write would find no room for the new generation). It is there only when pending or guarded, and is
+  never a file of the store. The player's record that the game was started from it, or that a slot was loaded (`consumed`), removes the
+  synced start; nothing else is accepted at that name. An import never makes a synced save or a synced start: an imported generation's
+  source is an import's, with the bundle's source inside it in that same portable form.
 - **Preferences of a root.** `prefs/button-pictures.json` keeps the Button Pictures choice for everyone using the root (`prefGet`,
   `prefSet`), after the root's record is checked; only known preference names are kept.
 

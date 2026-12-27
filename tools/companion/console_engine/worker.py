@@ -50,10 +50,15 @@ MAX_LINE = 1_000_000
 class PlanObsolete(RuntimeError): pass
 COMMANDS = ("capabilities", "identify", "plan", "preflight", "simulate", "cancel-if-safe", "recover", "verify",
             "home-plan", "home-preflight", "home-simulate", "home-records", "home-inspect", "home-check", "home-execute", "home-verify",
-            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage", "home-games")
+            "home-uninstall-review", "home-uninstall", "home-recover-review", "home-recover", "home-export-console", "home-storage", "home-games",
+            "home-saves-send")
 PHYSICAL_TIER = {"home-inspect": "inspect", "home-check": "inspect", "home-verify": "inspect", "home-uninstall-review": "inspect", "home-recover-review": "inspect", "home-export-console": "inspect", "home-storage": "inspect", "home-games": "inspect",
-                 "home-execute": "install", "home-uninstall": "install", "home-recover": "install"}   # asked before anything else, whatever the arguments
+                 "home-execute": "install", "home-uninstall": "install", "home-recover": "install", "home-saves-send": "install"}   # asked before anything else, whatever the arguments
 TRANSPORT_ORDER = ("ssh", "clovershell")   # hakchi's own links, the order the shipped opener tries them (confirmed by the reviewed activation, G1)
+
+def _ckey(hwid) -> str:   # = backup_task.console_key: the console's key on this computer
+    import hashlib
+    return hashlib.sha256(str(hwid or "").replace(" ", "").lower().encode("ascii", "replace")).hexdigest()
 
 class ConsoleNoAnswer(ConnectionError):
     """the transport worker ran, but no console answered on any of hakchi's links: nothing was asked of a console (last: the last link's
@@ -428,10 +433,36 @@ class Worker:
 
     def cmd_home_inspect(self, rid, a):
         """what is on the console now (inspect_console), its stages told as they begin: "session" (the console session opening), then
-        "reading" (its identity, this program's copy and records, its add-ons and settings)"""
-        emit = lambda ev: self.send({"id": rid, **ev})
-        def body(c): emit({"event": "progress", "stage": "reading"}); return ccs_install.inspect_console(c)
+        "reading" (its identity, this program's copy and records, its add-ons and settings). With "saves": true (a person's request to
+        look at the console: Install on Console, View Connected Console, Check Again, Console Tools; never a timer or a writer's check)
+        also "saves", after the stage of that name: the cartridge saves of Classic Cart Studio's game player on the console, read in the
+        same session (save_routes.inventory) and kept on this computer for the comparison (save_sync.stage). Nothing on the console is
+        changed; a save read that fails leaves the rest of the answer as it is"""
+        emit = lambda ev: self.send({"id": rid, **ev}); want = a.get("saves") is True
+        def body(c):
+            emit({"event": "progress", "stage": "reading"}); r = ccs_install.inspect_console(c)
+            if want and r.get("ok") and isinstance(r.get("device"), dict):
+                emit({"event": "progress", "stage": "saves"}); r["saves"] = self._save_read(c, r["device"])
+            return r
         return self._run_session("inspect", "read a console's state", "inspect", body, emit=emit)
+
+    def _save_read(self, c, dev: dict) -> dict:
+        """the console's cartridge saves (reads only), kept on this computer: {"ok", "run", "busy", "data", "items": [{"content_sha256",
+        "system", "title", "version_label", "state", "why"?}], "orphans", "unchecked"} or {"ok": False, "why"}"""
+        import hashlib
+        from . import save_routes
+        try: import save_sync
+        except ImportError: return {"ok": False, "why": "read"}
+        try:
+            inv = save_routes.inventory(c, dev, cancelled=self.cancel_flag.is_set)
+            if c.identity(fresh=True).get("hwid") != dev.get("hwid"): return {"ok": False, "why": "other-console"}   # the same console throughout
+            run = save_sync.stage(self.root, _ckey(dev.get("hwid")), dev.get("model"), inv)
+        except InterruptedError: return {"ok": False, "why": "canceled"}
+        except Exception as e: return {"ok": False, "why": "read", "detail": type(e).__name__}
+        items = [{k: it.get(k) for k in ("content_sha256", "system", "title", "version_label", "state", "why") if it.get(k) is not None} for it in inv.get("items") or []]
+        bad = [e for e in inv.get("excluded") or [] if e.get("why") in ("changed", "conflicting", "no-record", "no-data", "no-core")]
+        return {"ok": True, "run": run, "busy": bool(inv.get("busy")), "data": inv.get("data"), "items": items,
+                "orphans": len(inv.get("orphans") or []), "unchecked": len(bad)}
 
     def cmd_home_storage(self, rid, a):
         """read only: the console's storage for the review's chart (console_storage.py), from the console checked before (device), stopped
@@ -452,14 +483,51 @@ class Worker:
         p = self._home_plan(a); dev = self._device(a)
         return self._run_session("inspect", "check a console against the plan", "check", lambda c: self._check(c, p, dev, os.path.join(self.journals, "check-not-written.jsonl")), plan=p["hash"], device=dev)
 
+    def _saves_review(self, a, dev: str, operation: str, plan: str | None) -> dict | None:
+        """the reviewed saves an operation sends (a: {"saves": {"review", "digest"}}): exactly as reviewed on this computer for this console,
+        operation and plan, within its time (save_sync.review_load); None when none were selected"""
+        sv = a.get("saves")
+        if sv is None: return None
+        import save_sync as SY
+        rec = SY.review_load((sv or {}).get("review"), (sv or {}).get("digest"), self.root) if isinstance(sv, dict) else None
+        if rec is None or rec.get("console") != _ckey(dev) or rec.get("operation") != operation or rec.get("plan") != plan: raise KeyError("saves: the reviewed saves (review them again)")
+        return rec
+
+    def _send_saves(self, rec: dict, dev: str, emit):
+        """the reviewed saves sent by this operation's session (save_send.send): owner, the menu this installation paused (kept so), and copy,
+        the copy it made; None for the console's usual menu"""
+        from . import save_send
+        def run(c, owner=None, copy=None):
+            emit({"event": "progress", "stage": "saves"})
+            return save_send.send(c, {"hwid": dev}, rec, owner=owner, copy=copy, cancelled=self.cancel_flag.is_set,
+                                  emit=lambda st: emit({"event": "progress", "stage": "saves-" + st}), console_root=self.root)
+        return run
+
+    def cmd_home_saves_send(self, rid, a):
+        """Send Selected Saves: the reviewed set (save_sync.review_make; its id and the digest the person confirmed) sent to the console it was
+        reviewed on (device), admitted by its own backup admission (save-sync: the set's digest), each game found again first on the writing
+        connection (save_send.send). Nothing else on the console changes, and its menu is left as it is: the console must be at its usual
+        menu"""
+        dev = self._device(a); rec = self._saves_review(a, dev, "saves", None)
+        if rec is None: raise KeyError("saves: the reviewed saves")
+        adm = a.get("admission") or {}
+        if adm.get("operation") != "save-sync" or adm.get("subject") != rec.get("set_digest"): raise KeyError("admission: the reviewed saves' own")
+        emit = lambda ev: self.send({"id": rid, **ev}); send = self._send_saves(rec, dev, emit)
+        def body(c):
+            if not ccs_install.request_ended(c): return {"ok": False, "result": "refused", "at": "request", "why": T("studio.install.request_outstanding"), "retry": True}
+            r = send(c)
+            return {"ok": r["ok"], "result": "saves-sent" if r["ok"] else "saves-attention", "saves": r}
+        return self._run_session("install", "send saves to a console", "saves", body, admission=adm, emit=emit, device=dev, review=rec["id"])
+
     def cmd_home_execute(self, rid, a):
         p = self._home_plan(a); dev = self._device(a); op = str(a.get("operation") or "install")
         if op not in ("install", "update"): raise ValueError("operation: install or update")
         emit = lambda ev: self.send({"id": rid, **ev})
+        rec = self._saves_review(a, dev, op, p["hash"])   # the saves its review selected, sent once the installation itself is verified
         def body(c):
             inst = ccs_install.Installer(c, p, self._package_of(p), self.journals, emit=emit, cancel=self.cancel_flag.is_set, device=dev, policy="stop",
                                          reviewed=a.get("reviewed") if isinstance(a.get("reviewed"), str) else None,   # the review the person confirmed (Auto-Shutdown, and the menu clean-up when chosen)
-                                         menu_cleanup=a.get("menu_cleanup") is True)
+                                         menu_cleanup=a.get("menu_cleanup") is True, saves=self._send_saves(rec, dev, emit) if rec else None)
             r = inst.run()   # (the preflight stays here, with the console's identity; only its review of the games goes with the result)
             return {k: v for k, v in r.items() if k != "preflight"} | {"operation": op, "journal": os.path.basename(inst.journal)} | ({"game_changes": r["preflight"]["game_changes"]} if (r.get("preflight") or {}).get("game_changes") else {})
         return self._run_session("install", "install Classic Cart Studio's HOME on a console", op, body, admission=a.get("admission"), emit=emit, plan=p["hash"], package_manifest_sha256=p["manifest_sha256"], device=dev)

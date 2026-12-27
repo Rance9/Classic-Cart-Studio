@@ -11563,14 +11563,18 @@
      "product": "Studio",
      "screen": "View Connected Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Saves row: games with saves in CCS HOME"
+     "when": "Saves row: games with saves in Classic Cart Studio's game player (CCS HOME and the games Original Menu opens in it)"
     }
    ],
-   "en": "CCS HOME: {count} games",
+   "en": {
+    "one": "Classic Cart Studio's game player: {count} game",
+    "other": "Classic Cart Studio's game player: {count} games",
+    "plural": "count"
+   },
    "placeholders": {
     "count": {
-     "fills": "how many games have saves in CCS HOME",
-     "type": "number"
+     "fills": "how many games have saves in Classic Cart Studio's game player",
+     "type": "count"
     }
    },
    "renderers": [
@@ -11584,10 +11588,10 @@
      "product": "Studio",
      "screen": "View Connected Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "Saves row: CCS HOME's saves could not be read"
+     "when": "Saves row: the game player's saves could not be read"
     }
    ],
-   "en": "CCS HOME: could not be read",
+   "en": "Classic Cart Studio's game player: could not be read",
    "renderers": [
     "web"
    ],
@@ -12204,6 +12208,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.games_already_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review: the games are already there and saves are selected"
+    }
+   ],
+   "en": "These games are already there. Only the saves you selected would be sent.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.games_as_hakchi": {
    "consumers": [
     {
@@ -12787,6 +12806,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.home_already_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review: the HOME is already there and saves are selected"
+    }
+   ],
+   "en": "This exact HOME is already there. Only the saves you selected would be sent.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.home_not_chosen": {
    "consumers": [
     {
@@ -13090,15 +13124,16 @@
    "en": {
     "noted": "Saves, slots and settings made on the console ({data_text})",
     "plain": "Saves, slots and settings made on the console",
+    "saves": "Save slots, settings and the saves you did not select",
     "select": "noted"
    },
    "placeholders": {
     "data_text": {
-     "fills": "esc(dataText(pf.data)) (only in the form where (pf&&pf.ok&&pf.data))",
+     "fills": "esc(dataText(pf.data)) (only in the form where (pf&&pf.ok&&pf.data) and no save is selected)",
      "type": "text"
     },
     "noted": {
-     "fills": "noted when (pf&&pf.ok&&pf.data); plain when !(pf&&pf.ok&&pf.data)",
+     "fills": "saves when saves are selected to send; noted when (pf&&pf.ok&&pf.data); plain when !(pf&&pf.ok&&pf.data)",
      "type": "key"
     }
    },
@@ -13413,11 +13448,11 @@
      "when": "the confirmation's text"
     }
    ],
-   "en": "{name} is taken off this PC's list of consoles. Its backups stay where they are and can still be used, and nothing on the console changes. If this PC identifies the console again later, it is added again with a new number.",
+   "en": "{name} is taken off this PC's list of consoles. Its backups stay where they are and can still be used, and nothing on the console changes. If this PC identifies the console again later, it is added again with a new number. Its record of synced saves is removed too. The saves themselves are kept.",
    "placeholders": {
     "name": {
-     "type": "text",
-     "fills": "the console's name"
+     "fills": "the console's name",
+     "type": "text"
     }
    },
    "renderers": [
@@ -15260,6 +15295,7 @@
    "en": {
     "plain_already": "This plan against the checked console: ready (already installed: nothing would change).",
     "plain_new": "This plan against the checked console: ready.",
+    "plain_saves": "This plan against the checked console: ready (already installed: only the saves you selected would be sent).",
     "select": "forms",
     "shown_already": "This plan against the checked console: ready ({changes_text}) (already installed: nothing would change).",
     "shown_new": "This plan against the checked console: ready ({changes_text})."
@@ -15270,7 +15306,7 @@
      "type": "text"
     },
     "forms": {
-     "fills": "the case: shown when (PHYS.check.changes_text); plain when !(PHYS.check.changes_text) | already when (PHYS.check.already); new when !(PHYS.check.already) (joined with _)",
+     "fills": "the case: shown when (PHYS.check.changes_text); plain when !(PHYS.check.changes_text) | already when (PHYS.check.already); new when !(PHYS.check.already); saves when (PHYS.check.already) and saves are selected (plain only) (joined with _)",
      "type": "key"
     }
    },
@@ -18085,6 +18121,1084 @@
     }
    ],
    "en": "The console now starts the new HOME.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_add_review": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button, for a save the console no longer has"
+    }
+   ],
+   "en": "Add to Review",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_added": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: the cartridge saves brought to this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: the cartridge saves brought to this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "notice as the game starts: the console's save kept here was added"
+    }
+   ],
+   "en": {
+    "one": "A save from {console} was added to this computer: {games}. To continue it here, start the game, choose Start New Game, and continue from your save inside the game.",
+    "other": "Saves from {console} were added to this computer: {games}. To continue one here, start the game, choose Start New Game, and continue from your save inside the game.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "count": {
+     "fills": "how many games",
+     "type": "count"
+    },
+    "games": {
+     "fills": "the games' titles, joined with commas, escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_ask": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: a game with a different save in each place"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "question before the game starts: the console's save kept here differs from the save in use on this computer"
+    }
+   ],
+   "en": "{game} has a different save on {console} and on this computer. Which one do you want to keep playing? Both are kept.",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_attention": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: some saves sent, some not (a Review Saves button follows)"
+    }
+   ],
+   "en": "Saves checked: {count}. Still need attention: {remaining}.",
+   "placeholders": {
+    "count": {
+     "fills": "how many saves were sent and read back",
+     "type": "number"
+    },
+    "remaining": {
+     "fills": "the other games' titles, joined with commas, escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_bk_after": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves: beside the verified backup and its date"
+    }
+   ],
+   "en": "Anything you saved after that is not in this backup.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_bk_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "backup step, when opened from Sync Saves"
+    }
+   ],
+   "en": "The console needs a verified backup first, as for every change.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_bytes": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the saves that can be sent, when some are selected"
+    }
+   ],
+   "en": "Size of the selected saves: {size}. Free space needed on the console while sending: {peak}.",
+   "placeholders": {
+    "peak": {
+     "fills": "the most free space the console needs at one time while they are sent (decimal units)",
+     "type": "text"
+    },
+    "size": {
+     "fills": "the selected saves' total size (decimal units, from the bytes)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_changed": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: a save that changed after the review (a Review Saves button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves: a choice about a save that changed on this computer after it was compared (the game is compared again and asked about as it is now)"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "before the question is asked again: the save here changed after it was asked about"
+    }
+   ],
+   "en": "The save for {game} changed after you reviewed it. Review the saves again.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_checking": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after the console's read: while its cartridge saves are compared and brought to this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after the console's read: while its cartridge saves are compared and brought to this computer"
+    }
+   ],
+   "en": "Checking for game saves…",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_checking_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress, while the saves sent are read back"
+    }
+   ],
+   "en": "Checking the saves on {console}…",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name (the progress line is escaped as a whole)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_conflicts": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: games whose save differs in the two places (a Review Saves button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: games whose save differs in the two places (a Review Saves button follows)"
+    }
+   ],
+   "en": {
+    "one": "A game has a different save on the console and on this computer.",
+    "other": "Some games have a different save on the console and on this computer.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many games",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_console_busy": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: the console is not at its usual menu (a Check Again button follows)"
+    }
+   ],
+   "en": "Return the console to its usual menu, then check again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_copy_here": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button, for a save this computer no longer has"
+    }
+   ],
+   "en": "Copy to This Computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_earlier_how": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: under the list"
+    }
+   ],
+   "en": "To go back to an earlier save, start the game on this computer, open Saved Progress in its Game Menu and choose Play From This Save.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_earlier_kept": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after the saves added: when an added save took the place of one in use on this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after the saves added: when an added save took the place of one in use on this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "after that notice, when the added save took the place of one in use on this computer"
+    }
+   ],
+   "en": {
+    "one": "Your earlier save is kept in Saved Progress.",
+    "other": "Your earlier saves are kept in Saved Progress.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "count": {
+     "fills": "how many saves in use were replaced",
+     "type": "count"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_gone_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: a synced save the console no longer has"
+    }
+   ],
+   "en": "The save for {game} is no longer on {console}. This computer still has it.",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_gone_pc": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: a synced save this computer no longer has"
+    }
+   ],
+   "en": "The save for {game} is no longer on this computer. {console} still has it.",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_install_attention": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result of an installation or update with saves: the saves that were not sent"
+    }
+   ],
+   "en": "The installation finished and was checked. Some saves still need attention.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_intro": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: first paragraph"
+    }
+   ],
+   "en": "Sync Saves copies cartridge saves, the progress you save inside a game, between this console and this computer. Copy the Console’s Saves puts a copy of the console's files in a folder.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_intro_slots": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: second paragraph"
+    }
+   ],
+   "en": "Most NES games have no cartridge save. Progress in those games is kept in save slots, and Sync Saves does not move save slots.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_later": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button, for a save question"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "button of that question"
+    }
+   ],
+   "en": "Decide Later",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_left": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: a save that could not be compared"
+    }
+   ],
+   "en": "The save for {game} could not be checked, so it is left as it is.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_no_room": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console save this computer's saved games folder has no room for (a Check Again button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console save this computer's saved games folder has no room for (a Check Again button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "notice: the console's save kept here was not added, for lack of room"
+    }
+   ],
+   "en": "The save for {game} was not added, because the saved games folder has no room for it. Remove saves you no longer need in Saved Progress, then check again.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_none_checked": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: no save could be compared (a Check Again button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: no save could be compared (a Check Again button follows)"
+    }
+   ],
+   "en": "The saves could not be checked.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_not_here": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console save of a game this computer does not have"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a console save of a game this computer does not have"
+    }
+   ],
+   "en": "{game} is not on this computer yet. Its save is kept. Add this exact version of the game to play it here.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_not_there": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves and its result: a save of a game the console does not have"
+    }
+   ],
+   "en": "{game} is not on this console. Its save stays on this computer.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_nothing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: nothing new to bring to this computer"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: nothing new to bring to this computer"
+    }
+   ],
+   "en": "There are no new saves on this console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_notice": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "while a console is read at your request (Console, Console Tools, View Connected Console): before its saves are read"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "while a console is read at your request (Console, Console Tools, View Connected Console): before its saves are read"
+    }
+   ],
+   "en": "New cartridge saves from Classic Cart Studio's game player are added to this computer. Nothing on the console is changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_op": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "beside each save: what sending it does on the console"
+    }
+   ],
+   "en": {
+    "add": "Add",
+    "replace": "Replace",
+    "select": "op"
+   },
+   "placeholders": {
+    "op": {
+     "fills": "add (the console has no save of the game) or replace",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_pc_busy": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a game is open on this computer (a Check Again button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a game is open on this computer (a Check Again button follows)"
+    }
+   ],
+   "en": "Close the game on this computer, then check again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_player_old": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves: a game the console opens with an earlier copy of the game player (its status in the list, and its question without the choices that send)"
+    },
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a selected save of such a game that is not sent, and its line in a send's result"
+    }
+   ],
+   "en": "{game} opens on {console} in an earlier version of Classic Cart Studio's game player. A save is sent to it only after you update the console with Update on Console.",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_protect": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: the protective copy failed, so nothing was sent"
+    }
+   ],
+   "en": "The save for {game} was not sent, because the console's save could not be copied to this computer first.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_review_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: opens Sync Saves with its comparison"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: opens Sync Saves with its comparison"
+    }
+   ],
+   "en": "Review Saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_send_btn": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button: Sync Saves, and Review Changes when the installation is already there"
+    }
+   ],
+   "en": "Send Selected Saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_send_head": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review Changes and Sync Saves: heading of the saves that can be sent"
+    }
+   ],
+   "en": "Saves to send to {console}",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_send_note": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under the saves that can be sent"
+    }
+   ],
+   "en": "Before a save on the console is replaced, it is copied to this computer and kept in Saved Progress. Sending saves leaves other saves, save slots and settings on the console as they are.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_send_this": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review Changes and Sync Saves: each save's checkbox"
+    }
+   ],
+   "en": "Send this save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_sending": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress, while saves are sent"
+    }
+   ],
+   "en": "Sending saves to {console}…",
+   "placeholders": {
+    "console": {
+     "fills": "the console's name (the progress line is escaped as a whole)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_sent": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: every selected save sent and read back"
+    }
+   ],
+   "en": {
+    "one": "Save sent to {console} and checked: {games}. To continue it there, start the game, choose Start New Game, and continue from your save inside the game.",
+    "other": "Saves sent to {console} and checked: {games}. To continue one there, start the game, choose Start New Game, and continue from your save inside the game.",
+    "plural": "count"
+   },
+   "placeholders": {
+    "console": {
+     "fills": "the console's name, escaped",
+     "type": "text"
+    },
+    "count": {
+     "fills": "how many games",
+     "type": "count"
+    },
+    "games": {
+     "fills": "the games' titles, joined with commas, escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_some_unchecked": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: some saves could not be compared (a Review Saves button follows)"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "after a console's read: some saves could not be compared (a Review Saves button follows)"
+    }
+   ],
+   "en": "Some saves could not be checked.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_stage_check": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the installation checks: the selected saves checked again"
+    }
+   ],
+   "en": "Checking the saves you selected",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_stage_keep": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "progress and the installation checks: before a save on the console is replaced"
+    }
+   ],
+   "en": "Keeping a copy of the console's saves on this computer",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_status": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Sync Saves screen: each game's status"
+    }
+   ],
+   "en": {
+    "changed_both": "Changed on both",
+    "changed_console": "Changed on the console",
+    "changed_pc": "Changed on this computer",
+    "different": "Different saves",
+    "gone_console": "No longer on the console",
+    "gone_pc": "No longer on this computer",
+    "none": "No cartridge save",
+    "only_console": "Only on the console",
+    "only_pc": "Only on this computer",
+    "same": "Same on both",
+    "select": "status",
+    "unchecked": "Could not be checked"
+   },
+   "placeholders": {
+    "status": {
+     "fills": "same, changed_console, changed_pc, changed_both, different, only_console, only_pc, gone_console, gone_pc, none or unchecked",
+     "type": "key"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_tool": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console Tools task, its screen title, and the button in View Connected Console"
+    },
+    {
+     "product": "Studio",
+     "screen": "View Connected Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Console Tools task, its screen title, and the button in View Connected Console"
+    }
+   ],
+   "en": "Sync Saves",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_uncertain": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "result: no answer after the save was sent (Check Again and Close follow)"
+    }
+   ],
+   "en": "We couldn't confirm whether the save for {game} reached the console. Keep the console on and leave the USB cable connected.",
+   "placeholders": {
+    "game": {
+     "fills": "the game's title (with its region or version when two titles would read the same), escaped",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_use_console": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button, for a game with a different save in each place"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "button of that question"
+    }
+   ],
+   "en": "Use the Console's Save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_use_console_sub": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under Use the Console's Save"
+    },
+    {
+     "product": "Studio",
+     "screen": "Play on PC (Classic Cart Studio for Windows): a console's save kept on this computer for this game",
+     "source": "tools/rom-pipeline/studio/play.js",
+     "when": "under that question"
+    }
+   ],
+   "en": "This computer plays from the console's save. The save you have here now is kept in Saved Progress.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_use_pc": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "button, for a game with a different save in each place"
+    }
+   ],
+   "en": "Use This Computer's Save",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.sy_use_pc_sub": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "under Use This Computer's Save"
+    }
+   ],
+   "en": "This computer's save is added to the review. It goes to the console only after you confirm.",
    "renderers": [
     "web"
    ],
@@ -20940,23 +22054,24 @@
     }
    ],
    "en": {
-    "select": "phase",
-    "starting": "Starting the console helper",
     "busy": "Waiting for another console task to finish",
-    "session": "Opening a session with the console",
     "reading": "Reading its software, add-ons and settings",
+    "saves": "Checking for game saves…",
+    "select": "phase",
+    "session": "Opening a session with the console",
+    "starting": "Starting the console helper",
     "status": "Finishing the check"
+   },
+   "placeholders": {
+    "phase": {
+     "fills": "starting, busy, session, reading, saves or status",
+     "type": "key"
+    }
    },
    "renderers": [
     "web"
    ],
-   "use": "interface",
-   "placeholders": {
-    "phase": {
-     "fills": "starting, busy, session, reading or status",
-     "type": "key"
-    }
-   }
+   "use": "interface"
   },
   "studio.studio_install.wz_con_prepare": {
    "consumers": [
@@ -20997,7 +22112,7 @@
      "when": "Console screen: while the connected console is read (its model, software, add-ons and room)"
     }
    ],
-   "en": "Reading the console… Nothing is changed.",
+   "en": "Reading the console… Nothing on it is changed.",
    "renderers": [
     "web"
    ],
@@ -21087,7 +22202,7 @@
      "when": "Console screen: under the console check's progress"
     }
    ],
-   "en": "Reading a console can take a minute or two. Nothing is changed.",
+   "en": "Reading a console can take a minute or two. Nothing on it is changed.",
    "renderers": [
     "web"
    ],
@@ -21264,13 +22379,28 @@
     }
    }
   },
+  "studio.studio_install.wz_exit_closing": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Prepare Console canceled before its confirmation, while its program on this PC ends by itself. Shown for at most 20 seconds; after that, studio.studio_install.wz_exit_wait or studio.studio_install.wz_exit_unknown is shown instead"
+    }
+   ],
+   "en": "Closing this task's program on this PC.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_exit_leave": {
    "consumers": [
     {
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "what the buttons do while a task's program on this PC has not ended"
+     "when": "what the buttons do while a task's program on this PC has not ended, or while it could not be confirmed that it has closed"
     }
    ],
    "en": "Check Again looks once more without sending anything; Try Again is offered once the program has ended. Close leaves this screen.",
@@ -21285,10 +22415,25 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "a result whose task's program has not ended yet"
+     "when": "a result whose task's program has not ended yet while Windows still has some of its USB requests (only when that count is above zero)"
     }
    ],
    "en": "Windows has not finished this task's USB requests yet, so no other console task starts until it has. Nothing more is sent to the console.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_exit_unknown": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "a task that is over, when it could not be confirmed that its program on this PC has closed: no answer about the task came for 20 seconds, or Classic Cart Studio's own helper no longer knows the task while a console task's program may still be running. The task's result stays above it, and new console tasks stay blocked; studio.studio_install.wz_exit_leave follows"
+    }
+   ],
+   "en": "We couldn't confirm that this task's program on this PC has closed.",
    "renderers": [
     "web"
    ],
@@ -21300,7 +22445,7 @@
      "product": "Studio",
      "screen": "Install on Console (Classic Cart Studio for Windows)",
      "source": "tools/rom-pipeline/studio/install.js",
-     "when": "a task that is over whose program on this PC has not ended yet (it was told to end, or its result ended its session)"
+     "when": "a task that is over whose program on this PC has not ended yet (it was told to end, its result ended its session, or its closing has taken longer than 20 seconds)"
     }
    ],
    "en": "This task is over, but its program on this PC has not ended yet, so no other console task starts until it has. Nothing more is sent to the console.",
@@ -21393,7 +22538,7 @@
      "when": "Console screen: help box text, after the supported-consoles text"
     }
    ],
-   "en": "Classic Cart Studio reads the console over USB to know its model, its software, what is installed and the room left. Reading changes nothing. Every change later needs a verified backup of this console and your confirmation.",
+   "en": "Classic Cart Studio reads the console over USB to know its model, its software, what is installed and the room left. Reading changes nothing on the console. New cartridge saves are added to this computer. Every change later needs a verified backup of this console and your confirmation.",
    "renderers": [
     "web"
    ],
@@ -21459,6 +22604,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_help_ready_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "the step after a backup made from the review: help box text, when only the selected saves would be sent"
+    }
+   ],
+   "en": "Your new backup was made, and the console was checked again after it restarted. The button below sends the saves you reviewed, and everything is checked again before anything is written. Back shows the review again.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_help_review": {
    "consumers": [
     {
@@ -21484,6 +22644,36 @@
     }
    ],
    "en": "When a backup is needed, choose Back Up Console. The backup step opens for this console and this plan: there you choose where the backup and its second copy are saved, and the backup is made in this window. Afterwards the console is checked again and you return to this review. To make another backup even though one is verified, choose Create New Backup; your earlier backups stay.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_help_review_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: help box text, when saves are selected"
+    }
+   ],
+   "en": "Nothing is written until you choose Install on Console (or Update on Console) on this screen: this review is your confirmation, for the saves you selected too. Installing checks everything again first: the game files, your choices and the console itself. It also needs a verified backup of this console on this computer.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_help_review_send": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: help box text, when the installation is already there and only the selected saves would be sent"
+    }
+   ],
+   "en": "Nothing is written until you choose Send Selected Saves on this screen: this review is your confirmation. The saves you selected and the console are checked again first. It also needs a verified backup of this console on this computer.",
    "renderers": [
     "web"
    ],
@@ -21528,7 +22718,7 @@
      "when": "Console Tools and each of its tasks: help box text"
     }
    ],
-   "en": "These tasks act on the console that was read. Removal and recovery each show what they change first and need your confirmation and a verified backup of this console. Verifying and copying the saves only read the console.",
+   "en": "These tasks act on the console that was read. Removal and recovery each show what they change first and need your confirmation and a verified backup of this console. Verifying and copying the saves only read the console. Sync Saves sends only the saves you select, after you confirm, and needs a verified backup too.",
    "renderers": [
     "web"
    ],
@@ -21818,7 +23008,7 @@
      "when": "Review: under the Original Menu clean-up's list"
     }
    ],
-   "en": "They are left over from an earlier game layout: their page is gone or empty, so choosing them shows nothing. Your games and saves are not touched. The folders are moved aside on the console, not deleted, and are put back if the update stops. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
+   "en": "They are left over from an earlier game layout: their page is gone or empty, so choosing them shows nothing. Removing them does not touch your games or saves. The folders are moved aside on the console, not deleted, and are put back if the update stops. If you still use Hakchi2 CE, remove them there too, or its next sync adds them again.",
    "renderers": [
     "web"
    ],
@@ -23635,20 +24825,21 @@
     }
    ],
    "en": {
-    "select": "op",
     "install": "Ready to install",
+    "saves": "Ready to send saves",
+    "select": "op",
     "update": "Ready to update"
+   },
+   "placeholders": {
+    "op": {
+     "fills": "install or update (saves: the installation is already there and only the selected saves would be sent)",
+     "type": "key"
+    }
    },
    "renderers": [
     "web"
    ],
-   "use": "interface",
-   "placeholders": {
-    "op": {
-     "fills": "install or update",
-     "type": "key"
-    }
-   }
+   "use": "interface"
   },
   "studio.studio_install.wz_ready_same": {
    "consumers": [
@@ -23986,6 +25177,21 @@
    ],
    "use": "interface"
   },
+  "studio.studio_install.wz_rev_backup_send": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: help box text about the backup, when only the selected saves would be sent"
+    }
+   ],
+   "en": "Sending saves needs a verified backup of this console on this computer; without it nothing is changed.",
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
   "studio.studio_install.wz_rev_bk_checking": {
    "consumers": [
     {
@@ -24257,6 +25463,27 @@
     }
    ],
    "en": "Choosing {button} makes these changes on this console. Everything is checked again first; if anything has changed, nothing is written and this review is shown again.",
+   "placeholders": {
+    "button": {
+     "fills": "the footer button's own label: Install on Console or Update on Console",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "web"
+   ],
+   "use": "interface"
+  },
+  "studio.studio_install.wz_rev_go_saves": {
+   "consumers": [
+    {
+     "product": "Studio",
+     "screen": "Install on Console (Classic Cart Studio for Windows)",
+     "source": "tools/rom-pipeline/studio/install.js",
+     "when": "Review screen: the line above the footer when saves are selected"
+    }
+   ],
+   "en": "Choosing {button} makes these changes on this console, then sends the saves you selected. Everything is checked again first; if anything has changed before the installation starts, nothing is written and this review is shown again.",
    "placeholders": {
     "button": {
      "fills": "the footer button's own label: Install on Console or Update on Console",
@@ -29912,7 +31139,7 @@
      "when": "chapter title"
     }
    ],
-   "en": "Future: Automatic Console Sync",
+   "en": "Sync Saves",
    "renderers": [
     "web"
    ],

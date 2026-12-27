@@ -92,8 +92,12 @@ namespace CcsBackup.Device
                 case "release": Out(stdout, "result release ok\n"); return 0;
                 case "power":
                     {
-                        // tests only (faults.json "power": status and answer): the POWER switch question is answered with exactly that
+                        // tests only (faults.json "power": status and answer): the POWER switch question is answered with exactly that;
+                        // "fails" instead: no answer comes ("accept" or "silence": that wait of the link runs out; "lost": the link ends)
                         var pf = Fault()?.O("power");
+                        var pfails = pf?.S("fails");
+                        if (pfails == "accept" || pfails == "silence") throw new ShellTimeoutException("simulated: the answer did not come", pfails);
+                        if (pfails == "lost") throw new ShellLostException("simulated: the link ended");
                         if (pf != null) { Out(stdout, pf.S("answer") ?? ""); return (int)pf.L("status"); }
                         Out(stdout, "unsupported simulated\n"); return 0;
                     }

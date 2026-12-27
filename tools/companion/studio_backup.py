@@ -649,6 +649,9 @@ def apply_items(data_path, todo: list, base: dict, what: str = "restore") -> dic
     try:
         for it in todo:
             it.staged = it.target + f".restoring-{tx}"; _write_new(it.staged, it.data); _verify(it.staged, it.data, "staged")
+        # saved progress about to change: every Sync Saves comparison record made before is stale from now (also when this stops and is
+        # put back: the next Sync Saves compares without them and asks), recorded before anything is applied
+        _sync_stale(data_path, any(_is_progress(data_path, {"target": it.target, "label": it.label}) for it in todo))
     except Exception as e:
         _cleanup_staged(todo)
         return {"ok": False, "nothing_changed": True, "error": T("studio.studio_backup.apply_prepare_failed", what=what, error=getattr(e, 'strerror', None) or e), **base}
@@ -697,6 +700,14 @@ def pending(data_path) -> list:
     try: return sorted(m.group(1) for f in os.listdir(data_path()) for m in [re.fullmatch(r"restore-([0-9]{8}-[0-9]{6}-[0-9a-f]{8})\.journal\.json", f)] if m)
     except OSError: return []
 
+def _sync_stale(data_path, progress: bool):
+    """saved progress on this computer is about to be replaced (a restore, a Game Saves import, or Try Again putting one back): every
+    comparison record Sync Saves made before is stale from now (save_sync.invalidate_library). Raises when that cannot be recorded, and then
+    nothing is applied"""
+    if not progress: return
+    import save_sync
+    save_sync.invalidate_library(data_path("console"))
+
 def _is_progress(data_path, e: dict) -> bool:
     t = e.get("target")
     if e.get("label") == "progress": return True
@@ -720,6 +731,10 @@ def _recover(data_path, tx, player) -> dict:
     if player != "closed" and any(isinstance(e, dict) and _is_progress(data_path, e) for e in j["entries"]):
         return {"ok": False, "blocked": True, "player": player, "txid": tx, "error": _player_refusal(player, "put_back")}
     entries = j["entries"]; left = []; changed_since = []; kept_since = []
+    try: _sync_stale(data_path, any(isinstance(e, dict) and _is_progress(data_path, e) for e in entries))   # (before any is put back)
+    except Exception:
+        n = sum(1 for e in entries if isinstance(e, dict) and e.get("action") in ("add", "replace"))
+        return {"ok": False, "txid": tx, "error": T("studio.studio_backup.still_not_put_back", count=str(n), txid=tx)}
     for e in reversed(entries):
         t = e.get("target")
         if not isinstance(t, str) or e.get("action") not in ("add", "replace"): continue

@@ -10,8 +10,10 @@ The file ("Classic Cart Studio Game Saves <date>.zip"), schema ccs-game-saves/1:
                         slot1..4.ccsstate (the four save slots), slot-names.json, last-used.json, game.json
 Saves made in a browser and in the Windows app load in either (the same pinned game player; gp_save.c gp_platform_ok); a Super NES game's
 save states load only where they were made, and a Game Saves file never brings Super NES save states in (studio_backup.own_only: only this
-person's own full backups restore them), while its cartridge saves are imported as any other. The NES Classic's own saves are not part of this. A save can hold bytes of the game's own memory, so "no ROM files" means no ROM file is included, not that a save
-holds nothing from the game.
+person's own full backups restore them), while its cartridge saves are imported as any other. Saves on a console are not part of this file: neither its own emulator's nor
+those of Classic Cart Studio's game player there (Sync Saves brings that player's cartridge saves into the Windows app, and one it brought
+is exported here while it is the save in use). A save can hold bytes of the game's own memory (a flash save can include bytes of the game
+itself), so "no ROM files" means no ROM file is included, not that a save holds nothing from the game.
 
 Import checks everything before anything is written: an ordinary ZIP (no folders, links, encryption, unusual compression or oversized
 members, no duplicate names, every member named in the manifest with its exact size and SHA-256), each save by the player's own rules

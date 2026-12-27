@@ -674,7 +674,7 @@ class H(http.server.BaseHTTPRequestHandler):
         try: body = self._body()
         except Exception as e: return self._json(408 if getattr(self, "_stalled", False) else 400, {"ok": False, "error": T("studio.backend.request_could_not_read", error=e)})
         if path.startswith("/api/preview/"): import native_preview as npv; return npv.handle_post(self, path, body)   # N3: TV Preview (desktop principal)
-        if path.startswith("/api/play/"): import play as pl; return pl.handle_post(self, path, body)   # M3: Play on PC (desktop principal)
+        if path.startswith(("/api/play/", "/api/saves/library/")): import play as pl; return pl.handle_post(self, path, body)   # M3: Play on PC; the saved games for Sync Saves (desktop principal)
         if path.startswith("/api/discovery/"): import discovery_api as dapi; return dapi.handle_post(self, path, body)   # deep ROM discovery: a search reads only; the final Add keeps the chosen games (desktop principal)
         if path.startswith("/api/metrics/"): import metrics_relay as mr; return mr.handle(self, "POST", path, body, data_path, VERSION)   # optional usage counts: desktop principal
         if path.startswith("/api/update/"):   # the update check and the in-place update (app_update.py): desktop principal only

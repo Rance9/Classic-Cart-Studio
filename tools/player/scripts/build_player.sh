@@ -5,6 +5,8 @@
 #                                            web (ccs-player.wasm: the browser player, wasm32-wasi, the page runtime calls it step by step),
 #                                            headless-wasm (ccs-player-headless.wasm: the headless player as WebAssembly, run under node:wasi,
 #                                            for frame and save parity with the native headless player),
+#                                            headless-linux (ccs-player-headless-linux: the headless player for x86-64 Linux, static; tests
+#                                            only, run in WSL: the console's file layer, synced cartridge save included, on a Linux folder),
 #                                            console (ccs-player-armv7: the player on the NES Classic itself, host_dev.c + devio.c + console_libc.c, static, stripped),
 #                                            console-sym (the same with its symbols: for the system-call check), console-x86 (ccs-player-dev-x86_64:
 #                                            the same console host for x86-64 Linux, for fast host tests in WSL), console-mp3 and
@@ -59,6 +61,7 @@ for t in $TARGETS; do case "$t" in
   windows) build win "-target x86_64-windows-gnu" "$P/host_win.c $W/src/player.rc" ccs-player.exe "-lgdi32 -luser32 -lwinmm -lole32 -ldinput8 -ldxguid -lshell32 -Wl,--subsystem,windows" ;;
   headless) build win "-target x86_64-windows-gnu" "$P/host_headless.c" ccs-player-headless.exe "-lshell32" ;;
   arm) build arm "-target arm-linux-musleabihf -mcpu=cortex_a7" "$P/host_headless.c" ccs-player-headless-armv7 "-static" ;;
+  headless-linux) build linux "-target x86_64-linux-musl" "$P/host_headless.c" ccs-player-headless-linux "-static" ;;
   console) build armdev "-target arm-linux-musleabihf -mcpu=cortex_a7 -DCCS_CONSOLE" "$P/host_dev.c $C/devio.c $P/console_libc.c" ccs-player-armv7 "-static -s $LIBC_WRAP" ;;
   console-sym) build armdev "-target arm-linux-musleabihf -mcpu=cortex_a7 -DCCS_CONSOLE" "$P/host_dev.c $C/devio.c $P/console_libc.c" ccs-player-armv7.sym "-static $LIBC_WRAP" ;;
   console-x86) build linuxdev "-target x86_64-linux-musl -DCCS_CONSOLE" "$P/host_dev.c $C/devio.c" ccs-player-dev-x86_64 "-static" ;;

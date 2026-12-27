@@ -183,7 +183,7 @@ Everything needed to rebuild a Studio, in the same container with the same readi
 | `studio.json` | yes | `{"schema": "ccs-studio-archive/1", "games": [every listed game id], "titles": {id: title}, "studio_data": {the Studio's lists: "collections" (ccs-collection/1 records with their HOME settings; earlier versions' records may carry `loadouts`), "active", "favorites", "view", "extended", "welcomed", "snapshots"}, "personal": {<p_ id>: personal-game record}, "app": {"game_settings": {"defaults", "games": {<content sha256>: record}}, "player_settings", "controllers", "progress": [{"sha", "title", "files", "orphaned"}], "custom"} (Windows app), "web": {"game_settings": {"defaults", "games"}} (website), "platform": "windows" or "web", "created"}` |
 | `roms/<game id>.nes`, `.unh`, `.sfc` or `.smc` | one per distinct game listed by any collection | As in a collection package (verified by content identity on write and on read) |
 | `art/<id>.jpg` or `.png` | no | The artwork of listed personal games (in the Windows app from its own games; on the website a collection's kept cover) |
-| `progress/<content sha256>/<file>` | no | Saved games (Windows app): `cart.sav`, `slot1`–`slot4.ccsstate`, `last-used.json`, `game.json`, set-aside cartridge saves `cart-set-aside-*.sav`, the person's slot names `slot-names.json`, and an earlier test version's automatic save `continue.ccsstate` (kept for recovery only; the player never loads it by itself) |
+| `progress/<content sha256>/<file>` | no | Saved games, each game's saves in use (made by the Windows app: the cartridge save and slots its game player is given now, not the earlier saves kept in Saved Progress; made on the website with its game player: the browser's own files, one current save each): `cart.sav`, `slot1`–`slot4.ccsstate`, `last-used.json`, `game.json`, set-aside cartridge saves `cart-set-aside-*.sav`, the person's slot names `slot-names.json`, and an earlier test version's automatic save `continue.ccsstate` (kept for recovery only; the player never loads it by itself) |
 | `custom/...` | no | Custom artwork and text (Windows app) |
 | `README.txt` | yes | What the file is and how to restore it |
 
@@ -230,4 +230,6 @@ Everything needed to rebuild a Studio, in the same container with the same readi
   the window is closed. A new restore does not start while an earlier one is unfinished (Try Again first). The page's own data
   (collections, favorites, view, earlier versions and, on the website, Game Settings) is written as one checked write and put back if a
   later part fails. ROM files added by a restore stay: they only add. A restore deletes nothing.
-- The website restores collections, favorites and Game Settings for the browser; saved games stay in the file for the Windows app.
+- The website restores collections, favorites and Game Settings for the browser. A page with the website's game player also restores the
+  backup's saved games into the browser's own saves, with the same checks (a save state the browser's game player cannot load is not restored there),
+  and only where the browser has none for that file (a different one there is kept). Everything not restored stays in the file.

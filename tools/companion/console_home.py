@@ -12,7 +12,9 @@ simulation tier). The
 physical operations run the same engine code (console_engine.ccs_install through console_engine.worker), each asking Gate G1 here first
 (in code; both tiers open in this version), then again inside the worker, then in the transport worker:
   inspect   reads the console and makes it the checked console (its identity, for SESSION_TTL; a new check replaces it and voids every
-            confirmation made for the console before)
+            confirmation made for the console before). With "saves": true (a person's own request to look at the console) it also reads
+            the cartridge saves of Classic Cart Studio's game player; nothing on the console is changed, and what is new is added to this
+            computer's saved games by the page afterwards (saves-commit), never by the read
   check     the reviewed plan against the checked console (reads only)
   confirm   the backend makes a single-use confirmation (console_confirm.py) for exactly one operation, one subject (a plan, a reviewed
             removal or an attempt) and the checked console; it lasts 5 minutes and only its hash is kept. The answer says what it covers
@@ -25,7 +27,6 @@ physical operations run the same engine code (console_engine.ccs_install through
   verify, uninstall-review, recover-review, export   reads only (export copies the console's saves into a new folder of the app's data)
   backup-status, backup-place, backup-start, backup-current, backup-state, backup-driver, backup-cancel, backup-confirm, backup-safety, backup-finish, backup-end,
   backup-setups (Set Up This Console's verified first backups on this PC), usb-look (the console's USB mode now, read only)
-  consoles-list, consoles-rename, consoles-forget   Manage Consoles: the consoles this PC has identified (no console is read)
             the review's backup line (the backup prerequisite's own answer for the checked console and where new backups go). Its
             admission is kept here, never sent to the page: the Install or Update of exactly that plan on exactly that console uses it
             once (within HELD_TTL) instead of verifying the same backups again. A new check of the same console keeps it (the Install
@@ -33,6 +34,15 @@ physical operations run the same engine code (console_engine.ccs_install through
             worker still verifies the backups again from scratch before its first write. Back Up Console (for exactly the checked console), Set Up This Console's first backup and its Prepare Console inside
             this flow: the CCS Console Workbench engine run headless and followed (backup_task.py); they never authorize a change. While
             such a task runs, every other console operation here waits
+  consoles-list, consoles-rename, consoles-forget   Manage Consoles: the consoles this PC has identified (no console is read)
+  saves-compare, saves-bytes, saves-commit, saves-review   Sync Saves on this computer (no console is read): the cartridge saves the
+            checked console's latest read found compared with this computer's saved games (save_sync.compare), the bytes of a save that
+            read kept, what the page added to this computer's saved games (commit: only this computer changes), and a reviewed set of
+            saves to send (review: everything the send finds again first; its digest is what the person confirms)
+  saves     Send Selected Saves: that reviewed set sent to the checked console, confirmed (its digest) and admitted (save-sync, its own
+            backup admission, with this computer's copy of every save it replaces) like any other change; an install or update that also
+            sends the reviewed saves names them ("saves": {"review", "digest"}) and is confirmed and admitted with them, and sends them
+            only after the installation itself is verified. A package never carries saves (console_engine/save_send.py)
 One physical operation at a time, decided under one lock from the state as it is then: an operation is admitted (its confirmation used up),
 and at that moment a change counts as made (the checked console is marked changed and every confirmation is void) and a new check replaces
 the old one (which is dropped, with its confirmations). The dispatcher stays busy until the run has ended, its worker has stopped and the
@@ -44,7 +54,7 @@ and nothing a request carries can change them. Copyright (C) 2026 Rance9, GPL-3.
 from __future__ import annotations
 import hashlib, os, re, secrets, threading, time
 from ccs_l10n import T   # this program's messages (generated from the message contract by tools/l10n/generate.py)
-import console_runs, backup_admission, backup_task, console_names
+import console_runs, backup_admission, backup_task, console_names, save_sync
 import console_confirm as cc
 from console_engine import gate as cg
 
@@ -52,7 +62,7 @@ SESSION_TTL = 600   # seconds: a console checked longer ago is checked again bef
 HELD_TTL = 480   # seconds a review's admission is kept for its Install or Update (the admission itself lasts 10 minutes; the worker checks it)
 ORIGINAL_UNAVAILABLE_TITLE = T("studio.console_home.returning_nintendo_s_original_software_unavailable")   # = CcsBackup Admission.OriginalUnavailableTitle/Text
 ORIGINAL_UNAVAILABLE_TEXT = (T("studio.console_home.classic_cart_studio_can_back_up"))
-WRITE = {"install": "home-execute", "update": "home-execute", "uninstall": "home-uninstall", "recover": "home-recover"}
+WRITE = {"install": "home-execute", "update": "home-execute", "uninstall": "home-uninstall", "recover": "home-recover", "saves": "home-saves-send"}
 READ = {"inspect": "home-inspect", "check": "home-check", "verify": "home-verify", "uninstall-review": "home-uninstall-review", "recover-review": "home-recover-review", "export": "home-export-console", "storage": "home-storage", "games": "home-games"}
 TIER = {**{k: "inspect" for k in READ}, **{k: "install" for k in WRITE}}
 CLOSED = {"inspect": T("studio.console_home.reading_real_console_turned_off_build"), "install": T("studio.console_home.changing_real_console_turned_off_build")}   # only when a tier is closed in code
@@ -60,6 +70,8 @@ BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.another_con
 STUCK = {"ok": False, "code": "busy", "error": T("studio.console_home.last_console_operation_did_not_stop")}
 BACKUP_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.console_backup_running_wait")}
 VERIFY_BUSY = {"ok": False, "code": "busy", "error": T("studio.console_home.backup_being_verified_wait")}
+PC_GAME_OPEN = {"ok": False, "code": "pc-busy", "error": T("studio.console_home.close_game_check_again")}   # the saved games of this computer are in use (a game is open)
+REVIEW_AGAIN = {"ok": False, "code": "review-saves", "error": T("studio.backup_admission.review_saves_again")}
 BACKUP_OPS = {"backup-state": backup_task.status, "backup-cancel": backup_task.cancel, "backup-finish": backup_task.finish, "backup-end": backup_task.end,
               "backup-driver": None, "backup-confirm": None, "backup-safety": None}
 SCENARIOS = ("first-install", "update", "repeat", "repair", "interrupted")
@@ -84,6 +96,9 @@ class Dispatcher:
         self.verifying = 0; self.vlock = threading.Lock()   # backup verifications under way (a review's backup status, a change's own admission): no backup starts beside one
         self.clock = clock or time.time; self.spawn = spawn; self.lock = threading.Lock(); self.console: dict | None = None
         self.active: dict | None = None; self.last: str | None = None; self.epoch = 0   # the running operation; the last run; admissions so far
+        # the latest read of a console's cartridge saves (its run, the console and the admission that made it): Sync Saves acts on that read
+        # only; a newer read of the saves (even of the same console) or a check that finds another console ends it
+        self.saves_run: dict | None = None
 
     # ---- the checked console (in memory only: its identity, when it was read, whether it has been written since, the admission it came from)
     def _session(self) -> dict | None:   # (the lock is held) an old check is dropped, with its confirmations
@@ -101,6 +116,9 @@ class Dispatcher:
         r = (ev or {}).get("result") if (ev or {}).get("event") == "result" else None
         dev = (r or {}).get("device") if (r or {}).get("ok") else None
         if epoch != self.epoch or not dev or not cc.HWID_RE.match(str(dev.get("hwid") or "")): return
+        sv = r.get("saves") if isinstance(r.get("saves"), dict) else None
+        if sv and sv.get("ok") is True and isinstance(sv.get("run"), str): self.saves_run = {"device": dev["hwid"], "run": sv["run"], "epoch": epoch}
+        elif self.saves_run and self.saves_run.get("device") != dev["hwid"]: self.saves_run = None
         self.console = {"id": secrets.token_hex(6), "epoch": epoch, "device": dev["hwid"], "at": self.clock(), "written": False, "simulated": bool(r.get("simulated")),
                         "label": (T("studio.console_home.console_label", model=dev.get('model_name'), system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8]) if dev.get('model_name')
                                   else T("studio.console_home.console_label_unnamed", system=dev.get('system'), hakchi=dev.get('hakchi'), code=hashlib.sha256(dev['hwid'].encode()).hexdigest()[:8])),
@@ -180,6 +198,7 @@ class Dispatcher:
             return (200 if r.get("ok") else 409), r
         if op == "console-name": return self._console_name(body)
         if op in ("consoles-list", "consoles-rename", "consoles-forget"): return self._consoles(op, body)   # Manage Consoles (no console is read)
+        if op in ("saves-compare", "saves-bytes", "saves-commit", "saves-review"): return self._saves_pc(op, body)   # Sync Saves on this computer (no console is read)
         if op in BACKUP_OPS:   # the running backup or preparation task, by its id (backup_task.py)
             tid = re.sub(r"[^0-9a-f]", "", str(body.get("task") or ""))[:16]
             if op == "backup-driver": r = backup_task.driver_setup(tid) if body.get("action") == "setup" else backup_task.driver_again(tid)
@@ -210,7 +229,22 @@ class Dispatcher:
         if op in ("install", "update"): return _hex(body.get("plan_hash"), 64)
         if op == "uninstall": return _hex(body.get("review"), 64)
         if op == "recover": return _hex(body.get("attempt"), 8)
+        if op == "saves": return _hex(body.get("digest"), 64)   # the reviewed set of saves (save_sync.review_make's digest)
         return ""
+
+    @staticmethod
+    def _saves_digest(op: str, body: dict) -> str | None:
+        """the reviewed saves an install or update also sends, as the page names them: their review's digest (confirmed with the plan)"""
+        sv = body.get("saves")
+        return (_hex(sv.get("digest"), 64) or "bad") if op in ("install", "update") and isinstance(sv, dict) else None
+
+    @staticmethod
+    def _saves_args(op: str, body: dict) -> dict | None:
+        """{"review", "digest"} of the reviewed saves the operation sends (Send Selected Saves, or an install or update with them)"""
+        sv = body if op == "saves" else body.get("saves") if op in ("install", "update") else None
+        if not isinstance(sv, dict): return None
+        rid = re.sub(r"[^0-9a-f]", "", str(sv.get("review") or ""))[:16]; dg = _hex(sv.get("digest"), 64)
+        return {"review": rid, "digest": dg} if len(rid) == 16 and dg else None
 
     @staticmethod
     def _reviewed(op: str, body: dict) -> str | None:
@@ -228,8 +262,9 @@ class Dispatcher:
             if not s or s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_change")}
             subject = self._subject(op, body)
             if not subject: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
-            reviewed = self._reviewed(op, body)
-            try: c = self.conf.mint(op, subject, s["device"], reviewed)
+            reviewed = self._reviewed(op, body); sd = self._saves_digest(op, body)
+            if sd == "bad": return 400, REVIEW_AGAIN
+            try: c = self.conf.mint(op, subject, s["device"], reviewed, sd) if sd else self.conf.mint(op, subject, s["device"], reviewed)
             except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["install"]}
             except cc.ConfirmationRefused as e: return 400, {"ok": False, "code": e.code, "error": str(e)}
             label = s["label"]; h = self._held_for(s, backup_admission.operation_for(op, body), subject)
@@ -299,10 +334,53 @@ class Dispatcher:
             return 200, r
         key = str(body.get("key") or "")
         r = backup_task.console_change("forget" if op == "consoles-forget" else "rename", key, body.get("name"))
+        if r.get("ok") and op == "consoles-forget":   # its comparison records go too (the saves on both sides stay)
+            try: save_sync.forget(key)
+            except Exception: pass
         if r.get("ok"):
             with self.lock:
                 if self.console and backup_task.console_key(self.console["device"]) == key:
                     self.console["name"] = None if op == "consoles-forget" else (self.names.find(key) if self.names else None)
+        return (200 if r.get("ok") else 409), r
+
+    @staticmethod
+    def _pc_saves_busy() -> bool:
+        """this computer's saved games are in use: a game is open in the game player, or the page's own saved-games session is still open
+        (a send holds them for its whole run)"""
+        try:
+            import play, ccs_save_store as SS
+            from common import DATA_ROOT
+            return play.lib_active() or SS.writer_busy(DATA_ROOT)
+        except Exception: return True
+
+    def _saves_pc(self, op: str, body: dict) -> tuple[int, dict]:
+        """Sync Saves on this computer (no console is read): the latest read of the checked console's saves only (its run, made by the
+        newest read of the saves and naming that console); an earlier read's request, or one after another console was checked, is refused"""
+        if not self.allowed("inspect"): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED["inspect"]}
+        run = str(body.get("run") or "")
+        with self.lock: s = self._session(); latest = dict(self.saves_run) if self.saves_run else None
+        inv = save_sync.load_run(run)
+        if (not s or s.get("simulated") or not inv or inv.get("console") != backup_task.console_key(s["device"]) or not latest or latest.get("run") != run
+                or latest.get("device") != s["device"]):
+            return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_first_again_after_10")}
+        if op == "saves-compare":
+            pc = body.get("pc") if isinstance(body.get("pc"), dict) else {}
+            r = save_sync.compare(run, {k: v for k, v in pc.items() if isinstance(k, str) and isinstance(v, dict)})
+        elif op == "saves-bytes":
+            b = save_sync.run_bytes(run, str(body.get("content_sha256") or ""))
+            r = {"ok": True, "b64": __import__("base64").b64encode(b).decode("ascii"), "size": len(b), "sha256": hashlib.sha256(b).hexdigest()} if b is not None else {"ok": False, "code": "stale"}
+        elif op == "saves-commit":
+            r = save_sync.commit(run, body.get("results") if isinstance(body.get("results"), dict) else {})
+        else:   # saves-review: the reviewed set of saves to send (with an install or update: for exactly its plan)
+            sop = body.get("operation") if body.get("operation") in ("saves", "install", "update") else "saves"; plan = None
+            if sop != "saves":
+                hsh = _hex(body.get("plan_hash"), 64)
+                try:
+                    from console_engine import ccs_install as CI
+                    plan = CI.load_plan(os.path.join(self.plans or os.path.join(console_runs.ROOT, "plans", "home"), f"plan-{hsh}.json")) if hsh else None
+                except Exception: plan = None
+                if not plan: return 409, {"ok": False, "code": "plan-obsolete", "error": T("studio.console_home.prepare_review_plan_again")}
+            r = save_sync.review_make(inv["console"], (s.get("identity") or {}).get("model"), sop, run, body.get("picks") if isinstance(body.get("picks"), list) else [], plan)
         return (200 if r.get("ok") else 409), r
 
     def _backup_status(self, body: dict) -> tuple[int, dict]:
@@ -373,7 +451,7 @@ class Dispatcher:
         tier = TIER[op]
         if not self.allowed(tier): return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
         if not self._yield_storage(): return 409, BUSY   # the chart's read never holds up a review, a check or a change (a newer read of the chart replaces it)
-        ticket = None
+        ticket = None; rec = sva = None
         if op in WRITE:   # the backup prerequisite, outside the lock (it verifies whole backup files); the session is re-checked below
             with self.lock:
                 if self.active: return 409, STUCK if self.active.get("stuck") else BUSY
@@ -383,8 +461,18 @@ class Dispatcher:
                 h = self._held_for(s0, backup_admission.operation_for(op, body), subject0) if subject0 else None
                 self.held = None   # used once, whatever happens next; any other change drops it too
             if not subject0: return 400, {"ok": False, "code": "bad-subject", "error": T("studio.console_home.review_plan_removal_recovery_again_then")}
-            # the review's admission for exactly this change, or a new one (which verifies this console's backups from scratch)
-            adm = {"ok": True, "ticket": h["ticket"], "data_only": h["data_only"], "held": True} if h else self._verified(lambda: self.admit(dev0, backup_admission.operation_for(op, body), subject0))
+            # the reviewed saves it sends (Send Selected Saves, or an install or update with them): exactly as reviewed for this console,
+            # operation and plan, still within their time; this computer's saved games not in use by a game (the send holds them)
+            sva = self._saves_args(op, body); rec = None
+            if op == "saves" or (op in ("install", "update") and body.get("saves") is not None):
+                rec = save_sync.review_load(sva["review"], sva["digest"]) if sva else None
+                if rec is None or rec.get("console") != backup_task.console_key(dev0) or rec.get("operation") != op or rec.get("plan") != (None if op == "saves" else subject0): return 409, REVIEW_AGAIN
+                if self._pc_saves_busy(): return 409, PC_GAME_OPEN
+            aop = backup_admission.operation_for(op, body); asub = rec["set_digest"] if op == "saves" else subject0
+            # the review's admission for exactly this change, or a new one (which verifies this console's backups from scratch); a change that
+            # sends saves always gets its own, which binds the reviewed set of saves (and this computer's copy of each save it replaces) too
+            if rec is not None: adm = self._verified(lambda: self.admit(dev0, aop, asub, saves=save_sync.save_set(rec)))
+            else: adm = {"ok": True, "ticket": h["ticket"], "data_only": h["data_only"], "held": True} if h else self._verified(lambda: self.admit(dev0, aop, asub))
             if adm.get("code") == "backup-running": return 409, BACKUP_BUSY
             if not adm.get("ok"): return 409, {"ok": False, "code": adm.get("code") or "backup-required", "error": adm.get("text") or T("studio.console_home.back_up_console_first")}
             ticket = adm["ticket"]
@@ -399,9 +487,10 @@ class Dispatcher:
                 args["plan_hash"] = _hex(body.get("plan_hash"), 64)
             if op in ("uninstall-review", "uninstall"): args["keep_data"] = body.get("keep_data") is not False
             if op == "storage" and body.get("identity_only") is True: args["identity_only"] = True   # the storage's identity only: which volumes, never their use
+            if op == "inspect" and body.get("saves") is True: args["saves"] = True   # a person's own request to look at the console: its cartridge saves are read too
             if op in WRITE:
-                subject = self._subject(op, body)
-                try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"], self._reviewed(op, body))
+                subject = self._subject(op, body); sd = self._saves_digest(op, body)
+                try: self.conf.consume(str(body.get("confirmation") or ""), op, subject, s["device"], self._reviewed(op, body), **({"saves": sd} if sd else {}))
                 except cg.GateClosed: return 403, {"ok": False, "code": "physical-disabled", "physical": False, "error": CLOSED[tier]}
                 except cc.ConfirmationRefused as e: return 403, {"ok": False, "code": e.code, "error": str(e)}
                 if s["written"]: return 409, {"ok": False, "code": "check-console", "error": T("studio.console_home.check_console_again_before_next_change")}
@@ -409,9 +498,12 @@ class Dispatcher:
                     args["operation"] = op; args["reviewed"] = self._reviewed(op, body); args["menu_cleanup"] = body.get("menu_cleanup") is True
                 if op == "uninstall": args["review"] = subject
                 if op == "recover": args["attempt"] = subject
-                args["admission"] = {"ticket": ticket, "operation": backup_admission.operation_for(op, body), "subject": subject}
+                if rec is not None: args["saves"] = sva   # the reviewed saves it sends (the worker loads them by their id and digest)
+                args["admission"] = {"ticket": ticket, "operation": aop, "subject": asub}
             self.epoch += 1; epoch = self.epoch
-            if op == "inspect": self.console = None; self.conf.invalidate()   # the new check replaces the old one now
+            if op == "inspect":   # the new check replaces the old one now (and a new read of the saves every earlier one, also its late answer)
+                self.console = None; self.conf.invalidate()
+                if args.get("saves"): self.saves_run = None
             elif op in WRITE: s["written"] = True; self.conf.invalidate()      # the change counts from now, whatever happens next
             tid, plan = self._task_begin(op, args, s, ticket is not None, adm if op in WRITE else None)
             def done(ev, stopped=True):

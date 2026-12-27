@@ -136,6 +136,61 @@ namespace CcsWorker.Tests
                 T.Eq(1, p.ExitCode, "exit code"); T.True(o.Contains("\"code\": \"backup-required\""), o);
                 try { Directory.Delete(d, true); } catch { }
             });
+            T.Add("admission", "sending saves: a save-sync admission covers save-write for exactly its saves, once each, and the request that begins its operation; nothing else", () =>
+            {
+                string K(char c) => new string(c, 64);
+                var set = new Dictionary<string, CcsBackup.Engine.SaveSet.Item>(StringComparer.Ordinal)
+                {
+                    [K('1')] = new CcsBackup.Engine.SaveSet.Item { Key = K('1'), Expect = K('e'), ExpectSize = 8192, KeptPath = @"C:\kept\one.sav", New = K('a'), NewSize = 8192 },
+                    [K('2')] = new CcsBackup.Engine.SaveSet.Item { Key = K('2'), Expect = null, New = K('b'), NewSize = 32768 },
+                };
+                Dictionary<string, object> Write(string key, Dictionary<string, object> expect, string sha, int size) => new Dictionary<string, object>
+                    { ["key"] = key, ["expect"] = expect, ["sha256"] = sha, ["size"] = size, ["b64"] = "AA==", ["attempt"] = "0000000a", ["fence"] = "0123456789abcdef" };
+                Dictionary<string, object> Was(string sha, long size) => new Dictionary<string, object> { ["sha256"] = sha, ["size"] = size, ["file_id"] = "12", ["mode"] = "0644", ["uid"] = 0, ["gid"] = 0 };
+                Dictionary<string, object> Absent() => new Dictionary<string, object> { ["absent"] = true };
+                var sh = Shell();
+                using (var h = new Harness(sh, writes: true, admitted: false, admitter: (tk, o, s, hw, live) => new CcsBackup.Engine.AdmissionResult { Ok = true, Code = "admitted", Saves = o == "save-sync" ? set : null }))
+                {
+                    T.True(Harness.Err(h.Call("admit", new Dictionary<string, object> { ["ticket"] = "0123", ["operation"] = "save-sync", ["subject"] = "digest" })).StartsWith("(result)"), "admitted for sending saves");
+                    var others = new Dictionary<string, object> { ["path"] = "/var/lib/ccs/x", ["name"] = "ccs-mod", ["from"] = "/var/lib/ccs/a", ["to"] = "/var/lib/ccs/b", ["value"] = "x", ["sha256"] = new string('0', 64), ["fence"] = "0123456789abcdef" };
+                    foreach (var w in WorkerServer.WriteCommands.Where(x => x != "save-write" && x != "request-begin"))
+                        T.Eq("backup-required", Harness.Err(h.Call(w, others)), w + " under a save-sync admission");
+                    int before = sh.Commands.Count;
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('3'), Absent(), K('b'), 32768))), "a save folder the set does not name");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), Was(K('e'), 8192), K('b'), 32768))), "a file expected where the set expects none");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('1'), Absent(), K('a'), 8192))), "no file expected where the set expects one");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('1'), Was(K('f'), 8192), K('a'), 8192))), "another file expected than the reviewed one");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('1'), Was(K('e'), 8191), K('a'), 8192))), "the reviewed file at another size");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), Absent(), K('c'), 32768))), "other new bytes than the reviewed ones");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), Absent(), K('b'), 32767))), "the reviewed new bytes at another size");
+                    var extra = Absent(); extra["sha256"] = K('e');
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), extra, K('b'), 32768))), "an expectation of no file that also names one");
+                    var extra2 = Absent(); extra2["dir_id"] = "none"; extra2["sha256"] = K('e');
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), extra2, K('b'), 32768))), "an expectation of no file that names one besides its folder");
+                    T.True(sh.Commands.Count == before, "none of these reached the console");
+                    T.True(Harness.Err(h.Call("request-begin", new Dictionary<string, object> { ["fence"] = "0123456789abcdef" })) != "backup-required", "the request that begins its operation is covered");
+                    T.True(Harness.Err(h.Call("save-write", Write(K('1'), Was(K('e'), 8192), K('a'), 8192))) != "backup-required", "the reviewed save reaches the operation");
+                    var none = Absent(); none["dir_id"] = "none";
+                    T.True(Harness.Err(h.Call("save-write", Write(K('2'), none, K('b'), 32768))) != "backup-required", "the reviewed first save reaches the operation (where save-state read no folder)");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('1'), Was(K('e'), 8192), K('a'), 8192))), "the same save folder a second time in this session (a lost answer is never sent again)");
+                    h.Call("disconnect");
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", Write(K('2'), Absent(), K('b'), 32768))), "after disconnect the admission is void");
+                }
+            });
+            T.Add("admission", "sending saves: an admission for it without a set is refused; an installation's admission without saves never covers save-write", () =>
+            {
+                var sh = Shell();
+                using (var h = new Harness(sh, writes: true, admitted: false, admitter: (tk, o, s, hw, live) => new CcsBackup.Engine.AdmissionResult { Ok = true, Code = "admitted" }))
+                {
+                    T.Eq("backup-required", Harness.Err(h.Call("admit", new Dictionary<string, object> { ["ticket"] = "0123", ["operation"] = "save-sync", ["subject"] = "digest" })), "a save-sync admission that names no saves");
+                    T.Eq("backup-required", Harness.Err(h.Call("request-begin", new Dictionary<string, object> { ["fence"] = "0123456789abcdef" })), "and nothing is open after it");
+                    T.True(Harness.Err(h.Call("admit", new Dictionary<string, object> { ["ticket"] = "0124", ["operation"] = "install", ["subject"] = "plan" })).StartsWith("(result)"), "an installation's admission without saves");
+                    T.True(Harness.Err(h.Call("mkdir", new Dictionary<string, object> { ["path"] = "/var/lib/ccs/x" })) != "backup-required", "it covers the installation's own writes");
+                    int before = sh.Commands.Count;
+                    T.Eq("backup-required", Harness.Err(h.Call("save-write", new Dictionary<string, object> { ["key"] = new string('1', 64), ["expect"] = new Dictionary<string, object> { ["absent"] = true }, ["sha256"] = new string('b', 64), ["size"] = 4, ["b64"] = "AAAAAA==", ["attempt"] = "0000000a", ["fence"] = "0123456789abcdef" })), "but no save");
+                    T.True(sh.Commands.Count == before, "the save never reached the console");
+                }
+            });
         }
     }
 }

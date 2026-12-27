@@ -277,7 +277,7 @@ namespace CcsWorker.Shell
                 {
                     Thread.Sleep(5);
                     if (!online) throw Lost("workbench.clovershell_shell.clovershell_went_offline");
-                    if (MsSince(t0) > 2500) throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_did_not_accept_the_command"));
+                    if (MsSince(t0) > 2500) throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_did_not_accept_the_command"), "accept");
                     var early = stop?.Invoke(); if (early != null) throw Stopped(early);   // (not accepted yet: a later acceptance finds nothing waiting)
                 }
                 c.LastData = Now;
@@ -293,7 +293,7 @@ namespace CcsWorker.Shell
                     {
                         if (Ping(1000) < 0) { Lose(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.console_stopped_answering")); throw Lost("workbench.clovershell_shell.console_stopped_answering"); }
                         try { End(c, kill: !keep); } catch (ShellLostException) { }   // (a kept command: nothing is sent to it, it is only no longer waited for)
-                        throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.command_was_silent_for_longer_than", "timeout_ms", timeoutMs.ToString()));
+                        throw new ShellTimeoutException(global::CcsBackup.L10n.Msg.T("workbench.clovershell_shell.command_was_silent_for_longer_than", "timeout_ms", timeoutMs.ToString()), "silence");
                     }
                 }
                 stdinThread?.Join(2000);

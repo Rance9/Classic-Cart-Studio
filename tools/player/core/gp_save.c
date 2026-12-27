@@ -62,10 +62,15 @@ int gp_lib_open(gp_library *L, const char *root, const char *rom_sha, const char
     /* one page, one thread: the browser runtime holds a lock per game (Web Locks) before it opens a session */
 #else
     if (gp_write_check && gp_write_check(L->lock_path, 0)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.outside_folders")); return -1; }
+    /* the game folder itself, locked first and held while the game is open: Classic Cart Studio's Sync Saves locks it too while it
+       writes cart.sav there, so the two never overlap (a lock on the folder needs no file, also where session.lock is not made yet) */
+    int dfd = open(L->dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dfd < 0) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.folder_not_created")); return -1; }
+    if (flock(dfd, LOCK_EX | LOCK_NB)) { close(dfd); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.in_use")); return -2; }
     int fd = gp_open_file(L->lock_path, 0);   /* never through a link (P3-F1) */
-    if (fd < 0 && errno == EPERM) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.lock_blocked")); return -1; }
-    if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { if (fd >= 0) close(fd); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.in_use")); return -2; }
-    L->lock = (void *)(intptr_t)(fd + 1);
+    if (fd < 0 && errno == EPERM) { flock(dfd, LOCK_UN); close(dfd); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.lock_blocked")); return -1; }
+    if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) { if (fd >= 0) close(fd); flock(dfd, LOCK_UN); close(dfd); ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.in_use")); return -2; }
+    L->lock = (void *)(intptr_t)(fd + 1); L->dlock = (void *)(intptr_t)(dfd + 1);
 #endif
 locked:;
     char p[1200], t[400], buf[800], now[32]; gp_path(p, sizeof p, L->dir, "game.json"); gp_now_iso(now); jstr_into(title, t, sizeof t);
@@ -78,8 +83,9 @@ void gp_lib_close(gp_library *L) {
 #elif defined(__wasi__)
 #else
     if (L->lock) { int fd = (int)(intptr_t)L->lock - 1; flock(fd, LOCK_UN); close(fd); }
+    if (L->dlock) { int fd = (int)(intptr_t)L->dlock - 1; flock(fd, LOCK_UN); close(fd); }
 #endif
-    L->lock = NULL; }
+    L->lock = L->dlock = NULL; }
 
 static void state_path(gp_library *L, const char *name, char *out, size_t n) { char f[64]; snprintf(f, sizeof f, "%s.ccsstate", name); gp_path(out, n, L->dir, f); }
 static const char *jstr(const jval *o, const char *k) { const jval *v = json_get(o, k); return v && v->t == J_STR ? v->s : ""; }
@@ -192,3 +198,59 @@ int gp_last_write(gp_library *L, int slot, const char *how) {
                        L->rom_sha, slot, i.created, i.crc32, how, now);
     if (gp_write_atomic(p, buf, (size_t)len)) { gp_remove(p); return -1; }   /* never leave a note that names the wrong slot */
     return 0; }
+#ifdef GP_CART_SYNC
+/* ---- the console's synced cartridge save (gp_session.c, cart_sync "console"): cart.sav with the identity of the file itself, a slot's
+   identity from its header, and the protective copy of a synced save:
+     cart-kept-<first 16 hex>.sav   the synced save's exact bytes, kept apart before anything can replace it in cart.sav; never read as
+                                    the game's save (cart-kept.tmp: the copy while it is written)
+     cart-sync.json                 what this player knows of cart.sav (its own writes, a synced save not started yet, the copies kept) ---- */
+int gp_fail_copy = 0;
+int gp_sram_load_id(gp_library *L, uint8_t *dst, size_t len, char *id, size_t idn, long long *gen, char *why, size_t whylen) {
+    char p[1200]; gp_path(p, sizeof p, L->dir, "cart.sav"); if (idn) id[0] = 0; if (gen) *gen = -1; if (!gp_exists(p)) return 0;
+    uint8_t *b; size_t n; if (gp_read_file_idg(p, &b, &n, 1u << 20, 0, id, idn, gen)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.cart_unreadable")); return -1; }
+    if (n != len) { free(b); { char a[24], b2[24]; snprintf(a, sizeof a, "%zu", n); snprintf(b2, sizeof b2, "%zu", len); const char *nm[2] = { "bytes", "game_bytes" }, *vl[2] = { a, b2 }; ccs_l10n_fill(why, whylen, ccs_l10n("player.gp_save.cart_size"), nm, vl, 2); } return -1; }
+    memcpy(dst, b, len); free(b); return 1; }
+int gp_sram_save_id(gp_library *L, const void *src, size_t len, char *id, size_t idn, char *why, size_t whylen) {
+    char p[1200]; gp_path(p, sizeof p, L->dir, "cart.sav");
+    if (gp_write_atomic_id(p, src, len, id, idn)) { ccs_l10n_copy(why, whylen, ccs_l10n("player.gp_save.cart_not_written")); return -1; }
+    return 0; }
+static int read_all(int fd, void *buf, size_t n) { size_t d = 0; while (d < n) { ssize_t r = read(fd, (uint8_t *)buf + d, n - d); if (r < 0 && errno == EINTR) continue; if (r <= 0) return -1; d += (size_t)r; } return 0; }
+int gp_state_ident(gp_library *L, int slot, char *out, size_t n) {
+    char p[1200], nm[16]; out[0] = 0; if (slot < 1 || slot > GP_SLOTS) return -1; snprintf(nm, sizeof nm, "slot%d", slot); state_path(L, nm, p, sizeof p);
+    int fd = open(p, O_RDONLY | O_CLOEXEC); if (fd < 0) return -1;
+    uint8_t h[12]; char *t = NULL; uint32_t hl = 0;
+    if (!read_all(fd, h, sizeof h) && !memcmp(h, MAGIC, 8)) { hl = (uint32_t)h[8] | (uint32_t)h[9] << 8 | (uint32_t)h[10] << 16 | (uint32_t)h[11] << 24;
+        if (hl && hl <= 65536 && (t = malloc(hl)) && read_all(fd, t, hl)) { free(t); t = NULL; } }
+    close(fd); if (!t) return -1;
+    char err[80]; jval *j = json_parse(t, hl, err, sizeof err); free(t);
+    const char *crc = j && j->t == J_OBJ ? jstr(j, "crc32") : "", *cr = j && j->t == J_OBJ ? jstr(j, "created") : "";
+    int ok = j && j->t == J_OBJ && !strcmp(jstr(j, "schema"), "ccs-save-state/1") && !strcmp(jstr(j, "rom_content_sha256"), L->rom_sha) && crc[0] && strlen(crc) <= 16 && strlen(cr) <= 40;
+    if (ok) snprintf(out, n, "slot%d:%s:%s", slot, crc, cr);
+    json_free(j); return ok ? 0 : -1; }
+/* 1: the file holds exactly these bytes; 0: no file of that name; -1: something else stands there (other bytes, a link, a folder) */
+static int keep_holds(gp_library *L, const char *fname, size_t len, const char *sha, const char **why) {
+    char p[1200], id[48], h[65]; gp_path(p, sizeof p, L->dir, fname); uint8_t *b; size_t n;
+    int r = gp_read_file_id(p, &b, &n, len + 1, 1, id, sizeof id); if (r == -1) return 0;
+    if (r) { if (why) *why = r == -2 ? "size" : "readback"; return -1; }
+    gp_sha256(b, n, h); free(b); if (n != len) { if (why) *why = "size"; return -1; }
+    if (strcmp(h, sha)) { if (why) *why = "readback"; return -1; }
+    return 1; }
+int gp_cart_keep(gp_library *L, const uint8_t *data, size_t len, const char *sha, const char *const *known, int nknown, char *name, size_t nn, char *why, size_t whyn) {
+    name[0] = 0; snprintf(why, whyn, "names");
+    for (int i = 0; i < nknown; i++) if (keep_holds(L, known[i], len, sha, NULL) == 1) { snprintf(name, nn, "%s", known[i]); return 1; }   /* a copy this player made earlier */
+    char fn[64], tp[1200], fp[1200]; gp_path(tp, sizeof tp, L->dir, "cart-kept.tmp");
+    for (int k = 1; k <= 99; k++) {
+        if (k == 1) snprintf(fn, sizeof fn, "cart-kept-%.16s.sav", sha); else snprintf(fn, sizeof fn, "cart-kept-%.16s-%d.sav", sha, k);
+        int h = keep_holds(L, fn, len, sha, NULL); if (h == 1) { snprintf(name, nn, "%s", fn); return 1; } if (h < 0) continue;   /* the same bytes already kept; a name held by other bytes */
+        gp_path(fp, sizeof fp, L->dir, fn); gp_remove(tp);   /* a leftover of this player's own temporary name (a copy that was stopped) */
+        int fd = gp_open_file(tp, 1); snprintf(why, whyn, "write"); if (fd < 0) return -1;
+        size_t put = gp_fail_copy == 2 && len ? len - 1 : len, d = 0; uint8_t *alt = NULL; const uint8_t *src = data; int bad = gp_fail_copy == 1;
+        if (gp_fail_copy == 3 && len && (alt = malloc(len))) { memcpy(alt, data, len); alt[0] ^= 0xFF; src = alt; }
+        while (!bad && d < put) { ssize_t w = write(fd, src + d, put - d); if (w < 0 && errno == EINTR) continue; if (w <= 0) bad = 1; else d += (size_t)w; }
+        free(alt); if (bad || fsync(fd)) bad = 1; if (close(fd)) bad = 1;
+        if (bad || gp_rename_new(tp, fp)) { gp_remove(tp); return -1; }   /* never over another file */
+        { int dfd = open(L->dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC); if (dfd >= 0) { fsync(dfd); close(dfd); } }   /* the new name, kept too */
+        const char *rw = "readback"; if (keep_holds(L, fn, len, sha, &rw) != 1) { gp_remove(fp); snprintf(why, whyn, "%s", rw); return -1; }   /* read back: anything but these bytes is not a copy (this player's own file, taken away) */
+        snprintf(name, nn, "%s", fn); why[0] = 0; return 0; }
+    return -1; }
+#endif

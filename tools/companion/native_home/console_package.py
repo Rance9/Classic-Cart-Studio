@@ -29,8 +29,9 @@ prepared only: the package in its own folder under /var/lib/ccs/pkg, which the s
 session.json), saves and settings under /var/lib/ccs/data; the console's own games, saves and Nintendo's
 HOME keep their places). mod: the install layout's places for CCS HOME, which CCS Mod provides (tools/console-nucleus): the one CCS HOME
 layout, whatever else the console has. Its leave item, Choose Another Menu, is decided on the console when it is chosen: CCS Nucleus's
-startup chooser when that is installed, otherwise Original Menu (Nintendo's own menu). Saves stay on the console: the package never carries
-saves or Game Settings from this computer.
+startup chooser when that is installed, otherwise Original Menu (Nintendo's own menu). The package never carries saves or Game Settings
+from this computer: a cartridge save goes to the console only through Sync Saves, after the person selects it and confirms
+(console_engine/save_send.py), never inside a package.
 Copyright (C) 2026 Rance9, GPL-3.0-or-later."""
 from __future__ import annotations
 import argparse, hashlib, io, json, os, re, shutil, sys, tempfile, time
@@ -270,6 +271,7 @@ def build_console(manifest: dict, home: dict, out: str, *, layout: str = "ram-te
         sess = {"schema": "ccs-play-session/1", "mode": "home", "saves_root": f"{L['data']}/saves", "fonts_dir": f"{L['pkg']}/fonts", "scratch_dir": L["scratch"],
                 "result_path": f"{L['logs']}/result.json", "settings_path": f"{L['pkg']}/config/player-settings.json", "display_path": f"{L['data']}/state/player-display.json",
                 "game_settings_dir": f"{L['data']}/game-settings", "studio_pid": 0, "games": games, "direct_id": "",
+                "cart_sync": "console",   # a cartridge save Sync Saves sends is kept safe by this player (its start choices, slot loads)
                 "home": {"pack": f"{L['pkg']}/home", "state_dir": f"{L['data']}/state", "design_root": f"{L['data']}/home-design", "music": {"asset": f"{L['pkg']}/home/{mus}" if mus else "", "pref": f"{L['data']}/state/home-music.json"},
                          "leave": leave_words({"ram-test": "ram_test"}.get(layout, layout))}}
         st.put("session.json", (json.dumps(sess, indent=1, ensure_ascii=False) + "\n").encode("utf-8"), "configuration")

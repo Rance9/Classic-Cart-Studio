@@ -16,7 +16,9 @@ Where (all under /var/lib/ccs; nothing else on the console is written except thr
   owned/, nucleus/           the add-on packages' own records and settings (their scripts keep them; this program only reads them, and
                              changes CCS Nucleus's start only through CCS Nucleus's own command)
   data/                      the console's own saves, Game Settings and HOME choices (kept across updates; kept by uninstall unless removal
-                             is asked for), with IDENTITY.json naming the player build that made them
+                             is asked for), with IDENTITY.json naming the player build that made them. A package update never writes a
+                             save there; a cartridge save goes there from this computer only when the person selected it in the review and
+                             confirmed, sent on its own after the installation is verified (_send_saves, console_engine/save_send.py)
   integration/               the collection as ordinary Hakchi games (hakchi_publish.py), when the plan asks for it: the pinned console program
                              that writes them (program-<sha16>/, recorded by install/collections-<sha16>.json), the publication staged for it
                              (stage/<attempt>/, removed once applied) and the CCS Collection Interface v1 index (v1/index.json, the program's)
@@ -643,7 +645,7 @@ def plan_games(package_dir: str, files: list[dict], model: str = MODEL_DEFAULT) 
 
 def placement(package_dir: str, files: list[dict], gl: list[dict], sp: dict | None, home: bool, publish: bool, model: str) -> dict:
     """where each game of the plan runs on a console of this model, for the review before anything is confirmed: {"model", "rows": [{"id",
-    "title", "system", "home" (CCS HOME plays it), "menu" (Original Menu's entry runs it with: "nes-emulator" Nintendo's own NES emulator,
+    "title", "system", "content_sha256" and "version_label" (a game file's), "home" (CCS HOME plays it), "menu" (Original Menu's entry runs it with: "nes-emulator" Nintendo's own NES emulator,
     "builtin" the console's own game, "player" Classic Cart Studio's game player; None: no entry), "why" (why it is not in CCS HOME or has
     no Original Menu entry)}], "unsupported": the games that cannot be played on this console at all, with why (nothing of theirs is sent),
     "text": one paragraph in plain words}"""
@@ -661,6 +663,7 @@ def placement(package_dir: str, files: list[dict], gl: list[dict], sp: dict | No
         in_home = home and ok.get(w["id"], False)
         if not in_home and not why and w.get("unavailable"): why = w["unavailable"]
         r = {"id": w["id"], "title": w["title"], "system": w.get("system") or "nes", "home": in_home, "menu": menu, "why": why[:300]}
+        if SHA_RE.match(str(w.get("content_sha256") or "")): r.update(content_sha256=w["content_sha256"], version_label=w.get("version_label") or "")   # (the game's save, for the review's saves to send)
         rows.append(r)
         if not in_home and menu is None: unsupported.append({"id": w["id"], "title": w["title"], "system": r["system"], "why": why[:300] or T("studio.install.placement_not_chosen")})
     name = MODELS[model]["name"]; parts = []
@@ -902,7 +905,9 @@ def build_plan(package_dir: str, choice: dict | None = None, hakchi_games: bool 
                              + ([] if home else [T("studio.install.ccs_home_s_copies_their_pointer", pointer=POINTER, data_dir=DATA_DIR)]),
             "steps": ["preflight", "quiet", "record", "stage", "readback"] + (["switch"] if home else []) + ["addons"] + (["start"] if line else []) + ["verify"] + (["hakchi"] if hk["publish"] else [])
                      + ["retire", "tidy", "finish", "auto-shutdown", "menu"]}
-    if not home and go["player_bytes"]: plan["player_saves"] = True   # the games copy carries the game player: its saves go where CCS HOME's do (DATA_DIR, with its identity)
+    if not home and go["player_bytes"]:   # the games copy carries the game player: its saves go where CCS HOME's do (DATA_DIR, with its identity)
+        plan["player_saves"] = True
+        plan["games_player"] = man.get("player")   # and its record says what that player runs each game system with (save_routes: Sync Saves)
     if home:
         plan["earlier_home_versions"] = SM.earlier_keep(earlier if earlier is not None else earlier_setting())
         plan["home_theme"] = home_theme_terms(package_dir, entries)   # whether it keeps the console's own theme (verify_installed)
@@ -1154,6 +1159,75 @@ class FakeConsole:
         """the worker's sync: what was written becomes what a power loss keeps (durable stand-ins)"""
         self.syncs.append(self.nchanges)
         if self.durable: self._snap = self._snapshot()
+    # the worker's save-state and save-write (cartridge saves in the shared data folder: console_engine/save_routes.py, save_send.py).
+    # console.json "players": how many game players run; faults {"save_owner": {key: uid}} a save another user owns, {"save_dir_owner":
+    # {key: uid}} a save folder another user owns, {"save_dir_open": [key]} a save folder others can change, {"save_change_on": n} the n-th
+    # save-state answer finds that save's file changed since (a writer between two reads), {"save_lost": "before"|"after"} the n-th
+    # save-write's answer is lost before or after its commit
+    def _save_entry(self, k: str) -> dict:
+        d, f = f"{DATA_DIR}/saves/{k}", f"{DATA_DIR}/saves/{k}/cart.sav"; e = {"dir": self.stat(d)["type"], "file": "none"}
+        if e["dir"] != "dir": return e
+        du = int((self.faults.get("save_dir_owner") or {}).get(k, 0))
+        e.update(dir_id=str(os.stat(self.p(d)).st_ino), dir_uid=du, dir_safe=du == 0 and k not in (self.faults.get("save_dir_open") or []))
+        st = self.stat(f); e["file"] = st["type"]
+        if st["type"] == "file":
+            q = self.p(f); o = os.stat(q); e.update(size=o.st_size, mode="0644", uid=int((self.faults.get("save_owner") or {}).get(k, 0)), gid=0, file_id=str(o.st_ino), sha256=_sha(_read(q)), nlink=o.st_nlink)
+        return e
+    def save_state(self, keys: list[str]) -> dict:
+        if any(not re.match(r"^[0-9a-f]{64}$", str(k)) for k in keys) or len(keys) > 48 or len(set(keys)) != len(keys): raise ValueError("keys: 0 to 48 save folder names")
+        chain = "ok"
+        for q in (ROOT_DIR, DATA_DIR, DATA_DIR + "/saves"):
+            t = self.stat(q)["type"]
+            if t != "dir": chain = "none" if t == "none" else t; break
+        self.info = json.loads(_read(os.path.join(self.root, "console.json"))); m = self._menu()
+        self._save_reads = getattr(self, "_save_reads", 0) + 1
+        pl = int(self.info.get("players") or 0); held = 1 if m.get("screen") else 0
+        out = {"chain": chain, "players": pl, "screen": {"menu": bool(m.get("menu")), "manager": bool(m.get("manager")), "held": held, "kind": "ccs-home" if pl else m.get("screen"),
+                                                          "usual": bool(m.get("menu")) and bool(m.get("manager")) and not held and not pl},
+               "keys": {k: self._save_entry(k) for k in keys} if chain == "ok" else {}}
+        if self.faults.get("save_change_on") == self._save_reads:
+            for e in out["keys"].values():
+                if e.get("file") == "file": e["sha256"] = "0" * 64
+        return out
+    def save_write(self, key: str, data: bytes, expect: dict, attempt: str, owner: str | None = None, clean: list | None = None) -> dict:
+        """the worker's save-write: data becomes key's cart.sav in one rename (a new save folder made first when there is none, the only
+        folder this makes), only while the old file is exactly expect (its SHA-256, size, file number, access and owner, or absent), no
+        game player runs and the console shows its usual menu (or the menu is paused by owner: this program's mark names it); its owner
+        and access stay as they were; then read back. Each refusal changes nothing"""
+        if not re.match(r"^[0-9a-f]{64}$", str(key)) or not re.match(r"^[0-9a-f]{8}$", str(attempt)) or len(data) > (1 << 20): raise ValueError("key, attempt, data")
+        if clean is not None and (not isinstance(clean, list) or len(clean) > 8 or any(not re.match(r"^[0-9a-f]{8}$", str(x)) or x == attempt for x in clean)): raise ValueError("clean")
+        st = self.save_state([key]); e = st["keys"].get(key) or {}
+        if st["chain"] != "ok": raise self._coded("save-folder", "the saves folder is not a plain folder")
+        scr = st["screen"]; m = self._menu()
+        if st["players"]: raise self._coded("save-busy", "a game player runs", "home")
+        if scr["held"]: raise self._coded("save-busy", "a program holds the screen", {"game": "game", "chooser": "chooser"}.get(scr.get("kind"), "program"))
+        if owner is None and not scr["usual"]: raise self._coded("save-busy", "the console is not at its usual menu", "not-ready")
+        if owner is not None and (scr["menu"] or scr["manager"]): raise self._coded("save-busy", "the menu runs", "menu-running")
+        if owner is not None and (not m.get("mark") or m.get("by") != owner): raise self._coded("save-busy", "the menu was paused by another operation", "paused-other")
+        if e.get("dir") not in ("dir", "none") or e.get("file") not in ("file", "none"): raise self._coded("save-folder", "the save folder or file is not plain")
+        if e.get("dir") == "dir" and not e.get("dir_safe"): raise self._coded("save-folder", "the save folder is not root's alone")
+        did = expect.get("dir_id")   # the folder save-state read: its number, or "none" (there was none, so only a new one is made)
+        if did is not None and did != (e.get("dir_id") if e.get("dir") == "dir" else "none"): raise self._coded("save-changed", "the save folder changed")
+        now = {k: e.get(k) for k in ("sha256", "size", "file_id", "mode", "uid", "gid")} if e.get("file") == "file" else {"absent": True}
+        if (expect.get("absent") is True) != ("absent" in now) or ("absent" not in now and any(now[k] != expect.get(k) for k in ("sha256", "size", "file_id", "mode", "uid", "gid"))): raise self._coded("save-changed", "the console's save changed")
+        nf = self.faults.get("no_space_after")
+        if nf is not None and self.written_bytes + len(data) > nf: raise OSError(28, "No space left on device", key)
+        d = f"{DATA_DIR}/saves/{key}"; f = f"{d}/cart.sav"; t = f"{d}/.ccs-sync-{attempt}.tmp"
+        lost = self.faults.get("save_lost")
+        def act():
+            for x in clean or []:   # an earlier attempt's staging copy (a plain file) only
+                o = self.p(f"{d}/.ccs-sync-{x}.tmp")
+                if os.path.isfile(o) and not os.path.islink(o): os.remove(o); self.writes.append(f"{d}/.ccs-sync-{x}.tmp (removed)")
+            if e.get("dir") == "none": os.mkdir(self.p(d)); self.writes.append(d + "/")
+            with open(self.p(t), "wb") as fo: fo.write(data)
+            if lost == "before": raise ConnectionError("connection-lost: the answer to save-write was lost")
+            if "absent" in now: os.link(self.p(t), self.p(f)); os.remove(self.p(t))
+            else: os.replace(self.p(t), self.p(f))
+            self.writes.append(f); self.written_bytes += len(data)
+            if lost == "after": raise ConnectionError("connection-lost: the answer to save-write was lost")
+            n = self._save_entry(key)
+            return {"result": "committed", **{k: n.get(k) for k in ("sha256", "size", "file_id", "mode", "uid", "gid")}, "made_dir": e.get("dir") == "none", "players_after": int(self.info.get("players") or 0)}
+        return self._change(_What(f"writing {f}", "write", f), act)
     def _snapshot(self) -> dict:
         out = {}
         for d, dirs, files in os.walk(self.root):
@@ -1276,8 +1350,8 @@ class FakeConsole:
     def _menu_save(self, m: dict):
         with open(self.root + MENU_FILE, "w", encoding="utf-8") as f: json.dump(m, f)
     @staticmethod
-    def _coded(code: str, text: str) -> OSError:
-        e = OSError(f"{code}: {text}"); e.code = code; return e
+    def _coded(code: str, text: str, why: str | None = None) -> OSError:
+        e = OSError(f"{code}: {text}"); e.code = code; e.why = why; return e
     def _asd_seconds(self) -> int:
         q = os.path.join(self.root, *AUTO_SHUTDOWN_FILE.lstrip("/").split("/"))
         try: v = _read(q).decode("ascii")
@@ -2106,6 +2180,7 @@ def games_copy_of(c, recs: dict, plan: dict) -> str | None:
     want = {f["path"]: f["sha256"] for f in plan["files"]}
     for g, r in sorted(recs["games"].items()):
         if r.get("version") != plan["version"] or r.get("files") != want: continue
+        if isinstance(plan.get("games_player"), dict) and r.get("player") != plan["games_player"]: continue   # (a copy whose record does not say what its player runs: a new one)
         s = copy_state(c, g, r, GAMES_DIR)
         if not s["changed"] and not s["missing"]: return g
     return None
@@ -2408,7 +2483,7 @@ class Installer:
     before each commit point (the switch, each add-on, CCS Nucleus's start, the tidy). policy: "stop" (the app's physical operations and every real console: a
     failure stops all writes; recovery is its own approved operation, G3) or "rollback" (a disposable stand-in in a rehearsal: undone at once)"""
     def __init__(self, console, plan: dict, package_dir: str, journal: str, emit=None, cancel=None, attempt: str | None = None, device: str | None = None, policy: str | None = None,
-                 reviewed: str | None = None, menu_cleanup: bool | None = None):
+                 reviewed: str | None = None, menu_cleanup: bool | None = None, saves=None):
         if getattr(console, "simulated", False) is not True: gate.require("inspect", "use a real console")   # and run() needs the install tier
         if policy not in (None, "stop", "rollback"): raise ValueError("policy: stop or rollback")
         if policy == "rollback" and getattr(console, "simulated", False) is not True: raise ValueError("only a disposable stand-in is rolled back by itself")
@@ -2426,6 +2501,9 @@ class Installer:
         # cleanup_review's token), or left as they are (False); None: a review, which offers them
         self.menu_cleanup = menu_cleanup if menu_cleanup in (True, False) else None
         self.wrote = False   # set by the first change (_do): before it, an operation that stops starts the menu it paused again
+        # saves: the reviewed saves this installation also sends (the worker's save_send, called as saves(console, owner, copy)): only after
+        # the installation itself is verified, before the menu it paused starts again (owner: this attempt's own pause), into the copy it made
+        self.saves = saves
     def _name(self, attempt: str):
         """this attempt's copy, its folder and the record that makes it this program's"""
         self.owner = f"studio-{attempt}"   # this program's mark in the console's memory while this attempt holds the menu paused
@@ -2625,6 +2703,9 @@ class Installer:
             out = {"ok": True, "result": "no-change", "attempt": self.attempt, "written_bytes": 0, "preflight": pf, "changed": False}
             m = menu_finish(self.c, os.path.dirname(self.journal), self.device)   # a menu an earlier, finished attempt left paused: started now
             if m is not None: self.log(op="menu-resume", **m); out["menu"] = m
+            # nothing installed: the reviewed saves at the console's usual menu, to the copy the preflight found exactly as planned (its record,
+            # every file unchanged) and that the console uses
+            if self.saves: out["saves"] = self._send_saves(None, pf.get("games_copy") if self.games else pf.get("in_use"))
             return _menu_text(out)
         # the console's menu paused (so that its Auto-Shutdown cannot switch it off in the middle) and checked, before the first change
         self._progress("menu-check")
@@ -2655,9 +2736,26 @@ class Installer:
             out = {"ok": False, "result": "cancelled" if isinstance(e, Cancelled) else "stopped", "at": step, "why": why, "attempt": self.attempt, "rolled_back": rb}
             out["menu"] = self._menu_back() if rb["ok"] else "paused"
             return _menu_text(out)
-        if self.done["result"] in ("installed", "incomplete"): self.done["menu"] = self._menu_back()   # every write done and the attempt closed
+        if self.done["result"] in ("installed", "incomplete"):
+            # to the copy the final verification read back (the one made, or the one already there and kept): a game whose planned route is
+            # not live in it (a Hakchi entry that could not be added) is not sent
+            if self.saves: self.done["saves"] = self._send_saves(self.owner if getattr(self, "quiet", None) and self.quiet.get("paused") else None,
+                                                                 self.done.get("copy") if self.done.get("verified") is True else None)
+            self.done["menu"] = self._menu_back()   # every write done and the attempt closed
         else: self.done["menu"] = "paused"   # the clean-up stopped: the menu stays paused until the attempt is recovered
         return _menu_text(self.done)
+
+    def _send_saves(self, owner, copy) -> dict:
+        """the reviewed saves sent once the installation itself is verified (owner: this attempt's pause of the menu, kept; copy: the verified
+        copy, where each game must now run; None: no verified copy, nothing is sent). A send that fails never undoes or repeats the
+        installation"""
+        self.log(op="saves", state="intent", owner=owner, copy=copy)
+        if not copy:
+            self.log(op="saves", state="done", ok=False, sent=0, states=["not-eligible"]); return {"ok": False, "results": {}, "error": "not-verified"}
+        try: r = self.saves(self.c, owner, copy)
+        except Exception as e: r = {"ok": False, "results": {}, "error": f"{type(e).__name__}: {e}"[:400]}
+        self.log(op="saves", state="done", ok=r.get("ok"), sent=len(r.get("sent") or []), states=sorted({v.get("state") for v in (r.get("results") or {}).values()}))
+        return r
 
     def _quiet(self):
         """the console's menu paused before the first change (menu_quiet), with its intent and result in the journal"""
@@ -2719,7 +2817,8 @@ class Installer:
         # CCS Mod the copy is a games copy (games_only.py): the game files the Hakchi entries launch and their notices, nothing of CCS HOME
         files = {f["path"]: f["sha256"] for f in plan["files"]}
         if not same and not self.empty_games():
-            vrec = ({"schema": GO.RECORD, "copy": self.copy, "plan": plan["hash"], "version": self.v, "attempt": self.attempt, "manifest_sha256": plan["manifest_sha256"], "files": files} if g else
+            vrec = ({"schema": GO.RECORD, "copy": self.copy, "plan": plan["hash"], "version": self.v, "attempt": self.attempt, "manifest_sha256": plan["manifest_sha256"], "files": files,
+                     **({"player": plan["games_player"]} if isinstance(plan.get("games_player"), dict) else {})} if g else
                     {"schema": "ccs-owned-copy/1", "copy": self.copy, "plan": plan["hash"], "version": self.v, "attempt": self.attempt, "manifest_sha256": plan["manifest_sha256"], "files": files,
                      "previous": pf.get("in_use"), "installed_utc": _now()})   # the copy in use before it (the order of earlier versions), and when (this PC's time)
             vrec_b = _record_bytes(vrec); vpath = self.copy_record
@@ -2739,9 +2838,13 @@ class Installer:
                 src = self._source(f)
                 self._do("put", lambda f=f, data=data, src=src: c.put(f"{self.target}/{f['path']}", data, f["mode"], source=src), None, path=f"{self.target}/{f['path']}", sha256=f["sha256"], size=f["size"])
                 sent += f["size"]; self._progress(stage, done=k + 1, total=len(plan["files"]), bytes=sent, total_bytes=plan["bytes"])
-            # 3. the data folder and its identity (CCS HOME's saves; only when there is none: existing saves are kept as they are)
+            # 3. the data folder, its saves folder and its identity (the game player's saves; each made only when there is none, and existing
+            # saves are kept as they are: the package carries no saves. The saves folder is the one the game player makes when a game starts,
+            # made here too so that a save can be sent before any game has started: a send makes only its game's own folder in it. Saves the
+            # review selected are sent later, after the installation is verified: _send_saves)
             if not g or plan.get("player_saves"):
                 if c.stat(DATA_DIR)["type"] == "none": self._do("mkdir", lambda: c.mkdir(DATA_DIR), {"op": "rmdir-if-empty", "path": DATA_DIR}, path=DATA_DIR)
+                if c.stat(DATA_DIR + "/saves")["type"] == "none": self._do("mkdir", lambda: c.mkdir(DATA_DIR + "/saves"), {"op": "rmdir-if-empty", "path": DATA_DIR + "/saves"}, path=DATA_DIR + "/saves")
                 if c.stat(f"{DATA_DIR}/IDENTITY.json")["type"] == "none":
                     ib = _record_bytes({"schema": "ccs-console-data/1", "state_identity": plan["state_identity"], "created": _now(), "note": T("studio.install.saves_slots_settings_made_console_classic")})
                     self._do("data-identity", lambda: c.put(f"{DATA_DIR}/IDENTITY.json", ib), {"op": "remove", "path": f"{DATA_DIR}/IDENTITY.json", "sha256": _sha(ib)}, path=f"{DATA_DIR}/IDENTITY.json")

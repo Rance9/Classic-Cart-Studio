@@ -4,20 +4,25 @@ Copyright (C) 2026 Rance9. GPL-3.0-or-later. Parts are derived from Hakchi2 CE 3
 
 `ccs-console-worker.exe` is the separate program Classic Cart Studio uses to talk to an NES Classic or a Super NES Classic that runs hakchi: the clovershell
 USB shell and the SSH shell from Hakchi2 CE, and the operations K3 needs (identification, with the model its software names by board and region and where its data storage is mounted, free space, stat/list/hash/read (whole small files, or any file in bounded pieces), a guarded
-write with readback, folders, rename, owned-file removal, the version pointer (optionally only from the state it expects), sync, and hakchi's own module install/uninstall). It speaks the
+write with readback, folders, rename, owned-file removal, the version pointer (optionally only from the state it expects), `sync` (the console's
+storage flushed; it has nothing to do with Sync Saves), hakchi's own module install/uninstall, and the cartridge saves of Classic Cart Studio's game
+player (`save-state` reads them; `save-write` sends one save the person reviewed and confirmed, below)). It speaks the
 worker protocol (version 1, newline-delimited JSON on stdin/stdout) to the Classic Cart Studio backend, which starts it as a child process.
 
 **The physical tiers are decided in code (Gate G1), and both are open in this version.** `Gate.PhysicalInspectEnabled` and
 `Gate.PhysicalWriteEnabled` are compile-time constants (`true`); `connect` asks the first before any USB enumeration, device handle, socket
 or discovery, and connects only through clovershell or SSH (any other transport is refused before anything is looked for). Each command
 that changes the console asks the second again, and needs the backup admission the backend obtained for exactly that console, operation
-and subject (`admit`). There is no option, setting, environment variable or second executable that changes the constants; changing them is
-a reviewed code change.
+and subject (`admit`). An admission for Sync Saves on its own (`save-sync`) covers `save-write` only for exactly the saves it names, and the
+request that begins its operation; it never covers a package, a module, a file, a setting, pausing or starting the menu, or a restart. An
+installation's admission that also names saves covers those saves the same way. Each `save-write` must name the file the review saw there (or
+that there was none) and the new bytes the review named, and a save folder is sent to at most once in a session. There is no option, setting,
+environment variable or second executable that changes the constants; changing them is a reviewed code change.
 
 | Project | What it is |
 |---|---|
-| `CcsWorker` | The library: `Gate`, `Shell/` (clovershell and SSH shells, the real USB pipe and SSH session that only `RealTransports` may build), `Ops/` (console paths, the operations, the module archive), `Protocol/WorkerServer`. |
-| `ccs-console-worker` | The process: `ccs-console-worker [--package FOLDER]`. FOLDER is the console package the backend staged; `put` and `module-install` read their `source` files only inside it. |
+| `CcsWorker` | The library: `Gate`, `Shell/` (clovershell and SSH shells, the real USB pipe and SSH session that only `RealTransports` may build), `Ops/` (console paths, the operations, the module archive, the game player's cartridge saves), `Protocol/WorkerServer`. |
+| `ccs-console-worker` | The process: `ccs-console-worker [--package FOLDER]`. FOLDER is the console package the backend staged; `put` and `module-install` read their `source` files only inside it. A save `save-write` sends comes in the request itself (at most 600,000 bytes), never from a file. |
 | `Renci.SshNet` | SSH.NET compiled in place from the pinned Hakchi2 CE 3.9.3 submodule (no copy, no change). |
 | `CcsWorker.Tests` | Offline tests: gate, protocol, clovershell framing on a simulated device, the SSH adapter on a fake session and SSH.NET's own command code on an in-process server end (no network), the operations on scripted shells, and fidelity runs on the console's own BusyBox under qemu-arm. |
 
@@ -62,8 +67,20 @@ included). So no operation renames onto an existing path, the version in use is 
 `/var/lib/ccs` (or `/tmp/ccs`) is a real folder, not a link. A write never replaces anything: `set -C` and an existence check refuse a
 file, a link or a dangling link at the target. Removal is by expected SHA-256 only and never follows a link.
 
+There is one exception, for one kind of file. `save-write` replaces a cartridge save of Classic Cart Studio's game player,
+`/var/lib/ccs/data/saves/KEY/cart.sav` (KEY the game's content SHA-256), with a save the person reviewed and confirmed; it never takes a path
+from a request. In one command, under the request lock below, it checks that `/var/lib/ccs`, its data folder and its saves folder are real
+folders and the save folder is one or is not there yet (it is then the only folder made); that no game player, Nintendo emulator or other
+program holds the screen and the console shows its usual menu, or the menu the same operation paused; and that the file there is exactly the
+one the review saw (its SHA-256, size, file number, access and owner), or that nothing is there. The new bytes go into a staging file beside
+it, made only where nothing is (`set -C`), counted and hashed, given the old file's owner and access, and flushed. The old file is checked
+again and replaced in one `mv -f` of a regular file onto a regular file on the same storage; where nothing was, `ln` makes the name, and it
+refuses one that exists. The save is never truncated or removed first. Then the storage is flushed again, the page cache dropped, and the file
+read back and compared by SHA-256 and size. A refusal before the rename leaves the save as it was. It removes only staging files of its own,
+named on this computer before they were sent. `put`, `rename` and every other write keep the rules above.
+
 The stock BusyBox 1.24.1 has no `flock`, but the console's system has its own (`/usr/bin/flock`, util-linux), and hakchi's BusyBox 1.29
-(the RAM images' shell) has one built in. A request that pauses or starts the menu, or writes the menu's settings, opens a file in the
+(the RAM images' shell) has one built in. A request that pauses or starts the menu, writes the menu's settings or sends a cartridge save opens a file in the
 console's memory and takes the kernel's exclusive lock on that opening, which it never gives up or closes. The kernel grants the lock to
 one opening at a time, in one step, and keeps it while any process still has the opening: a step the request started is covered after
 the request's own shell has ended, and the lock is free when the last such process is gone. Whether an earlier request has ended is

@@ -24,7 +24,7 @@ namespace CcsWorker.Protocol
         public const int MaxLine = 1000000;
         public static readonly string[] Commands = { "capabilities", "connect", "admit", "identify", "df", "stat", "list", "sha256", "read", "put", "mkdir", "rmdir", "rename", "remove", "pointer",
             "module-install", "module-uninstall", "module-files", "nucleus-start", "collections", "menu-refs", "menu-list", "menu-state", "storage", "menu-pause", "menu-resume", "auto-shutdown", "auto-shutdown-set", "request-begin",
-            "backup-entry", "sync", "cancel", "disconnect", "shutdown" };
+            "backup-entry", "save-state", "save-write", "sync", "cancel", "disconnect", "shutdown" };
         // additions inside protocol 1 (a client checks for them in capabilities): read with offset/length in pieces, sync (with the page
         // cache dropped for a readback from storage), pointer with the state it expects to replace, nucleus-start (CCS Nucleus's own start command: what opens at power-on),
         // collections (the console program that adds a collection to the console's menu as ordinary Hakchi games), menu-refs (read only:
@@ -40,13 +40,20 @@ namespace CcsWorker.Protocol
         // "image" takes the backup program in pieces into this worker's memory, "start" runs ConsoleOps.EntryRun under the write tier; it
         // needs no backup admission, since it is how a backup begins, and writes nothing to the console's storage) and entry-tools (its
         // "image" step also takes the pinned Hakchi2 CE 3.9.3 helper and loader, "file": helper, loader, and "start" stages all three and runs
-        // the helper's own memory boot, as Hakchi2 CE's Memboot does: RecoveryImages.EntryTools)
-        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry", "entry-tools" };
+        // the helper's own memory boot, as Hakchi2 CE's Memboot does: RecoveryImages.EntryTools) and save-sync (save-state reads the
+        // cartridge saves of Classic Cart Studio's game player in its shared saves folder; save-write sends one, only under a save-sync
+        // admission for the exact reviewed set: ConsoleOps.SaveWrite, CcsBackup.Engine.SaveSet)
+        public static readonly string[] Features = { "read-chunks", "sync", "pointer-expect", "write-tier", "backup-admission", "nucleus-start", "collections", "menu-refs", "menu-pause", "auto-shutdown", "request-guard", "storage", "menu-list", "demo-pause", "backup-entry", "entry-tools", "save-sync" };
         // the commands that change the console: each asks the write tier, whatever the session was opened for ("write-tier" above), so an
         // inspect session never writes. sync is not one: it writes no file (it makes earlier writes persistent and, for a read-back, may
         // drop the clean page cache), and the verification after an installation, a read, asks for it
         public static readonly string[] WriteCommands = { "put", "mkdir", "rmdir", "rename", "remove", "pointer", "module-install", "module-uninstall", "nucleus-start", "collections",
-            "menu-pause", "menu-resume", "auto-shutdown-set", "request-begin" };
+            "menu-pause", "menu-resume", "auto-shutdown-set", "request-begin", "save-write" };
+        // what each kind of admission admits: a save-sync admission only save-write and the request that begins its operation (sending
+        // saves on their own never pauses or starts the menu: save-write waits for the console's usual menu); one session can hold an
+        // installation's admission and a save-sync admission, each for its own commands; save-write needs an admission naming exactly that
+        // save (ConsoleOps.SaveWrite's key, the file it expects and the new file)
+        public static readonly string[] SaveSyncCommands = { "save-write", "request-begin" };
         public static readonly string[] Upstream = { "hakchi:25bfcfd04b8ed12f7d513dc87c2a0f7096d38ebc", "sshnet:32181aeb4ce69e8f07e5e1d585fd592a44017bc1", "libusbdotnet:2.2.29" };
 
         sealed class Line { public Dictionary<string, object> Req; public object Id; public string Error, Text; public bool Eof; }
@@ -60,6 +67,9 @@ namespace CcsWorker.Protocol
         // Classic Cart Studio's data area compared with the newest backup (ConsoleOps.Tree), so a save made since the backup refuses it
         readonly Func<string, string, string, string, CcsBackup.Engine.LiveTree, CcsBackup.Engine.AdmissionResult> admitter;
         CcsBackup.Engine.AdmissionResult admitted; CcsBackup.Engine.ConsoleLock consoleLock;
+        // every admission this session holds, by its operation ("*": a test's own attached shell); voided with admitted
+        readonly Dictionary<string, CcsBackup.Engine.AdmissionResult> admittedFor = new Dictionary<string, CcsBackup.Engine.AdmissionResult>(StringComparer.Ordinal);
+        readonly HashSet<string> savesSent = new HashSet<string>(StringComparer.Ordinal);   // save folders a save-write was sent to in this session (one write each)
         readonly object outLock = new object();
         readonly BlockingCollection<Line> queue = new BlockingCollection<Line>();
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 64 };
@@ -84,7 +94,7 @@ namespace CcsWorker.Protocol
         {
             this.input = input; this.output = output; this.packageRoot = packageRoot; this.opener = opener; shell = attached; this.writesOpen = writesOpen ?? (() => Gate.PhysicalWriteEnabled);
             this.admitter = admitter ?? ((t, o, s, h, l) => new CcsBackup.Engine.AdmissionResult { Ok = false, Code = "backup-required", Text = global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_backup_admission_is_possible_here") });
-            if (startAdmitted) admitted = new CcsBackup.Engine.AdmissionResult { Ok = true, Code = "test-attached-shell", Text = "a test's own attached shell" };   // tests only (this internal constructor)
+            if (startAdmitted) { admitted = new CcsBackup.Engine.AdmissionResult { Ok = true, Code = "test-attached-shell", Text = "a test's own attached shell" }; admittedFor["*"] = admitted; }   // tests only (this internal constructor)
         }
 
         public int Run()
@@ -97,7 +107,7 @@ namespace CcsWorker.Protocol
                 if (Handle(line)) break;
             }
             try { shell?.Disconnect(); } catch { }
-            shell = null; admitted = null; consoleLock?.Dispose(); consoleLock = null;
+            shell = null; admitted = null; admittedFor.Clear(); savesSent.Clear(); consoleLock?.Dispose(); consoleLock = null;
             return 0;
         }
 
@@ -163,7 +173,41 @@ namespace CcsWorker.Protocol
             lock (outLock) { output.Write(b, 0, b.Length); output.Flush(); }
         }
         void Result(object id, Dictionary<string, object> r) => Send(new Dictionary<string, object> { ["id"] = id, ["event"] = "result", ["result"] = r });
-        void Error(object id, string code, string text) => Send(new Dictionary<string, object> { ["id"] = id, ["event"] = "error", ["code"] = code, ["text"] = text });
+        void Error(object id, string code, string text, string why = null)
+        {
+            var e = new Dictionary<string, object> { ["id"] = id, ["event"] = "error", ["code"] = code, ["text"] = text };
+            if (why != null) e["why"] = why;
+            Send(e);
+        }
+
+        /// <summary>whether this session's admissions cover this changing command: save-write only an admission whose reviewed set of
+        /// saves (a save-sync ticket's, or an installation's that also sends them) names exactly this save (its folder, the file it expects
+        /// there, or none, and the new file), once per save folder in a session; every other changing command an admission of another kind
+        /// than save-sync (pausing and starting the menu among them); the request that begins an operation any admission (a test's own
+        /// attached shell: every command)</summary>
+        bool AdmittedFor(string cmd, Dictionary<string, object> a)
+        {
+            if (admittedFor.ContainsKey("*")) return true;
+            if (cmd == "save-write")
+            {
+                var key = Str(a, "key"); var ex = a.TryGetValue("expect", out var eo) ? eo as Dictionary<string, object> : null;
+                if (key == null || ex == null || savesSent.Contains(key)) return false;
+                var ss = admittedFor.Values.FirstOrDefault(x => x.Saves != null && x.Saves.ContainsKey(key));
+                if (ss == null || !ss.Saves.TryGetValue(key, out var it)) return false;
+                var absent = ex.TryGetValue("absent", out var ab) && ab is bool abb && abb;
+                // (the save folder save-state read, "dir_id", only narrows where it goes)
+                if (absent) { if (it.Expect != null || ex.Count != (ex.ContainsKey("dir_id") ? 2 : 1)) return false; }
+                else
+                {
+                    var esha = ex.TryGetValue("sha256", out var es) ? es as string : null;
+                    long esize; try { esize = ex.TryGetValue("size", out var ez) ? Convert.ToInt64(ez, System.Globalization.CultureInfo.InvariantCulture) : -1; } catch (Exception) { return false; }
+                    if (it.Expect == null || esha != it.Expect || esize != it.ExpectSize) return false;
+                }
+                return Str(a, "sha256") == it.New && a.TryGetValue("size", out var so) && so is int n && n == it.NewSize;
+            }
+            if (SaveSyncCommands.Contains(cmd)) return admittedFor.Count > 0;
+            return admittedFor.Keys.Any(k => k != "save-sync");
+        }
 
         // ---------------------------------------------------------------- one request; true ends the worker
         bool Handle(Line line)
@@ -187,16 +231,17 @@ namespace CcsWorker.Protocol
                     case "connect":
                         var kind = a.TryGetValue("transport", out var t) ? t as string : null;
                         var s = opener(kind);   // Gate G1: RealTransports refuses before any device, socket or discovery
-                        admitted = null;
+                        admitted = null; admittedFor.Clear(); savesSent.Clear();
                         if (consoleLock == null) { consoleLock = CcsBackup.Engine.ConsoleLock.TryAcquire(global::CcsBackup.L10n.Msg.T("workbench.worker_server.classic_cart_studio_console_worker"), global::CcsBackup.L10n.Msg.T("workbench.worker_server.home_maintenance"), out var busyWith); if (consoleLock == null) { try { s.Disconnect(); } catch { } throw new OpException("busy", global::CcsBackup.L10n.Msg.T("workbench.worker_server.another_console_operation_is_running_in", "busy_with", busyWith)); } }
                         shell = s; brokenWhy = null; Result(id, new Dictionary<string, object> { ["transport"] = s.Kind }); return false;
                     case "cancel": Result(id, new Dictionary<string, object> { ["accepted"] = false, ["text"] = global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_operation_is_running") }); return false;
-                    case "disconnect": try { shell?.Disconnect(); } catch { } shell = null; brokenWhy = null; admitted = null; consoleLock?.Dispose(); consoleLock = null; Result(id, new Dictionary<string, object>()); return false;
+                    case "disconnect": try { shell?.Disconnect(); } catch { } shell = null; brokenWhy = null; admitted = null; admittedFor.Clear(); savesSent.Clear(); consoleLock?.Dispose(); consoleLock = null; Result(id, new Dictionary<string, object>()); return false;
                     case "shutdown": Result(id, new Dictionary<string, object>()); return true;
                 }
                 if (WriteCommands.Contains(cmd) && !writesOpen()) throw new GateClosedException("write " + cmd);   // the write tier, for this command, before anything else
                 if (cmd == "backup-entry" && Str(a, "step") == "start" && !writesOpen()) throw new GateClosedException("write " + cmd);   // and for the automatic start (it restarts the console)
                 if (WriteCommands.Contains(cmd) && admitted == null) throw new OpException("backup-required", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_verified_backup_admission_for_this"));
+                if (WriteCommands.Contains(cmd) && !AdmittedFor(cmd, a)) throw new OpException("backup-required", global::CcsBackup.L10n.Msg.T("workbench.worker_server.admission_does_not_cover_this"));
                 if (shell == null) throw new OpException("not-connected", global::CcsBackup.L10n.Msg.T("workbench.worker_server.no_console_is_connected"));
                 if (brokenWhy != null || !shell.IsOnline) throw new OpException("connection-lost", brokenWhy ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.console_connection_ended"));
                 var ops = new ConsoleOps(shell, packageRoot, () => cancelRequested, (done, total) => Send(new Dictionary<string, object> { ["id"] = id, ["event"] = "progress", ["bytes"] = done, ["total"] = total }));
@@ -212,8 +257,9 @@ namespace CcsWorker.Protocol
                         CcsBackup.Engine.LiveTree live = null;
                         if (CcsBackup.Engine.Admission.MayNeedLiveTree(opName)) { try { live = ops.Tree(); } catch (Exception ex) when (!(ex is OperationCanceledException)) { live = CcsBackup.Engine.LiveTree.Unreadable(ex.Message); } }
                         var ar = admitter(Str(a, "ticket"), opName, Str(a, "subject"), hw, live);
-                        if (ar == null || !ar.Ok) { admitted = null; throw new OpException(ar?.Code ?? "backup-required", ar?.Text ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.backup_admission_was_refused")); }
-                        admitted = ar; r = new Dictionary<string, object> { ["admitted"] = true, ["baseline"] = ar.BaselinePath, ["current"] = ar.CurrentPath };
+                        if (ar == null || !ar.Ok) { admitted = null; admittedFor.Clear(); savesSent.Clear(); throw new OpException(ar?.Code ?? "backup-required", ar?.Text ?? global::CcsBackup.L10n.Msg.T("workbench.worker_server.backup_admission_was_refused")); }
+                        if (opName == "save-sync" && (ar.Saves == null || ar.Saves.Count == 0)) { admitted = null; admittedFor.Clear(); savesSent.Clear(); throw new OpException("backup-required", global::CcsBackup.L10n.Msg.T("workbench.worker_server.backup_admission_was_refused")); }
+                        admitted = ar; admittedFor[opName] = ar; r = new Dictionary<string, object> { ["admitted"] = true, ["baseline"] = ar.BaselinePath, ["current"] = ar.CurrentPath };
                         break;
                     }
                     case "df": r = ops.Df(Str(a, "path")); break;
@@ -247,13 +293,15 @@ namespace CcsWorker.Protocol
                     case "request-begin": r = ops.RequestBegin(Str(a, "fence")); break;
                     case "auto-shutdown": r = a.TryGetValue("menu", out var asm) && asm is bool asmb && asmb ? ops.MenuSaveRead() : ops.AutoShutdownRead(); break;
                     case "auto-shutdown-set": r = ops.AutoShutdownSet(Str(a, "value"), Str(a, "expect"), Str(a, "record"), Str(a, "record_expect") ?? "keep", a.TryGetValue("menu", out var mo) ? mo as Dictionary<string, object> : null, Str(a, "fence")); break;
+                    case "save-state": r = ops.SaveState(a.TryGetValue("keys", out var sk) && sk is object[] skarr ? skarr.ToList() : (sk as System.Collections.ArrayList)?.Cast<object>().ToList()); break;
+                    case "save-write": savesSent.Add(Str(a, "key")); r = ops.SaveWrite(a); break;   // (counted before it is sent: a lost answer is never sent again in this session)
                     case "nucleus-start": r = ops.NucleusStart(Str(a, "default"), Str(a, "chooser"), Str(a, "home"), Str(a, "selection") ?? "default", Str(a, "timeout") ?? "10"); break;
                     default: throw new OpException("bad-command", global::CcsBackup.L10n.Msg.T("workbench.worker_server.unknown_command"));
                 }
                 Result(id, r);
             }
             catch (GateClosedException ex) { Error(id, "physical-disabled", ex.Message); }
-            catch (OpException ex) { Error(id, ex.Code, ex.Message); }
+            catch (OpException ex) { Error(id, ex.Code, ex.Message, ex.Why); }
             catch (OperationCanceledException ex) { Error(id, "cancelled", ex.Message); }
             catch (ShellTimeoutException ex) { brokenWhy = global::CcsBackup.L10n.Msg.T("workbench.worker_server.earlier_command_timed_out", "error", ex.Message); Error(id, "timeout", ex.Message); }
             catch (ShellLostException ex) { brokenWhy = ex.Message; Error(id, "connection-lost", ex.Message); }

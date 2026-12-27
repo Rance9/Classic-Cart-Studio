@@ -246,9 +246,11 @@ namespace CcsBackup.Device
             if (PowerOff) return true;
             if (askFailed || (DateTime.UtcNow - askedUtc).TotalSeconds < 2) return false;
             askedUtc = DateTime.UtcNow;
+            var took = System.Diagnostics.Stopwatch.StartNew();
             try { var t = Text("power", null, 10000, out var code); Note(code == 0 ? PowerWatch.Parse(t) : PowerWatch.NotKnown("status")); }
             catch (ConsolePowerOffException) { }
-            catch { askFailed = true; Note(PowerWatch.NotKnown("no-answer")); }
+            // (no answer: asked once and not again; kept is only which wait ended it and how long it took, PowerWatch.CauseOf)
+            catch (Exception ex) { askFailed = true; Note(PowerWatch.NoAnswer(PowerWatch.CauseOf(ex, Stuck), took.ElapsedMilliseconds)); }
             return PowerOff;
         }
 
