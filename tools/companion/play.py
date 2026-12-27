@@ -8,6 +8,10 @@ time.
 
   GET  /api/play/availability?ids=a,b   -> {ok, games: {id: {playable, reason}}}          (desktop principal only)
   POST /api/play/direct  {id}           -> {ok, mode, title} | {ok: false, error, busy?}   (the shared player's own window)
+  POST /api/saves/held   {id}           -> {ok, content_sha256?, title?, held: [{console, name, sha256, size, b64}]}   saves a console had of
+       this exact game file while this computer did not have it (Sync Saves kept them), that this computer's game player can play
+  POST /api/saves/held-done {console, content_sha256, sha256} -> {ok} | {ok: false, code}   one of them, now in this computer's saved
+       games (checked there), no longer kept apart
   GET  /api/play/saves-wait?session=&after=N -> {ok, ended, requests: [{i, msg}]}   the native player's save requests, for the page's model
   POST /api/play/saves-reply {session, lines} -> {ok}                                the page's answers, given to that player in order
   POST /api/play/store {session, op, p?, job?} -> {ok, value} | {ok: false, why, code} the data folder's store, only while that player runs
@@ -135,6 +139,7 @@ def _start(mode: str, title: str, games: list, direct_id: str = "", pack: str = 
         sess = {"schema": "ccs-play-session/1", "mode": mode, "saves_root": "/data/saves", "saves_remote": True, "fonts_dir": fonts_dir(), "scratch_dir": os.path.join(d, "scratch"),
                 "result_path": os.path.join(d, "result.json"), "settings_path": data_path("player-settings.json"), "display_path": data_path("player-display.json"), "game_settings_dir": data_path("game-settings"),
                 "studio_pid": int(os.environ.get("CCS_HOST_PID") or os.getppid() or 0), "games": games, "direct_id": direct_id, "home": {"pack": pack, "state_dir": state_dir or (os.path.join(d, "home-state") if mode == "home" else "")}}
+        sess["cart_sync"] = "store"   # its saves model (the page's session view) keeps a synced cartridge save apart
         if embed: sess["embed"] = {"pipe": "\\\\.\\pipe\\" + embed}   # the Preview's player: pictures and input through the Studio window
         if select and isinstance(select, str) and len(select) <= 40: sess["home"]["select"] = select
         if mode == "home": import home_music as HMU; sess["home"]["music"] = {"asset": HMU.asset() or "", "pref": HMU.pref_path()}   # the game window plays HOME Music itself; its On / Off is the one saved for this computer
@@ -200,6 +205,74 @@ def store_op(sid, req) -> dict:
     except SS.StoreError as e: return {"ok": False, "why": e.ccs_why, "code": e.code}
     except Exception as e: return {"ok": False, "why": T("studio.play.app_could_not_save", error_type=type(e).__name__), "code": "store"}
 
+# ---------------- the saved games for one task of the app's own (Sync Saves: a save brought from a console, or the console's save kept on
+# this computer before a save from here replaces it): the page's saved-games model over this data folder's store, with a lifetime of its
+# own: one at a time, holding the data folder's one writer from its open to its close, ended by its close, by LIB_IDLE seconds without a
+# request, or when this program ends. It is refused while a game is open in any player, and no game starts while it is open (the writer
+# is held: the start says the saved games are in use). Only the desktop application asks for it; nothing of a console is read here
+LIB_IDLE = 120
+class Lib:
+    def __init__(self): self.lock = threading.Lock(); self.sid = None; self.hold = None; self.store = None; self.last = 0.0; self.watch = None
+LIB = Lib()
+def lib_active() -> bool:
+    with LIB.lock: _lib_expire(); return LIB.sid is not None
+def _lib_end():   # (LIB.lock is held)
+    if LIB.store:
+        try: LIB.store.close()
+        except Exception: pass
+    if LIB.hold:
+        try: LIB.hold.release()
+        except Exception: pass
+    LIB.sid = None; LIB.hold = None; LIB.store = None
+def _lib_expire():   # (LIB.lock is held) a lifetime nobody asked of for LIB_IDLE seconds ends
+    if LIB.sid and time.monotonic() - LIB.last > LIB_IDLE: _lib_end()
+def _lib_watch():
+    while True:
+        time.sleep(5)
+        with LIB.lock:
+            _lib_expire()
+            if not LIB.sid: LIB.watch = None; return
+def lib_open(purpose) -> dict:
+    import secrets, ccs_save_store as SS
+    if purpose != "sync": return {"ok": False, "code": "purpose", "why": T("studio.play.not_save_request")}
+    with RUN.lock:
+        if _running() or player_busy(): return {"ok": False, "busy": True, "code": "game-open", "why": T("studio.save_store.app_s_saved_games_use_now")}
+        with LIB.lock:
+            _lib_expire()
+            if LIB.sid: return {"ok": False, "busy": True, "code": "busy", "why": T("studio.save_store.app_s_saved_games_use_now")}
+            try: os.makedirs(data_path(), exist_ok=True); anchor = SS.anchor(data_path(), "data_folder"); hold = SS.hold_writer(anchor)
+            except SS.StoreError as e: return {"ok": False, "busy": e.code == "busy", "code": "busy" if e.code == "busy" else e.code, "why": e.ccs_why}
+            except OSError: return {"ok": False, "code": "store", "why": T("studio.play.app_s_saved_games_could_not")}
+            try: store = SS.CcsSaveStore(anchor)
+            except (OSError, SS.StoreError) as e: hold.release(); return {"ok": False, "code": "store", "why": getattr(e, "ccs_why", None) or T("studio.play.app_s_saved_games_could_not")}
+            LIB.sid = secrets.token_hex(16); LIB.hold = hold; LIB.store = store; LIB.last = time.monotonic()
+            if LIB.watch is None: LIB.watch = threading.Thread(target=_lib_watch, daemon=True, name="saves-library"); LIB.watch.start()
+            return {"ok": True, "session": LIB.sid, "ttl_ms": LIB_IDLE * 1000}
+def lib_store(sid, req) -> dict:
+    """the same requests as store_op (list, limits, get, apply, lockState), on the library lifetime sid only"""
+    import base64, ccs_save_store as SS
+    op = req.get("op") if isinstance(req, dict) else None
+    with LIB.lock:
+        _lib_expire()
+        if not LIB.sid or not isinstance(sid, str) or sid != LIB.sid: return {"ok": False, "ended": True, "code": "ended", "why": T("studio.play.app_s_saved_games_could_not")}
+        LIB.last = time.monotonic(); s = LIB.store
+        try:
+            if op == "list": v = [{"path": p, "size": n} for p, n in s.list()]
+            elif op == "limits": v = s.limits()
+            elif op == "get": b = s.get(req.get("p")); v = None if b is None else base64.b64encode(b).decode("ascii")
+            elif op == "apply":
+                j = req.get("job") if isinstance(req.get("job"), dict) else {}
+                v = s.apply({"op": j.get("op"), "p": j.get("p"), "to": j.get("to"), "bytes": base64.b64decode(j["bytes"]) if isinstance(j.get("bytes"), str) else None})
+            elif op == "lockState": v = s.lock_state(req.get("p"))
+            else: raise SS.StoreError(T("studio.play.not_save_request"))
+            return {"ok": True, "value": v}
+        except SS.StoreError as e: return {"ok": False, "why": e.ccs_why, "code": e.code}
+        except Exception as e: return {"ok": False, "why": T("studio.play.app_could_not_save", error_type=type(e).__name__), "code": "store"}
+def lib_close(sid) -> dict:
+    with LIB.lock:
+        if LIB.sid and isinstance(sid, str) and sid == LIB.sid: _lib_end()
+    return {"ok": True}
+
 # ---------------- the Studio's Play on PC: the game's own window, the shared player (ClassicCartStudio.exe --play FILE) ----------------
 WINDOW_EXIT = {1: T("studio.play.game_player_ended_error"), 2: T("studio.play.game_player_not_started_expected"), 3: T("studio.play.game_file_cannot_played"),
                4: T("studio.play.game_already_open_player_app_s"), 5: T("studio.play.game_player_could_not_start_run")}
@@ -219,6 +292,7 @@ def _start_window(title: str, path: str) -> dict:
     with RUN.lock:
         if _running(): return {"ok": False, "busy": True, "error": (T("studio.play.game_open_named", title=RUN.title) if RUN.title else T("studio.play.game_open"))}
         if player_busy(): return {"ok": False, "busy": True, "error": T("studio.play.game_already_open_classic_cart_studio")}
+        if lib_active(): return {"ok": False, "busy": True, "error": T("studio.save_store.app_s_saved_games_use_now")}   # (a save being brought in or kept: the window's backend could not hold them)
         exe = launcher_exe()
         if not exe: return {"ok": False, "error": T("studio.play.game_player_not_available_installation_run"), "repair_required": True}
         env = dict(os.environ); env.pop("CCS_HOST_TOKEN", None)
@@ -605,6 +679,19 @@ def handle_get(h, path: str, qs: str):
         win = bool(launcher_exe())   # a single game plays in the shared player's own window (ClassicCartStudio.exe --play)
         return h._json(200, {"ok": True, "games": out, "player": win, "problem": None if win else T("studio.play.game_player_not_available_installation_run")})
     return h._json(404, {"ok": False, "error": T("studio.play.unknown_play_endpoint")})
+def held_for(vid: str) -> dict:
+    """the cartridge saves consoles had of this exact game file (vid), kept on this computer while it did not have it (save_sync.held_ready:
+    the same game file, header and system as the console's player ran, this game player's core and core build, and the cartridge save size
+    it reports). The page's saved-games model brings one in only where this computer has no save of the game; anything else stays kept"""
+    import base64, save_sync as SY
+    try: r = rom_for(vid, "", {})
+    except Exception: return {"ok": True, "held": []}
+    if not r.get("playable"): return {"ok": True, "held": []}
+    try: items = SY.held_ready(r["content_sha256"], {}, None, vid)
+    except Exception: items = []
+    return {"ok": True, "content_sha256": r["content_sha256"], "title": (items[0].get("title") or "") if items else "",
+            "held": [{"console": i["console"], "name": i["console_name"] or T("studio.console_names.console"), "sha256": i["sha256"], "size": i["size"], "b64": base64.b64encode(i["_bytes"]).decode("ascii")}
+                     for i in items]}
 def handle_post(h, path: str, body: dict):
     if not _desktop(h): return h._json(403, {"ok": False, "error": T("studio.play.play_pc_works_only_classic_cart")})
     body = body if isinstance(body, dict) else {}
@@ -631,6 +718,17 @@ def handle_post(h, path: str, body: dict):
         return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/saves-reply": r = saves_reply(body.get("session"), body.get("lines")); return h._json(200 if r.get("ok") else 409, r)
     if path == "/api/play/store": return h._json(200, store_op(body.get("session"), body))
+    if path == "/api/saves/held":
+        vid = body.get("id")
+        if not isinstance(vid, str) or len(vid) > 40: return h._json(400, {"ok": False, "error": T("studio.play.game_required")})
+        return h._json(200, held_for(vid))
+    if path == "/api/saves/held-done":
+        import save_sync as SY
+        r = SY.held_done(str(body.get("console") or ""), str(body.get("content_sha256") or ""), str(body.get("sha256") or ""))
+        return h._json(200 if r.get("ok") else 409, r)
+    if path == "/api/saves/library/open": r = lib_open(body.get("purpose")); return h._json(200 if r.get("ok") else 409, r)
+    if path == "/api/saves/library/store": return h._json(200, lib_store(body.get("session"), body))
+    if path == "/api/saves/library/close": return h._json(200, lib_close(body.get("session")))
     if path == "/api/play/settings": r = owned_change(lambda: settings_save(body)); return h._json(200 if r.get("ok") else 409 if r.get("busy") else 400, r)
     if path == "/api/play/game-defaults": r = owned_change(lambda: defaults_save(body)); return h._json(200 if r.get("ok") else 409 if r.get("busy") else 500, r)
     if path == "/api/play/game-settings":

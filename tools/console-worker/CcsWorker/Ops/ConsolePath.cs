@@ -9,7 +9,10 @@ namespace CcsWorker.Ops
     public sealed class OpException : Exception
     {
         public readonly string Code;
+        /// <summary>a refusal's reason in one word, for the caller to choose what it says (relayed as the error's "why")</summary>
+        public readonly string Why;
         public OpException(string code, string text) : base(text) { Code = code; }
+        public OpException(string code, string text, string why) : base(text) { Code = code; Why = why; }
     }
 
     public static class ConsolePath

@@ -11,9 +11,16 @@ cancel, confirm and end (backup_task.py), with a stand-in worker that is a real 
 4. Prepare Console's automatic part stopped (stalled, usb-stuck, previous-running): the first backup and the console are kept, and Try
    Again starts the preparation again on the same console with no new backup.
 5. One task at a time: a second start while one runs is refused; on reopen, an earlier worker's session record on this PC (its process
-   still running) is told and keeps the app's other console operations waiting.
+   still running) is told and keeps the app's other console operations waiting. A task the helper no longer knows is answered as
+   no-task with whether such a program still runs ("running", with the helper's clock): true while that record's process runs, false
+   once it has ended.
 6. The worker log (console\\backup-worker.log): appended across workers, also in a new data folder, and kept once as
    backup-worker.previous.log past LOG_KEEP.
+8. Prepare Console canceled at its plan, before any confirmation: the worker answers with its canceled result. The engine then ends
+   that session by itself (WorkerHost.AfterOperation); the stand-in here waits for its input instead, the slowest case. The helper
+   closes that input by itself, sends nothing more, and the worker ends: no Close is needed. Until it has ended its task says it is closing and no other console task starts; one that does not end stays said as
+   ending, and a USB call it still has as pending; nothing stops it. A canceled result with a held restart, and one after a
+   confirmation, are kept as before (their input stays open for the person's choice).
 7. The first backup's one complete check, carried to the preparation: the file is held open for reading only while the worker that
    checked it still runs, never told to the page, sent with the preparation's request (within CARRY_MAX), carried to Try Again, and
    let go when the preparation ends or the wizard closes. A record that does not name the same unchanged file, or that comes after its
@@ -44,6 +51,7 @@ def reader():
         except ValueError: continue
         cmd = req.get("cmd")
         if cmd in ("quit", "finish") and not flag("hold"): os._exit(0)
+        if cmd == "cancel" and flag("cancel-waits"): emit({"event": "result", "state": "canceled", "problem": "Canceled before anything was changed."}); continue
         if cmd == "cancel" and not flag("ignore-cancel"): emit({"event": "result", "state": "canceled", "problem": "Canceled before anything was changed."}); os._exit(0)
     if not flag("hold"): os._exit(0)   # (its input ended: as the worker, it ends)
 threading.Thread(target=reader, daemon=True).start()
@@ -410,14 +418,82 @@ def run(bt, clock, workers, nxt, data, sleepers, logpath):
         cur = bt.current()
         ok("opened again with no task of its own: the earlier worker on this PC is told (its operation and USB calls)", cur.get("task") is None and cur.get("earlier") == {"op": "prepare", "io_pending": 1}, cur)
         ok("and the app's other console operations wait (owns_console)", bt.owns_console() is True)
+        lost = bt.status(t.id)
+        ok("a task this app no longer knows: no-task, which says that a console task's program on this PC still runs, with the helper's clock",
+           lost.get("code") == "no-task" and lost.get("running") is True and isinstance(lost.get("clock"), float), lost)
         write_rec(f"{sl.pid}.json", sl.pid, created + 1)
         ok("a record whose process number now belongs to another start time is not an earlier worker", bt.earlier() is None and not bt.owns_console())
         write_rec(f"{sl.pid}.json", sl.pid, created)
         sl.terminate(); sl.wait(10)
         ok("once that process has ended, its record is not an earlier worker (records are only read here, never removed)", bt.earlier() is None and not bt.owns_console() and os.path.exists(os.path.join(rec_dir, f"{sl.pid}.json")))
+        gone = bt.status(t.id)
+        ok("then the same no-task answer says that nothing runs, with a later clock", gone.get("code") == "no-task" and gone.get("running") is False and gone.get("clock", 0) >= lost["clock"], gone)
         os.remove(os.path.join(rec_dir, f"{sl.pid}.json"))
     else:
         c.exit(0); ended(t); bt._task = None; skip("an earlier worker's record")
+
+    # ================= 8. Prepare Console canceled at its plan, before any confirmation: its session is let go by the app itself
+    def log_text():
+        sys.stderr.flush()
+        with open(logpath, encoding="utf-8") as f: return f.read()
+    NOTE = "worker prepare canceled before its confirmation: its input closed, its session ends"
+    # a worker that waits for its input after its result and ends when its input ends (the engine ends this session by itself: this is the
+    # slowest case, and the helper's own part is the same)
+    setup_backup(None, None, carried=False)
+    nxt.update({"cancel-waits"}); n = len(workers); bt.start("prepare"); c = worker_started(n + 1); first(c); t = bt._task
+    c.say({"event": "prep-plan", "plan": PLAN}); until(lambda: bt.status(t.id)["state"] == "plan", "the plan")
+    before = log_text().count(NOTE); bt.cancel(t.id)
+    ended(t); s = st(t); cmds = [x.get("cmd") for x in c.got()]
+    ok("canceled at the plan: the worker ends by itself after its canceled result (its input closed by the helper), with no Close",
+       s["result"]["state"] == "canceled" and s["final"] and s["alive"] is False and s["unresolved"] is None and s["exit"] is None and not bt.owns_console() and s["confirmed"] is False, s)
+    ok("nothing is sent to the worker after Cancel (no quit, finish, end or confirmation): its input is only closed", cmds == ["prepare-plan", "cancel"], cmds)
+    ok("the helper's log says once that it let the session go", log_text().count(NOTE) == before + 1, log_text()[-300:])
+    n = len(workers); r = bt.start("setup-backup", KEY, MODEL)
+    ok("once the worker has ended, another console task starts again", r.get("ok") is True, r)
+    first(worker_started(n + 1)); close_task()
+
+    # a worker that does not end when its input ends: said as closing, then as ending; nothing stops it; nothing else starts
+    setup_backup(None, None, carried=False)
+    nxt.update({"cancel-waits", "hold"}); n = len(workers); bt.start("prepare"); c = worker_started(n + 1); first(c); t = bt._task
+    c.say({"event": "prep-plan", "plan": PLAN}); until(lambda: bt.status(t.id)["state"] == "plan", "the plan")
+    bt.cancel(t.id); until(lambda: (bt.status(t.id).get("result") or {}).get("state") == "canceled" and t.released is not None, "the canceled result")
+    s = st(t)
+    ok("its result came and its input is closed, but its process runs on: the task says the program is closing (nothing to press)",
+       s["unresolved"] == {"why": "closing", "pending": 0} and s["alive"] is True and t.proc.stdin.closed and t.proc.poll() is None, s["unresolved"])
+    ok("meanwhile no other console task starts, also on a direct request (exit-pending)", bt.owns_console() and bt.start("setup-backup", KEY, MODEL).get("code") == "exit-pending")
+    sent = len(c.lines()); st(t); st(t); time.sleep(0.2)
+    ok("a status (Check Again) sends nothing to it", len(c.lines()) == sent and [x.get("cmd") for x in c.got()] == ["prepare-plan", "cancel"], c.lines()[sent:])
+    clock.plus += bt.EXIT_WAIT + 1; s = st(t)
+    ok("past EXIT_WAIT without ending: said as ending (Check Again and Close), still running, nothing stopped it",
+       s["unresolved"] == {"why": "ending", "pending": 0} and t.proc.poll() is None and bt.owns_console() and bt.start("prepare").get("code") == "exit-pending", s["unresolved"])
+    c.say({"event": "exiting", "code": 0, "io_pending": 1}); until(lambda: (bt.status(t.id).get("exit") or {}).get("io_pending") == 1, "the exiting line")
+    ok("a USB call it still has is said as pending, with the number", st(t)["unresolved"] == {"why": "pending", "pending": 1})
+    c.exit(0); ended(t); s = st(t)
+    ok("its process ended at last: canceled, nothing unresolved, console operations free again", s["result"]["state"] == "canceled" and s["unresolved"] is None and not bt.owns_console(), s)
+    bt._task = None
+
+    # a canceled result with a held restart: its input stays open (the person's choice), nothing more is let go by the helper
+    setup_backup(None, None, carried=False)
+    nxt.update({"ignore-cancel", "hold"}); n = len(workers); bt.start("prepare"); c = worker_started(n + 1); first(c); t = bt._task
+    c.say({"event": "prep-plan", "plan": PLAN}); until(lambda: bt.status(t.id)["state"] == "plan", "the plan")
+    bt.cancel(t.id); until(lambda: "cancel" in [x.get("cmd") for x in c.got()], "the Cancel at the worker")
+    c.say({"event": "result", "operation": "prepare", "state": "canceled", "code": "restart-held", "problem": "The console is still finishing a task."})
+    until(lambda: (bt.status(t.id).get("result") or {}).get("state") == "canceled", "the canceled result"); time.sleep(0.2); s = st(t)
+    ok("canceled with a held restart: the helper leaves its input open and the task is said as ending, not closing", t.released is None and not t.proc.stdin.closed and s["unresolved"] == {"why": "ending", "pending": 0}, s["unresolved"])
+    close_task()
+
+    # canceled after its confirmation: its input stays open as before
+    setup_backup(None, None, carried=False)
+    nxt.update({"ignore-cancel", "hold"}); n = len(workers); bt.start("prepare"); c = worker_started(n + 1); first(c); t = bt._task
+    c.say({"event": "prep-plan", "plan": PLAN}); until(lambda: bt.status(t.id)["state"] == "plan", "the plan")
+    r = bt.confirm(t.id, PLAN["digest"], PLAN["nonce"], st(t)["clock"]); until(lambda: "prepare-confirm" in [x.get("cmd") for x in c.got()], "the confirmation at the worker")
+    rc = bt.cancel(t.id)   # (refused here once confirmed: the worker's own stop is the only way it ends canceled)
+    c.say({"event": "result", "operation": "prepare", "state": "canceled", "problem": "Canceled."})
+    until(lambda: (bt.status(t.id).get("result") or {}).get("state") == "canceled", "the canceled result"); time.sleep(0.2)
+    ok("canceled after its confirmation: Cancel is refused here, and the helper leaves the worker's input open (not let go by itself)",
+       r.get("ok") is True and rc.get("code") == "writing" and "cancel" not in [x.get("cmd") for x in c.got()] and st(t)["confirmed"] is True
+       and t.released is None and not t.proc.stdin.closed, (r, rc.get("code")))
+    close_task()
 
     # ================= 6. the worker log
     logf = os.path.join(data, "console", "backup-worker.log"); prev_log = os.path.join(data, "console", "backup-worker.previous.log")

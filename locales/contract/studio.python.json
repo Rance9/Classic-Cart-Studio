@@ -1705,7 +1705,7 @@
      "when": "module: the text shown"
     }
    ],
-   "en": "Reads your console over USB: its model, its software, the room left and what is installed. Nothing is changed.",
+   "en": "Reads your console over USB: its model, its software, the room left and what is installed. Nothing on the console is changed. New cartridge saves are added to this computer.",
    "renderers": [
     "python"
    ],
@@ -2174,6 +2174,27 @@
     }
    ],
    "en": "Check the console first.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
+  "studio.backup_admission.review_saves_again": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: the verified backup a console change needs first",
+     "source": "tools/companion/backup_admission.py",
+     "when": "admit: the reviewed saves to send do not match what was confirmed: the text shown"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Sync Saves and the saves sent with an installation",
+     "source": "tools/companion/console_home.py",
+     "when": "the reviewed saves changed or are not the ones confirmed: the text shown"
+    }
+   ],
+   "en": "Review the saves again.",
    "renderers": [
     "python"
    ],
@@ -3496,6 +3517,21 @@
    ],
    "use": "interface"
   },
+  "studio.console_home.close_game_check_again": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Install on Console: Sync Saves and the saves sent with an installation",
+     "source": "tools/companion/console_home.py",
+     "when": "a game is open on this computer, so its saved games cannot be checked or sent: the text shown"
+    }
+   ],
+   "en": "Close the game on this computer, then check again.",
+   "renderers": [
+    "python"
+   ],
+   "use": "interface"
+  },
   "studio.console_home.console_backup_running_wait": {
    "consumers": [
     {
@@ -3621,6 +3657,7 @@
    "en": {
     "install": "Once, within {minutes} minutes: install this collection as planned on {console}. Another console, plan or change needs a new confirmation.",
     "recover": "Once, within {minutes} minutes: recover this interrupted attempt on {console}. Another console, plan or change needs a new confirmation.",
+    "saves": "Once, within {minutes} minutes: send the saves you selected to {console}, exactly as reviewed. Another console, save or change needs a new confirmation.",
     "select": "operation",
     "uninstall": "Once, within {minutes} minutes: remove what Classic Cart Studio added, exactly as reviewed on {console}. Another console, plan or change needs a new confirmation.",
     "update": "Once, within {minutes} minutes: update this console as planned on {console}. Another console, plan or change needs a new confirmation."
@@ -3635,7 +3672,7 @@
      "type": "number"
     },
     "operation": {
-     "fills": "install, update, uninstall or recover",
+     "fills": "install, update, uninstall, recover or saves",
      "type": "key"
     }
    },
@@ -3777,6 +3814,12 @@
      "screen": "Install on Console: the console's name",
      "source": "tools/companion/console_names.py",
      "when": "a console name's type when the console's model is not one this app names"
+    },
+    {
+     "product": "Classic Cart Studio for Windows (Background Helper)",
+     "screen": "Play on PC: a console's save kept on this computer for this game",
+     "source": "tools/companion/play.py",
+     "when": "the console's name, when this computer's console list no longer lists that console"
     }
    ],
    "en": "Console",
@@ -13914,7 +13957,7 @@
      "when": "Installer._install: the note shown"
     }
    ],
-   "en": "saves, slots and settings made on this console by Classic Cart Studio's console player",
+   "en": "saves, slots and settings of Classic Cart Studio's console player, including cartridge saves sent from a computer",
    "renderers": [
     "python"
    ],

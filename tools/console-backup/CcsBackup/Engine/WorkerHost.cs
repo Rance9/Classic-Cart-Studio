@@ -200,9 +200,11 @@ namespace CcsBackup.Engine
             /// <summary>What the console program says about the console's POWER switch, passed on whenever it changes ("power-watch"):
             /// its own words ("words": "watching 359 table", "unsupported conflict", "off-deferred 359 table"…; RecoveryConsole.Power),
             /// whether the switch can turn the console off right now ("available": yes, no, unknown, pending, none; PowerWatch.Available)
-            /// and, while it matters, the one sentence for the person ("text"). Each change is also one line of this worker's diagnostic
-            /// output (Diagnostic), with the console program's image and nothing that names a console, a person or a folder. It reports;
-            /// it decides nothing ("power-off" alone says the console turns itself off).</summary>
+            /// and, while it matters, the one sentence for the person ("text"), with the words for Technical details ("detail": for an
+            /// answer that did not come, its cause, PowerWatch.Causes). Each change is also one line of this worker's diagnostic output
+            /// (Diagnostic), with the console program's image and nothing that names a console, a person or a folder; for an answer that
+            /// did not come, that line alone also says how long the request took ("after=<ms>ms", PowerWatch.AskMs). It reports; it
+            /// decides nothing ("power-off" alone says the console turns itself off).</summary>
             string toldWatch; readonly object watchLock = new object();
             void TellWatch()
             {
@@ -217,7 +219,7 @@ namespace CcsBackup.Engine
                 if (con.Image != null) ev.Set("image", con.Image);
                 var text = p.Sentence(now); if (text != null) { ev.Set("text", text); ev.Set("detail", p.Detail); }
                 Send(ev);
-                Diagnostic("power-watch " + (con.Image ?? "-") + " " + p.Words + " available=" + avail);
+                Diagnostic("power-watch " + (con.Image ?? "-") + " " + p.Words + " available=" + avail + (p.AskMs != null ? " after=" + p.AskMs.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "ms" : ""));
             }
 
             /// <summary>how long the worker waits, before it ends, for native USB calls that are still pending to return (each is bounded
@@ -561,39 +563,49 @@ namespace CcsBackup.Engine
                 problem = a.Problem(); return a;
             }
 
+            /// <summary>what a preparation's admission is for (Admission.Admit when it is planned, Admission.Use when it is confirmed)</summary>
+            const string PrepSubject = "ccs-prepare/hakchi-" + Preparation.PinnedHakchiVersion;
+
             int Prepare(RecoveryConsole con, EngineContext ctx, Dictionary<string, object> req, AddonChoice addons)
             {
-                const string subject = "ccs-prepare/hakchi-" + Preparation.PinnedHakchiVersion;
                 var id = con.Identify();
                 var wrong = CaptureEngine.WrongConsole(ctx, id);
                 if (wrong != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "wrong-console" }, { "problem", wrong }, { "console_tag", id.ShortTag } }); AfterOperation(con); return 1; }
-                PrepPlan plan; PrepOutcome refused; AdmissionResult adm;
                 // while the plan is worked out, reviewed and confirmed, each backup it relies on is kept open and read completely once
                 // (Evidence.Hold): the admission's check, the plan's own and the confirmation's are of the same unchanged file (the
                 // confirmation checks that it is still the same file: Evidence.Hold.Intact). Released when the operation ends, before the
                 // session's end is awaited.
                 var scope = new Evidence.Hold();
-                // the complete checks this operation made, answered again and took from the backup's own worker, on every way it ends
-                void After() { Diagnostic("checks prepare passes=" + scope.Passes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " reused=" + scope.Reused.ToString(System.Globalization.CultureInfo.InvariantCulture) + " carried=" + scope.Carried.ToString(System.Globalization.CultureInfo.InvariantCulture)); scope.Dispose(); AfterOperation(con); }
                 try
                 {
-                // Install on Console's first backup, checked completely by the worker that made it and kept open since (Evidence.Hold.Seed):
-                // its check stands when the file is that same file, unchanged; any other file is checked here as before
-                var carried = scope.Seed(req.A("verified")?.OfType<Dictionary<string, object>>());
-                var checking = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file");
-                ctx.Say("validate", carried > 0 ? global::CcsBackup.L10n.Msg.T("workbench.preparation.backups_still_held") : checking);   // (a file that is read says so with its amounts)
-                adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", subject, ctx.Cancelled, con.Simulated, con.SessionId, false, scope, (d, t) => ctx.Say("validate", checking, d, t));
-                if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); After(); return 1; }
+                    // Install on Console's first backup, checked completely by the worker that made it and kept open since (Evidence.Hold.Seed):
+                    // its check stands when the file is that same file, unchanged; any other file is checked here as before
+                    var carried = scope.Seed(req.A("verified")?.OfType<Dictionary<string, object>>());
+                    var checking = global::CcsBackup.L10n.Msg.T("workbench.engine_shared.checking_the_backup_file");
+                    ctx.Say("validate", carried > 0 ? global::CcsBackup.L10n.Msg.T("workbench.preparation.backups_still_held") : checking);   // (a file that is read says so with its amounts)
+                    var adm = Admission.Admit(ctx.Settings, id.Hwid, "prepare", PrepSubject, ctx.Cancelled, con.Simulated, con.SessionId, false, scope, (d, t) => ctx.Say("validate", checking, d, t));
+                    if (!adm.Ok) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "code", adm.Code }, { "problem", adm.Text } }); PrepEnd(con, scope, false); return 1; }
+                    return Admitted(con, ctx, req, addons, id, adm, scope);
+                }
+                finally { scope.Dispose(); }
+            }
+
+            /// <summary>the admitted preparation (Prepare): its add-ons when they are chosen here, its plan, and what came of it. The
+            /// engine's tests call it with an admission they made, as they call Preparation.Prepare: Admission.Admit never admits a
+            /// preparation of a synthetic console, and nothing here or in the confirmation is loosened for that.</summary>
+            int Admitted(RecoveryConsole con, EngineContext ctx, Dictionary<string, object> req, AddonChoice addons, ConsoleIdentity id, AdmissionResult adm, Evidence.Hold scope)
+            {
                 if (req.B("choose"))
                 {   // read only: hakchi's version and packages on the data storage, and whether the startup software is the original
                     var ms = con.PrepState(); var cls = Support.Classify(id);
                     var situation = ms.Ok && ms.Hakchi == Preparation.PinnedHakchiVersion ? "hakchi" : ms.Ok && ms.Hakchi == "none" && cls.ActiveIsStock && (!id.Slot68Valid || Preparation.ReturnedToOriginal(id, cls)) ? "original" : "other";
                     addons = Choose("prepare", situation, id, ms.Ok ? ms : null, out var why);
-                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); After(); return 0; }
-                    if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", why } }); After(); return 1; }
+                    // (no add-ons chosen: Cancel, the choice's time ran out, or the window asked to end: nothing was changed)
+                    if (addons == null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); PrepEnd(con, scope, true); return 0; }
+                    if (why != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", why } }); PrepEnd(con, scope, false); return 1; }
                 }
                 var (home, hp) = HomeOf(req, addons);
-                if (hp != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", hp } }); After(); return 1; }
+                if (hp != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", hp } }); PrepEnd(con, scope, false); return 1; }
                 // "safety": "ask": Install on Console asks before a new backup is made because no earlier one stands for the console now
                 if (req.S("safety") == "ask") ctx.AskSafety = why =>
                 {
@@ -601,21 +613,39 @@ namespace CcsBackup.Engine
                     var a = Next(DateTime.UtcNow + RestoreEngine.ConfirmWindow, "safety-go", "safety-cancel");
                     return a != null && a.S("cmd") == "safety-go";
                 };
-                (plan, refused) = Preparation.Prepare(con, ctx, adm, addons, home, scope);
-                if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", refused.State }, { "problem", refused.Problem } }); After(); return refused.State == "canceled" ? 0 : 1; }
+                var (plan, refused) = Preparation.Prepare(con, ctx, adm, addons, home, scope);
+                // (canceled: before the safety backup was asked for, or it was declined; nothing was changed and none was made)
+                if (refused != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", refused.State }, { "problem", refused.Problem } }); PrepEnd(con, scope, refused.State == "canceled"); return refused.State == "canceled" ? 0 : 1; }
+                return Reviewed(con, ctx, plan, adm, scope);
+            }
+
+            /// <summary>the plan shown to the person, its confirmation awaited and, once confirmed, carried out (Admitted). The engine's
+            /// tests call it with a plan they made, as they call Preparation.Execute (no synthetic console gets one); its confirmation
+            /// still checks everything it checks in production.</summary>
+            int Reviewed(RecoveryConsole con, EngineContext ctx, PrepPlan plan, AdmissionResult adm, Evidence.Hold scope)
+            {
                 Send(new JObj { { "event", "prep-plan" }, { "plan", plan.ToJson() } });
-                if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); After(); return 1; }
+                if (plan.Refusal != null) { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "refused" }, { "problem", plan.Refusal } }); PrepEnd(con, scope, false); return 1; }
                 Dictionary<string, object> c = null;
                 while (!cancel && DateTime.UtcNow < plan.ExpiresUtc) { WatchSwitch(); if (queue.TryTake(out c, 500)) { if (c == null || c.S("cmd") == "prepare-confirm" || c.S("cmd") == "quit") break; } }
-                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); After(); return 0; }
+                // not confirmed: Cancel, the plan's time ran out, the console was switched off, or the window asked to end or has gone.
+                // Nothing was changed and nothing is left to decide
+                if (c == null || c.S("cmd") != "prepare-confirm") { Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", "canceled" }, { "problem", global::CcsBackup.L10n.Msg.T("workbench.engine_shared.nothing_was_changed_3") } }); PrepEnd(con, scope, true); return 0; }
                 // the admission is checked inside Execute, under the evidence hold and after the plan's own checks (a refused
                 // confirmation does not use it up)
                 var o = Preparation.Execute(con, plan, c.S("digest"), c.S("nonce"), ctx,
-                    hold => Admission.Use(ctx.Settings, adm.TicketId, "prepare", subject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef), hold), scope);
+                    hold => Admission.Use(ctx.Settings, adm.TicketId, "prepare", PrepSubject, con.Hwid, ctx.Cancelled, con.Simulated, null, new SessionCapture(plan.CurrentBackup, plan.CurrentSha256, con.SessionId, plan.CurrentArchive?.Proof, plan.CurrentArchive?.ProofRef), hold), scope);
                 Send(new JObj { { "event", "result" }, { "operation", "prepare" }, { "state", o.State }, { "problem", o.Problem }, { "done", o.Done }, { "record", o.RecordFile }, { "auto_shutdown", o.Done.Contains("ashut") ? plan.AutoShutdown?.Text : null }, { "ui_gone", uiGone } });
-                After(); return o.Ok ? 0 : 1;
-                }
-                finally { scope.Dispose(); }
+                PrepEnd(con, scope, false); return o.Ok ? 0 : 1;
+            }
+
+            /// <summary>how a preparation ends, on every way: one diagnostic line with the complete checks it made, answered again and
+            /// took from the backup's own worker; the backups it held are let go; then the session's end (AfterOperation). settled: it
+            /// was canceled before its confirmation and nothing is left to decide (AfterOperation's own rule)</summary>
+            void PrepEnd(RecoveryConsole con, Evidence.Hold scope, bool settled)
+            {
+                Diagnostic("checks prepare passes=" + scope.Passes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " reused=" + scope.Reused.ToString(System.Globalization.CultureInfo.InvariantCulture) + " carried=" + scope.Carried.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                scope.Dispose(); AfterOperation(con, settled);
             }
 
             // Console Restore: the add-ons changed (MethodEngine; hakchi applies them at the next start)
@@ -881,12 +911,30 @@ namespace CcsBackup.Engine
             /// last step is done, so its hold on the console's POWER switch ends first; a console that was switched off (then, or while the
             /// session waits here) turns itself off: the window is told ("power-off"), and a restart asked for answers "power_off" instead,
             /// also one that was asked just as the switch was noticed. After an explicit refusal of the restart the session waits on, so
-            /// the person can ask again; any other answer ends it.</summary>
-            void AfterOperation(RecoveryConsole con)
+            /// the person can ask again; any other answer ends it.
+            /// settled: the operation was canceled before its confirmation and nothing is left to decide (a preparation: Admitted,
+            /// Reviewed). Its result has been sent; the session then ends here at once, whether or not the window has closed its input
+            /// yet: no wait for the person, no further request to the console (no POWER question, no restart). A console already known to
+            /// be switched off is said to be, from what is known (nothing is asked for it). Only a restart the window asked for before
+            /// the result is still answered, as after any operation.</summary>
+            void AfterOperation(RecoveryConsole con, bool settled = false)
             {
                 if (con.Release()) TellOff();
                 if (uiGone || quitAsked) { con.Disconnect(); return; }   // the window has gone, or asked to end the session: it ends now
-                Dictionary<string, object> c; var until = DateTime.UtcNow.AddMilliseconds(600000);
+                Dictionary<string, object> c;
+                if (settled)
+                {
+                    var asked = false;
+                    while (queue.TryTake(out c, 0)) { if (c == null || c.S("cmd") == "quit") break; if (c.S("cmd") == "finish") { asked = true; break; } }
+                    if (!asked)
+                    {
+                        if (con.PowerOff) TellOff();
+                        Diagnostic("op " + (PhaseClock.Word(phasesOp) ?? "-") + " canceled before its confirmation: the session ends, nothing more is asked of the console");
+                        con.Disconnect(); return;
+                    }
+                    if (!AnswerFinish(con)) { con.Disconnect(); return; }
+                }
+                var until = DateTime.UtcNow.AddMilliseconds(600000);
                 while (DateTime.UtcNow < until)
                 {
                     var off = con.SwitchedOff(); TellWatch();

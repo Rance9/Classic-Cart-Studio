@@ -68,6 +68,26 @@ void gp_confine_end(void);
 extern int (*gp_object_check)(int fd, int kind);
 extern void (*gp_refused)(const char *path, int kind, const char *why);
 #endif
+#if !defined(_WIN32) && !defined(CCS_WEB) && !defined(__wasi__)
+/* the console's synced cartridge save (cart_sync "console", gp_session.c): a file is known by its device and inode ("<dev>:<ino>"), taken
+   from the very file that was opened, never from a separate look at its name */
+#define GP_CART_SYNC 1
+/* gp_read_file with that identity: 0 read, -1 nothing there, -2 larger than max_len, -3 not read (or not a plain file; nofollow: a link
+   at the name is not followed and counts as not read) */
+int gp_read_file_id(const char *path, uint8_t **buf, size_t *len, size_t max_len, int nofollow, char *id, size_t idn);
+/* the same, with the file's generation number (FS_IOC_GETVERSION on the opened file; gen: -1 where the storage keeps none, -2 when it
+   could not be read) */
+int gp_read_file_idg(const char *path, uint8_t **buf, size_t *len, size_t max_len, int nofollow, char *id, size_t idn, long long *gen);
+int gp_write_atomic_id(const char *path, const void *data, size_t len, char *id, size_t idn);   /* gp_write_atomic, and the identity of the file written */
+extern int (*gp_file_generation)(int fd, uint32_t *gen);   /* 0 and the opened file's generation number (the storage's own: ioctl); 1 the
+                                                               storage keeps none; -1 not read; a test host may stand in */
+extern int (*gp_file_set_generation)(int fd, uint32_t gen);   /* 0: the opened file's generation number set (FS_IOC_SETVERSION); a test host may stand in */
+int gp_dir_generation(const char *dir);   /* 1: the storage of this folder keeps generation numbers (the opened folder's own can be read);
+                                             0: it keeps none (gp_file_generation's 1); -1: not known (the folder or its number could not be read) */
+/* a sent save's mark taken off once the save was started from: only from exactly that file (identity id, len bytes whose SHA-256 is sha,
+   generation number mark), then read back as 0. 0 done; -1 not done (why: "open", "file", "mark", "bytes", "set" or "readback") */
+int gp_unmark_file(const char *path, const char *id, size_t len, const char *sha, uint32_t mark, const char **why);
+#endif
 void gp_now_iso(char out[32]);
 int gp_local_time(const char *iso, char *out, size_t n);   /* a stored UTC time as people read it, with the year, seconds and time zone; 0 ok */
 void gp_path(char *out, size_t n, const char *dir, const char *name);
@@ -107,8 +127,8 @@ void gp_rom_free(gp_rom *r);
 #define GP_SLOTS 4
 typedef enum { GS_EMPTY, GS_OK, GS_INCOMPATIBLE, GS_INVALID } gp_state_status;
 typedef struct { gp_state_status st; char created[32], platform[32], core_version[24], title[160], why[120], crc32[12]; uint64_t frames; size_t size; } gp_state_info;
-typedef struct { char dir[1024], rom_sha[65], title[160], lock_path[1100]; void *lock; int system; } gp_library;   /* system: set by the caller after gp_lib_open (GP_SYS_NES by default) */
-int gp_lib_open(gp_library *L, const char *saves_root, const char *rom_sha, const char *title, char *why, size_t whylen);   /* takes the game's lock */
+typedef struct { char dir[1024], rom_sha[65], title[160], lock_path[1100]; void *lock, *dlock; int system; } gp_library;   /* system: set by the caller after gp_lib_open (GP_SYS_NES by default); dlock: the game folder's own lock (Linux) */
+int gp_lib_open(gp_library *L, const char *saves_root, const char *rom_sha, const char *title, char *why, size_t whylen);   /* takes the game's locks (Linux: the game folder itself, then session.lock) */
 void gp_lib_close(gp_library *L);
 void gp_state_info_read(gp_library *L, const char *name, gp_state_info *out);   /* "slot1".."slot4", or GP_LEGACY */
 int gp_state_write(gp_library *L, const char *name, const void *data, size_t len, uint64_t frames, char *why, size_t whylen);
@@ -117,6 +137,19 @@ int gp_platform_ok(const char *platform, int system);   /* a state written on th
 int gp_sram_load(gp_library *L, uint8_t *dst, size_t len, char *why, size_t whylen);   /* 1 loaded, 0 none, -1 refused */
 int gp_sram_save(gp_library *L, const void *src, size_t len, char *why, size_t whylen);
 int gp_sram_set_aside(gp_library *L, char *name, size_t nlen, char *why, size_t whylen);   /* an unusable cart.sav, renamed and kept beside it */
+#ifdef GP_CART_SYNC
+/* the console's synced cartridge save (gp_session.c): cart.sav read and written as above, with the identity of the file read or written */
+int gp_sram_load_id(gp_library *L, uint8_t *dst, size_t len, char *id, size_t idn, long long *gen, char *why, size_t whylen);   /* gen: the file's generation number, -1 the storage keeps none, -2 not read */
+int gp_sram_save_id(gp_library *L, const void *src, size_t len, char *id, size_t idn, char *why, size_t whylen);
+int gp_state_ident(gp_library *L, int slot, char *out, size_t n);   /* "slotN:<crc32>:<created>" from the slot's header alone (a bounded read); -1 none */
+/* the protective copy of a synced cartridge save, beside cart.sav: cart-kept-<first 16 hex of its SHA-256>.sav (then -2 .. -99 where a
+   name holds other bytes). A copy already holding exactly these bytes (a known name first) is used as it is; otherwise one is written
+   under the player's own temporary name (cart-kept.tmp; a leftover of it is removed first), flushed, renamed without replacing anything
+   and read back. cart.sav itself is never touched. 0 written, 1 already there (name: the copy), -1 not kept (why: write, size, readback
+   or names) */
+int gp_cart_keep(gp_library *L, const uint8_t *data, size_t len, const char *sha, const char *const *known, int nknown, char *name, size_t nn, char *why, size_t whyn);
+extern int gp_fail_copy;   /* tests: 1 the copy's write fails, 2 the copy is one byte short, 3 the copy reads back other bytes */
+#endif
 int gp_any_slot(gp_library *L);   /* any manual slot file exists (usable or not) */
 /* the earlier automatic continuation (continue.ccsstate, written by test versions before the four-slot model): never written, never
    loaded on its own, never deleted; the person may copy it into a slot they choose (the file itself stays) */

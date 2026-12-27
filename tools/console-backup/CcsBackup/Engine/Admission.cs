@@ -22,6 +22,15 @@
 //           session that the session itself proved current (Engine/Continuity.cs): the first-time setup's backup carried into it by its
 //           one-time token (marked used here, once, before the first write), or the newest backup compared part for part on the console
 //           in this session; its own record must still name exactly this backup and session. Such a backup can also be the baseline.
+//   sending saves ("save-sync": cartridge saves of Classic Cart Studio's game player written to the console's shared saves folder, one
+//           reviewed set): every console file the set can replace is copied to this computer first, and the ticket names each copy
+//           (path, SHA-256, size: KEPT SAVES); Admit and Use each read every copy again from scratch and it must be exactly the file the
+//           set expects to replace. The set itself (each save folder, the file it expects there or none, the new file) is the ticket's
+//           subject (SaveSet.Digest), so the worker's save-write is admitted only for exactly that set. A data-only ticket of this kind
+//           still verifies the newest backup again, but compares no data list: a save made since is what the set replaces, and its copy
+//           on this computer is the protection. A save-sync ticket admits nothing else. An installation or update that also sends
+//           reviewed saves carries the same set in its own ticket (bound by its digest, "saves_digest", beside the plan it admits) with the
+//           same kept copies; no other ticket admits a save write.
 // The change history (NoteChange) is kept as a record and an early hint only: a recorded change newer than every backup refuses early;
 // no history, or one that cannot be read, proves nothing either way.
 // Ages are reported as they are: a sound original baseline does not expire, and it is never said to include saves made after it.
@@ -47,6 +56,8 @@ namespace CcsBackup.Engine
     public sealed class AdmissionResult
     {
         public bool Ok, DataOnly; public string Code, Text, TicketId, TicketFile; public string BaselinePath, CurrentPath; public DateTime? BaselineUtc, CurrentUtc;
+        /// <summary>a save-sync admission: the reviewed set, by save folder (SaveSet)</summary>
+        public Dictionary<string, SaveSet.Item> Saves;
         public JObj ToJson() => new JObj { { "ok", Ok }, { "code", Code }, { "text", Text }, { "data_only", DataOnly }, { "ticket", TicketId }, { "baseline", BaselinePath }, { "baseline_utc", BaselineUtc?.ToString("o", CultureInfo.InvariantCulture) }, { "current", CurrentPath }, { "current_utc", CurrentUtc?.ToString("o", CultureInfo.InvariantCulture) } };
     }
 
@@ -68,21 +79,90 @@ namespace CcsBackup.Engine
         public SessionCapture(string path, string sha256, string session, string proof = null, string proofRef = null) { Path = path; Sha256 = sha256; Session = session; Proof = proof; ProofRef = proofRef; }
     }
 
+    /// <summary>One reviewed set of cartridge saves to send (the "save-sync" admission): for each save folder (KEY, the game's content
+    /// SHA-256) the file the set expects there now (its SHA-256, or none) and the new file; for each file it can replace, its copy on this
+    /// computer (Kept), read again from scratch wherever the set is checked.</summary>
+    public static class SaveSet
+    {
+        public sealed class Item { public string Key, Expect, New, KeptPath; public long NewSize, ExpectSize; }
+        public const int Max = 500;
+        static readonly Regex Key = new Regex("^[0-9a-f]{64}$");
+        /// <summary>the set's digest (the ticket's subject): one line per save folder, sorted, "KEY EXPECT NEW NEWSIZE" (EXPECT "absent"
+        /// when the set expects no file there), SHA-256 of the lines in UTF-8</summary>
+        public static string Digest(IEnumerable<Item> items)
+        {
+            var text = string.Concat(items.OrderBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Key + " " + (i.Expect ?? "absent") + " " + i.New + " " + i.NewSize.ToString(CultureInfo.InvariantCulture) + "\n"));
+            using (var h = System.Security.Cryptography.SHA256.Create()) return Hex.Of(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text)));
+        }
+        /// <summary>the set from its JSON form ([{key, expect|null, expect_size, new, new_size, kept: {path, sha256, size}|null}]); null when
+        /// anything is missing, repeated or malformed</summary>
+        public static List<Item> Parse(List<object> list)
+        {
+            if (list == null || list.Count == 0 || list.Count > Max) return null;
+            var out_ = new List<Item>(); var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var o in list)
+            {
+                if (!(o is Dictionary<string, object> d)) return null;
+                var key = d.S("key"); var exp = d.S("expect"); var nw = d.S("new"); var kept = d.O("kept");
+                if (key == null || !Key.IsMatch(key) || !seen.Add(key) || nw == null || !Key.IsMatch(nw) || exp != null && !Key.IsMatch(exp)) return null;
+                if (!Long(d, "new_size", out var ns) || ns < 1 || ns > (1 << 20)) return null;
+                var it = new Item { Key = key, Expect = exp, New = nw, NewSize = ns };
+                if (exp != null)
+                {   // a file it replaces: its copy on this computer, the same bytes
+                    if (kept == null || !Long(d, "expect_size", out var es) || es < 0 || es > (1 << 20) || kept.S("sha256") != exp || !Long(kept, "size", out var ks) || ks != es) return null;
+                    var kp = kept.S("path"); if (string.IsNullOrEmpty(kp) || !Path.IsPathRooted(kp)) return null;
+                    it.ExpectSize = es; it.KeptPath = kp;
+                }
+                else if (kept != null) return null;
+                out_.Add(it);
+            }
+            return out_;
+        }
+        static bool Long(Dictionary<string, object> d, string k, out long v)
+        {
+            v = 0; if (d == null || !d.TryGetValue(k, out var o) || o == null) return false;
+            if (o is int i) { v = i; return true; } if (o is long l) { v = l; return true; } if (o is decimal m && m == Math.Floor(m)) { v = (long)m; return true; }
+            if (o is double db && db == Math.Floor(db) && Math.Abs(db) < 1e15) { v = (long)db; return true; }
+            return false;
+        }
+        public static List<object> ToJson(IEnumerable<Item> items) => items.Select(i => (object)new JObj
+        {
+            { "key", i.Key }, { "expect", i.Expect }, { "expect_size", i.Expect != null ? (object)i.ExpectSize : null }, { "new", i.New }, { "new_size", i.NewSize },
+            { "kept", i.Expect != null ? (object)new JObj { { "path", i.KeptPath }, { "sha256", i.Expect }, { "size", i.ExpectSize } } : null },
+        }).ToList();
+        /// <summary>null when every file the set can replace has its copy on this computer, read now from scratch: exactly its bytes
+        /// (size and SHA-256); otherwise which one is not, in plain words</summary>
+        public static string KeptProblem(IEnumerable<Item> items, Func<bool> cancelled = null)
+        {
+            foreach (var i in items.Where(x => x.Expect != null))
+            {
+                if (cancelled != null && cancelled()) return global::CcsBackup.L10n.Msg.T("workbench.admission.kept_save_check_canceled");
+                if (!File.Exists(i.KeptPath)) return global::CcsBackup.L10n.Msg.T("workbench.admission.kept_save_missing");
+                var (sha, bytes) = Durable.HashFile(i.KeptPath, cancelled);
+                if (bytes != i.ExpectSize || sha != i.Expect) return global::CcsBackup.L10n.Msg.T("workbench.admission.kept_save_changed");
+            }
+            return null;
+        }
+    }
+
     public static class Admission
     {
         public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(10);
         public const string Schema = "ccs-maintenance-admission/2";
         public const string CcsRoot = "/ccs";   // the data partition is /var/lib on the console: /var/lib/ccs, everything the HOME worker can write
-        public static readonly string[] Operations = { "prepare", "install", "update", "repair", "uninstall", "uninstall-data", "recover" };
+        public static readonly string[] Operations = { "prepare", "install", "update", "repair", "uninstall", "uninstall-data", "recover", "save-sync" };
         /// <summary>operations that can replace or remove content created after the baseline (saves, other programs' files)</summary>
         public static bool NeedsCurrent(string op) => op == "prepare" || op == "uninstall-data" || op == "recover";
         /// <summary>the operations whose current state the console worker proves on the console (LiveTree); preparation's is a capture</summary>
         public static bool NeedsLiveTree(string op) => op == "uninstall-data" || op == "recover";
         /// <summary>the operations a data-only admission can admit: Classic Cart Studio's data only (never "prepare")</summary>
-        public static readonly string[] DataOnlyOperations = { "install", "update", "repair", "uninstall", "uninstall-data", "recover" };
-        /// <summary>whether the worker reads the console's data list before its first write: every data operation (a data-only ticket needs
-        /// it; Use decides which tickets compare it)</summary>
-        public static bool MayNeedLiveTree(string op) => DataOnlyOperations.Contains(op);
+        public static readonly string[] DataOnlyOperations = { "install", "update", "repair", "uninstall", "uninstall-data", "recover", "save-sync" };
+        /// <summary>whether the worker reads the console's data list before its first write: every data operation but sending saves (a
+        /// data-only ticket needs it; Use decides which tickets compare it; a save-sync ticket's protection is its kept saves)</summary>
+        public static bool MayNeedLiveTree(string op) => DataOnlyOperations.Contains(op) && op != "save-sync";
+        /// <summary>the operations whose ticket can carry a reviewed set of saves to send: sending saves itself, and an installation or
+        /// update that also sends them</summary>
+        public static bool SendsSaves(string op) => op == "save-sync" || op == "install" || op == "update";
         /// <summary>whether this console's backup history records a verified backup holding its original Nintendo material (a recovery
         /// baseline). A review uses it to say, before anything proceeds, that returning to Nintendo's original software is unavailable; the
         /// operations themselves check their evidence from scratch, never from this record.</summary>
@@ -122,10 +202,18 @@ namespace CcsBackup.Engine
         /// <summary>scope: a hold that lasts while the caller works out its plan; each backup checked here is kept open by it and its
         /// check is the one the plan's later steps get for the same file (Evidence.Hold.Verify). progress: bytes read so far and in all,
         /// while a backup is checked.</summary>
-        public static AdmissionResult Admit(Settings s, string hwid, string op, string subject, Func<bool> cancelled = null, bool simulatedConsole = false, string session = null, bool preview = false, Evidence.Hold scope = null, Action<long, long> progress = null)
+        /// <summary>saves: the reviewed set of saves to send (SaveSet): required for save-sync (its digest is the subject), allowed for an
+        /// installation or update that also sends them (its digest is kept beside the plan), refused for every other operation</summary>
+        public static AdmissionResult Admit(Settings s, string hwid, string op, string subject, Func<bool> cancelled = null, bool simulatedConsole = false, string session = null, bool preview = false, Evidence.Hold scope = null, Action<long, long> progress = null, List<SaveSet.Item> saves = null)
         {
             var r = new AdmissionResult();
             if (!Operations.Contains(op)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.unknown_maintenance_operation"));
+            if (op == "save-sync" && saves == null || saves != null && !SendsSaves(op)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.save_set_required"));
+            if (saves != null)
+            {
+                if (op == "save-sync" && SaveSet.Digest(saves) != (subject ?? "")) return Refuse(r, "admission-mismatch", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_for_a"));
+                var kp = SaveSet.KeptProblem(saves, cancelled); if (kp != null) return Refuse(r, "kept-save", kp);
+            }
             if (string.IsNullOrEmpty(hwid)) return Refuse(r, "no-console", global::CcsBackup.L10n.Msg.T("workbench.admission.check_the_console_first"));
             if (op == "prepare" && string.IsNullOrEmpty(session)) return Refuse(r, "bad-operation", global::CcsBackup.L10n.Msg.T("workbench.admission.preparation_is_admitted_only_inside_its"));
             var tag = ConsoleIdentity.HwidTag(hwid);
@@ -191,8 +279,10 @@ namespace CcsBackup.Engine
                 { "policy", dataOnly ? "data-only-current" : "recovery-baseline" },
                 { "baseline", dataOnly ? null : (object)Ref(bPath, baseline, bWhen) },
                 { "current", NeedsLiveTree(op) || dataOnly ? (object)Ref(cPath, current, cWhen) : null },
-                { "current_proof", op == "prepare" ? "session-capture" : NeedsLiveTree(op) || dataOnly ? "console-data-list" : "not-needed" },
+                { "current_proof", op == "prepare" ? "session-capture" : op == "save-sync" ? "kept-saves" : NeedsLiveTree(op) || dataOnly ? "console-data-list" : "not-needed" },
                 { "session", op == "prepare" ? session : null },
+                { "saves", saves != null ? (object)SaveSet.ToJson(saves) : null },
+                { "saves_digest", saves != null ? SaveSet.Digest(saves) : null },
             };
             Durable.WriteAtomic(r.TicketFile, Json.Write(ticket));
             if (dataOnly) { r.Text = global::CcsBackup.L10n.Msg.T("workbench.admission.admitted_with_your_complete_backup_of", "when", When(cWhen), "original_unavailable_title", OriginalUnavailableTitle, "original_unavailable_text", OriginalUnavailableText); return r; }
@@ -236,8 +326,28 @@ namespace CcsBackup.Engine
                 if (!bv.RecoveryBaseline) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_change_relies_on_is"));
             }
             else if (d.TryGetValue("baseline", out var bo) && bo != null) return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.data_only_admission_names_a_baseline"));
-            string cPath = null; DateTime? cWhen = null;
-            if (NeedsLiveTree(op) || dataOnly)
+            string cPath = null; DateTime? cWhen = null; List<SaveSet.Item> saveSet = null;
+            if (d.TryGetValue("saves", out var so) && so != null)
+            {   // the reviewed set (the subject of a save-sync ticket; beside the plan in an installation's), and every file it can replace
+                // kept on this computer, read again now
+                if (!SendsSaves(op)) return Refuse(r, "admission-mismatch", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_for_a"));
+                saveSet = SaveSet.Parse(d.A("saves"));
+                if (saveSet == null || SaveSet.Digest(saveSet) != (op == "save-sync" ? subject ?? "" : d.S("saves_digest"))) return Refuse(r, "admission-mismatch", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_was_made_for_a"));
+                var kp = SaveSet.KeptProblem(saveSet, cancelled); if (kp != null) return Refuse(r, "kept-save", kp);
+            }
+            else if (op == "save-sync") return Refuse(r, "admission-mismatch", global::CcsBackup.L10n.Msg.T("workbench.admission.save_set_required"));
+            if (op == "save-sync")
+            {
+                if (d.S("current_proof") != "kept-saves") return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_say_how"));
+                if (dataOnly)
+                {
+                    var (cv, cp, cw, cWhy) = Reverify(d, "current", freshHwid, simulatedConsole, cancelled, hold);
+                    if (cWhy != null) return Refuse(r, cv == null && cp == null ? "current-backup-required" : "backup-changed", cWhy.Replace("baseline", "current-state"));
+                    if (!cv.RestoreReady || cv.StateKind != "modified") return Refuse(r, "backup-changed", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_this_data_only_change_relies"));
+                    cPath = cp; cWhen = cw;
+                }
+            }
+            else if (NeedsLiveTree(op) || dataOnly)
             {
                 if (d.S("current_proof") != "console-data-list") return Refuse(r, "current-backup-required", global::CcsBackup.L10n.Msg.T("workbench.admission.backup_admission_does_not_say_how"));
                 var (cv, cp, cw, cWhy) = Reverify(d, "current", freshHwid, simulatedConsole, cancelled, hold);
@@ -270,6 +380,7 @@ namespace CcsBackup.Engine
             catch (IOException) { return Refuse(r, "admission-used", global::CcsBackup.L10n.Msg.T("workbench.admission.this_backup_admission_was_already_used")); }
             NoteChange(s, freshHwid, op);
             r.Ok = true; r.Code = dataOnly ? "admitted-data-only" : "admitted"; r.DataOnly = dataOnly; r.TicketId = ticketId; r.BaselinePath = bPath; r.BaselineUtc = bWhen; r.CurrentPath = cPath; r.CurrentUtc = cWhen;
+            if (saveSet != null) r.Saves = saveSet.ToDictionary(x => x.Key, StringComparer.Ordinal);
             r.Text = global::CcsBackup.L10n.Msg.T("workbench.admission.backup_prerequisite_was_checked_again_by");
             return r;
         }

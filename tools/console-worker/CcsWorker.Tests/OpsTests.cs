@@ -670,6 +670,110 @@ namespace CcsWorker.Tests
                 foreach (var bad in new[] { "ABSENT", "abc", H1.ToUpperInvariant(), H1 + "'; rm -rf /; '", "" }) T.Eq("bad-args", T.Code(() => ops.Pointer("/var/lib/ccs/pkg/current", "0123456789abcdef.00112233", bad), "expect " + bad), "expect " + bad);
                 T.Eq(n, s.Commands.Count, "no command for a bad expectation");
             });
+            T.Add("ops", "save-write: its arguments are checked before anything is sent; each answer of the console is told apart; its text", () =>
+            {
+                var key = new string('1', 64); var data = Encoding.ASCII.GetBytes("a synthetic cartridge save\n");
+                Dictionary<string, object> W(Action<Dictionary<string, object>> change = null)
+                {
+                    var a = A("key", key, "b64", Convert.ToBase64String(data), "sha256", ConsoleOps.Sha(data), "size", data.Length, "attempt", "0000000a", "fence", "0123456789abcdef",
+                              "expect", A("sha256", H1, "size", 8192, "file_id", "12", "mode", "0644", "uid", 0, "gid", 0));
+                    change?.Invoke(a); return a;
+                }
+                const string Df = "Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/stand-in 100000 10 99990 1% /var/lib\n";
+                Tuple<int, string, string> answer = R(0, "");
+                var s = new ScriptedShell { Answer = (c, i) => c.StartsWith("df -k", StringComparison.Ordinal) ? R(0, Df) : answer };
+                var ops = new ConsoleOps(s, null);
+                var bad = new (string what, string code, Action<Dictionary<string, object>> change)[]
+                {
+                    ("a save folder that is not a content SHA-256", "bad-args", a => a["key"] = "../x"),
+                    ("an attempt id that is not 8 hex", "bad-args", a => a["attempt"] = "zz"),
+                    ("no bytes named", "bad-args", a => a.Remove("b64")),
+                    ("a size that is not a number", "bad-args", a => a["size"] = "28"),
+                    ("bytes of another size", "too-large", a => a["size"] = data.Length + 1),
+                    ("bytes that are not the named ones", "source-mismatch", a => a["sha256"] = H2),
+                    ("no expectation", "bad-args", a => a.Remove("expect")),
+                    ("no file expected, and a file named too", "bad-args", a => a["expect"] = A("absent", true, "sha256", H1)),
+                    ("an expected access that is not octal", "bad-args", a => ((Dictionary<string, object>)a["expect"])["mode"] = "rw-r--r--"),
+                    ("an expected file number that is not a number", "bad-args", a => ((Dictionary<string, object>)a["expect"])["file_id"] = "1; rm"),
+                    ("nine earlier attempts", "bad-args", a => a["clean"] = Enumerable.Range(1, 9).Select(i => (object)i.ToString("x8")).ToList()),
+                    ("this attempt among the earlier ones", "bad-args", a => a["clean"] = new List<object> { "0000000a" }),
+                    ("an earlier attempt named twice", "bad-args", a => a["clean"] = new List<object> { "0000000b", "0000000b" }),
+                    ("an earlier attempt that is not 8 hex", "bad-args", a => a["clean"] = new List<object> { "../../x" }),
+                    ("an owner that is not a word", "bad-args", a => a["owner"] = "A B"),
+                    ("a save folder number that is not a number", "bad-args", a => ((Dictionary<string, object>)a["expect"])["dir_id"] = "12; rm"),
+                    ("no save folder expected where a file is", "bad-args", a => ((Dictionary<string, object>)a["expect"])["dir_id"] = "none"),
+                    ("no file expected, with a third word", "bad-args", a => a["expect"] = A("absent", true, "dir_id", "none", "size", 1)),
+                };
+                foreach (var b in bad) T.Eq(b.code, T.Code(() => ops.SaveWrite(W(b.change)), b.what), b.what);
+                T.Eq(0, s.Commands.Count, "none of these sent anything");
+                var big = Enumerable.Repeat((byte)1, ConsoleOps.SaveSendMax + 1).ToArray();
+                T.Eq("too-large", T.Code(() => ops.SaveWrite(W(a => { a["b64"] = Convert.ToBase64String(big); a["size"] = big.Length; a["sha256"] = ConsoleOps.Sha(big); })), "past the largest"), "a save past the largest one sent");
+                var full = new ScriptedShell { Answer = (c, i) => c.StartsWith("df -k", StringComparison.Ordinal) ? R(0, "Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/stand-in 100000 99990 10 99% /var/lib\n") : R(0, "") };
+                T.Eq("no-space", T.Code(() => new ConsoleOps(full, null).SaveWrite(W()), "full"), "not enough room for the new save beside the old one");
+                T.Eq(1, full.Commands.Count, "only the free space was read");
+                // the console's answers
+                string Code(Tuple<int, string, string> r, Action<Dictionary<string, object>> change = null) { answer = r; try { ops.SaveWrite(W(change)); return "committed"; } catch (OpException x) { return x.Code + (x.Why != null ? ":" + x.Why : ""); } }
+                // committed NUMBER ACCESS UID GID SIZE SHA-256 PLAYERS MADE LINKS STAGED MARK
+                string Ok(string sha, long size, string links = "1", string staged = "12", string mark = null) => "committed 12 -rw-r--r-- 0 0 " + size + " " + sha + " 0 0 " + links + " " + staged + " " + (mark ?? ConsoleOps.SaveMark(key, sha)) + "\n";
+                T.Eq("1499201886", ConsoleOps.SaveMark(key, ConsoleOps.Sha(data)), "the sync's mark: the first 32 bits of SHA-256(\"ccs-cart-sync/1\\n\" KEY \"\\n\" SHA \"\\n\"), as the game player computes it");
+                T.Eq("126681769", ConsoleOps.SaveMark(new string('0', 64), new string('f', 64)), "the mark of another save and game");
+                T.Eq("save-busy:game", Code(R(30, "busy 0 1 1 1 0 0 0\n")), "an emulator runs");
+                T.Eq("save-busy:home", Code(R(30, "busy 1 1 1 0 0 0 0\n")), "a game player runs");
+                T.Eq("save-busy:not-ready", Code(R(30, "busy 0 0 0 0 0 0 0\n")), "no menu");
+                T.Eq("save-busy:menu-running", Code(R(30, "busy 0 1 1 0 0 0 0\n"), a => a["owner"] = "fedcba9876543210"), "the menu runs where it should be paused");
+                T.Eq("save-busy:paused-other", Code(R(30, "busy paused-other\n"), a => a["owner"] = "fedcba9876543210"), "paused by another operation");
+                T.Eq("save-busy:program", Code(R(30, "screen someprogram\nhold 202 - 0 - -\nstart 0 0 1\nbusy 0 1 1 0 1 0 0\n")), "another program on the screen");
+                T.Eq("save-busy:home", Code(R(30, "busy lock\n")), "the game's own lock is held (its game player has it open, or starts)");
+                T.Eq("save-busy:home", Code(R(30, "busy player\n")), "a game player started after the menu was read");
+                T.Eq("save-unmarked", Code(R(38)), "the console could not give the file the sync's mark: nothing changed");
+                T.Eq("save-unconfirmed", Code(R(39)), "after the rename, the folder or the file at its place is not the one staged, or a game may have started");
+                T.Eq("save-folder", Code(R(31)), "the save folder or its chain is not plain");
+                T.Eq("save-changed", Code(R(32)), "the file there changed");
+                T.Eq("save-staging", Code(R(33)), "the staging name is taken");
+                T.Eq("no-space", Code(R(35, "", "cat: write error: No space left on device")), "the storage filled while writing");
+                T.Eq("write-failed", Code(R(37, "", "mv: can't rename")), "the rename failed");
+                T.Eq("request-outstanding", Code(R(20)), "an earlier request still runs");
+                T.Eq("request-superseded", Code(R(21)), "this operation was given up");
+                T.Eq("save-unconfirmed", Code(R(0, "")), "no answer line");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(H2, data.Length))), "other bytes read back");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length + 1))), "another size read back");
+                T.Eq("save-unconfirmed", Code(R(9)), "an answer the program does not know");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length, mark: "7"))), "the file read back without the sync's mark");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length, staged: "13"))), "the file read back is not the very file staged");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length, links: "2"))), "the file read back has a second name");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length).Replace("-rw-r--r--", "-rw-------"))), "the file read back with another access than it was given");
+                T.Eq("save-unconfirmed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length).Replace(" 0 0 " + data.Length, " 5 0 " + data.Length))), "the file read back with another owner");
+                T.Eq("committed", Code(R(0, Ok(ConsoleOps.Sha(data), data.Length))), "read back as sent");
+                // the text: replaced by one rename, a first save by a second name made where nothing is; never the save truncated or removed first
+                var replace = s.Commands.Last(); answer = R(0, Ok(ConsoleOps.Sha(data), data.Length));
+                ops.SaveWrite(W(a => a["expect"] = A("absent", true))); var first = s.Commands.Last();
+                T.True(replace.Contains("set -C; cat > \"$t\"") && replace.Contains("mv -f \"$t\" \"$f\"") && !replace.Contains("ln \"$t\""), "a replacement: written beside it (made only where nothing is), then one rename");
+                T.True(first.Contains("ln \"$t\" \"$f\"") && !first.Contains("mv -f \"$t\""), "a first save: a second name made where nothing is");
+                T.True(!Regex.IsMatch(replace + first, "rm -f \"\\$f\"|> \"\\$f\"|: > |truncate"), "never the save itself removed or truncated");
+                T.True(!Regex.IsMatch(replace + first, "\\b(find|grep|awk|sed)\\b"), "only the shell, the stock BusyBox's applets and hakchi's chattr and lsattr");
+                var mk = ConsoleOps.SaveMark(key, ConsoleOps.Sha(data));
+                foreach (var (text, what) in new[] { (replace, "a replacement"), (first, "a first save") })
+                {
+                    T.True(text.Contains("cd \"$d\" ||") && text.Contains("exec 6< . || no 31; flock -x -n 6 ||") && text.Contains("exec 7< session.lock || no 31; flock -x -n 7 ||"),
+                        what + ": in the save folder itself, held with the game player's own locks (the folder, then session.lock when there is one)");
+                    T.True(!text.Contains("> session.lock") && !text.Contains(">> session.lock") && !text.Contains("rm -f session.lock") && !Regex.IsMatch(text, "\\bkill\\b"), what + ": session.lock never made or removed, no program ended");
+                    T.True(text.Contains("chattr -v " + mk + " \"$t\"") && text.Contains("[ \"$1\" = '" + mk + "' ] || no 38"), what + ": the staged file given the sync's mark, read back before the rename");
+                    var at = text.IndexOf(text.Contains("mv -f \"$t\" \"$f\"") ? "mv -f \"$t\" \"$f\"" : "ln \"$t\" \"$f\"", StringComparison.Ordinal);
+                    var pre = text.Substring(0, at);
+                    T.True(pre.LastIndexOf("own . && dp || no 31", StringComparison.Ordinal) > pre.IndexOf("chattr -v", StringComparison.Ordinal) && pre.LastIndexOf("ck || no 32", StringComparison.Ordinal) > pre.IndexOf("chattr -v", StringComparison.Ordinal)
+                        && pre.LastIndexOf("echo 'busy player'", StringComparison.Ordinal) > pre.IndexOf("chattr -v", StringComparison.Ordinal), what + ": just before the rename, the folder, the game players and the file checked again");
+                    T.True(pre.LastIndexOf("[ $c = ok ] || no 31", StringComparison.Ordinal) > pre.IndexOf("chattr -v", StringComparison.Ordinal) && pre.LastIndexOf("for q in ", StringComparison.Ordinal) > pre.IndexOf("chattr -v", StringComparison.Ordinal),
+                        what + ": and every folder on the way, again just before the rename");
+                    T.True(text.Substring(at).Contains("echo 3 > /proc/sys/vm/drop_caches") && text.Substring(at).Contains("lsattr -v \"$f\""), what + ": read back from the storage, the mark too");
+                }
+                T.True(first.Contains("mkdir -m 755 \"$d\"") && !replace.Contains("mkdir -m") && !replace.Contains("mkdir \"$d\""), "only a first save makes its folder, never one others can change");
+                T.True(replace.Contains("[ \"$3\" = 1 ] && [ \"$4\" = '0' ]") && !first.Contains("[ \"$3\" = 1 ] && [ \"$4\" ="), "a replacement: the earlier file must still have one name (a first save expects no file)");
+                answer = R(0, Ok(ConsoleOps.Sha(data), data.Length)); ops.SaveWrite(W(a => ((Dictionary<string, object>)a["expect"])["dir_id"] = "77"));
+                T.True(s.Commands.Last().Contains("[ \"$di\" = '77' ] || no 32"), "the save folder save-state read, and no other");
+                ops.SaveWrite(W(a => a["expect"] = A("absent", true, "dir_id", "none"))); T.True(s.Commands.Last().Contains("if [ -e \"$d\" ]; then exit 32; fi; "), "no save folder where save-state read none");
+                T.True(s.Inputs.Last().SequenceEqual(data), "the bytes go to the console as its input, nothing else");
+                T.True(replace.Contains("'/var/lib/ccs/data/saves'/" + key) || replace.Contains("'/var/lib/ccs/data/saves/" + key + "'") || replace.Contains("/var/lib/ccs/data/saves'/" + key), "only the save folder named");
+            });
         }
     }
 }

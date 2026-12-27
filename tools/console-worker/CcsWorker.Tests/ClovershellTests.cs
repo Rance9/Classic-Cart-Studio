@@ -262,8 +262,22 @@ namespace CcsWorker.Tests
                 var d = new SimClovershellDevice(); d.Handler = (c, i) => { Thread.Sleep(c == "sleep" ? 2500 : 0); return R(0, "x"); };
                 using (var s = new ClovershellShell(d))
                 {
-                    T.Throws<ShellTimeoutException>(() => Run(s, "sleep", null, out _, out _, 400), "timeout");
+                    var ex = T.Throws<ShellTimeoutException>(() => Run(s, "sleep", null, out _, out _, 400), "timeout");
+                    T.Eq("silence", ex.Kind, "the timeout says it was the command's silence");
                     T.True(d.HostFrames.Any(f => f.Item1 == 16), "EXEC_KILL sent"); T.True(s.IsOnline, "still online");
+                }
+            });
+
+            T.Add("clovershell", "a request the console does not take is a timeout of that wait (Kind accept); nothing is sent to it afterwards", () =>
+            {
+                var d = new SimClovershellDevice();
+                using (var s = new ClovershellShell(d))
+                {
+                    d.Silent = true; var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var ex = T.Throws<ShellTimeoutException>(() => Run(s, "ccsbr power", null, out _, out _, 10000), "timeout");
+                    T.Eq("accept", ex.Kind, "the timeout says the console did not take the request");
+                    T.True(sw.ElapsedMilliseconds < 9000, "it ended at the acceptance limit, not the silence limit (" + sw.ElapsedMilliseconds + " ms)");
+                    T.True(!d.HostFrames.Any(f => f.Item1 == 16), "no EXEC_KILL for a request that was never taken");
                 }
             });
 

@@ -35,7 +35,13 @@ namespace CcsWorker.Shell
     }
 
     public class ShellException : Exception { public ShellException(string m) : base(m) { } public ShellException(string m, Exception inner) : base(m, inner) { } }
-    public sealed class ShellTimeoutException : ShellException { public ShellTimeoutException(string m) : base(m) { } }
+    /// <summary>a command that did not finish in time. Kind says which wait ran out, when the shell knows it: "accept" (the console did
+    /// not take the request), "silence" (it took it, and then said nothing for longer than the command's limit); null otherwise</summary>
+    public sealed class ShellTimeoutException : ShellException
+    {
+        public readonly string Kind;
+        public ShellTimeoutException(string m, string kind = null) : base(m) { Kind = kind; }
+    }
     public sealed class ShellLostException : ShellException
     {
         public ShellLostException(string m) : base(m) { }

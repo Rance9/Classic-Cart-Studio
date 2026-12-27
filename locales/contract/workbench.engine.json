@@ -590,6 +590,51 @@
    ],
    "use": "interface"
   },
+  "workbench.admission.kept_save_changed": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "maintenance admission: why a change is not allowed yet",
+     "source": "tools/console-backup/CcsBackup/Engine/Admission.cs",
+     "when": "SaveSet.KeptProblem: the reason Admit and Use refuse"
+    }
+   ],
+   "en": "A save kept on this computer is not the one that would be replaced on the console, so nothing is sent.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.admission.kept_save_check_canceled": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "maintenance admission: why a change is not allowed yet",
+     "source": "tools/console-backup/CcsBackup/Engine/Admission.cs",
+     "when": "SaveSet.KeptProblem: the reason Admit and Use refuse"
+    }
+   ],
+   "en": "Canceled while the saves kept on this computer were checked.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.admission.kept_save_missing": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "maintenance admission: why a change is not allowed yet",
+     "source": "tools/console-backup/CcsBackup/Engine/Admission.cs",
+     "when": "SaveSet.KeptProblem: the reason Admit and Use refuse"
+    }
+   ],
+   "en": "A save that would be replaced on the console is not kept on this computer, so nothing is sent.",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
   "workbench.admission.no_backup_admission_was_given_for": {
    "consumers": [
     {
@@ -675,6 +720,21 @@
     }
    ],
    "en": "Returning to Nintendo's original software is unavailable",
+   "renderers": [
+    "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.admission.save_set_required": {
+   "consumers": [
+    {
+     "product": "Workbench",
+     "screen": "maintenance admission: why a change is not allowed yet",
+     "source": "tools/console-backup/CcsBackup/Engine/Admission.cs",
+     "when": "Admission.Admit: text of Refuse"
+    }
+   ],
+   "en": "Sending saves is admitted only for one reviewed set of saves.",
    "renderers": [
     "wpf"
    ],
@@ -21136,6 +21196,202 @@
      "type": "text"
     }
    },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_cancelled": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "Canceled before the save was complete. The save on the console was not changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_changed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "The save on the console changed after it was reviewed, so it was not replaced. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_console_busy": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message (a game, CCS HOME or another program runs, or the menu is not ready)"
+    }
+   ],
+   "en": "The console is not at its usual menu, so the save was not sent. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_folder_not_plain": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "The console's saves folder is not a plain folder, so the save was not sent. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_keys_arguments": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveState: thrown OpException message"
+    }
+   ],
+   "en": "keys: at most {max} save folder names, each 64 lowercase hexadecimal digits, each named once",
+   "placeholders": {
+    "max": {
+     "fills": "the most save folders one request reads (SaveKeysMax)",
+     "type": "number"
+    }
+   },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_no_space": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "The console has no room for this save. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_not_written": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": {
+    "no": "The save was not written. The save on the console was not changed.",
+    "select": "err",
+    "yes": "The save was not written ({error}). The save on the console was not changed."
+   },
+   "placeholders": {
+    "err": {
+     "fills": "which wording applies (yes, no): res.Err.Length > 0",
+     "type": "key"
+    },
+    "error": {
+     "fills": "the error text as the system wrote it (res.Err)",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_staging_exists": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "A file from an earlier attempt to send this save is still on the console, so the save was not sent. Nothing was changed.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_state_could_not_be_read": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveState: thrown OpException message"
+    }
+   ],
+   "en": "The console's game saves could not be read.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_unconfirmed": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "The save was sent, but reading it back did not give the same file.",
+   "renderers": [
+    "wpf",
+    "web"
+   ],
+   "use": "interface"
+  },
+  "workbench.console_ops.save_write_arguments": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console file operations (messages the worker relays to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Ops/ConsoleOpsSaves.cs",
+     "when": "ConsoleOps.SaveWrite: thrown OpException message"
+    }
+   ],
+   "en": "save-write needs a save folder name, an attempt, the file it expects there and the new file (its size and SHA-256, at most 600,000 bytes).",
    "renderers": [
     "wpf",
     "web"
@@ -81708,6 +81964,22 @@
    "en": "The chosen drive is not connected as it was listed. Connect it again, then choose Look Again.",
    "renderers": [
     "wpf"
+   ],
+   "use": "interface"
+  },
+  "workbench.worker_server.admission_does_not_cover_this": {
+   "consumers": [
+    {
+     "product": "Classic Cart Studio and Workbench",
+     "screen": "console worker requests (messages relayed to Classic Cart Studio and Workbench)",
+     "source": "tools/console-worker/CcsWorker/Protocol/WorkerServer.cs",
+     "when": "WorkerServer.Handle: thrown OpException message (a save-sync admission and another change, or a save outside the reviewed set)"
+    }
+   ],
+   "en": "The backup admission of this session does not cover this change.",
+   "renderers": [
+    "wpf",
+    "web"
    ],
    "use": "interface"
   },

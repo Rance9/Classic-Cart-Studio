@@ -2794,6 +2794,32 @@
    ],
    "use": "interface"
   },
+  "player.gp_session.last_used_sub_before_sync": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "the start choices (every launch)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "under Load Last Used Save, when a sync put a different cartridge save in place and that slot is known to be from before the sync"
+    }
+   ],
+   "en": "{slot} · {time} · from before the sync",
+   "max_utf8_bytes": 159,
+   "placeholders": {
+    "slot": {
+     "fills": "player.gp_session.slot_with_name or slot",
+     "type": "text"
+    },
+    "time": {
+     "fills": "player.gp_session.saved_time or saved_unknown",
+     "type": "text"
+    }
+   },
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "player.gp_session.last_used_unusable": {
    "consumers": [
     {
@@ -5837,6 +5863,70 @@
    ],
    "use": "interface"
   },
+  "player.gp_session.slot_not_loaded_kept": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "The Slot Was Not Loaded",
+     "source": "tools/player/core/gp_session.c",
+     "when": "on the console, a slot chosen at the start would replace the game's cartridge save (progress since a synced save, or a cartridge save that might be one) that could not be copied first"
+    }
+   ],
+   "en": "Loading it would replace the game's cartridge save, and a copy of that save could not be kept first. Nothing was changed. To continue from the cartridge save, choose Start New Game.",
+   "max_utf8_bytes": 599,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.slot_not_loaded_kept_playing": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "The Slot Was Not Loaded",
+     "source": "tools/player/core/gp_session.c",
+     "when": "on the console, a slot chosen while playing would replace the game's cartridge save (progress since a synced save, or a cartridge save that might be one) that could not be copied first"
+    }
+   ],
+   "en": "Loading it would replace the game's cartridge save, and a copy of that save could not be kept first. Nothing was changed.",
+   "max_utf8_bytes": 599,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.slot_not_loaded_synced": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "The Slot Was Not Loaded",
+     "source": "tools/player/core/gp_session.c",
+     "when": "a slot chosen at the start would replace a synced cartridge save that could not be copied first"
+    }
+   ],
+   "en": "Loading it would replace the synced save, and a copy of that save could not be kept first. Nothing was changed. To continue from the synced save, choose Start New Game.",
+   "max_utf8_bytes": 599,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.slot_not_loaded_synced_playing": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "The Slot Was Not Loaded",
+     "source": "tools/player/core/gp_session.c",
+     "when": "a slot chosen while playing would replace a synced cartridge save that could not be copied first"
+    }
+   ],
+   "en": "Loading it would replace the synced save, and a copy of that save could not be kept first. Nothing was changed.",
+   "max_utf8_bytes": 599,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "player.gp_session.slot_not_loaded_title": {
    "consumers": [
     {
@@ -6255,6 +6345,22 @@
    ],
    "use": "interface"
   },
+  "player.gp_session.start_intro_synced": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "the start choices (every launch)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "its text, first sentence, when a sync put a different cartridge save in place and the game has not been started since"
+    }
+   ],
+   "en": "This game has a synced cartridge save. To continue from it, choose Start New Game, then continue from your save inside the game.",
+   "max_utf8_bytes": 599,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
   "player.gp_session.start_last_used": {
    "consumers": [
     {
@@ -6307,6 +6413,22 @@
     }
    ],
    "en": "From the title screen · every save is kept",
+   "max_utf8_bytes": 159,
+   "renderers": [
+    "native"
+   ],
+   "use": "interface"
+  },
+  "player.gp_session.start_new_game_sub_synced": {
+   "consumers": [
+    {
+     "product": "shared player (Play on PC, Preview on TV, the browser player, the console's game player)",
+     "screen": "the start choices (every launch)",
+     "source": "tools/player/core/gp_session.c",
+     "when": "under Start New Game, when a sync put a different cartridge save in place and the game has not been started since"
+    }
+   ],
+   "en": "From the title screen · with the synced save",
    "max_utf8_bytes": 159,
    "renderers": [
     "native"

@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using CcsWorker.Shell;
 
 namespace CcsBackup.Device
 {
@@ -21,7 +22,7 @@ namespace CcsBackup.Device
         /// <summary>one of the words above</summary>
         public readonly string State;
         /// <summary>why, for "unsupported" and "failed" (the console program's own short word: no-line, conflict, no-lock…; "not-running"
-        /// when it said nothing at all) and for "unknown" (this PC's: "no-answer", "status", "unrecognized"); "no-reading" with
+        /// when it said nothing at all) and for "unknown" (this PC's: "no-answer", with its Cause, "status", "unrecognized"); "no-reading" with
         /// "off-requested", "off-deferred" and "off": the switch's request stands and its line gives no readings just now</summary>
         public readonly string Reason;
         /// <summary>the line the console program watches, once it has established one</summary>
@@ -29,10 +30,23 @@ namespace CcsBackup.Device
         /// <summary>where the console's kernel took its key from: "table" (the key it was built with) or "config" (the board
         /// configuration's keys); null when the console program did not say</summary>
         public readonly string Source;
+        /// <summary>for "unknown no-answer" only (NoAnswer): what this PC saw of the request that got no answer, one of Causes; null otherwise</summary>
+        public readonly string Cause;
+        /// <summary>for "unknown no-answer" only: how long that request took until it failed, in whole milliseconds; null otherwise. It
+        /// goes only into the worker's diagnostic line ("after=<ms>ms"), never into Words or Detail: the window's Technical details show
+        /// the cause, not the time</summary>
+        public readonly int? AskMs;
         /// <summary>when this PC first got this answer</summary>
         public readonly DateTime SinceUtc;
 
-        PowerWatch(string state, string reason, int? line, string source) { State = state; Reason = reason; Line = line; Source = source; SinceUtc = DateTime.UtcNow; }
+        PowerWatch(string state, string reason, int? line, string source, string cause = null, int? askMs = null) { State = state; Reason = reason; Line = line; Source = source; Cause = cause; AskMs = askMs; SinceUtc = DateTime.UtcNow; }
+
+        /// <summary>why a request got no answer, as this PC saw it at that moment: "timeout-accept" (the console did not take the request),
+        /// "timeout-silent" (it took it and then said nothing for longer than the limit), "timeout" (a limit ran out, which one is not
+        /// known), "lost" (the connection ended), "io-pending" (a USB call of this PC had not returned: Windows may still have it),
+        /// "other" (any other failure). A USB call that does not return is only known once its own bound ran out (GuardedPipe), so a
+        /// shorter limit can end the wait first: then the exit's count of pending calls is the later fact.</summary>
+        public static readonly string[] Causes = { "timeout-accept", "timeout-silent", "timeout", "lost", "io-pending", "other" };
 
         public static readonly PowerWatch None = new PowerWatch(NotAsked, null, null, null);
         static readonly Regex Seen = new Regex("^(waiting|watching|off-requested|off-deferred|off) ([0-9]{1,5})(?: (table|config))?$", RegexOptions.CultureInvariant);
@@ -57,12 +71,29 @@ namespace CcsBackup.Device
         /// <summary>the console program could not be asked, or did not answer as itself (why: "no-answer", "status")</summary>
         public static PowerWatch NotKnown(string why) => new PowerWatch(Unknown, why, null, null);
 
+        /// <summary>the console program's answer about its switch did not come ("unknown no-answer"), with what this PC saw of that one
+        /// request (cause: one of Causes; anything else is "other") and how long it took (ms, kept between 0 and 999999). Still only
+        /// "unknown": never "off", never "unsupported".</summary>
+        public static PowerWatch NoAnswer(string cause, long ms) =>
+            new PowerWatch(Unknown, "no-answer", null, null, Array.IndexOf(Causes, cause) >= 0 ? cause : "other", (int)Math.Max(0, Math.Min(ms, 999999)));
+
+        /// <summary>which of Causes a failed request was: stuckCall is the USB call of this PC that had not returned when it failed (or null)</summary>
+        public static string CauseOf(Exception ex, string stuckCall)
+        {
+            if (stuckCall != null) return "io-pending";
+            for (var x = ex; x != null; x = x.InnerException) if (x is TransportStuckException) return "io-pending";
+            if (ex is ShellTimeoutException t) return t.Kind == "accept" ? "timeout-accept" : t.Kind == "silence" ? "timeout-silent" : "timeout";
+            if (ex is ShellLostException) return "lost";
+            return "other";
+        }
+
         /// <summary>the console program answered a request with its "switched off" (status 75 and its own words): the switch's request
         /// stands, on the line the program named before</summary>
         public PowerWatch Requested() => State == Off || State == OffRequested ? this : new PowerWatch(OffRequested, State == OffDeferred ? Reason : null, Line, Source);
 
-        /// <summary>the console program's words, in its own form ("watching 359 table", "unsupported no-line", "unknown no-answer")</summary>
-        public string Words => State + (Reason != null ? " " + Reason : "") + (Line != null ? " " + Line.Value.ToString(CultureInfo.InvariantCulture) : "") + (Source != null ? " " + Source : "");
+        /// <summary>the console program's words, in its own form ("watching 359 table", "unsupported no-line"); for an answer that did
+        /// not come, this PC's ("unknown no-answer timeout-accept")</summary>
+        public string Words => State + (Reason != null ? " " + Reason : "") + (Cause != null ? " " + Cause : "") + (Line != null ? " " + Line.Value.ToString(CultureInfo.InvariantCulture) : "") + (Source != null ? " " + Source : "");
 
         public bool Same(PowerWatch o) => o != null && o.Words == Words;
 

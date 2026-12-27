@@ -321,6 +321,8 @@ class Task:
                             # since its last progress, bytes done of total, the last stage completed
         self.exit = None   # the worker's last line ("exiting"): its exit code and how many of its USB calls Windows still had ("io_pending")
         self.ending = False   # this app asked the worker to end its session (a new task started, or the wizard closed): it ends by itself
+        self.released = None   # when this app closed the worker's input by itself (_release_unused: Prepare Console canceled before its
+                               # confirmation, with nothing left to decide), by this app's clock; the worker then ends its session by itself
         self.held = []   # Install on Console's first backup, kept open on this PC for reading only since its worker checked it ([(handle, record)]: _hold_verified)
 
     # (the lock is held for every change below)
@@ -385,11 +387,14 @@ class Task:
         its result ended its session (ENDING_CODES), it was canceled or asked to end, or the restart it was asked for was answered. Until
         that process has ended, no other console task of this app starts, also on a direct start request (start), and the page offers
         only a read-only Check Again and Close. "why": "pending" (Windows still has "pending" of its USB calls), "exiting" (it said its
-        last line) or "ending" (it was told to end, or its result ended its session). None for a session kept open after its result
-        (Restart Console is still to come, or the next first-time setup step goes on with it)"""
+        last line) or "ending" (it was told to end, or its result ended its session). "closing": this app closed the worker's input by
+        itself after its result (_release_unused) and EXIT_WAIT has not passed since: the page says that the program is closing, and
+        nothing is to be pressed for it (past that, or with a USB call still pending, the views above). None for a session kept open
+        after its result (Restart Console is still to come, or the next first-time setup step goes on with it)"""
         if not self.alive() or self.state not in self.FINAL: return None
+        n = (self.exit or {}).get("io_pending") or 0
+        if self.released is not None and n == 0 and time.monotonic() - self.released < EXIT_WAIT: return {"why": "closing", "pending": 0}
         if self.exit is not None:
-            n = self.exit.get("io_pending") or 0
             return {"why": "pending" if n > 0 else "exiting", "pending": n}
         if self.ending or self.canceling or self.state != "done" or (self.result or {}).get("code") in ENDING_CODES: return {"why": "ending", "pending": 0}
         return None
@@ -656,6 +661,20 @@ def _lines(v) -> list:
     """the engine's Technical Details lines (what the automatic start found), bounded: text lines only"""
     return [str(x)[:300] for x in v[:40] if isinstance(x, str)] if isinstance(v, list) else []
 
+def _release_unused(t: Task, r: dict) -> None:
+    """(lock held) Prepare Console's result says it was canceled before its confirmation (the person's Cancel, the plan's time, the
+    safety backup declined or the console switched off), and nothing in its session is left to decide: no restart was asked for or is
+    held, and its result has no code (ENDING_CODES, restart-held). The worker ends that session by itself right after such a result,
+    without another request to the console (WorkerHost.AfterOperation); its input is closed here as well, as Close does (end), so
+    nothing more can reach it. Nothing stops the worker: the task stays unresolved until its process has ended (unresolved_view), so
+    no other console task starts before that, and the first backup's file stays open for Try Again"""
+    if t.mode != "prepare" or t.confirmed or r.get("state") != "canceled" or r.get("code") or t.finish_asked or t.restart is not None: return
+    if t.released is not None or not t.alive(): return
+    t.ending = True; t.released = time.monotonic()
+    try: t.proc.stdin.close()
+    except (OSError, ValueError, AttributeError): pass
+    _note("worker prepare canceled before its confirmation: its input closed, its session ends")
+
 def _read(t: Task):
     """the worker's events, one JSON line each, until it ends"""
     p = t.proc
@@ -715,6 +734,7 @@ def _read(t: Task):
                     t.key = r.get("console_key"); t.model = r.get("physical_model") if r.get("physical_model") in MODELS else None
                 if t.mode == "setup-backup" and ok and r.get("console_key"): _bind(t, r)
                 if t.mode == "setup-backup" and ok and r.get("carried") is True: _hold_verified(t, carry, r.get("primary"))
+                _release_unused(t, r)
             elif k == "finished":
                 # the answer to Restart Console, as the engine decided it (RestartOutcome.cs): restarting only when the console program
                 # confirmed it; "off" when its POWER switch is off (it turns itself off); "deferred" when it refused in its own words
@@ -1059,9 +1079,14 @@ def _get(tid: str) -> Task | None:
     return t if t and t.id == tid else None
 
 def status(tid: str) -> dict:
+    """the task's state (Task.public). A task this app no longer knows (it was started again since, or another task replaced it) is
+    "no-task", which says nothing about whether its program on this PC has ended: "running" says whether any console task's program of
+    this app, or an earlier one on this PC, has not ended (owns_console, the same check start makes), with this app's clock, so that the
+    page keeps new work blocked until nothing is running and can order this answer among the task's own"""
     with _lock:
         t = _get(tid)
-        return t.public() if t else {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task")}
+        if t: return t.public()
+    return {"ok": False, "code": "no-task", "error": T("studio.backup_task.no_such_task"), "running": owns_console(), "clock": _clock()}
 
 def driver_setup(tid: str) -> dict:
     """the person chose Set Up USB Driver: the Workbench's own setup runs (Windows asks for permission), then the task goes on"""
@@ -1135,9 +1160,11 @@ def end(tid: str | None = None, quiet: bool = False) -> dict:
         if not t: return {"ok": True}
         if t.mode == "prepare" and t.confirmed and t.state not in Task.FINAL: return {"ok": True, "kept": True}   # a confirmed preparation runs to its end
         # its end was already asked for (a Cancel the worker received, or a task that is over whose worker has not ended): nothing more
-        # is sent, no second cancel and no restart. Its input is closed only (the worker ends its session there without a console command
-        # once its own operation has ended). The task stays, with the first backup's file kept open for Try Again: shown again when the
-        # wizard opens (current), and no other console task starts until its worker has ended
+        # is sent, no second cancel and no restart. Its input is closed only: once its own operation has ended, the worker ends its
+        # session there, and nothing more is changed on the console (its wait after an operation may still read the POWER switch once
+        # before it sees its input end; a preparation canceled before its confirmation has already ended its session by itself:
+        # _release_unused). The task stays, with the first backup's file kept open for Try Again: shown again when the wizard opens
+        # (current), and no other console task starts until its worker has ended
         if t.alive() and (t.canceling or t.unresolved_view()):
             t.ending = True
             try: t.proc.stdin.close()

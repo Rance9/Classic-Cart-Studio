@@ -23,14 +23,14 @@ MAX_B64 = 600_000   # a file sent inline (the worker's line limit is 1,000,000 b
 HOOK_OVERLAY = "/var/lib/hakchi/rootfs"   # hakchi's overlay: the install method's files are read there (the worker's read places)
 
 class WorkerError(OSError):
-    def __init__(self, code: str, text: str): self.code = code; super().__init__(f"{code}: {text}")
+    def __init__(self, code: str, text: str, why: str | None = None): self.code = code; self.why = why; super().__init__(f"{code}: {text}")
 
 class ConsoleLinkLost(ConnectionError):
     """the worker answered that its connection to the console is gone or did not answer in time (code: connection-lost, timeout or
     not-connected)"""
     def __init__(self, code: str, text: str): self.code = code; super().__init__(f"{code}: {text}")
 
-def _raise(code: str, text: str):
+def _raise(code: str, text: str, why: str | None = None):
     if code == "cancelled": raise ConnectionError(T("studio.worker_console.canceled_transfer_stopped_before_file_complete"))   # (US wording; the worker's own text is not shown)
     if code in ("connection-lost", "timeout", "not-connected"): raise ConsoleLinkLost(code, text)
     if code == "exists": raise FileExistsError(text)
@@ -39,7 +39,7 @@ def _raise(code: str, text: str):
     if code == "pointer-changed":
         from .ccs_install import PointerChanged
         raise PointerChanged(text)
-    raise WorkerError(code, text)
+    raise WorkerError(code, text, why)
 
 class ReadOnlySession(gate.GateClosed):
     """a change asked of a console session opened to inspect: refused here, whatever the gate says (the worker answers physical-disabled too)"""
@@ -101,8 +101,8 @@ class WorkerConsole:
                     if self.on_progress: self.on_progress(ev)
                     continue
                 if ev.get("event") == "result": return ev.get("result") or {}
-                if raw: return {"error": ev.get("code"), "text": ev.get("text")}
-                _raise(str(ev.get("code")), str(ev.get("text")))
+                if raw: return {"error": ev.get("code"), "text": ev.get("text"), **({"why": ev["why"]} if isinstance(ev.get("why"), str) else {})}
+                _raise(str(ev.get("code")), str(ev.get("text")), ev.get("why") if isinstance(ev.get("why"), str) else None)
     def close(self):
         try: self.call("shutdown")
         except Exception: pass
@@ -167,6 +167,16 @@ class WorkerConsole:
     def sync(self, drop_caches: bool = False):
         r = self.call("sync", {"drop_caches": bool(drop_caches)})
         if r.get("synced") is not True: raise WorkerError("not-synced", T("studio.worker_console.console_did_not_confirm_sync"))
+    def save_state(self, keys: list[str]) -> dict:
+        """read only: the cartridge saves of Classic Cart Studio's game player under /var/lib/ccs/data/saves for these save folder names
+        (64 lowercase hex, at most 48): the worker's save-state, {"chain": "ok" when /var/lib/ccs, its data folder and saves are plain
+        folders, "players": how many game players run, "screen": {"menu", "manager", "held", "kind", "usual": the console shows its usual
+        menu and nothing else runs, ...}, "keys": {name: {"dir", "dir_id": its number, "dir_uid", "dir_safe": a real folder, root's, that
+        only root can change, "file", "size", "mode", "uid", "gid", "file_id", "sha256", "nlink"}}}. No lock is taken, nothing is followed
+        through a link and nothing is changed"""
+        r = self.call("save-state", {"keys": list(keys)})
+        if not isinstance(r.get("keys"), dict) or r.get("chain") is None: raise WorkerError("bad-answer", "save-state")
+        return r
     # changing: each asks the write tier first (a real session opened to inspect never writes; the stand-in is the tests' own)
     def _write(self, what: str):
         if self.simulated is True: return
@@ -186,6 +196,25 @@ class WorkerConsole:
         self._write("remove"); r = self.call("remove", {"path": path, "sha256": sha256}); ok = bool(r.get("removed"))
         if ok: self.writes.append("-" + path)
         return ok
+    def save_write(self, key: str, data: bytes, expect: dict, attempt: str, owner: str | None = None, clean: list | None = None) -> dict:
+        """one cartridge save sent to the console (the worker's save-write): data becomes /var/lib/ccs/data/saves/KEY/cart.sav in one rename
+        on the same storage, only while the file there is still exactly expect ({"sha256", "size", "file_id", "mode", "uid", "gid",
+        "dir_id"?} as save_state read it, or {"absent": True, "dir_id"?: the folder's number or "none"}), its save folder is still that real
+        folder, root's alone, no game player, Nintendo emulator or other program runs and the console shows its usual menu (owner: the menu
+        paused by that operation instead); the game player's own locks of the folder are held from before the file is staged until it is
+        read back; the file carries the sync's mark; a new save folder is the only folder it makes; the owner and access stay as they were;
+        read back before it answers. One request of this session's operation (its word, request_begin). Its answer: {"result":
+        "committed", "sha256", "size", "file_id", "mode", "uid", "gid", "mark", "players_after", "made_dir"}. Refusals (WorkerError code):
+        save-busy (why: home, game, chooser, program, not-ready, menu-running, paused-other), save-folder, save-changed, save-staging,
+        save-unmarked (the console could not give the file the mark: nothing changed), no-space, write-failed, cancelled, save-unconfirmed.
+        clean: earlier attempts' ids (at most 8) whose staging copy in that save folder, a plain file, is removed first"""
+        self._write("save-write")
+        if len(data) > MAX_B64: raise WorkerError("too-large", "save-write")   # (every layout the player keeps is smaller: Mapper 30 flash is 524,800 bytes)
+        a = {"key": key, "b64": base64.b64encode(data).decode(), "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
+             "expect": dict(expect), "attempt": attempt, "fence": self._word(), **({"owner": owner} if owner else {}), **({"clean": list(clean)} if clean else {})}
+        r = self.call("save-write", a); self.writes.append(f"/var/lib/ccs/data/saves/{key}/cart.sav"); self.written_bytes += len(data)
+        if r.get("result") != "committed" or r.get("sha256") != a["sha256"] or r.get("size") != len(data): raise WorkerError("save-unconfirmed", "save-write")
+        return r
     def set_pointer(self, path: str, value: str, expect: str | None = None):
         self._write("pointer"); self.call("pointer", {"path": path, "value": value, **({"expect": expect} if expect else {})}); self.writes.append(path)
     # hakchi's own package commands (pack_install / pack_uninstall through the worker). Only the add-on packages (CCS Mod, CCS Nucleus and

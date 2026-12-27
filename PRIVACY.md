@@ -1,6 +1,6 @@
 # Privacy
 
-Classic Cart Studio is published and operated by Rance9 LLC; the developer publishes under the name Rance9. It has two parts: the website at https://classiccartstudio.com/ (which can also be installed as an app from the browser) and the optional Windows app, **Classic Cart Studio for Windows**. This notice describes what each part stores and what it sends, based on the code in this repository for this release. There is no account and no advertising.
+Classic Cart Studio is published and operated by Rance9 LLC; the developer publishes under the name Rance9. It has two parts: the website at https://classiccartstudio.com/ (which can also be installed as an app from the browser) and the optional Windows app, **Classic Cart Studio for Windows**. The Windows app includes **CCS Console Workbench**, which is also offered on its own. This notice describes what each part stores and what it sends, based on the code in this repository for this release. There is no account and no advertising.
 
 ## The website (and the app installed from it)
 
@@ -8,7 +8,7 @@ Classic Cart Studio is published and operated by Rance9 LLC; the developer publi
 
 - your collections, with their HOME Settings, version decisions and earlier versions (snapshots);
 - favorites, Game Settings (Rapid Fire and Gameplay Defaults), display settings, the HOME Music choice and the identifier of the last collection handed to the Windows app (an identifier only);
-- when you play or add an Included Game (from this website's own files), import a `.ccs` package or choose a game's file to play it, a private copy of that game file (checked by its content), so it can be played again;
+- when you play or add an Included Game (from this website's own files), add your own game files (**Add Game Files…** or **Find Games in Files or a Folder…**), import a `.ccs` package or choose a game's file to play it, a private copy of that game file (checked by its content), so it can be played again;
 - the saved games of games played here or brought in with **Import Game Saves**: the four slots, the last used save and the cartridge save of each game, with controller setups, and a copy of each save an import replaced (listed under **Replaced Game Saves**);
 - after you install the website as an app or keep it ready for offline use, a copy of the website itself (pages, data, the game player, artwork and music) so it opens offline. It never reads or changes your games or saved games.
 
@@ -38,7 +38,7 @@ Classic Cart Studio can send a few counts that show which parts of it are used a
 - **How long:** Cloudflare Workers Analytics Engine keeps the counts for three months. There is no other copy.
 - **Turning it off** stops new counts at once, in every open page of the same browser too; anything not yet sent is dropped (a count already delivered cannot be recalled). If the choice cannot be saved, reporting stays off until that page or the app closes, and Classic Cart Studio says so. A count that cannot be sent right away (offline, blocked or slow) is dropped too, never queued or retried.
 - **What it can show:** totals by day, version and kind of event, from the devices that turned it on, approximately. It cannot show who you are, how many people use Classic Cart Studio, or what any one person did.
-- **Not collected:** nothing from the NES Classic itself, and nothing on a game's picture or sound.
+- **Not collected:** nothing from the NES Classic or Super NES Classic itself, and nothing on a game's picture or sound.
 - Agreeing to the Installation Terms, visiting the website or restoring a backup is not consent to these counts, and the counts are not consent to advertising. There is no advertising. Reports contain no personal identifiers and are never used for advertising or marketing.
 
 ### What continues when Usage Reporting is off
@@ -69,20 +69,27 @@ The app's interface is installed with it and served from your own computer; it d
 
 **Stored on your PC** under `%LOCALAPPDATA%\ClassicCartStudio`:
 
-- copies of game files you import, their artwork, and the index that describes them (your original files are never changed, moved or deleted);
+- copies of game files you import, their artwork, and the index that describes them (your original files are never changed, moved or deleted). For a game added with **Link**, the app keeps where its file is instead of a copy. A linked game inside an archive is also unpacked to a temporary copy, which is removed after a day without use;
+- for **Find Games on This Computer…**: your recent searches (where you chose to look and what was found) and a record of each file a search read (where it is on this PC, its size and dates, and which game it held), so a later search need not read unchanged files again; an archive found inside another archive is unpacked there into a temporary file while a thorough search reads it;
 - your collections, favorites, snapshots and settings, saved so they survive an upgrade;
 - the game player's saves (cartridge saves and the four save slots per game), Game Settings, Play on PC Settings and controller setups, and a dated copy of anything a backup restore or a Game Saves import replaced;
+- cartridge saves brought from your console, a copy of each console save made before Sync Saves replaces it, and a record of what was last synced with each console;
 - the window's own browser profile;
 - your usage reporting choice (`usage-reporting.json`), saved by setup or by Studio menu › Usage Reporting;
 - collections and packages offered by the website or opened from a `.ccs` file that you have not yet opened or discarded (they expire after a day or less);
 - a backup and a journal for every preparation run, so a run can be undone;
-- logs of startup, requests, handoffs and errors (never passwords or keys), and the window size and position.
+- logs of startup, requests, handoffs and errors (never passwords or keys), setup's check of the Windows components it needs (`logs\setup-prerequisites.json`), and the window size and position;
+- console backups made by **Back Up Console** (a complete copy of the console's built-in storage: its startup software, Nintendo's system and built-in games, every save and setting, and anything other programs added), in the backup folder and second copy you choose (at first `Documents\CCS Console Backups` and its Second Copy folder), outside the data folder;
+- the console list shared with CCS Console Workbench, in `%LOCALAPPDATA%\CCS Console Backup\settings.json`: each console's name and number, when this PC first and last identified it and what it reported then, and a SHA-256 of its hardware ID (the ID itself is not stored), with the backup folders. A console you forget leaves a note there (its model, its number, that SHA-256 and when), so its number is not given again;
+- under `console\`: Task Details of every confirmed console operation and check (no path on this PC, no console identifier, no game file contents), the log of the console program's sessions, and which console this app last set up, with the verified backup made for it.
+
+**CCS Console Workbench on its own** keeps its settings, such as your backup locations and your consoles' names, in memory unless you save them to a file of your choice. It then remembers only where that file is, in `%LOCALAPPDATA%\CCS Console Workbench`. Console backups and their records stay in the folders you choose.
 
 The setup installs the Installation Terms, the GNU General Public License, the third-party notices and a description of the optional usage reports in the program folder (`legal\`). It keeps no record of your agreement. The only answer it saves is your usage reporting choice (listed above), and it sends nothing.
 
-The app reads the Hakchi2 CE folder only when you ask it to (Check, Prepare) and examines only the files or folders you pick for import. It does not scan your disk.
+The app reads the Hakchi2 CE folder only when you ask it to (Check, Prepare). It reads your own files only when you ask it to: the files or folders you pick, a game you added with **Link** when you use it, or, with **Find Games on This Computer…**, the folders, drives or whole computer you choose to search (network drives only when you choose them; files stored only online are not downloaded). Nothing a search finds is added until you choose **Add**.
 
-**Network:** the app's local service (the Background Helper) listens only on `127.0.0.1` (your own computer). It connects to a console only over that console's own USB connection to this computer, and only for a console task you start; nothing about the console is sent anywhere else. Hakchi2 CE 3.9.3 is included with the app and verified by SHA-256 before use. The app contacts the internet for updates: shortly after it starts and once a day while it is open, it asks the Classic Cart Studio website for this project's release information (`https://classiccartstudio.com/release-streams.json`), sending nothing about you or your collections. You can turn this off in the Studio menu (**Check for Updates Automatically**); **Check for Updates…** then checks only when you choose it. Only after you choose **Update Now** does it download that release's installer and checksums from GitHub, check them, and run the installer. A preview version the app does not install itself is offered with **Open Download Page** instead, which opens the download page in your web browser. While **Usage Reporting** is on, the local service also sends its few counts, checked again against your choice, to `https://metrics.classiccartstudio.com` and nowhere else (see *Optional usage reporting*). While it is off, or when no choice is saved, the app makes no request for it. Backing up and restoring never use the network. The app never installs an update without **Update Now**. CCS Console Workbench (on its own, or installed with the app) asks the same address for release information once shortly after it opens and when you choose **Check for Updates**, sending only its name and version; it never downloads or installs anything itself.
+**Network:** the app's local service (the Background Helper) listens only on `127.0.0.1` (your own computer). It connects to a console only over that console's own USB connection to this computer, and only for a console task you start; nothing about the console is sent anywhere else. Reading a console also adds its new cartridge saves to this computer. A save goes to the console only after you select it and confirm. Hakchi2 CE 3.9.3 is included with the app and verified by SHA-256 before use. The app contacts the internet for updates: shortly after it starts and once a day while it is open, it asks the Classic Cart Studio website for this project's release information (`https://classiccartstudio.com/release-streams.json`), sending nothing about you or your collections. You can turn this off in the Studio menu (**Check for Updates Automatically**); **Check for Updates…** then checks only when you choose it. Only after you choose **Update Now** does it download that release's installer and checksums from GitHub, check them, and run the installer. A preview version the app does not install itself is offered with **Open Download Page** instead, which opens the download page in your web browser. While **Usage Reporting** is on, the local service also sends its few counts, checked again against your choice, to `https://metrics.classiccartstudio.com` and nowhere else (see *Optional usage reporting*). While it is off, or when no choice is saved, the app makes no request for it. Backing up and restoring never use the network. The app never installs an update without **Update Now**. CCS Console Workbench (on its own, or installed with the app) asks the same address for release information once shortly after it opens and when you choose **Check for Updates**, sending only its name and version; it never downloads or installs anything itself.
 
 **Authorization:** the app's window talks to the local service with a session created when the app starts and discarded when it closes. A website in your normal browser can only hand over a collection or a package as described above, and only from `https://classiccartstudio.com`.
 
@@ -96,11 +103,11 @@ The website shows the latest release (version, size, SHA-256) so you can verify 
 
 ## Storage estimate
 
-The storage figures in Will It Fit? are estimates for a stock 2018 NES Classic Edition. They are not read from your console and are not personal data.
+The storage figures in Will It Fit? are estimates for a reference console, not measurements from your device. They are not personal data.
 
 ## Removal
 
-Uninstalling Classic Cart Studio (Windows Settings → Apps) removes the program and keeps the data folder above, so your imported game files, collections and usage reporting choice survive a reinstall. Delete `%LOCALAPPDATA%\ClassicCartStudio` yourself to remove them. Clear the site's data in your browser (and remove the installed app) to remove what the website kept.
+Uninstalling Classic Cart Studio (Windows Settings → Apps) removes the program and keeps the data folder above, so your imported game files, collections and usage reporting choice survive a reinstall. Delete `%LOCALAPPDATA%\ClassicCartStudio` yourself to remove them. Console backups stay in the folders you chose, the console list stays in `%LOCALAPPDATA%\CCS Console Backup`, and the standalone Workbench's note stays in `%LOCALAPPDATA%\CCS Console Workbench`. Delete them yourself to remove them. Clear the site's data in your browser (and remove the installed app) to remove what the website kept.
 
 ## Contact
 

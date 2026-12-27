@@ -5,7 +5,7 @@ about the POWER switch are the engine's generated English), and every answer is 
 wzPrepConfirm from install.js:
 
 1. Before the plan the stages show the one under way ("Using the backup made just now"), with the amounts the worker gives.
-2. At the plan the same stages stay (compact): what is done is ticked, "Review and confirm the plan" is the one under way, the check of
+2. At the plan the same stages stay, as the same list (one stage per row, never a shorter variant): what is done is ticked, "Review and confirm the plan" is the one under way, the check of
    the backups, the change, its verification and the restart are still ahead, and the page says nothing has been changed yet. The plan
    and ONE confirmation follow on the same screen.
 3. From the click on Confirm Prepare Console the progress is shown at once, while the request is on its way: no Cancel, no amounts from
@@ -304,7 +304,7 @@ def main():
 
     # ---- 2. at the plan
     x = at(n, "plan"); compact, st = stages(x)
-    ok("the plan: the same stages stay, compact", compact is True and [t for _, t in st] == reuse, st)
+    ok("the plan: the same stages stay, as the same list (no shorter variant)", compact is False and [t for _, t in st] == reuse, st)
     ok("the plan: what is done is ticked, the plan is the stage under way, and four stages are still ahead", marks(x) == "ddddN----", marks(x))
     ok("the plan: the stage under way is 'Review and confirm the plan', said once as the heading", st[4] == ("now", "Review and confirm the plan") and x["html"].count("<b>Review and confirm the plan</b>") == 1, st[4])
     ok("the plan: checking the backups, preparing, verifying and restarting are the ones ahead",
@@ -315,7 +315,7 @@ def main():
     ok("the plan: Prepare Console and Cancel, no confirmation yet", x["primary"] == {"label": S("wz_setup_prepare_btn"), "ok": True} and x["quiet"]["label"] == cancel and 'id="wzConfirm"' not in x["html"], x["primary"])
     ok("the plan: no bar, no spinner and nothing about writing", 'id="wzBkBar"' not in x["html"] and "wzspin" not in x["html"] and 'id="wzPrepWriting"' not in x["html"], "")
     x = at(n, "confirmation shown"); compact, st = stages(x)
-    ok("the confirmation: the same screen keeps the stages and the plan", compact is True and marks(x) == "ddddN----" and 'id="wzPrepPlan"' in x["html"] and 'id="wzPrepUnchanged"' in x["html"], marks(x))
+    ok("the confirmation: the same screen keeps the stages, as the same list, and the plan", compact is False and marks(x) == "ddddN----" and 'id="wzPrepPlan"' in x["html"] and 'id="wzPrepUnchanged"' in x["html"], marks(x))
     ok("the confirmation: one confirmation, with its own button and Back", x["html"].count('id="wzConfirm"') == 1 and x["primary"] == {"label": S("wz_setup_confirm_btn"), "ok": True} and x["quiet"]["label"] == S("back"), x["primary"])
     ok("the confirmation: nothing was asked of the helper yet", page[n]["posts"].count("backup-confirm") == 1 and x["open"] == 0, x["open"])   # (one in the whole flow, made later)
     x = at("back from the confirmation", "back at the plan")
@@ -505,7 +505,8 @@ def main():
     ok("the helper's log: one line for each change, with the mode, the console program and its words",
        any(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ backup task - power-watch prepare " + re.escape(IMAGE) + r" unsupported no-line available=no", l) for l in lines)
        and sum("off-deferred 359 table available=yes" in l for l in lines) == 1 and sum("watching 359 table available=yes" in l for l in lines) == 1 and len(lines) == 4, lines)
-    ok("the helper's log: no console key, tag or name", not any(w in log.getvalue() for w in (KEY, "T1", "Super NES", "snes-usa")), log.getvalue()[:400])
+    said = re.sub(r"(?m)^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ ", "", log.getvalue())   # (each line's time stamp: "T1" is also an hour from 10 to 19)
+    ok("the helper's log: no console key, tag or name", not any(w in said for w in (KEY, "T1", "Super NES", "snes-usa")), said[:400])
     bad = [n for n, v in checks if not v]
     print("RESULT:", "PASS" if not bad else "FAIL", f"({len(checks) - len(bad)}/{len(checks)})"); return 0 if not bad else 1
 

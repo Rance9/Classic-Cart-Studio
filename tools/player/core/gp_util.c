@@ -19,6 +19,9 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#ifdef GP_CART_SYNC
+#include <sys/ioctl.h>   /* the generation number of a cart.sav (FS_IOC_GETVERSION) */
+#endif
 #endif
 /* the NES Classic (Linux 3.4, static musl on ARMv7) and the ARM test builds: the classic 32-bit clock system call itself and access() instead
    of stat(). The console's kernel predates musl 1.2's 64-bit-time and statx calls; musl falls back when they answer ENOSYS, but the console
@@ -306,7 +309,7 @@ static int opened_ok(int fd, const char *path, int kind) {   /* the object reall
     struct stat st; if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_nlink > 1) return refuse(path, kind, "the opened file is not a plain file of its own");
     if (gp_object_check && gp_object_check(fd, 0)) return refuse(path, kind, "the opened file is not in RAM");
     return 0; }
-static int write_atomic_posix(const char *path, const void *data, size_t len) {
+static int write_atomic_posix(const char *path, const void *data, size_t len, char *id, size_t idn) {   /* id: the new file's "<dev>:<ino>" (NULL: not asked) */
     char dir[1100]; const char *base; if (split_path(path, dir, sizeof dir, &base)) return refuse(path, 0, "not a file name");
     int dfd = open_dir(dir, 0, path, 0), ex, fd = -1; if (dfd < 0) return -1;
     if (final_ok(dfd, base, path, 0, &ex)) { close(dfd); return -1; }
@@ -319,6 +322,7 @@ static int write_atomic_posix(const char *path, const void *data, size_t len) {
     if (fd < 0) { close(dfd); return -1; }
     if (opened_ok(fd, path, 0)) { close(fd); unlinkat(dfd, tmp, 0); close(dfd); return -1; }
     size_t done = 0; while (done < len) { ssize_t w = write(fd, (const uint8_t *)data + done, len - done); if (w <= 0) { close(fd); unlinkat(dfd, tmp, 0); close(dfd); return -1; } done += (size_t)w; }
+    if (id && idn) { struct stat st; id[0] = 0; if (!fstat(fd, &st)) snprintf(id, idn, "%llu:%llu", (unsigned long long)st.st_dev, (unsigned long long)st.st_ino); }   /* the same file after the rename */
     if (fsync(fd) || close(fd)) { unlinkat(dfd, tmp, 0); close(dfd); return -1; }
     if (final_ok(dfd, base, path, 0, &ex) || renameat(dfd, tmp, dfd, base)) { unlinkat(dfd, tmp, 0); close(dfd); return -1; }   /* rename never follows a link at the name */
     fsync(dfd); close(dfd); return 0; }
@@ -374,7 +378,7 @@ int gp_write_atomic(const char *path, const void *data, size_t len) {
     }
     free(wt); free(wf); return ok ? 0 : -1;
 #else
-    return write_atomic_posix(path, data, len);
+    return write_atomic_posix(path, data, len, NULL, 0);
 #endif
 }
 int gp_mkdirs(const char *dir) {
@@ -423,6 +427,59 @@ int gp_rename_new(const char *from, const char *to) {   /* a rename that never r
     close(f1); close(f2); return r;
 #endif
 }
+#ifdef GP_CART_SYNC
+/* the storage's own generation number of an opened file (ext2/3/4: FS_IOC_GETVERSION, which Sync Saves sets on the cart.sav it sends
+   before that file takes its name): 0 read; 1 the storage keeps none (its files do not answer the request at all, as on tmpfs or FAT,
+   where Sync Saves cannot set one and sends nothing); -1 it could not be read */
+#ifndef FS_IOC_GETVERSION
+#define FS_IOC_GETVERSION _IOR('v', 1, long)
+#endif
+#ifndef FS_IOC_SETVERSION
+#define FS_IOC_SETVERSION _IOW('v', 2, long)
+#endif
+static int gen_of(int fd, uint32_t *gen) { unsigned long v = 0; if (!ioctl(fd, FS_IOC_GETVERSION, &v)) { *gen = (uint32_t)v; return 0; }
+    return errno == ENOTTY || errno == ENOSYS || errno == EOPNOTSUPP || errno == EINVAL ? 1 : -1; }
+static int gen_set(int fd, uint32_t gen) { unsigned long v = gen; return ioctl(fd, FS_IOC_SETVERSION, &v) ? -1 : 0; }
+int (*gp_file_generation)(int fd, uint32_t *gen) = gen_of;
+int (*gp_file_set_generation)(int fd, uint32_t gen) = gen_set;
+int gp_dir_generation(const char *dir) {
+    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC); if (fd < 0) return -1;
+    uint32_t g; int r = gp_file_generation ? gp_file_generation(fd, &g) : -1; close(fd); return r == 0 ? 1 : r == 1 ? 0 : -1; }
+int gp_unmark_file(const char *path, const char *id, size_t len, const char *sha, uint32_t mark, const char **why) {
+    *why = "open"; int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW); if (fd < 0) return -1;
+    struct stat st; char fid[48], h[65]; uint32_t g = 1; uint8_t *b = NULL; size_t have = 0; int r = -1;
+    if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size != len) { *why = "file"; goto out; }
+    snprintf(fid, sizeof fid, "%llu:%llu", (unsigned long long)st.st_dev, (unsigned long long)st.st_ino); if (strcmp(fid, id)) { *why = "file"; goto out; }
+    if (!gp_file_generation || gp_file_generation(fd, &g) || g != mark) { *why = "mark"; goto out; }
+    if (!(b = malloc(len + 1))) { *why = "bytes"; goto out; }
+    while (have <= len) { ssize_t k = read(fd, b + have, len + 1 - have); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; have += (size_t)k; }   /* one byte more: a file that grew is not this one */
+    if (have != len) { *why = "bytes"; goto out; }
+    gp_sha256(b, len, h); if (strcmp(h, sha)) { *why = "bytes"; goto out; }
+    if (!gp_file_set_generation || gp_file_set_generation(fd, 0)) { *why = "set"; goto out; }
+    if (gp_file_generation(fd, &g) || g != 0) { *why = "readback"; goto out; }
+    *why = ""; r = 0;
+out:
+    free(b); close(fd); return r; }
+/* a file and the identity of exactly that file: opened, its details read from the opened file (fstat; gen: its generation number), read,
+   closed */
+int gp_read_file_idg(const char *path, uint8_t **buf, size_t *len, size_t max_len, int nofollow, char *id, size_t idn, long long *gen) {
+    *buf = NULL; *len = 0; if (idn) id[0] = 0; if (gen) *gen = -1;
+    int fd = open(path, O_RDONLY | O_CLOEXEC | (nofollow ? O_NOFOLLOW : 0)); if (fd < 0) return errno == ENOENT ? -1 : -3;
+    struct stat st; if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < 0) { close(fd); return -3; }
+    if ((uint64_t)st.st_size > max_len) { close(fd); return -2; }
+    size_t n = (size_t)st.st_size, have = 0; uint8_t *b = malloc(n + 1); if (!b) { close(fd); return -3; }
+    while (have <= n) { ssize_t r = read(fd, b + have, n + 1 - have); if (r < 0 && errno == EINTR) continue; if (r <= 0) break; have += (size_t)r; }   /* one byte more than its size: a file that grew is not this one */
+    uint32_t g; int gr = gen && gp_file_generation ? gp_file_generation(fd, &g) : -1; if (gen) *gen = gr == 0 ? (long long)g : gr == 1 ? -1 : -2;
+    close(fd); if (have != n) { free(b); if (gen) *gen = -1; return -3; }
+    if (idn) snprintf(id, idn, "%llu:%llu", (unsigned long long)st.st_dev, (unsigned long long)st.st_ino);
+    *buf = b; *len = n; return 0; }
+int gp_read_file_id(const char *path, uint8_t **buf, size_t *len, size_t max_len, int nofollow, char *id, size_t idn) { return gp_read_file_idg(path, buf, len, max_len, nofollow, id, idn, NULL); }
+int gp_write_atomic_id(const char *path, const void *data, size_t len, char *id, size_t idn) {
+    if (idn) id[0] = 0;
+    if (gp_fail_writes || GP_CHECK(path, 0)) return -1;
+    { char k[220]; if (rkey(path, k, sizeof k)) return r_put(k, data, len); }
+    return write_atomic_posix(path, data, len, id, idn); }
+#endif
 #endif   /* CCS_WEB */
 /* "Nov 6, 2026, 4:38:16 AM UTC-6" for a stored UTC time ("2026-11-06T10:38:16Z"); 0 ok, -1 when iso is not such a time. Local time is
    this computer's; the browser's (CCS_WEB) comes from the page, the same text. CCS_PLAYER_UTC=1 (tests only): shown in UTC */
